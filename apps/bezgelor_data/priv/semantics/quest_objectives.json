@@ -2260,6 +2260,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "faction_ids \\\\ [166, 167]",
     "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile) as a default argument: client constants, not content ids"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+    "match": "@player_factions",
+    "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile), against which inert scenery's own faction is judged friendly: client constants, not content ids"
    }
   ]
  }

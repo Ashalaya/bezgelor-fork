@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7815 of 10031 (78%) | 32 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7815 of 10031 (78%) | 31 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 45 | 16 | 74 | 127403 of 131010 (97%) | 52 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 194 |
@@ -31,7 +31,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **7815 of 10031** (78%);
 * rows of established or probable values: **7733 of 9648** (80%);
-* special cases: **32** registered; the lint finds 32 per-id code paths in the implementation (1 unlisted).
+* special cases: **32** registered; the lint finds 31 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -128,7 +128,6 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1218` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925 | bez-6t8 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1223` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1438` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1897` | id list attribute `@player_factions` | 166, 167 | **unlisted** |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2150` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2163` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2233` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
