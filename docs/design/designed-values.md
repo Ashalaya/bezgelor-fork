@@ -13862,21 +13862,21 @@ its own label and basis.
   they stand. The optional kill objectives reach their counts (450: 20 slaves for
   18, 447: 7 for 5, 448: 12 for 11). Where: `tools/research/kel_voreth_jabbithole.py`
   (PACKS), `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
-- **The Blood Pit before Grond: 6 Gladiators and 4 Necromancers in a ring
-  35 m round the skull in its middle (one Necromancer 15 m from it), each
-  Gladiator with 2 slaves 3 m off, facing it.** Basis: a community tester's
-  retail screenshot from the pit's entrance (the ring, angles read off it;
-  the gladiators fight slaves); guess (radius, slaves per gladiator and their
-  spacing; the fight with the slaves is not built, they stand). The archive's
-  sightings are of pulled creatures all over the pit. Where:
-  `tools/research/kel_voreth_jabbithole.py` (PIT_RING), `kv-pit-*` spawns.
+- **The Blood Pit before Grond: 6 Gladiators and 4 Necromancers round the
+  pit, each Gladiator with 3 slaves 3 m in front of it, spread over 60 degrees
+  and facing it.** Basis: a community tester's retail /loc of every Gladiator
+  and Necromancer (place and facing; the gladiators fight their 3 slaves);
+  guess (the slaves' spacing; the fight with the slaves is not built, they
+  stand). The archive's sightings are of pulled creatures all over the pit.
+  Where: `tools/research/kel_voreth_jabbithole.py` (PIT_GLADIATORS,
+  PIT_NECROMANCERS), `kv-pit-*` spawns.
 - **Grond is spawned by the event's phase 1, when objective 445 (three
   kills of Blood Pit Gladiators or Necromancers) succeeds; the rest of the
-  ring that is not fighting walks out to WorldLocation2 25150 at 3 m/s and is
-  gone when it gets there.** Basis: a community tester's report of retail
-  (after three groups the rest leave the arena over the stairs and despawn or
-  go elsewhere); guess (the exit point and the pace; they do not take new
-  places). Basis:
+  ring that is not fighting walks out to the top of the stairs (264.21,
+  -887.47, 292.66) at 3 m/s and is gone when it gets there.** Basis: a
+  community tester's report of retail (after three groups the rest leave the
+  arena over the stairs and despawn or go elsewhere) and /loc of the stairs;
+  guess (the pace; they do not take new places). Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
 - **Bone Clamp (40784) hurts a player for 20 % (35 % veteran) of their
   health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %

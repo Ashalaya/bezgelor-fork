@@ -73,9 +73,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @fleas [33_837, 56_485]
   # The Blood Pit's ring (gladiators, necromancers, their slaves; normal and veteran ids). When objective 445 is
   # done (three of them down) the rest leave the arena and go (a community tester's report of retail); they walk to
-  # the pit's exit, WorldLocation2 25150 (guess: the stairs out), and are gone when they get there.
+  # the top of the stairs out of the pit (a tester's /loc), and are gone when they get there.
   @pit_ring [51_068, 51_069, 50_991, 50_992] ++ Enum.to_list(37_119..37_128)
-  @pit_exit {121.97, -899.21, 302.89}
+  @pit_exit {264.21, -887.47, 292.66}
   @pit_walk 3.0
 
   @blasters [33_090, 33_091]

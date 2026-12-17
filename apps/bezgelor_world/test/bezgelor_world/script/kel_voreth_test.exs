@@ -784,12 +784,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     end
 
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
-    # stairs and go. Their way out is WorldLocation2 25150 (guess); one a player is fighting stays.
+    # stairs and go. Their way out is the top of those stairs (a tester's /loc); one a player is fighting stays.
     test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
       # the data: the ring's spawns
       pit = for s <- Instances.for_world(1336)["spawns"], String.starts_with?(s["id"], "kv-pit-"), do: s
       count = fn name -> Enum.count(pit, &(&1["name"] == name)) end
-      assert {count.("Blood Pit Gladiator"), count.("Blood Pit Necromancer"), count.("Blood Pit Slave")} == {6, 4, 12}
+      assert {count.("Blood Pit Gladiator"), count.("Blood Pit Necromancer"), count.("Blood Pit Slave")} == {6, 4, 18}
 
       # (the test zone has no instance spawns: the ring is put by the test's spawner)
       zone = dungeon_zone()
@@ -800,7 +800,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
       ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {195.4, -899.4, 225.7}, 80.0)) end
-      assert eventually(fn -> length(ring.(all)) == 22 end, 3_000), "the ring: #{length(ring.(all))}"
+      assert eventually(fn -> length(ring.(all)) == 28 end, 3_000), "the ring: #{length(ring.(all))}"
 
       [fighter | _] = ring.([51_068])
       {:ok, :damaged, _} = damage(zone, fighter.entity.guid, player, 1)
@@ -809,10 +809,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
       Process.sleep(300)
 
-      walking = for {_, {:move_to, guid, {121.97, -899.21, 302.89}, 3.0}} <- actions(zone), do: guid
+      walking = for {_, {:move_to, guid, {264.21, -887.47, 292.66}, 3.0}} <- actions(zone), do: guid
       refute fighter.entity.guid in walking, "the one in a fight stays"
       assert Enum.sort(walking) == Enum.sort(calm), "all the others walk out"
-      assert length(walking) >= 6 + 4 + 12 - 3
+      assert length(walking) >= 6 + 4 + 18 - 3
     end
 
     # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's

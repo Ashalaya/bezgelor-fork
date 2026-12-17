@@ -121,20 +121,18 @@ PACKS = [
     ('kv-forge-13', 227, 850, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
 ]
 
-# The Blood Pit before Grond (objective 445): a community tester's retail screenshot, taken from the pit's entrance, has
-# 6 gladiators and 4 necromancers in a ring round the skull in its middle (Grond's anchor), one necromancer nearer
-# the middle; the gladiators fight slaves. The sightings of the archive are of pulled creatures all over the pit and
-# give no ring. (angle in degrees from the view into the pit, positive to the viewer's right; radius in metres)
-PIT_CENTRE = (195.41, -899.36, 225.65)
-PIT_VIEW = (0.682, 0.731)  # from the entrance (about 112/137) to the middle
-PIT_RING = [
-    ('Blood Pit Gladiator', -120, 35.0), ('Blood Pit Necromancer', -95, 35.0), ('Blood Pit Gladiator', -80, 35.0),
-    ('Blood Pit Gladiator', -40, 35.0), ('Blood Pit Necromancer', 0, 35.0), ('Blood Pit Necromancer', 0, 15.0),
-    ('Blood Pit Gladiator', 25, 35.0), ('Blood Pit Gladiator', 60, 35.0), ('Blood Pit Necromancer', 88, 35.0),
-    ('Blood Pit Gladiator', 115, 35.0),
+# The Blood Pit before Grond (objective 445): a community tester's in-game places (/loc: x, y, z, yaw in degrees) of
+# retail's ring: 6 gladiators, each fighting 3 slaves, and 4 necromancers.
+PIT_GLADIATORS = [
+    (195.91, -898.33, 154.59, -155.24), (252.70, -898.61, 204.60, -157.25), (263.90, -897.61, 253.72, -148.75),
+    (224.51, -898.15, 290.08, 171.41), (189.33, -898.56, 284.31, 40.48), (148.81, -898.59, 240.92, -28.90),
 ]
-PIT_SLAVES_EACH = 2  # guess: the screenshot shows the gladiators, not how many slaves each fights
-PIT_SLAVE_GAP = 3.0  # guess: metres between a gladiator and its slaves
+PIT_NECROMANCERS = [
+    (170.21, -898.05, 290.39, -33.82), (256.51, -891.90, 289.23, 44.73), (280.69, -898.58, 206.66, 105.61),
+    (207.66, -899.54, 236.63, 50.10),
+]
+PIT_SLAVES_EACH = 3  # the tester's count
+PIT_SLAVE_GAP = 3.0  # guess: metres from the gladiator, in front of it, spread over 60 degrees
 
 
 def _yaw_deg(fx, fz):
@@ -143,39 +141,28 @@ def _yaw_deg(fx, fz):
 
 
 def pit_ring_spawns():
-    cx, cy, cz = PIT_CENTRE
-    dx, dz = PIT_VIEW
-    rx, rz = -dz, dx  # the viewer's right (x east, z south)
-    basis = ('Blood Pit ring before Grond: a community tester\'s retail screenshot from the entrance (6 gladiators, '
-             '4 necromancers round the skull, the gladiators fighting slaves); angle %s degrees right of the view into '
-             'the pit, %s m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.')
-    out, slave = [], 0
-    for i, (name, angle, radius) in enumerate(PIT_RING, 1):
-        a = math.radians(angle)
-        ux, uz = math.cos(a) * dx + math.sin(a) * rx, math.cos(a) * dz + math.sin(a) * rz
-        x, z = cx + ux * radius, cz + uz * radius
-        n, v = TRASH[name][0]
-        pack = 'kv-pit-%d' % i
-        base = {'faction1': 691, 'faction2': 691, 'provenance': 'reference', 'pack': pack,
-                'basis': basis % (angle, radius)}
-        members = []
-        if name == 'Blood Pit Gladiator':
-            # the slaves stand round its outer side, facing it; it faces the first
+    basis = ('Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators '
+             'each fighting 3 slaves, 4 necromancers.')
+    out, slave, n = [], 0, 0
+    for name, places in (('Blood Pit Gladiator', PIT_GLADIATORS), ('Blood Pit Necromancer', PIT_NECROMANCERS)):
+        for (x, y, z, yaw) in places:
+            n += 1
+            pack = 'kv-pit-%d' % n
+            base = {'faction1': 691, 'faction2': 691, 'provenance': 'reference', 'pack': pack, 'basis': basis}
+            cn, cv = TRASH[name][0]
+            out.append(dict(base, id='%s-1' % pack, creature_id={N: cn, V: cv}, name=name,
+                            position=[x, y, z], yaw=yaw))
+            if name != 'Blood Pit Gladiator':
+                continue
+            a = math.radians(yaw)
             for k in range(PIT_SLAVES_EACH):
                 t = a + math.radians(-30 + 60 * k / max(PIT_SLAVES_EACH - 1, 1))
-                sx = x + (math.cos(t) * dx + math.sin(t) * rx) * PIT_SLAVE_GAP
-                sz = z + (math.cos(t) * dz + math.sin(t) * rz) * PIT_SLAVE_GAP
+                sx, sz = x - math.sin(t) * PIT_SLAVE_GAP, z - math.cos(t) * PIT_SLAVE_GAP
                 sn, sv = PIT_SLAVES[slave % len(PIT_SLAVES)]
                 slave += 1
-                members.append(dict(base, id='%s-%d' % (pack, k + 2), creature_id={N: sn, V: sv},
-                                    name='Blood Pit Slave', position=[round(sx, 2), cy, round(sz, 2)],
-                                    yaw=_yaw_deg(x - sx, z - sz), provenance='guess'))
-            fx, fz = (members[0]['position'][0] - x, members[0]['position'][2] - z)
-        else:
-            fx, fz = cx - x, cz - z  # a necromancer faces the middle
-        out.append(dict(base, id='%s-1' % pack, creature_id={N: n, V: v}, name=name,
-                        position=[round(x, 2), cy, round(z, 2)], yaw=_yaw_deg(fx, fz)))
-        out.extend(members)
+                out.append(dict(base, id='%s-%d' % (pack, k + 2), creature_id={N: sn, V: sv}, name='Blood Pit Slave',
+                                position=[round(sx, 2), y, round(sz, 2)], yaw=_yaw_deg(x - sx, z - sz),
+                                provenance='guess', basis=basis + ' The slaves\' places round it: guess.'))
     return out
 
 

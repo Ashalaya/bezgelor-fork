@@ -3041,7 +3041,7 @@
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -120 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-1-1",
    "creature_id": {
     "normal": 51068,
@@ -3049,18 +3049,18 @@
    },
    "name": "Blood Pit Gladiator",
    "position": [
-    205.63,
-    -899.36,
-    192.19
+    195.91,
+    -898.33,
+    154.59
    ],
-   "yaw": 12.94
+   "yaw": -155.24
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -120 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
    "id": "kv-pit-1-2",
    "creature_id": {
     "normal": 37119,
@@ -3068,18 +3068,18 @@
    },
    "name": "Blood Pit Slave",
    "position": [
-    204.96,
-    -899.36,
-    189.26
+    195.64,
+    -898.33,
+    157.58
    ],
-   "yaw": -166.99
+   "yaw": -5.24
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -120 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
    "id": "kv-pit-1-3",
    "creature_id": {
     "normal": 37121,
@@ -3087,37 +3087,113 @@
    },
    "name": "Blood Pit Slave",
    "position": [
-    207.83,
-    -899.36,
-    190.14
+    197.17,
+    -898.33,
+    157.31
    ],
-   "yaw": 133.01
+   "yaw": 24.76
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-1",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-1-4",
+   "creature_id": {
+    "normal": 37123,
+    "veteran": 37124
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    198.36,
+    -898.33,
+    156.32
+   ],
+   "yaw": 54.76
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-2",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -95 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-2-1",
    "creature_id": {
-    "normal": 50991,
-    "veteran": 50992
+    "normal": 51068,
+    "veteran": 51069
    },
-   "name": "Blood Pit Necromancer",
+   "name": "Blood Pit Gladiator",
    "position": [
-    218.82,
-    -899.36,
-    199.64
+    252.7,
+    -898.61,
+    204.6
    ],
-   "yaw": 138.01
+   "yaw": -157.25
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-2",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-2-2",
+   "creature_id": {
+    "normal": 37125,
+    "veteran": 37126
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    252.32,
+    -898.61,
+    207.58
+   ],
+   "yaw": -7.25
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-2",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-2-3",
+   "creature_id": {
+    "normal": 37127,
+    "veteran": 37128
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    253.86,
+    -898.61,
+    207.37
+   ],
+   "yaw": 22.75
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-2",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-2-4",
+   "creature_id": {
+    "normal": 37119,
+    "veteran": 37120
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    255.09,
+    -898.61,
+    206.42
+   ],
+   "yaw": 52.75
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -80 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-3-1",
    "creature_id": {
     "normal": 51068,
@@ -3125,56 +3201,75 @@
    },
    "name": "Blood Pit Gladiator",
    "position": [
-    224.75,
-    -899.36,
-    206.59
+    263.9,
+    -897.61,
+    253.72
    ],
-   "yaw": -26.92
+   "yaw": -148.75
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -80 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
    "id": "kv-pit-3-2",
+   "creature_id": {
+    "normal": 37121,
+    "veteran": 37122
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    263.97,
+    -897.61,
+    256.72
+   ],
+   "yaw": 1.25
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-3",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-3-3",
    "creature_id": {
     "normal": 37123,
     "veteran": 37124
    },
    "name": "Blood Pit Slave",
    "position": [
-    226.11,
-    -899.36,
-    203.91
+    265.46,
+    -897.61,
+    256.28
    ],
-   "yaw": 153.01
+   "yaw": 31.25
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -80 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-3-3",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-3-4",
    "creature_id": {
     "normal": 37125,
     "veteran": 37126
    },
    "name": "Blood Pit Slave",
    "position": [
-    227.75,
-    -899.36,
-    206.43
+    266.53,
+    -897.61,
+    255.16
    ],
-   "yaw": 93.01
+   "yaw": 61.25
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -40 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-4-1",
    "creature_id": {
     "normal": 51068,
@@ -3182,18 +3277,18 @@
    },
    "name": "Blood Pit Gladiator",
    "position": [
-    230.14,
-    -899.36,
-    229.91
+    224.51,
+    -898.15,
+    290.08
    ],
-   "yaw": -66.91
+   "yaw": 171.41
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -40 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
    "id": "kv-pit-4-2",
    "creature_id": {
     "normal": 37127,
@@ -3201,18 +3296,18 @@
    },
    "name": "Blood Pit Slave",
    "position": [
-    232.9,
-    -899.36,
-    228.73
+    222.64,
+    -898.15,
+    292.42
    ],
-   "yaw": 113.01
+   "yaw": -38.59
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle -40 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
    "id": "kv-pit-4-3",
    "creature_id": {
     "normal": 37119,
@@ -3220,170 +3315,227 @@
    },
    "name": "Blood Pit Slave",
    "position": [
-    232.54,
-    -899.36,
-    231.71
+    224.06,
+    -898.15,
+    293.05
    ],
-   "yaw": 53.01
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "reference",
-   "pack": "kv-pit-5",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 0 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-5-1",
-   "creature_id": {
-    "normal": 50991,
-    "veteran": 50992
-   },
-   "name": "Blood Pit Necromancer",
-   "position": [
-    219.28,
-    -899.36,
-    251.24
-   ],
-   "yaw": 43.01
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "reference",
-   "pack": "kv-pit-6",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 0 degrees right of the view into the pit, 15.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-6-1",
-   "creature_id": {
-    "normal": 50991,
-    "veteran": 50992
-   },
-   "name": "Blood Pit Necromancer",
-   "position": [
-    205.64,
-    -899.36,
-    236.62
-   ],
-   "yaw": 43.01
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "reference",
-   "pack": "kv-pit-7",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 25 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-7-1",
-   "creature_id": {
-    "normal": 51068,
-    "veteran": 51069
-   },
-   "name": "Blood Pit Gladiator",
-   "position": [
-    206.23,
-    -899.36,
-    258.93
-   ],
-   "yaw": -131.96
+   "yaw": -8.59
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
-   "pack": "kv-pit-7",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 25 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-7-2",
+   "pack": "kv-pit-4",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-4-4",
    "creature_id": {
     "normal": 37121,
     "veteran": 37122
    },
    "name": "Blood Pit Slave",
    "position": [
-    208.46,
-    -899.36,
-    260.93
+    225.61,
+    -898.15,
+    292.87
    ],
-   "yaw": 48.01
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess",
-   "pack": "kv-pit-7",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 25 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-7-3",
-   "creature_id": {
-    "normal": 37123,
-    "veteran": 37124
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    205.61,
-    -899.36,
-    261.86
-   ],
-   "yaw": -11.99
+   "yaw": 21.41
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
-   "pack": "kv-pit-8",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 60 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-8-1",
+   "pack": "kv-pit-5",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "id": "kv-pit-5-1",
    "creature_id": {
     "normal": 51068,
     "veteran": 51069
    },
    "name": "Blood Pit Gladiator",
    "position": [
-    185.19,
-    -899.36,
-    259.11
+    189.33,
+    -898.56,
+    284.31
    ],
-   "yaw": -167.06
+   "yaw": 40.48
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
-   "pack": "kv-pit-8",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 60 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-8-2",
+   "pack": "kv-pit-5",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-5-2",
+   "creature_id": {
+    "normal": 37123,
+    "veteran": 37124
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    188.78,
+    -898.56,
+    281.36
+   ],
+   "yaw": -169.52
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-5",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-5-3",
    "creature_id": {
     "normal": 37125,
     "veteran": 37126
    },
    "name": "Blood Pit Slave",
    "position": [
-    185.86,
-    -899.36,
-    262.04
+    187.38,
+    -898.56,
+    282.03
    ],
-   "yaw": 13.01
+   "yaw": -139.52
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
-   "pack": "kv-pit-8",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 60 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-8-3",
+   "pack": "kv-pit-5",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-5-4",
    "creature_id": {
     "normal": 37127,
     "veteran": 37128
    },
    "name": "Blood Pit Slave",
    "position": [
-    182.99,
-    -899.36,
-    261.16
+    186.5,
+    -898.56,
+    283.31
    ],
-   "yaw": -46.99
+   "yaw": -109.52
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "pack": "kv-pit-6",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "id": "kv-pit-6-1",
+   "creature_id": {
+    "normal": 51068,
+    "veteran": 51069
+   },
+   "name": "Blood Pit Gladiator",
+   "position": [
+    148.81,
+    -898.59,
+    240.92
+   ],
+   "yaw": -28.9
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-6",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-6-2",
+   "creature_id": {
+    "normal": 37119,
+    "veteran": 37120
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    151.38,
+    -898.59,
+    239.37
+   ],
+   "yaw": 121.1
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-6",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-6-3",
+   "creature_id": {
+    "normal": 37121,
+    "veteran": 37122
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    150.26,
+    -898.59,
+    238.29
+   ],
+   "yaw": 151.1
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "guess",
+   "pack": "kv-pit-6",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "id": "kv-pit-6-4",
+   "creature_id": {
+    "normal": 37123,
+    "veteran": 37124
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    148.75,
+    -898.59,
+    237.92
+   ],
+   "yaw": -178.9
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "pack": "kv-pit-7",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "id": "kv-pit-7-1",
+   "creature_id": {
+    "normal": 50991,
+    "veteran": 50992
+   },
+   "name": "Blood Pit Necromancer",
+   "position": [
+    170.21,
+    -898.05,
+    290.39
+   ],
+   "yaw": -33.82
+  },
+  {
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "pack": "kv-pit-8",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "id": "kv-pit-8-1",
+   "creature_id": {
+    "normal": 50991,
+    "veteran": 50992
+   },
+   "name": "Blood Pit Necromancer",
+   "position": [
+    256.51,
+    -891.9,
+    289.23
+   ],
+   "yaw": 44.73
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-9",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 88 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-9-1",
    "creature_id": {
     "normal": 50991,
@@ -3391,68 +3543,30 @@
    },
    "name": "Blood Pit Necromancer",
    "position": [
-    170.67,
-    -899.36,
-    250.4
+    280.69,
+    -898.58,
+    206.66
    ],
-   "yaw": -44.99
+   "yaw": 105.61
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-10",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 115 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
    "id": "kv-pit-10-1",
    "creature_id": {
-    "normal": 51068,
-    "veteran": 51069
+    "normal": 50991,
+    "veteran": 50992
    },
-   "name": "Blood Pit Gladiator",
+   "name": "Blood Pit Necromancer",
    "position": [
-    162.13,
-    -899.36,
-    236.47
+    207.66,
+    -899.54,
+    236.63
    ],
-   "yaw": 138.04
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess",
-   "pack": "kv-pit-10",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 115 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-10-2",
-   "creature_id": {
-    "normal": 37119,
-    "veteran": 37120
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    160.13,
-    -899.36,
-    238.7
-   ],
-   "yaw": -41.99
-  },
-  {
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess",
-   "pack": "kv-pit-10",
-   "basis": "Blood Pit ring before Grond: a community tester's retail screenshot from the entrance (6 gladiators, 4 necromancers round the skull, the gladiators fighting slaves); angle 115 degrees right of the view into the pit, 35.0 m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.",
-   "id": "kv-pit-10-3",
-   "creature_id": {
-    "normal": 37121,
-    "veteran": 37122
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    159.2,
-    -899.36,
-    235.85
-   ],
-   "yaw": -101.99
+   "yaw": 50.1
   },
   {
    "id": "kv-ruins-1-1",
