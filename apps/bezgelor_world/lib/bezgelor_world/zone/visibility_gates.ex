@@ -151,6 +151,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       talk with Yaenna (`{:all, gates}`). Retail's server script, which the
       client's gate was written for, is not known. `step_gates_off: [33564, 51857]` turns each off.
 
+    * 47368, 47371 and 47374, the Rioting Prisoners of "Sim Core: Marvelous Mimicry" (8833), and 53464 and
+      53465, the Dominion Trackers of "Sim Core: A Remarkable Discovery" (8834): the holograms the last step
+      (index 4, sequential) has the player destroy once the boot sequence has run. They stand in the room
+      the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
+      (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -226,7 +232,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]},
     # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
     33_564 => @primal_anomaly_gate,
-    51_857 => @primal_anomaly_gate
+    51_857 => @primal_anomaly_gate,
+    # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
+    47_368 => {:objective_active, 8833, 4},
+    47_371 => {:objective_active, 8833, 4},
+    47_374 => {:objective_active, 8833, 4},
+    53_464 => {:objective_active, 8834, 4},
+    53_465 => {:objective_active, 8834, 4}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
