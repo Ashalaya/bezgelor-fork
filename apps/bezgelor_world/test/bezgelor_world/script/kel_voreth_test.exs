@@ -772,13 +772,21 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
     # stairs and go. Their way out is WorldLocation2 25150 (guess); one a player is fighting stays.
     test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
+      # the data: the ring's spawns
+      pit = for s <- Instances.for_world(1336)["spawns"], String.starts_with?(s["id"], "kv-pit-"), do: s
+      count = fn name -> Enum.count(pit, &(&1["name"] == name)) end
+      assert {count.("Blood Pit Gladiator"), count.("Blood Pit Necromancer"), count.("Blood Pit Slave")} == {6, 4, 12}
+
+      # (the test zone has no instance spawns: the ring is put by the test's spawner)
       zone = dungeon_zone()
       player = join(zone, position: {195.4, -899.4, 225.7})
-      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {195.4, -899.4, 225.7}, 80.0)) end
-      assert eventually(fn -> length(ring.([51_068])) == 6 and length(ring.([50_991])) == 4 end, 3_000)
+
+      for s <- pit,
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {s["creature_id"]["normal"], List.to_tuple(s["position"]), 25}})
 
       all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
-      assert length(ring.(all)) == 6 + 4 + 12, "with the gladiators' slaves"
+      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {195.4, -899.4, 225.7}, 80.0)) end
+      assert eventually(fn -> length(ring.(all)) == 22 end, 3_000), "the ring: #{length(ring.(all))}"
 
       [fighter | _] = ring.([51_068])
       {:ok, :damaged, _} = damage(zone, fighter.entity.guid, player, 1)
