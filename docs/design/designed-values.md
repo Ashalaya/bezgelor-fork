@@ -9017,15 +9017,18 @@ stated.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
-- **The U-Craft vendbots also sell the ten basic reagents** (wiring, framework,
-  composite and thread of tiers 1 and 2, items 81866-81873, and the catalysts
-  84010 and 84011), all ten at every U-Craft vendbot (Creature2 35997, 36130-36133,
-  67549), at the client's vendor price (1 and 5 silver). Basis: the client prices
-  them as vendor goods and quest 7515 sends the player to a vendbot for thread;
-  that wiring, framework, composite and catalysts were sold there too, and which
-  vendbots sold which tier, is our inference. Where:
-  `priv/data/designed_vendor_stock.json`, added by `BezgelorData.Store` on top of
-  `vendor_stock.json`. Status: designed (which vendors sell them).
+- **The U-Craft vendbots also sell the reagents of tiers 1 to 5** (wiring,
+  framework, composite and thread of every tier, items 81866-81885, and the
+  catalysts 84010-84014), all twenty-five at every U-Craft vendbot (Creature2
+  35997, 36130-36133, 67549), at the client's vendor price: 1, 5, 25, 125 and 625
+  silver a piece for tiers 1 to 5 (100, 500, 2,500, 12,500 and 62,500 copper).
+  Basis: the client prices them as vendor goods and quest 7515 sends the player to
+  a vendbot for thread; that wiring, framework, composite and catalysts were sold
+  there too, and which vendbots sold which tier, is our inference. Tiers 3 to 5
+  were added because Journeyman to Expert crafting had no source for their
+  reagents (GitHub #2363). Where: `priv/data/designed_vendor_stock.json`, added by
+  `BezgelorData.Store` on top of `vendor_stock.json`. Status: designed (which
+  vendors sell them).
 - **The vendors that sold the old Weak power cores also sell the five current
   ones**: Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Core
   (84106-84110) at the client's vendor price (10, 50, 250, 1250 and 6250
