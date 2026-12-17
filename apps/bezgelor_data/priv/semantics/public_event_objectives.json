@@ -1961,6 +1961,24 @@
      ],
      "issue": "#1563",
      "reason": "After the Logic trial, the player must use the Primal Labs datacube before entering the Genesis Chamber."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@surface 262",
+     "ids": [
+      262
+     ],
+     "issue": "#1950",
+     "reason": "Go to the surface. A player who comes in once the group is on the surface gets the surface's auras, the helmet and the low gravity (876456e31)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_asteroids.ex",
+     "match": "@surface_objective 262",
+     "ids": [
+      262
+     ],
+     "issue": "#1950",
+     "reason": "'Go to the asteroid surface': the Exit Panel was used, as the comment in this script says (73ebcd9be)."
     }
    ],
    "next_experiment": "",
@@ -3249,6 +3267,15 @@
      ],
      "issue": "#1563",
      "reason": "Defeating the Life boss lets the player start the Logic trial."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4697
+     ],
+     "issue": "#1950",
+     "reason": "The veteran-only list: the objectives a normal run skips, completed as they open (the raiders' camp is a veteran step, dd2d8e8cb). The list is the script's own, not a table's."
     }
    ],
    "next_experiment": "",
@@ -3483,6 +3510,24 @@
      ],
      "issue": "#1563",
      "reason": "Reaching the Core Control Room starts the investigation before Drusera can brief the player."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4701
+     ],
+     "issue": "#1950",
+     "reason": "The veteran-only list: the objectives a normal run skips, completed as they open (the raiders' camp is a veteran step, dd2d8e8cb). The list is the script's own, not a table's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@cargo_hold 1442",
+     "ids": [
+      1442
+     ],
+     "issue": "#1950",
+     "reason": "The cargo hold objective opens the gold timer (4702) when it is done. The timer's start is from the retail tracker and a community tester, as the comment in this script says (7313c3f5b)."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -3760,6 +3805,33 @@
      ],
      "issue": "#1563",
      "reason": "Only the boss of the Life trial counts toward this step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4700
+     ],
+     "issue": "#1950",
+     "reason": "The veteran-only list: the objectives a normal run skips, completed as they open (the raiders' camp is a veteran step, dd2d8e8cb). The list is the script's own, not a table's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@kill_objective 253",
+     "ids": [
+      253
+     ],
+     "issue": "#1950",
+     "reason": "The shard defence's kill objective: its activation starts the defend objective (252) (5fd93c8bc)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@rorgh_objective 254",
+     "ids": [
+      254
+     ],
+     "issue": "#1950",
+     "reason": "Rorgh's death succeeds the defend objective (252) unless the run has failed (1c65d8a99)."
     }
    ],
    "next_experiment": "",
@@ -4292,7 +4364,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@defend_objective 252",
+     "ids": [
+      252
+     ],
+     "issue": "#1950",
+     "reason": "The defend objective; its count is the shards still in the hold (8a5f5f29e)."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -6244,6 +6326,15 @@
      ],
      "issue": "#809",
      "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1383 (type 25) of event 366 is activated when the fight starts: \"Participate in the Smash and Grab\" (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@gold_timer 4702",
+     "ids": [
+      4702
+     ],
+     "issue": "#1950",
+     "reason": "The gold medal's 20-minute timer, run from the cargo hold on (7313c3f5b). Its start is from the retail tracker and a community tester, as the comment in this script says."
     }
    ],
    "next_experiment": "",

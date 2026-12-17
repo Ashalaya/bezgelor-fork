@@ -942,6 +942,25 @@
      ],
      "issue": "bez-6t8",
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "event_matches?(%{id: 10_304}",
+     "ids": [
+      10304
+     ],
+     "issue": "#949",
+     "reason": "Watcher's Warning (10304, Awaken hypnotized Dawngrazers and Jabbits): the horn's activation counts through the spell linked to the objective, and killing or talking to an animal does not wake it (f2a359c32, which fixes #949)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@alike",
+     "ids": [
+      26542,
+      26543
+     ],
+     "issue": "#2117",
+     "reason": "Training the XAS: Demonstrate Loading (26542) and Aiming (26543) do what Cleaning (26541) does for the link, as the step's bar does (9bdfc308c)."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
