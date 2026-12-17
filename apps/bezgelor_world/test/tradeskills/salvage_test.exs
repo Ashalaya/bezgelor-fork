@@ -438,7 +438,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      # (84947 is an OmniBits bag: it opens and grants account currency since PR 1939, so it is not one of the refused.)
+      # The Daily Rewards' bags with no designed contents: 83615 Nexus Survival Kit (day 1) and 84942 Plump Purse
+      # (from day 17). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits bags open
+      # into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer refused.
       for id <- [84_942, 83_615] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
