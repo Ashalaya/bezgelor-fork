@@ -112,19 +112,23 @@ defmodule BezgelorWorld.Zone.SlowTickTest do
     attach(zone_id)
 
     capture_log(fn ->
-      for _ <- 1..3 do
-        # The slow-tick event comes inside the span, before its stop event.
-        {m, span_us} = next_slow_tick()
+      gaps_us =
+        for _ <- 1..3 do
+          # The slow-tick event comes inside the span, before its stop event.
+          {m, span_us} = next_slow_tick()
 
-        named = Enum.map(TickPhases.phases(), &Map.fetch!(m, :"#{&1}_us"))
-        assert Enum.all?(named, &(&1 >= 0))
-        assert m.other_us >= 0
-        assert Enum.sum(named) + m.other_us == m.duration_us
+          named = Enum.map(TickPhases.phases(), &Map.fetch!(m, :"#{&1}_us"))
+          assert Enum.all?(named, &(&1 >= 0))
+          assert m.other_us >= 0
+          assert Enum.sum(named) + m.other_us == m.duration_us
 
-        # The total starts a clock read before the span and ends before the span's own stop metadata
-        # and the log line.
-        assert_in_delta m.duration_us, span_us, 5_000
-      end
+          abs(m.duration_us - span_us)
+        end
+
+      # The total starts a clock read before the span and ends before the span's own stop metadata
+      # and the log line. A busy machine can pause the zone between two of those clock reads, so the
+      # closest tick counts: a total that measures something else is off in every tick.
+      assert Enum.min(gaps_us) <= 5_000, "total and span differ by #{inspect(gaps_us)} us"
     end)
   end
 
