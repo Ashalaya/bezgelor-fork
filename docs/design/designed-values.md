@@ -6583,6 +6583,17 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   2234. Over the client data the rule moves only those four units; the tied units whose step names a
   unit of its own (26436 of 5918, 53344 of 9091) keep their objective's marker. Basis: derived (client
   data), confirmed by a reference (Jabbithole). Status: designed.
+- **A unit that one other step names alone stands on that step's point** (2026-12-16, `named_markers`;
+  `where_have_all_the_groomsmen_gone_test.exs`, #2370). An objective target that exactly one other step
+  of the same quest names as its data, with a count of 1, stands on that step's markers when they are
+  points (no wider than 5 m, `POINT_MARKER_RADIUS`) and the objective does not name the unit itself.
+  Where Have All the Groomsmen Gone? (5539): "Find $m(creature=24119)" (8307, count 4) names the four
+  Lopp Groomsmen 24119-24122 by its TargetGroup and marks Softsnow Meadows (WorldLocation2 44055, 170 m
+  wide); the ring put all four in one cluster 23 m across. Each groomsman is the data of a hidden step "Find
+  Lopp Groomsman" (8239-8242) whose 1 m marker (17756-17759) is his own place, 150 to 330 m from the
+  others. A unit that several steps name (it moves between their points) keeps the old placement.
+  Across the client data the rule moves only these four. Basis: derived (the hidden steps' markers).
+  Status: designed.
 - **A unit out of reach above the ground the creatures around it stand on stands on that ground**
   (2026-12-13, `on_floor`; `quest_units_on_ground_test.exs`, #1271). A unit placed on a marker or
   location that stands more than 5 m (the client's reach) above the terrain, where at least two
