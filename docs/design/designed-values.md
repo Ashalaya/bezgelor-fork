@@ -12868,6 +12868,13 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   goes with "complete each ..." in the data. The client's own progress text may
   differ; check the Algoroc "Quest Finder" display. Where:
   `Progress.Achievements.needed/1`. Status: NF deviation, to tune.
+- **The client is told the current tier of a tiered achievement only.** A chain of tiers
+  (`achievementIdParentTier`) counts on every tier on the server; an unfinished tier is left out of
+  the list and the updates while the tier below it is counting, and lower tiers are told first. From
+  the client: it makes an empty row for every achievement and shows the count of the tier below for
+  a tier at 0 (0x14048c3d0), and its Achievements.lua raises "attempt to index a nil value" when the
+  first tier is updated after a higher one. No capture shows what retail sent. Where:
+  `Progress.Achievements.client_entries/2`, for characters and guilds. Status: derived.
 - **Achievement-level prerequisites apply to checklists too** (the faction
   filter on almost every achievement). NexusForever checks them only for
   non-checklist achievements. Where: `Progress.Achievements.advance/6`.
