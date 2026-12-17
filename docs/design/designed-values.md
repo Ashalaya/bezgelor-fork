@@ -2246,6 +2246,13 @@ Within each area the most gameplay-relevant entries come first.
   fence walls, an Auroria forge door, an Augmentor, a Celestion Science Bot and
   three Drusera Apparitions. The three Eldan floor pod spawners of 4987 are path
   scan units and are left alone. Status: designed.
+  Creature2 26561 (2026-12-16; "Incubating Ikthian Soldier - Flavor - Whitevale", a creature of the
+  Silverscale name) was a scan target of missions 1305 and 1307 only by the name guess "Silverscale"; since the
+  scan missions count their archived targets (#1016) those two count 26039 alone (Jabbithole archive), and the
+  rule above makes 26561 a scene prop. Nothing in the client names it as a target: its only TargetGroup (4245,
+  type 1) is used by no quest objective, path mission or scientist table, and no quest, path or scientist row
+  names the creature. It stays decor (derived from the client tables; that retail left it untargetable is a
+  guess).
 - **Quest NPCs and guessed kill stand-ins do not start fights.** A service NPC
   (it gives or receives quests, or sells) and a designed spawn of role "kill"
   placed by a guess (its objective has no marker: beside the quest giver, or in

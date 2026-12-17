@@ -1151,10 +1151,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
                 state
 
               spell ->
+                target = Scientist.buff_target(spell, guid, bot.scan.target)
+
                 effect.(
                   state,
                   {:player_cast, guid,
-                   %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                   %{spell4_id: spell, target_id: target, user_initiated: false}}
                 )
             end
           end)
@@ -1163,9 +1165,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         state =
           case lore && Scientist.info_buff(lore.creature_info) do
             spell when is_integer(spell) ->
+              target = Scientist.buff_target(spell, guid, bot.scan.target)
+
               effect.(
                 state,
-                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                {:player_cast, guid,
+                 %{spell4_id: spell, target_id: target, user_initiated: false}}
               )
 
             _ ->
