@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Challenge do
       `general_casts/1`), or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
-      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
+      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
+      labelled with it (Dig Site Security's lights; `labelled_creatures/1`), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -190,7 +191,8 @@ defmodule BezgelorWorld.Challenge do
               do: collect_creatures(c.target),
               else: []
             ),
-          casts: general_casts(c)
+          casts: general_casts(c),
+          labelled: labelled_units(c, tiers)
         }
 
       :error ->
@@ -204,6 +206,7 @@ defmodule BezgelorWorld.Challenge do
     durations()
     collect_creatures(0)
     touch_creatures(0)
+    labelled_creatures(0)
     area_index()
     creature_groups(0)
     activate_index()
@@ -354,6 +357,91 @@ defmodule BezgelorWorld.Challenge do
     end
     |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
+
+  # The labelled units a General challenge counts (`labelled_creatures/1`): only when nothing else in its
+  # row says what counts. Not a time-tiered one, nor one whose first tier is 0, with a reward pane, a
+  # target that is a list of creatures or one that is a unit's activate spell (Radish Pull 521).
+  defp labelled_units(%{challengeTypeEnum: @type_general} = c, [goal | _]) when goal > 0 do
+    target = c.target
+
+    if (c.challengeFlags &&& @flag_time_tiered) == 0 and c.targetGroupIdRewardPane in [0, nil] and
+         not (target > 0 and Map.has_key?(activate_index(), target)) and
+         not creature_group?(target),
+       do: labelled_creatures(c.id),
+       else: []
+  end
+
+  defp labelled_units(_c, _tiers), do: []
+
+  defp creature_group?(id) do
+    match?({:ok, %{type: type}} when type in [1, 9, 10, 11], Store.get(:target_groups, id))
+  end
+
+  # Labelled with a challenge, but what it asks the player to leave alone: the two "Bad Vegetable" of
+  # Green Thumb (185, "Collect healthy vegetables"), whose activate spell 39920 also poisons.
+  @not_counted [21_186, 21_188]
+
+  # Spell4Effects type DespawnUnit: the use takes the unit away.
+  @effect_despawn_unit 0x61
+
+  @doc """
+  The units that challenge `id`'s uses are counted by when only their label says so: the Creature2
+  rows whose description names the challenge ("Dominion Bio-Mech Security - Challenge 504 - ...",
+  "stray flame - ch467 target") and whose use takes them away (an activate spell with a DespawnUnit
+  effect, so not the beacon, cabinet or rider that starts one), with the units that have the same
+  name and the same activate spell (the Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954:
+  the world has only the first, in both halls). It is the rule for seven General challenges: 185,
+  467, 504, 505, 710, 952 and 954 (docs/design/designed-values.md, Challenges).
+  """
+  @spec labelled_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def labelled_creatures(id) do
+    index =
+      case :persistent_term.get({__MODULE__, :labelled}, nil) do
+        nil ->
+          index = build_labelled_index()
+          if map_size(index) > 0, do: :persistent_term.put({__MODULE__, :labelled}, index)
+          index
+
+        index ->
+          index
+      end
+
+    Map.get(index, id, [])
+  end
+
+  defp build_labelled_index do
+    rows = Store.list(:creatures_full)
+
+    labelled =
+      for c <- rows,
+          row_id(c) not in @not_counted,
+          [_, challenge] <- [
+            Regex.run(~r/\b(?:CH|Challenge) ?(\d+)\b/i, Map.get(c, :description) || "")
+          ],
+          Enum.any?(activate_spells(c), &despawns?/1),
+          do: {String.to_integer(challenge), unit_look(c)}
+
+    looks = MapSet.new(labelled, &elem(&1, 1))
+
+    units =
+      for c <- rows, look = unit_look(c), MapSet.member?(looks, look), reduce: %{} do
+        acc -> Map.update(acc, look, [row_id(c)], &[row_id(c) | &1])
+      end
+
+    labelled
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {id, looks} ->
+      {id, looks |> Enum.flat_map(&units[&1]) |> Enum.uniq() |> Enum.sort()}
+    end)
+  end
+
+  defp unit_look(c), do: {plain_name(Map.get(c, :localizedTextIdName)), activate_spells(c)}
+
+  defp despawns?(spell),
+    do:
+      spell
+      |> Store.get_spell4_effects()
+      |> Enum.any?(&(Map.get(&1, :effectType) == @effect_despawn_unit))
 
   @doc """
   Is challenge `id` a retired row: no name text and no progress text in the client's text table
@@ -879,7 +967,7 @@ defmodule BezgelorWorld.Challenge do
           not Map.has_key?(s.active, id),
           info = info(id),
           info != nil,
-          takes_use?(info, groups),
+          takes_use?(info, groups) or cid in info.labelled,
           do: id
 
     cond do
@@ -938,8 +1026,8 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
     do: t in groups
 
-  defp counts?(%{type: @type_general} = info, {:activate, _cid, groups}),
-    do: general_use?(info, groups)
+  defp counts?(%{type: @type_general} = info, {:activate, cid, groups}),
+    do: general_use?(info, groups) or cid in Map.get(info, :labelled, [])
 
   defp counts?(_info, _what), do: false
 
@@ -1367,6 +1455,9 @@ defmodule BezgelorWorld.Challenge do
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
   # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
+  # A challenge with no pane that counts the units labelled with it stands here as if they were its pane.
+  defp pane_counts?(%{labelled: [_ | _]}), do: true
+
   defp pane_counts?(
          %{
            type: @type_general,
