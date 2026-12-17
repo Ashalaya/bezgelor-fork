@@ -982,6 +982,25 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
   # (85563) holds its rider's abilities (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
+    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
+
+  # A Snare that lasts until removed, aimed at the primary target (targetFlags 2) of a spell for
+  # "yourself or an ally" (Spell4TargetMechanics 4), lands on the player who casts it: such a spell
+  # slows its own caster. Two spells have such a row, both a quest's: 37625 "Slowed - Q6597" ("You're
+  # slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893". Only the Snare: the same
+  # shape with Disable (12) would hold the player until something removed it.
+  @self_or_ally 4
+  defp own_slow?(t, effect, spell4, caster) do
+    t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+      Map.get(effect, :dataBits00) == 21 and Map.get(effect, :targetFlags) == 2 and
+      (Map.get(effect, :durationTime) || 0) == 0 and
+      match?(
+        {:ok, %{spell4TargetMechanicId: @self_or_ally}},
+        BezgelorData.Store.get_spell4_base(Map.get(spell4, :base_spell_id))
+      )
+  end
+
+  defp activate_cc?(t, effect, spell4, caster),
     do:
       t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
         Map.get(effect, :targetFlags) == 1 and Map.has_key?(effect, :dataBits00) and

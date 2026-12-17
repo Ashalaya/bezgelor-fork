@@ -4976,6 +4976,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
   before it sends the cast is not known. Status: derived link, client check pending.
 
+- **Raving Ravenok's catch and return (6597, QuestObjective 12876; GitHub #2260).** "Catch Escaped Ravenok using
+  Splorg Bait at Mistymurk Shore and return them to Dio" is the step of its script (`Scripts.RavingRavenok`,
+  `use BezgelorWorld.Script, objectives:`); a kill or a use of a ravenok does not do it. Derived from the client
+  tables: the quest ability Spell4 36683 "Throw Splorg Bait - Q6597 Obj0" (cast group TargetGroup 4305, the
+  objective's own; 30 m, its targetMaxRange), granted by no table; a stack of Spell4 37625 "Slowed - Q6597" ("You're
+  slowed by the trailing Ravenok!") for each caught ravenok, and at most 5 trailing (the bait's cast prerequisite
+  12422: fewer than 5 stacks); the return place WorldLocation2 25807, which the objective's text links. Designed,
+  with no recording to check against: the return counts within 15 m of that place (`ObjectiveRules`' floor for a map
+  marker; it takes in Dio, 8 m away) and counts every trailing ravenok at once; the bait (Creature2 32499) lies 3 s
+  before the ravenok follows; the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, checked every 0.5 s; the
+  caught ravenok leaves only that player's view, comes back when its copy goes, and stops fighting; leaving the world
+  or the quest lets them go, dying does not. The slow's row is a Snare until removed on the primary target of a spell
+  for yourself or an ally: such a row (37625 and 38060 have one) lands on the player who casts it
+  (`Spell.AuraEffects`), where crowd control otherwise needs a hostile target. Status: to confirm. Where:
+  `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+- **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
+  nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
+  the player's view, or made untargetable, is not a candidate. Designed. Where: `Zone.Instance.zone_ability_unit/4`.
+
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
   nothing grants is the ability of the objective whose marker zone its cast
   prerequisite names; a cast is for the nearest of the objective's units within

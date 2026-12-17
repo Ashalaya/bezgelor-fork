@@ -772,6 +772,18 @@ defmodule BezgelorWorld.TeleportShortcuts do
   """
   @spec objective_creatures(map()) :: [non_neg_integer()]
   def objective_creatures(objective) do
+    with true <- BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)),
+         spell4_id when is_integer(spell4_id) <-
+           BezgelorWorld.Quest.ZoneAbilities.spell_for(objective.id),
+         [_ | _] = targets <- BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id) do
+      # A step its script does (no event counts for it): the units its quest ability is cast at.
+      targets
+    else
+      _ -> matching_creatures(objective)
+    end
+  end
+
+  defp matching_creatures(objective) do
     for %{id: id} <- creature_index(),
         Enum.any?([:kill, :activate, :interact], fn kind ->
           ObjectiveRules.matches?(objective, {kind, id}, MapSet.new(Relations.target_groups(id)))
