@@ -1002,6 +1002,34 @@ defmodule BezgelorWorld.PublicEvent do
   def required(%{dynamic_max: d}) when d > 0, do: d
   def required(%{def: %{count: c}}), do: c
 
+  # How close (metres) an objective's spawned unit must stand to a unit of the same creature the zone already has to be
+  # that unit rather than a second copy of it: at that distance the client draws the two on top of each other
+  # (#2358).
+  @twin_radius 3.0
+
+  @doc """
+  The radius (metres) within which an objective's spawn is a unit the zone already has (`twin/3`): it becomes the
+  objective's unit instead of another one standing on it.
+  """
+  @spec twin_radius() :: float()
+  def twin_radius, do: @twin_radius
+
+  @doc """
+  The unit among `already` that the spawn `spec` at `position` would duplicate: the guid of a living unit of the
+  same creature within `twin_radius/0`, or nil when the event has to spawn its own. `already` is
+  `[{guid, creature_id, position}]` for the units standing in the zone, without the ones the event already holds.
+  """
+  @spec twin([tuple()], map(), {number(), number(), number()}) :: non_neg_integer() | nil
+  def twin(already, spec, position) do
+    Enum.find_value(already, fn
+      {guid, creature_id, at} ->
+        if creature_id == spec.creature_id and distance(at, position) <= @twin_radius, do: guid
+
+      _ ->
+        nil
+    end)
+  end
+
   defp then_activate({e, out}, id, now) do
     case e.objectives[id] do
       %{status: :inactive} = o ->
@@ -1518,6 +1546,11 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp popcount(0), do: 0
   defp popcount(n), do: (n &&& 1) + popcount(n >>> 1)
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2) + (z1 - z2) * (z1 - z2))
+
+  defp distance(_, _), do: :infinity
 
   @doc "A summary for the portal and tests."
   def summary(%__MODULE__{} = e, now) do

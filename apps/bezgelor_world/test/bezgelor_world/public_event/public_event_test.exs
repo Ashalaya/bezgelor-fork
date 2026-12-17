@@ -500,4 +500,27 @@ defmodule BezgelorWorld.PublicEventTest do
       assert e.objectives[4417].status == :succeeded
     end
   end
+
+  describe "an objective's spawn that would stand on a unit the zone already has (#2358)" do
+    @panel 22_115
+    @quest_panel_at {5036.505, -1229.096, -4218.751}
+    @spawn %{creature_id: @panel, count: 1, radius: 0.0, aggro: false, offset: {0.0, 0.0, 0.0}}
+    @where {5036.5, -1229.1, -4218.8}
+
+    test "a unit of the creature within the radius is the spawn's unit" do
+      assert PublicEvent.twin([{0x1000_0001, @panel, @quest_panel_at}], @spawn, @where) ==
+               0x1000_0001
+    end
+
+    test "a unit of another creature, or further away, is not" do
+      assert PublicEvent.twin([{0x1000_0001, 21_009, @where}], @spawn, @where) == nil
+
+      far = {elem(@where, 0) + PublicEvent.twin_radius() + 0.1, -1229.1, -4218.8}
+      assert PublicEvent.twin([{0x1000_0001, @panel, far}], @spawn, @where) == nil
+    end
+
+    test "no unit standing there: the event spawns its own" do
+      assert PublicEvent.twin([], @spawn, @where) == nil
+    end
+  end
 end

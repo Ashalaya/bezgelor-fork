@@ -1083,27 +1083,78 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           {x, z} = {cx + r * :math.cos(angle), cz + r * :math.sin(angle)}
           position = {x, ground_y(state.zone_id, x, z, cy), z}
 
-          case ScriptHooks.spawn_unit(state, spec.creature_id, position, %{aggro: spec.aggro}, effect) do
-            {state, nil} ->
-              state
-
-            {state, guid} ->
-              c = state.zone_creatures.creatures[guid]
-
-              unit = %{
-                creature_id: spec.creature_id,
-                health: c && c.entity.health,
-                max_health: c && c.entity.max_health,
-                spawned: true
-              }
-
-              with_event(state, id, effect, fn e, _now -> PublicEvent.add_unit(e, guid, objective_id, unit) end)
-          end
+          spawn_one(state, id, objective_id, spec, position, effect)
         end)
 
       _ ->
         Logger.warning("[PublicEvent] #{id}: no anchor to spawn #{spec.creature_id} at")
         state
+    end
+  end
+
+  # A unit of the creature the event's objective brings already stands where it would go (the zone's own spawn, a quest's
+  # designed one within `PublicEvent.twin_radius/0`): it becomes the objective's unit instead of a second copy of it on
+  # the same spot, so one use of it counts for the event and for the quest alike (#2358).
+  defp spawn_one(state, id, objective_id, spec, position, effect) do
+    case PublicEvent.twin(standing_units(state, id), spec, position) do
+      guid when is_integer(guid) ->
+        claim_unit(state, id, objective_id, guid, effect)
+
+      nil ->
+        spawn_own_unit(state, id, objective_id, spec, position, effect)
+    end
+  end
+
+  defp spawn_own_unit(state, id, objective_id, spec, position, effect) do
+    case ScriptHooks.spawn_unit(state, spec.creature_id, position, %{aggro: spec.aggro}, effect) do
+      {state, nil} ->
+        state
+
+      {state, guid} ->
+        c = state.zone_creatures.creatures[guid]
+
+        unit = %{
+          creature_id: spec.creature_id,
+          health: c && c.entity.health,
+          max_health: c && c.entity.max_health,
+          spawned: true
+        }
+
+        with_event(state, id, effect, fn e, _now -> PublicEvent.add_unit(e, guid, objective_id, unit) end)
+    end
+  end
+
+  # The living units of the zone `[ {guid, creature_id, position} ]`, without the ones this event already holds.
+  defp standing_units(state, id) do
+    taken =
+      case get(state).events[id] do
+        nil -> MapSet.new()
+        event -> for {guid, _} <- event.units, into: MapSet.new(), do: guid
+      end
+
+    for {guid, c} <- state.zone_creatures.creatures,
+        (c.entity.health || 0) > 0,
+        not Map.get(c, :despawned, false),
+        Map.get(c[:ai] || %{}, :state) != :dead,
+        not MapSet.member?(taken, guid),
+        do: {guid, c.entity.creature_id, c.entity.position}
+  end
+
+  # The unit the zone already had is the objective's: it stays when the event ends (the event did not spawn it).
+  defp claim_unit(state, id, objective_id, guid, effect) do
+    case state.zone_creatures.creatures[guid] do
+      nil ->
+        state
+
+      c ->
+        unit = %{
+          creature_id: c.entity.creature_id,
+          health: c.entity.health,
+          max_health: c.entity.max_health,
+          spawned: false
+        }
+
+        with_event(state, id, effect, fn e, _now -> PublicEvent.add_unit(e, guid, objective_id, unit) end)
     end
   end
 
