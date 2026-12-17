@@ -348,8 +348,10 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
     test "next: an escort or a watch where its unit's route starts (a watch: ends), a ride at its vehicle" do
       routes = BezgelorData.Store.escort_routes()
 
-      # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531).
-      assert length(routes) == 21
+      # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531),
+      # the 22nd Lukov's Speeder in "The Reaper's Harvest" (6901, 12933, 33812) and the 23rd the "Protect
+      # Mr. Wiggles as he digs" escort of "Truffle Sniffer" (5064, 7237).
+      assert length(routes) == 23
 
       for %{kind: kind, objective_id: objective_id, quest_id: quest_id, world_id: world_id} <-
             routes do
