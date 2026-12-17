@@ -4088,6 +4088,29 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
+  # A dug-in node that dug itself out starts running (Zone.Creatures.maybe_scurry/3).
+  # It runs away from the nearest player (the one mining it, as a rule).
+  def handle_info({:node_scurry_run, guid}, state) do
+    now = now()
+
+    away =
+      case Map.get(state.zone_creatures.creatures, guid) do
+        nil ->
+          nil
+
+        c ->
+          at = BezgelorWorld.Zone.CreatureCombat.current_position(c, now)
+
+          state.player_info
+          |> Map.keys()
+          |> Enum.flat_map(fn g -> List.wrap(Map.get(state.entities, g)) end)
+          |> Enum.map(& &1.position)
+          |> Enum.min_by(&distance(&1, at), fn -> nil end)
+      end
+
+    {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
+  end
+
   # The death dialog's auto-release timer (Zone.DeathHooks).
   def handle_info({:death, msg}, state),
     do: {:noreply, DeathHooks.info(state, msg, &revive_fraction/4)}
@@ -5282,9 +5305,15 @@ defmodule BezgelorWorld.Zone.Instance do
   defp damage_creature_in_zone(state, target_guid, attacker_guid, amount) do
     case BezgelorWorld.Zone.Harvest.gate(state, target_guid, attacker_guid) do
       :ok ->
+        before = get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
+
         case hurt_creature(state, target_guid, attacker_guid, amount) do
           {{:ok, :killed, _} = result, state} ->
             {result, Harvest.destroyed(state, attacker_guid, target_guid, &broken_credit/3)}
+
+          # A node mined past a health step drops a chunk now (Zone.Harvest.damaged/4).
+          {{:ok, _, _} = result, state} ->
+            {result, Harvest.damaged(state, attacker_guid, target_guid, before)}
 
           other ->
             other
@@ -9347,7 +9376,15 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{spawn_def: spawn_def, entity: %Entity{} = node} <- Harvest.target(state, unit_id) do
       case Harvest.can_gather(state, guid, node, spawn_def) do
         {:ok, info} ->
+          # A dug-in node may dig itself out and run instead (Zone.Creatures.maybe_scurry/3): then it is
+          # fought, not pressed.
+          {scurried?, zone_creatures} = Creatures.maybe_scurry(state.zone_creatures, node.guid, now())
+          state = %{state | zone_creatures: zone_creatures}
+
           case info && Harvest.harvest_spell(info.tradeskill_id) do
+            _ when scurried? ->
+              state
+
             spell4_id when is_integer(spell4_id) ->
               request =
                 ClientSideInteractions.request(
@@ -9364,6 +9401,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 %{guid => {unit_id, now()}},
                 &Map.put(&1, guid, {unit_id, now()})
               )
+              |> pressed_node_stage(node)
 
             _ ->
               Harvest.used(state, guid, unit_id, &unit_activated/3)
@@ -9374,6 +9412,21 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     else
       _ -> state
+    end
+  end
+
+  # A dug-in node pressed for gathering shows its next, smaller stone while the cast runs (retail: the
+  # stone gets smaller once, then the node goes; BezgelorData.BurrowedNodes). One already hit down to a
+  # stage keeps it.
+  defp pressed_node_stage(state, %Entity{guid: node_guid, creature_id: creature_id, max_health: max}) do
+    shown = get_in(state.zone_creatures.creatures, [node_guid, :node_display])
+
+    case BezgelorData.BurrowedNodes.next_display(creature_id, max) do
+      display when is_integer(display) and is_nil(shown) ->
+        %{state | zone_creatures: Creatures.show_node_stage(state.zone_creatures, node_guid, display)}
+
+      _ ->
+        state
     end
   end
 

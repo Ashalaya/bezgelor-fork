@@ -11690,6 +11690,19 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   No name is read, so the language of the server's text table does not change
   a yield; mushroom nodes (Growthshroom, Harvestshroom, Renewshroom) give
   nothing. Where: `Harvest.Yields`. Status: designed; to tune.
+- **An ore or relic node's chunk count follows its health.** Retail spawned each
+  such node with a whole number of health steps (ore 2, 3 or 4; relic 2 to 5;
+  NexusForever's captured spawns, e.g. Iron Node 1,540 / 2,310 / 3,080; the step
+  per node is in `harvest_node_health_steps.json`, derived). The primary count is
+  2 at 2 steps, 3-4 at 3, 4-5 at 4 and 5 at 5, fitted to chunks counted on a
+  retail recording by a community tester (2 chunks from nodes broken with 1,225
+  to 1,442 damage; 4 or 5 from 2,036 to 2,754; one node of 3,391 gave 3). A node
+  of unknown steps keeps 2-4. Mined by damage, such a node drops one chunk each
+  time its health falls past a step and the rest of its yield when it breaks
+  (`Zone.Harvest.damaged/4`; retail dropped chunks while a node was mined, a
+  community tester); a pressed node, or one on a residence's plot, yields all at
+  the end. Where: `Harvest.Yields`, `BezgelorData.NodeHealthSteps`.
+  Status: designed (the counts, a chunk per step), derived (the steps); to tune.
 - **A rune item's element is read from its Item2Type id, not its name**
   (352-358 and 419-425 the single elements, 404-418 and 426-441 the fifteen
   combinations, 432 no rune): all 2,264 items of the rune family (1,331 runes
@@ -12171,6 +12184,38 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
   `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
   experience); client check.
+- **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
+  (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
+  next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its
+  health lost; a press (F) shows the first smaller stone while the cast runs. The
+  shares come from hit numbers read on an Iron Node by a community tester: smaller after
+  968, 1,767 and 2,360 damage, gone at 2,754 (so 2,360 to 2,754 health), and a smaller
+  variant once after 831 of 832 to 1,242. Quarters (25/50/75 %) do not fit them. The
+  breaking hit tells the client no 0 health, no kill and no death state: the model has
+  no dug-in death, and the client stood the crab up and let it fall over. Status:
+  measured (shares, rounded), derived (stages); client check.
+- **A smaller node starts with a smaller stone** (`BezgelorData.BurrowedNodes.start_stage/2`,
+  `BezgelorProtocol.CreatureView.node_display/1`). A dug-in node with fewer health steps
+  (`BezgelorData.NodeHealthSteps`) than the most its kind has starts that many stone stages
+  smaller: an Iron Node of 3,080 health (4 steps) shows its whole stone, 2,310 the first
+  smaller one (27357), 1,540 the second (27358); a relic node of 3 or 2 steps one or two
+  pieces fewer. Hits then step it down as before, never back up. Basis: a community tester
+  saw retail nodes of one kind in different sizes, the smaller giving fewer chunks; the
+  captured spawns all carry the whole display, so which stone each size showed is designed.
+  Status: designed; client check.
+- **A dug-in node rarely digs itself out and runs** (`Zone.Creatures.maybe_scurry/3`,
+  `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with a
+  2 % chance (`@scurry_chance`, not a setting; tests fix the draw with
+  `Creatures.put_scurry_roll/1`, none in other tests) it plays Emotes 165
+  (Default_Cast_Burrow_Up), stands as a crab, after 1.2 s runs away from the nearest
+  player (15 m, else 10 or 6 m, else turned aside in sixteenths of a turn) and stays there;
+  it is fought and mined on, and its last hit is an ordinary death (Default_Death). A press
+  then starts no gathering cast. Its way is checked over the terrain (`scurry_target/4`):
+  no step of more than 1.2 m in 1.5 m (a wall of rock, a cliff), ground within 1 m of the
+  line it runs; with no terrain file, or off the terrain (a cave), it does not run. Props
+  and buildings are not known to the server. Basis: a retail recording
+  (youtu.be/3bTTZ3HxRVE at 6:06-6:16) shows such a crab standing and mined on; the chance,
+  distance and direction are designed. Status: designed; client check.
 - **Pressing F on a node needs the tool of its tradeskill, of its tier** (1.2.2, the
   rule of the contributor's gathering change, owner decision of 2026-12-09). A node of
   Mining, Survivalist or Relic Hunter is gathered by a press only with a matching tool in
@@ -12195,15 +12240,23 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   `refused/4`. Status: designed; sources wanted.
 - **A gathering tool's damage to a node is the client's own**: its channel's
   pulses (first at 500 ms, then every second) each take 15 / 18 / 20 / 22 /
-  25% of the node's maximum health by tool tier, the same for pickaxe,
+  25% of health by tool tier, of the node kind's base health at its level
+  (Creature2 with CreatureLevel, archetype, difficulty and tier: an Iron Node at
+  level 10 has a BaseHealth row of about 2530, without Stamina, so a Novice pulse lands about 380), not of the
+  spawn's own (retail nodes of one kind spawn with 2-4 steps of health and a
+  bigger one took more pulses of the same size: about 383-410 on Iron of any
+  size, a community tester's retail readings, 2026-12-15), the same for pickaxe,
   chainsaw and relic blaster, over a channel of 10 / 9 / 8 / 7.5 / 6.5 s. The
-  worn tool's pulse on a node of its tradeskill lands exactly that share,
-  rounded up: no node armor, no 95-103% spread, no dodge, glance or critical
-  hit, so a node breaks in 7 / 6 / 5 / 5 / 4 pulses (6.5 / 5.5 / 4.5 / 4.5 /
-  3.5 s). Ordinary attacks and creatures are unchanged. Basis for ignoring
-  armor: the owner's decision that the timings be the client's; leaving out the
-  rolls and rounding up follows from it (with them, tiers 3 and 5 would usually
-  need one pulse more). What retail did is unknown.
+  worn tool's pulse on a node of its tradeskill lands that share, rounded up,
+  with no node armor, dodge or glance, so a node of its base health breaks in about 7 / 6 / 5 / 5 /
+  4 pulses (6.5 / 5.5 / 4.5 / 4.5 / 3.5 s). Ordinary attacks and creatures are
+  unchanged. Basis for ignoring armor: the owner's decision that the timings be
+  the client's. The share is rolled as a hit is (since the community tester's
+  reading of a retail recording, 2026-12-15): 95-103% spread (pulses of 383 to
+  410 on one node), the player's critical hit at its severity (593, about 1.5
+  times) and Multi-Hit for half the hit (188 beside 397). A pulse may so break a
+  node one pulse earlier or later than the client's figure. Status: reference
+  (spread, crit, Multi-Hit seen), designed (Multi-Hit share 0.5).
   `:gathering_tool_damage_multiplier` (env
   `GATHERING_TOOL_DAMAGE_MULTIPLIER`) scales it, for the worn tool's own spell
   on a node of its tradeskill only; it is 1.0, which adds nothing. The yield

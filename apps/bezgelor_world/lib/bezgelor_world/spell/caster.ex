@@ -1660,6 +1660,18 @@ defmodule BezgelorWorld.Spell.Caster do
           ended_early(cast_id, @cast_result_prereq_caster_cast, unit.guid)
         )
 
+      # A channel whose target an earlier pulse broke or that left the world ends there: a dug-in node
+      # breaks with no death state (`quiet_node_break/2`) and is removed when gathered, so nothing else
+      # tells the client, which kept the gathering tool's animation running to the channel's end. (A
+      # unit gone before the first execution fails the cast, above.)
+      index > 0 and (node_broken?(cast, world) or target_gone?(cast, unit, world)) ->
+        drop(caster, cast_id, cast, [finish_packet(cast_id)])
+
+      # A gathering tool's channel ends when its player has walked out of reach of the node: its
+      # pulses no longer land (`primary_reach/4`), and the client kept the tool's beam going.
+      index > 0 and tool_out_of_reach?(cast, unit, world) ->
+        drop(caster, cast_id, cast, [finish_packet(cast_id)])
+
       true ->
         execute_paid_step(
           caster,
@@ -1674,6 +1686,28 @@ defmodule BezgelorWorld.Spell.Caster do
           step,
           last?
         )
+    end
+  end
+
+  defp node_broken?(cast, world) do
+    with id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
+         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{entity_type: 5, alive?: false} <- lookup.(id) do
+      true
+    else
+      _ -> false
+    end
+  end
+
+  defp tool_out_of_reach?(cast, unit, world) do
+    with %{type: :player} <- unit,
+         true <- BezgelorWorld.Harvest.Tools.tool_spell?(cast.spell4.id),
+         id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
+         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{} = target <- lookup.(id) do
+      primary_reach(cast, unit, target, world) != :ok
+    else
+      _ -> false
     end
   end
 
@@ -6160,16 +6194,37 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A gathering tool's pulse on its node lands the client's own share of the node's health, times
-  # the configured multiplier (Harvest.Tools).
+  # the configured multiplier, rolled for spread, crit and Multi-Hit; the share is of the node kind's base
+  # health, not of this node's own (Harvest.Tools.base_health/1, DamageCalculator).
   defp tool_pulse(opts, victim, caster_unit, spell4) do
     if BezgelorWorld.Harvest.Tools.node_pulse?(victim, caster_unit, spell4.id),
       do:
         Keyword.merge(opts,
           exact: true,
-          share: BezgelorWorld.Harvest.Tools.configured_multiplier()
+          rolls: true,
+          share: BezgelorWorld.Harvest.Tools.configured_multiplier(),
+          target_max_health: BezgelorWorld.Harvest.Tools.base_health(victim)
         ),
       else: opts
   end
+
+  # A dug-in mining or relic node (BezgelorData.BurrowedNodes) broken by the hit is not told to the client as
+  # killed: its model has no dug-in death, and the client stood the crab up and let it fall over. The node is
+  # gathered and removed instead (Zone.Harvest.destroyed/4, Zone.Creatures).
+  defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id} = victim) do
+    if BezgelorData.BurrowedNodes.burrowed?(creature_id) and not Map.get(victim, :scurried?, false) do
+      d = %{d | killed_target: false}
+
+      case d do
+        %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
+        _ -> d
+      end
+    else
+      d
+    end
+  end
+
+  defp quiet_node_break(d, _victim), do: d
 
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
@@ -6313,6 +6368,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp hit_actions(victim, caster_unit, effect, spell4, d, source, opts) do
     cast_data = &damage_cast_data(caster_unit, victim, spell4, &1)
     {d, dealt} = DamageCalculator.land(victim, d)
+    d = quiet_node_break(d, victim)
     dealt = swat_closes(spell4, victim, dealt)
     absorbed = d.absorbed_amount
     # When the Multi-Hit is the killing blow, its own entry says so, not the main hit's.

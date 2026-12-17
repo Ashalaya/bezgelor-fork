@@ -157,7 +157,7 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
   end
 
   describe "entities" do
-    test "ServerEntityCreate of a HarvestUnit (5) captured without health: creature id model, no unit stats" do
+    test "ServerEntityCreate of a HarvestUnit (5) captured without health: creature id model, only its dug-in StandState" do
       state = %{
         entity: %BezgelorCore.Entity{
           guid: 0x4000_0010,
@@ -179,7 +179,8 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
 
       packet = ServerEntityCreate.from_creature(state)
       assert packet.entity_type == 5
-      assert packet.stats == []
+      # (an Iron Node sits dug in, BezgelorData.BurrowedNodes)
+      assert packet.stats == [{12, 2, 7}]
 
       payload = ClientOracle.encode(ServerEntityCreate, packet)
       assert :ok = ClientOracle.accepts?(:server_entity_create, payload)
@@ -188,7 +189,7 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
       node = put_in(state.spawn_def[:stat_overrides], [%{stat_id: 0, value: 1540.0}, %{stat_id: 10, value: 10.0}])
       node = %{node | entity: %{node.entity | health: 1540, max_health: 1540}}
       packet = ServerEntityCreate.from_creature(node)
-      assert packet.stats == [{0, 0, 1540}, {10, 0, 10}]
+      assert packet.stats == [{0, 0, 1540}, {10, 0, 10}, {12, 2, 7}]
       assert packet.properties == [{7, 1540.0, 1540.0}]
       assert :ok = ClientOracle.accepts?(:server_entity_create, ClientOracle.encode(ServerEntityCreate, packet))
     end
