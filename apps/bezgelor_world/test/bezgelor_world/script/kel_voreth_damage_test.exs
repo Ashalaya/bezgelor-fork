@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     scale = spec |> Map.get(:tuning, %{}) |> Map.get("normal", %{}) |> Map.get(:damage_scale)
     report(boss.entity.name, label, scale, hits)
     # (which spells were cast meanwhile: the hits are read from the health, so this names their source)
-    IO.puts("  spells started: #{inspect(started_spells())}")
+    IO.puts("  spells {id, starts, executions}: #{inspect(started_spells())}")
     assert hits != [], "#{label}: no hit in #{ms} ms"
     # At level 25 a boss hit without a damage scale is hundreds; with 0.08 it was a few dozen.
     assert Enum.max(Enum.map(hits, &elem(&1, 1))) > 100, "#{label}: hits look scaled down"
@@ -133,18 +133,32 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     """)
   end
 
-  # The Spell4 ids of the ServerSpellStart packets waiting in the mailbox (cast id 32 bits, then the id in 18).
-  defp started_spells(acc \\ []) do
+  # The spells cast meanwhile, from the packets waiting in the mailbox: `{spell4_id, starts, executions}`. A
+  # ServerSpellStart carries the cast id (32 bits) and the Spell4 id (18); a ServerSpellGo (an execution: a phase, a
+  # tick) only the cast id, so it is counted for the spell its cast started.
+  defp started_spells(starts \\ %{}, gos \\ []) do
+    alias BezgelorProtocol.PacketReader
+
     receive do
       {:sent, :server_spell_start, data, _} ->
-        {:ok, _cast, reader} = BezgelorProtocol.PacketReader.read_uint32(BezgelorProtocol.PacketReader.new(data))
-        {:ok, id, _} = BezgelorProtocol.PacketReader.read_bits(reader, 18)
-        started_spells([id | acc])
+        {:ok, cast, reader} = PacketReader.read_uint32(PacketReader.new(data))
+        {:ok, id, _} = PacketReader.read_bits(reader, 18)
+        started_spells(Map.put(starts, cast, id), gos)
+
+      {:sent, :server_spell_go, data, _} ->
+        {:ok, cast, _} = PacketReader.read_uint32(PacketReader.new(data))
+        started_spells(starts, [cast | gos])
 
       {:sent, _op, _data, _} ->
-        started_spells(acc)
+        started_spells(starts, gos)
     after
-      0 -> acc |> Enum.frequencies() |> Enum.sort()
+      0 ->
+        started = starts |> Map.values() |> Enum.frequencies()
+        executed = gos |> Enum.map(&Map.get(starts, &1, :unknown)) |> Enum.frequencies()
+
+        (Map.keys(started) ++ Map.keys(executed))
+        |> Enum.uniq()
+        |> Enum.map(&{&1, Map.get(started, &1, 0), Map.get(executed, &1, 0)})
     end
   end
 
