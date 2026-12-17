@@ -339,10 +339,18 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     do: for(c <- Instance.creatures_in_range(key, at, range), c.entity.creature_id in @vent_creatures, do: c)
 
   # Kills the vent creatures within 40 m of `at` (the vent's group and the three that come at a player whose contamination
-  # reached the top) and waits until none is left alive there.
+  # reached the top) and waits until none is left alive there. One that is evading (it chased the player past its leash
+  # when the player was moved here) takes no damage until it is home again, so each look strikes whoever still stands.
   defp clear_attackers(key, guid, at) do
-    for c <- vent_attackers(key, at, 40.0), do: Instance.damage_creature(key, c.entity.guid, guid, 100_000_000)
-    assert eventually(fn -> vent_attackers(key, at, 40.0) == [] end), "the vent's attackers are still alive"
+    cleared =
+      eventually(fn ->
+        case vent_attackers(key, at, 40.0) do
+          [] -> true
+          alive -> Enum.each(alive, &Instance.damage_creature(key, &1.entity.guid, guid, 100_000_000)) && false
+        end
+      end)
+
+    assert cleared, "the vent's attackers are still alive: #{inspect(Enum.map(vent_attackers(key, at, 40.0), &{&1.entity.guid, &1.ai.state}))}"
   end
 
   # Player report 1003 (1.1.2): "close a vent: the counter ticks up by 1 but the other vents disappear".
