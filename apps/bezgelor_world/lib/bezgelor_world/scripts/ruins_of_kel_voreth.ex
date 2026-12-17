@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     * Grond's **Bone Cages**: the cages stand in the Blood Pit from the start (a community tester's report
       of retail) and stay, at the retail places of the instance data (`bone_cages` of the
       `grond` encounter: the Jabbithole archive's sightings of Creature2 54294); a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
-      40784: stun 3.5 s) and the cage is spent for 25 s. After the veteran
+      40784: stun 3.5 s) and the cage is spent for 25 s. A ready cage lies in the ground; it springs up
+      when it clamps and stands until it is ready again. After the veteran
       enrage the cages stay spent until a reset. A player caught while Grond is engaged fails challenge 975;
     * the exo-lab **Phase Blast** (Eldan ruins): every 25 s, while the Eldan
       Phase Monitors are not all disabled (objective 459), a blast is aimed at a
@@ -62,6 +63,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @cage_reach 2.5
   @cage_respawn_ms 25_000
   @cage_poll_ms 500
+  # The cage's model (PRP_Bones_EnvironmentHazard_Trap_000): Default_Ready (151) is the trap lying in
+  # the ground, Default_Birth (1334, 1.2 s) springs it up, Default_Stand (150) stands. Emote 157 holds
+  # 151 (StandState 7), emote 276 plays 1334 (Emotes.tbl); a community tester: the cages lie in the ground.
+  @cage_buried 157
+  @cage_spring 276
+  @cage_spring_ms 1_200
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
 
@@ -136,8 +143,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   # The cages stay in the pit; after a reset they are all ready again (also after the veteran enrage).
-  defp signal("boss_reset", "grond", state, _ctx),
-    do: {[], %{state | grond: false, enraged: false, spent: MapSet.new()}}
+  defp signal("boss_reset", "grond", state, _ctx) do
+    {Enum.map(state.spent, &bury/1),
+     %{state | grond: false, enraged: false, spent: MapSet.new()}}
+  end
 
   defp signal("boss_down", "grond", state, _ctx), do: {[door(32_779, :open)], %{state | grond: false}}
 
@@ -174,7 +183,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   def on_timer({:cage_ready, guid}, _data, ctx) do
     state = state(ctx)
-    if state.enraged, do: :ok, else: {[], %{state | spent: MapSet.delete(state.spent, guid)}}
+    if state.enraged,
+      do: :ok,
+      else: {[bury(guid)], %{state | spent: MapSet.delete(state.spent, guid)}}
+  end
+
+  # Sprung: it stands until it is ready again.
+  def on_timer({:cage_up, guid}, _data, ctx) do
+    if MapSet.member?(state(ctx).spent, guid), do: [{:stand_state, guid, 3, 0, :held}], else: :ok
   end
 
   def on_timer(:blast, _data, ctx) do
@@ -314,9 +330,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     [
       {:spawn, @cage, cage_points(), tag: :cages, faction: @hostile},
       {:set_flags, {:spawned, :cages}, %{passive: true, stationary: true, invulnerable: true}},
-      {:auto_attack, {:spawned, :cages}, false}
+      {:auto_attack, {:spawned, :cages}, false},
+      {:stand_state, {:spawned, :cages}, 7, @cage_buried, :held}
     ]
   end
+
+  defp bury(cage), do: {:stand_state, cage, 7, @cage_buried, :held}
 
   @doc """
   The cage positions: `bone_cages.positions` of the `grond` encounter in the instance data
@@ -362,7 +381,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       mechanic(ctx, "bone_cage_" <> Atom.to_string(kind), "grond")
       state = %{state | spent: MapSet.put(state.spent, cage)}
       respawn = if state.enraged, do: [], else: [{:timer, {:cage_ready, cage}, @cage_respawn_ms}]
-      clamp = [{:apply_aura, guid, @bone_clamp, cage}]
+      clamp = [
+        {:apply_aura, guid, @bone_clamp, cage},
+        {:stand_state, cage, 7, @cage_spring, :held},
+        {:timer, {:cage_up, cage}, @cage_spring_ms}
+      ]
 
       # (the challenge belongs to Grond's fight: a cage stepped into before or after it clamps, nothing more)
       engaged? = state.grond

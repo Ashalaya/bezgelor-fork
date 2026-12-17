@@ -4945,35 +4945,23 @@ defmodule BezgelorWorld.Zone.Instance do
     do: BezgelorWorld.Zone.HousingPlugs.plant(state, planter, ground, plant)
 
   defp apply_state_action(state, _guid, {:summon_creature, owner, summon}) do
-    if BezgelorWorld.Zone.Scripts.creature_keys(ScriptHooks.scripts(state), owner) != [] do
-      Logger.debug(
-        "[Summons] #{owner} is scripted: creature #{summon.creature_id} is left to its script"
-      )
+    cond do
+      BezgelorWorld.Zone.Scripts.creature_keys(ScriptHooks.scripts(state), owner) != [] ->
+        Logger.debug(
+          "[Summons] #{owner} is scripted: creature #{summon.creature_id} is left to its script"
+        )
 
-      state
-    else
-      now = now()
+        state
 
-      opts =
-        case {Map.get(state.player_info, owner), Map.get(state.entities, owner)} do
-          {%{character: character}, %Entity{} = entity} ->
-            [faction: Map.get(character, :faction_id), level: entity.level, passive: true]
+      skipped_summon?(state, summon.creature_id) ->
+        Logger.debug(
+          "[Summons] creature #{summon.creature_id} is not summoned at this difficulty (skip_summons)"
+        )
 
-          _ ->
-            case Creatures.get(state.zone_creatures, owner, now) do
-              %{entity: entity, ai: ai} = creature ->
-                {faction, _} = ServerEntityCreate.creature_factions(creature)
-                target = if ai.state == :combat, do: ai.target_guid
-                [faction: faction, level: entity.level, target: target]
+        state
 
-              _ ->
-                []
-            end
-        end
-
-      {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
-      Enum.each(guids, &introduce_creature(state, &1))
-      Summons.send_off(state, guids, summon, now)
+      true ->
+        summon_creatures(state, owner, summon)
     end
   end
 
@@ -8047,6 +8035,42 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
     # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
     |> Map.put(:creature_near?, creature_near_fun(state))
+  end
+
+  defp summon_creatures(state, owner, summon) do
+    now = now()
+
+    opts =
+      case {Map.get(state.player_info, owner), Map.get(state.entities, owner)} do
+        {%{character: character}, %Entity{} = entity} ->
+          [faction: Map.get(character, :faction_id), level: entity.level, passive: true]
+
+        _ ->
+          case Creatures.get(state.zone_creatures, owner, now) do
+            %{entity: entity, ai: ai} = creature ->
+              {faction, _} = ServerEntityCreate.creature_factions(creature)
+              target = if ai.state == :combat, do: ai.target_guid
+              [faction: faction, level: entity.level, target: target]
+
+            _ ->
+              []
+          end
+      end
+
+    {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
+    Enum.each(guids, &introduce_creature(state, &1))
+    Summons.send_off(state, guids, summon, now)
+  end
+
+  # (an instance's `skip_summons`: `Spell.Summons.skipped?/3`)
+  defp skipped_summon?(state, creature_id) do
+    case state |> Map.get(:zone_data, %{}) |> Kernel.||(%{}) |> Map.get(:instance) do
+      %{difficulty: d} when is_integer(d) ->
+        BezgelorWorld.Spell.Summons.skipped?(state.zone_id, d, creature_id)
+
+      _ ->
+        false
+    end
   end
 
   # The difficulty of the instance the player is in (0 normal, 1 veteran), for Prerequisite type 143 when

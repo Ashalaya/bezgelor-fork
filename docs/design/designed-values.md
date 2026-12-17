@@ -13875,14 +13875,25 @@ its own label and basis.
   `bone_cages`) and behaviour (cages root players and fleas, respawn over time,
   stop respawning at the soft enrage: [KVW]); derived spells (60618 -> 40784);
   guess reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
-  60618 is not used (the clamp is applied at contact). Where: map script.
+  60618 is not used (the clamp is applied at contact). A ready cage lies in
+  the ground (emote 157: StandState 7 holding the model's Default_Ready 151),
+  springs up when it clamps (emote 276: Default_Birth 1334, 1.2 s long in the
+  model), then stands (StandState 3) until it is ready again or Grond resets;
+  derived (PRP_Bones_EnvironmentHazard_Trap_000.m3 sequences, Emotes.tbl), the
+  standing pose after the spring is a guess. Basis: a community tester (the
+  cages glowed standing; retail's lie in the ground). Where: map script.
 - **Grond (derived spells, reference rotation, guess cadence):** Buck every
   22 s, Thrash every 26 s, Headbutt 34 s; Scratch Itch every 56 s with three
-  fleas (four on veteran) that each fixate a random player for 30 s; veteran
+  fleas (four on veteran) that come out when its 10.1 s cast is done (Spell4
+  castTime; a community tester: the fleas come only after Scratch Itch;
+  ability `after_cast`) and each fixate a random player for 30 s; veteran
   Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
-  4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst (the
-  veteran fleas that are not caged split) is not built (issue). He stands
+  4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst 63099
+  summons the veteran Bloodspawn 56575 (about 170,000 health at level 25) for
+  normal fleas too; the instance's `skip_summons` keeps it to veteran (the
+  Jabbithole archive saw Bloodspawn only there; a community tester: far too
+  much health on normal). He stands
   through Thrash and Scratch Itch and keeps his facing (no turn to the tank);
   in Thrash he turns once round anticlockwise in 11 steps, one per kick, 500 ms
   apart from 2 s into the cast (a player report of retail, GitHub #2518; the

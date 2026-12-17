@@ -251,6 +251,22 @@ defmodule BezgelorWorld.Script.Encounter do
       else: :ok
   end
 
+  # An ability's `after_cast` actions: its cast is done (nothing if the fight ended or the phase moved on).
+  def on_timer({:after_cast, index}, _data, ctx) do
+    state = state(ctx)
+    ability = Enum.at(args(ctx).abilities, index)
+
+    case ability do
+      %{after_cast: %{actions: actions}} when state.phase != nil ->
+        if active_in?(ability, state.phase),
+          do: resolve_actions(actions, :random_player, ctx),
+          else: :ok
+
+      _ ->
+        :ok
+    end
+  end
+
   # A step of an ability's `turn`: the boss turns where it stands (a quick turn, so each step reads as one).
   def on_timer({:turn, index, _n}, _data, ctx) do
     with %{phase: phase} when phase != nil <- state(ctx),
@@ -413,8 +429,14 @@ defmodule BezgelorWorld.Script.Encounter do
 
     cast = if opts == [], do: {:cast, :self, spell, cast_target}, else: {:cast, :self, spell, cast_target, opts}
 
-    [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx)
+    [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx) ++ after_cast_timer(ability)
   end
+
+  # (opt-in `after_cast`: the actions that come when the cast is done)
+  defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),
+    do: [{:timer, {:after_cast, index}, ms}]
+
+  defp after_cast_timer(_ability), do: []
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
     targets = ability.target |> resolve_target(ctx, pick_range(ability)) |> List.wrap()

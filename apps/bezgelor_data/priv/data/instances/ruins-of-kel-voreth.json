@@ -5307,97 +5307,102 @@
        "actions": [
         {
          "yell": 302425
-        },
-        {
-         "spawn": {
-          "normal": 33837,
-          "veteran": 56485
-         },
-         "count": 1,
-         "radius": 6.0,
-         "tag": "flea_1",
-         "attack": true,
-         "faction": 691,
-         "level": {
-          "normal": 25,
-          "veteran": 50
-         }
-        },
-        {
-         "fixate": "flea_1",
-         "target": "random_player",
-         "ms": 30000
-        },
-        {
-         "spawn": {
-          "normal": 33837,
-          "veteran": 56485
-         },
-         "count": 1,
-         "radius": 6.0,
-         "tag": "flea_2",
-         "attack": true,
-         "faction": 691,
-         "level": {
-          "normal": 25,
-          "veteran": 50
-         }
-        },
-        {
-         "fixate": "flea_2",
-         "target": "random_player",
-         "ms": 30000
-        },
-        {
-         "spawn": {
-          "normal": 33837,
-          "veteran": 56485
-         },
-         "count": 1,
-         "radius": 6.0,
-         "tag": "flea_3",
-         "attack": true,
-         "faction": 691,
-         "level": {
-          "normal": 25,
-          "veteran": 50
-         }
-        },
-        {
-         "fixate": "flea_3",
-         "target": "random_player",
-         "ms": 30000
-        },
-        {
-         "normal": null,
-         "veteran": {
+        }
+       ],
+       "basis": "derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch)",
+       "provenance": "guess",
+       "hold_facing": true,
+       "after_cast": {
+        "after_ms": 10134,
+        "actions": [
+         {
           "spawn": {
            "normal": 33837,
            "veteran": 56485
           },
           "count": 1,
           "radius": 6.0,
-          "tag": "flea_4",
+          "tag": "flea_1",
           "attack": true,
           "faction": 691,
           "level": {
            "normal": 25,
            "veteran": 50
           }
-         }
-        },
-        {
-         "normal": null,
-         "veteran": {
-          "fixate": "flea_4",
+         },
+         {
+          "fixate": "flea_1",
           "target": "random_player",
           "ms": 30000
+         },
+         {
+          "spawn": {
+           "normal": 33837,
+           "veteran": 56485
+          },
+          "count": 1,
+          "radius": 6.0,
+          "tag": "flea_2",
+          "attack": true,
+          "faction": 691,
+          "level": {
+           "normal": 25,
+           "veteran": 50
+          }
+         },
+         {
+          "fixate": "flea_2",
+          "target": "random_player",
+          "ms": 30000
+         },
+         {
+          "spawn": {
+           "normal": 33837,
+           "veteran": 56485
+          },
+          "count": 1,
+          "radius": 6.0,
+          "tag": "flea_3",
+          "attack": true,
+          "faction": 691,
+          "level": {
+           "normal": 25,
+           "veteran": 50
+          }
+         },
+         {
+          "fixate": "flea_3",
+          "target": "random_player",
+          "ms": 30000
+         },
+         {
+          "normal": null,
+          "veteran": {
+           "spawn": {
+            "normal": 33837,
+            "veteran": 56485
+           },
+           "count": 1,
+           "radius": 6.0,
+           "tag": "flea_4",
+           "attack": true,
+           "faction": 691,
+           "level": {
+            "normal": 25,
+            "veteran": 50
+           }
+          }
+         },
+         {
+          "normal": null,
+          "veteran": {
+           "fixate": "flea_4",
+           "target": "random_player",
+           "ms": 30000
+          }
          }
-        }
-       ],
-       "basis": "derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)",
-       "provenance": "guess",
-       "hold_facing": true
+        ]
+       }
       },
       {
        "name": "Mutilate",
@@ -10578,5 +10583,11 @@
  },
  "notes": [
   "Level 2 (docs/research/2026-10-12-kel-voreth.md): encounter scripts, trash kits, objects, event 161 definition: tools/research/kel_voreth.py"
- ]
+ ],
+ "skip_summons": {
+  "normal": [
+   56575
+  ]
+ },
+ "skip_summons_basis": "reference: the Bloodsucker Flea's Bloodburst 63099 summons the Bloodspawn 56575 (Creature2 difficulty 9, tier 5: a veteran creature, about 170,000 health at level 25) and has no difficulty prerequisite, but the Jabbithole archive saw Bloodspawn only in veteran runs (the dungeon guides: a flea that lives through its Bloodburst splits on veteran), and the normal flea has about 6,200 health (https://datacube.nexus/#/creatures/1904). So the normal flea's Bloodburst only hurts"
 }

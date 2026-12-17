@@ -385,8 +385,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> 37_585 in casts(zone) end, 6_000), "Bellow"
       assert_action(zone, {:yell, :self, {:text_id, 302_425}}, 8_000)
 
-      # four fleas of the veteran run (56485), each fixating a player
-      assert eventually(fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) >= 4 end, 8_000),
+      # four fleas of the veteran run (56485), each fixating a player, when the 10.1 s cast is done
+      assert eventually(fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) >= 4 end, 14_000),
              "fleas: #{length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0))}"
 
       assert_receive {:encounter_event, :enrage, %{name: "Grond the Corpsemaker", creature_id: @grond_vet}}, 4_000
@@ -427,10 +427,14 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
     end
 
-    test "normal Scratch Itch brings three fleas" do
+    # A community tester: the fleas come only after Scratch Itch (its 10.1 s cast), not with it.
+    test "normal Scratch Itch brings three fleas when its cast is done" do
       spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
       {zone, player, _guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 8_000)
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
+      Process.sleep(8_000)
+      assert creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0) == [], "no flea while he scratches"
+      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 5_000)
       assert player_health(zone, player) > 0
     end
   end
@@ -761,6 +765,32 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
       Process.sleep(500)
       assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
+    end
+
+    # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's
+    # Default_Ready (151, emote 157) is the trap in the ground, Default_Birth (1334, emote 276) springs it up.
+    test "a ready cage lies in the ground (held for later viewers); it springs up when it clamps, stands, and lies down again" do
+      zone = dungeon_zone()
+      [first | _] = Dungeon.cage_points()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+      assert eventually(fn -> creatures_of(zone, 54_294, first, 1.0) != [] end, 3_000)
+      [%{entity: %{guid: cage}}] = creatures_of(zone, 54_294, first, 1.0)
+      held = fn -> Map.get(Instance.get_creature(zone, cage), :held_stand) end
+
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "in the ground: #{inspect(held.())}"
+      # a player who comes into view later is sent the pose with the unit
+      packets = BezgelorProtocol.CreatureView.packets_for(Instance.get_creature(zone, cage))
+      assert Enum.any?(packets, &match?({:server_entity_stand_state, _}, &1)), "late viewers: #{inspect(Enum.map(packets, &elem(&1, 0)))}"
+
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
+      assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
+      assert held.() == {7, 276}, "springs up: #{inspect(held.())}"
+      assert eventually(fn -> held.() == {3, 0} end, 3_000), "stands: #{inspect(held.())}"
+
+      # a reset makes it ready: back in the ground
+      Instance.player_moved(zone, player, {195.4, -899.4, 225.7}, {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "back in the ground: #{inspect(held.())}"
     end
 
     # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the

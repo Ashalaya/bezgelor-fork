@@ -1620,6 +1620,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # Held: the unit keeps the pose, and a player who comes into view later is sent it too
+  # (`:held_stand`, `BezgelorProtocol.CreatureView`).
+  defp apply_action(state, key, {:stand_state, who, stand_state, emote_id, :held}, e) do
+    state = apply_action(state, key, {:stand_state, who, stand_state, emote_id}, e)
+    update_creatures(
+      state,
+      units(state, key, who),
+      &Map.put(&1, :held_stand, {stand_state, emote_id})
+    )
+  end
+
   defp apply_action(state, key, {:stand_state, who, stand_state}, _e) do
     for guid <- units(state, key, who),
         do:

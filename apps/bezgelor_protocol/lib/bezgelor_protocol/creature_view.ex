@@ -142,7 +142,30 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: visual_effects_packet(create.guid, creature_id)
 
-    [create_packet | flags ++ effects ++ movement]
+    # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
+    held_stand =
+      case Map.get(creature_state, :held_stand) do
+        {stand_state, emote_id} when ai.state != :dead ->
+          [stand_state_packet(create.guid, stand_state, emote_id)]
+
+        _ ->
+          []
+      end
+
+    [create_packet | flags ++ effects ++ movement ++ held_stand]
+  end
+
+  defp stand_state_packet(guid, stand_state, emote_id) do
+    alias BezgelorProtocol.Packets.World.ServerEntityStandState
+
+    packet = %ServerEntityStandState{
+      unit_id: guid,
+      stand_state: stand_state,
+      emote_id: emote_id
+    }
+
+    {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
+    {:server_entity_stand_state, PacketWriter.to_binary(writer)}
   end
 
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).

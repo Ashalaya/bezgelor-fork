@@ -138,6 +138,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `"field": true` (Ruins of Kel Voreth): the spell is a field that stays on the ground for its duration
       and strikes whoever stands in it at each tick (the cast's `field:`, `Spell.Caster`), not an aura that the units
       in it at the cast keep wherever they go: Darkwitch Gurka's Afflicted Soil (upstream #2456).
+    * ability `"after_cast": {"after_ms": 10134, "actions": [...]}` (Ruins of Kel Voreth): those actions run that
+      long after the ability fires, when its cast is done (the adds that come out of it), if the fight still goes
+      on; the ability's own `actions` run with the cast as ever: Grond's fleas come after Scratch Itch.
     * ability `"stand_ms": 8000` (Ruins of Kel Voreth): the boss stands that long from the start of the cast
       (the cast's `stand_ms:`), also for a Multiphase spell without a cast time, which it would otherwise walk
       through (`CastMethod.stand_ms/1` gives those 0): Grond's Thrash, the 8 s of its phases.
@@ -490,9 +493,13 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       actions: actions(get(a, :actions, [])),
+      after_cast: after_cast(get(a, :after_cast)),
       label: get(a, :provenance)
     }
   end
+
+  defp after_cast(nil), do: nil
+  defp after_cast(a), do: %{after_ms: get(a, :after_ms), actions: actions(get(a, :actions, []))}
 
   defp turn(nil), do: nil
 

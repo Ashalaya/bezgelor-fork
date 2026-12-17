@@ -57,7 +57,7 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None, field=False):
+       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None, field=False, after_cast=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if hold_facing:
         a['hold_facing'] = True
@@ -76,6 +76,8 @@ def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, h
         a['burst'] = burst
     if actions:
         a['actions'] = actions
+    if after_cast:
+        a['after_cast'] = after_cast
     if difficulty:
         a['difficulty'] = difficulty
     a['label'] = label
@@ -144,7 +146,7 @@ BLOOD_PIT_FLEA = nv(33837, 56485)
 
 
 def grond_script():
-    fleas = [{'yell': 302425}]
+    fleas = []
     for i in range(1, 5):
         pair = [{'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'tag': 'flea_%d' % i, 'attack': True,
                  'faction': 691, 'level': LEVEL},
@@ -184,7 +186,9 @@ def grond_script():
                    'Spell4 37585; ' + DU + ' has the veteran knockback and disarm before the fleas', phases=[1], jitter=2000, difficulty=V),
                 ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence)',
                    'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)',
-                   phases=[1], jitter=2000, actions=fleas, hold_facing=True),
+                   phases=[1], jitter=2000, actions=[{'yell': 302425}], hold_facing=True,
+                   # the fleas come out when the cast is done (Spell4 castTime 10134; a community tester)
+                   after_cast={'after_ms': 10134, 'actions': fleas}),
                 ab('Mutilate', 37223, 4000, 14000, 'random_player', 'derived (spell: 10 m circle, then 45 and 90 degree cones, 4.25 s cast, knockdown) / reference (random player, below 40%) / guess (cadence)',
                    'Spell4 37223 via 63209 "Find Random Target"; ' + KVW, phases=[2], jitter=1500, difficulty=N),
                 ab('Mutilate', 37223, 38000, 60000, 'random_player', 'derived (spell) / reference (veteran: it replaces Thrash at times) / guess (cadence)',

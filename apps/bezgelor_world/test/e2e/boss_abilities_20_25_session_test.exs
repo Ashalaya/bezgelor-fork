@@ -112,13 +112,13 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     )
 
     # -- Grond, phase 1: Buck (9 s), Thrash (12 s), Headbutt (21 s), Scratch Itch (24 s: three Corpse Fleas come
-    # with it and go for a player). Bellow (17 s) is the veteran mode's only and is not cast here.
+    # when its 10.1 s cast is done and go for a player). Bellow (17 s) is the veteran mode's only and is not cast here.
     [grond] = wait_alive(zone, [@grond])
     g = grond.entity.guid
     kit = [40_118, 37_315, 40_117, 58_769]
 
     {clients, seen} =
-      BossWire.pull_and_watch(clients, g, grond.entity.position, 40_000, distance: 5.0, for: kit)
+      BossWire.pull_and_watch(clients, g, grond.entity.position, 45_000, distance: 5.0, for: kit)
 
     BossWire.assert_cast(seen, g, kit, "Grond phase 1")
     BossWire.assert_created(seen, [@flea], "Scratch Itch's fleas")

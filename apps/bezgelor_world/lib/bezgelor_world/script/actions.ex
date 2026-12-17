@@ -125,6 +125,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:door, who, :open | :close}` - a door's StandState (State1 open, State0
       closed; NF `DoorEntity`)
     * `{:stand_state, who, state, emote_id}` - a StandState with the Emotes row whose animation it holds
+    * `{:stand_state, who, state, emote_id, :held}` - the same, and the unit keeps it: a player who
+      comes into view later is sent it too (a trap that lies in the ground until it springs)
     * `{:stand_state, who, state}` - any StandState to those who see the unit now
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not
