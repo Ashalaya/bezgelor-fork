@@ -40,6 +40,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorData.Instances
+  alias BezgelorWorld.Scripts.Expedition
 
   require Logger
 
@@ -76,7 +77,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # the top of the stairs out of the pit (a tester's /loc), and are gone when they get there.
   @pit_ring [51_068, 51_069, 50_991, 50_992] ++ Enum.to_list(37_119..37_128)
   @pit_exit {264.21, -887.47, 292.66}
-  @pit_walk 3.0
+  @pit_walk 7.0
+  # Grond waits behind his gate (32778) from the start, passive and invulnerable (his spawn in the instance data: a
+  # tester's /loc); when 445 is done the gate opens and he walks into the middle of the arena (WL25145), where he is
+  # an ordinary boss again (a community tester's report of retail; his pace is a guess).
+  @grond [32_534, 32_535]
+  @grond_gate 32_778
+  @arena {195.41, -899.36, 225.65}
+  @grond_walk 5.0
 
   @blasters [33_090, 33_091]
   @blast_spell 36_864
@@ -122,6 +130,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     # (the Blood Pit gate 32777 is not spawned: see the instance data)
     doors = for d <- doors(), d["creature_id"] != 32_777, do: door_spawn(d)
+    # (Grond, the event's phase 1 spawn, waits behind his gate until the pit is cleared)
+    grond =
+      Expedition.phase_actions(1336, 1, if(difficulty == 1, do: :veteran, else: :normal)) ++
+        [{:set_flags, {:spawned, :phase_1}, %{passive: true, invulnerable: true}}]
 
     {[
        {:public_event, :start, @event},
@@ -131,7 +143,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
        {:timer, :cage_poll, @cage_poll_ms},
        {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
        {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
-     ] ++ doors ++ [door(34_155, :open)] ++ cage_actions(), state}
+     ] ++ doors ++ [door(34_155, :open)] ++ grond ++ cage_actions(), state}
   end
 
   # -- signals from the encounters and the sub-scripts -----------------------------------------
@@ -184,7 +196,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         ]
       end)
 
-    {actions, state}
+    {[door(@grond_gate, :open)] ++ grond_enters(ctx) ++ actions, state}
   end
 
   defp signal("trogun_stack", _boss, state, ctx), do: fail(state, @trogun_man, "primal fire reached Trogun", ctx)
@@ -228,6 +240,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   def on_timer(:blast_gone, _data, _ctx), do: [{:despawn, {:spawned, :blast}}]
+
+  # Grond is in the arena: an ordinary boss there (it is his home now; he goes for the nearest player).
+  def on_timer({:grond_in, guid}, _data, _ctx),
+    do: [{:set_flags, guid, %{passive: false, invulnerable: false}}, {:settle, guid}]
 
   # A creature of the Blood Pit's ring that left the arena: gone (unless a player caught it on its way).
   def on_timer({:pit_gone, guid}, _data, ctx) do
@@ -472,6 +488,13 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
+  defp grond_enters(ctx) do
+    Enum.flat_map(for(id <- @grond, c <- Context.creatures(ctx, id), do: c), fn c ->
+      ms = round(Context.distance(c.position, @arena) / @grond_walk * 1000) + 500
+      [{:move_to, c.guid, @arena, @grond_walk}, {:timer, {:grond_in, c.guid}, ms}]
+    end)
+  end
+
   # -- the doors ---------------------------------------------------------------------------------
 
   defp doors do
@@ -493,21 +516,18 @@ end
 
 defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.Event do
   @moduledoc """
-  Public event 161 of the Ruins of Kel Voreth: Grond arrives when three of the
-  Blood Pit's gladiators and necromancers are down, and the rest leave the arena (phase 1, `Scripts.Expedition.phase_actions/3`
-  with the instance's difficulty); the exo-lab defenses stop when the five
-  Eldan Phase Monitors are disabled.
+  Public event 161 of the Ruins of Kel Voreth: when three of the Blood Pit's
+  gladiators and necromancers are down (phase 1) Grond's gate opens and he walks
+  in from behind it, and the rest leave the arena (the map script's
+  `pit_cleared`); the exo-lab defenses stop when the five Eldan Phase Monitors
+  are disabled.
   """
   use BezgelorWorld.Script, public_event: 161
 
-  alias BezgelorWorld.Script.{Context, Encounter}
-  alias BezgelorWorld.Scripts.Expedition
-
   @impl true
-  def on_public_event_phase(1, ctx) do
-    difficulty = if ((Context.instance(ctx) || %{})[:difficulty] || 0) == 1, do: :veteran, else: :normal
-    # (the rest of the Blood Pit's ring leaves the arena)
-    Expedition.phase_actions(1336, 1, difficulty) ++ [{:signal, :map, :pit_cleared, nil}]
+  def on_public_event_phase(1, _ctx) do
+    # (Grond, spawned behind his gate at load, comes in; the rest of the Blood Pit's ring leaves the arena)
+    [{:signal, :map, :pit_cleared, nil}]
   end
 
   def on_public_event_phase(_phase, _ctx), do: :ok

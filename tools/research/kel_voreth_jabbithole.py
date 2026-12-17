@@ -167,6 +167,43 @@ def pit_ring_spawns():
 
 
 # Spawns already in the file that move to their sighting.
+# Grond waits behind his gate from the start; when objective 445 is done the gate opens and he walks into the arena
+# (a community tester's /loc of the place behind the gate, and its facing).
+GROND_START = ([249.18, -899.21, 166.09], -39.99)
+# Grond's Gate (Creature2 32778, a door with no model) on the south-east PRP_Door_Osun_A_000 of the Blood Pit
+# (map prop 1376282, osundungeon.4040.area), the door next to the tester's point.
+GROND_GATE = {
+    'creature_id': 32778,
+    'name': "e444 - Grond's Gate - Door - Kel Voreth",
+    'opens_on_objective': 445,
+    'position': [255.63, -925.33, 164.52],
+    'yaw': 0,
+    'active_prop_id': 1376282,
+    'provenance': 'reference',
+    'basis': 'Creature2 32778 "e444 - Grond\'s Gate - Door" (a Door with no model, display group 24113: derived) on the '
+             'map prop 1376282, PRP_Door_Osun_A_000 of osundungeon.4040.area (position and id, derived), as its '
+             'ActivePropId. A community tester\'s report of retail: Grond waits behind it and comes through it into '
+             'the arena when the three groups of the Blood Pit are down; the prop is the door 7 m from their /loc '
+             'of the place behind it. The yaw is not drawn (no model).',
+}
+
+
+def grond_gate(doc):
+    """Grond behind his gate from the start (still a phase 1 spawn: the map script spawns him at load) and the gate."""
+    pos, yaw = GROND_START
+    for s in doc['spawns']:
+        if s['id'] == 'kv-grond':
+            s['position'] = pos
+            s['yaw'] = yaw
+            s['provenance'] = 'reference'
+            s['basis'] = ('Grond the Corpsemaker (boss 1). A community tester\'s report of retail: he waits behind '
+                          'Grond\'s Gate (32778) from the start (their /loc and facing); when objective 445 is done '
+                          '(three of the Blood Pit\'s gladiators and necromancers down) the gate opens and he walks '
+                          'to the middle of the arena, Objective 444 anchor WorldLocation2 25145 (derived). The map '
+                          'script spawns this phase 1 spawn at load, passive and invulnerable until he is there.')
+    doc['doors'] = [d for d in doc['doors'] if d['creature_id'] != 32778] + [dict(GROND_GATE)]
+
+
 MOVES = {'kv-blood-pit-announcer': 'Blood Pit Announcer', 'kv-exit': 'Leave the Ruins of Kel Voreth'}
 
 
@@ -322,6 +359,7 @@ def main():
             s['basis'] = s['basis'].split(' Place: ')[0] + ' Place: %s (was %s).' % (where(pos, seen, jh), old)
     doc['spawns'] = spawns + object_spawns(by_name, factions) + pit_ring_spawns() + trash_spawns(by_name)
 
+    grond_gate(doc)
     for e in doc['encounters']:
         if e['id'] == 'grond':
             e['bone_cages'] = bone_cages(by_name)

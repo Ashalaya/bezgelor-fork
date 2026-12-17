@@ -13870,13 +13870,18 @@ its own label and basis.
   stand). The archive's sightings are of pulled creatures all over the pit.
   Where: `tools/research/kel_voreth_jabbithole.py` (PIT_GLADIATORS,
   PIT_NECROMANCERS), `kv-pit-*` spawns.
-- **Grond is spawned by the event's phase 1, when objective 445 (three
-  kills of Blood Pit Gladiators or Necromancers) succeeds; the rest of the
-  ring that is not fighting walks out to the top of the stairs (264.21,
-  -887.47, 292.66) at 3 m/s and is gone when it gets there.** Basis: a
-  community tester's report of retail (after three groups the rest leave the
-  arena over the stairs and despawn or go elsewhere) and /loc of the stairs;
-  guess (the pace; they do not take new places). Basis:
+- **Grond waits behind Grond's Gate (32778, on the map's south-east door prop
+  1376282) from the start, passive and invulnerable; when objective 445
+  (three kills of Blood Pit Gladiators or Necromancers) succeeds the gate
+  opens and he walks at 5 m/s to the middle of the arena (WL25145), where he
+  is an ordinary boss (his home) and goes for the nearest player. The rest of
+  the ring that is not fighting runs to the top of the stairs (264.21,
+  -887.47, 292.66) at 7 m/s and is gone when it gets there.** Basis: a
+  community tester's report of retail (Grond comes through his gate; after
+  three groups the rest leave the arena over the stairs and despawn or go
+  elsewhere) and /loc of Grond's place and of the stairs; derived (the door
+  prop next to that place); guess (both paces, that he goes for the nearest
+  player; the ring does not take new places). Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
 - **Bone Clamp (40784) hurts a player for 20 % (35 % veteran) of their
   health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %

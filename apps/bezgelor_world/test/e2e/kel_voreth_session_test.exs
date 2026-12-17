@@ -186,16 +186,26 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     # The event runs with its briefing open (Active: the receiver's activation needs it); Grond is not there yet.
     assert eventually(fn -> event(key) end), "event 161 did not start: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
     assert eventually(fn -> status(key, 1695) == :active end), "briefing open"
-    assert creatures(key, @grond) == []
+    # Grond waits behind his gate (a community tester's /loc), passive and invulnerable; the gate is shut.
+    [waiting] = creatures(key, @grond)
+    {wx, _, wz} = waiting.entity.position
+    assert abs(wx - 249.18) < 2.0 and abs(wz - 166.09) < 2.0, "Grond behind his gate: #{inspect(waiting.entity.position)}"
+    assert %{passive: true, invulnerable: true} = Instance.get_creature(key, waiting.entity.guid).script_flags
+    [gate] = creatures(key, 32_778)
+    refute Instance.get_creature(key, gate.entity.guid)[:door_open]
     # The Blood Pit's ring: 6 gladiators and 4 necromancers (a community tester's retail screenshot).
     assert length(creatures(key, @gladiator)) == 6 and length(creatures(key, @necromancer)) == 4
     for c <- creatures(key, @gladiator) ++ creatures(key, @necromancer), do: Instance.damage_creature(key, c.entity.guid, guid, 1_000_000_000)
     assert eventually(fn -> status(key, 445) == :succeeded end, 100, 100), "objective 445 (#{inspect(event(key).objective_states |> Enum.filter(&(&1.id in [445, 444])))})"
 
-    # Grond arrives.
-    boss = eventually(fn -> List.first(creatures(key, @grond)) end)
-    assert boss, "Grond did not arrive: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
-    boss_guid = boss.entity.guid
+    # The gate opens and Grond walks into the middle of the arena, a boss there.
+    boss_guid = waiting.entity.guid
+    assert eventually(fn -> Instance.get_creature(key, gate.entity.guid)[:door_open] == true end), "Grond's gate opens"
+    assert eventually(fn -> get_in(Instance.get_creature(key, boss_guid), [:script_flags, :passive]) == false end, 300, 100),
+           "Grond did not arrive: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
+    boss = Instance.get_creature(key, boss_guid)
+    {bx, _, bz} = boss.entity.position
+    assert abs(bx - 195.41) < 2.0 and abs(bz - 225.65) < 2.0, "Grond in the middle: #{inspect(boss.entity.position)}"
     assert Instance.get_creature(key, boss_guid).spawn_def.faction1 == 691
 
     # The group walks into the pit to him (the instance starts 180 m away).

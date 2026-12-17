@@ -96,6 +96,9 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
 
     [grond] = wait_alive(zone, [@grond])
     grond_guid = grond.entity.guid
+    # (he waited behind his gate; now he walks into the arena and is a boss there)
+    until(fn -> get_in(Instance.get_creature(zone, grond_guid), [:script_flags, :passive]) == false end, "Grond in the arena", 300)
+    grond = Instance.get_creature(zone, grond_guid)
     clients = walk([leader | members], grond.entity.position)
     [leader | members] = clients
     leader = damage(leader, grond_guid, 5)

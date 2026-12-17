@@ -1698,6 +1698,20 @@
    "yaw": 0,
    "basis": "Creature2 54221 \"e446 - Drokk - Post Drokk Forcefield\": closed until Drokk is down (guess); it stands between his room and the forges",
    "provenance": "guess"
+  },
+  {
+   "creature_id": 32778,
+   "name": "e444 - Grond's Gate - Door - Kel Voreth",
+   "opens_on_objective": 445,
+   "position": [
+    255.63,
+    -925.33,
+    164.52
+   ],
+   "yaw": 0,
+   "active_prop_id": 1376282,
+   "provenance": "reference",
+   "basis": "Creature2 32778 \"e444 - Grond's Gate - Door\" (a Door with no model, display group 24113: derived) on the map prop 1376282, PRP_Door_Osun_A_000 of osundungeon.4040.area (position and id, derived), as its ActivePropId. A community tester's report of retail: Grond waits behind it and comes through it into the arena when the three groups of the Blood Pit are down; the prop is the door 7 m from their /loc of the place behind it. The yaw is not drawn (no model)."
   }
  ],
  "spawns": [
@@ -1709,18 +1723,18 @@
    },
    "name": "Grond the Corpsemaker",
    "position": [
-    195.41,
-    -899.36,
-    225.65
+    249.18,
+    -899.21,
+    166.09
    ],
-   "yaw": 0.0,
+   "yaw": -39.99,
    "encounter": "grond",
    "role": "boss",
-   "basis": "Objective 444 anchor WorldLocation2 25145 (derived); Grond enters after 3 packs (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth).; Grond the Corpsemaker (boss 1) Grond enters after the three packs of the Blood Pit are down (objective 445): the event's phase 1 spawns him.",
+   "basis": "Grond the Corpsemaker (boss 1). A community tester's report of retail: he waits behind Grond's Gate (32778) from the start (their /loc and facing); when objective 445 is done (three of the Blood Pit's gladiators and necromancers down) the gate opens and he walks to the middle of the arena, Objective 444 anchor WorldLocation2 25145 (derived). The map script spawns this phase 1 spawn at load, passive and invulnerable until he is there.",
    "faction1": 691,
    "faction2": 691,
    "phase": 1,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "kv-blood-pit-announcer",

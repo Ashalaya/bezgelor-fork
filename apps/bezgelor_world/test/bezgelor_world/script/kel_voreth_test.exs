@@ -810,10 +810,31 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
       Process.sleep(300)
 
-      walking = for {_, {:move_to, guid, {264.21, -887.47, 292.66}, 3.0}} <- actions(zone), do: guid
+      walking = for {_, {:move_to, guid, {264.21, -887.47, 292.66}, 7.0}} <- actions(zone), do: guid
       refute fighter.entity.guid in walking, "the one in a fight stays"
       assert Enum.sort(walking) == Enum.sort(calm), "all the others walk out"
       assert length(walking) >= 6 + 4 + 18 - 3
+    end
+
+    # A community tester (retail): Grond waits behind his gate from the start; when the three groups are down the gate
+    # opens and he walks into the middle of the arena.
+    test "Grond waits behind his gate, passive and invulnerable; when the pit is cleared the gate opens and he walks in" do
+      zone = dungeon_zone()
+      grond = eventually(fn -> List.first(creatures_of(zone, @grond, {249.18, -899.21, 166.09}, 5.0)) end, 3_000)
+      assert grond, "Grond behind his gate: #{inspect(script_errors(zone), limit: 3)}"
+      guid = grond.entity.guid
+      assert %{passive: true, invulnerable: true} = Instance.get_creature(zone, guid).script_flags
+
+      [gate] = creatures_of(zone, 32_778, {255.63, -925.33, 164.52}, 2.0)
+      assert BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(gate).active_prop_id == 1_376_282
+      open? = fn -> Instance.get_creature(zone, gate.entity.guid)[:door_open] == true end
+      refute open?.(), "shut until the pit is cleared"
+
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      assert eventually(open?, 2_000), "the gate opens"
+      assert Enum.any?(actions(zone), &match?({_, {:move_to, ^guid, {195.41, -899.36, 225.65}, 5.0}}, &1))
+      # in the middle he is an ordinary boss
+      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags[:passive] == false end, 20_000)
     end
 
     # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's
