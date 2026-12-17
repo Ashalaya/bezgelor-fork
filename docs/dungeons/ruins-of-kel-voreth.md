@@ -364,13 +364,18 @@ members on the most-seen places of their kind within 15 m
 x 240-290): they probably patrolled in retail; here they stand at their
 most-seen spot.
 
+Kits checked against the spells the Jabbithole archive saw each mob cast
+(reference): every active spell is in a kit except Empowered Hammer (51957 buff,
+procs 51958/51959 on hits; seen on Beastmasters and Battlesworn, labelled e461,
+the forge objective): when it is cast is not known.
+
 | Mob (normal / veteran) | Area | Notes |
 |---|---|---|
 | Blood Pit Gladiator 51068 / 51069 + 4 Blood Pit Slaves (37119-37128) | Arena | 2 IA. Mighty Swing (frontal cone, long cast, interruptible); Gladiator Rampage (leap, then 2 more) |
 | Blood Pit Necromancer 50991 / 50992 | Arena | 3 IA. Raise the Dead (3 Blood Pit Skeletons 50998); Wail of the Darkwitch (pull, then 3 expanding rings) |
 | Voreth Gladiator 51453 / 51454 + 4 Kel Voreth Slaves (32621-32715) | Ruins | Slaves cast Break the Chains (AoE snare); objective 450 counts 18 slaves (derived) |
-| Enslaved Augmentor 37113 / 37114 + Voreth Mechano Slaver 32547 / 32549 | Ruins | Augmentor 2 IA, Dual Saw (line), Rejuvenate (heals the Slaver). Slaver: Mighty Swing, Hammer Down |
-| Enslaved Protector 37110 / 37111 + 2 Enslaved Probes 37791 / 37792 | Ruins | 4 IA. Exterminate beam (one-shot on veteran); probes re-summoned; Self Destruct on death |
+| Enslaved Augmentor 37113 / 37114 + Voreth Mechano Slaver 32547 / 32549 | Ruins | Augmentor 2 IA, Dual Saw (44468, line), Rejuvenate (heals the Slaver). Slaver: Mighty Swing, Hammer Down, Stomp (49943) |
+| Enslaved Protector 37110 / 37111 + 2 Enslaved Probes 37791 / 37792 | Ruins | 4 IA. Lockdown (40712, guess: just before the beam), Exterminate beam (one-shot on veteran); probes re-summoned; Self Destruct on death |
 | Voreth Beastmaster 32606 / 32607 + 2 Warhounds 32727 / 32726 | Forge | 2 IA. Pulverize (knockback circle), Release the Hounds (40689), Delicious Meat Snacks; hounds Mutilate |
 | Voreth Blinded Slaver 32614 / 32613 + 4 slaves | Forge | 2 IA. Motivation (40629: buffs slaves in the circle, then Gutsplosion 8 m), Magma Plume (three-line frontal), Conflagrate |
 | Voreth Darkwitch 32618 / 32619 | Forge | 3 IA. Impending Doom (40702 -> 40703: trailing circles on a random player), Rupture (cone, knockback), 15 s ramping DoT (Dread 40708) |

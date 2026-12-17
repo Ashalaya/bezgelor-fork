@@ -9880,6 +9880,16 @@
        ],
        "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it) / guess (first cast, repeat); Spell4 51975; the mob's kit is in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
        "provenance": "guess"
+      },
+      {
+       "name": "Wail of the Darkwitch",
+       "spell4_id": 50304,
+       "first_ms": 12000,
+       "every_ms": 26000,
+       "jitter_ms": 1500,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it: the Jabbithole archive saw it cast (creature_spells, retail)) / guess (first cast, repeat); Spell4 50304; the same pull and expanding rings as the Blood Pit Necromancer's (telegraphs 7216-7218, 7225, 8894)",
+       "provenance": "guess"
       }
      ],
      "phases": [
@@ -9930,6 +9940,16 @@
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it) / guess (first cast, repeat); Spell4 49915; the mob's kit is in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
        "provenance": "guess"
+      },
+      {
+       "name": "Stomp",
+       "spell4_id": 49943,
+       "first_ms": 14000,
+       "every_ms": 20000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it: the Jabbithole archive saw it cast (creature_spells, retail)) / guess (first cast, repeat); Spell4 49943; \"Hammer Down SRE\", a 3 m x 8 m rectangle with a 3 s Knockdown (telegraph 5839)",
+       "provenance": "guess"
       }
      ],
      "phases": [
@@ -9953,7 +9973,7 @@
     "normal": 37113,
     "veteran": 37114
    },
-   "basis": "Creature2 37113/37114; Rejuvenate heals \"the Slaver\" in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); the heal target is a guess (herself). Dual Saw has no Spell4 row we could name",
+   "basis": "Creature2 37113/37114; Rejuvenate heals \"the Slaver\" in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); the heal target is a guess (herself); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast",
    "script": {
     "basis": "derived (spells) / reference (kit, interrupt armor) / guess (cadence); Cadences are guesses; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -9969,6 +9989,16 @@
        "jitter_ms": 1500,
        "target": "self",
        "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it) / guess (first cast, repeat); Spell4 40740; the mob's kit is in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
+       "provenance": "guess"
+      },
+      {
+       "name": "Dual Saw",
+       "spell4_id": 44468,
+       "first_ms": 9000,
+       "every_ms": 18000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it: the Jabbithole archive saw it cast (creature_spells, retail)) / guess (first cast, repeat); Spell4 44468; the line the guide names for the Augmentor (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); cast 4 s, telegraphs 3986/3996",
        "provenance": "guess"
       }
      ],
@@ -10037,6 +10067,16 @@
         }
        ],
        "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it) / guess (first cast, repeat); Spell4 40713; the mob's kit is in the guides (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
+       "provenance": "guess"
+      },
+      {
+       "name": "Lockdown",
+       "spell4_id": 40712,
+       "first_ms": 7000,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "basis": "derived (spell, cast, telegraph) / reference (that this mob uses it: the Jabbithole archive saw it cast (creature_spells, retail)) / guess (first cast, repeat); Spell4 40712; instant, tech damage and a 10 s hold (effect 17); cast just before Exterminate so the beam finds its target (guess pairing)",
        "provenance": "guess"
       }
      ],
