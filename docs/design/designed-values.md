@@ -3345,10 +3345,15 @@ table or NF data has drop rates) and **to tune**.
   starts full. Basis: NF has no rate (ResourceRegenMultiplier_4 is unseeded).
   Where: `spell/player_properties.ex` `@class` (property 20). Status: designed,
   to tune.
-- **Suit Power** (Stalker) regenerates 3.5% per second (NF's seed, property
-  19). **Starting full** for Suit Power, Spell Power and Focus is ours; NF has
-  no vitals. Where: `spell/vital.ex` `@regenerating`, `initial/1`. Status:
-  NF-default (rate), designed (start full).
+- **Suit Power** (Stalker) regenerates **7% of the cap per second** (property
+  19 = 0.07; 3.5 every 500 ms step). Basis: a player who played retail confirms
+  that "Suit Power regenerated **7 per second**, which is **3.5 per 500 ms**"
+  (GitHub #2530, following #2012). NF's seed, 0.035 (3.5 a second), was half
+  that. No client table gives the rate, and whether retail's rate differed in
+  and out of combat is not known. **Starting full** for Suit Power, Spell Power
+  and Focus is ours; NF has no vitals. Where: `spell/player_properties.ex`
+  `@class`, `spell/vital.ex` `@regenerating`, `initial/1`. Status: reference
+  (a retail player's account; rate), designed (start full).
 - **Class resources refill every 500 ms** (2026-12-13, GitHub #2012, report
   2571): Focus, Suit Power, Spell Power, Endurance, Dash, a Medic's Actuators and
   the builder drains are applied every two zone ticks, in half-size steps, so the
