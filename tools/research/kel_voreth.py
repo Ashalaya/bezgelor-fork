@@ -130,10 +130,8 @@ BLOOD_PIT_FLEA = nv(33837, 56485)
 # veteran numbers ([DU], July 2014: Grond 1M, Gurka 626k, Drokk 1.2M, Trogun 1.2M) and Jabbithole's
 # (Drop 5) are an older era: the final build's Creature2OverrideProperties rows differ (Drokk's and
 # Trogun's level-20 rows are exactly 50,000 higher than the Drop 5 pages).
-# Damage scale on normal 0.08: the same finding as Stormtalon's Lair (GitHub #169: the client's
-# CreatureLevel x Group Prime damage kills a level-appropriate group within seconds), veteran untuned.
-DAMAGE_SCALE_NORMAL = 0.08
-TUNING = {'normal': {'damage_scale': DAMAGE_SCALE_NORMAL}}
+# Damage: no damage scale, the bosses deal what the client's tables give (retail). The 0.08 on normal
+# that Stormtalon's Lair took from the bot simulator (GitHub #169) was not a retail value.
 
 
 def grond_script():
@@ -152,7 +150,6 @@ def grond_script():
         'basis': ('Grond is the first boss of the Blood Pit. Spell4 rows "[KV] e444 - Grond - ..." are his kit (derived); how they combine is the guides: '
                   + KVW + ' (normal) and ' + DU + ' (veteran). Bone Cages are placed by the map script (Scripts.RuinsOfKelVoreth), the fleas by his Scratch Itch'),
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 90.0,
             'auto_attack': [37281, 37282],
             'interrupt_armor': {V: 4},
@@ -197,7 +194,6 @@ def gurka_script():
         'label': 'derived (spells, telegraphs, interrupt armor of the guides) / reference (rotation) / guess (cadence, thresholds)',
         'basis': 'Optional miniboss. Spell4 "Miniboss - e453 - Darkwitch Gurka - ..." (normal) and "(V) ..." (veteran) rows; the rotation is ' + KVW + ' and ' + DU,
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 60.0,
             'auto_attack': nv(True, [63505]),
             'interrupt_armor': nv(2, 4),
@@ -239,7 +235,6 @@ def drokk_script():
         'basis': ('Spell4 "e446 - Drokk - ..." rows. Phases: ' + KVW + ' (normal: Deplete Silo, Bombshells at 80%, Enslave, a chase at 40%) and ' + DU
                   + ' (veteran: 8 phases). "He vanishes" at the interludes is modelled as invulnerable for a while (guess); the room anchors are the derived positions of the 30 unassigned WorldLocation2 rows'),
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 100.0,
             'auto_attack': [39183, 39184],
             'interrupt_armor': 2,
@@ -313,7 +308,6 @@ def trogun_script():
         'basis': ('Spell4 "e449 - Forgemaster Trogun - ..." rows (the "[DEPRECATE]" ones are not used). Phases: ' + KVW + ' (forge phase at 60%) and ' + DU
                   + ' (50%): the veteran has the 50%. The sphere lanes are the derived positions of unassigned anchors of his floor (guess)'),
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 100.0,
             'auto_attack': [38793, 38794],
             'interrupt_armor': nv(2, 4),

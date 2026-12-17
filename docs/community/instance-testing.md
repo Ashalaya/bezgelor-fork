@@ -155,10 +155,10 @@ Fidelity level 2. **Not simulated yet.**
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Grond the Corpsemaker | 2 | 341,284 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Darkwitch Gurka (optional) | 2 | 170,642 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Slavemaster Drokk | 2 | 213,178 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Forgemaster Trogun | 2 | 248,048 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Grond the Corpsemaker | 2 | 341,284 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Darkwitch Gurka (optional) | 2 | 170,642 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Slavemaster Drokk | 2 | 213,178 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Forgemaster Trogun | 2 | 248,048 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
 
 Issues: [#177](https://github.com/jrimmer/bezgelor/issues/177) (client test); #176 Level 3, #172 veteran, #173 veteran, #174 Gurka, #175 challenge 846.
 

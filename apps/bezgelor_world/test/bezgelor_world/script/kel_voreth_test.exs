@@ -133,11 +133,11 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Volcanic Strike")).spell4_id == 63_106
     end
 
-    test "tuning: health from the creature formula (final build), a 0.08 damage scale on normal (the same finding as Stormtalon's Lair, #169)" do
+    test "tuning: health from the creature formula (final build), no damage scale (retail: the bosses deal what the client's tables give)" do
       # Final-build health; Dulfy (2014) and Jabbithole (Drop 5) give 1.0M / 1.2M / 1.2M / 626k on veteran, an older era.
       for {normal, veteran, n_health, vet_health} <- [{@grond, @grond_vet, 341_284, 1_149_409}, {@drokk, @drokk_vet, 213_178, 1_396_409},
                                                       {@trogun, @trogun_vet, 248_048, 1_346_409}, {@gurka, 33_050, 170_642, 925_904}] do
-        assert %{"normal" => %{health: nil, damage_scale: 0.08}} = spec_for(normal).tuning
+        assert spec_for(normal).tuning == %{}
         assert spec_for(veteran).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 25) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(veteran, 50) == vet_health

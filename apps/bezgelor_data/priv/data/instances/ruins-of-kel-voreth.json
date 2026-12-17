@@ -5155,11 +5155,6 @@
    "script": {
     "basis": "derived (abilities, spells, telegraphs, texts) / reference (rotation, adds, interrupt armor, enrage) / guess (cadence, thresholds, geometry); Grond is the first boss of the Blood Pit. Spell4 rows \"[KV] e444 - Grond - ...\" are his kit (derived); how they combine is the guides: https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth (normal) and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ (veteran). Bone Cages are placed by the map script (Scripts.RuinsOfKelVoreth), the fleas by his Scratch Itch",
     "encounter": {
-     "tuning": {
-      "normal": {
-       "damage_scale": 0.08
-      }
-     },
      "leash_range": 90.0,
      "auto_attack": [
       37281,
@@ -6412,11 +6407,6 @@
    "script": {
     "basis": "derived (spells, telegraphs, interrupt armor of the guides) / reference (rotation) / guess (cadence, thresholds); Optional miniboss. Spell4 \"Miniboss - e453 - Darkwitch Gurka - ...\" (normal) and \"(V) ...\" (veteran) rows; the rotation is https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/",
     "encounter": {
-     "tuning": {
-      "normal": {
-       "damage_scale": 0.08
-      }
-     },
      "leash_range": 60.0,
      "auto_attack": {
       "normal": true,
@@ -7306,11 +7296,6 @@
    "script": {
     "basis": "derived (spells, telegraphs, interrupt armor, Moment of Opportunity) / reference (phases) / guess (cadence, interludes, geometry); Spell4 \"e446 - Drokk - ...\" rows. Phases: https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth (normal: Deplete Silo, Bombshells at 80%, Enslave, a chase at 40%) and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ (veteran: 8 phases). \"He vanishes\" at the interludes is modelled as invulnerable for a while (guess); the room anchors are the derived positions of the 30 unassigned WorldLocation2 rows",
     "encounter": {
-     "tuning": {
-      "normal": {
-       "damage_scale": 0.08
-      }
-     },
      "leash_range": 100.0,
      "auto_attack": [
       39183,
@@ -9392,11 +9377,6 @@
    "script": {
     "basis": "derived (spells, telegraphs, texts, Moment of Opportunity) / reference (phases) / guess (cadence, interrupt armor of the normal, geometry); Spell4 \"e449 - Forgemaster Trogun - ...\" rows (the \"[DEPRECATE]\" ones are not used). Phases: https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth (forge phase at 60%) and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ (50%): the veteran has the 50%. The sphere lanes are the derived positions of unassigned anchors of his floor (guess)",
     "encounter": {
-     "tuning": {
-      "normal": {
-       "damage_scale": 0.08
-      }
-     },
      "leash_range": 100.0,
      "auto_attack": [
       38793,

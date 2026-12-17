@@ -13835,32 +13835,41 @@ its own label and basis.
 - **Tuning (`tuning` of each boss): no health override, so the creature formula
   gives the final build's health (normal at level 25: Grond 341,284, Gurka 170,642,
   Drokk 213,178, Trogun 248,048; veteran: 1,149,409, 925,904, 1,396,409,
-  1,346,409); damage scale 0.08 on normal, veteran untuned.** Basis: health
-  derived from the final build's tables (the corrected formula, #229/#230); the
-  guide's veteran numbers ([DU], July 2014: 1M, 626k, 1.2M, 1.2M) and Jabbithole's
-  Drop 5 pages are an older era (Drokk's and Trogun's level-20 override rows are
-  50,000 above those pages). Until 2026-10-12 the tuning held the guide's numbers
-  and 15% of them on normal (guess). The 0.08 is the same finding as Stormtalon's
-  Lair (GitHub #169: creature damage at group bosses is far too high). Where: JSON
-  `tuning`; `tools/research/kel_voreth.py`. Status: derived (health), designed
-  (damage scale; Level 3 would tune it with the simulator).
-- **Optional kill objectives can reach their counts: the research's packs were
-  fewer than the objective counts (447: 5, 448: 11, 450: 18), so the instance
-  has more of them (ring points in each objective's area).** Basis: derived
-  counts (PublicEventObjective), guess places. Where: `kv-extra-*` spawns.
-- **Objects of the optional objectives (6 forges, 10 supplies, 6 data
-  storages, 5 phase monitors, 4 monitoring stations) stand on rings in their
-  objectives' areas.** Basis: derived creatures and areas (TargetGroup,
-  WorldLocation2 r160), guess places. Where: `kv-obj-*` spawns.
+  1,346,409); no damage scale: the bosses deal what the client's tables give,
+  on both difficulties.** Basis: health derived from the final build's tables (the
+  corrected formula, #229/#230); the guide's veteran numbers ([DU], July 2014: 1M,
+  626k, 1.2M, 1.2M) and Jabbithole's Drop 5 pages are an older era (Drokk's and
+  Trogun's level-20 override rows are 50,000 above those pages). Until 2026-10-12
+  the tuning held the guide's numbers and 15% of them on normal (guess); until
+  2026-12-17 a damage scale of 0.08 on normal, taken over from Stormtalon's Lair
+  (GitHub #169), where it was found with simulator bots that have no shields,
+  amps or healers. It is not a retail value; the damage formula itself matches
+  retail recordings (Protogames Academy, Fragment Zero). Where: JSON (no
+  `tuning`); `tools/research/kel_voreth.py`. Status: derived.
+- **Trash packs and objects stand where retail players saw them.** Each pack
+  stands at a dense spot of its creatures' sightings in the Jabbithole archive
+  (x, y, z in whole metres, the height cut toward zero; no rotation), its members
+  on the most-seen places of their kind within 15 m; the objects of the optional
+  objectives (6 forges, 23 war supplies, 13 data storages, 5 phase monitors,
+  4 monitoring stations) and the 5 phase blasters on every place one was seen.
+  Basis: reference places; members per pack from [KVW] (guess where the guide is
+  silent: one Augmentor per Mechano Slaver, two Probes per Protector, two
+  Warhounds per Beastmaster); yaw 0 (guess). Monitors seen on the jump puzzle
+  above a station stand on the station's floor (the platforms are not built).
+  Beastmaster packs were seen along whole corridors and probably patrolled; here
+  they stand. The optional kill objectives reach their counts (450: 20 slaves for
+  18, 447: 7 for 5, 448: 12 for 11). Where: `tools/research/kel_voreth_jabbithole.py`
+  (PACKS), `kv-pit-*`, `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
 - **Grond is spawned by the event's phase 1, when objective 445 (the three
   Blood Pit packs: two Gladiators and a Necromancer) succeeds.** Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
-- **Bone Cages: eight, on a 38 m ring in the arena, while Grond is engaged; a
-  player or Bloodsucker Flea within 2.5 m is clamped (Bone Clamp 40784, Stun
-  3.5 s) and the cage is spent for 25 s; after the veteran enrage they stay
-  spent.** Basis: reference (cages root players and fleas, respawn over time,
+- **Bone Cages: 79, at every place one was seen in the Jabbithole archive, while
+  Grond is engaged; a player or Bloodsucker Flea within 2.5 m is clamped (Bone
+  Clamp 40784, Stun 3.5 s) and the cage is spent for 25 s; after the veteran
+  enrage they stay spent.** Basis: reference places (encounter `grond`,
+  `bone_cages`) and behaviour (cages root players and fleas, respawn over time,
   stop respawning at the soft enrage: [KVW]); derived spells (60618 -> 40784);
-  guess ring, reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
+  guess reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
   60618 is not used (the clamp is applied at contact). Where: map script.
 - **Grond (derived spells, reference rotation, guess cadence):** Buck every
   22 s, Thrash every 26 s, Headbutt 34 s; Scratch Itch every 56 s with three
