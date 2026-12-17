@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Durability do
 
     * **Death** (killed by a creature or the environment, not a duel):
       every equipped Armor and Weapon item loses #{7}% of its maximum
-      (`death_loss/0`), a "minor" loss: fourteen deaths break a set.
+      (`death_loss/0`), a "minor" loss: fifteen deaths break a set.
     * **Use**: a weapon loses 1% after every #{60} hits it lands, an armor
       piece 1% after every #{60} hits its wearer takes (pieces in turn).
       See `BezgelorWorld.Durability.Wear`.
