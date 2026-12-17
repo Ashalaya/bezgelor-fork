@@ -39,13 +39,13 @@ defmodule BezgelorWorld.DurabilityTest do
   end
 
   describe "losing durability" do
-    test "death takes 7% of every durable item, never below 0" do
+    test "death takes 5% of every durable item, never below 0" do
       items = [stored(1, @chest), stored(2, @sword, 4), stored(3, @shield), stored(4, @stackable)]
 
-      assert [{%{id: 1}, 100, 93}, {%{id: 2}, 4, 0}] =
+      assert [{%{id: 1}, 100, 95}, {%{id: 2}, 4, 0}] =
                Durability.lose(items, Durability.death_loss())
 
-      assert Durability.death_loss() == 7
+      assert Durability.death_loss() == 5
     end
 
     test "an item already at 0 doesn't change" do
@@ -131,6 +131,10 @@ defmodule BezgelorWorld.DurabilityTest do
   end
 
   describe "wear from use" do
+    test "the rate is 1% per 100 hits" do
+      assert Wear.hits_per_percent() == 100
+    end
+
     test "a weapon loses 1% after every N hits it lands" do
       n = Wear.hits_per_percent()
 
