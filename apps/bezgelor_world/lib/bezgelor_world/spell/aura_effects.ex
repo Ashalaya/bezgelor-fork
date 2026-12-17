@@ -100,11 +100,16 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
   @effect_cc_state_set 0x04
+  # CCState Taunt 13 and Detaunt 14: they land on a unit immune to crowd control too.
+  @cc_taunts [13, 14]
   @effect_heal 0x0A
   @effect_unit_property_modifier 0x0B
   @effect_proc 0x0E
   @decimate_deflect_proc 179_699
   @effect_fluff 0x11
+  # UnitStateSet (NexusForever 0x0F, no handler there): a lasting state the client shows as the spell's buff (Wrathbone's
+  # Shielded, 76815: dataBits00 22). The state itself is not acted on; the buff is.
+  @effect_unit_state_set 0x0F
   @effect_scale 0x12
   @effect_item_visual_swap 0x4C
   @effect_proxy 0x1A
@@ -150,6 +155,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     @effect_cc_state_set,
     @effect_unit_property_modifier,
     @effect_fluff,
+    @effect_unit_state_set,
     @effect_proc,
     @effect_threat_transfer,
     @effect_delay_death,
@@ -361,6 +367,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         {targets, actions, proxies} = acc
         hit = {:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc, InterruptArmor.points(effect)}
         {targets, actions ++ [hit], proxies}
+
+      # Immune to crowd control (a script's `cc_immune`: Wrathbone): an interrupting state that got past the armor
+      # interrupts his cast, which earns his Moment of Opportunity, and is not shown; nothing else lands. A Kick laid
+      # him down and a Grapple rooted and pulled him; the reference videos show only the Moment of Opportunity's
+      # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
+      # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
+      Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
+        if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
 
       lasting?(effect) ->
         # A Tether holds the unit to its anchor (Spell.Tether).
@@ -596,7 +610,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_fluff, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
+       when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).

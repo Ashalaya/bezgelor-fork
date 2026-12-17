@@ -618,7 +618,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def tick(%{ai: %{state: :combat}} = c, players, now) do
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate),
-        do: c |> freeze_facing(players, now) |> held_tick(players, now),
+        do: c |> stop_held(now) |> freeze_facing(players, now) |> held_tick(players, now),
         else: fight(c, players, now)
 
     {c |> sync_threat_list(players) |> sync_hostility(), casts}
@@ -815,6 +815,14 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       else: {c, []}
   end
 
+  # A creature that cannot act does not move: a move under way when the crowd control landed stops where it has got to.
+  # Without this the client went on walking it (Wrathbone, 2026-12-10: his Ground and Pound interrupted, he began to
+  # chase in the moment before his Moment of Opportunity held him, and walked in place through it). A script's motion
+  # (`script_pose/4`: a leap, a knockback) is left to end.
+  defp stop_held(c, now) do
+    if Map.get(c, :move) && not posed?(c, now), do: hold(c, current_position(c, now)), else: c
+  end
+
   # A creature that cannot act does not turn (designed: one rule for every incapacitating crowd control, a Moment of
   # Opportunity among them). Its viewers' clients keep turning it to the unit it was told to face
   # (SetRotationFaceUnit), so a stunned creature followed a player walking round it. On its first tick under such a
@@ -941,6 +949,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
 
         cond do
+          # A script carries it through a motion (`script_pose/4`: Wrathbone's leap home): nothing of its own,
+          # no stop, no swing, no chase, until it arrives.
+          posed?(c, now) ->
+            {touch(c, target_guid, now), []}
+
           # A script's cast in progress (a boss ability): stand, face the
           # target, no swings, no chase (NF: NPCs stand still to cast).
           # And a moment after it, holding the cast's facing (`cast_done/2`).
@@ -1433,6 +1446,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp attack_ready?(c, now), do: now >= (Map.get(c, :next_attack_at) || now)
 
+  # In the middle of a script's motion (`script_pose/4`).
+  defp posed?(c, now), do: match?(%{posed: true, arrives_at: at} when at > now, Map.get(c, :move))
+
   # Busy with a scripted cast (or held by a script) until `casting_until`.
   defp casting?(c, now) do
     case Map.get(c, :casting_until) do
@@ -1885,6 +1901,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp arrived(c, position),
     do: c |> Map.put(:move, nil) |> Map.put(:script_move_until, nil) |> Map.put(:script_move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
 
+  @doc "A script's `{:move_path, who, points, speed}`: along `points` from where it stands, at `speed` (m/s)."
+  @spec script_path(map(), [{float(), float(), float()}], number() | nil, integer()) :: map()
+  def script_path(c, points, speed, now) do
+    from = current_position(c, now)
+    speed = (speed || base_run_speed(c, profile(c))) / 1
+    path = [from | points]
+    finish = List.last(points)
+    send_commands(c, CreatureMovement.path_commands(path, speed))
+    duration = trunc(path_length(path) / speed * 1000)
+    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
+
+    c |> Map.put(:move, move) |> then(&%{&1 | entity: %{&1.entity | position: finish}})
+  end
+
   # Movement mode Free (ServerEntityCommand SetMode: 0 Walk, 1 Swim, 2 Slide, 3 Free).
   @mode_free 3
 
@@ -2033,7 +2063,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     c
     |> carried_mark(opts)
-    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms}))
+    # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
+    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true}))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
   end
 

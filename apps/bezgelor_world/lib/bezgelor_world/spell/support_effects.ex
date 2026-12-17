@@ -622,8 +622,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         t.unit.guid == caster_unit.guid ->
           self_move(mode, caster_unit, distance, primary_target(targets, caster_unit))
 
+        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            Faction.units_hostile?(caster_unit, t.unit) ->
+            not Map.get(t.unit, :cc_immune?, false) and Faction.units_hostile?(caster_unit, t.unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
         true ->
@@ -730,8 +731,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   defp self_move(mode, caster, distance, _target) when mode in @move_away,
     do: forward(caster.position, yaw(caster), -distance)
 
-  defp self_move(mode, caster, _distance, %{position: to}) when mode in @move_to or mode in @move_pull,
-    do: toward(caster.position, to, @stop_short)
+  # (onto a unit a script made untargetable, not short of it: a place to land with no body to stop at, Wrathbone's
+  # Leap Target. Short of it, he stood 1.5 m off his perch and off the room's middle)
+  defp self_move(mode, caster, _distance, %{position: to} = target) when mode in @move_to or mode in @move_pull,
+    do: toward(caster.position, to, if(Map.get(target, :untargetable?, false), do: 0.0, else: @stop_short))
 
   defp self_move(_mode, _caster, _distance, _target), do: nil
 

@@ -8880,6 +8880,10 @@ defmodule BezgelorWorld.Zone.Instance do
     %{
       # (Line of sight over its terrain: BezgelorWorld.Sight.)
       world_id: state.zone_id,
+      # Every player in the instance (a script's `all_players` cast).
+      players: fn ->
+        for {guid, info} <- state.player_info, %Entity{} = entity <- [Map.get(state.entities, guid)], do: player_unit(entity, info)
+      end,
       units_near: fn position, radius ->
         creatures =
           state.zone_creatures
@@ -11783,6 +11787,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:forced_move, guid, position}),
     do: forced_move(state, guid, position)
 
+  # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told.
+  defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)
+
   # Take an aura off a player (a mask carrier who scored or died) or a creature (a
   # Channeler's barrier a strike broke).
   defp script_effect(state, {:remove_aura, guid, spell4_id}),
@@ -11885,6 +11892,19 @@ defmodule BezgelorWorld.Zone.Instance do
     if Map.has_key?(state.player_info, target),
       do: damage_player(state, target, amount, source),
       else: elem(damage_creature_in_zone(state, target, source, amount), 1)
+  end
+
+  # A hit nothing saves a player from (a script's `unpreventable: true`, Wrathbone's Inevitable Destruction): no
+  # DelayDeath holds it (the mark the end of a hold uses, `death_due`, taken away again at once).
+  defp script_effect(state, {:damage, target, amount, source, :unpreventable}) do
+    if Map.has_key?(state.player_info, target) do
+      state
+      |> update_player_info(target, &Map.put(&1, :death_due, true))
+      |> damage_player(target, amount, source)
+      |> update_player_info(target, &Map.delete(&1, :death_due))
+    else
+      script_effect(state, {:damage, target, amount, source})
+    end
   end
 
   # -- mounts (BezgelorWorld.Zone.Mounts) ------------------------------------------
