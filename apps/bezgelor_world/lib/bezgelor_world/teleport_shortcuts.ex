@@ -29,6 +29,13 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   `run/3` is pure over the session and the static data: it returns `{:go, location, text, session}` (a
   location for `BezgelorProtocol.Teleport.teleport_to/2` and the reply) or `{:say, lines, session}`.
+
+  The lookup tables (quest and challenge titles, the creature index, the spawn index) are built once per
+  node and read from `:persistent_term`, which copies nothing into the reader (`built_once/3`). Each is
+  put exactly once and never rewritten or erased at runtime: a put or an erase makes the runtime scan
+  every process's heap, a stutter of its own on a busy node. The static spawns do not change while the
+  node runs; a table that must change at runtime (spawns added or moved live) belongs in an ETS table
+  instead.
   """
 
   import Bitwise
@@ -202,24 +209,16 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # [{challenge id, lowercase title, title}], read once.
   defp challenge_titles do
-    case :persistent_term.get({__MODULE__, :challenge_titles}, nil) do
-      nil ->
-        list =
-          for c <- Store.list(:challenges),
-              id = Map.get(c, :id) || Map.get(c, :ID),
-              is_integer(id),
-              info = Challenge.info(id),
-              title = challenge_title(info),
-              title != nil do
-            {id, String.downcase(title), title}
-          end
-
-        if list != [], do: :persistent_term.put({__MODULE__, :challenge_titles}, list)
-        list
-
-      list ->
-        list
-    end
+    built_once(:challenge_titles, [], fn ->
+      for c <- Store.list(:challenges),
+          id = Map.get(c, :id) || Map.get(c, :ID),
+          is_integer(id),
+          info = Challenge.info(id),
+          title = challenge_title(info),
+          title != nil do
+        {id, String.downcase(title), title}
+      end
+    end)
   end
 
   # -- npc ---------------------------------------------------------------------------------
@@ -865,22 +864,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # the full data), which in the asking player's connection passed its heap limit and dropped the
   # player (#2490). The caller reads the index from the persistent term, which copies nothing.
   defp creature_index do
-    case :persistent_term.get({__MODULE__, :creatures}, nil) do
-      nil ->
-        task =
-          Task.async(fn ->
-            list = build_index()
-            if list != [], do: :persistent_term.put({__MODULE__, :creatures}, list)
-            list == []
-          end)
-
-        if Task.await(task, :infinity),
-          do: [],
-          else: :persistent_term.get({__MODULE__, :creatures})
-
-      list ->
-        list
-    end
+    built_once(:creatures, [], &build_index/0)
   end
 
   defp build_index do
@@ -999,22 +983,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # index from all of them: past a connection's heap limit for `/c why` in Southern Wilderrun
   # (#2490).
   defp spawn_index do
-    case :persistent_term.get({__MODULE__, :spawns}, nil) do
-      nil ->
-        task =
-          Task.async(fn ->
-            index = build_spawn_index()
-            if index != %{}, do: :persistent_term.put({__MODULE__, :spawns}, index)
-            index == %{}
-          end)
-
-        if Task.await(task, :infinity),
-          do: %{},
-          else: :persistent_term.get({__MODULE__, :spawns})
-
-      index ->
-        index
-    end
+    built_once(:spawns, %{}, &build_spawn_index/0)
   end
 
   defp build_spawn_index do
@@ -1075,23 +1044,15 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # [{quest id, lowercase title, title}], read once.
   defp quest_titles do
-    case :persistent_term.get({__MODULE__, :titles}, nil) do
-      nil ->
-        list =
-          for q <- Store.list(:quests),
-              id = Map.get(q, :id) || Map.get(q, :ID),
-              title = Context.quest_title(id),
-              is_binary(title),
-              title != "" do
-            {id, String.downcase(String.trim(title)), String.trim(title)}
-          end
-
-        if list != [], do: :persistent_term.put({__MODULE__, :titles}, list)
-        list
-
-      list ->
-        list
-    end
+    built_once(:titles, [], fn ->
+      for q <- Store.list(:quests),
+          id = Map.get(q, :id) || Map.get(q, :ID),
+          title = Context.quest_title(id),
+          is_binary(title),
+          title != "" do
+        {id, String.downcase(String.trim(title)), String.trim(title)}
+      end
+    end)
   end
 
   defp quoted(nil, quest_id), do: "quest #{quest_id}"
@@ -1139,4 +1100,45 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp now(opts), do: Keyword.get_lazy(opts, :now, fn -> System.monotonic_time(:millisecond) end)
+
+  @doc """
+  The term `build` makes, built once per node under `name` and read from `:persistent_term`. The first
+  callers queue on a node-local lock and only the first builds; the build runs in a process of its own,
+  so its garbage (the spawn index reads every world's spawns: 16.6 million words, past a connection's heap
+  limit, #2490) never lands in the caller's heap. A build equal to `empty` (no data loaded) is returned
+  and not kept. The term is never put again: see the module docs.
+  """
+  @spec built_once(atom(), term(), (-> term())) :: term()
+  def built_once(name, empty, build) do
+    key = {__MODULE__, name}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        :global.trans(
+          {key, self()},
+          fn ->
+            case :persistent_term.get(key, nil) do
+              nil ->
+                kept? =
+                  fn ->
+                    term = build.()
+                    if term != empty, do: :persistent_term.put(key, term)
+                    term != empty
+                  end
+                  |> Task.async()
+                  |> Task.await(:infinity)
+
+                if kept?, do: :persistent_term.get(key), else: empty
+
+              term ->
+                term
+            end
+          end,
+          [node()]
+        )
+
+      term ->
+        term
+    end
+  end
 end
