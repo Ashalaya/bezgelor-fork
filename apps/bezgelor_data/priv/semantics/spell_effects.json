@@ -1310,7 +1310,7 @@
           "match": "@unavailable_target_prerequisites",
           "ids": [7900],
           "issue": "#1236",
-          "reason": "One prerequisite is left unchecked: 7900, the Aurin Frost Melter's target cast condition (the target wears Deep Freeze 28262, which no spawn of Thawing Out the Wildlife's animals carries; docs/design/designed-values.md). The list names that one condition, so replacing it means finding a source for the aura or a general rule for a condition nothing supplies."
+          "reason": "One prerequisite is left unchecked: 7900, the Aurin Frost Melter's target cast condition (the target wears Deep Freeze 28262, which no spawn of Thawing Out the Wildlife's animals carries; docs/design/designed-values.md; 8db8573ef, after #942 made the server check a cast's target prerequisite and #2037 gave the player the melter). The list names that one condition, so replacing it means finding a source for the aura or a general rule for a condition nothing supplies."
         }
       ]
     },
@@ -12359,10 +12359,7 @@
           ],
           "issue": "#746",
           "reason": "The RavelSignal row of Spell4 44214 is left out of its ServerSpellGo: it is the one difference from the working portal spell, and its move crashed the client. A guess, not yet tried in the client."
-        },
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@unavailable_target_prerequisites",
-         "ids": [7900], "issue": "#942",
-         "reason": "The Aurin Frost Melter's target prerequisite (7900) would refuse every cast, since no spawn carries Deep Freeze 28262, so the condition is left unchecked, as designed-values.md says (8db8573ef, after #942 added the target check and #2037 gave the player the melter)."}
+        }
       ],
       "next_experiment": "Decompile the reader of the type (it calls into the Ravel runtime) and see whether a signal id reaches the server; a retail capture of ServerSpellGo for 37270.",
       "columns": {
