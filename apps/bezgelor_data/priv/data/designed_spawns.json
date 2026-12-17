@@ -4869,16 +4869,16 @@
    "creature_id": 24858,
    "entity_type": 10,
    "position": [
-    -5019.483,
-    -1208.59,
-    -1791.024
+    -4996.104,
+    -1203.519,
+    -1757.896
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 1294,
    "display_info": 23302,
    "faction1": 219,
    "faction2": 219,
@@ -4886,8 +4886,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5694,
    "role": "activate",
-   "basis": "objective 8502 has no marker: around the quest giver 24797: guess",
-   "provenance": "guess"
+   "basis": "objective 8502 has no marker: the own location of Datacube 100, WorldLocation2 47941 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -8344,16 +8344,16 @@
    "creature_id": 31663,
    "entity_type": 10,
    "position": [
-    -1531.656,
-    -728.96,
-    -3868.995
+    -562.208,
+    -639.236,
+    -3503.221
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 3030,
    "display_info": 22610,
    "faction1": 219,
    "faction2": 219,
@@ -8361,8 +8361,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 6641,
    "role": "activate",
-   "basis": "objective 11538 has no marker: around the quest giver 30567: guess",
-   "provenance": "guess"
+   "basis": "objective 11538 has no marker: QuestDirection 326 entry 570, WorldLocation2 24465 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -22918,6 +22918,81 @@
   },
   {
    "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4608.011,
+    -1090.115,
+    -4189.011
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14404: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4763.348,
+    -1079.196,
+    -4256.399
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14405: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4835.271,
+    -1072.428,
+    -4262.617
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14406: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 19728,
    "entity_type": 0,
    "position": [
@@ -24471,16 +24546,16 @@
    "creature_id": 19903,
    "entity_type": 0,
    "position": [
-    5445.615,
-    -949.14,
-    84.608
+    6366.57,
+    -891.058,
+    -96.052
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 1145,
    "display_info": 30458,
    "faction1": 170,
    "faction2": 170,
@@ -24488,24 +24563,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 5111,
    "role": "kill",
-   "basis": "objective 7334 has no marker: around the quest giver 20093: guess",
-   "provenance": "guess"
+   "basis": "objective 7334 has no marker: QuestDirection 193 entry 313, WorldLocation2 14910 (kill of 1); corrected by hand: stands 4 m before WorldLocation2 14910, on the bunker's bare floor on the side the entrance lands players; the location itself is inside the edge of the chopper's landing pad (GitHub #1216)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
    "creature_id": 20623,
    "entity_type": 10,
    "position": [
-    5442.615,
-    -947.741,
-    84.608
+    5967.419,
+    -952.983,
+    -236.503
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 138,
    "display_info": 24764,
    "faction1": 219,
    "faction2": 219,
@@ -24513,8 +24588,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5111,
    "role": "activate",
-   "basis": "objective 7704 has no marker: around the quest giver 20093: guess",
-   "provenance": "guess"
+   "basis": "objective 7704 has no marker: QuestDirection 192 entry 311, WorldLocation2 15359 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
@@ -62276,18 +62351,6 @@
    "role": "giver",
    "quest_id": 9171,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 68653,
-   "role": "entrance",
-   "quest_id": 0,
-   "reason": "no quest direction in world 22 leads to this instance entrance"
-  },
-  {
-   "creature_id": 68654,
-   "role": "entrance",
-   "quest_id": 0,
-   "reason": "no quest direction in world 51 leads to this instance entrance"
   },
   {
    "creature_id": 69099,
