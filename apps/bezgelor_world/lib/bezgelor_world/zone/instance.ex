@@ -9212,7 +9212,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp shown_bar_set(info, slot) do
     Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
-      Mounts.shown_bar(info[:mount], slot) || StepBars.shown_bar(info, slot)
+      Mounts.shown_bar(info[:mount], slot) || Mounts.shown_bar(info[:taxi], slot) ||
+      StepBars.shown_bar(info, slot)
   end
 
   # The client numbers the press of a button of the form bar of a quest step (Sylvan Test of Spirit's
@@ -9227,7 +9228,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Another source holds bar slot `slot`: a pet's bar, an ActionBarSet aura's or a vehicle's.
   defp bar_occupied?(info, slot) do
     Pets.shown_bar(info, slot) != nil or PlayerAuras.shown_bar(info, slot) != nil or
-      Mounts.shown_bar(info[:mount], slot) != nil
+      Mounts.shown_bar(info[:mount], slot) != nil or Mounts.shown_bar(info[:taxi], slot) != nil
   end
 
   # Quest events that only need the player (see the quest_event casts).
@@ -12021,6 +12022,8 @@ defmodule BezgelorWorld.Zone.Instance do
       {taxi, outbound} = TaxiVehicle.board(player, vehicle, WorldManager.generate_guid(:vehicle))
       send_mount_outbound(state, guid, outbound)
       state = put_in(state.player_info[guid].taxi, taxi)
+      # A vehicle with an ability shows its bar to its rider (the blimp's Plushie Cannon).
+      deliver(state, guid, Mounts.bar_packets(taxi, guid, :mount))
       Logger.info("Player #{guid} boarded taxi #{taxi.guid} (creature #{taxi.creature_id})")
 
       state =
@@ -12093,6 +12096,7 @@ defmodule BezgelorWorld.Zone.Instance do
         send_mount_outbound(state, guid, TaxiVehicle.land(taxi))
         Process.send_after(self(), {:taxi_vanish, taxi_guid}, TaxiVehicle.vanish_ms(taxi))
         state = put_in(state.player_info[guid].taxi, nil)
+        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount))
         spell4_id = taxi.passenger_spell4_id
 
         state =
