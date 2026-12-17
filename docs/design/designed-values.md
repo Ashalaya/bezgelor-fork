@@ -11142,8 +11142,33 @@ are not listed.
   `Housing.Rules.plug_fits?/2`, `build_ms/1`, `vendor_plug?/1`,
   `Zone.HousingHooks.plug_request/5`. Status: designed.
 - **A plug entity's world is the plug's `worldIdPlug0n` for its facing
-  (n = 0..3)**; NF always uses 00. Where: `Zone.HousingHooks.plug_entity/3`.
-  Status: designed; client check.
+  (n = 0..3)**; NF always uses 00. The house (plot 0) always has its property's
+  facing (HousingPropertyInfo `housingFacingEnum`), whatever the plot's row
+  says: the client places the house's parts and doors by that one
+  (`0x1405af080`) and offers no turning of a house, and other facings of several
+  houses are world 1699, a placeholder without a house. Where:
+  `Zone.HousingHooks.plug_entity/3`. Status: derived (the house), designed (the
+  other plots); client check.
+- **The plug entities go with the map entry, ahead of the residence and its plots**,
+  as in NF (`OnAddToMap`). The house's floor and interior are in the plug's
+  world; the client's loading screen waits for the plots and for the world
+  around the player (`0x1403e8000`) and lets the player move after that. Sent
+  after ServerPlayerEnteredWorld, as before, the interior loaded while a player
+  who came through the house door was already falling (#1828). Where:
+  `Zone.HousingHooks.snapshot/1`. Status: derived from the client; client check.
+- **A replaced house takes its doors with it, and puts out who is inside**: the zone
+  forgets the reported doors when plot 0's plug changes or the residence is reset,
+  and players more than 50 m below the plot's ground go to the residence's entrance
+  whenever the house's entity is replaced (its interior goes with it). Where:
+  `Zone.HousingHooks.house_replaced/4`, `Zone.HousingDoors.put_out/2`. Status:
+  designed.
+- **A player who falls below every house is put back at the house's outside door**
+  (the residence's entrance when the door is not known): below a height of -1050,
+  once in 5 s. Basis: the lowest interior model of a house on offer reaches down to
+  -1009.0 (plug 534) and the plot's ground is at -714.75, so there is nothing to land on
+  below; the 5 s are the time the connection may take to move the player. No client
+  or retail source for the rescue. Where: `Housing.Doors.below_houses?/1`,
+  `Zone.HousingDoors.moved/3`. Status: designed (#1828).
 - **Neighbours are mutual**: an accepted invite links both residences, an
   eviction unlinks both. Both players must own a residence and be of the same
   faction; 50 neighbours at most; an invite waits 60 s (Neighbour_RequestTimedOut
@@ -11306,7 +11331,9 @@ are not listed.
   (21780), passive; using one (ClientActivateUnitCast) moves the player to the other door
   (same instance, the map entry repeats). ClientHousingDoorInteraction (0x052F) does the
   same if a client sends it. Only the residence's current door decor within 250 m of the plot
-  origin counts, at most two places; a remodelled door replaces the units. Arriving inside
+  origin counts, one place a side, the latest report (houses may share a door decor, with their
+  interiors at different heights); a remodelled door replaces the units. A report sent while the
+  client is still loading counts. Arriving inside
   faces as the door, arriving outside turns half a circle (HousingResidenceInfo 22's rows).
   **Deviation:** retail's door unit is the decor's active prop, Creature2 72338, attached to
   the decor, with the client's own HousingDoor marker; that did not give the player an F in

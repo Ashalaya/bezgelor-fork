@@ -2293,6 +2293,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # Its vanity pet follows.
         state = AppearanceHooks.moved(state, guid, position)
+        # In a residence, a fall below every house ends at the house's door.
+        state = BezgelorWorld.Zone.HousingDoors.moved(state, guid, position)
         state = BezgelorWorld.Zone.FallDamage.note_step(state, guid, position)
         # A step onto a pad is a move of the server's: its fall does not count.
         state =
