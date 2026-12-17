@@ -86,15 +86,15 @@ defmodule BezgelorWorld.Zone.ServiceHooksTest do
 
   defp durability(item), do: Repo.get(InventoryItem, item.id).durability
 
-  test "a death takes 10% of every durable item and says so", ctx do
+  test "a death takes 7% of every durable item and says so", ctx do
     ServiceHooks.died(ctx.state, ctx.guid)
     packets = sent()
 
     assert [:server_item_durability_update, :server_item_durability_update, :server_combat_log] =
              Enum.map(packets, &elem(&1, 0))
 
-    assert durability(ctx.chest) == 90
-    assert durability(ctx.sword) == 90
+    assert durability(ctx.chest) == 93
+    assert durability(ctx.sword) == 93
   end
 
   test "hits taken wear the armor, one piece per N hits", ctx do

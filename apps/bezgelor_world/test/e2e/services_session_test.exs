@@ -318,10 +318,10 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     :ok = BezgelorWorld.Zone.Instance.update_entity(zone, player_guid, &%{&1 | health: 1})
     {client, _} = TestClient.expect(client, :server_entity_death_state, 60_000)
 
-    # Both items lose 10%: ServerItemDurabilityUpdate each, then the combat log line.
+    # Both items lose 7%: ServerItemDurabilityUpdate each, then the combat log line.
     {client, update} = TestClient.expect(client, :server_item_durability_update, 30_000)
     assert <<id::little-64, durability::little-float-32>> = update
-    assert_in_delta durability, 0.9, 1.0e-6
+    assert_in_delta durability, 0.93, 1.0e-6
     assert id in [chest.id, sword.id]
     {client, _} = TestClient.expect(client, :server_item_durability_update, 30_000)
 
@@ -329,7 +329,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     types = for {:server_combat_log, log} <- packets, do: Bitwise.band(:binary.first(log), 0x3F)
     assert 29 in types
 
-    assert [90, 90] = Db.get_items(p.character.id, :equipped) |> Enum.map(& &1.durability)
+    assert [93, 93] = Db.get_items(p.character.id, :equipped) |> Enum.map(& &1.durability)
     TestClient.close(client)
 
     # Repair at Gallow's armorer: first the sword alone, then everything.
