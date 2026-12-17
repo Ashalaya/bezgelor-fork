@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 38 quest, class and world fixes
+## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes
 
 ### ✨ New Features
 
@@ -66,6 +66,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Hold the Line: Stormwing Strikers now attack in three waves after you talk to Trooper Vog, and the quest no longer completes on the talk alone. (Reported by players)
 - Sylvan Test of Heart: the Primal Life Energy stays visible after the first pickup, until all ten are delivered. (Reported by players)
 - Where Have All the Groomsmen Gone?: the four groomsmen now wait at their own places around Softsnow Meadows instead of standing together in one spot. (Reported by players)
+- The Sunken Temple: the quest step that sends you into the Water Temple now counts when you go in through its portal.
 
 **Instances**
 
