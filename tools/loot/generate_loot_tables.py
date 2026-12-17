@@ -539,6 +539,17 @@ def main():
                     help='write to a temporary directory and exit 1 when --out differs')
     args = ap.parse_args()
 
+    # Inputs read from priv/data. A missing one stops the run by name, so --check never passes
+    # (or crashes with a bare traceback) on an incomplete checkout.
+    required = {
+        TEXTS: 'the client text table (tools/extract/)',
+        DATA / 'PathSettlerHub.json': 'the client PathSettlerHub table (tools/extract/)',
+        DROPS_FACTS: 'the Jabbithole drop facts (tools/ground_truth/build_facts.py, from the archive cache)',
+    }
+    missing = [f'  {path.relative_to(ROOT)}: {source}' for path, source in required.items() if not path.exists()]
+    if missing:
+        sys.exit('generate_loot_tables: missing input files, nothing was generated or checked:\n' + '\n'.join(missing))
+
     texts = json.load(open(TEXTS))['texts']
     items = load(args.db, 'Item2')
     families = build_families(args.db, texts, items)
