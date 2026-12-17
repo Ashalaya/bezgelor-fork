@@ -194,7 +194,12 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
     eventually(fn -> taunt(zone, npc, bot) end)
     # Out of combat it would be whole again at the next tick.
     assert eventually(fn -> MapSet.member?(zone_state(zone).players_in_combat, engineer) end)
-    :ok = Instance.update_creature(zone, bot, fn c -> %{c | entity: %{c.entity | health: 1}} end)
+
+    # The Taunt leaves the foe about one more swing, so the bot must not deflect it (33, 101: deflect).
+    :ok =
+      Instance.update_creature(zone, bot, fn c ->
+        %{c | entity: %{c.entity | health: 1} |> Map.put(:properties, %{33 => 0.0, 101 => 0.0})}
+      end)
 
     eventually(fn -> creature(zone, bot) == nil end, 5_000, "the bot did not die")
     assert zone_state(zone).player_info[engineer].pets == %{}
