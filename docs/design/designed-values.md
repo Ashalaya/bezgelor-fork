@@ -8277,6 +8277,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   at all, so an entrance would land players in an empty ship with no way out. Provenance derived (markers, units and
   pairings are the client's and the capture's; no table names the trip). Where: `objective_teleports.json`
   (hand-written entries), `ObjectiveTeleports.exit_unit/2`, `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the transfer pods of the Abandoned XAS Research Cave** (2026-12-15, player reports 2377 and
+  2435). "Reclaiming the Lower Levels" 5349 repairs power controls (Creature2 22858) in the cave's sealed part;
+  the two Localized Matter Transfer Pods (22819 outside, 22820 inside, captured 11.6 m apart) cast Spell4 1817, which
+  is Activate only, so they did nothing. The client's line for the step is "restore
+  power on the other side of this Localized Matter Transfer Pod" (text 193047). The outer pod lands on WorldLocation2
+  16492 and the inner one on 16491, the quest's markers 0.7 m above the other pod. The outer pod's lit look (prerequisite
+  7471) asks for the quest's first objective, not the repair, and neither pod has an activation prerequisite, so no
+  quest gate: a player without the quest passes both ways. Provenance derived (units, markers and text are the
+  client's and the capture's; no table names the trip). Where: `objective_teleports.json` (hand-written entries),
+  `Zone.TransferPodsTest`. Status: designed.
 - **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
   the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
   nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
