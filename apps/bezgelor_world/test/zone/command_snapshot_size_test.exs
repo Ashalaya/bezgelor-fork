@@ -74,6 +74,21 @@ defmodule BezgelorWorld.Zone.CommandSnapshotSizeTest do
              inspect(sizes(snap)) <> "; unit: " <> inspect(sizes(snap.unit))
   end
 
+  test "the snapshot's unit still answers prerequisite 31 (a creature within range) as the zone does",
+       ctx do
+    assert {:ok, %{unit: %{creature_near?: near?}}} =
+             Instance.command_snapshot({@world, 1}, ctx.guid, nil)
+
+    %{entity: %{creature_id: id, position: {x, y, z}}} =
+      {@world, 1}
+      |> Instance.creatures_in_range(@here, 60.0)
+      |> Enum.find(&(is_integer(&1.entity.creature_id) and &1.entity.creature_id > 0))
+
+    assert near?.(id, {x + 3.0, y, z}, 5.0)
+    refute near?.(id, {x + 10_000.0, y, z}, 5.0)
+    refute near?.(999_999_999, @here, 500.0)
+  end
+
   defp sizes(map) do
     map
     |> Enum.map(fn {k, v} -> {k, :erts_debug.flat_size(v)} end)
