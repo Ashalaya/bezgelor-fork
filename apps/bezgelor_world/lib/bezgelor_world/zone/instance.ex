@@ -141,6 +141,7 @@ defmodule BezgelorWorld.Zone.Instance do
     Vital
   }
 
+  alias BezgelorWorld.Zone.CreatureCombat
   alias BezgelorWorld.Zone.Creatures
   alias BezgelorWorld.Telemetry.Observe
 
@@ -6382,7 +6383,10 @@ defmodule BezgelorWorld.Zone.Instance do
       case Map.get(changes, :stealth) do
         :entered ->
           Logger.info("[Stealth] #{guid} entered stealth")
-          fire_player_procs(state, guid, :entered_stealth, nil)
+
+          state
+          |> stealth_keeps_combat(guid)
+          |> fire_player_procs(guid, :entered_stealth, nil)
 
         :left ->
           Logger.info("[Stealth] #{guid} left stealth")
@@ -7405,15 +7409,44 @@ defmodule BezgelorWorld.Zone.Instance do
      if(DuelHooks.in_combat(state) == before, do: state, else: update_players_in_combat(state))}
   end
 
-  # A creature's threat list (NexusForever's threat is mutual), an active duel
-  # and a recent battleground hit all keep players in combat.
+  # Stealthing in combat does not end the fight for the player (designed, docs/design/designed-values.md,
+  # Combat: player): creatures lose a stealthed player at once, and the player stays in combat for the
+  # threat timeout from the stealth (`:stealth_combat_until`). The client's data counts on it: the
+  # Stalker's stances reset Stealth's in-combat cooldown when combat ends (trigger 44, 63366 "On Exit
+  # Combat: Stealth - Cooldown"), and Nano Skin: Agile's speed on leaving stealth needs combat
+  # (60757, prerequisite 903; tooltip 562372 "Exiting Stealth in combat increases Movement Speed");
+  # the client's UnitEvaded reasons include a stealth timeout. Dropped at once, a stealth press in
+  # combat reset its own cooldown and an opening attack from stealth started out of combat (#2378).
+  defp stealth_keeps_combat(state, guid) do
+    if MapSet.member?(state.players_in_combat, guid),
+      do:
+        update_player_info(
+          state,
+          guid,
+          &Map.put(&1, :stealth_combat_until, now() + CreatureCombat.threat_timeout_ms())
+        ),
+      else: state
+  end
+
+  defp stealth_combat(state, now) do
+    for guid <- state.players_in_combat,
+        Map.get(Map.get(state.player_info, guid, %{}), :stealth_combat_until, 0) > now,
+        into: MapSet.new(),
+        do: guid
+  end
+
+  # A creature's threat list (NexusForever's threat is mutual), an active duel,
+  # a recent battleground hit and a stealth taken in combat all keep players in combat.
   defp update_players_in_combat(state) do
+    now = now()
+
     engaged =
       state.zone_creatures
       |> Creatures.engaged()
       |> MapSet.intersection(state.players)
       |> MapSet.union(DuelHooks.in_combat(state))
-      |> MapSet.union(PvpHooks.in_combat(state, now()))
+      |> MapSet.union(PvpHooks.in_combat(state, now))
+      |> MapSet.union(stealth_combat(state, now))
 
     for guid <- MapSet.symmetric_difference(engaged, state.players_in_combat) do
       send_packet_to_players(state, %ServerUnitEnteredCombat{

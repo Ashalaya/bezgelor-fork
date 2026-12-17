@@ -59,6 +59,13 @@ Within each area the most gameplay-relevant entries come first.
   Where: `level_scaling.ex`, `zone/instance.ex` (`rally_on_entry/3`, `set_mentor_level/3`), `group/core.ex`
   (`mentor/4`), `matching/manager.ex`. Status: designed.
 
+- **Stealthing in combat keeps the player in combat for the threat timeout.** Creatures lose a stealthed player at
+  once (Combat: creatures); the player stays in combat for 10 s from the stealth (the creatures' threat timeout), or
+  longer while something else keeps them in it. Basis: the Stalker's stances reset Stealth's in-combat cooldown when
+  combat ends (trigger 44, 63366 "On Exit Combat: Stealth - Cooldown"), Nano Skin: Agile's speed on leaving stealth
+  needs combat (60757, prerequisite 903; tooltip 562372 "Exiting Stealth in combat increases Movement Speed"), and
+  the client's UnitEvaded reasons include a stealth timeout. The length is our choice. Where: `zone/instance.ex`
+  (`stealth_keeps_combat/2`, `update_players_in_combat/1`). Status: designed.
 - **Group loot stays tradable to the group for two hours** (a community contribution). A bind-on-pickup item that
   does not stack and no quest wants, looted by a grouped player, may be traded by that player to the members who were
   eligible for it, once, until it is equipped. The client is told with ServerItemModified, again at login. A server
