@@ -81,6 +81,17 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # Grond waits behind his gate (32778) from the start, passive and invulnerable (his spawn in the instance data: a
   # tester's /loc); when 445 is done the gate opens and he walks into the middle of the arena (WL25145), where he is
   # an ordinary boss again (a community tester's report of retail: in about 10 s).
+  # The show fight of the ring (a community tester, retail): about every 30 s a gladiator swings Mighty Swing at his
+  # slaves; they fly back, lose some health, have it back at once and come in again. The swing is the spell's
+  # animation and telegraph only (the slaves are spared); the flight is the script's.
+  @pit_gladiators [51_068, 51_069]
+  @pit_slaves Enum.to_list(37_119..37_128)
+  @pit_swing 49_913
+  @pit_swing_ms 2_000
+  @pit_swing_every 30_000
+  @pit_knock 5.0
+  @pit_knock_speed 15.0
+  @pit_back_speed 3.0
   @grond [32_534, 32_535]
   @grond_gate 32_778
   @arena {195.41, -899.36, 225.65}
@@ -141,6 +152,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
        {:timer, :blast, @blast_every_ms},
        # (the Bone Cages stand in the Blood Pit from the start: a community tester's report of retail)
        {:timer, :cage_poll, @cage_poll_ms},
+       {:timer, :pit_show, 3_000},
        {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
        {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
      ] ++ doors ++ [door(34_155, :open)] ++ grond ++ cage_actions(), state}
@@ -196,7 +208,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         ]
       end)
 
-    {[door(@grond_gate, :open)] ++ grond_enters(ctx) ++ actions, state}
+    {[door(@grond_gate, :open)] ++ grond_enters(ctx) ++ actions,
+     Map.put(state, :pit_cleared, true)}
   end
 
   defp signal("trogun_stack", _boss, state, ctx), do: fail(state, @trogun_man, "primal fire reached Trogun", ctx)
@@ -240,6 +253,79 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   def on_timer(:blast_gone, _data, _ctx), do: [{:despawn, {:spawned, :blast}}]
+
+  # The show fight starts: each gladiator's first swing at its own time within the first 30 s.
+  def on_timer(:pit_show, _data, ctx) do
+    for id <- @pit_gladiators,
+        g <- Context.creatures(ctx, id),
+        do: {:timer, {:pit_swing, g.guid}, Enum.random(0..(@pit_swing_every - 5_000))}
+  end
+
+  # A gladiator swings at his slaves (while the pit is not cleared and nobody fights him).
+  def on_timer({:pit_swing, guid}, _data, ctx) do
+    with false <- Map.get(state(ctx), :pit_cleared, false),
+         %{alive?: true, in_combat?: false} <- Context.creature(ctx, guid) do
+      again = {:timer, {:pit_swing, guid}, @pit_swing_every + Enum.random(-3_000..3_000)}
+
+      case slaves_of(ctx, guid) do
+        [] ->
+          [again]
+
+        slaves ->
+          spared = Enum.map(slaves, & &1.guid)
+
+          [
+            {:cast, guid, @pit_swing, :self, hold_facing: true, spared: spared},
+            {:timer, {:pit_knock, guid}, @pit_swing_ms},
+            again
+          ]
+      end
+    else
+      _ -> :ok
+    end
+  end
+
+  # The swing lands: the slaves fly back from him and lose some health.
+  def on_timer({:pit_knock, guid}, _data, ctx) do
+    with %{position: {gx, _, gz}} <- Context.creature(ctx, guid) do
+      Enum.flat_map(slaves_of(ctx, guid), fn s ->
+        {hx, hy, hz} = home = s.spawn_position || s.position
+        {dx, dz} = {hx - gx, hz - gz}
+        len = max(:math.sqrt(dx * dx + dz * dz), 0.1)
+        to = {hx + dx / len * @pit_knock, hy, hz + dz / len * @pit_knock}
+        back_ms = round(@pit_knock / @pit_knock_speed * 1000) + 700
+
+        [
+          {:move_to, s.guid, to, @pit_knock_speed},
+          {:set_health, s.guid, {:pct, 80}},
+          {:timer, {:pit_back, s.guid, guid, home}, back_ms}
+        ]
+      end)
+    end
+  end
+
+  # Health back at once; the slave comes in again and faces his gladiator.
+  def on_timer({:pit_back, slave, guid, home}, _data, ctx) do
+    with %{alive?: true, in_combat?: false, position: at} <- Context.creature(ctx, slave),
+         %{position: gladiator} <- Context.creature(ctx, guid) do
+      ms = round(Context.distance(at, home) / @pit_back_speed * 1000) + 300
+
+      [
+        {:set_health, slave, {:pct, 100}},
+        {:move_to, slave, home, @pit_back_speed},
+        {:timer, {:pit_face, slave, gladiator}, ms}
+      ]
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_timer({:pit_face, slave, gladiator}, _data, ctx) do
+    case Context.creature(ctx, slave) do
+      %{alive?: true, in_combat?: false} -> [{:face, slave, gladiator}]
+      _ -> :ok
+    end
+  end
 
   # Grond is in the arena: an ordinary boss there (it is his home now; he goes for the nearest player).
   def on_timer({:grond_in, guid}, _data, _ctx),
@@ -487,6 +573,23 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           # (Phase Blast: a 20 s cast)
           {:timer, :blast_gone, 20_500}
         ]
+    end
+  end
+
+  # A gladiator's slaves: the ring's slaves within 4 m of where he stands, alive and not fighting.
+  defp slaves_of(ctx, guid) do
+    case Context.creature(ctx, guid) do
+      %{position: at} = g ->
+        home = g.spawn_position || at
+
+        for id <- @pit_slaves,
+            s <- Context.creatures(ctx, id),
+            not s.in_combat?,
+            Context.distance(s.spawn_position || s.position, home) <= 4.0,
+            do: s
+
+      _ ->
+        []
     end
   end
 

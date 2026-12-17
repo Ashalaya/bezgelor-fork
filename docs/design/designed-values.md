@@ -13870,7 +13870,11 @@ its own label and basis.
   guess (the slaves' spacing). The gladiators and slaves fight a show fight:
   blows with no damage, everyone at full health (the tester, retail), as
   `Zone.Sparring`'s staged fights; their spawns' `spar` pairs them by place and
-  facing alone, whatever the sparring setting; their blows are sent to the
+  facing alone, whatever the sparring setting. About every 30 s (each gladiator
+  at its own time) a gladiator swings Mighty Swing (49913: its animation and
+  telegraph, the slaves spared) and his slaves fly 5 m back, drop to 80 %
+  health, have it back at once and walk in again (the tester, retail; the
+  distance, the health and the speeds are guesses). Their blows are sent to the
   players within 100 m (the tester: in retail the fight ran when the group
   came in; other staged fights 40 m), and the fight stops when the ring walks
   out. The archive's sightings are of pulled creatures all over the pit.

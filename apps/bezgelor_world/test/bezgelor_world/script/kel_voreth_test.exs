@@ -822,6 +822,38 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert length(walking) >= 6 + 4 + 18 - 3
     end
 
+    # A community tester (retail): about every 30 s a gladiator swings at his slaves; they fly back, lose health, have
+    # it back at once and come in again.
+    test "the show fight: a gladiator swings Mighty Swing at his slaves, they fly back and come in again" do
+      # (spawned before the show starts, 3 s after the load)
+      zone = dungeon_zone_start(0)
+      at = {195.91, -898.33, 154.59}
+      {gx, gy, gz} = at
+      Instance.scripts(zone, {:signal_maps, :spawn, {51_068, at, 25}})
+      for {dx, dz} <- [{0.0, 3.0}, {3.0, 0.0}, {-3.0, 0.0}],
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {37_119, {gx + dx, gy, gz + dz}, 25}})
+
+      glad = eventually(fn -> with [c | _] <- creatures_of(zone, 51_068, at, 1.0), do: c.entity.guid end, 3_000)
+      assert glad
+      slaves = eventually(fn -> with [_, _, _] = l <- creatures_of(zone, 37_119, at, 4.0), do: Enum.map(l, & &1.entity.guid) end, 3_000)
+      assert slaves
+
+      # (the first swing comes at its own time within the first 30 s)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1)) end, 32_000)
+      {_, {:cast, _, _, _, opts}} = Enum.find(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1))
+      assert Enum.sort(opts[:spared]) == Enum.sort(slaves), "the slaves are spared: only the animation"
+
+      Process.sleep(2_300)
+      flown = for {_, {:move_to, g, _, 15.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(flown)) == Enum.sort(slaves), "they fly back"
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 80}}}, &1))
+
+      Process.sleep(1_500)
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 100}}}, &1)), "health back at once"
+      back = for {_, {:move_to, g, _, 3.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(back)) == Enum.sort(slaves), "they come in again"
+    end
+
     # A community tester (retail): Grond waits behind his gate from the start; when the three groups are down the gate
     # opens and he walks into the middle of the arena.
     test "Grond waits behind his gate, passive and invulnerable; when the pit is cleared the gate opens and he walks in" do
