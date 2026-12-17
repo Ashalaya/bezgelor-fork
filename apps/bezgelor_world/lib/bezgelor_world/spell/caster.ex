@@ -299,6 +299,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # PathXpModify: the player it hits gains dataBits00 path experience.
   @effect_path_xp_modify 0x5D
+  # ModifyRestedXP: the player it hits gains dataBits00 (a float) levels' worth of rest experience.
+  @effect_modify_rested_xp 0x86
   # Limited Action Set progress: UnlockActionBar (dataBits00 the action set; the
   # "Class - Action Set N Unlock" spells), GiveAbilityPointsToPlayer (dataBits00
   # tier points), UnlockInlaidAugment (dataBits00 the AMP), GiveAugmentPowerToPlayer
@@ -4966,6 +4968,19 @@ defmodule BezgelorWorld.Spell.Caster do
               Bitwise.band(t.flags, flags) != 0 and amount > 0 and
                 Map.get(t.unit, :type) == :player,
               do: {:path_xp, t.unit.guid, amount}
+
+        {targets, actions ++ gains, proxies}
+
+      # ModifyRestedXP: each player it hits gains dataBits00 (a float) levels' worth of rest
+      # experience (`{:rested_xp, target, levels}`): "Fills Rest XP Bar" (the Flask of R&R) 5.0,
+      # "Bonus Rest XP" (the Primal Elixir) 1.5.
+      type == @effect_modify_rested_xp ->
+        <<levels::float-32>> = <<Map.get(effect, :dataBits00, 0)::unsigned-32>>
+
+        gains =
+          for t <- targets,
+              Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: {:rested_xp, t.unit.guid, levels}
 
         {targets, actions ++ gains, proxies}
 
