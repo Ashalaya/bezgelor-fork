@@ -227,16 +227,18 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  # A hunt is played from its start creature: the bot 80 m from it.
-  defp bot_near_start(port, hunt_mission) do
+  # A hunt is played from its start creature: the bot 80 m from it. `solved`: the bits of the clues it already
+  # has. A character that has just arrived, in level 3 gear, loses the fights of the kill clues (it died on every
+  # try), so it has those; `zone/path_explorer_hunt_test.exs` plays every clue of every hunt.
+  defp bot_near_start(port, hunt_mission, solved \\ 0) do
     row = BezgelorData.Paths.mission(hunt_mission)
     start = BezgelorWorld.Path.Explorer.hunt(row).creature2IdStart
-    bot_near_creature(port, start)
+    bot_near_creature(port, start, if(solved == 0, do: [], else: [{hunt_mission, solved}]))
   end
 
-  test "Hunt: the bot starts the hunt, activates the clue units and digs at the last clue", ctx do
-    # Mission 816 (Galeras): start creature 21529; two ActivateCreature clues, then a Dig clue.
-    s = bot_near_start(ctx.port, 816)
+  test "Hunt: the bot starts the hunt and digs at the last clue", ctx do
+    # Mission 816 (Galeras): start creature 21529; two CreatureDrop clues, then a Dig clue.
+    s = bot_near_start(ctx.port, 816, 0b011)
     refute Bot.sweep_path_completed?(s, 816)
 
     s = Bot.sweep_path_mission(s, 816, 600)
@@ -249,9 +251,9 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Hunt: two dig clues and a unit clue", ctx do
-    # Mission 843 (Galeras): dig, dig, activate.
-    s = bot_near_start(ctx.port, 843)
+  test "Hunt: two dig clues", ctx do
+    # Mission 843 (Galeras): dig, dig, kill.
+    s = bot_near_start(ctx.port, 843, 0b100)
     s = Bot.sweep_path_mission(s, 843, 600)
 
     assert Bot.sweep_path_completed?(s, 843),
@@ -260,23 +262,22 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Hunt: a kill clue that names only objects is reported as a server gap, not fought", ctx do
-    # Mission 879 (episode 120): clue 0 names 23135 (an Eldan Lockbox, entity type 10): an attack on it is
-    # refused (0x33), as the first version of this bot found by fighting it. Nothing is started.
-    s = bot_near_start(ctx.port, 879)
-    s = Bot.sweep_path_mission(s, 879, 900)
+  test "Hunt: two dig clues and an object to use", ctx do
+    # Mission 3165 (Thayd): dig, dig, then an Ancient Thayd Artifact (53158, entity type 10), an ActivateCreature clue.
+    s = bot_near_start(ctx.port, 3165)
+    s = Bot.sweep_path_mission(s, 3165, 600)
 
-    refute Bot.sweep_path_completed?(s, 879)
-    assert Bot.sweep_path_flags(s, 879) == 0
-    assert %{result: :unsupported} = s.report.paths.missions[879]
-    assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "server gap"
-    assert detail =~ "placed as objects"
+    assert Bot.sweep_path_completed?(s, 3165),
+           "flags #{Bot.sweep_path_flags(s, 3165)} " <>
+             Enum.join(Enum.take(s.report.notes, -25), "\n")
+
+    assert Bot.sweep_path_flags(s, 3165) == 0b111
+    assert s.report.counters.path_missions_unsupported == 0
     Bot.sweep_close(s)
   end
 
   test "Hunt: a clue that names no creature is reported as a server gap", ctx do
-    # Mission 815 (Galeras): clue 2 is a kill clue with creature 0 and target group 0.
+    # Mission 815 (Galeras): clue 2 is an ActivateCreature clue with creature 0 and target group 0.
     s = bot_near_start(ctx.port, 815)
     s = Bot.sweep_path_mission(s, 815)
 

@@ -72,7 +72,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # ---------------------------------------------------------------------------
   # Players
 
-  @doc "A player entered the zone (after its episodes were sent): settler spawns, build status."
+  @doc """
+  A player entered the zone (after its episodes were sent): settler spawns, build status, and the open
+  clues of the scavenger hunts an Explorer has started.
+  """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
            state.player_info[guid] do
@@ -80,6 +83,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
+      %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
       _ -> state
     end
   end
@@ -1361,12 +1365,16 @@ defmodule BezgelorWorld.Zone.PathHooks do
     hunts = PlayerPaths.open_missions(info, [Explorer.hunt_type()])
 
     Enum.reduce(hunts, state, fn {row, progress}, state ->
-      started? = MapSet.member?(Map.get(hooks(state).hunts, guid, MapSet.new()), row.id)
+      started? = Missions.hunt_started?(progress)
       hunt = Explorer.hunt(row)
 
       cond do
         (not started? and how == :activate and hunt) && hunt.creature2IdStart == creature_id ->
-          start_hunt(state, guid, info, row, progress)
+          Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
+
+          state
+          |> effect.({:path_mission, guid, row.id, :start})
+          |> send_clues(guid, info, row, progress)
 
         started? ->
           case Enum.find(Explorer.clues(row), fn {i, clue} ->
@@ -1383,9 +1391,19 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
-  defp start_hunt(state, guid, info, row, progress) do
+  # The client keeps no clue between visits: the hunts started in an earlier one are sent again, once a visit.
+  defp resume_hunts(state, guid, info) do
+    sent = Map.get(hooks(state).hunts, guid, MapSet.new())
+
+    for {row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+        Missions.hunt_started?(progress),
+        not MapSet.member?(sent, row.id),
+        reduce: state,
+        do: (state -> send_clues(state, guid, info, row, progress))
+  end
+
+  defp send_clues(state, guid, info, row, progress) do
     h = hooks(state)
-    Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
 
     sent =
       for {index, clue} <- Explorer.clues(row), not Missions.bit?(progress, index), reduce: %{} do

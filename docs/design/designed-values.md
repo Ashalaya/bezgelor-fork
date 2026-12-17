@@ -7457,10 +7457,13 @@ messages; everything below is ours.
 - **Cartography:** completed on the client's report, or when the player has
   entered 75% of the episode zone's subzones (bits kept in the flags, which
   the client ignores for this type). Status: designed.
-- **Scavenger hunts:** started by activating the start creature; ActivateCreature
-  clues solved by activating a unit of the clue, CreatureDrop by killing one,
-  Dig by searching within max(activeRadius, 20) of its minimap place. Status:
-  designed.
+- **Scavenger hunts:** started by activating the start creature and started for
+  good (mission state flag bit 30, which the client reads: `0x14056b410`,
+  `0x14056b690`); the open clues are sent again on each zone entry.
+  ActivateCreature clues (type 1) solved by activating a unit of the clue,
+  CreatureDrop (type 0) by killing one, on the first use or kill (no drop chance),
+  Dig (type 2) by searching within max(activeRadius, 20) of its minimap place.
+  Status: the types and the flag reference (client), the rest designed.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear
