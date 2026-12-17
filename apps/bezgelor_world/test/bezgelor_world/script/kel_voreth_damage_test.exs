@@ -36,13 +36,16 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
   @level 25
   @hp 10_000_000
   @boss_at {0.0, 0.0, 0.0}
-  # in front of the boss (yaw 0 faces -z): Grond's swings (37281/37282) hit an area before him, not a target
+  # in front of the boss (yaw 0 faces -z)
   @player_at {0.0, 0.0, -2.0}
+  # Grond's swings (37281/37282) hit a cone (TelegraphDamage 1406) that starts 8 m out less his hit radius:
+  # a player at his feet is not in it
+  @grond_player_at {0.0, 0.0, -6.0}
 
   test "Grond: auto attack, Thrash, Headbutt" do
-    measure(@grond, "auto attack", [], true, 8_000)
-    measure(@grond, "Thrash", ["Thrash"], false, 10_000)
-    measure(@grond, "Headbutt", ["Headbutt"], false, 10_000)
+    measure(@grond, "auto attack", [], true, 8_000, @grond_player_at)
+    measure(@grond, "Thrash", ["Thrash"], false, 10_000, @grond_player_at)
+    measure(@grond, "Headbutt", ["Headbutt"], false, 10_000, @grond_player_at)
   end
 
   test "Darkwitch Gurka: auto attack, Deadly Defilement" do
@@ -83,10 +86,10 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
   end
 
   # Spawn the boss, pull it, read the player's health every 10 ms for `ms`; print and return the hits.
-  defp measure(creature_id, label, keep, auto?, ms) do
+  defp measure(creature_id, label, keep, auto?, ms, player_at \\ @player_at) do
     spec = spec(creature_id, keep, auto?)
     zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [creature_id], Encounter, spec}])
-    player = enter(zone, connection(), position: @player_at, health: @hp, luck: false, character: [level: @level])
+    player = enter(zone, connection(), position: player_at, health: @hp, luck: false, character: [level: @level])
     # (the health option is capped at the character's maximum: set both, or the first big hit kills)
     :ok = Instance.update_entity(zone, player, &%{&1 | health: @hp, max_health: @hp})
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, @boss_at, @level}})

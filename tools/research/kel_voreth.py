@@ -201,6 +201,8 @@ def gurka_script():
         'label': 'derived (spells, telegraphs, interrupt armor of the guides) / reference (rotation) / guess (cadence, thresholds)',
         'basis': 'Optional miniboss. Spell4 "Miniboss - e453 - Darkwitch Gurka - ..." (normal) and "(V) ..." (veteran) rows; the rotation is ' + KVW + ' and ' + DU,
         'encounter': {
+            # the hazard units take her/his difficulty: the hazards' damage rows are gated by prerequisite 143 (difficulty)
+            'helpers_inherit': True,
             'leash_range': 60.0,
             'auto_attack': nv(True, [63505]),
             'interrupt_armor': nv(2, 4),
@@ -242,6 +244,8 @@ def drokk_script():
         'basis': ('Spell4 "e446 - Drokk - ..." rows. Phases: ' + KVW + ' (normal: Deplete Silo, Bombshells at 80%, Enslave, a chase at 40%) and ' + DU
                   + ' (veteran: 8 phases). "He vanishes" at the interludes is modelled as invulnerable for a while (guess); the room anchors are the derived positions of the 30 unassigned WorldLocation2 rows'),
         'encounter': {
+            # the hazard units take her/his difficulty: the hazards' damage rows are gated by prerequisite 143 (difficulty)
+            'helpers_inherit': True,
             'leash_range': 100.0,
             'auto_attack': [39183, 39184],
             'interrupt_armor': 2,
