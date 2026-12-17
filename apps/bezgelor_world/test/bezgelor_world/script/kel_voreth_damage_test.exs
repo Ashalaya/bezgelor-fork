@@ -53,6 +53,60 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     measure(@gurka, "Deadly Defilement", ["Deadly Defilement"], false, 12_000)
   end
 
+  # Afflicted Soil (44303) is a field: 17 circles of 4 m that stay for the spell's 9 s and tick every 250 ms on whoever
+  # stands in them (upstream #2456: the ticks went on after the player left, as an aura the cast left on them). The
+  # player stands in the middle circle (round Gurka), walks out after 4 s, comes back at 7 s; the field ends 9 s after
+  # it went off (about 2 s in: 0.5 s to the cast, 1.5 s cast).
+  test "Darkwitch Gurka: Afflicted Soil ticks only on who stands in it" do
+    spec = spec(@gurka, ["Afflicted Soil"], false)
+    spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | every_ms: 60_000})}
+
+    zone =
+      start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@gurka], Encounter, spec}])
+
+    player =
+      enter(zone, connection(),
+        position: @player_at,
+        health: @hp,
+        luck: false,
+        character: [level: @level]
+      )
+
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: @hp, max_health: @hp})
+    Instance.scripts(zone, {:signal_maps, :spawn, {@gurka, @boss_at, @level}})
+
+    boss = eventually(fn -> List.first(creatures_of(zone, @gurka, @boss_at, 5.0)) end, 3_000)
+    assert boss, "the boss did not spawn: #{inspect(script_errors(zone), limit: 3)}"
+    {:ok, :damaged, _} = damage(zone, boss.entity.guid, player, 1)
+    t0 = now()
+    # (40 m in front of her: no circle within 20 m)
+    out = {0.0, 0.0, -40.0}
+
+    inside = sample(zone, player, health(zone, player), t0, t0 + 4_000, [])
+    Instance.player_moved(zone, player, out, {0.0, 0.0, 0.0})
+    # (a tick under way as the player left may still land)
+    Process.sleep(300)
+    outside = sample(zone, player, health(zone, player), t0, t0 + 7_000, [])
+    Instance.player_moved(zone, player, @player_at, {0.0, 0.0, 0.0})
+    back = sample(zone, player, health(zone, player), t0, t0 + 10_000, [])
+    Process.sleep(2_000)
+    over = sample(zone, player, health(zone, player), t0, t0 + 15_000, [])
+
+    for {label, hits} <- [
+          {"in the circle", inside},
+          {"walked out", outside},
+          {"back in", back},
+          {"field over", over}
+        ],
+        do: report(boss.entity.name, "Afflicted Soil, #{label}", nil, hits)
+
+    IO.puts("  spells {id, starts, executions}: #{inspect(started_spells())}")
+    assert length(inside) >= 4, "standing in the circle: #{length(inside)} ticks"
+    assert outside == [], "ticks after walking out of the field: #{inspect(outside)}"
+    assert length(back) >= 4, "walking back in: #{length(back)} ticks"
+    assert over == [], "ticks after the field's 9 s: #{inspect(over)}"
+  end
+
   test "Slavemaster Drokk: auto attack, Homing Barrage" do
     measure(@drokk, "auto attack", [], true, 8_000)
     measure(@drokk, "Homing Barrage", ["Homing Barrage"], false, 12_000)

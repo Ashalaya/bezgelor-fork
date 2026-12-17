@@ -13889,7 +13889,12 @@ its own label and basis.
 - **Gurka (optional): Deadly Defilement is a hazard creature (56572, an
   invisible unit) put under each player, five times 2 s apart, every 32 s; the
   guides' "Afflicted Ground" is Afflicted Soil (44303 / 63506: 17 circles) -
-  the spell is not named "Afflicted Ground" in the tables; Blinding Dark every
+  the spell is not named "Afflicted Ground" in the tables; Afflicted Soil is
+  a field: its circles stay for the spell's 9 s (spellDuration) and tick every
+  250 ms (the Transference row's tickTime) on whoever stands in them, the snare
+  lasting two ticks, so leaving a circle ends both (GitHub #2456: the ticks went
+  on after leaving; designed that a tick strikes once and the snare's length);
+  Blinding Dark every
   40 s (veteran only below 30%); interrupt armor 2 / 4.** Basis: derived spells,
   reference rotation, guess the mapping and cadence. Where: JSON gurka.
 - **Drokk: interrupt armor 2 (derived: spell 39292); his Moment of

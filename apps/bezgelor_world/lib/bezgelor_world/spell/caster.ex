@@ -1631,6 +1631,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp execute_step(caster, cast_id, cast, unit, now, world) do
+    cast = field_step(cast, now)
     spell4 = cast.spell4
     steps = Map.get(cast, :steps, [%{at: 0, phase: -1}])
     index = Map.get(cast, :step, 0)
@@ -1678,6 +1679,53 @@ defmodule BezgelorWorld.Spell.Caster do
   # A cast whose last execution runs again every `repeat_ms` (`start/6`).
   defp repeats?(%{repeat_ms: ms}) when is_integer(ms) and ms > 0, do: true
   defp repeats?(_cast), do: false
+
+  # A field (a script's cast with `field: true`): an Aura cast method spell whose telegraphs stay on the ground for the
+  # spell's duration (Spell4.spellDuration) and strike whoever stands in them at each tick of its periodic rows. Its
+  # execution runs again every tick (`repeat_ms`, the shortest tickTime of its periodic Damage and Transference rows) at
+  # the telegraphs its cast placed, until the duration is up; the last tick is the execution that ends the cast. Each
+  # execution's periodic rows strike once (`field_row/3`), so a unit that walks out takes no more ticks, and one that
+  # walks in takes them from then on. Without it the engine puts such a row as an aura on the units in the telegraphs at
+  # the one execution (`bound_periodic_damage/2`): it ticked on them for the whole duration wherever they went, and on
+  # nobody who walked in later (Darkwitch Gurka's Afflicted Soil, upstream #2456). Designed (opt-in, the encounter
+  # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura).
+  defp field_step(%{field: true, spell4: spell4} = cast, now) do
+    cast =
+      case cast do
+        %{field_until: until} when is_integer(until) ->
+          cast
+
+        _ ->
+          tick = field_tick(spell4)
+          duration = Map.get(spell4, :duration) || 0
+
+          if tick > 0 and duration > tick,
+            do:
+              Map.merge(cast, %{field_until: now + duration, repeat_ms: tick, quiet_repeats: true}),
+            else: Map.put(cast, :field_until, now)
+      end
+
+    # The tick whose next one would fall at or after the end is the last.
+    if repeats?(cast) and now + cast.repeat_ms >= cast.field_until,
+      do: Map.delete(cast, :repeat_ms),
+      else: cast
+  end
+
+  defp field_step(cast, _now), do: cast
+
+  # The tick of a field: its periodic Damage and Transference rows' shortest tickTime (0: none).
+  defp field_tick(spell4) do
+    spell4.id
+    |> Store.get_spell4_effects()
+    |> Enum.filter(&periodic_damage_row?/1)
+    |> Enum.map(&Map.get(&1, :tickTime))
+    |> Enum.min(fn -> 0 end)
+  end
+
+  defp periodic_damage_row?(row),
+    do:
+      Map.get(row, :effectType) in [@effect_damage, @effect_transference] and
+        (Map.get(row, :tickTime) || 0) > 0
 
   # A held cast's Go (`repeat_ms`). With `quiet_repeats` an execution after the first that strikes nobody sends none: each
   # Go is a new execution on the client, which starts the spell's visuals on the caster again, and a Botherbot's Smashy,
@@ -1763,6 +1811,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
         telegraphs =
           cond do
+            # (a field's stay where its cast placed them: `field_step/2`)
+            Map.get(cast, :field) == true and is_list(Map.get(cast, :telegraphs)) ->
+              cast.telegraphs
+
             repeats?(cast) ->
               telegraphs(spell4, placed_unit(unit, cast), placement)
 
@@ -1818,7 +1870,12 @@ defmodule BezgelorWorld.Spell.Caster do
           aura_duration_ms: Map.get(cast, :aura_duration_ms),
           ground_position: Map.get(cast, :ground_position),
           # (a held cast: `held_area_proxy/3`)
-          held: repeats?(cast)
+          held: repeats?(cast),
+          # (a field's tick, and whether this is a tick after its first: `field_row/3`)
+          field:
+            if(Map.get(cast, :field) == true,
+              do: %{tick: field_tick(spell4), again: Map.get(cast, :went, false)}
+            )
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -2847,7 +2904,8 @@ defmodule BezgelorWorld.Spell.Caster do
   An interrupting crowd control landed on a creature: the casts it has under way (a cast
   bar or a channel, `CastMethod.duration/1` above 0) are interrupted as by `interrupt/3`;
   instant casts that only wait for their execution go on, since there is nothing left to
-  interrupt. Returns the casts stopped (`%{cast_id => cast}`) as well.
+  interrupt, and so does a field that went off (`field: true`), which is on the ground now.
+  Returns the casts stopped (`%{cast_id => cast}`) as well.
 
   That keeps the Moment of Opportunity an interrupt starts (an instant self cast, executed
   a moment later) from being cancelled by the next interrupting effect of the same
@@ -2857,8 +2915,18 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec interrupt_under_way(t(), non_neg_integer(), non_neg_integer() | nil) ::
           {t(), [action()], map()}
-  def interrupt_under_way(%__MODULE__{} = caster, cast_result, guid \\ nil),
-    do: interrupt_matching(caster, &(CastMethod.duration(&1) > 0), cast_result, guid)
+  def interrupt_under_way(%__MODULE__{} = caster, cast_result, guid \\ nil) do
+    # (a field that went off is on the ground, no longer the caster's cast bar: `field_step/2`)
+    {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) end)
+    under_way? = &(CastMethod.duration(&1) > 0)
+
+    {caster, actions, stopped} =
+      interrupt_matching(%{caster | pending: rest}, under_way?, cast_result, guid)
+
+    {%{caster | pending: Map.merge(caster.pending, down)}, actions, stopped}
+  end
+
+  defp field_down?(cast), do: Map.get(cast, :field) == true and Map.get(cast, :went) == true
 
   @doc """
   The pending casts whose Spell4 `match?` selects are interrupted as by `interrupt/3`; the others
@@ -3510,6 +3578,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # Each of its hit areas takes the units inside it, also areas of identical geometry (a script's: Smashy's two
       # circles hit twice), `select_targets/5`.
       every_area: Map.get(request, :every_area, false),
+      # A field: its telegraphs strike whoever stands in them at each tick, for the spell's duration (`field_step/2`).
+      field: Map.get(request, :field, false) == true,
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),
@@ -4460,6 +4530,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # A multiphase execution runs its phase's effects; an EMM spend picks
     # among the effects by how much it spent.
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+    |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1
         |> bound_periodic_damage(spell4)
@@ -4467,6 +4538,27 @@ defmodule BezgelorWorld.Spell.Caster do
         |> pulse_row(spell4, caster_unit))
     )
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
+  end
+
+  # A field's rows at one of its ticks (`field_step/2`): a periodic Damage or Transference row strikes once; a row aimed
+  # at the units in its telegraphs that would last the spell (flag 0x2, no durationTime: Afflicted Soil's snare) lasts
+  # two ticks, so it holds while the unit stands in the field and runs out soon after it leaves; the rows aimed
+  # elsewhere (the caster's Fluff) run at the first tick only.
+  defp field_row(row, _spell4, nil), do: [row]
+
+  defp field_row(row, _spell4, %{tick: tick, again: again?}) do
+    telegraph? = Bitwise.band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0
+
+    lasting? =
+      (Map.get(row, :durationTime) || 0) == 0 and
+        Bitwise.band(Map.get(row, :flags) || 0, 0x2) != 0
+
+    cond do
+      periodic_damage_row?(row) -> [Map.put(row, :tickTime, 0)]
+      not telegraph? and again? -> []
+      telegraph? and lasting? and tick > 0 -> [Map.put(row, :durationTime, 2 * tick)]
+      true -> [row]
+    end
   end
 
   # A cast asked to last at most `ms` (`:aura_duration_ms`): its timed effects are cut to

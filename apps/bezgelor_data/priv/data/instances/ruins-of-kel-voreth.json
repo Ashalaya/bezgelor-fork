@@ -6505,6 +6505,7 @@
         "normal": 44303,
         "veteran": 63506
        },
+       "field": true,
        "first_ms": 18000,
        "every_ms": 36000,
        "jitter_ms": 2000,

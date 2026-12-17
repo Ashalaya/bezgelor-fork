@@ -57,12 +57,15 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None):
+       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None, field=False):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if hold_facing:
         a['hold_facing'] = True
     if stand_ms:
         a['stand_ms'] = stand_ms
+    if field:
+        # the spell's circles stay for its 9 s and tick on whoever stands in them (upstream #2456)
+        a['field'] = True
     if turn:
         a['turn'] = turn
     if phases:
@@ -222,7 +225,7 @@ def gurka_script():
                 ab('Afflicted Soil', nv(44303, 63506), 18000, 36000, 'self',
                    'derived (spell: 17 circles of 4 m in four lines, 1.5 s cast + 2.5 s channel, snare) / reference (4 lines of pools radiating from her) / guess (that these are the guides\' "Afflicted Ground", cadence)',
                    'Spell4 44303 "Trash - Osun F - Afflicted Soil" and 63506 "(V) Darkwitch Gurka - Afflicted Soil": no spell is named "Afflicted Ground"; the Afflicted Soil telegraph (17 circles) matches the four lines (docs/dungeons: open question 3)',
-                   jitter=2000),
+                   jitter=2000, field=True),
                 ab('Blinding Dark', 44315, 15000, 40000, 'self', 'derived (spell: 60 m circle, 4 s cast, Blind 5 s) / reference (interrupt or face away) / guess (cadence)',
                    'Spell4 44315 + proxy 51974; ' + KVW, phases=[1, 2], jitter=3000, difficulty=N),
                 ab('Blinding Dark', 63508, 2000, 40000, 'self', 'derived (spell: 60 m circle, 4 s cast, Blind 5 s and Subdue 10 s) / reference (veteran, below about 30%) / guess (cadence)',

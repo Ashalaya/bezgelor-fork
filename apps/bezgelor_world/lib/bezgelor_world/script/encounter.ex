@@ -408,6 +408,7 @@ defmodule BezgelorWorld.Script.Encounter do
     opts =
       if(Map.get(ability, :draw_telegraphs, true), do: [], else: [draw_telegraphs: false]) ++
         if(Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []) ++
+        if(Map.get(ability, :field, false), do: [field: true], else: []) ++
         stand_opts(Map.get(ability, :stand_ms))
 
     cast = if opts == [], do: {:cast, :self, spell, cast_target}, else: {:cast, :self, spell, cast_target, opts}

@@ -135,6 +135,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `"hold_facing": true` (Ruins of Kel Voreth): the boss keeps the facing it has for the whole cast,
       also of a spell with no telegraph of its own, and neither turns to nor chases its target until the cast is
       done (the cast's `hold_facing:`): Grond's Scratch Itch and Thrash.
+    * ability `"field": true` (Ruins of Kel Voreth): the spell is a field that stays on the ground for its duration
+      and strikes whoever stands in it at each tick (the cast's `field:`, `Spell.Caster`), not an aura that the units
+      in it at the cast keep wherever they go: Darkwitch Gurka's Afflicted Soil (upstream #2456).
     * ability `"stand_ms": 8000` (Ruins of Kel Voreth): the boss stands that long from the start of the cast
       (the cast's `stand_ms:`), also for a Multiphase spell without a cast time, which it would otherwise walk
       through (`CastMethod.stand_ms/1` gives those 0): Grond's Thrash, the 8 s of its phases.
@@ -483,6 +486,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       draw_telegraphs: get(a, :draw_telegraphs, true) != false,
       hold_facing: get(a, :hold_facing, false) == true,
       stand_ms: get(a, :stand_ms),
+      field: get(a, :field, false) == true,
       turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       actions: actions(get(a, :actions, [])),

@@ -1297,6 +1297,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :draw_telegraphs,
           :keep_aura_open,
           :every_area,
+          :field,
           :stand_ms
         ])
       )
