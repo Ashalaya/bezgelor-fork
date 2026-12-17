@@ -730,31 +730,37 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 2}})
     end
 
-    test "Grond engaged: the cages stand at their retail places; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
+    test "the cages stand in the pit from the start; one stepped into clamps (Bone Clamp 40784) and is spent; challenge 975 is lost only while Grond is engaged" do
       capture_events(~w(mechanic)a)
       zone = dungeon_zone()
       cages = Dungeon.cage_points()
       assert length(cages) == 79, "the 79 retail places of the instance data, not the fallback ring"
-      [first | _] = cages
-      {x, y, z} = first
+      [first, second | _] = cages
       # the arena's centre: 30 m and more from every cage
       player = join(zone, position: {195.4, -899.4, 225.7})
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
 
-      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
+      # before Grond: the cages are there, and one clamps without costing the challenge
       assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79 end, 3_000),
-             "79 cages"
-      refute lost?(zone, 975)
+             "79 cages from the start"
 
-      Instance.player_moved(zone, player, {x, y, z}, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
       assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
-      assert eventually(fn -> lost?(zone, 975) end, 3_000), "975 Bone-Dancing lost"
-      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
-      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      Process.sleep(1_000)
+      refute lost?(zone, 975), "a cage before the fight does not lose 975"
 
-      # the fight ends: the cages go
+      Instance.player_moved(zone, player, {195.4, -899.4, 225.7}, {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
+      Instance.player_moved(zone, player, second, {0.0, 0.0, 0.0})
+      assert eventually(fn -> lost?(zone, 975) end, 4_000), "975 Bone-Dancing lost"
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
+      Process.sleep(1_000)
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 2, "a spent cage does not clamp twice"
+
+      # the fight ends: the cages stay
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
-      assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0) == [] end, 3_000)
+      Process.sleep(500)
+      assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
     end
 
     # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the

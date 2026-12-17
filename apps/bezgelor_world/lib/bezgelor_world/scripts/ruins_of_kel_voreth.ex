@@ -18,11 +18,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       map's door prop it stands for (`active_prop_id`), opens when Grond is
       down, the Drokk door closes behind the group while Drokk is engaged, the
       forcefield after Drokk opens when he is down;
-    * Grond's **Bone Cages**: the cages stand in the arena while he is
-      engaged, at the retail places of the instance data (`bone_cages` of the
+    * Grond's **Bone Cages**: the cages stand in the Blood Pit from the start (a community tester's report
+      of retail) and stay, at the retail places of the instance data (`bone_cages` of the
       `grond` encounter: the Jabbithole archive's sightings of Creature2 54294); a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
       40784: stun 3.5 s) and the cage is spent for 25 s. After the veteran
-      enrage the cages stay spent. A player caught fails challenge 975;
+      enrage the cages stay spent until a reset. A player caught while Grond is engaged fails challenge 975;
     * the exo-lab **Phase Blast** (Eldan ruins): every 25 s, while the Eldan
       Phase Monitors are not all disabled (objective 459), a blast is aimed at a
       player near a blaster; being hit fails challenge 847;
@@ -99,7 +99,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       lost: MapSet.new(),
       deaths: 0,
       complete: false,
-      cages_up: false,
+      cages_up: true,
+      grond: false,
       enraged: false,
       spent: MapSet.new(),
       drokk: false,
@@ -113,9 +114,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
        {:public_event, :start, @event},
        # (designed) the briefing objective (1695) stays Active: the receiver's activation needs it Active
        {:timer, :blast, @blast_every_ms},
+       # (the Bone Cages stand in the Blood Pit from the start: a community tester's report of retail)
+       {:timer, :cage_poll, @cage_poll_ms},
        {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
        {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
-     ] ++ doors ++ [door(34_155, :open)], state}
+     ] ++ doors ++ [door(34_155, :open)] ++ cage_actions(), state}
   end
 
   # -- signals from the encounters and the sub-scripts -----------------------------------------
@@ -129,18 +132,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp signal("boss_engaged", "grond", state, ctx) do
     mechanic(ctx, "bone_cages", "grond")
-
-    {cage_actions(), %{state | cages_up: true, spent: MapSet.new()}}
-    |> then(fn {actions, s} -> {actions ++ [{:timer, :cage_poll, @cage_poll_ms}], s} end)
+    {[], %{state | grond: true}}
   end
 
-  defp signal(name, "grond", state, _ctx) when name in ["boss_reset", "boss_down"] do
-    actions =
-      [{:despawn, {:spawned, :cages}}, {:cancel_timer, :cage_poll}] ++
-        if(name == "boss_down", do: [door(32_779, :open)], else: [])
+  # The cages stay in the pit; after a reset they are all ready again (also after the veteran enrage).
+  defp signal("boss_reset", "grond", state, _ctx),
+    do: {[], %{state | grond: false, enraged: false, spent: MapSet.new()}}
 
-    {actions, %{state | cages_up: false}}
-  end
+  defp signal("boss_down", "grond", state, _ctx), do: {[door(32_779, :open)], %{state | grond: false}}
 
   defp signal("grond_enrage", _boss, state, _ctx), do: {[], %{state | enraged: true}}
 
@@ -365,10 +364,16 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       respawn = if state.enraged, do: [], else: [{:timer, {:cage_ready, cage}, @cage_respawn_ms}]
       clamp = [{:apply_aura, guid, @bone_clamp, cage}]
 
+      # (the challenge belongs to Grond's fight: a cage stepped into before or after it clamps, nothing more)
+      engaged? = state.grond
+
       case kind do
-        :player ->
+        :player when engaged? ->
           {lost, state} = fail(state, @bone_dancing, "a player was trapped in a bone cage", ctx)
           {actions ++ clamp ++ lost ++ respawn, state}
+
+        :player ->
+          {actions ++ clamp ++ respawn, state}
 
         :flea ->
           {actions ++ clamp ++ respawn, state}

@@ -9,11 +9,11 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     * the three packs of the Blood Pit fall (objective 445 of the event), and
       Grond the Corpsemaker arrives (the event's phase 1);
     * the client targets Grond and pulls him: his script wakes (phase 1), the
-      eight Bone Cages stand in the arena, Thrash/Buck/Scratch Itch go through
+      Bone Cages stand in the pit (from the start), Thrash/Buck/Scratch Itch go through
       the spell pipeline (ServerSpellStart with the telegraphs);
     * at 40% the frenzy phase (his cry, Mutilate); then he dies: objective 444
       succeeds, the Act 2 gate opens, the loot (group boss tier) is on the
-      floor for the client, the cages are gone, and **no lockout** is saved
+      floor for the client, the cages stay, and **no lockout** is saved
       (dungeons have none);
     * the game events `instance.entered`, `encounter.phase` and
       `encounter.defeated` are emitted.
@@ -203,7 +203,8 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     {gx, gy, gz} = boss.entity.position
     Instance.player_moved(key, guid, {gx + 8.0, gy, gz}, {0.0, 0.0, 0.0})
 
-    # Pulled: his script wakes, the cages stand, his casts go through the spell pipeline.
+    # Pulled: his script wakes (the cages have stood in the pit since the start), his casts go through the spell
+    # pipeline.
     client = TestClient.send_packet(client, :client_entity_select, <<boss_guid::little-32>>)
     client = chat(client, "!script damage 5")
     assert eventually(fn -> encounter_state(key, boss_guid).phase == 1 end), "no phase 1"
@@ -218,12 +219,12 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     assert_receive {:encounter_event, :phase, %{name: "Grond the Corpsemaker", phase: 2, from_phase: 1, world_id: @kv}}, 5_000
     {client, _} = TestClient.expect(client, :server_chat, 30_000)
 
-    # Dead: objective 444, the gate, the loot, no cages, no lockout.
+    # Dead: objective 444, the gate, the loot, the cages still there, no lockout.
     client = chat(client, "!script damage 100")
     assert eventually(fn -> status(key, 444) == :succeeded end), "objective 444 (Defeat Grond)"
     assert_receive {:encounter_event, :defeated, %{name: "Grond the Corpsemaker", creature_id: @grond, fight_ms: ms}}, 5_000
     assert is_integer(ms)
-    assert eventually(fn -> creatures(key, @cage) == [] end), "the cages are gone"
+    assert length(creatures(key, @cage)) == cages, "the cages stay in the pit"
     assert eventually(fn -> status(key, 446) == :active end), "Drokk's objective follows"
 
     assert eventually(fn -> Instance.loot_list(pid).drops != [] end, 50, 200), "no loot on the floor"

@@ -5,8 +5,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
   by `!instance enter` and once through the group finder (matching map 11, type 1 dungeon, one tank,
   one healer, three damage dealers):
 
-    * the three packs of the Blood Pit fall (objective 445), Grond arrives, is pulled (phase 1, the
-      cages) and dies through his frenzy (objective 444, the Act 2 gate);
+    * the three packs of the Blood Pit fall (objective 445; the cages stand in the pit from the start), Grond
+      arrives, is pulled (phase 1) and dies through his frenzy (objective 444, the Act 2 gate);
     * the optional Darkwitch Gurka, Slavemaster Drokk (the door behind the group, the forcefield after
       him) and Forgemaster Trogun (invulnerable through the Exanite Weapon cast) fall;
     * Trogun's death completes public event 161: every client gets ServerPublicEventEnd and
@@ -113,9 +113,10 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     leader = damage(leader, grond_guid, 100)
     until(fn -> GroupRun.objective_status(zone, @event, 444) == :succeeded end, "objective 444")
 
+    # (the cages stand in the Blood Pit for the whole run)
     until(
-      fn -> creatures_near(zone, @cage, grond.entity.position) == [] end,
-      "the cages are gone"
+      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == cages end,
+      "the cages still stand"
     )
 
     # -- Gurka (optional), Drokk.

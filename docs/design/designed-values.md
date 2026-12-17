@@ -13811,7 +13811,7 @@ its own label and basis.
   `encounter.mechanic` event (`challenge N`, failed).** Basis: designed (the
   retail scripts are server side). 845: any player death (no points in the
   table, kept for the "deathless" achievement); 847: a Phase Blast (36864) hit a
-  player; 975: a player clamped by a Bone Cage; 976: a Homing Barrage (39342) hit
+  player; 975: a player clamped by a Bone Cage while Grond is engaged; 976: a Homing Barrage (39342) hit
   a player while Drokk is engaged; 977: a Sphere of Primal Fire reaches Trogun.
   Where: `Scripts.RuinsOfKelVoreth` (`on_creature_spell`). Status: designed.
 - **Objectives 846 (Osun elimination), 457, 869 (no points) and 5344 are not
@@ -13865,10 +13865,13 @@ its own label and basis.
 - **Grond is spawned by the event's phase 1, when objective 445 (the three
   Blood Pit packs: two Gladiators and a Necromancer) succeeds.** Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
-- **Bone Cages: 79, at every place one was seen in the Jabbithole archive, while
-  Grond is engaged; a player or Bloodsucker Flea within 2.5 m is clamped (Bone
-  Clamp 40784, Stun 3.5 s) and the cage is spent for 25 s; after the veteran
-  enrage they stay spent.** Basis: reference places (encounter `grond`,
+- **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
+  the Blood Pit from the start of the run to its end; a player or Bloodsucker
+  Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is
+  spent for 25 s; after the veteran enrage they stay spent until Grond resets;
+  challenge 975 is lost only by a clamp while Grond is engaged.** Basis: a
+  community tester's report of retail (the traps are there from the start);
+  guess (975 only in his fight). Reference places (encounter `grond`,
   `bone_cages`) and behaviour (cages root players and fleas, respawn over time,
   stop respawning at the soft enrage: [KVW]); derived spells (60618 -> 40784);
   guess reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
