@@ -849,7 +849,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1301 of 3703** (35%);
 * rows of established or probable values: **1251 of 3581** (35%);
-* special cases: **186** registered; the lint finds 194 per-id code paths in the implementation (8 unlisted).
+* special cases: **189** registered; the lint finds 194 per-id code paths in the implementation (5 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1085,9 +1085,9 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex:137` | event objective id in a content script `@cargo_hold 1442` | 1442 | **unlisted** |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex:138` | event objective id in a content script `@surface 262` | 262 | **unlisted** |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_asteroids.ex:29` | event objective id in a content script `@surface_objective 262` | 262 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:44` | event objective id in a content script `@kill_objective 253` | 253 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:45` | event objective id in a content script `@defend_objective 252` | 252 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:46` | event objective id in a content script `@rorgh_objective 254` | 254 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:44` | event objective id in a content script `@kill_objective 253` | 253 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:45` | event objective id in a content script `@defend_objective 252` | 252 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex:46` | event objective id in a content script `@rorgh_objective 254` | 254 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:58` | event objective id in a content script `@initiation 4341` | 4341 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:69` | event objective id in a content script `@timer_bonus 4960` | 4960 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:74` | event objective id in a content script `{"", 4342},` | 4342 | #242 |
