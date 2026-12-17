@@ -12346,7 +12346,7 @@
           "reason": "The RavelSignal row of Spell4 44214 is left out of its ServerSpellGo: it is the one difference from the working portal spell, and its move crashed the client. A guess, not yet tried in the client."
         },
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@unavailable_target_prerequisites",
-         "ids": [7900], "issue": "#2028",
+         "ids": [7900], "issue": "#942",
          "reason": "The Aurin Frost Melter's target prerequisite (7900) would refuse every cast, since no spawn carries Deep Freeze 28262, so the condition is left unchecked, as designed-values.md says (8db8573ef, after #942 added the target check and #2037 gave the player the melter)."}
       ],
       "next_experiment": "Decompile the reader of the type (it calls into the Ravel runtime) and see whether a signal id reaches the server; a retail capture of ServerSpellGo for 37270.",
