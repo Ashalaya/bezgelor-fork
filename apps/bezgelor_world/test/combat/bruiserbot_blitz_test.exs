@@ -132,6 +132,40 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
            "one Blitz taunted the foe more than once"
   end
 
+  test "with another foe nearer than the target, the bot still leaps once and to the target", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    nearer = foe(world_id, ahead(@pos, 0.0, 6.0))
+    npc = foe(world_id, ahead(@pos, 0.0, 15.0))
+    bot = summon(zone, engineer)
+    blitz(zone, engineer, npc)
+    eventually(fn -> taunt(zone, npc, bot) end)
+    Process.sleep(300)
+
+    assert [[_once]] = Map.values(creature(zone, npc).cc_dr),
+           "one Blitz taunted the foe more than once"
+
+    refute taunt(zone, nearer, bot), "the bot taunted a foe 9 m from the target"
+  end
+
+  test "pressed with no unit targeted, the bot leaps to the foe the press found", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    npc = foe(world_id, ahead(@pos, 0.0, 15.0))
+    bot = summon(zone, engineer)
+    blitz(zone, engineer, 0)
+
+    eventually(
+      fn -> taunt(zone, npc, bot) end,
+      5_000,
+      "the foe the press found is not taunted"
+    )
+  end
+
   test "a stronger enemy is hit but ignores the Taunt", %{
     zone: zone,
     world_id: world_id,

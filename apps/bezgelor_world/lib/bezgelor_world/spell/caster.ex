@@ -1928,14 +1928,14 @@ defmodule BezgelorWorld.Spell.Caster do
         designed =
           if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
 
-        # ... and the ones cast at the units it took (Blitz's button).
+        # ... and the one cast at the unit it took (Blitz's button): its target, which comes first, else the
+        # foe it found. A foe nearer than the target is in the button's shape too, and made the bot act twice.
         designed =
           if last?,
             do:
               designed ++
                 for(
-                  guid <- targets |> Enum.map(& &1.unit.guid) |> Enum.uniq(),
-                  guid != unit.guid,
+                  guid <- targets |> Enum.map(& &1.unit.guid) |> Enum.reject(&(&1 == unit.guid)) |> Enum.take(1),
                   id <- DesignedLinks.at_targets(spell4),
                   do: %{spell4_id: id, target_id: guid}
                 ),
@@ -4803,13 +4803,16 @@ defmodule BezgelorWorld.Spell.Caster do
       # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
       # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
       type == @effect_pet_cast_spell ->
+        # The foe the player's cast took, for a press with no unit targeted.
+        taken = Enum.find_value(targets, 0, &if(&1.unit.guid != caster_unit.guid, do: &1.unit.guid))
+
         pet_casts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
               Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
               do:
                 {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00),
-                 Map.get(effect, :dataBits01)}
+                 Map.get(effect, :dataBits01), taken}
 
         {targets, actions ++ pet_casts, proxies}
 

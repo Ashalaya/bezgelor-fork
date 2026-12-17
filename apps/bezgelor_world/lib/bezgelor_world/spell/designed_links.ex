@@ -82,7 +82,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @blitz_press %{21_192 => 34_410}
   @blitz_leap %{21_195 => 55_469}
 
-  @doc "Spell4 ids to cast at each unit a Spell4Base's cast took when it finishes executing."
+  @doc "Spell4 ids to cast at the unit a Spell4Base's cast took (its target, else the foe it found) when it finishes."
   @spec at_targets(map()) :: [non_neg_integer()]
   def at_targets(spell4), do: same_tier(@blitz_press, spell4)
 
