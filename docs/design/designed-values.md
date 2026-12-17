@@ -13863,9 +13863,10 @@ its own label and basis.
   18, 447: 7 for 5, 448: 12 for 11). Where: `tools/research/kel_voreth_jabbithole.py`
   (PACKS), `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
 - **The Blood Pit before Grond: 6 Gladiators and 4 Necromancers round the
-  pit, each Gladiator with 3 slaves 3 m in front of it, spread over 60 degrees
-  and facing it.** Basis: a community tester's retail /loc of every Gladiator
-  and Necromancer (place and facing; the gladiators fight their 3 slaves);
+  pit, each Gladiator with 3 slaves 3 m off, one in front of it and one at
+  each side, facing it.** Basis: a community tester's retail /loc of every Gladiator
+  and Necromancer (place and facing; the gladiators fight their 3 slaves,
+  which stand in front and at the sides);
   guess (the slaves' spacing). The gladiators and slaves fight a show fight:
   blows with no damage, everyone at full health (the tester, retail), as
   `Zone.Sparring`'s staged fights; their spawns' `spar` pairs them by place and

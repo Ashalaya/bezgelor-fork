@@ -37,8 +37,8 @@ defmodule BezgelorWorld.Zone.Sparring do
   that watch spell packets see only their own).
 
   An instance can place a staged fight itself (opt-in): its spawns with `"spar": true` pair with
-  each other by place and facing alone (within #{6.0} m, each facing the other within #{35}
-  degrees), whatever their factions, descriptions or scripts, and whether or not the setting is
+  each other by place and facing alone (within #{6.0} m, facing the partner within #{35}
+  degrees: the gladiator its slave in front, the slaves at its sides the gladiator), whatever their factions, descriptions or scripts, and whether or not the setting is
   on (Ruins of Kel Voreth: the Blood Pit's gladiators and their slaves, a show fight with no
   damage); their swings go to the players within #{100.0} m. A fighter that a script walks away
   (`{:move_to, ...}`) stops.
@@ -127,9 +127,7 @@ defmodule BezgelorWorld.Zone.Sparring do
   end
 
   defp placed_pair?(a, b),
-    do:
-      a.guid != b.guid and distance(a.position, b.position) <= @max_distance and facing?(a, b) and
-        facing?(b, a)
+    do: a.guid != b.guid and distance(a.position, b.position) <= @max_distance and facing?(a, b)
 
   @doc """
   The staged fight partners among `fighters` (`%{guid, position, yaw, fightable?}`, as spawned):

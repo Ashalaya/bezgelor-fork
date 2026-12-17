@@ -132,7 +132,8 @@ PIT_NECROMANCERS = [
     (207.66, -899.54, 236.63, 50.10),
 ]
 PIT_SLAVES_EACH = 3  # the tester's count
-PIT_SLAVE_GAP = 3.0  # guess: metres from the gladiator, in front of it, spread over 60 degrees
+PIT_SLAVE_GAP = 3.0  # guess: metres from the gladiator
+PIT_SLAVE_SIDES = (0, 90, -90)  # the tester (retail): one in front of the gladiator, one at each side
 
 
 def _yaw_deg(fx, fz):
@@ -160,7 +161,7 @@ def pit_ring_spawns():
                 continue
             a = math.radians(yaw)
             for k in range(PIT_SLAVES_EACH):
-                t = a + math.radians(-30 + 60 * k / max(PIT_SLAVES_EACH - 1, 1))
+                t = a + math.radians(PIT_SLAVE_SIDES[k % len(PIT_SLAVE_SIDES)])
                 sx, sz = x - math.sin(t) * PIT_SLAVE_GAP, z - math.cos(t) * PIT_SLAVE_GAP
                 sn, sv = PIT_SLAVES[slave % len(PIT_SLAVES)]
                 slave += 1
