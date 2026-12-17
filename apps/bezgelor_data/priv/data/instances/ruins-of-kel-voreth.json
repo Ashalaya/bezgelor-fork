@@ -5646,7 +5646,7 @@
          "yell": 302425
         }
        ],
-       "basis": "derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch)",
+       "basis": "derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch)",
        "provenance": "guess",
        "hold_facing": true,
        "after_cast": {
@@ -5711,32 +5711,6 @@
           "fixate": "flea_3",
           "target": "random_player",
           "ms": 30000
-         },
-         {
-          "normal": null,
-          "veteran": {
-           "spawn": {
-            "normal": 33837,
-            "veteran": 56485
-           },
-           "count": 1,
-           "radius": 6.0,
-           "tag": "flea_4",
-           "attack": true,
-           "faction": 691,
-           "level": {
-            "normal": 25,
-            "veteran": 50
-           }
-          }
-         },
-         {
-          "normal": null,
-          "veteran": {
-           "fixate": "flea_4",
-           "target": "random_player",
-           "ms": 30000
-          }
          }
         ]
        }

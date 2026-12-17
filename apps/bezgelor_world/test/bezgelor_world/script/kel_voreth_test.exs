@@ -385,9 +385,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> 37_585 in casts(zone) end, 6_000), "Bellow"
       assert_action(zone, {:yell, :self, {:text_id, 302_425}}, 8_000)
 
-      # four fleas of the veteran run (56485), each fixating a player, when the 10.1 s cast is done
-      assert eventually(fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) >= 4 end, 14_000),
-             "fleas: #{length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0))}"
+      # three fleas of the veteran run (56485, as on normal: a community tester, retail after F2P), each fixating a
+      # player, when the 10.1 s cast is done
+      fleas = fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) end
+      assert eventually(fn -> fleas.() >= 3 end, 14_000), "fleas: #{fleas.()}"
+      Process.sleep(300)
+      assert fleas.() == 3
 
       assert_receive {:encounter_event, :enrage, %{name: "Grond the Corpsemaker", creature_id: @grond_vet}}, 4_000
       assert_action(zone, {:cast, :self, 38_051, _})

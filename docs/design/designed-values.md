@@ -13906,7 +13906,8 @@ its own label and basis.
   cages glowed standing; retail's lie in the ground). Where: map script.
 - **Grond (derived spells, reference rotation, guess cadence):** Buck every
   22 s, Thrash every 26 s, Headbutt 34 s; Scratch Itch every 56 s with three
-  fleas (four on veteran) that come out when its 10.1 s cast is done (Spell4
+  fleas (on veteran too: a community tester, retail after F2P; the launch
+  guide had four) that come out when its 10.1 s cast is done (Spell4
   castTime; a community tester: the fleas come only after Scratch Itch;
   ability `after_cast`) and each fixate a random player for 30 s; veteran
   Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
