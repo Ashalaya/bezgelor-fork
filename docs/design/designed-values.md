@@ -13869,8 +13869,10 @@ its own label and basis.
   guess (the slaves' spacing). The gladiators and slaves fight a show fight:
   blows with no damage, everyone at full health (the tester, retail), as
   `Zone.Sparring`'s staged fights; their spawns' `spar` pairs them by place and
-  facing alone, whatever the sparring setting, and the fight stops when the
-  ring walks out. The archive's sightings are of pulled creatures all over the pit.
+  facing alone, whatever the sparring setting; their blows are sent to the
+  players within 100 m (the tester: in retail the fight ran when the group
+  came in; other staged fights 40 m), and the fight stops when the ring walks
+  out. The archive's sightings are of pulled creatures all over the pit.
   Where: `tools/research/kel_voreth_jabbithole.py` (PIT_GLADIATORS,
   PIT_NECROMANCERS), `kv-pit-*` spawns.
 - **Grond waits behind Grond's Gate (32778, on the map's south-east door prop

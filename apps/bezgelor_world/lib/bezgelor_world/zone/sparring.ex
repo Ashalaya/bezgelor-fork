@@ -40,7 +40,8 @@ defmodule BezgelorWorld.Zone.Sparring do
   each other by place and facing alone (within #{6.0} m, each facing the other within #{35}
   degrees), whatever their factions, descriptions or scripts, and whether or not the setting is
   on (Ruins of Kel Voreth: the Blood Pit's gladiators and their slaves, a show fight with no
-  damage). A fighter that a script walks away (`{:move_to, ...}`) stops.
+  damage); their swings go to the players within #{100.0} m. A fighter that a script walks away
+  (`{:move_to, ...}`) stops.
   """
 
   alias BezgelorCore.AI
@@ -67,6 +68,9 @@ defmodule BezgelorWorld.Zone.Sparring do
   # in view filled the client's sound channels at the Landing Site (56 fighters), and the
   # music and ambience cut out (player report, 2026-12-02).
   @hear_range 40.0
+  # An instance's own staged fight (`"spar": true`, a few pairs in one arena) is seen from its entrance: a
+  # community tester saw the Blood Pit's fight start only within 40 m; in retail it ran from 100 m.
+  @placed_hear_range 100.0
   # A swing after this long without one (a fight with a player, a death, a partner away) is
   # the start of a new bout: the weapons come out again (`CreatureCombat.combat_stance/2`).
   @new_bout_ms 6_000
@@ -406,7 +410,7 @@ defmodule BezgelorWorld.Zone.Sparring do
     near =
       for {_guid, %{position: p, connection: pid}} <- players,
           pid != nil,
-          distance(p, position) <= @hear_range,
+          distance(p, position) <= hear_range(c),
           into: MapSet.new(),
           do: pid
 
@@ -416,6 +420,10 @@ defmodule BezgelorWorld.Zone.Sparring do
       CreatureViewers.viewers(c.entity.guid),
       &(MapSet.member?(partner_viewers, &1) and MapSet.member?(near, &1))
     )
+  end
+
+  defp hear_range(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true, do: @placed_hear_range, else: @hear_range
   end
 
   defp send_to([], _packet), do: :ok
