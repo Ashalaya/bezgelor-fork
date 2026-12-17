@@ -4208,6 +4208,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   designed spawn stands on the step's marker beside Mitsy (WorldLocation2 14794). The reach is keyed by objective in
   `@watch_units` (`Quest.ObjectiveRules`). No scene is played. No switch. Where:
   `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`. Status: designed, not checked in a client.
+- **The Lopp Caravans of "Convoy to Wigwalli" are boarded from their twins too** (2026-12-15, 5669, report that the
+  kurg gives no ride): the kurgs players use, 25221 "[Exiles]" at Thermock Hold and 25417 "[Dominion]", are plain units
+  whose activate spell (Spell4 52452, "Board Lopp Caravan - Y/N CSI") holds only an Activate, and the passenger
+  vehicles are 51507 "[Exiles] Ravel Spawn" (UnitVehicle 355) and 51506 "[Dominion] Ravel Spawn" (358). All four share
+  name, model and display, so the twin rule above found no pair; it now also compares the level (25 and 25, 24 and 24),
+  which agrees with the descriptions. An ActivateTargetGroup objective (type 23) names the twins its TargetGroup holds:
+  "Ride Far-Trader Jo's kurg to Wigwalli Village" (8437) has 2705, both kurgs. The routes are Spline2 7009 (0.3 m from
+  the Exile kurg, 969 m) and 7050 (0.4 m from the Dominion kurg, 1,234 m), which nothing else uses; they end 12 m and
+  17 m from Chief Migisi, the quest's receiver, at the model's runLand 12 u/s (81 s and 103 s). The step is
+  optional (QuestObjective flag 0x20) and the quest's only one, so the quest is Achieved as it is taken and the step
+  filled; a ride whose step is optional is therefore open while the quest is in the log (Accepted or Achieved), until
+  Chief Migisi receives it, and can be taken again (`Zone.Instance` `ride_open?/2`). No other vehicle record changes.
+  Status: derived (routes), designed (the level in the twin rule, the optional ride until the hand-in), no switch.
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
   `worldLocation2IdAltReceiver00`: WorldLocation2 53249 and 53263), beside the course of the last step, in

@@ -121,6 +121,12 @@ class RealData(unittest.TestCase):
         for cid in (34026, 34027, 69653, 69654, 69655, 69791, 69795, 69796):
             self.assertEqual(speeds[cid], (16.0, True), cid)
 
+    def test_the_level_tells_the_two_lopp_caravans_apart(self):
+        # 51507 "[Exiles] Ravel Spawn" and 51506 "[Dominion] Ravel Spawn" share their name, model and display.
+        boarded = {c: (r['boarded_from'], r['spline_ids'], r['quest_id'], r['objective_id'])
+                   for c, r in self.routes.items() if c in (51506, 51507)}
+        self.assertEqual(boarded, {51506: (25417, [7050], 5669, 8437), 51507: (25221, [7009], 5669, 8437)})
+
     def test_a_vehicle_no_objective_names_has_no_route(self):
         # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
         self.assertNotIn(47728, self.routes)

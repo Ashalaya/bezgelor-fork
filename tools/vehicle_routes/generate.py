@@ -20,12 +20,15 @@ spell (Spell4 56766, QuestAdvanceObjective 7006 index 0) advances too.
 
 A Taxi with a passenger seat that has no spawn and no activate spell is a vehicle the quest's script
 seats its rider in: it is boarded from its twin, a unit with a spawn and an activate spell that has the
-same name, Creature2ModelInfo and Creature2DisplayGroup and that a quest objective names, one to one
-(the seven Taxis of the housing trams share one such unit, and none of them goes). It takes the
+same name, Creature2ModelInfo, Creature2DisplayGroup and level and that a quest objective names, one to one
+(the seven Taxis of the housing trams share their units, and none of them goes). It takes the
 twin's spawn and objective, and the record names the twin (`boarded_from`): using the twin flies the
 route (BezgelorWorld.VehicleRoutes). Lukov's Speeder of "The Reaper's Harvest" (6901): the player uses
 32821 ("Q6901 - Vhandir's Speeder ... (Quest Target)", Spell4 46148 "Embarking", "Embark on
-$(creature=32821)", 12650) and rides 33812 ("... (Quest Utility)", UnitVehicle 414).
+$(creature=32821)", 12650) and rides 33812 ("... (Quest Utility)", UnitVehicle 414). The level tells the
+two Lopp Caravans of "Convoy to Wigwalli" (5669) apart: 25221 "[Exiles]" (25) and 51507 "[Exiles] Ravel
+Spawn" (25), 25417 "[Dominion]" (24) and 51506 "[Dominion] Ravel Spawn" (24). An ActivateTargetGroup
+objective names the twins its TargetGroup (`data`) holds: 8437's is 2705, both caravans.
 
 Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 
@@ -119,6 +122,7 @@ LINES = {
     22115: {1: [653248], 2: [655374], 3: [655375, 655381],
             4: [655380], 5: [655382, 655748], 6: [655743]},
 }
+ACTIVATE_TARGET_GROUP = 23   # QuestObjectiveType: activate a unit of TargetGroup `data`
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 CREATURE_LINK = re.compile(r'\$\(creature=(\d+)\)')
 
@@ -190,6 +194,9 @@ class Tables:
         for name in ('designed_spawns.json', 'designed_scenery.json'):
             for s in read_json(os.path.join(PRIV, name))['spawns']:
                 self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
+        self.target_groups = {
+            g['ID']: {v for k, v in g.items() if k.startswith('data') and v} if g.get('type') == 1 else set()
+            for g in load(d, 'TargetGroup.json')}
         self.next_quests = {}
         for q in self.quests.values():
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
@@ -219,10 +226,11 @@ class Tables:
         if c.get('spell4IdActivate00'):
             return []
         name = self.texts.get(str(c.get('localizedTextIdName') or 0))
-        key = (c.get('creature2ModelInfoId'), c.get('creature2DisplayGroupId'))
+        same = ('creature2ModelInfoId', 'creature2DisplayGroupId', 'minLevel', 'maxLevel')
+        key = [c.get(k) for k in same]
         return [o for o, u in sorted(self.creatures.items())
                 if o != cid and u.get('spell4IdActivate00') and u.get('CreationTypeEnum') != TAXI
-                and (u.get('creature2ModelInfoId'), u.get('creature2DisplayGroupId')) == key
+                and [u.get(k) for k in same] == key
                 and name and self.texts.get(str(u.get('localizedTextIdName') or 0)) == name]
 
     def is_ridden_taxi(self, cid):
@@ -240,7 +248,8 @@ class Tables:
                 o = self.objectives[oid]
                 text = self.texts.get(str(o.get('localizedTextIdFull') or 0), '')
                 named = {int(m) for m in CREATURE_LINK.findall(text)}
-                if o.get('data') == cid or cid in named:
+                grouped = self.target_groups.get(o.get('data'), ()) if o['type'] == ACTIVATE_TARGET_GROUP else ()
+                if o.get('data') == cid or cid in named or cid in grouped:
                     found.append((qid, oid))
         if not found:
             c = self.creatures.get(cid) or {}
