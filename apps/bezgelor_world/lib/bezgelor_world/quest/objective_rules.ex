@@ -2052,9 +2052,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   CompleteEvent (25) objective whose public event the server doesn't run: the
   seven Exile 1-15 quests that name one ("Rowsdower at Stake" 316, "Ghost
-  Intel" 314, "Coming in Hot!" 99, "The Lifeblood Pool" 319, "Primal
-  Extraction" 336, and "Gallow's Departed" 92 and "Ravenous Dusk" 334, see
-  below) point at events that are missing from PublicEvent.tbl (92, 316), have no
+  Intel" 314, "Coming in Hot!" 99, "Primal Extraction" 336, and "Gallow's
+  Departed" 92, "Ravenous Dusk" 334 and "The Lifeblood Pool" 319, see below)
+  point at events that are missing from PublicEvent.tbl (92, 316), have no
   objectives (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
   objectives' map markers are in Algoroc and Celestion (336 has none). With no event to run, being in the
   marker stands in for it (a designed stand-in, see designed-values.md); an
@@ -2064,10 +2064,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   quest's, or an open-world event whose level is above the quest's (see
   `unserved?/1` below); the marker stands in then.
 
-  A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous
-  Dusk", "Gallow's Departed" and the two of "Last One In, Shut the Door") has no stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name
-  a holdout (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have
-  a record.
+  A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous Dusk",
+  "Gallow's Departed", the two of "Last One In, Shut the Door" and "The Lifeblood Pool") has no stand-in:
+  `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name a holdout
+  (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have a record.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and

@@ -6145,7 +6145,11 @@ defmodule BezgelorWorld.Zone.Instance do
       |> Enum.map(&(Map.get(info, &1) || MapSet.new()))
       |> Enum.reduce(&MapSet.union/2)
 
-  defp unseen?(info, unit_id),
+  @doc """
+  Whether a unit is one this player's client is not sent (`unseen_units/1`). A script's say or yell
+  does not reach such a player either (`Zone.ScriptHooks`).
+  """
+  def unseen?(info, unit_id),
     do:
       Enum.any?(
         [:gated_units, :hidden_units, :script_hidden],

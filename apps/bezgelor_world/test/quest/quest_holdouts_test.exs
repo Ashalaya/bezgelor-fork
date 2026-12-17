@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   three waves, the holdout window, and the step done when the last wave is dead. "Gallow's Departed" (4023, Algoroc,
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
-  fought there, far from the step's marker.
+  fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
+  who walks to the root and works there while it is fought, and runs off afterwards.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -46,6 +47,19 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @scientist 23_993
   @probe 22_290
   @augmentor 22_293
+  @pool 6956
+  @pool_step 12_725
+  # "Seeking the Source", the quest before it: who is on 6956 has done it (prerequisite 22484 shows Polovic to them)
+  @before_pool 6955
+  @guardian 33_230
+  @demetra 33_061
+  # Attackers whose own row names no quest, and where the client's tables name them in that quest
+  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
+  @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
+  # Alchemist Polovic, and the copy of her that leaves when the step is done
+  @polovic 33_231
+  @polovic_copy 36_253
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -69,6 +83,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @pool_step,
                @dusk_step
              ]
 
@@ -91,7 +106,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "the attackers are the rows the client's tables describe as the quest's holdout" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? Holdout/, "#{h.name}: #{creature}"
+
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+                 Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
+               "#{h.name}: #{creature}"
+
         assert count > 0
       end
     end
@@ -1439,6 +1458,254 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "The Lifeblood Pool" do
+    setup :zone
+
+    # The recording (Checkpoint, part 05, from 2:12). Its marker did the step for who came to the pool (report 2156).
+    test "coming to the pool neither does the step nor starts it; talking to Polovic does, and four waves come",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+
+      # (from 40 m away, inside the step's marker and outside the reach of a start by standing there)
+      {x, y, z} = pool()
+      guid = at_the_pool(zone, id, [0, 0, 0], connection(), {x + 40.0, y, z})
+      Instance.player_moved(zone, guid, pool(), nil)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert Enum.at(objectives(id, @pool), 2) == 0
+
+      hold_check(zone)
+      talk_to_polovic(zone, guid)
+      stop_clock(zone)
+
+      assert %{event: 319, mode: 2, wave: 0xFFFFFFFF} =
+               status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+      for {wave, expected} <- [
+            {0, %{@guardian => 2}},
+            {1, %{@guardian => 3}},
+            {2, %{@guardian => 4}},
+            {3, %{@demetra => 1}}
+          ] do
+        assert next_wave() == {319, wave}
+        units = torine(zone, expected |> Map.values() |> Enum.sum())
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+        assert Enum.at(objectives(id, @pool), 2) == 0
+        kill(zone, units, guid)
+      end
+
+      assert ending() == {319, @success}
+      assert eventually(fn -> Enum.at(objectives(id, @pool), 2) == 1 end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "the first Guardians come 9.5 s after they are announced, each next wave 2.7 s after the last one is dead" do
+      h = QuestHoldouts.get(@pool_step)
+      assert Holdout.initial_delay_ms(h) == 2_000
+      assert Holdout.clear_pause_ms(h) == 2_700
+      assert for(i <- 0..3, do: Holdout.wave_delay_ms(h, i)) == [9_500, 0, 0, 0]
+    end
+
+    # (the ring's four plates lie round the root in the recording)
+    test "it is fought round the Godwood Root, and Polovic stands in front of it", %{zone: zone} do
+      [root] = creatures_of(zone, 32_915, pool(), 5.0)
+      assert distance(root.entity.position, pool()) < 1.0
+      [%{spawn_position: {x, _, z}}] = creatures_of(zone, @polovic, pool(), 15.0)
+      assert {Float.round(x, 1), Float.round(z, 1)} == {2082.8, -2967.7}
+    end
+
+    test "Polovic goes to the root and kneels there while it is fought, and back once it is lost",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.1)
+      %{walks: [walk]} = QuestHoldouts.get(@pool_step)
+      guid = at_the_pool(zone, id, [1, 0, 0])
+
+      [%{spawn_position: home, entity: %{rotation: {yaw, _, _}}}] =
+        creatures_of(zone, @polovic, pool(), 15.0)
+
+      refute kneeling?(zone)
+      talk_to_polovic(zone, guid)
+      assert eventually(fn -> distance(standing(zone, @polovic), walk.to) < 0.5 end, @patience)
+      assert eventually(fn -> kneeling?(zone) end, @patience)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert eventually(fn -> not kneeling?(zone) end, @patience)
+      assert eventually(fn -> distance(standing(zone, @polovic), home) < 0.5 end, @patience)
+      # (and turned as she stood there)
+      assert eventually(
+               fn -> Enum.any?(actions(zone), &faces?(&1, @polovic, home, yaw)) end,
+               @patience
+             )
+
+      # (nobody runs off after a defeat)
+      assert creatures_of(zone, @polovic_copy, pool(), 60.0) == []
+      assert script_errors(zone) == []
+    end
+
+    test "a lost one starts again at the root for who has spoken with Polovic", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = at_the_pool(zone, id, [1, 0, 0])
+      talk_to_polovic(zone, guid)
+      assert next_wave() == {319, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {319, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      assert next_wave() == {319, 0}
+    end
+
+    test "what is said: at the start, as the Guardians come, as each wave falls, and by Demetra",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      %{walks: [%{look: look}]} = QuestHoldouts.get(@pool_step)
+      guid = at_the_pool(zone, id, [1, 0, 0])
+      talk_to_polovic(zone, guid)
+      stop_clock(zone)
+      assert_action(zone, {:say, {:creature_id, @polovic}, {:text_id, 480_633}}, @patience)
+      assert_action(zone, {:say, {:creature_id, @polovic}, {:text_id, 328_881}}, @patience)
+
+      for {count, fallen} <- [{2, 1}, {3, 2}, {4, 3}] do
+        units = torine(zone, count)
+
+        if count == 2 do
+          assert_action(zone, {:say, {:creature_id, @polovic}, {:text_id, 328_864}})
+          # (she has run to the root by then, and turns to it)
+          assert_action(zone, {:face, {:creature_id, @polovic}, ^look})
+        end
+
+        assert times_said(zone, 492_041) == fallen - 1
+        kill(zone, units, guid)
+        assert eventually(fn -> times_said(zone, 492_041) == fallen end, @patience)
+      end
+
+      units = torine(zone, 1)
+      assert_action(zone, {:say, {:creature_id, @demetra}, {:line, 306_326}}, @patience)
+      refute said?(zone, 492_042)
+      kill(zone, units, guid)
+      assert eventually(fn -> said?(zone, 492_042) end, @patience)
+      assert times_said(zone, 492_041) == 3
+
+      # (the last one before the step is done: who has done it no longer sees her)
+      assert_action(zone, {:advance_objective, _, @pool_step, _}, @patience)
+      log = actions(zone)
+      said = Enum.find_index(log, &match?({_, {:say, _, {_, 492_042}}}, &1))
+      done = Enum.find_index(log, &match?({_, {:advance_objective, _, @pool_step, _}}, &1))
+      assert said < done
+    end
+
+    # The client hides Polovic (33231) once the step is done (prerequisite 22484), and the recording shows her run off
+    # to the west: a copy of her, 36253 "Personal".
+    test "after the victory a copy of Polovic appears where she knelt, speaks and runs off", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      [polovic] = QuestHoldouts.get(@pool_step).leavers
+      assert polovic.creature_id == @polovic_copy
+      guid = at_the_pool(zone, id, [1, 0, 0])
+      talk_to_polovic(zone, guid)
+      stop_clock(zone)
+      for count <- [2, 3, 4, 1], do: kill(zone, torine(zone, count), guid)
+      assert ending() == {319, @success}
+
+      # (read from its spawn: it is off again 0.35 s later)
+      at = polovic.at
+      assert_action(zone, {:spawn, @polovic_copy, ^at, _}, @patience)
+
+      # (turned to the root, as she knelt)
+      assert [yaw] = for({_, {:spawn, @polovic_copy, ^at, opts}} <- actions(zone), do: opts.yaw)
+      {ax, _, az} = at
+      {lx, _, lz} = polovic.look
+      assert_in_delta yaw, :math.atan2(-(lx - ax), -(lz - az)), 1.0e-6
+
+      assert_action(zone, {:say, {:creature_id, @polovic_copy}, {:text_id, 328_856}}, @patience)
+
+      last = List.last(polovic.path)
+
+      assert_action(
+        zone,
+        {:move_to, {:spawned, {:leaver, _, @polovic_copy, _}}, ^last, _},
+        @patience
+      )
+
+      # (she is gone at the end of her way)
+      way =
+        [polovic.at | polovic.path]
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.map(fn [a, b] -> distance(a, b) end)
+
+      ms = round(1_000 * Enum.sum(way) / polovic.speed)
+
+      assert eventually(
+               fn -> creatures_of(zone, @polovic_copy, pool(), 200.0) == [] end,
+               ms + @patience
+             )
+
+      assert script_errors(zone) == []
+    end
+
+    # Somebody there who has not done 6955 does not see Polovic (prerequisite 22484), and so does not hear her either.
+    test "each of two who won sees and hears a copy of their own; somebody there who cannot see Polovic hears neither",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      on_exit(fn -> for i <- [id + 1, id + 2], do: MemoryStore.reset(i) end)
+      first = at_the_pool(zone, id, [1, 0, 0], listener(:first))
+      second = at_the_pool(zone, id + 1, [1, 0, 0], listener(:second))
+
+      enter(zone, listener(:bystander),
+        id: id + 2,
+        position: pool(),
+        character: [level: 12],
+        health: 5_000_000
+      )
+
+      talk_to_polovic(zone, first)
+      stop_clock(zone)
+      for count <- [2, 3, 4], do: kill(zone, torine(zone, count), first)
+      # (Demetra speaks as she comes: not once she is dead)
+      units = torine(zone, 1)
+      assert_action(zone, {:say, {:creature_id, @demetra}, {:line, 306_326}}, @patience)
+      kill(zone, units, first)
+
+      assert eventually(
+               fn -> length(creatures_of(zone, @polovic_copy, pool(), 20.0)) == 2 end,
+               @patience
+             )
+
+      copies = creatures_of(zone, @polovic_copy, pool(), 20.0)
+      assert Enum.sort(for(c <- copies, do: c.spawn_def.only_for)) == Enum.sort([first, second])
+      assert_action(zone, {:say, {:creature_id, @polovic_copy}, {:line, 328_857}}, @patience)
+
+      # (Polovic's lines and the copy's 328856 in the chat, its 328857 as a bubble)
+      heard = Enum.sort([text(328_856) | Enum.map(@polovic_lines, &text/1)])
+
+      for who <- [:first, :second] do
+        assert eventually(fn -> Enum.count(bubbles(who), &(&1 == 328_857)) == 1 end, @patience),
+               "#{who}"
+
+        assert eventually(fn -> Enum.sort(chat_texts(who)) == heard end, @patience),
+               "#{who}: #{inspect(chat_texts(who))}"
+      end
+
+      assert 306_326 in bubbles(:bystander)
+      refute 328_857 in bubbles(:bystander)
+      assert chat_texts(:bystander) == []
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -1489,6 +1756,108 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     {BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid]), targets}
   end
+
+  defp pool, do: QuestHoldouts.get(@pool_step).position
+
+  defp at_the_pool(zone, id, progress, conn \\ connection(), position \\ nil) do
+    save(id, @pool, 1, progress)
+
+    MemoryStore.save_quest(id, %{id: @before_pool, state: 3, flags: 0, objectives: [], reset: nil})
+
+    enter(zone, conn,
+      id: id,
+      position: position || pool(),
+      character: [level: 12],
+      health: 5_000_000
+    )
+  end
+
+  # A connection whose packets come to the test as `{name, opcode, data}`, as they are sent (not by way of the client's
+  # parser, as `connection/0` sends them).
+  defp listener(name) do
+    test = self()
+    spawn_link(fn -> listen(test, name) end)
+  end
+
+  defp listen(test, name) do
+    receive do
+      {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {name, opcode, data})
+      _ -> :ok
+    end
+
+    listen(test, name)
+  end
+
+  # What a listener has been sent so far, and the texts of the bubbles among it.
+  defp packets(name, opcode) do
+    {:messages, messages} = Process.info(self(), :messages)
+    for {^name, ^opcode, data} <- messages, do: data
+  end
+
+  defp bubbles(name) do
+    for data <- packets(name, :server_story_text_unit) do
+      {:ok, text_id, _} = PacketReader.read_bits(PacketReader.new(data), 32)
+      text_id
+    end
+  end
+
+  # The texts of the chat lines a listener has been sent (ServerChat: channel, chat id, three flags, realm, sender, its
+  # name and realm, presence, text).
+  defp chat_texts(name) do
+    for data <- packets(name, :server_chat) do
+      r = PacketReader.new(data)
+      {:ok, _, r} = PacketReader.read_bits(r, 14 + 64 + 3 + 14 + 64)
+      {:ok, _, r} = PacketReader.read_wide_string(r)
+      {:ok, _, r} = PacketReader.read_wide_string(r)
+      {:ok, _, r} = PacketReader.read_bits(r, 3)
+      {:ok, text, _} = PacketReader.read_wide_string(r)
+      text
+    end
+  end
+
+  defp text(text_id) do
+    {:ok, text} = BezgelorData.get_text(text_id)
+    text
+  end
+
+  # A turn of the creature to a point that faces the yaw from `from`.
+  defp faces?({_, {:face, {:creature_id, creature}, {x, _, z}}}, creature, {fx, _, fz}, yaw),
+    do: abs(:math.atan2(-(x - fx), -(z - fz)) - yaw) < 1.0e-6
+
+  defp faces?(_action, _creature, _from, _yaw), do: false
+
+  # (the client says it talks to a unit without an activate spell: ClientEntityInteract)
+  defp talk_to_polovic(zone, guid) do
+    [polovic] = creatures_of(zone, @polovic, pool(), 15.0)
+    Instance.entity_interact(zone, guid, polovic.entity.guid)
+  end
+
+  # The living attackers of the pool, once all `count` are there.
+  defp torine(zone, count) do
+    ids = [@guardian, @demetra]
+
+    assert eventually(fn -> length(alive(zone, ids, pool())) == count end, @patience),
+           "#{length(alive(zone, ids, pool()))} of #{count}"
+
+    alive(zone, ids, pool())
+  end
+
+  defp kneeling?(zone) do
+    [%{spell: spell}] = QuestHoldouts.get(@pool_step).poses
+
+    Enum.any?(creatures_of(zone, @polovic, pool(), 15.0), fn c ->
+      Enum.any?(Map.get(c, :auras, %{}), fn {_, a} -> a.spell4_id == spell end)
+    end)
+  end
+
+  # Where a creature is now, on its way too.
+  defp standing(zone, creature) do
+    [c | _] = creatures_of(zone, creature, pool(), 200.0)
+    CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+  end
+
+  defp times_said(zone, text_id),
+    do: Enum.count(actions(zone), &match?({_, {:say, _, {_, ^text_id}}}, &1))
 
   # A player of "Last One In, Shut the Door" beside a console.
   defp in_exo_lab(zone, id, console, progress, conn \\ connection()) do
@@ -1613,7 +1982,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
   # The mourners who have a pose's aura.
   defp posed(zone) do
-    poses = for {who, spell, _ms} <- QuestHoldouts.get(@memorial_step).poses, do: {who, spell}
+    poses =
+      for pose <- QuestHoldouts.get(@memorial_step).poses, do: {pose.creature_id, pose.spell}
 
     Enum.sort(
       for {who, spell} <- poses,

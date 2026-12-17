@@ -23,14 +23,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its attackers can come from points of their own, and a while after their wave is announced;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
-    * the people its plan names take their poses (they cower, weep) at the first wave;
+    * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
       from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
-    * the map's scripts are told of the end and its reason (`{:quest_holdout_ended, objective_id}`).
+    * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
   use BezgelorWorld.Script, name: "PathHoldout"
 
@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # The units at its place a quest's holdout can be started with.
-  defp starter(%{start: {:use, creature_id}}, position, ctx) do
+  defp starter(%{start: {_how, creature_id}}, position, ctx) do
     for unit <- Context.creatures(ctx, creature_id),
         Context.distance(unit.position, position) <= Holdout.join_range(),
         do: unit.guid
@@ -119,24 +119,35 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         do: {:packet, player, %ServerUnitInUse{unit_id: unit, in_use: in_use?}}
   end
 
-  defp starter_look(%{look: %{} = look, start: {:use, creature_id}}, now),
+  defp starter_look(%{look: %{} = look, start: {_how, creature_id}}, now),
     do: [{:keep_stand_state, {:creature_id, creature_id}, Map.fetch!(look, now)}]
 
   defp starter_look(_plan, _now), do: []
 
   # A pose is a spell's, not an emote: the client plays a Creature2 row's own animation over an emote, and four of the
   # five mourners of "Gallow's Departed" have one.
-  defp poses(%{plan: %{poses: poses}, wave: 0}),
-    do: for({creature, spell, _ms} <- poses, do: {:apply_aura, {:creature_id, creature}, spell})
-
+  defp poses(%{plan: %{poses: poses}, wave: 0}), do: for(%{at_ms: nil} = pose <- poses, do: take_pose(pose))
   defp poses(_s), do: []
+
+  defp take_pose(pose), do: {:apply_aura, {:creature_id, pose.creature_id}, pose.spell}
+
+  # Who goes to a place of their own, and who takes a pose at a time of their own, from its start on.
+  defp moves(plan) do
+    walks = for walk <- plan.walks, do: {:timer, {:walk, walk.creature_id}, Holdout.scale(walk.at_ms), walk}
+
+    poses =
+      for %{at_ms: ms} = pose when is_integer(ms) <- plan.poses,
+          do: {:timer, {:pose, pose.creature_id}, Holdout.scale(ms), pose}
+
+    walks ++ poses
+  end
 
   # A quest holdout's ring on the ground and the lines said from its start on.
   defp scene(%{ring: ring} = plan, position) do
     # (entity type 10, Simple: its Creature2 CreationTypeEnum)
     opts = own_level(%{tag: :ring, entity_type: 10}, ring)
     ring = if ring, do: [{:spawn, ring, position, opts}], else: []
-    ring ++ lines(plan, :start)
+    ring ++ lines(plan, :start) ++ moves(plan)
   end
 
   defp scene(_plan, _position), do: []
@@ -146,6 +157,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     do: for(%{on: ^on} = line <- lines, do: {:timer, {:line, line.text_id}, Holdout.scale(line.at_ms), line})
 
   defp lines(_plan, _on), do: []
+
+  # What is said as a wave's last attacker dies.
+  defp cleared_lines(%{plan: %{lines: lines}, wave: wave}) do
+    cleared = {:cleared, wave - 1}
+    for %{on: ^cleared} = line <- lines, do: QuestHoldouts.say(line)
+  end
+
+  defp cleared_lines(_s), do: []
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
   # there, not the default 40 m, and farther by the distance from the place to the farthest point they come from
@@ -183,6 +202,21 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   @impl true
   def on_timer({:line, _text_id}, line, _ctx), do: [QuestHoldouts.say(line)]
+
+  def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
+
+  def on_timer({:walk, creature_id}, walk, ctx) do
+    who = {:creature_id, creature_id}
+
+    turn =
+      for %{look: {_, _, _} = look} <- [walk],
+          ms <- [QuestHoldouts.walk_ms(ctx, creature_id, walk.to, walk.speed)],
+          do: {:timer, {:turned, creature_id}, ms, look}
+
+    [{:move_to, who, walk.to, walk.speed} | turn]
+  end
+
+  def on_timer({:turned, creature_id}, look, _ctx), do: [{:face, {:creature_id, creature_id}, look}]
 
   def on_timer(:wave, _data, ctx), do: release_wave(state(ctx), ctx)
 
@@ -330,13 +364,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
             {[], s}
 
           last? ->
-            finish(s, :success, ctx)
+            # (before the step is done: the client can hide who says it then)
+            {ending, s} = finish(s, :success, ctx)
+            {cleared_lines(s) ++ ending, s}
 
           true ->
             # (never later than the window's clock says)
             now = now(ctx)
             pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
-            {[{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
+            {cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
         end
 
       true ->
@@ -476,11 +512,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp reward(s, player), do: {:path_mission, player, s.mission, :complete}
 
   # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory).
-  defp clean_up(%{plan: %{objective_id: objective}}, reason),
+  defp clean_up(%{plan: %{objective_id: objective}} = s, reason),
     do: [
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ring}},
-      {:signal, :map, {:quest_holdout_ended, objective}, reason}
+      {:signal, :map, {:quest_holdout_ended, objective}, {reason, MapSet.to_list(s.participants)}}
     ]
 
   defp clean_up(_s, _reason), do: [{:despawn, {:spawned, :wave}}, {:despawn, {:spawned, :defend}}]

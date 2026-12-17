@@ -2705,13 +2705,14 @@ defmodule BezgelorWorld.Zone.Creatures do
   # ServerEntityCreate's SetRotation sends and what a creature returns to when
   # it leaves a fight (`CreatureCombat`). Spawn definitions carry a list (the
   # static data) or a tuple (scripts); none means north (0, 0, 0).
-  defp spawn_rotation([x, y, z]) when is_number(x) and is_number(y) and is_number(z),
+  @doc false
+  def spawn_rotation([x, y, z]) when is_number(x) and is_number(y) and is_number(z),
     do: {x / 1, y / 1, z / 1}
 
-  defp spawn_rotation({x, y, z}) when is_number(x) and is_number(y) and is_number(z),
+  def spawn_rotation({x, y, z}) when is_number(x) and is_number(y) and is_number(z),
     do: {x / 1, y / 1, z / 1}
 
-  defp spawn_rotation(_), do: {0.0, 0.0, 0.0}
+  def spawn_rotation(_), do: {0.0, 0.0, 0.0}
 
   # NexusForever entity_stats Health (stat 0) of a HarvestUnit spawn, or nil.
   defp node_health(%{entity_type: @harvest_unit} = spawn_def) do

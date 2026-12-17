@@ -596,7 +596,8 @@ defmodule BezgelorWorld.Why.Objective do
     end
   end
 
-  # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at)
+  # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at; "The
+  # Lifeblood Pool" is fought at the root, inside its marker, not at Polovic who starts it)
   defp holdout_place(objective_id) do
     case BezgelorData.QuestHoldouts.get(objective_id) do
       %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
@@ -605,7 +606,8 @@ defmodule BezgelorWorld.Why.Objective do
   end
 
   # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
-  # Dusk" has a step of its own for its charge, and a lost one starts again for who stands at the place.)
+  # Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who stands at the
+  # place.)
   defp holdout_start(objective_id) do
     with %{start: {:use, creature_id}, quest_id: quest_id} <-
            BezgelorData.QuestHoldouts.get(objective_id),

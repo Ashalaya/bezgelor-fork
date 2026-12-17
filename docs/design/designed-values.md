@@ -5668,8 +5668,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   stood in for by their map marker: being inside the marker completes the
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
-  WorldLocation2 marker (5 of the 7 quests of #95: "Ravenous
-  Dusk" 6900 is a quest holdout, and the defences of "Primal Extraction" 6995
+  WorldLocation2 marker (3 of the 7 quests of #95: "Gallow's Departed"
+  4023, "Ravenous Dusk" 6900 and "The Lifeblood Pool" 6956 are quest holdouts, and the defences of "Primal Extraction" 6995
   have no marker and complete with the step before them, below). Basis: the
   events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
@@ -5757,10 +5757,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
     ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
     that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
-    of the place (6900: and has armed the charge), 10 s after the last one ended at the earliest. Its attackers are sent
-    at the nearest of its players who can be attacked, not at somebody nearer to where they come in; one with nobody left
-    to fight goes back there, and the check every 2 s can send it out again. A player who is still
-    arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead of the player is not done.
+    of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic), 10 s after the last one
+    ended at the earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
+    nearer to where they come in; one with nobody left to fight goes back there, and the check every 2 s can send it out
+    again. A player who is still arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead
+    of the player is not done.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
 - **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
@@ -5825,6 +5826,36 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
     recordings (a used unit with nothing left for the player goes from their view otherwise).
   Where: as above. Status: designed (the two designed points), the rest from the client and the recording.
+- **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
+  holdouts above. Coming to the pool did the step until then.
+  - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four
+    waves, the Liferoot Guardians' row ("Q6956"), Swordmaiden Demetra named in the quest's completed summary (text
+    309835), and Polovic's call 13 s after the victory (CommunicatorMessages 3345): reference.
+  - From the recording ([Checkpoint, 2014](https://www.youtube.com/watch?v=mVREA8U1Deo&t=130), 2:11 to 3:32, read at 4 to
+    12 frames a second): talking to Alchemist Polovic (33231) starts it; two Liferoot Guardians (33230), then three, then
+    four, then Swordmaiden Demetra (33061); Polovic's lines, and that she says one as each wave falls; that she runs to
+    the root 5.7 s after the start and is there 0.7 s later, kneels 1.1 s after she set off and stands up at the victory;
+    that her copy runs off 7 s after it, about 45 m to the west at 7.5 m/s, and is gone: reference.
+  - The first wave's attackers come 9.5 s after it is announced and a next wave 2.7 s after the last one is dead. The
+    recording shows them on the minimap 10.4 s and 3.1, 3.4 and 3.8 s after; the rest is the time they flew from their
+    points to where the minimap first shows them: derived.
+  - The place is the Godwood Root (32915) in the Lifeblood Pool, not the step's marker 5.7 m from it: the ring's plates
+    lie round the root in the recording, to 2 m. Where the attackers come in (WorldLocation2 25641, 25640, 25532), where
+    Polovic stands (28535) and kneels (25651) are rows no other table names; each fits what the recording shows, to 2 m
+    for her and 3 to 9 m for the attackers, seen on their way: derived.
+  - Designed: that the attackers of a wave stand 3 m apart (3.4 m in the first); that Polovic stands up at the end and,
+    unless another run has begun, goes back to her place 2 s after it, lost or won, and turns as she stood there; that
+    she runs the 6 m to where she kneels at 8 m/s; that Demetra speaks 0.75 s after her wave comes; that a lost one
+    starts again when a player whose "Speak with Alchemist Polovic" (12902) is done stands at the root, as for the charge
+    of "Ravenous Dusk"; that her copy appears turned to the root, as she knelt.
+  - Polovic's copy at the end (36253) is "Personal" in Creature2 and has no prerequisite for who sees it: each player of
+    the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
+    yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,
+    is left out: its row (53030, "Personal") is an object, and the client did not move it.
+  - Swordmaiden Demetra's dying words (306327) are not said: a record's lines are said by creature id, which finds
+    living units only.
+  Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
+  Status: designed (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

@@ -2597,7 +2597,7 @@ defmodule BezgelorWorld.DayOne.Bot do
     s =
       case Knowledge.holdout_start(holdout) do
         {:unit, creature} -> start_holdout(s, holdout, creature)
-        {o, i} -> if progress_of(s, quest.id, i) > 0, do: s, else: use_for(s, quest, o, i, [elem(holdout.start, 1)], :activate)
+        {o, i} -> if progress_of(s, quest.id, i) > 0, do: s, else: do_objective(s, quest, o, i, Knowledge.plan(o))
         nil -> s
       end
 

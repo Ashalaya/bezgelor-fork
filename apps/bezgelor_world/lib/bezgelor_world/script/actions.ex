@@ -24,7 +24,10 @@ defmodule BezgelorWorld.Script.Actions do
   tables, English), or a list of those (one is picked at random each time).
   `:say` and `:yell` also take `{:line, id}`: the client looks the text up itself
   (ServerStoryTextUnit), in its own language, with the line's voice-over and the
-  visual a `$(self.visual=...)` token names.
+  visual a `$(self.visual=...)` token names. `:say` and `:yell` do not reach a player the
+  unit is kept from: another player when it was spawned for one (`only_for`), or a player whose
+  client is not sent it (a visibility gate, a unit used up or held back by the zone, a script's
+  `:hide_from`).
 
   ## Talk
 

@@ -32,12 +32,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   require Logger
 
   alias BezgelorCore.{AI, Entity}
-  alias BezgelorProtocol.{Connection, PacketWriter}
+  alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
   alias BezgelorProtocol.Packets.World
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Scripts}
 
   @max_depth 8
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
@@ -2270,9 +2270,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           text_bubble_range: range
         })
 
-      for {pg, %{connection: conn}} <- state.player_info,
+      for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
+          heard?(c, guid, pg, info),
           do: Connection.send_packet(conn, :server_story_text_unit, data)
     end
 
@@ -2294,14 +2295,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       data = encode(line)
 
-      for {pg, %{connection: conn}} <- state.player_info,
+      for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
+          heard?(c, guid, pg, info),
           do: Connection.send_packet(conn, :server_chat, data)
     end
 
     state
   end
+
+  # A unit's say and yell do not reach a player it is kept from: another player than the one it was
+  # spawned for (`only_for`), or a player whose client is not sent it (`Zone.Instance.unseen?/2`).
+  defp heard?(creature, guid, player_guid, info),
+    do: CreatureView.shown_to?(creature, player_guid) and not Instance.unseen?(info, guid)
 
   defp text({:text_id, id}) do
     case BezgelorData.get_text(id) do

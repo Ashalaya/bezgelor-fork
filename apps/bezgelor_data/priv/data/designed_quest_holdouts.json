@@ -256,6 +256,141 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 12725,
+   "quest_id": 6956,
+   "name": "The Lifeblood Pool",
+   "place": [2085.035, -900.84, -2979.157],
+   "start": {
+    "on": "talk",
+    "creature_id": 33231
+   },
+   "ring": 16585,
+   "clear_pause_ms": 2700,
+   "points": {
+    "first 1": [2048.1, -2999.3],
+    "first 2": [2049.8, -3002.3],
+    "second 1": [2116.0, -2951.5],
+    "second 2": [2117.8, -2953.9],
+    "second 3": [2119.6, -2956.3],
+    "third 1": [2092.0, -3023.6],
+    "third 2": [2094.9, -3022.8],
+    "third 3": [2097.8, -3022.1],
+    "third 4": [2100.7, -3021.3],
+    "demetra": [2096.4, -3022.5]
+   },
+   "waves": [
+    {
+     "delay_ms": 9500,
+     "spawns": [[33230, 1, "first 1"], [33230, 1, "first 2"]]
+    },
+    [[33230, 1, "second 1"], [33230, 1, "second 2"], [33230, 1, "second 3"]],
+    [[33230, 1, "third 1"], [33230, 1, "third 2"], [33230, 1, "third 3"], [33230, 1, "third 4"]],
+    [[33061, 1, "demetra"]]
+   ],
+   "lines": [
+    {
+     "creature_id": 33231,
+     "text_id": 480633,
+     "at_ms": 0
+    },
+    {
+     "creature_id": 33231,
+     "text_id": 328881,
+     "at_ms": 5250
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 33231,
+     "text_id": 328864,
+     "at_ms": 11500
+    },
+    {
+     "on": "cleared",
+     "wave": 1,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "cleared",
+     "wave": 2,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "cleared",
+     "wave": 3,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 33061,
+     "text_id": 306326,
+     "at_ms": 750,
+     "bubble": true
+    },
+    {
+     "on": "cleared",
+     "wave": 4,
+     "creature_id": 33231,
+     "text_id": 492042,
+     "at_ms": 0
+    },
+    {
+     "on": "won",
+     "creature_id": 36253,
+     "text_id": 328856,
+     "at_ms": 1000
+    },
+    {
+     "on": "won",
+     "creature_id": 36253,
+     "text_id": 328857,
+     "at_ms": 5500,
+     "bubble": true
+    }
+   ],
+   "walks": [
+    {
+     "creature_id": 33231,
+     "at_ms": 5700,
+     "to": [2082.205, -900.84, -2973.662],
+     "look": [2085.035, -900.84, -2979.157],
+     "speed": 8.0,
+     "back_ms": 2000
+    }
+   ],
+   "poses": [[33231, 38185, 0, 6800]],
+   "leavers": [
+    {
+     "creature_id": 36253,
+     "at": [2082.205, -900.84, -2973.662],
+     "leave_ms": 7000,
+     "path": [[2050.0, -900.84, -2973.7], [2041.0, -898.62, -2973.7], [2037.0, -898.6, -2973.7]],
+     "speed": 7.5,
+     "look": [2085.035, -900.84, -2979.157]
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "derived",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "lines": "reference",
+    "walks": "derived",
+    "poses": "guess",
+    "leavers": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=130 (2:11 to 3:32), read at 4 to 12 frames a second: talking to Polovic starts it; 2, 3 and 4 Liferoot Guardians, then Demetra; the first on the minimap 10.4 s after their wave is due, the next waves 3.1 to 3.8 s after the last kill; every line but Demetra's dying words (306327): a record's lines are said by creature id, which finds living units only; Polovic's run to the root, her kneeling and her end. The times here are less what the attackers had flown by then. The place is the Godwood Root (Creature2 32915) in the Lifeblood Pool, not the step's marker, 5.7 m from it: the ring's plates lie round the root in the recording, to 2 m. The attackers' points are rows of WorldLocation2 that no other table names, 25641, 25640 and 25532 (the last two waves): on the recording's minimap, against our spawns round the pool, each wave is first seen 3 to 9 m from its row on the way to the pool. Several stand 3 m apart across it, our choice. Polovic's run at 8 m/s, her going back 2 s after the end and Demetra's line 0.75 s after her wave are our choice too. Polovic kneels at WorldLocation2 25651, 2 m from where the recording has her. The kneeling is the client's \"Kneel Pose\" 38185, which looks like the recording's. After the victory her copy (36253, \"Personal\") runs 45 m west and is gone, read off the recording to about 5 m; it appears turned to the root, as she knelt, our choice. Her scan bot, which flies with her in the recording, is not there: its row (53030) is an object, which the client did not move in a test run."
+  },
+  {
    "objective_id": 12928,
    "quest_id": 6900,
    "name": "Ravenous Dusk",

@@ -61,10 +61,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   How a holdout starts: the quest's objective that counts the unit it starts with, `{objective, index}`; that unit when
   no objective counts it, `{:unit, creature}` (Chronicler Holt, "Gallow's Departed"); or nil (it starts on the accept).
   """
-  def holdout_start(%{start: {:use, creature}, quest_id: quest_id}) do
+  def holdout_start(%{start: {how, creature}, quest_id: quest_id}) do
+    step = if how == :talk, do: {:talk, [creature]}, else: {:activate, [creature]}
+
     info(quest_id).objectives
     |> Enum.with_index()
-    |> Enum.find({:unit, creature}, fn {o, _} -> plan(o) == {:activate, [creature]} end)
+    |> Enum.find({:unit, creature}, fn {o, _} -> plan(o) == step end)
   end
 
   def holdout_start(_holdout), do: nil

@@ -2,14 +2,16 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step
-  at a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the
-  step for them when the last wave has come and every attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
+  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
+  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
+  attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
-  from the place). Where it starts with a unit, that player must have used it ("Ravenous Dusk": armed the charge). No
-  recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
+  from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
+  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
+  shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
   ("Gallow's Departed"), only using it again starts one.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
@@ -34,6 +36,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @check_ms 2_000
   @return_range 20.0
   @retry_ms 10_000
+  # (nearer than this to its place, a unit that walked during a run has not left it)
+  @home_m 0.5
 
   def return_range, do: @return_range
   def retry_ms, do: @retry_ms
@@ -63,8 +67,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     timers = if holdouts == [], do: [], else: [{:timer, :check, @check_ms}]
 
     looks =
-      for %{look: %{idle: idle}, start: {:use, creature_id}} <- holdouts,
-          do: {:keep_stand_state, {:creature_id, creature_id}, idle}
+      for %{look: %{idle: idle}} = h <- holdouts,
+          do: {:keep_stand_state, {:creature_id, QuestHoldouts.starter(h)}, idle}
 
     {timers ++ looks, %{ended: %{}, near: %{}, greeted: %{}, mutters: %{}}}
   end
@@ -80,15 +84,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   # (the use may not be counted yet when this runs)
   @impl true
-  def on_activate(%{guid: guid}, %{creature_id: creature_id}, kind, ctx)
-      when kind in [:activate, :plain] do
-    for %{start: {:use, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
+  def on_activate(%{guid: guid}, %{creature_id: creature_id}, kind, ctx) do
+    for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
+        kind in kinds(how),
         in_turn?(ctx, guid, h),
         action <- start(ctx, h, guid),
         do: action
   end
 
-  def on_activate(_player, _unit, _kind, _ctx), do: :ok
+  # How the client says that a unit was used, or talked to.
+  defp kinds(:use), do: [:activate, :plain]
+  defp kinds(:talk), do: [:interact, :activate, :plain]
 
   @impl true
   def on_timer(:check, _data, ctx) do
@@ -136,23 +142,84 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       else: [{:remove_aura, {:creature_id, creature_id}, spell, :any}]
   end
 
+  # Back to the place it was spawned at, and turned as it stood there; nothing when it has not left it (a run lost
+  # before the walk).
+  def on_timer({:go_back, objective_id, creature_id}, speed, ctx) do
+    with false <- Context.running?(ctx, {:quest_holdout, objective_id}),
+         [%{spawn_position: {_, _, _} = home} = unit | _] <- Context.creatures(ctx, creature_id),
+         away when away > @home_m <- Context.distance(unit.position, home) do
+      ms = max(round(1000 * away / speed), 1)
+      front = front(home, unit.spawn_rotation)
+      [{:move_to, {:creature_id, creature_id}, home, speed}, {:timer, {:home, objective_id, creature_id}, ms, front}]
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_timer({:home, objective_id, creature_id}, front, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}),
+      do: :ok,
+      else: [{:face, {:creature_id, creature_id}, front}]
+  end
+
+  # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
+    ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
+    [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
+  end
+
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
+    do: [{:despawn, {:spawned, tag}}]
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   # The run's last word (`PathHoldout`).
   @impl true
-  def on_signal({:quest_holdout_ended, objective_id}, result, ctx) do
+  def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx) do
     state = state(ctx)
     h = QuestHoldouts.get(objective_id)
     lines = if result == :success, do: lines(h, :won), else: []
 
     rise =
-      for {creature, spell, ms} <- h.poses,
-          do: {:timer, {:stand_up, objective_id, creature}, Holdout.scale(ms), spell}
+      for pose <- h.poses,
+          do: {:timer, {:stand_up, objective_id, pose.creature_id}, Holdout.scale(pose.rise_ms), pose.spell}
 
-    {lines ++ rise, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
+    back =
+      for walk <- h.walks,
+          do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
+
+    leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
+    {leave ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
+
+  # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
+  # prerequisite for them: somebody else there would see them beside the one they stand for).
+  defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
+    for leaver <- leavers,
+        tag = {:leaver, objective_id, leaver.creature_id, player},
+        action <- [
+          {:despawn, {:spawned, tag}},
+          {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag, only_for: player}, facing(leaver))},
+          {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+        ],
+        do: action
+  end
+
+  # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
+  defp facing(%{at: {x, _, z}, look: {lx, _, lz}}), do: %{yaw: :math.atan2(-(lx - x), -(lz - z))}
+  defp facing(_leaver), do: %{}
+
+  @doc "How long the nearest unit of a creature needs to a point at a speed, in ms."
+  @spec walk_ms(Context.t(), pos_integer(), {number(), number(), number()}, number()) :: pos_integer()
+  def walk_ms(ctx, creature_id, to, speed) do
+    distances = for unit <- Context.creatures(ctx, creature_id), do: Context.distance(unit.position, to)
+    max(round(1000 * Enum.min(distances, fn -> 0 end) / speed), 1)
+  end
+
+  # A point 10 m in front of a place, as a yaw faces (`CreatureCombat.script_face/4` takes it back to the yaw).
+  defp front({x, y, z}, {yaw, _pitch, _roll}), do: {x - 10 * :math.sin(yaw), y, z - 10 * :math.cos(yaw)}
 
   defp lines(h, on) do
     for %{on: ^on} = line <- h.lines,
@@ -234,9 +301,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp past_loading?(ctx, guid), do: match?(%{arriving?: false}, Context.player(ctx, guid))
 
   # The index of the step that counts the unit it starts with, if one does.
-  defp unit_step(%{start: {:use, creature_id}, quest_id: quest_id}) do
+  defp unit_step(%{start: {how, creature_id}, quest_id: quest_id}) do
+    event = if how == :talk, do: :interact, else: :activate
+
     with {:ok, info} <- Info.get(quest_id) do
-      Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {:activate, creature_id}, MapSet.new()))
+      Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
     else
       _ -> nil
     end

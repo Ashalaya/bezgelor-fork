@@ -798,7 +798,7 @@ defmodule BezgelorWorld.Sweep.Player do
     p =
       case Knowledge.holdout_start(holdout) do
         {:unit, creature} -> start_holdout(p, holdout, creature)
-        {o, i} -> if progress(p, i) > 0, do: p, else: p |> drive(o, i, {:activate, [elem(holdout.start, 1)]}, 1) |> elem(0)
+        {o, i} -> if progress(p, i) > 0, do: p, else: p |> drive(o, i, Knowledge.plan(o), 1) |> elem(0)
         nil -> p
       end
 
