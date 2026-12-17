@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
+    * who it defends stand at points of their own (`defend_from`), else beside the place;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
@@ -80,11 +81,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     defend =
       if Holdout.defend?(plan),
-        do:
-          for(
-            c <- plan.defend,
-            do: {:spawn, c, offset(position, 4.0), own_level(%{tag: :defend}, c)}
-          ),
+        do: for({c, i} <- Enum.with_index(plan.defend), do: defender(c, Enum.at(defend_points(plan), i), position)),
         else: []
 
     limit =
@@ -101,6 +98,19 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     {actions, state}
   end
+
+  # Who is to be kept alive: at a quest's own point (on the ground there, at the holdout's height where the terrain is
+  # not near it), else beside the place.
+  defp defend_points(plan), do: Map.get(plan, :defend_from) || []
+
+  defp defender(creature, {x, z}, {_, y, _}),
+    do: {:spawn, creature, {x, y, z}, own_level(%{tag: :defend, ground: true}, creature)}
+
+  defp defender(creature, {_x, _y, _z} = point, _position),
+    do: {:spawn, creature, point, own_level(%{tag: :defend}, creature)}
+
+  defp defender(creature, nil, position),
+    do: {:spawn, creature, offset(position, 4.0), own_level(%{tag: :defend}, creature)}
 
   # The units at its place a quest's holdout can be started with.
   defp starter(%{start: {_how, creature_id}}, position, ctx) do
@@ -511,11 +521,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp reward(%{plan: %{objective_id: objective}}, player), do: {:advance_objective, player, objective, 1}
   defp reward(s, player), do: {:path_mission, player, s.mission, :complete}
 
-  # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory).
+  # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory); those it
+  # defended go with the run (designed).
   defp clean_up(%{plan: %{objective_id: objective}} = s, reason),
     do: [
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ring}},
+      {:despawn, {:spawned, :defend}},
       {:signal, :map, {:quest_holdout_ended, objective}, {reason, MapSet.to_list(s.participants)}}
     ]
 

@@ -23,6 +23,16 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
   @roundup 36_312
   @rowsdower 32_882
   @hitching_post 33_075
+  # The monster's step, its event (PathSoldierEvent 316, Defend: two waves) and who comes: Tanglemore Munchkins and a
+  # Chomper. "Rowsdower Rounded Up", the aura each round-up stacks on the player.
+  @monster_step 12_763
+  # The quest's own Rowsdower, friendly to players: the three by the post the holdout defends
+  @own_rowsdower 33_385
+  @munchkin 33_069
+  @chomper 33_070
+  @rounded_up 46_151
+  @success 9
+  @fail_defence_death 2
   @exile 167
   # Rowsdowers 32882 in Tanglewood Grove (creature_spawns.json, world 51), by the map marker
   # 50240 of the round-up step: A and B are 6.8 m apart, C is 34 m from A.
@@ -71,7 +81,16 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         reset: nil
       })
 
-      zone = start_zone(world_id: 51, instance_id: 840_000 + System.unique_integer([:positive]))
+      # The map scripts of world 51 as production binds them (the post starts the monster's holdout).
+      scripts = for {module, args} <- BezgelorWorld.Script.Registry.lookup(:map, 51), do: {:map, :all, module, args}
+
+      zone =
+        start_zone(
+          world_id: 51,
+          instance_id: 840_000 + System.unique_integer([:positive]),
+          scripts: scripts
+        )
+
       {:ok, id: id, zone: zone}
     end
 
@@ -102,17 +121,83 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       log = QuestLog.new([MemoryStore.dump(id) |> get_in([:quests, @quest])])
       refute Abilities.allowed?(log, @roundup)
 
-      # Secure the Rowsdowers to the post (ActivateEntity 12764: the Hitching Post's 1 s
-      # activation), then the monster's step (12763, CompleteEvent 316, an event the client
-      # data lacks: being at the marker stands in for it).
+      # Each round-up stacks "Rowsdower Rounded Up" on the player (the ability's Proxy, Spell4 46151).
+      assert @rounded_up in auras(zone, guid)
+
+      # Secure the Rowsdowers to the post (ActivateEntity 12764: the Hitching Post's 1 s activation): it starts the
+      # monster's step (12763, PathSoldierEvent 316) as a holdout, round three Rowsdowers to defend. Being at the post's
+      # marker does not do it (report 1085).
+      scale_time(0.05)
       {px, py, pz} = @post_at
       Instance.player_moved(zone, guid, {px + 2.0, py, pz}, nil)
       [post] = creatures_of(zone, @hitching_post, @post_at, 1.0)
       Instance.activate_unit(zone, guid, post.entity.guid, :cast, 21)
       assert eventually(fn -> Enum.at(objectives(id), 1) == 1 end, 3_000)
-
       Instance.player_moved(zone, guid, {px + 1.0, py, pz}, nil)
+
+      for {wave, expected} <- [{0, %{@munchkin => 3}}, {1, %{@chomper => 1, @munchkin => 2}}] do
+        assert next_wave(5_000) == {316, wave}
+        units = attackers(zone, expected |> Map.values() |> Enum.sum())
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+        assert Enum.at(objectives(id), 2) == 0
+        assert length(creatures_of(zone, @own_rowsdower, @post_at, 15.0)) == 3
+        kill(zone, units, guid)
+      end
+
+      assert ending(5_000) == {316, @success}
       assert eventually(fn -> objectives(id) == [3, 1, 1] end, 3_000)
+      # (the Rowsdowers it defended go with it)
+      assert eventually(fn -> creatures_of(zone, @own_rowsdower, @post_at, 15.0) == [] end, 3_000)
+      # (the recording: the Rowsdowers' aura goes at the victory)
+      assert eventually(fn -> @rounded_up not in auras(zone, guid) end, 3_000)
+    end
+
+    test "the post starts nothing before the Rowsdowers are rounded up", %{id: id, zone: zone} do
+      scale_time(0.05)
+
+      guid =
+        enter(zone, connection(), id: id, position: @post_at, character: [level: 9, faction_id: @exile, race: 1])
+
+      [post] = creatures_of(zone, @hitching_post, @post_at, 1.0)
+      Instance.activate_unit(zone, guid, post.entity.guid, :cast, 21)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert objectives(id) == [0, 0, 0]
+    end
+
+    # (WorldLocation2 25701, 25702, 25703: 10 to 12.5 m from the post on its west side, and named by no other table)
+    test "the three Rowsdowers to defend stand west of the post, no player can hurt them, and their deaths lose it",
+         %{id: id, zone: zone} do
+      scale_time(0.05)
+      MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [3, 0, 0], reset: nil})
+
+      guid =
+        enter(zone, connection(), id: id, position: @post_at, character: [level: 9, faction_id: @exile, race: 1])
+
+      [post] = creatures_of(zone, @hitching_post, @post_at, 1.0)
+      Instance.activate_unit(zone, guid, post.entity.guid, :cast, 21)
+      assert next_wave(5_000) == {316, 0}
+
+      rowsdowers = creatures_of(zone, @own_rowsdower, @post_at, 15.0)
+
+      for row_id <- [25_701, 25_702, 25_703] do
+        {:ok, row} = BezgelorData.Store.get_world_location(row_id)
+
+        assert Enum.any?(rowsdowers, fn %{spawn_position: {x, _, z}} ->
+                 abs(x - row.position0) < 0.1 and abs(z - row.position2) < 0.1
+               end)
+      end
+
+      for r <- rowsdowers do
+        refute BezgelorWorld.Faction.units_hostile?(
+                 %{type: :player, faction: @exile, reputation: %{}},
+                 BezgelorWorld.Spell.Unit.from_creature(r)
+               )
+      end
+
+      for r <- rowsdowers, do: damage(zone, r.entity.guid, r.entity.guid, 10_000_000)
+      assert ending(5_000) == {316, @fail_defence_death}
+      assert objectives(id) == [3, 1, 0]
     end
 
     # Retest r12 N6 (vm1, 2026-12-03): `/c why` on a Rowsdower told the Exile "Its people are at
@@ -162,6 +247,26 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         cast_roundup(zone, guid, unit.entity.guid)
         assert objectives(id) == [count, 0, 0], "a cast at creature #{creature_id} counts"
       end
+    end
+
+    # A player taken into another player's run before the round-up has no victory after it.
+    test "dropping the quest takes \"Rowsdower Rounded Up\" off", %{id: id, zone: zone} do
+      {x, y, z} = @rowsdower_b
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x - 3.0, y, z},
+          character: [level: 9, faction_id: @exile, race: 1]
+        )
+
+      collect_packets(200)
+      cast_roundup(zone, guid, rowsdower(zone, @rowsdower_b))
+      assert objectives(id) == [1, 0, 0]
+      assert @rounded_up in auras(zone, guid)
+
+      Instance.quest_abandon(zone, guid, @quest)
+      assert eventually(fn -> @rounded_up not in auras(zone, guid) end, 3_000)
     end
 
     test "a press with no Rowsdower within 15 m is refused and counts nothing", %{
@@ -215,6 +320,48 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       cast_roundup(zone, guid, a)
       assert objectives(id) == [2, 0, 0]
     end
+  end
+
+  test "the first wave comes at once, as the event's row says, and the second 9 s after the first is dead" do
+    h = BezgelorData.QuestHoldouts.get(@monster_step)
+    assert h.initial_spawn_time == 0
+    # (scaled at least to 1 ms; a Soldier's 0 is the designed 10 s)
+    assert BezgelorWorld.Path.Holdout.initial_delay_ms(h) == 1
+    assert BezgelorWorld.Path.Holdout.initial_delay_ms(Map.delete(h, :quest_id)) == 10_000
+    assert BezgelorWorld.Path.Holdout.clear_pause_ms(h) == 9_000
+  end
+
+  defp scale_time(scale) do
+    Application.put_env(:bezgelor_world, :holdout_time_scale, scale)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+  end
+
+  defp auras(zone, guid), do: for(a <- Instance.spell_state(zone, guid)[:auras] || [], do: a.spell4_id)
+
+  # The living attackers at the post, once all `count` are there.
+  defp attackers(zone, count) do
+    alive = fn ->
+      for id <- [@munchkin, @chomper], c <- creatures_of(zone, id, @post_at, 70.0), c.entity.health > 0, do: c
+    end
+
+    assert eventually(fn -> length(alive.()) == count end, 8_000), "#{length(alive.())} of #{count}"
+    alive.()
+  end
+
+  defp kill(zone, units, guid), do: for(c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000))
+
+  defp next_wave(timeout) do
+    r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, timeout))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, wave, _} = PacketReader.read_bits(r, 32)
+    {event, wave}
+  end
+
+  defp ending(timeout) do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, timeout))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, reason, _} = PacketReader.read_bits(r, 32)
+    {event, reason}
   end
 
   defp rowsdower(zone, at) do

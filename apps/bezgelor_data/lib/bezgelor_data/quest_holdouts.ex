@@ -37,6 +37,9 @@ defmodule BezgelorData.QuestHoldouts do
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+    * `defend` lists who is to be kept alive, as a wave lists its attackers (`[creature, count]` or `[creature, count,
+      point]`): a Defend kind is lost when they are all dead; `auras_off` lists the Spell4 auras the victory takes off
+      each player of it;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -79,7 +82,9 @@ defmodule BezgelorData.QuestHoldouts do
               delay_ms: non_neg_integer()
             }
           ],
-          defend: [],
+          defend: [pos_integer()],
+          defend_from: [{float(), float()} | {float(), float(), float()} | nil],
+          auras_off: [pos_integer()],
           lines: [
             %{
               on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
@@ -210,7 +215,10 @@ defmodule BezgelorData.QuestHoldouts do
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
-        defend: [],
+        defend: for([creature, count | _] <- r["defend"] || [], _ <- 1..count//1, do: creature),
+        defend_from:
+          for([_creature, count | point] <- r["defend"] || [], _ <- 1..count//1, do: point(point, r["points"])),
+        auras_off: r["auras_off"] || [],
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),

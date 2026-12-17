@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @gate_step 7260
   @dusk 6900
   @dusk_step 12_928
+  # "Rowsdower at Stake": the monster's step (`rowsdower_at_stake_test.exs` plays it)
+  @stake_step 12_763
   @charge 32_826
   @memorial 4023
   @memorial_step 5281
@@ -84,6 +86,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
+               @stake_step,
                @dusk_step
              ]
 
@@ -107,7 +110,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian|Tanglemore)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 

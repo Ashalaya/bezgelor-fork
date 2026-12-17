@@ -92,8 +92,12 @@ defmodule BezgelorWorld.Path.Holdout do
   def scale(ms),
     do: max(round(ms * Application.get_env(:bezgelor_world, :holdout_time_scale, 1.0)), 1)
 
-  @doc "Delay before the first wave (initialSpawnTime, else designed)."
+  @doc """
+  Delay before the first wave: initialSpawnTime, else designed. A quest's holdout takes a 0 in the row as it is: the
+  first wave of "Rowsdower at Stake" (event 316) comes a second or two after the post is used in its recording.
+  """
   def initial_delay_ms(%{initial_spawn_time: ms}) when is_integer(ms) and ms > 0, do: scale(ms)
+  def initial_delay_ms(%{initial_spawn_time: 0} = plan) when is_map_key(plan, :quest_id), do: scale(0)
   def initial_delay_ms(_), do: scale(@default_initial_ms)
 
   @doc "Time between waves (maxTimeBetweenWaves, else designed)."

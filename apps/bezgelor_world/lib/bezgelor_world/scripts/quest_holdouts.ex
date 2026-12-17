@@ -2,10 +2,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Rowsdower at Stake" when the Hitching Post is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at
+  a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the
+  step for them when the last wave has come and every attacker is dead; the victory takes the auras its record names
+  (`auras_off`) off them ("Rowsdower Rounded Up"), and a player of this map loses them when the quest is turned in or
+  dropped.
+
+  A unit with a step of its own starts it when that step is the one to do, or once it is done and the holdout's is open
+  (a run that was lost); one with none ("Gallow's Departed") when the holdout's step is open. A unit whose step is not
+  open yet starts nothing, though the holdout's own step is open from the accept
+  ("Rowsdower at Stake": the post before any Rowsdower is rounded up).
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
@@ -33,6 +40,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   alias BezgelorWorld.Scripts.PathHoldout
 
   @accepted 1
+  @achieved 2
   @check_ms 2_000
   @return_range 20.0
   @retry_ms 10_000
@@ -78,6 +86,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     for %{quest_id: ^quest_id, start: :accept} = h <- QuestHoldouts.in_world(ctx.world_id),
         action <- start(ctx, h, guid),
         do: action
+  end
+
+  # The auras a victory takes off ("Rowsdower Rounded Up") also go when the quest is turned in or dropped: a player
+  # taken into another player's run before the round-up has no victory after it.
+  def on_quest_state_change(%{guid: guid}, quest_id, new, _old, ctx) when new != @achieved do
+    for %{quest_id: ^quest_id, auras_off: spells} <- QuestHoldouts.in_world(ctx.world_id),
+        spell <- spells,
+        do: {:remove_aura, guid, spell}
   end
 
   def on_quest_state_change(_player, _quest_id, _new, _old, _ctx), do: :ok
@@ -189,7 +205,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
 
     leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
-    {leave ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
+    off = if result == :success, do: for(p <- players, spell <- h.auras_off, do: {:remove_aura, p, spell}), else: []
+    {leave ++ off ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -283,8 +300,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     step != nil and done?(ctx, guid, h, step)
   end
 
-  # Is it the unit's turn: its own step ("Use the Exo-Lab Door Control Console 2") or the holdout's the one to do now?
-  defp in_turn?(ctx, guid, h), do: Enum.any?([unit_step(h), step(h)], &active?(ctx, guid, h, &1))
+  # Is it the unit's turn: its own step ("Use the Exo-Lab Door Control Console 2") the one to do now, or the holdout's
+  # once that step is done (a run that was lost)? A unit whose step is not open yet starts nothing, though the holdout's
+  # own step is open from the accept ("Rowsdower at Stake": no Rowsdowers to secure at the post yet).
+  defp in_turn?(ctx, guid, h) do
+    case unit_step(h) do
+      nil -> active?(ctx, guid, h, step(h))
+      own -> active?(ctx, guid, h, own) or (done?(ctx, guid, h, own) and active?(ctx, guid, h, step(h)))
+    end
+  end
 
   # (a player who has only just come in may have no log yet)
   defp active?(ctx, guid, h, step) do

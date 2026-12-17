@@ -5668,8 +5668,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   stood in for by their map marker: being inside the marker completes the
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
-  WorldLocation2 marker (3 of the 7 quests of #95: "Gallow's Departed"
-  4023, "Ravenous Dusk" 6900 and "The Lifeblood Pool" 6956 are quest holdouts, and the defences of "Primal Extraction" 6995
+  WorldLocation2 marker (2 of the 7 quests of #95: "Gallow's Departed"
+  4023, "Ravenous Dusk" 6900, "The Lifeblood Pool" 6956 and "Rowsdower at Stake" 7000 are quest holdouts, and the defences of "Primal Extraction" 6995
   have no marker and complete with the step before them, below). Basis: the
   events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
@@ -5857,6 +5857,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Rowsdower at Stake" (2026-12-17, #1346):** the monster's step of 7000 (12763, event 316) runs as the
+  quest holdouts above. Coming to the post did the step until then, with no attacker.
+  - From the client: the kind (Defend), the first wave's delay (0), 40 s between waves, the limit (120 s), the two
+    waves, the attackers ("Q7000 - Tanglemore Munchkin", 33069; "Q7000 - Tanglemore Chomper", 33070), and that the post
+    (33075, a 1 s cast, "Securing Rowsdowers") is used for the step before it (12764): reference.
+  - From the recording ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=400), 6:40 to 7:14, read at 1 to 2
+    frames a second): "Secure" at the post starts it; the first wave a second or two later, so a quest's holdout takes
+    the row's 0 as it is (a Soldier's waits the designed 10 s of "Holdout rules"); the ring round the post; three bars in
+    its window, the Rowsdowers it defends, which stand 5 to 10 m from the post; three Munchkins, then, 9 s after the last
+    is dead, the Chomper and two Munchkins; the victory when they are dead; the player's "Rowsdower Rounded Up" (46151,
+    a stack for each Rowsdower the quest's ability rounded up) goes at the victory: reference.
+  - The Rowsdowers it defends are the quest's own 33385, friendly to players (Faction2 368 "Rowsdower Friendly"): the
+    recording shows a wild Rowsdower's nameplate neutral before the round-up (32882, 367 "Rowsdower Neutral", the same
+    name and display) and friendly once it is rounded up, and those at the post friendly. They stand at rows of
+    WorldLocation2 near the step's marker 25408 that no other table names (25701, 25702 and 25703, 10.4 to 12.5 m from
+    the post on its west side, farther than the 5 to 10 m of the recording), and the attackers come in at four more such
+    rows (25356 to 25359, 33 to 38 m west of it): derived.
+  - Designed: which point each attacker takes; that the Rowsdowers go when the run ends, as a Soldier holdout's defended
+    units do; that "Rowsdower Rounded Up" also goes when a player in world 51 turns the quest in or drops it (a player
+    taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
+    unit whose own step is not open yet starts nothing, though the holdout's own step is open from the accept (12763 is;
+    the post's step waits for the three Rowsdowers).
+  - Not changed: the Amorous and Lost Rowsdowers of the village (33411, 45892, a Scientist's scan targets) can be rounded
+    up too: the ability's cast group, TargetGroup 4015, names them with the wild ones, and no recording shows the round-up
+    refused on them. The rounded-up Rowsdowers do not follow the player to the post, as they do in the recording.
+  Where: `designed_quest_holdouts.json` (`defend`, `auras_off`), `BezgelorData.QuestHoldouts`, `Path.Holdout`,
+  `Scripts.QuestHoldouts`, `Scripts.PathHoldout`. Status: designed (what the bullet marked Designed names), the rest from
+  the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
