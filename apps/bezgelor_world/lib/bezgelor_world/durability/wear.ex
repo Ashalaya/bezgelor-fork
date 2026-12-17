@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Durability.Wear do
   """
 
   # Hits per 1% of durability (to tune, `config :bezgelor_world, wear_hits_per_percent`).
-  @hits_per_percent 40
+  @hits_per_percent 60
 
   @type t :: %{dealt: non_neg_integer(), taken: non_neg_integer(), cursor: non_neg_integer()}
   @type loss :: nil | :weapon | {:armor, non_neg_integer()}

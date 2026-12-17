@@ -9111,17 +9111,22 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   the client (`Item:GetMaxDurability` is 0 for other families). Where:
   `durability.ex` `durable?/1`. Status: client rule.
 - **Dying (to a creature or the world, not in a duel) costs every equipped
-  durable item 10% of its maximum.** The client only says "Your equipped items
-  suffer a minor durability loss" (its combat-log string) and "This will damage
-  the durability of all equipment you are carrying" (the free-suicide stuck
-  option). Where: `durability.ex` `death_loss/0`
-  (`config :bezgelor_world, :durability_death_loss`). Status: designed, to
-  tune.
-- **Wear from use: a weapon loses 1% per 40 hits it lands; an armor piece loses
-  1% per 40 hits its wearer takes, the pieces in turn.** Retail's rate is
-  unknown. Where: `durability/wear.ex` `@hits_per_percent`
-  (`config :bezgelor_world, :wear_hits_per_percent`). Status: designed, to
-  tune.
+  durable item 7% of its maximum** (10% before 2026-12-16). The client only
+  says "Your equipped items suffer a minor durability loss" (its combat-log
+  string) and "This will damage the durability of all equipment you are
+  carrying" (the free-suicide stuck option). Basis: there is no source for the
+  original rate. Press reports say Carbine cut repair costs at level 50 in 2015
+  (13 Oct 2015, no figures) and that repair "shouldn't be painful" but should
+  drain money (31 May 2013). Baseline: level 50 damaged equipped gear averaged
+  73% durability across 56 pieces on 2026-12-16. Where: `durability.ex`
+  `death_loss/0` (`config :bezgelor_world, :durability_death_loss`). Status:
+  designed, to be tuned again after measuring.
+- **Wear from use: a weapon loses 1% per 60 hits it lands; an armor piece loses
+  1% per 60 hits its wearer takes, the pieces in turn** (40 hits before
+  2026-12-16). Retail's rate is unknown; the basis and baseline are those of the
+  death loss above. Where: `durability/wear.ex` `@hits_per_percent`
+  (`config :bezgelor_world, :wear_hits_per_percent`). Status: designed, to be
+  tuned again after measuring.
 - **A broken item (0%) stays equipped but gives no stats.** The client only
   alerts (HUD "broken" count). Where: `spell/player_properties.ex`. Status:
   designed.
