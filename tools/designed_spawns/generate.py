@@ -45,6 +45,8 @@ where the quest says they are, from the client's own tables:
     (`tied_markers`: the Turret Locations of Burn the Vermin Out 5360);
   * a talk objective with no marker in a spawned world: its QuestDirection's first location
     there (the client's arrow for "Meet with ... inside the Augmentation Chamber");
+  * an activation objective with no marker whose one target is a datacube: the Datacube's own location
+    (worldLocation2Id), where every captured datacube stands (Fragments of the Past 5694);
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
@@ -150,6 +152,16 @@ EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061}
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
 # (docs/design/designed-values.md, "Designed spawns"). Objective -> why.
 DIRECTION_OBJECTIVES = {
+    # The four below stood round their quest givers, 0.2 to 1 km from the place the step's text names (GitHub #1216). Each
+    # direction's first location is in that place, on the floor of the client's collision mesh.
+    # 24465: beside 24464 (zone 2922, the Diluvian Depths); the quest is the way out of the Depths.
+    11538: 'A Narrow Escape (6641): the Ikthian Transport Controls in the Diluvian Depths',
+    # 26012: the middle of the wing (zone 1695) whose chambers the step before uses, 207 m under the giver.
+    12614: 'An Eerie Eldan Glow (6881): the Recombinated Canimid in the Prototype Recombination Wing',
+    # 15359: in the cave compound; Jabbithole's users saw the entrance 5 m from it. Its spell 41412 leads into the bunker.
+    7704: 'Striking at the Snake (5111): the Bunker Entrance in the Snowshadow cave compound',
+    # 14910: in the bunker (zone 1145), 6 m from its Info Column, where the quest text puts him. Place: `CORRECTED_PLACES`.
+    7334: 'Striking at the Snake (5111): Axis Venin in the Junction Snowshadow ICI Bunker',
     # "Follow the Data" (6970, level 10): "Reload the Identity Module in the Identity Core Chamber". The module
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
@@ -246,6 +258,11 @@ CORRECTED_PLACES = {
                                                 "the rule's ring place on the ridge was never used by any player since the "
                                                 "1.2.1 release (checklist bit 6 never set); stands where the player of "
                                                 "report 1619 stood beside the ring, on the terrain"),
+    # "Striking at the Snake" (5111): WorldLocation2 14910, where the direction of objective 7334 leads, is inside the edge of
+    # the bunker's landing pad (PRP_LandingPad_Imperium_001, 1.6 to 2.6 m over the floor there in the client's collision mesh).
+    (51, 19903, 5111): ((6366.57, -891.058, -96.052),
+                        "stands 4 m before WorldLocation2 14910, on the bunker's bare floor on the side the entrance lands "
+                        "players; the location itself is inside the edge of the chopper's landing pad (GitHub #1216)"),
     # "Calling the Arkship" (4926), objective 6960 "Speak with Technician Nanci behind the Chronicle House": the rule put
     # 18761 (Technician Nanci - Personal, never captured) on the marker WorldLocation2 13559 but 3 m to the side, since
     # the capture's Technician Nanci - Objective (18617) stands on it, which was inside the rock behind the Chronicle
@@ -664,6 +681,7 @@ def main():
     prerequisites = {p['ID']: p for p in load('prerequisites.json')}
     directions = {d['ID']: d for d in load('QuestDirection.json')}
     direction_entries = {e['ID']: e for e in load('QuestDirectionEntry.json')}
+    datacubes = {d['ID']: d for d in load('Datacube.json')}
 
     # Spawns the server makes: creatures, and the object kinds Zone.Creatures
     # spawns (8, 12, 19, 14, and HarvestUnits quests are about, which count as
@@ -922,6 +940,17 @@ def main():
                 return [dict(w, _direction=(d['ID'], e['ID']))]
         return []
 
+    def datacube_markers(ids, worlds):
+        """The place of a datacube (Creature2 datacubeId) an objective without a map marker is done on: its Datacube's own
+        worldLocation2Id. All 189 captured datacubes with such a location stand within 1.1 m of it. Returned as a
+        stand-in marker, as `direction_markers` does. Fragments of the Past 5694 (GitHub #1216): the Fail-Safe Mechanism
+        24858 stood beside the quest giver, 40 m from Datacube 100's location 47941, where Jabbithole's users saw it."""
+        if len(ids) != 1:
+            return []
+        cube = datacubes.get(creatures[ids[0]].get('datacubeId') or 0)
+        w = wl.get(cube['worldLocation2Id']) if cube else None
+        return [dict(w, _datacube=cube['ID'])] if w and w['worldId'] in worlds else []
+
     def way_in_markers(o, worlds):
         """WAY_IN_MARKER_OBJECTIVES: the first location of the objective's QuestDirection in `worlds`, in place of its
         marker, which must be the direction's catch-all entry (WorldZone 0) or the run stops."""
@@ -1012,6 +1041,9 @@ def main():
         if '_way_in' in m:
             return ('objective %d marker WorldLocation2 %d is the way in: QuestDirection %d entry %d, WorldLocation2 %d (%s of %d)'
                     % (o['ID'], m['_way_in'], m['_direction'][0], m['_direction'][1], m['ID'], role, n))
+        if '_datacube' in m:
+            return ('objective %d has no marker: the own location of Datacube %d, WorldLocation2 %d (%s of %d)'
+                    % (o['ID'], m['_datacube'], m['ID'], role, n))
         if '_direction' in m:
             return ('objective %d has no marker: QuestDirection %d entry %d, WorldLocation2 %d (%s of %d)'
                     % (o['ID'], m['_direction'][0], m['_direction'][1], m['ID'], role, n))
@@ -1330,6 +1362,8 @@ def main():
                         # or are listed unplaced when that world has no spawns (Arcterra, Star-Comm Basin); never round a
                         # giver here.
                         continue
+                    if not mk and role == 'activate':
+                        mk = datacube_markers(ids, {world})
                     # A talk target without a marker stands where its QuestDirection points first ("Meet with
                     # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
                     # quest giver 800 m away).
@@ -1616,6 +1650,8 @@ def main():
                 if not ids:
                     continue
                 mk = target_markers(o, role, ids, spawn_worlds)
+                if not mk and role == 'activate' and not markers(o):
+                    mk = datacube_markers(ids, spawn_worlds)
                 if not mk and q['conLevel'] > BAND_1_1_LEVEL and not markers(o):
                     mk = direction_markers(o, spawn_worlds)
                 if not mk and role == 'kill':
@@ -1949,6 +1985,39 @@ def main():
         return len(out) - before
 
     place_completion_receivers()
+
+    # The units of a kill step whose map markers are points, one for each kill it counts: the client names the places of
+    # its units, and a point with no unit of the step's TargetGroup within MARKER_RANGE gets the group's member the
+    # capture never saw. Spawned Out (4987, GitHub #1170): "Destroy 3 Site 14 Augmentors" (objective 7111, TargetGroup
+    # 2135: 20996 and 21534) marks three points of 1 m in Exo-Site 14, two of them on Augmentor Spawners. The capture has
+    # the patrolling 21534 alone, 65 m and more from each, and not 20996 ("Despawns OOC", hostile to players), so the
+    # player found nothing at the marked sites. The marker rules skip an objective once any of its units stands in the
+    # world. A wider marker is an area to hunt in, not a unit's place, and is left alone: of the other kill steps up to
+    # level 50 with several markers, 193 in all, none has this shape.
+    POINT_RADIUS = 1.0
+
+    def place_kill_points():
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                mk = objective_markers(o)
+                if (o['type'] not in KILL_GROUP or len(mk) < 2 or len(mk) != o.get('count', 1)
+                        or any(m['radius'] > POINT_RADIUS for m in mk)):
+                    continue
+                ids = [i for i in dict.fromkeys(targets(o)[1]) if i in creatures and i not in TRAINING_ROOM]
+                unseen = [i for i in ids if i not in any_spawned and i not in designed_ids
+                          and i not in bosses and i not in instance_spawned]
+                if not unseen:
+                    continue
+                for m in [m for m in mk if not receiver_in_view(ids, m, MARKER_RANGE)]:
+                    place_on(m['worldId'], unseen[0], [m], 0, 1, qid, 'kill',
+                             'objective %d marker WorldLocation2 %d: a point for each of its %d kills, no unit of the '
+                             'objective within %d m of it' % (o['ID'], m['ID'], o['count'], MARKER_RANGE), RESPAWN_MS)
+
+    place_kill_points()
 
     # The copy of a unit a step is done on, which the capture never saw, stands at the step's map marker when the
     # copies it did see stand far from it. Against All Odds (6605): "Confront Toric Antevian" (objective 10314, marker

@@ -6194,6 +6194,23 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Deradune and Ellevar quests they give placed three more objects around them.
   Basis: the client table (several receivers per quest); which copy stands is a
   designed rule. Status: designed.
+- **A datacube a step without a map marker is done on stands at its Datacube's own location** (2026-12-15,
+  GitHub #1216). When the one target of an activation objective with no marker is a datacube (Creature2
+  `datacubeId`), it stands at the Datacube row's `worldLocation2Id`, before the direction and before a guess
+  (`datacube_markers` in the generator). Basis: all 189 captured datacubes with such a location stand within 1.1 m of
+  it. It moves one unit: the Fail-Safe Mechanism (24858) of Fragments of the Past (5694, objective 8502), which stood
+  beside the quest giver, 40 m from WorldLocation2 47941, where Jabbithole's users saw it and where the reporting
+  player looked for it. Its height, 2.6 m over the floor, is the row's. Test: `quest/unmarked_objective_places_test.exs`.
+  Status: derived.
+- **Four more steps without a map marker stand where their QuestDirection leads** (2026-12-15, GitHub #1216; the review
+  of levels 1-30 that `DIRECTION_OBJECTIVES` asks for). The Ikthian Transport Controls (31663) of A Narrow Escape (6641)
+  stand in the Diluvian Depths (WorldLocation2 24465), the Recombinated Canimid (32986) of An Eerie Eldan Glow (6881) in
+  the middle of the Prototype Recombination Wing (26012), and the Bunker Entrance (20623) and Axis Venin (19903) of
+  Striking at the Snake (5111) in the Snowshadow cave compound (15359) and in the bunker (14910): the places the steps'
+  texts name, 0.2 to 1 km from the quest givers they stood beside. Each is on the floor of the client's collision mesh.
+  Venin stands **4 m before** his location, which is inside the edge of a landing pad (`CORRECTED_PLACES`). Basis: the
+  quest directions and texts, and a Jabbithole sighting 5 m from the entrance; the 4 m are ours. Test:
+  `quest/unmarked_objective_places_test.exs`. Status: designed (Venin's 4 m), derived (the places).
 - **Objective targets stand at the objective's map markers** (QuestObjective
   `worldLocationsIdIndicator00-03`, WorldLocation2) in the world of the quest:
   one creature per marker in turn, the objective's count of them (at most
@@ -6383,6 +6400,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   whose markers lead into an instance are left to the instance's definition.
   Basis: the direction is the client's own pointer; the ring is ours. Status:
   designed.
+- **A kill step whose map markers are points, one for each kill, has a unit at each point** (2026-12-15, GitHub
+  #1170). When a TargetGroup kill step has as many markers as it counts, each of at most **1 unit** radius, a marker
+  with no unit of the group within **50 units** gets the group's member that has no spawn anywhere (`place_kill_points`
+  in the generator), respawn 60 s as every kill target. It places three units, the Site 14 Augmentors (20996) of Spawned Out
+  (4987, objective 7111), on WorldLocation2 14404, 14405 and 14406 in Exo-Site 14. The capture has only the
+  patrolling 21534, 65, 95 and 159 units from them, which still count. Of the 194 kill steps up to level 50 with
+  several markers in the open world, no other has this shape; wider markers are areas to hunt in and are left alone.
+  Basis: the markers and the TargetGroup (client). That the augmentors stand there all the time is ours: two of the
+  points are Augmentor Spawners, and 20996's description ("Despawns OOC") says a script made it appear. Test:
+  `quest/spawned_out_test.exs`. Status: designed (standing there), derived (the places and the creature).
 - **Faction and level come from Creature2** (`factionId` for both factions;
   the level stat is `maxLevel`, else `minLevel`, else the quest level); display
   id is the first entry of the creature's display group; no outfit. Status:
