@@ -20,6 +20,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestClient
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag :database
   @moduletag timeout: 600_000
@@ -41,7 +42,20 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   # Gallow is busy: its creatures are checked by other tests.
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
+  # The worlds these tests stand in: Gallow and its armorer (51), Northern Wilds (426) and
+  # Bloodfire and Lightreach (22).
+  @worlds [51, 426, 22]
+
   setup_all do
+    # A cold world loads its spawns longer than world entry waits (an `enter` of 2.5 s and more
+    # timed the connection out), and a test that looks a world's units up before any player
+    # has entered it finds no zone. Start each one first, as a live server has them.
+    for world <- @worlds, is_nil(GenServer.whereis(Instance.via_tuple(world, 1))) do
+      {:ok, zone} = InstanceSupervisor.start_instance(world, 1)
+      on_exit(fn -> InstanceSupervisor.stop_instance(world, 1) end)
+      :sys.get_state(zone, 120_000)
+    end
+
     {:ok, _} =
       TcpListener.start_link(
         port: 0,
