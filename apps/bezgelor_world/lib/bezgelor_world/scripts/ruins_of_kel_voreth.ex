@@ -80,11 +80,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @pit_walk 7.0
   # Grond waits behind his gate (32778) from the start, passive and invulnerable (his spawn in the instance data: a
   # tester's /loc); when 445 is done the gate opens and he walks into the middle of the arena (WL25145), where he is
-  # an ordinary boss again (a community tester's report of retail; his pace is a guess).
+  # an ordinary boss again (a community tester's report of retail: in about 10 s).
   @grond [32_534, 32_535]
   @grond_gate 32_778
   @arena {195.41, -899.36, 225.65}
-  @grond_walk 5.0
+  @grond_walk_ms 10_000
 
   @blasters [33_090, 33_091]
   @blast_spell 36_864
@@ -492,8 +492,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp grond_enters(ctx) do
     Enum.flat_map(for(id <- @grond, c <- Context.creatures(ctx, id), do: c), fn c ->
-      ms = round(Context.distance(c.position, @arena) / @grond_walk * 1000) + 500
-      [{:move_to, c.guid, @arena, @grond_walk}, {:timer, {:grond_in, c.guid}, ms}]
+      speed = max(Context.distance(c.position, @arena) / (@grond_walk_ms / 1000), 1.0)
+      [{:move_to, c.guid, @arena, speed}, {:timer, {:grond_in, c.guid}, @grond_walk_ms + 500}]
     end)
   end
 

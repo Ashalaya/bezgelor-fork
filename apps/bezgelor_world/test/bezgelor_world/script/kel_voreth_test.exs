@@ -838,9 +838,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
       assert eventually(open?, 2_000), "the gate opens"
-      assert Enum.any?(actions(zone), &match?({_, {:move_to, ^guid, {195.41, -899.36, 225.65}, 5.0}}, &1))
-      # in the middle he is an ordinary boss (111 m at 5 m/s: about 23 s)
-      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags[:passive] == false end, 30_000)
+      assert Enum.any?(actions(zone), &match?({_, {:move_to, ^guid, {195.41, -899.36, 225.65}, _speed}}, &1))
+      # in the middle he is an ordinary boss, 10 s later (a community tester)
+      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags[:passive] == false end, 13_000)
     end
 
     # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's
