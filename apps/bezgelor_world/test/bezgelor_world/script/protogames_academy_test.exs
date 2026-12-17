@@ -3520,6 +3520,80 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     end
   end
 
+  describe "immune to crowd control" do
+    # Every boss of the dungeon is immune to crowd control, as Wrathbone is (`cc_immune`): a Warrior's Grapple used as
+    # the interrupt interrupted the cast but also pulled the boss to the Warrior, who could drag it round its room.
+    # A Grapple (32132) roots and pulls; on these bosses an interrupt that gets past the armor interrupts the cast into
+    # the Moment of Opportunity, and neither the Root nor the Pull lands.
+    defp boss_cc(zone, guid), do: for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras) || %{}), s != nil, do: s)
+    # (where it is now, along any move it is making)
+    defp boss_at(zone, guid), do: BezgelorWorld.Zone.CreatureCombat.current_position(Instance.get_creature(zone, guid), System.monotonic_time(:millisecond))
+
+    # A Warrior come in 5 m east of the boss and facing it (the Grapple's telegraph, in front of the caster, takes
+    # it), and a Grapple on it.
+    defp grapple(zone, guid, id) do
+      {x, y, z} = at = boss_at(zone, guid)
+      from = {x + 5.0, y, z}
+      warrior = join(zone, id: id, position: from)
+      :ok = Instance.update_entity(zone, warrior, &%{&1 | rotation: {BezgelorCore.Telegraph.angle_to(from, at), 0.0, 0.0}})
+      Instance.cast_spell(zone, warrior, %{spell4_id: 32_132, target_id: guid, client_cast_id: 2})
+    end
+
+    # A boss pulled, and the cast that an interrupt breaks.
+    defp interruptible(:invulnotron) do
+      {zone, player, guid} = fight(@invulnotron, quick(spec(@invulnotron, abilities: [])), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, player, guid, 76_164}
+    end
+
+    defp interruptible(:gromka) do
+      {zone, player, guid} = fight(@gromka, quick(spec(@gromka, abilities: [])), @gromka_top, {-24_439.7, -974.09, -28_801.1}) |> pull()
+      {zone, player, guid, 76_201}
+    end
+
+    defp interruptible(:iruki) do
+      {zone, player, guid} = iruki_fight()
+      through_annihilate(zone, guid, player)
+      {zone, player, guid, 76_300}
+    end
+
+    defp interruptible(:seek) do
+      {zone, player, guid} = fight(@seek, spec(@seek, abilities: ["Barrage"], first: 150, every: 60_000), @seek_home, seek_at(4.0)) |> pull()
+      {zone, player, guid, 76_262}
+    end
+
+    for {name, key} <- [{"Invulnotron", :invulnotron}, {"Gromka the Flamewitch", :gromka}, {"Iruki Boldbeard", :iruki}, {"Seek-N-Slaughter", :seek}] do
+      test "#{name}: a Grapple past the armor interrupts the cast into the Moment of Opportunity, lands no state and does not move the boss" do
+        {zone, _player, guid, spell} = interruptible(unquote(key))
+        assert eventually(fn -> spell in casts(zone) end, 6_000), "no cast #{spell}: #{inspect(casts(zone))}"
+        assert eventually(fn -> (armor_of(zone, guid) || 0) > 0 end, 3_000), "no armor on the cast"
+        at = boss_at(zone, guid)
+        # Warriors Grapple it in turn: the armor takes the first, and the one after it is broken gets through.
+        moo? = fn -> 9 in boss_cc(zone, guid) end
+        Enum.reduce_while(2..9, nil, fn id, _ -> if(grapple(zone, guid, id) && eventually(moo?, 500), do: {:halt, id}, else: {:cont, nil}) end)
+        assert moo?.(), "no Moment of Opportunity after eight Grapples: #{inspect(boss_cc(zone, guid))}"
+        Process.sleep(700)
+        assert distance(boss_at(zone, guid), at) < 0.5, "the Grapple moved the boss from #{inspect(at)} to #{inspect(boss_at(zone, guid))}"
+        assert Enum.uniq(boss_cc(zone, guid)) == [9], "states on the boss: #{inspect(boss_cc(zone, guid))}"
+        assert script_errors(zone) == []
+      end
+    end
+
+    # Icebox Mk. 2 and Super-Invulnotron have no cast an interrupt can break (their armor cannot be broken; Super-
+    # Invulnotron's Moment of Opportunity comes when a pillar breaks his shield): a Grapple neither moves them nor lands.
+    for {name, key} <- [{"Icebox Mk. 2", :icebox}, {"Super-Invulnotron", :super}] do
+      test "#{name}: a Grapple lands no state and does not move him" do
+        {zone, _player, guid} = if unquote(key) == :icebox, do: icebox_fight(), else: super_fight()
+        before = boss_cc(zone, guid)
+        at = boss_at(zone, guid)
+        grapple(zone, guid, 2)
+        Process.sleep(1_000)
+        assert distance(boss_at(zone, guid), at) < 0.5, "the Grapple moved him from #{inspect(at)} to #{inspect(boss_at(zone, guid))}"
+        assert boss_cc(zone, guid) == before, "states on him: #{inspect(boss_cc(zone, guid))}"
+        assert script_errors(zone) == []
+      end
+    end
+  end
+
   # -- the dungeon's map script -------------------------------------------------------------------
 
   defp status_of(zone, objective) do
