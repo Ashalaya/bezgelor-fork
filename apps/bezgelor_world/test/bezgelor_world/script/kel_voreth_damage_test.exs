@@ -102,6 +102,8 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     hits = sample(zone, player, health(zone, player), t0, t0 + ms, [])
     scale = spec |> Map.get(:tuning, %{}) |> Map.get("normal", %{}) |> Map.get(:damage_scale)
     report(boss.entity.name, label, scale, hits)
+    # (which spells were cast meanwhile: the hits are read from the health, so this names their source)
+    IO.puts("  spells started: #{inspect(started_spells())}")
     assert hits != [], "#{label}: no hit in #{ms} ms"
     # At level 25 a boss hit without a damage scale is hundreds; with 0.08 it was a few dozen.
     assert Enum.max(Enum.map(hits, &elem(&1, 1))) > 100, "#{label}: hits look scaled down"
@@ -129,6 +131,21 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     max #{Enum.max(amounts, fn -> 0 end)}, mean #{mean(amounts)}, mean gap #{mean(gaps)} ms
       #{Enum.map_join(hits, "  ", fn {t, d} -> "#{t}ms:#{d}" end)}\
     """)
+  end
+
+  # The Spell4 ids of the ServerSpellStart packets waiting in the mailbox (cast id 32 bits, then the id in 18).
+  defp started_spells(acc \\ []) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        {:ok, _cast, reader} = BezgelorProtocol.PacketReader.read_uint32(BezgelorProtocol.PacketReader.new(data))
+        {:ok, id, _} = BezgelorProtocol.PacketReader.read_bits(reader, 18)
+        started_spells([id | acc])
+
+      {:sent, _op, _data, _} ->
+        started_spells(acc)
+    after
+      0 -> acc |> Enum.frequencies() |> Enum.sort()
+    end
   end
 
   defp mean([]), do: 0
