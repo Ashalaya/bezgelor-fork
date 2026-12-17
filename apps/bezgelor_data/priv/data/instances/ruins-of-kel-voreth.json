@@ -1729,16 +1729,16 @@
    },
    "name": "Blood Pit Announcer",
    "position": [
-    128.09,
-    -880.95,
-    152.2
+    298.0,
+    -881.5,
+    225.0
    ],
    "yaw": 45.8,
    "role": "flavour",
-   "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer",
+   "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4186 (was [128.09, -880.95, 152.2]).",
    "faction1": 691,
    "faction2": 691,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "kv-gurka",
@@ -1826,18 +1826,18 @@
    },
    "name": "Leave the Ruins of Kel Voreth",
    "position": [
-    -33.6,
-    -732.9,
-    1009.73
+    -15.0,
+    -737.5,
+    1007.0
    ],
    "yaw": 137.2,
    "role": "portal",
-   "basis": "Creature2 40771 (InstancePortal 42, type 3); placed at an unassigned forge anchor.; Leave the Ruins of Kel Voreth Entity type 14 (portal) with the display of the entrance portal 33528 (guess).",
+   "basis": "Creature2 40771 (InstancePortal 42, type 3); placed at an unassigned forge anchor.; Leave the Ruins of Kel Voreth Entity type 14 (portal) with the display of the entrance portal 33528 (guess). Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1961 (was [-33.6, -732.9, 1009.73]).",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 14,
    "display_info": 22237,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "kv-pit-1-1",
@@ -2853,17 +2853,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    284.5,
-    -799.5,
-    776.2
+    213.0,
+    -814.5,
+    709.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-forge-2",
@@ -2872,17 +2872,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    238.5,
-    -799.5,
-    855.87
+    259.0,
+    -816.5,
+    756.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-forge-3",
@@ -2891,17 +2891,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    146.5,
-    -799.5,
-    855.87
+    119.0,
+    -787.5,
+    810.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-forge-4",
@@ -2910,17 +2910,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    100.5,
-    -799.5,
-    776.2
+    77.0,
+    -757.5,
+    842.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-forge-5",
@@ -2929,17 +2929,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    146.5,
-    -799.5,
-    696.53
+    163.0,
+    -787.5,
+    855.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-forge-6",
@@ -2948,17 +2948,17 @@
    },
    "name": "Kel Voreth Forge",
    "position": [
-    238.5,
-    -799.5,
-    696.53
+    128.0,
+    -757.5,
+    895.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 461,
+   "provenance": "reference",
+   "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-1",
@@ -2967,17 +2967,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    259.07,
-    -799.5,
-    797.83
+    274.0,
+    -814.5,
+    574.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-2",
@@ -2986,17 +2986,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    233.64,
-    -799.5,
-    832.83
+    407.0,
+    -810.5,
+    585.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-3",
@@ -3005,17 +3005,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    192.5,
-    -799.5,
-    846.2
+    156.0,
+    -812.5,
+    666.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-4",
@@ -3024,17 +3024,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    151.36,
-    -799.5,
-    832.83
+    305.0,
+    -813.5,
+    684.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-5",
@@ -3043,17 +3043,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    125.93,
-    -799.5,
-    797.83
+    128.0,
+    -787.5,
+    687.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-6",
@@ -3062,17 +3062,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    125.93,
-    -799.5,
-    754.57
+    227.0,
+    -814.5,
+    712.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-7",
@@ -3081,17 +3081,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    151.36,
-    -799.5,
-    719.57
+    48.0,
+    -772.5,
+    745.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-8",
@@ -3100,17 +3100,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    192.5,
-    -799.5,
-    706.2
+    149.0,
+    -787.5,
+    755.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-9",
@@ -3119,17 +3119,17 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    233.64,
-    -799.5,
-    719.57
+    111.0,
+    -787.5,
+    775.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-supplies-10",
@@ -3138,17 +3138,264 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    259.07,
-    -799.5,
-    754.57
+    257.0,
+    -814.5,
+    775.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-11",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    219.0,
+    -799.5,
+    776.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-12",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    203.0,
+    -799.5,
+    796.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-13",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    330.0,
+    -811.5,
+    822.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-14",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    110.0,
+    -786.5,
+    835.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-15",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    49.0,
+    -772.5,
+    841.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-16",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    284.0,
+    -787.5,
+    846.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-17",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    177.0,
+    -787.5,
+    854.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-18",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    112.0,
+    -759.5,
+    868.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-19",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    -35.0,
+    -738.5,
+    910.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-20",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    124.0,
+    -757.5,
+    910.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-21",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    146.0,
+    -772.5,
+    910.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-22",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    93.0,
+    -757.5,
+    929.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-supplies-23",
+   "creature_id": {
+    "normal": 33334
+   },
+   "name": "Kel Voreth War Supplies",
+   "position": [
+    140.0,
+    -774.5,
+    968.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 451,
+   "provenance": "reference",
+   "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
+   "faction1": 219,
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-1",
@@ -3157,17 +3404,17 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    683.31,
-    -862.5,
-    725.5
+    489.0,
+    -831.5,
+    386.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-2",
@@ -3176,17 +3423,17 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    612.3,
-    -862.5,
-    766.5
+    532.0,
+    -873.5,
+    559.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-3",
@@ -3195,17 +3442,17 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    541.29,
-    -862.5,
-    725.5
+    687.0,
+    -871.5,
+    588.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-4",
@@ -3214,17 +3461,17 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    541.29,
-    -862.5,
-    643.5
+    721.0,
+    -859.5,
+    667.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-5",
@@ -3233,17 +3480,17 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    612.3,
-    -862.5,
-    602.5
+    575.0,
+    -860.5,
+    702.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-data-6",
@@ -3252,17 +3499,150 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    683.31,
-    -862.5,
-    643.5
+    541.0,
+    -872.5,
+    775.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-7",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    713.0,
+    -859.5,
+    777.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-8",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    713.0,
+    -859.5,
+    782.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-9",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    540.0,
+    -873.5,
+    789.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-10",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    463.0,
+    -872.5,
+    859.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-11",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    693.0,
+    -871.5,
+    883.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-12",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    693.0,
+    -872.5,
+    889.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-obj-data-13",
+   "creature_id": {
+    "normal": 33155
+   },
+   "name": "Eldan Schematic Data Storage",
+   "position": [
+    490.0,
+    -872.5,
+    940.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "objective": 456,
+   "provenance": "reference",
+   "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
+   "faction1": 219,
+   "faction2": 219
   },
   {
    "id": "kv-obj-monitor-1",
@@ -3271,17 +3651,17 @@
    },
    "name": "Eldan Phase Monitor",
    "position": [
-    708.3,
-    -862.5,
-    684.5
+    559.0,
+    -854.5,
+    404.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 459,
+   "provenance": "reference",
+   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4164",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-monitor-2",
@@ -3290,17 +3670,17 @@
    },
    "name": "Eldan Phase Monitor",
    "position": [
-    641.97,
-    -862.5,
-    775.8
+    521.0,
+    -873.5,
+    541.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 459,
+   "provenance": "reference",
+   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4164. Retail had it 16.0 m above the monitoring station beside it, on top of the jump puzzle the station turns on (objective 869); the server builds no platforms, so it stands on the station's floor (y -873.5, guess)",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-monitor-3",
@@ -3309,17 +3689,17 @@
    },
    "name": "Eldan Phase Monitor",
    "position": [
-    534.63,
-    -862.5,
-    740.93
+    632.0,
+    -853.5,
+    592.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 459,
+   "provenance": "reference",
+   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4164",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-monitor-4",
@@ -3328,17 +3708,17 @@
    },
    "name": "Eldan Phase Monitor",
    "position": [
-    534.63,
-    -862.5,
-    628.07
+    656.0,
+    -859.5,
+    718.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 459,
+   "provenance": "reference",
+   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4164. Retail had it 16.0 m above the monitoring station beside it, on top of the jump puzzle the station turns on (objective 869); the server builds no platforms, so it stands on the station's floor (y -859.5, guess)",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-monitor-5",
@@ -3347,17 +3727,17 @@
    },
    "name": "Eldan Phase Monitor",
    "position": [
-    641.97,
-    -862.5,
-    593.2
+    566.0,
+    -873.5,
+    781.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 459,
+   "provenance": "reference",
+   "basis": "Creature2 33768, objective 459 e459 \"Disable the Exo-Lab defenses\" (TG4022) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4164. Retail had it 18.0 m above the monitoring station beside it, on top of the jump puzzle the station turns on (objective 869); the server builds no platforms, so it stands on the station's floor (y -873.5, guess)",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-station-1",
@@ -3366,17 +3746,17 @@
    },
    "name": "Kel Voreth Monitoring Station",
    "position": [
-    687.25,
-    -862.5,
-    759.45
+    530.0,
+    -873.5,
+    529.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33764, objective 869 hidden e459 monitoring stations (TG4028): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 869,
+   "provenance": "reference",
+   "basis": "Creature2 33764, objective 869 hidden e869 monitoring stations (TG4028) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4162",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-station-2",
@@ -3385,17 +3765,17 @@
    },
    "name": "Kel Voreth Monitoring Station",
    "position": [
-    537.35,
-    -862.5,
-    759.45
+    621.0,
+    -865.5,
+    606.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33764, objective 869 hidden e459 monitoring stations (TG4028): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 869,
+   "provenance": "reference",
+   "basis": "Creature2 33764, objective 869 hidden e869 monitoring stations (TG4028) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4162",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-station-3",
@@ -3404,17 +3784,17 @@
    },
    "name": "Kel Voreth Monitoring Station",
    "position": [
-    537.35,
-    -862.5,
-    609.55
+    663.0,
+    -859.5,
+    723.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33764, objective 869 hidden e459 monitoring stations (TG4028): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 869,
+   "provenance": "reference",
+   "basis": "Creature2 33764, objective 869 hidden e869 monitoring stations (TG4028) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4162",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-obj-station-4",
@@ -3423,17 +3803,17 @@
    },
    "name": "Kel Voreth Monitoring Station",
    "position": [
-    687.25,
-    -862.5,
-    609.55
+    572.0,
+    -873.5,
+    781.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33764, objective 869 hidden e459 monitoring stations (TG4028): the area of the objective is derived (WorldLocation2 r160); the place in it is a ring point (guess)",
+   "yaw": 0.0,
    "role": "object",
    "objective": 869,
+   "provenance": "reference",
+   "basis": "Creature2 33764, objective 869 hidden e869 monitoring stations (TG4028) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4162",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-blaster-1",
@@ -3443,16 +3823,17 @@
    },
    "name": "Eldan Phase Blaster",
    "position": [
-    668.68,
-    -862.5,
-    705.02
+    559.0,
+    -846.5,
+    400.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense of the Eldan ruins; Phase Blast 36864 (4 m circle, 20 s cast). Ring in the Eldan area (guess)",
+   "yaw": 0.0,
    "role": "hazard",
+   "keep_height": true,
+   "provenance": "reference",
+   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense over each phase monitor; Phase Blast 36864 (derived). The place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1955; it hangs about 10 m above its monitor, so it is sent at its own height",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-blaster-2",
@@ -3462,16 +3843,17 @@
    },
    "name": "Eldan Phase Blaster",
    "position": [
-    610.21,
-    -862.5,
-    744.46
+    525.0,
+    -847.5,
+    543.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense of the Eldan ruins; Phase Blast 36864 (4 m circle, 20 s cast). Ring in the Eldan area (guess)",
+   "yaw": 0.0,
    "role": "hazard",
+   "keep_height": true,
+   "provenance": "reference",
+   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense over each phase monitor; Phase Blast 36864 (derived). The place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1955; it hangs about 10 m above its monitor, so it is sent at its own height",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-blaster-3",
@@ -3481,16 +3863,17 @@
    },
    "name": "Eldan Phase Blaster",
    "position": [
-    554.62,
-    -862.5,
-    701.04
+    628.0,
+    -845.5,
+    592.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense of the Eldan ruins; Phase Blast 36864 (4 m circle, 20 s cast). Ring in the Eldan area (guess)",
+   "yaw": 0.0,
    "role": "hazard",
+   "keep_height": true,
+   "provenance": "reference",
+   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense over each phase monitor; Phase Blast 36864 (derived). The place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1955; it hangs about 10 m above its monitor, so it is sent at its own height",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-blaster-4",
@@ -3500,16 +3883,17 @@
    },
    "name": "Eldan Phase Blaster",
    "position": [
-    578.75,
-    -862.5,
-    634.76
+    651.0,
+    -834.5,
+    717.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense of the Eldan ruins; Phase Blast 36864 (4 m circle, 20 s cast). Ring in the Eldan area (guess)",
+   "yaw": 0.0,
    "role": "hazard",
+   "keep_height": true,
+   "provenance": "reference",
+   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense over each phase monitor; Phase Blast 36864 (derived). The place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1955; it hangs about 10 m above its monitor, so it is sent at its own height",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
   },
   {
    "id": "kv-blaster-5",
@@ -3519,16 +3903,145 @@
    },
    "name": "Eldan Phase Blaster",
    "position": [
-    649.24,
-    -862.5,
-    637.22
+    562.0,
+    -845.5,
+    782.0
    ],
-   "yaw": 0,
-   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense of the Eldan ruins; Phase Blast 36864 (4 m circle, 20 s cast). Ring in the Eldan area (guess)",
+   "yaw": 0.0,
    "role": "hazard",
+   "keep_height": true,
+   "provenance": "reference",
+   "basis": "Creature2 33090 (normal) / 33091 (veteran) \"Eldan Phase Blaster - Hazard - Act 2\": the exo-lab defense over each phase monitor; Phase Blast 36864 (derived). The place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1955; it hangs about 10 m above its monitor, so it is sent at its own height",
    "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
+   "faction2": 219
+  },
+  {
+   "id": "kv-journal-sharna",
+   "creature_id": 41248,
+   "name": "Sharna's Diary",
+   "position": [
+    278.0,
+    -898.5,
+    231.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 41248 \"JRNL - Kel Voreth - 1 - Sharna's Diary\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2644",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-journal-subjects",
+   "creature_id": 41249,
+   "name": "Preferred Subjects",
+   "position": [
+    679.0,
+    -873.5,
+    602.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 41249 \"JRNL - Kel Voreth - 1 - Preferred Subjects\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/11590",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-journal-explorer",
+   "creature_id": 41250,
+   "name": "Explorer's Log",
+   "position": [
+    508.0,
+    -871.5,
+    829.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 41250 \"JRNL - Kel Voreth - 1 - Explorer's Log\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/13189",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-journal-slavemaster",
+   "creature_id": 41251,
+   "name": "Forging the Slavemaster",
+   "position": [
+    438.0,
+    -871.5,
+    896.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 41251 \"JRNL - Kel Voreth - 1 - Forging the Slavemaster\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/13191",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-journal-exanite",
+   "creature_id": 41252,
+   "name": "The Power of Exanite",
+   "position": [
+    -21.0,
+    -737.5,
+    1029.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 41252 \"JRNL - Kel Voreth - 1 - Power of Exanite\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2708",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-datacube-games",
+   "creature_id": 58270,
+   "name": "DATACUBE: Ruthless Games",
+   "position": [
+    128.0,
+    -880.5,
+    152.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 58270 \"DCUBE - Kel Voreth - 1 - DATACUBE: Ruthless Games\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3627",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-datacube-knowledge",
+   "creature_id": 58271,
+   "name": "DATACUBE: Concealed Knowledge",
+   "position": [
+    615.0,
+    -881.5,
+    976.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 58271 \"DCUBE - Kel Voreth - 2 - DATACUBE: Concealed Knowledge\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2643",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "kv-datacube-advancement",
+   "creature_id": 58272,
+   "name": "DATACUBE: Dangerous Advancement",
+   "position": [
+    -33.0,
+    -732.5,
+    1009.0
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "provenance": "reference",
+   "basis": "Creature2 58272 \"DCUBE - Kel Voreth - 3 - DATACUBE: Dangerous Advancement\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2681",
+   "faction1": 219,
+   "faction2": 219
   }
  ],
  "encounters": [
@@ -4456,7 +4969,408 @@
     },
     "provenance": "guess"
    },
-   "role": "boss"
+   "role": "boss",
+   "bone_cages": {
+    "positions": [
+     [
+      183.0,
+      -897.5,
+      142.0
+     ],
+     [
+      151.0,
+      -898.5,
+      145.0
+     ],
+     [
+      203.0,
+      -898.5,
+      147.0
+     ],
+     [
+      169.0,
+      -898.5,
+      148.0
+     ],
+     [
+      134.0,
+      -898.5,
+      157.0
+     ],
+     [
+      159.0,
+      -897.5,
+      157.0
+     ],
+     [
+      182.0,
+      -898.5,
+      159.0
+     ],
+     [
+      216.0,
+      -898.5,
+      160.0
+     ],
+     [
+      119.0,
+      -897.5,
+      166.0
+     ],
+     [
+      197.0,
+      -898.5,
+      166.0
+     ],
+     [
+      148.0,
+      -897.5,
+      168.0
+     ],
+     [
+      234.0,
+      -899.5,
+      168.0
+     ],
+     [
+      169.0,
+      -897.5,
+      170.0
+     ],
+     [
+      211.0,
+      -898.5,
+      173.0
+     ],
+     [
+      133.0,
+      -897.5,
+      175.0
+     ],
+     [
+      186.0,
+      -898.5,
+      178.0
+     ],
+     [
+      157.0,
+      -897.5,
+      181.0
+     ],
+     [
+      229.0,
+      -899.5,
+      181.0
+     ],
+     [
+      122.0,
+      -897.5,
+      182.0
+     ],
+     [
+      247.0,
+      -899.5,
+      182.0
+     ],
+     [
+      203.0,
+      -898.5,
+      186.0
+     ],
+     [
+      174.0,
+      -899.5,
+      187.0
+     ],
+     [
+      134.0,
+      -897.5,
+      190.0
+     ],
+     [
+      217.0,
+      -899.5,
+      190.0
+     ],
+     [
+      256.0,
+      -898.5,
+      190.0
+     ],
+     [
+      147.0,
+      -898.5,
+      192.0
+     ],
+     [
+      232.0,
+      -899.5,
+      195.0
+     ],
+     [
+      162.0,
+      -898.5,
+      198.0
+     ],
+     [
+      123.0,
+      -897.5,
+      200.0
+     ],
+     [
+      246.0,
+      -898.5,
+      201.0
+     ],
+     [
+      270.0,
+      -898.5,
+      203.0
+     ],
+     [
+      150.0,
+      -898.5,
+      207.0
+     ],
+     [
+      230.0,
+      -899.5,
+      208.0
+     ],
+     [
+      135.0,
+      -897.5,
+      209.0
+     ],
+     [
+      245.0,
+      -898.5,
+      212.0
+     ],
+     [
+      260.0,
+      -898.5,
+      213.0
+     ],
+     [
+      278.0,
+      -898.5,
+      214.0
+     ],
+     [
+      120.0,
+      -898.5,
+      215.0
+     ],
+     [
+      158.0,
+      -898.5,
+      221.0
+     ],
+     [
+      141.0,
+      -898.5,
+      223.0
+     ],
+     [
+      239.0,
+      -899.5,
+      225.0
+     ],
+     [
+      251.0,
+      -898.5,
+      226.0
+     ],
+     [
+      126.0,
+      -897.5,
+      227.0
+     ],
+     [
+      152.0,
+      -898.5,
+      233.0
+     ],
+     [
+      167.0,
+      -899.5,
+      235.0
+     ],
+     [
+      241.0,
+      -899.5,
+      239.0
+     ],
+     [
+      123.0,
+      -897.5,
+      240.0
+     ],
+     [
+      140.0,
+      -898.5,
+      241.0
+     ],
+     [
+      255.0,
+      -898.5,
+      242.0
+     ],
+     [
+      270.0,
+      -897.5,
+      248.0
+     ],
+     [
+      284.0,
+      -897.5,
+      248.0
+     ],
+     [
+      156.0,
+      -898.5,
+      249.0
+     ],
+     [
+      235.0,
+      -899.5,
+      252.0
+     ],
+     [
+      136.0,
+      -898.5,
+      253.0
+     ],
+     [
+      257.0,
+      -897.5,
+      254.0
+     ],
+     [
+      185.0,
+      -899.5,
+      255.0
+     ],
+     [
+      168.0,
+      -899.5,
+      257.0
+     ],
+     [
+      244.0,
+      -898.5,
+      260.0
+     ],
+     [
+      151.0,
+      -898.5,
+      262.0
+     ],
+     [
+      196.0,
+      -898.5,
+      262.0
+     ],
+     [
+      263.0,
+      -896.5,
+      264.0
+     ],
+     [
+      209.0,
+      -898.5,
+      265.0
+     ],
+     [
+      223.0,
+      -898.5,
+      266.0
+     ],
+     [
+      236.0,
+      -898.5,
+      270.0
+     ],
+     [
+      186.0,
+      -898.5,
+      274.0
+     ],
+     [
+      168.0,
+      -897.5,
+      275.0
+     ],
+     [
+      197.0,
+      -898.5,
+      275.0
+     ],
+     [
+      251.0,
+      -898.5,
+      275.0
+     ],
+     [
+      152.0,
+      -898.5,
+      278.0
+     ],
+     [
+      208.0,
+      -898.5,
+      279.0
+     ],
+     [
+      223.0,
+      -898.5,
+      280.0
+     ],
+     [
+      178.0,
+      -898.5,
+      284.0
+     ],
+     [
+      236.0,
+      -897.5,
+      286.0
+     ],
+     [
+      201.0,
+      -898.5,
+      290.0
+     ],
+     [
+      189.0,
+      -898.5,
+      293.0
+     ],
+     [
+      172.0,
+      -897.5,
+      295.0
+     ],
+     [
+      219.0,
+      -898.5,
+      297.0
+     ],
+     [
+      207.0,
+      -897.5,
+      304.0
+     ],
+     [
+      184.0,
+      -897.5,
+      305.0
+     ]
+    ],
+    "provenance": "reference",
+    "basis": "Every place a Bone Cage (Creature2 54294 \"[KV] e444 - Grond - Bone Cage\", derived) was seen around the Blood Pit in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation), Datacube https://datacube.nexus/#/creatures/1042: 79 places from 81 sightings. The arena is ringed by them (reference, https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth)"
+   }
   },
   {
    "id": "gurka",

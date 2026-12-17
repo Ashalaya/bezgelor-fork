@@ -690,16 +690,20 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 2}})
     end
 
-    test "Grond engaged: eight cages; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
+    test "Grond engaged: the cages stand at their retail places; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
       capture_events(~w(mechanic)a)
       zone = dungeon_zone()
-      [first | _] = Dungeon.cage_points()
+      cages = Dungeon.cage_points()
+      assert length(cages) == 79, "the 79 retail places of the instance data, not the fallback ring"
+      [first | _] = cages
       {x, y, z} = first
-      player = join(zone, position: {x + 20.0, y, z})
+      # the arena's centre: 30 m and more from every cage
+      player = join(zone, position: {195.4, -899.4, 225.7})
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
 
       Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
-      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0)) == 8 end, 3_000), "eight cages"
+      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79 end, 3_000),
+             "79 cages"
       refute lost?(zone, 975)
 
       Instance.player_moved(zone, player, {x, y, z}, {0.0, 0.0, 0.0})
@@ -710,7 +714,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       # the fight ends: the cages go
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
-      assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0) == [] end, 3_000)
+      assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0) == [] end, 3_000)
     end
 
     # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the

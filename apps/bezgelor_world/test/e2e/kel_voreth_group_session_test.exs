@@ -101,9 +101,11 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     leader = damage(leader, grond_guid, 5)
     until(fn -> state_of(zone, grond_guid, "Grond").phase == 1 end, "Grond's phase 1")
 
+    cages = length(BezgelorWorld.Scripts.RuinsOfKelVoreth.cage_points())
+
     until(
-      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == 8 end,
-      "eight Bone Cages"
+      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == cages end,
+      "the Bone Cages"
     )
 
     leader = damage(leader, grond_guid, 60)

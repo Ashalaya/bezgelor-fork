@@ -207,7 +207,8 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     client = TestClient.send_packet(client, :client_entity_select, <<boss_guid::little-32>>)
     client = chat(client, "!script damage 5")
     assert eventually(fn -> encounter_state(key, boss_guid).phase == 1 end), "no phase 1"
-    assert eventually(fn -> length(creatures(key, @cage)) == 8 end), "eight Bone Cages"
+    cages = length(BezgelorWorld.Scripts.RuinsOfKelVoreth.cage_points())
+    assert eventually(fn -> length(creatures(key, @cage)) == cages end), "the Bone Cages"
     {client, start} = TestClient.expect(client, :server_spell_start, 90_000)
     assert byte_size(start) > 20
 

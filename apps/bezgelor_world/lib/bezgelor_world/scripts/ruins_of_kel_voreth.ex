@@ -18,8 +18,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       map's door prop it stands for (`active_prop_id`), opens when Grond is
       down, the Drokk door closes behind the group while Drokk is engaged, the
       forcefield after Drokk opens when he is down;
-    * Grond's **Bone Cages**: eight cages stand in the arena while he is
-      engaged; a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
+    * Grond's **Bone Cages**: the cages stand in the arena while he is
+      engaged, at the retail places of the instance data (`bone_cages` of the
+      `grond` encounter: the Jabbithole archive's sightings of Creature2 54294); a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
       40784: stun 3.5 s) and the cage is spent for 25 s. After the veteran
       enrage the cages stay spent. A player caught fails challenge 975;
     * the exo-lab **Phase Blast** (Eldan ruins): every 25 s, while the Eldan
@@ -51,10 +52,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @sky_falling 976
   @trogun_man 977
 
-  # Grond's arena (WorldLocation2 25145) and the ring of cages (guess).
+  # Grond's arena (WorldLocation2 25145); the cages come from the instance data, the ring
+  # is only the fallback for data without `bone_cages` (guess).
   @arena {195.41, -899.36, 225.65}
   @cage_radius 38.0
   @cage_count 8
+  @world 1336
   @cage 54294
   @cage_reach 2.5
   @cage_respawn_ms 25_000
@@ -316,8 +319,28 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     ]
   end
 
-  @doc "The eight cage positions, a ring in the arena (guess)."
+  @doc """
+  The cage positions: `bone_cages.positions` of the `grond` encounter in the instance data
+  (retail sightings), else a ring of eight in the arena (guess).
+  """
   def cage_points do
+    case data_cage_points() do
+      [_ | _] = points -> points
+      _ -> ring_points()
+    end
+  end
+
+  defp data_cage_points do
+    encounters = (Instances.for_world(@world) || %{})["encounters"] || []
+
+    with %{"bone_cages" => %{"positions" => positions}} <- Enum.find(encounters, &(&1["id"] == "grond")) do
+      for [x, y, z] <- positions, do: {x * 1.0, y * 1.0, z * 1.0}
+    else
+      _ -> []
+    end
+  end
+
+  defp ring_points do
     {cx, cy, cz} = @arena
 
     for i <- 0..(@cage_count - 1) do
