@@ -13874,7 +13874,8 @@ its own label and basis.
   at its own time) a gladiator swings Mighty Swing (49913: its animation and
   telegraph, the slaves spared) and his slaves fly 5 m back, drop to 80 %
   health, have it back at once and walk in again (the tester, retail; the
-  distance, the health and the speeds are guesses). Their blows are sent to the
+  distance, the health and the speeds are guesses). They swing every 1.5 to
+  2.5 s (other staged fights 3 to 5 s: the tester saw pauses). Their blows are sent to the
   players within 100 m (the tester: in retail the fight ran when the group
   came in; other staged fights 40 m), and the fight stops when the ring walks
   out. The archive's sightings are of pulled creatures all over the pit.
@@ -13922,8 +13923,10 @@ its own label and basis.
   castTime; a community tester: the fleas come only after Scratch Itch;
   ability `after_cast`), each at its own point of a 6 m ring round him (spawn
   option `angle`: one-by-one spawns had all stood on the ring's first point,
-  so a tester saw one), and each fixate a random player for 30 s; veteran
-  Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
+  so a tester saw one), each attacking with its own threat list (no fixate:
+  a community tester, retail); veteran Bellow every 52 s, and on normal
+  from 40% (his frenzy) every 52 s (the tester, retail; cadence a
+  guess); normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
   4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst 63099
   summons the veteran Bloodspawn 56575 (about 170,000 health at level 25) for

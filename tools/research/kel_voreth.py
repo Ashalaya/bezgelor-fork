@@ -151,9 +151,9 @@ def grond_script():
     # on veteran)
     for i in range(1, 4):
         # (each at its own point of the ring: one-by-one spawns all stood at its first point, one on another)
-        fleas.extend([{'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'angle': 120 * (i - 1), 'tag': 'flea_%d' % i,
-                       'attack': True, 'faction': 691, 'level': LEVEL},
-                      {'fixate': 'flea_%d' % i, 'target': 'random_player', 'ms': 30000}])
+        # (each with its own threat list, no fixate: a community tester, retail)
+        fleas.append({'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'angle': 120 * (i - 1), 'tag': 'flea_%d' % i,
+                      'attack': True, 'faction': 691, 'level': LEVEL})
     despawn_fleas = [{'despawn': 'flea_%d' % i} for i in range(1, 5)]
     return {
         'label': 'derived (abilities, spells, telegraphs, texts) / reference (rotation, adds, interrupt armor, enrage) / guess (cadence, thresholds, geometry)',
@@ -183,7 +183,9 @@ def grond_script():
                    'Spell4 40117 "e444 - Grond - Headbutt - Base"; no guide names it, so it is a rare filler', phases=[1, 2], jitter=3000),
                 ab('Bellow', 37585, 17000, 52000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas)',
                    'Spell4 37585; ' + DU + ' has the veteran knockback and disarm before the fleas', phases=[1], jitter=2000, difficulty=V),
-                ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; fixate random players, text) / guess (cadence)',
+                ab('Bellow', 37585, 5000, 52000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on) / guess (cadence)',
+                   'Spell4 37585', phases=[2], jitter=2000),
+                ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence)',
                    'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)',
                    phases=[1], jitter=2000, actions=[{'yell': 302425}], hold_facing=True,
                    # the fleas come out when the cast is done (Spell4 castTime 10134; a community tester)

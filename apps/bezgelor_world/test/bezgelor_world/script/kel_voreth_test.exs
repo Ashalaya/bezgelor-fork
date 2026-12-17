@@ -116,7 +116,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert normal.interrupt_armor == nil and veteran.interrupt_armor == 4
       assert normal.enrage == nil and veteran.enrage.after_ms == 420_000
       assert Enum.map(normal.phases, & &1.id) == [1, 2] and Enum.map(veteran.phases, & &1.id) == [1]
-      assert "Bellow" in names(veteran) and "Bellow" not in names(normal)
+      assert "Bellow" in names(veteran)
+      # (normal: he bellows from 40% on, his frenzy: a community tester, retail)
+      assert [[2]] == for(a <- normal.abilities, a.name == "Bellow", do: a.phases)
       assert Enum.find(normal.abilities, &(&1.name == "Mutilate")).phases == [2]
       assert Enum.find(veteran.abilities, &(&1.name == "Mutilate")).phases == [1]
 
@@ -385,8 +387,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> 37_585 in casts(zone) end, 6_000), "Bellow"
       assert_action(zone, {:yell, :self, {:text_id, 302_425}}, 8_000)
 
-      # three fleas of the veteran run (56485, as on normal: a community tester, retail after F2P), each fixating a
-      # player, when the 10.1 s cast is done
+      # three fleas of the veteran run (56485, as on normal: a community tester, retail after F2P), when the 10.1 s
+      # cast is done
       fleas = fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) end
       assert eventually(fn -> fleas.() >= 3 end, 14_000), "fleas: #{fleas.()}"
       Process.sleep(300)
@@ -441,6 +443,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # each at its own point round him (a community tester saw one: the three stood on one point, one on another)
       wheres = for {_, {:spawn, 33_837, where, _}} <- actions(zone), do: where
       assert length(Enum.uniq(wheres)) == 3, "each flea at its own point: #{inspect(wheres)}"
+      # they attack (each with its own threat list, no fixate: a community tester, retail)
+      assert eventually(fn -> Enum.all?(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0), &(&1.ai.state == :combat)) end, 3_000),
+             "the fleas fight"
       assert player_health(zone, player) > 0
     end
   end
