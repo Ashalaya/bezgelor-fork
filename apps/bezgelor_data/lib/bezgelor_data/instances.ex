@@ -122,6 +122,17 @@ defmodule BezgelorData.Instances do
     end
   end
 
+  @doc """
+  Every open-world portal leading in that has a position (its world and position), in the
+  document's order. An instance may have one per faction, on each faction's continent.
+  """
+  @spec open_world_entrances(instance() | nil) :: [map()]
+  def open_world_entrances(instance) do
+    for e <- entrances(instance, "open_world_portal"), is_list(e["position"]) do
+      e |> location() |> Map.put(:world_id, e["world_id"])
+    end
+  end
+
   defp entrances(nil, _kind), do: []
   defp entrances(instance, kind), do: Enum.filter(instance["entrances"] || [], &(&1["kind"] == kind))
 
