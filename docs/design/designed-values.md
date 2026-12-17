@@ -13796,15 +13796,18 @@ its own label and basis.
   objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below). `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
   load (faction 170, no facing). Status: derived (the receiver and its place are the client's; the spawn is ours).
 
-- **Medals by points, like the other dungeons (`medal: "points"`): thresholds
-  bronze 4250, silver 6750, gold 8350.** Basis: derived points (the objectives'
-  medalPointValue: bosses 3 x 500, optionals 6 x 375 + Gurka 500, timer bonus
-  2500, challenges 4 x 400 that can be built); the thresholds are the 2014 launch
-  rule in points (guess; [DU], [KVW]): bronze = every boss and optional, silver =
-  bronze + the 40-minute timer bonus, gold = silver + the four challenges. The
-  late clear with every challenge is only bronze. Where:
-  `public_event_dungeons.json` (event 161), `PublicEvent.medal_tier/2`. Status:
-  designed (to tune with the client's medal window).
+- **Medals by the launch rule (`medal_requires`), the points fill the medal bar
+  (thresholds bronze 4250, silver 6750, gold 8350).** Basis: the rule is reference
+  ([DU], [KVW], confirmed by a community tester): bronze = every optional objective
+  (the seven with medal points: 447, 448, 450, 451, 453, 456, 461), silver = also
+  the 40-minute timer bonus (3202), gold = also every challenge and no death in the
+  group (847, 975, 976, 977 and 845, which a death fails). Points alone let a group
+  skip an optional and still reach silver (8350 - 375 = 7975), so the tier is
+  counted from the objectives. The points are derived (medalPointValue: bosses
+  3 x 500, optionals 6 x 375 + Gurka 500, timer bonus 2500, challenges 4 x 400 that
+  can be built); the thresholds are the same rule in points (designed) and only go
+  to the client's medal bar. Where: `public_event_dungeons.json` (event 161),
+  `PublicEvent.medal_tier/2`. Status: reference (rule), designed (thresholds).
 - **Challenges hold unless a script fails them; failing one is final and an
   `encounter.mechanic` event (`challenge N`, failed).** Basis: designed (the
   retail scripts are server side). 845: any player death (no points in the

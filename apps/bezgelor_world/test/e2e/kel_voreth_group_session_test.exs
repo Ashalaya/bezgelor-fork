@@ -137,6 +137,13 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     for c <- GroupRun.alive(zone, kill_ids),
         do: Instance.damage_creature(zone, c.entity.guid, killer, 1_000_000_000)
 
+    # ... and every unit the event credits for being used (the War Supplies, the forges, the data storage) is used:
+    # bronze needs every optional objective.
+    activate_ids = credit |> Map.values() |> Enum.flat_map(&Map.get(&1, :activate, [])) |> Enum.uniq()
+
+    for c <- GroupRun.alive(zone, activate_ids),
+        do: Instance.credit_activation(zone, killer, c.entity.guid)
+
     # -- Trogun: invulnerable while the opening runs (Exanite Weapon, 17.6 s), then he can be killed.
     [leader | members] = walk([leader | members], @trogun_at)
     [tr] = wait_alive(zone, [@trogun])
@@ -157,14 +164,22 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
 
   defp alive(zone, id), do: GroupRun.alive(zone, id)
 
-  # The 40-minute timer bonus (3202) is earned on top of the bosses and the trash objectives the sweep reached: silver for all five.
-  # (Before the map script advanced the bonus ahead of Trogun's objective, which ends the event by itself, the bonus was lost: bronze.)
-  defp assert_silver(zone) do
+  # The medal follows the launch rule: every optional objective (bronze), the 40-minute timer bonus (3202, silver),
+  # every challenge and no death (gold). The sweep reaches every optional and is in time: silver at least, gold when
+  # no challenge was failed on the way. (Before the map script advanced the bonus ahead of Trogun's objective, which
+  # ends the event by itself, the bonus was lost: bronze.)
+  defp assert_medal(zone) do
     assert GroupRun.objective_status(zone, @event, 3202) == :succeeded, "the timer bonus"
     assert GroupRun.objective_status(zone, @event, 449) == :succeeded
 
-    assert Enum.all?(Map.values(GroupRun.public_event(zone, @event).medals), &(&1 == 2)),
-           "silver for all five"
+    for id <- [447, 448, 450, 451, 453, 456, 461],
+        do: assert(GroupRun.objective_status(zone, @event, id) == :succeeded, "optional objective #{id}")
+
+    challenges = Enum.all?([845, 847, 975, 976, 977], &(GroupRun.objective_status(zone, @event, &1) == :succeeded))
+    expected = if challenges, do: 3, else: 2
+
+    assert Enum.all?(Map.values(GroupRun.public_event(zone, @event).medals), &(&1 == expected)),
+           "medal #{expected} for all five: #{inspect(GroupRun.public_event(zone, @event).medals)}"
   end
 
   defp run(ctx, enter) do
@@ -185,9 +200,9 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     {zone, clients, final} = run(ctx, &GroupRun.enter_by_command(&1, @world))
     clients = GroupRun.assert_paid(zone, @event, clients, ctx.players)
 
-    assert_silver(zone)
+    assert_medal(zone)
 
-    # The rewards: the event's credits and gear for the silver medal, then Trogun's own loot, rolled for and taken.
+    # The rewards: the event's credits and gear for the medal, then Trogun's own loot, rolled for and taken.
     medals = GroupRun.public_event(zone, @event).medals
 
     {clients, paid} =
@@ -216,7 +231,7 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
       end)
 
     clients = GroupRun.assert_paid(zone, @event, clients, ctx.players, finder: true)
-    assert_silver(zone)
+    assert_medal(zone)
     clients = GroupRun.leave_by_finder(clients)
     Enum.each(clients, &TestClient.close/1)
   end

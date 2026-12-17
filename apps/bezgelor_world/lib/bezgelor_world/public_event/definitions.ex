@@ -57,6 +57,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `medal` - `"bonus"`: the medal is earned from the bonus objectives;
       `"points"`: from the medal points of every objective the group passed,
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
+    * `medal_requires` - `[bronze, silver, gold]`, each a list of objective ids: with `"medal": "points"`, the
+      medal is the highest step whose objectives, and those of every step below it, all succeeded; the points
+      and `thresholds` still go to the client's medal bar (the Ruins of Kel Voreth's launch rule: bronze every
+      optional objective, silver also the 40 minutes, gold also every challenge and no death);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
     * `counts` - `%{objective_id => n}`: how many a count-less objective needs
@@ -205,6 +209,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],
+      medal_requires: e["medal_requires"],
       points: int_map(e["points"], & &1),
       radii: int_map(e["radii"], &num/1),
       centers: int_map(e["centers"], &vec/1),
