@@ -34,7 +34,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Everyone**
 
 - The Achievements window no longer shows an error when an achievement with several tiers makes progress. (Reported by players)
-- The Flask of R&R and the Primal Elixir now fill your rest experience, and the experience bar shows it. (Reported by players)
+- The rest experience flask and the Primal Elixir now fill your rest experience, and the experience bar shows it. (Reported by players)
 - Entering your house no longer drops you through a missing floor, and if you do fall below a house you are returned to its door. (Reported by players)
 - Multi-Hit extra hits no longer show as "Shielded" in the combat log. (Community contribution)
 - Players no longer disconnect in large zones such as Wilderrun when many creatures come into view, when a bug report is sent from the Field Kit, or after using /c why or /c guess.
