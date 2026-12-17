@@ -1310,7 +1310,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level},
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
-              case named_stand_state(creature_id) do
+              # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`,
+              # the emote follows in ServerEntityStandState), else the state its description names.
+              case pose_state(creature_state) || named_stand_state(creature_id) do
                 nil -> []
                 state -> [{@stat_stand_state, @stat_type_data, state}]
               end
@@ -1442,6 +1444,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # AP_State0_Idle 1118, AP_State1_Idle 1120, AP_State2_Idle 1122 and AP_State3_Idle 6670 for
   # them, WildStar64.exe 0x14046e720 cases 3, 4, 5 and 0xb).
   @prop_stand_states %{"0" => 3, "1" => 4, "2" => 5, "3" => 11}
+
+  defp pose_state(creature_state) do
+    case Map.get(creature_state, :pose) do
+      {state, _emote} -> state
+      _ -> nil
+    end
+  end
 
   @doc """
   The StandState a creature is created in when its Creature2 description names one
