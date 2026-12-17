@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes
+## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 40 quest, class and world fixes
 
 ### ✨ New Features
 
@@ -91,6 +91,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Stalker**
 
 - Nano Skin: Agile now gives its movement speed when a Stalker leaves stealth in combat; stealthing in combat no longer drops you out of combat at once. (Reported by players)
+- A Stalker's Suit Power regenerates 7 a second, as on retail, twice the previous rate.
 
 ## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes
 

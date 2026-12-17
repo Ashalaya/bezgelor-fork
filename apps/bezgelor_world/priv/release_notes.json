@@ -2,7 +2,7 @@
   {
     "version": "1.2.5",
     "date": "2026-12-18",
-    "title": "Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes",
+    "title": "Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 40 quest, class and world fixes",
     "new": [
       {
         "text": "Link your Discord account in account settings so staff can confirm that a request you make on Discord, such as a character rename, comes from you. You can unlink it at any time and choose whether the Linked role shows on the Discord server.",
@@ -229,6 +229,10 @@
         "text": "Nano Skin: Agile now gives its movement speed when a Stalker leaves stealth in combat; stealthing in combat no longer drops you out of combat at once.",
         "group": "Stalker",
         "credit": "Reported by players"
+      },
+      {
+        "text": "A Stalker's Suit Power regenerates 7 a second, as on retail, twice the previous rate.",
+        "group": "Stalker"
       }
     ]
   },
