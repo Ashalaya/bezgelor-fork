@@ -34,9 +34,12 @@ defmodule BezgelorWorld.Zone.Pets do
       creature fights the owner, the owner gets the kill): a pet is never on a
       threat list.
     * **Blitz** (the Bruiser Bot's Taunt): the creatures it holds attack the bot
-      until it ends, and only then can a pet be attacked (`taunted/3`). A bot has
-      its owner's maximum health. At 0 it is gone like a dismissed one (`died/3`)
-      and is summoned again with its button; out of combat it is whole again.
+      until it ends.
+    * **Health** (the bots): a bot can be attacked and has its owner's maximum
+      health; area attacks do it a tenth of their damage (`Spell.DamageCalculator`),
+      an attack aimed at it all. At 0 it is gone like a dismissed one (`died/3`) and is
+      summoned again with its button; out of combat it is whole again. The other
+      pets (the Geist, Phantoms) take no attack.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
       lasting, non-passive pet), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
       bar slot (1): the pet commands 0, 1, 2 and "Go To Location" (41693). The first bot also
@@ -615,42 +618,10 @@ defmodule BezgelorWorld.Zone.Pets do
     |> sync_bot_limiter(owner)
   end
 
-  @cc_taunt 13
-
-  @doc """
-  `aura` was applied to creature `target`: when it is a pet's Taunt that holds the creature (the Bruiser
-  Bot's Blitz), the pet can be attacked until it ends (`Spell.Unit.attackable?/1`; `tick/2` ends it). At
-  any other time a pet takes no attack.
-  """
-  @spec taunted(map(), non_neg_integer(), map()) :: map()
-  def taunted(state, target, %{cc_state: @cc_taunt, caster_guid: pet}) do
-    held =
-      for {_id, %{cc_state: @cc_taunt, caster_guid: ^pet, expires_at: at}} when is_integer(at) <-
-            get_in(state.zone_creatures.creatures, [target, Access.key(:auras, %{})]) || %{},
-          do: at
-
-    if held == [] or owner(state, pet) == nil do
-      state
-    else
-      until = Enum.max(held)
-
-      %{
-        state
-        | zone_creatures:
-            Creatures.update(state.zone_creatures, pet, &Map.update(&1, :taunting_until, until, fn at -> max(at, until) end))
-      }
-    end
-  end
-
-  def taunted(state, _target, _aura), do: state
-
-  # Each tick: the end of its Taunt, and a bot hurt in a fight is whole again once its owner is out of combat.
-  defp recover(state, owner, guid, now) do
+  # Each tick: a bot hurt in a fight is whole again once its owner is out of combat.
+  defp recover(state, owner, guid) do
     zone_creatures =
       case state.zone_creatures.creatures[guid] do
-        %{taunting_until: at} when at <= now ->
-          Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :taunting_until))
-
         %{entity: %{health: health, max_health: max}} when health < max ->
           if MapSet.member?(state.players_in_combat, owner),
             do: state.zone_creatures,
@@ -765,7 +736,7 @@ defmodule BezgelorWorld.Zone.Pets do
         pets = get_in(state.player_info, [owner, :pets]) || %{}
 
         Enum.reduce(Map.keys(pets), {state, casts}, fn guid, {state, casts} ->
-          {state, more} = state |> recover(owner, guid, now) |> pet_tick(owner, guid, now)
+          {state, more} = state |> recover(owner, guid) |> pet_tick(owner, guid, now)
           {state, casts ++ more}
         end)
 
@@ -1017,7 +988,10 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  defp bot?(pet), do: is_nil(pet.expires_at) and not pet.passive
+  @doc "Is this pet (a spawn definition's `:pet`) an Engineer's bot: lasting, and not passive?"
+  @spec bot?(map() | nil) :: boolean()
+  def bot?(%{expires_at: nil, passive: passive}), do: not passive
+  def bot?(_pet), do: false
 
   defp has_bot?(info), do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_, p} -> bot?(p) end)
 

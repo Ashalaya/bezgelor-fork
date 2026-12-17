@@ -5129,7 +5129,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
-    state = Pets.taunted(%{state | zone_creatures: zone_creatures}, target_guid, aura)
+    state = %{state | zone_creatures: zone_creatures}
 
     # An interrupting CC that got through stops the creature's cast.
     if is_integer(aura[:cc_state]) and

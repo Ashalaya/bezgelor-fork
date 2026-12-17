@@ -293,7 +293,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           else: mitigation(victim, damage_type)
 
       damage = round(damage * (1 - mitigated * (1 - pierce)))
-      damage = round(damage * taken_multiplier(victim, damage_type))
+      damage = round(damage * taken_multiplier(victim, damage_type) * area_multiplier(victim, effect))
       damage = round(damage * personal_multiplier(attacker, victim, damage_type, &launch_personal_mod?/1))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
@@ -328,6 +328,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {:hit, if(opts[:defer_shield], do: d, else: apply_shield(victim, d))}
     end
   end
+
+  # An Engineer's bot takes a tenth of a hit that is not aimed at it: a damage row whose targetFlags
+  # have no primary target (0x2), as a telegraph's. Creatures' auto-attacks have it (94 of the 95 damage
+  # rows of `creature_auto_attacks`). Designed (docs/design/designed-values.md).
+  @target_primary 0x02
+  @bot_area_damage 0.1
+  defp area_multiplier(%{bot?: true}, effect),
+    do: if(Bitwise.band(field(effect, :targetFlags) || 0, @target_primary) == 0, do: @bot_area_damage, else: 1.0)
+
+  defp area_multiplier(_victim, _effect), do: 1.0
 
   @doc false
   def apply_hit_modifiers(d, attacker, victim, opts) do

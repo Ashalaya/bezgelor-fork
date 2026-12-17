@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorWorld.Spell.{DamageCalculator, Unit}
   alias BezgelorWorld.Zone.Instance
 
   @pos {1000.0, 10.0, 1000.0}
@@ -210,7 +211,7 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
     bot = summon(zone, engineer)
     blitz(zone, engineer, npc)
     assert %{spell4_id: 56_374} = eventually(fn -> taunt(zone, npc, bot) end)
-    unit = fn -> creature(zone, bot) |> BezgelorWorld.Spell.Unit.from_creature() end
+    unit = fn -> creature(zone, bot) |> Unit.from_creature() end
 
     eventually(
       fn -> MapSet.member?(unit.().effect_immunities, 4) end,
@@ -234,11 +235,30 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
            end)
   end
 
-  test "a bot that taunts nothing takes no attack", %{zone: zone, engineer: engineer} do
-    bot = summon(zone, engineer)
+  test "a bot takes a tenth of area damage and all of an attack aimed at it", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    bot = zone |> creature(summon(zone, engineer)) |> Unit.from_creature()
+    npc = zone |> creature(foe(world_id, ahead(@pos, 0.0, 15.0))) |> Unit.from_creature()
+    assert Unit.attackable?(bot), "nothing can hit the bot"
 
-    refute creature(zone, bot)
-           |> BezgelorWorld.Spell.Unit.from_creature()
-           |> BezgelorWorld.Spell.Unit.attackable?()
+    hit = fn victim, flags ->
+      # (The same middling roll each time; no chance succeeds.)
+      effect = %{targetFlags: flags, damageType: 0, parameterType00: 7, parameterValue00: 0.5}
+
+      {:hit, d} =
+        DamageCalculator.calculate(npc, victim, effect,
+          random: fn low, high -> div(low + high, 2) end
+        )
+
+      d.raw_damage && d.adjusted_damage + d.shield_absorb_amount
+    end
+
+    aimed = hit.(bot, 0x02)
+    assert aimed > 1_000
+    assert_in_delta hit.(bot, 0x04) / aimed, 0.1, 0.001
+    assert hit.(%{bot | bot?: false}, 0x04) == aimed, "another unit takes less area damage"
   end
 end

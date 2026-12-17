@@ -1579,11 +1579,16 @@ Within each area the most gameplay-relevant entries come first.
   its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
   56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
   83018 and 51322. Where: `spell/designed_links.ex`, `spell/caster.ex`. Status: designed (link).
-- **The creatures a bot's Taunt holds attack the bot, and only then can a pet be attacked.** For the Taunt's 4 s the
-  bot is their target and their spells can hit it; it is on no threat list, so they then go back to their highest
-  threat, and its damage stays its owner's threat. Basis: the Taunt's caster is the bot (its row reduces damage to
-  everyone else); that a pet takes no attack at other times is ours. Where: `zone/pets.ex` `taunted/3`,
-  `zone/creatures.ex` `with_taunting_pet/4`, `spell/unit.ex` `attackable?/1`. Status: designed.
+- **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
+  list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
+  caster is the bot (its row reduces damage to everyone else); a player's account of retail. Where:
+  `zone/creatures.ex` `with_taunting_pet/4`. Status: designed.
+- **An Engineer's bot can be attacked, and takes 10% of area damage.** A damage row that does not aim at the cast's
+  primary target (targetFlags without 0x2) counts as area damage; a creature's auto-attack aims at it and does its full
+  damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
+  owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
+  found gives a share; 10% is a guess. The other class pets take no attack. Where: `spell/damage_calculator.ex`
+  `area_multiplier/2`, `spell/unit.ex` `attackable?/1`. Status: designed (guess).
 - **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
   Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
   2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source
