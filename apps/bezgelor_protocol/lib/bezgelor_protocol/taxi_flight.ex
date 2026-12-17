@@ -42,6 +42,10 @@ defmodule BezgelorProtocol.TaxiFlight do
   a unit's rotation apart from its position: the spline goes on). Designed:
   docs/design/designed-values.md ("Quest vehicles fly a route").
 
+  A quest vehicle with a guide (the tours of Thayd and Illium) explains its stops: each of the
+  flight's `lines` (`{ms, LocalizedText id}`, from the start of its spline) goes to its rider as a
+  ServerStoryTextUnit, said by the vehicle.
+
   A leg's state has Move without the ground bit 0x100, so the taxi is drawn at
   the command's height instead of being snapped to the terrain
   (`BezgelorProtocol.CreatureMovement`). Every player in the zone, the rider
@@ -72,7 +76,8 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   alias BezgelorProtocol.Packets.World.{
     ServerMovementControl,
-    ServerMovementControlRemove
+    ServerMovementControlRemove,
+    ServerStoryTextUnit
   }
 
   require Logger
@@ -116,8 +121,12 @@ defmodule BezgelorProtocol.TaxiFlight do
               required(:kind) => :spline,
               required(:ms) => number(),
               required(:spline) => Spline.t(),
+              optional(:lines) => [line()],
               optional(:turn) => position()
             }
+
+  @typedoc "A line the vehicle says: ms from the start of its spline, the LocalizedText id."
+  @type line :: {non_neg_integer(), non_neg_integer()}
 
   @typedoc "A designed hop: a straight path through `points` at `speed` (no client spline)."
   @type path_hop :: %{points: [position()], speed: float()}
@@ -126,6 +135,7 @@ defmodule BezgelorProtocol.TaxiFlight do
           required(:splines) => [Spline.t() | path_hop()],
           required(:destination) => map(),
           optional(:origin) => map() | nil,
+          optional(:lines) => [line()],
           optional(:vehicle) => map() | nil
         }
   @type packets :: [{atom(), binary()}]
@@ -180,7 +190,11 @@ defmodule BezgelorProtocol.TaxiFlight do
 
     legs =
       if taxi.vehicle,
-        do: legs(Map.put(flight, :pad, pad.position), takeoff_ms()),
+        do:
+          flight
+          |> Map.put(:pad, pad.position)
+          |> legs(takeoff_ms())
+          |> with_lines(flight[:lines] || []),
         else: splines |> Enum.map(&hop_leg/1) |> Enum.reject(&is_nil/1)
 
     taxi = Map.put(taxi, :legs, legs)
@@ -248,6 +262,16 @@ defmodule BezgelorProtocol.TaxiFlight do
       else: legs
   end
 
+  # The lines go with the first spline: their times count from its start.
+  defp with_lines(legs, []), do: legs
+
+  defp with_lines(legs, lines) do
+    case Enum.find_index(legs, &(&1.kind == :spline)) do
+      nil -> legs
+      index -> List.update_at(legs, index, &Map.put(&1, :lines, lines))
+    end
+  end
+
   # A quest vehicle's facing at its destination (VehicleRoutes: the route's
   # destination_yaw), else nil: a taxi keeps the way it flew.
   defp arrival_rotation(%{
@@ -302,7 +326,8 @@ defmodule BezgelorProtocol.TaxiFlight do
     do: along(points, max(elapsed, 0) / 1000 * speed)
 
   @doc "Handle a flight timer message. Returns packets for the client and the new state."
-  @spec handle({:taxi_flight, reference(), atom()}, map()) :: {packets(), map()}
+  @spec handle({:taxi_flight, reference(), atom() | {:line, non_neg_integer()}}, map()) ::
+          {packets(), map()}
   def handle({:taxi_flight, ref, event}, state) do
     case state.session_data[:taxi_flight] do
       %{ref: ^ref} = taxi -> on_event(event, taxi, state)
@@ -391,6 +416,11 @@ defmodule BezgelorProtocol.TaxiFlight do
     {packets, move_to(state, taxi, position, rotation)}
   end
 
+  defp on_event({:line, text_id}, %{vehicle: vehicle}, state) when is_integer(vehicle) do
+    line = %ServerStoryTextUnit{text_id: text_id, unit_id: vehicle}
+    {[{ServerStoryTextUnit.opcode(), encode(line)}], state}
+  end
+
   defp on_event(:leg_end, %{legs: [_done]} = taxi, state), do: finish(taxi, state)
 
   defp on_event(:leg_end, %{legs: [_done | rest]} = taxi, state) do
@@ -403,6 +433,7 @@ defmodule BezgelorProtocol.TaxiFlight do
   defp begin_leg(%{legs: [leg | _]} = taxi) do
     taxi = Map.put(taxi, :leg_started, now())
     if leg[:turn], do: schedule(taxi.ref, :turn, max(round(leg.ms) - turn_ms(), 0))
+    for {ms, text_id} <- leg[:lines] || [], do: schedule(taxi.ref, {:line, text_id}, ms)
     schedule(taxi.ref, :leg_end, round(leg.ms))
     {leg_packets(taxi, leg), taxi}
   end

@@ -4953,6 +4953,7 @@ defmodule BezgelorData.Store do
                 facing2: node[:facing2],
                 facing3: node[:facing3],
                 delay: node[:delay],
+                event_id: node[:eventId],
                 frame_time: node[:frameTime]
               }
 

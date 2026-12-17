@@ -59,6 +59,13 @@ With no terrain file for the world, or no model, no `speed`: the server flies it
 (BezgelorWorld.Taxi.flight_speed/0). See docs/design/designed-values.md ("Quest vehicles fly a route")
 and docs/research/2026-10-21-quest-vehicle-routes.md.
 
+The lines (`lines`, derived): what a city tour's vehicle says at the numbered nodes (Spline2Node
+`eventId`) of its spline, LINES below. The client's LocalizedText has the guides' lines (650145-657167)
+and no table names them, so each was matched to a node by what it describes: the taxi kiosk, the bank,
+the mailbox "on your left", the zone the node lies in. The node's `delay` agrees every time: the nodes
+that wait 12 s or more have two lines, the ones that wait 5 to 8 s have one. Nodes with no line that
+fits: 22114's 6 and 22115's 7, where the vehicle does not stop.
+
     python3 -I tools/vehicle_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
 `--data` defaults to $BEZGELOR_DATA_DIR when it holds Spline2.json, else priv/data. `--check` exits 1
@@ -91,6 +98,27 @@ CRUISE = 20.0            # ... this far above the highest terrain within CLEARAN
 CLEARANCE = 20.0
 SMOOTH = 5               # ... heights: the highest of 2*SMOOTH+1 neighbours, then their average
 GROUND = 3.0             # a route whose nodes stand a median of at most this above the terrain is on the ground
+# Spline2 -> its nodes' eventId -> the LocalizedText ids said there, in order.
+LINES = {
+    # Jakke's: taxi, mailbox, ships, Eldan dig, XAS HQ, guilds, business, crafting.
+    22053: {1: [650145], 2: [650928], 3: [650151], 4: [650929],
+            5: [650152, 650730], 6: [650153], 7: [650154, 650729], 8: [650303]},
+    # Beraxa's: dyes, Traverse Tunnels, Court, Arborian Gardens, Shindig Hollow, bazaar, auctions, bank.
+    22091: {1: [651189], 2: [651193], 3: [651194], 4: [651195],
+            5: [651198], 6: [651199], 7: [651200, 651262], 8: [651201]},
+    # Darak's: housing, Elder Gems, Black Hoods, transmat, mounts, merchants of war.
+    22092: {1: [651190], 2: [651205, 651557], 3: [651206],
+            4: [651207, 651559], 5: [653984, 653985], 6: [653986]},
+    # Aexa's: taxi, ships, business, mailbox, Enigma Chamber, Parade Grounds, mounts, housing, transmat.
+    22113: {1: [653250], 2: [654798], 3: [654806, 654808], 4: [654811], 5: [654813, 654814],
+            6: [654817], 7: [654829, 654830], 8: [654831], 9: [654893, 654897]},
+    # Vector's: crafting, dyes, Conqueror's Square, merchants of war, business, training grounds and chapel.
+    22114: {1: [653249], 2: [654832], 3: [654833],
+            4: [655360], 5: [655363, 655365], 7: [657164, 657167]},
+    # Crydax's: guilds, market, Elder Gems, Cathedral, bank, the gate to Auroria.
+    22115: {1: [653248], 2: [655374], 3: [655375, 655381],
+            4: [655380], 5: [655382, 655748], 6: [655743]},
+}
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 CREATURE_LINK = re.compile(r'\$\(creature=(\d+)\)')
 
@@ -436,6 +464,9 @@ def build(d, terrain_dir, report=False):
                              ', %.1f m down on the ground the units beside it stand on' % drop if drop > 0.05 else '',
                              speed_basis, ' Also matching: %s.' % others if others else '')),
             })
+            if c['spline_id'] in LINES:
+                record['lines'] = [{'event': event, 'text_ids': ids}
+                                   for event, ids in sorted(LINES[c['spline_id']].items())]
             routes.append(record)
             continue
         dest = designed_goal(goals)
@@ -463,7 +494,8 @@ def build(d, terrain_dir, report=False):
                      'are in its docstring). `spline_ids`: the Spline2 the vehicle follows; `points`: a designed path '
                      'instead; `destination`: where the rider is set down, facing `destination_yaw`; `at`: the '
                      'vehicle the route starts from; `speed`: the vehicle model\'s own (runLand on the `ground`, '
-                     'runAir in the air), else the taxi speed. Flown with the taxi\'s takeoff and landing '
+                     'runAir in the air), else the taxi speed; `lines`: the LocalizedText ids the vehicle says at the '
+                     'spline\'s numbered nodes (Spline2Node eventId). Flown with the taxi\'s takeoff and landing '
                      '(docs/design/designed-values.md, "Quest vehicles fly a route").'),
         'vehicle_routes': routes,
     }

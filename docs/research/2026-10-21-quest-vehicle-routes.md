@@ -71,11 +71,35 @@ Every one is found; none needs the designed fallback. What makes these readings 
   passes within 17 m of objective 10462's marker 23819 and 47 m of 23818, with node event 3 at
   16 of its 40 nodes (the extinguisher's drops?), before it comes back to the shrine.
 * **The tours stop.** Their nodes carry delays (5 to 8 stops, 43-63 s in all) and node events
-  1 to 8 in order: the guide's lines at each sight, played by the client from the spline's own
-  timing (`BezgelorCore.Spline` keeps the delays).
+  1 to 9: the guide's lines at each sight ("What the tours say", below).
 
 The hoverbike 34026 has a second unused spline from its spot, 20065 (8 m away), which ends at the
 other hoverbike (34027) instead of the destination; the end rule leaves it out.
+
+## What the tours say (2026-12-15)
+
+The client does not play the node events: a player on the first tour of Illium saw no text (issue
+1144). LocalizedText holds the guides' lines (650145 to 657167), and nothing refers to them: no
+CommunicatorMessages row, spell or gossip entry, so the server's script sent them. Each line was
+matched to a numbered node by what it describes (`LINES` in `tools/vehicle_routes/generate.py`, the
+route's `lines`):
+
+* **What stands there.** Examples from 22113: event 1 ("the taxi here in Spaceport Alpha") is 9 m
+  from the Illium Taxi Kiosk, 3 (bank, auctioneer, commodities broker) 11 m from all of them, 7 (the
+  mount vendor) among the three importers, 9 (the transmat terminal) 19 m from it. "On your left is a
+  mailbox" (22053, event 2) has the mailbox 26 m ahead and 28 m to the left.
+* **The zone.** The WorldZone at the node is the one the line names (the Court of Judgment, Shindig
+  Hollow, the Lair of the Black Hoods, Conqueror's Square, Fate's Landing), and "We are passing
+  through the Parade Grounds" is 5 m from their edge.
+* **The wait.** The 13 nodes that wait 12 to 20 s are the ones with two lines; the 21 that wait 5 to
+  8 s have one.
+
+Two nodes have no line that fits: 22114's event 6 and 22115's event 7, where the vehicle does not
+stop. 650725 ("Only the most important Exile heroes are invited in there") has no node of its own and
+is not used.
+
+The sights of TargetGroups 12558 and 12582 (the holograms, icons and spotlights of each stop) are not
+shown: no table places them.
 
 ## Where the rider gets off
 
@@ -118,8 +142,8 @@ tunnel, so the vehicle keeps the spline's heights.
 
 * **The speed** is the model's run speed: retail may have driven a tour slower (its walk speed is 3)
   or at a speed of its own script.
-* **The node events** (`eventId`) are the client's to play or the server's to send; nothing here
-  sends them.
+* **The node events** (`eventId`) of the other vehicles' splines (the Stinger's 5470, the Fire
+  Suppressor's 9066) are not read; nothing here sends them.
 * **Who sees it.** The server flies a copy of the vehicle that everyone sees, and the parked
   vehicle stays for the others; retail may have phased it.
 
