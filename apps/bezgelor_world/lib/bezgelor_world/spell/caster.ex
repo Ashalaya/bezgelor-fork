@@ -1928,7 +1928,7 @@ defmodule BezgelorWorld.Spell.Caster do
         designed =
           if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
 
-        # ... and the one cast at the unit it took (Blitz's button): its target, which comes first, else the
+        # ... and the one cast at the unit it took (a bot's button): its target, which comes first, else the
         # foe it found. A foe nearer than the target is in the button's shape too, and made the bot act twice.
         designed =
           if last?,
@@ -7252,6 +7252,13 @@ defmodule BezgelorWorld.Spell.Caster do
   @telegraph_at_field 0x8
   @target_type_ground_spell 4
 
+  # targetTypeFlags 0x4 alone (the client's group 2): the client draws the shape on every unit the Go
+  # lists as a telegraph target (flags 0x4; 0x140541a83 tests the bit, the call at 0x140541ab5 draws it), so
+  # it shows what the spell took and takes nothing itself. Read so for an Engineer's bot only: the
+  # Artillerybot's target finder (49502, one target within 1000 m) took a foe within 7 m of the bot, or none.
+  # About 40 creature spells have such a row and still hit round their caster.
+  @telegraph_on_targets 0x4
+
   @doc """
   The spell's telegraphs placed for `unit` (position and yaw), as
   `BezgelorCore.Telegraph`s; those whose TelegraphDamage targets the spell's
@@ -7272,6 +7279,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     spell4.id
     |> Store.get_spell4_telegraphs()
+    |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
     |> Enum.map(fn td ->
       flags = Map.get(td, :targetTypeFlags) || 0
 

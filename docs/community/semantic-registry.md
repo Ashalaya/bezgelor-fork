@@ -752,15 +752,15 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:161` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:164` | id list attribute `@armor_pierce_bases` | 20_727, 20_728, 20_729, 21_650, 21_651, 21_652, 21_653, 21_677 ... | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:199` | id list attribute `@full_armor_pierce_effects` | 228_151 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:67` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:73` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:82` | id list attribute `@blitz_press` | 21_192, 34_410 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:83` | id list attribute `@blitz_leap` | 21_195, 55_469 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:111` | id list attribute `@marker_returns` | 23_592 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:112` | id list attribute `@markers` | 35_444 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:155` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:180` | membership in literal ids `in [49_067, 49_076, 76_937, 76_946]` | 49_067, 49_076, 76_937, 76_946 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:198` | id list attribute `@pulse_links` | 60_920, 60_918, 80_009, 60_930, 61_012, 61_013, 61_015, 61_016 | #1925 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:73` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:79` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:88` | id list attribute `@bot_buttons` | 21_192, 34_410, 34_051, 20_884 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:89` | id list attribute `@blitz_leap` | 21_195, 55_469 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:117` | id list attribute `@marker_returns` | 23_592 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:118` | id list attribute `@markers` | 35_444 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:161` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:186` | membership in literal ids `in [49_067, 49_076, 76_937, 76_946]` | 49_067, 49_076, 76_937, 76_946 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:204` | id list attribute `@pulse_links` | 60_920, 60_918, 80_009, 60_930, 61_012, 61_013, 61_015, 61_016 | #1925 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:125` | id list attribute `@only_spells` | 51_963, 56_992, 58_910, 41_594, 41_579, 61_006, 57_786, 57_745 ... | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:143` | id list attribute `@only_triggers` | 58_450, 69_704 | #463 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:150` | id list attribute `@glance_start_spells` | 46_707, 58_450 | #708 |

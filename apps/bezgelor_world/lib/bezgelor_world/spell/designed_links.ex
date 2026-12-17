@@ -56,6 +56,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       "Blitz - Proxy Damage" (55469) proxies 51322, the damage and the Taunt: cast by the bot when
       its leap has executed (`on_finish/1`). Each in the tier of the spell before it.
 
+    * Barrage (Spell4Base 34051, the Artillerybot's button; tiers 51365, 56267-56274): its own rows
+      only show a visual. Its tooltip (465895) deals `$(eff=71574.input0pct)` damage to
+      `$(spell=34589.aoeTc)` foes every `$(spell=49502.channelPulseMS)`s: 49502 is the channel the bot
+      casts for "Artillery Bot - Player Cast - Barrage" (Spell4Base 20884), which only a deprecated
+      spell casts. Cast at the unit Barrage took, in its tier (`at_targets/1`).
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -78,13 +84,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @assassinate_tier_8 49_058
   @assassinate_refill 54_652
 
-  # Spell4Base => the Spell4Base it casts in its own tier (Blitz, see the moduledoc).
-  @blitz_press %{21_192 => 34_410}
+  # Spell4Base => the Spell4Base it casts in its own tier (the bots' buttons and Blitz's leap, see the moduledoc).
+  @bot_buttons %{21_192 => 34_410, 34_051 => 20_884}
   @blitz_leap %{21_195 => 55_469}
 
   @doc "Spell4 ids to cast at the unit a Spell4Base's cast took (its target, else the foe it found) when it finishes."
   @spec at_targets(map()) :: [non_neg_integer()]
-  def at_targets(spell4), do: same_tier(@blitz_press, spell4)
+  def at_targets(spell4), do: same_tier(@bot_buttons, spell4)
 
   defp same_tier(links, %{base_spell_id: base} = spell4) when is_map_key(links, base) do
     case Store.get_spell4_for_tier(links[base], Map.get(spell4, :tier_index) || 1) do

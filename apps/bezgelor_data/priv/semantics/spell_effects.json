@@ -6259,13 +6259,15 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
-          "match": "@blitz_press",
+          "match": "@bot_buttons",
           "ids": [
             21192,
-            34410
+            34410,
+            34051,
+            20884
           ],
           "issue": "#238",
-          "reason": "The Bruiser Bot's Blitz button (21192) has only a visual row; it casts Player Cast - Blitz (34410) of its tier at the unit it took, as tooltip 281281 says; no client row links them, so a rule would need the client's link"
+          "reason": "The Bruiser Bot's Blitz button (21192) has only a visual row; it casts Player Cast - Blitz (34410) of its tier at the unit it took, as tooltip 281281 says; the Artillerybot's Barrage button (34051) and Player Cast - Barrage (20884) the same (tooltip 465895); no client row links them, so a rule would need the client's link"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
