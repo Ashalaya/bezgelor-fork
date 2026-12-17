@@ -71,6 +71,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @cage_spring_ms 1_200
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
+  # The Blood Pit's ring (gladiators, necromancers, their slaves; normal and veteran ids). When objective 445 is
+  # done (three of them down) the rest leave the arena and go (a community tester's report of retail); they walk to
+  # the pit's exit, WorldLocation2 25150 (guess: the stairs out), and are gone when they get there.
+  @pit_ring [51_068, 51_069, 50_991, 50_992] ++ Enum.to_list(37_119..37_128)
+  @pit_exit {121.97, -899.21, 302.89}
+  @pit_walk 3.0
 
   @blasters [33_090, 33_091]
   @blast_spell 36_864
@@ -163,6 +169,24 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp signal("boss_down", "drokk", state, _ctx),
     do: {[door(34_155, :open), door(54_221, :open)], %{state | drokk: false}}
 
+  defp signal("pit_cleared", _boss, state, ctx) do
+    leaving =
+      for id <- @pit_ring, c <- Context.creatures(ctx, id), not c.in_combat?, do: c
+
+    actions =
+      Enum.flat_map(leaving, fn c ->
+        ms = round(Context.distance(c.position, @pit_exit) / @pit_walk * 1000) + 1_000
+
+        [
+          {:set_flags, c.guid, %{passive: true}},
+          {:move_to, c.guid, @pit_exit, @pit_walk},
+          {:timer, {:pit_gone, c.guid}, ms}
+        ]
+      end)
+
+    {actions, state}
+  end
+
   defp signal("trogun_stack", _boss, state, ctx), do: fail(state, @trogun_man, "primal fire reached Trogun", ctx)
 
   defp signal("boss_down", "trogun", state, ctx), do: finish(state, ctx)
@@ -204,6 +228,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   def on_timer(:blast_gone, _data, _ctx), do: [{:despawn, {:spawned, :blast}}]
+
+  # A creature of the Blood Pit's ring that left the arena: gone (unless a player caught it on its way).
+  def on_timer({:pit_gone, guid}, _data, ctx) do
+    case Context.creature(ctx, guid) do
+      %{in_combat?: false} -> [{:despawn, guid}]
+      _ -> :ok
+    end
+  end
   def on_timer(_name, _data, _ctx), do: :ok
 
   # -- challenges ----------------------------------------------------------------------------
@@ -461,8 +493,8 @@ end
 
 defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.Event do
   @moduledoc """
-  Public event 161 of the Ruins of Kel Voreth: Grond arrives when the three
-  packs of the Blood Pit are down (phase 1, `Scripts.Expedition.phase_actions/3`
+  Public event 161 of the Ruins of Kel Voreth: Grond arrives when three of the
+  Blood Pit's gladiators and necromancers are down, and the rest leave the arena (phase 1, `Scripts.Expedition.phase_actions/3`
   with the instance's difficulty); the exo-lab defenses stop when the five
   Eldan Phase Monitors are disabled.
   """
@@ -474,7 +506,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth.Event do
   @impl true
   def on_public_event_phase(1, ctx) do
     difficulty = if ((Context.instance(ctx) || %{})[:difficulty] || 0) == 1, do: :veteran, else: :normal
-    Expedition.phase_actions(1336, 1, difficulty)
+    # (the rest of the Blood Pit's ring leaves the arena)
+    Expedition.phase_actions(1336, 1, difficulty) ++ [{:signal, :map, :pit_cleared, nil}]
   end
 
   def on_public_event_phase(_phase, _ctx), do: :ok

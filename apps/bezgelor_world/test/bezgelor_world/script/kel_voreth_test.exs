@@ -753,18 +753,44 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Process.sleep(1_000)
       refute lost?(zone, 975), "a cage before the fight does not lose 975"
 
-      Instance.player_moved(zone, player, {195.4, -899.4, 225.7}, {0.0, 0.0, 0.0})
+      # (the first player is held by the clamp for 3.5 s: a second one walks into the next cage)
+      other = join(zone, id: 7_702, position: {195.4, -899.4, 225.7})
       Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
-      Instance.player_moved(zone, player, second, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, other, second, {0.0, 0.0, 0.0})
       assert eventually(fn -> lost?(zone, 975) end, 4_000), "975 Bone-Dancing lost"
       assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
       Process.sleep(1_000)
-      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 2, "a spent cage does not clamp twice"
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^other, 40_784, _}}, &1)) == 1
 
       # the fight ends: the cages stay
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
       Process.sleep(500)
       assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
+    end
+
+    # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
+    # stairs and go. Their way out is WorldLocation2 25150 (guess); one a player is fighting stays.
+    test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
+      zone = dungeon_zone()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {195.4, -899.4, 225.7}, 80.0)) end
+      assert eventually(fn -> length(ring.([51_068])) == 6 and length(ring.([50_991])) == 4 end, 3_000)
+
+      all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
+      assert length(ring.(all)) == 6 + 4 + 12, "with the gladiators' slaves"
+
+      [fighter | _] = ring.([51_068])
+      {:ok, :damaged, _} = damage(zone, fighter.entity.guid, player, 1)
+      Process.sleep(300)
+      calm = for c <- ring.(all), c.ai.state != :combat, do: c.entity.guid
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      Process.sleep(300)
+
+      walking = for {_, {:move_to, guid, {121.97, -899.21, 302.89}, 3.0}} <- actions(zone), do: guid
+      refute fighter.entity.guid in walking, "the one in a fight stays"
+      assert Enum.sort(walking) == Enum.sort(calm), "all the others walk out"
+      assert length(walking) >= 6 + 4 + 12 - 3
     end
 
     # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's

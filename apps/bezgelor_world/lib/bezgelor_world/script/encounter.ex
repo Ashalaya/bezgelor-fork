@@ -432,12 +432,6 @@ defmodule BezgelorWorld.Script.Encounter do
     [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx) ++ after_cast_timer(ability)
   end
 
-  # (opt-in `after_cast`: the actions that come when the cast is done)
-  defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),
-    do: [{:timer, {:after_cast, index}, ms}]
-
-  defp after_cast_timer(_ability), do: []
-
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
     targets = ability.target |> resolve_target(ctx, pick_range(ability)) |> List.wrap()
 
@@ -481,6 +475,12 @@ defmodule BezgelorWorld.Script.Encounter do
     # Nobody to aim at: nothing explodes.
     if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
   end
+
+  # (opt-in `after_cast`: the actions that come when the cast is done)
+  defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),
+    do: [{:timer, {:after_cast, index}, ms}]
+
+  defp after_cast_timer(_ability), do: []
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
   # tuned like the boss's own.
