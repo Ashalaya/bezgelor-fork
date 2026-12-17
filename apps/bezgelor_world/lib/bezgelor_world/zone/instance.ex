@@ -760,6 +760,28 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, _ -> {:error, :not_in_world}
   end
 
+  @doc """
+  Is a creature of Creature2 `creature_id` (live or a corpse) within `range` metres of `position` in
+  this zone instance? Prerequisite 31 as a command snapshot's unit asks it (`:creature_near?`), from
+  the process that holds the snapshot. False when the zone is gone.
+  """
+  @spec creature_near?(
+          {non_neg_integer(), non_neg_integer()},
+          integer(),
+          {float(), float(), float()},
+          number()
+        ) ::
+          boolean()
+  def creature_near?({zone_id, instance_id}, creature_id, position, range) do
+    GenServer.call(
+      via_tuple(zone_id, instance_id),
+      {:creature_near?, creature_id, position, range},
+      @call_timeout
+    )
+  catch
+    :exit, _ -> false
+  end
+
   # Quests (NexusForever QuestManager, see BezgelorWorld.Zone.PlayerQuests).
   # Non-blocking; results go to the player as quest packets.
 
@@ -3442,14 +3464,25 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_call({:command_snapshot, guid, target_guid, count}, _from, state),
-    do:
-      {:reply,
-       CommandHooks.snapshot(state, guid,
-         target_guid: target_guid,
-         quest_ctx: &quest_ctx/3,
-         count: count
-       ), state}
+  # The snapshot leaves the zone: its unit asks the zone about nearby creatures by a call, instead of
+  # carrying a closure over `state.zone_creatures`, which the reply would copy whole into the caller
+  # (82 MB in Southern Wilderrun, past a connection's heap limit: #2489).
+  def handle_call({:command_snapshot, guid, target_guid, count}, _from, state) do
+    reply =
+      case CommandHooks.snapshot(state, guid,
+             target_guid: target_guid,
+             quest_ctx: &quest_ctx/3,
+             count: count
+           ) do
+        {:ok, snap} -> {:ok, put_in(snap.unit[:creature_near?], remote_creature_near(state))}
+        other -> other
+      end
+
+    {:reply, reply, state}
+  end
+
+  def handle_call({:creature_near?, creature_id, position, range}, _from, state),
+    do: {:reply, creature_near_fun(state).(creature_id, position, range), state}
 
   def handle_call({:quest_command, guid, request}, _from, state) do
     with {:ok, snap} <- CommandHooks.snapshot(state, guid, quest_ctx: &quest_ctx/3),
@@ -8049,6 +8082,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # The units the client lists include the dead (it keeps a corpse until it respawns).
+  # `creature_near_fun/1` for a process other than the zone: it captures only the zone's key.
+  defp remote_creature_near(state) do
+    zone = {state.zone_id, state.instance_id}
+    fn creature_id, position, range -> creature_near?(zone, creature_id, position, range) end
+  end
+
   defp creature_near_fun(state) do
     creatures = state.zone_creatures
     now = now()
