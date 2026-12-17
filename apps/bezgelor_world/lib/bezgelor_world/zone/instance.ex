@@ -1566,6 +1566,20 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  `creatures_in_range/4` as a player's view needs them (`Zone.Creatures.view_state/1`): without
+  their patrols' waypoint lists, which the reply would copy into the connection.
+  """
+  @spec creatures_in_view({non_neg_integer(), instance_id()}, tuple(), float(), boolean()) ::
+          [map()]
+  def creatures_in_view({zone_id, instance_id}, position, range, include_dead \\ false) do
+    GenServer.call(
+      via_tuple(zone_id, instance_id),
+      {:creatures_in_view, position, range, include_dead},
+      @call_timeout
+    )
+  end
+
+  @doc """
   What changes in a player's view at `position` (`Zone.Creatures.view_diff/7`): `{entering, leaving}`.
   The viewer sees their own private units and keeps their seat in view. A nil viewer sees only public units.
   """
@@ -3379,6 +3393,11 @@ defmodule BezgelorWorld.Zone.Instance do
      state}
   end
 
+  def handle_call({:creatures_in_view, position, range, include_dead}, _from, state) do
+    creatures = Creatures.in_range(state.zone_creatures, position, range, include_dead, now())
+    {:reply, Enum.map(creatures, &Creatures.view_state/1), state}
+  end
+
   def handle_call(
         {:view_diff, position, view_range, forget_range, known, hidden, viewer},
         _from,
@@ -3395,11 +3414,12 @@ defmodule BezgelorWorld.Zone.Instance do
         now()
       )
 
-    # Filter private units before copying their states to the viewer's connection.
+    # Filter private units before copying their states to the viewer's connection, and copy only
+    # what the view needs (`Creatures.view_state/1`).
     entering =
-      Enum.filter(entering, fn {_, unit} ->
-        BezgelorProtocol.CreatureView.shown_to?(unit, viewer)
-      end)
+      for {guid, unit} <- entering,
+          BezgelorProtocol.CreatureView.shown_to?(unit, viewer),
+          do: {guid, Creatures.view_state(unit)}
 
     # The vehicle a player sits in stays in their view: the client keeps the seat until the server
     # unseats them, and sends its exit only while the vehicle is known to it (`release_riders/2`).

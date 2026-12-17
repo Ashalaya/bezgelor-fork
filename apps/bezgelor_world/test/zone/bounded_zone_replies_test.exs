@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorProtocol.CreatureView
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
 
   @moduletag timeout: 600_000
 
@@ -109,6 +110,39 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       assert Enum.any?(creatures, &(&1.entity.guid == ctx.heaviest.entity.guid))
       assert_bounded(creatures)
     end
+
+    test "the packets of a creature's view state are the packets of the creature", ctx do
+      creature = ctx.heaviest
+      {x, y, z} = creature.entity.position
+
+      patrolling = %{
+        creature
+        | ai: %{
+            creature.ai
+            | state: :patrol,
+              movement_path: [{x, y, z}, {x + 5.0, y, z}, {x + 5.0, y, z + 5.0}],
+              movement_start_time: nil,
+              movement_duration: 0
+          }
+      }
+
+      variants = [
+        creature,
+        patrolling,
+        %{creature | ai: %{creature.ai | state: :dead}},
+        Map.put(creature, :tag, {EntityId.player(1), 0})
+      ]
+
+      for variant <- variants do
+        {slim, full} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(Creatures.view_state(variant)),
+             CreatureView.packets_for(variant)}
+          end)
+
+        assert slim == full
+      end
+    end
   end
 
   describe "in a process capped at 32 MB" do
@@ -133,6 +167,16 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         CreatureManager.view_diff(@zone, position, 200.0, 220.0, MapSet.new(), MapSet.new(), nil)
       end)
     end
+  end
+
+  # The packets carry the entity clock (`BezgelorCore.EntityClock`, milliseconds): both within one.
+  defp same_millisecond(fun, tries \\ 50) do
+    before = BezgelorCore.EntityClock.now()
+    result = fun.()
+
+    if BezgelorCore.EntityClock.now() == before or tries == 0,
+      do: result,
+      else: same_millisecond(fun, tries - 1)
   end
 
   defp assert_bounded(creatures) do
