@@ -1500,6 +1500,24 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2526 (type 0, Challenge) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "do: {parasites ++ [{:public_event, :activate, @event, 4698}]",
+     "ids": [
+      4698
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the medbay attack (4698, its target group holds only the veteran fiend) is activated by the script on veteran only."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 4698, :succeeded",
+     "ids": [
+      4698
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the medbay attack (4698) done, the script opens the medbay door again."
     }
    ],
    "next_experiment": "",
@@ -1979,6 +1997,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's asteroid strikes (34_578) fall from the moment \"go to the asteroid surface\" (262, type 3, ActivateTargetGroup) is done until the event ends, and none fall in the outpost hall. The row names neither the starts nor the area, so the script names this objective by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 230, :succeeded",
+     "ids": [
+      230
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
     }
    ],
    "next_experiment": "",
@@ -2218,6 +2245,61 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2522 (type 4, Challenge) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation.ex",
+     "match": "def opens, do: %{228 => [@airlock], 1007 => [@to_hallway]}",
+     "ids": [
+      228,
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation (event 95): closing the three vents (228) opens the airlock and sealing the breaches (1007) opens the way to the hallway. Which door an objective opens is the script's; the rows name no door."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "defp veteran_cargo(ctx)",
+     "ids": [
+      4699
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: tagging the cargo (4699) is the veteran mission, activated by the script at load on veteran only (a community tester on retail); the row does not say it is veteran-only."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 1007, :succeeded",
+     "ids": [
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: when the breaches are sealed (1007) the script puts \"Find the Medical Bay\" (1438) back on the tracker; nothing in the rows links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 228, :active",
+     "ids": [
+      228
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the vents objective (228) opening starts the vent groups and the contamination meter, once; the rows carry no such effect."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "def on_public_event_objective(@event, 228, :succeeded",
+     "ids": [
+      228
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the vents closed (228), Captain Tolben sends the group on to the medical supplies; the line and the airlock are the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "{:public_event, :activate, @event, 1007},",
+     "ids": [
+      1007
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the lockdown activates the breaches objective (1007) and takes Find the Medical Bay off the tracker while the breaches hold the group (a community tester on retail)."
     }
    ],
    "next_experiment": "Send a bitmask count for types 4 and 18 and see whether the tracker ticks the entries; decompile the status apply function at the point it tests types 4/18.",
@@ -3276,6 +3358,24 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13 (event 108): the raiders' camp outside the mine (4697, type 5, Script) is a veteran step. A normal run's retail tracker goes from the dead miners' datachrons straight to searching the mine (reported by a community tester), so on normal the script completes it as it opens and the event leaves the camp's phase unspawned. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "defp rescue_failed(s)",
+     "ids": [
+      1006
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the rescue (1006, a bonus on the tracker from the start) fails when a shiphand is lost to a breach; the script tracks who was lost."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "do: [{:public_event, :succeed, @event, 1006}],",
+     "ids": [
+      1006
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
     }
    ],
    "next_experiment": "",
@@ -3528,6 +3628,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's gathering outside the mine (4701, type 6, ParticipantsInTriggerVolume) is a veteran step: a normal run's retail tracker skips it, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "@find_medbay 1438",
+     "ids": [
+      1438
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -5493,7 +5602,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex",
+     "match": "@heal 231",
+     "ids": [
+      231
+     ],
+     "issue": "#1240",
+     "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    }
+   ],
    "next_experiment": "Client test: with a count-0 Exterminate objective, does the tracker read well with kills/total, and does anything else read Count as remaining?",
    "columns": {
     "objectId": {

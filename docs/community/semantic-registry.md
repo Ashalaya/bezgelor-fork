@@ -477,7 +477,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **127406 of 131010** (97%);
 * rows of established or probable values: **116194 of 117664** (99%);
-* special cases: **57** registered; the lint finds 52 per-id code paths in the implementation (1 unlisted).
+* special cases: **58** registered; the lint finds 52 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -739,7 +739,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2252` | function head with a literal id `defp item_advance_quest(27_724, 12_689)` | 27_724, 12_689 | #1684 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3017` | function head with a literal id `defp apply_barrier_bonus(%{base_spell_id: 25_579} = spell4, request, %{guid: guid} = unit)` | 25_579 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3138` | id list attribute `@glance_readiness_prerequisites` | 20_897, 29_798 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3141` | id list attribute `@unavailable_target_prerequisites` | 7_900 | #1236 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3141` | id list attribute `@unavailable_target_prerequisites` | 7_900 | #942 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3147` | function head with a literal id `defp readiness_unavailable?(23_773)` | 23_773 | #708 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3776` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5594` | id list attribute `@landed_stack_proxy_rows` | 209_929, 209_930, 209_931, 209_932, 209_933 | #618 |
@@ -747,7 +747,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5931` | function head with a literal id `defp vital_modifier_stacks(%{id: 210_352}, %{guid: guid} = caster)` | 210_352 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6034` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6058` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6232` | id list attribute `@friendly_damage_spells` | 29_487 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6232` | id list attribute `@friendly_damage_spells` | 29_487 | #1240 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6929` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6934` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:161` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
@@ -781,7 +781,6 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 Registered outside the linted files:
 
-* `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex` (`@pad_jumps`), value 3: The hoverboard jump pads' spells: cast on the rider, they list their kind 11 row for the rider's client to perform. (bez-wb7)
 * `apps/bezgelor_world/lib/bezgelor_world/zone/instance.ex` (`defp proc_cooldown_met?`), value 14: Build 16042 tooltip 491709 requires a running Feedback cooldown. An idle Glance does not start or spend row 204049's one-second window. (#708)
 * `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex` (`@decimate_deflect_proc`), value 14: Evaluate Decimate's caster-apply prerequisite on each deflect so changes to the action set do not lose the listener or its cooldown window. (#708)
 * `apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex` (`146_910`), value 24: Build 16042 Lethal tooltip and stealth proc identify the first eligible direct attack. Other ForcedAction rows do not use this rule. (#237)
@@ -849,7 +848,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1301 of 3703** (35%);
 * rows of established or probable values: **1251 of 3581** (35%);
-* special cases: **196** registered; the lint finds 207 per-id code paths in the implementation (13 unlisted).
+* special cases: **209** registered; the lint finds 207 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1055,19 +1054,19 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:50` | event objective id in a content script `@round_objective %{1 => 5173, 2 => 5174, 3 => 5203}` | 5173, 5174, 5203 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:51` | event objective id in a content script `@prep_objective %{1 => 5157, 2 => 5159, 3 => 5175}` | 5157, 5159, 5175 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:52` | event objective id in a content script `@fight_objective %{1 => 5158, 2 => 5160, 3 => 5176}` | 5158, 5160, 5176 | #243 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation.ex:44` | event objective id in a content script `def opens, do: %{228 => [@airlock], 1007 => [@to_hallway]}` | 228, 1007 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:55` | event objective id in a content script `@heal 231` | 231 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:56` | event objective id in a content script `@find_medbay 1438` | 1438 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:207` | event objective id in a content script `defp veteran_cargo(ctx), do: if(veteran?(ctx), do: [{:public_event, :activate, @event, 4699}], else: [])` | 4699 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:211` | event objective id in a content script `def on_public_event_objective(@event, 1007, :succeeded, _count, _ctx),` | 1007 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:216` | event objective id in a content script `def on_public_event_objective(@event, 228, :active, _count, ctx) do` | 228 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:225` | event objective id in a content script `def on_public_event_objective(@event, 228, :succeeded, _count, ctx) do` | 228 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:232` | event objective id in a content script `def on_public_event_objective(@event, 230, :succeeded, _count, ctx) do` | 230 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:242` | event objective id in a content script `do: {parasites ++ [{:public_event, :activate, @event, 4698}], current(ctx)},` | 4698 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:246` | event objective id in a content script `def on_public_event_objective(@event, 4698, :succeeded, _count, ctx), do: {door(ctx, :open), current(ctx)}` | 4698 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:331` | event objective id in a content script `{:public_event, :activate, @event, 1007},` | 1007 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:530` | event objective id in a content script `defp rescue_failed(s), do: if(MapSet.member?(s.flags, :lost), do: [], else: [{:public_event, :fail, @event, 1006}])` | 1006 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:573` | event objective id in a content script `do: [{:public_event, :succeed, @event, 1006}],` | 1006 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation.ex:44` | event objective id in a content script `def opens, do: %{228 => [@airlock], 1007 => [@to_hallway]}` | 228, 1007 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:55` | event objective id in a content script `@heal 231` | 231 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:56` | event objective id in a content script `@find_medbay 1438` | 1438 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:207` | event objective id in a content script `defp veteran_cargo(ctx), do: if(veteran?(ctx), do: [{:public_event, :activate, @event, 4699}], else: [])` | 4699 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:211` | event objective id in a content script `def on_public_event_objective(@event, 1007, :succeeded, _count, _ctx),` | 1007 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:216` | event objective id in a content script `def on_public_event_objective(@event, 228, :active, _count, ctx) do` | 228 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:225` | event objective id in a content script `def on_public_event_objective(@event, 228, :succeeded, _count, ctx) do` | 228 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:232` | event objective id in a content script `def on_public_event_objective(@event, 230, :succeeded, _count, ctx) do` | 230 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:242` | event objective id in a content script `do: {parasites ++ [{:public_event, :activate, @event, 4698}], current(ctx)},` | 4698 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:246` | event objective id in a content script `def on_public_event_objective(@event, 4698, :succeeded, _count, ctx), do: {door(ctx, :open), current(ctx)}` | 4698 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:331` | event objective id in a content script `{:public_event, :activate, @event, 1007},` | 1007 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:533` | event objective id in a content script `defp rescue_failed(s), do: if(MapSet.member?(s.flags, :lost), do: [], else: [{:public_event, :fail, @event, 1006}])` | 1006 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/infestation_ship.ex:576` | event objective id in a content script `do: [{:public_event, :succeed, @event, 1006}],` | 1006 | #1240 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:36` | event objective id in a content script `@investigate 1769` | 1769 | #1563 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:37` | event objective id in a content script `@meet 1768` | 1768 | #1563 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:38` | event objective id in a content script `@core 1740` | 1740 | #1563 |

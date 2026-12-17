@@ -1803,7 +1803,7 @@
      "note": "data names a VirtualItem row in 701 of 701 rows with non-zero data; 598 rows have a TargetGroup"
     },
     {
-     "kind": "reference",
+     "kind": "guide",
      "source": "Jabbithole's database (quest_creatures; tools/ground_truth/jabbithole_virtual_collect.py)",
      "note": "for 18 objectives in 13 quests that name no unit (no TargetGroup, no creature in the text), the creatures Jabbithole's users' addons recorded for the quest: killed (Jabbithole's creatures) or used (its objects) for the virtual item; matched to Creature2 by name and world (virtual_collect_reference.json)"
     }
