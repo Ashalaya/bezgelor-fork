@@ -78,12 +78,7 @@ defmodule BezgelorDb.AccountFriends do
   sends back when a player whispers an account friend.
   """
   @spec display_name(integer()) :: String.t()
-  def display_name(account_id) do
-    case social(account_id) do
-      %AccountSocial{nickname: nickname} when is_binary(nickname) -> nickname
-      _ -> "Account #{account_id}"
-    end
-  end
+  def display_name(account_id), do: name_of(account_id, socials([account_id]))
 
   @doc """
   The account friend of `account_id` whose display name is `name` (case-insensitive, as the
@@ -107,7 +102,8 @@ defmodule BezgelorDb.AccountFriends do
     |> Map.new(&{&1.account_id, &1})
   end
 
-  # The same label `display_name/1` gives, from the settings already read for the friends.
+  # The label `display_name/1` gives, from the settings already read for the friends (a whisper
+  # asks about every account friend once, so they are read in one query).
   defp name_of(account_id, socials) do
     case socials[account_id] do
       %AccountSocial{nickname: nickname} when is_binary(nickname) -> nickname
