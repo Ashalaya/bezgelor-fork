@@ -223,6 +223,41 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: {state, {:error, :not_active}}
   end
 
+  @doc """
+  A player's heal of `unit_id` by `amount` (the zone's heal path, `Zone.Instance`): the healed
+  stat of every active event, and the objectives whose text says what heals that unit
+  (Infestation's 231, "Use medicine to heal $m(creature=23837)"). The objectives in `except` are
+  not advanced again: the unit already counted for them for this player (`Zone.Instance`).
+
+  Answers the state and the objectives this heal advanced: that is what the zone records for the
+  player, so the record is what the objectives themselves counted and not a second reading of them.
+  """
+  def creature_healed(state, guid, unit_id, amount, effect, except \\ []) do
+    pe = get(state)
+
+    with true <- map_size(pe.events) > 0,
+         true <- is_integer(guid) do
+      creature_id =
+        case state.zone_creatures.creatures[unit_id] do
+          %{entity: %{creature_id: cid}} when is_integer(cid) -> cid
+          _ -> nil
+        end
+
+      objectives = for id <- except, is_integer(id), do: id
+
+      Enum.reduce(Map.keys(pe.events), {state, []}, fn id, {state, advanced} ->
+        {state, ids} =
+          with_transitions(state, id, effect, fn e, now ->
+            PublicEvent.healed(e, guid, amount, creature_id, now, objectives)
+          end)
+
+        {state, advanced ++ ids}
+      end)
+    else
+      _ -> {state, []}
+    end
+  end
+
   defp with_event(state, id, effect, fun) do
     case get(state).events[id] do
       nil ->
@@ -231,6 +266,22 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       event ->
         {event, out} = fun.(event, now())
         state |> put_event(id, event) |> apply_out(id, out, effect)
+    end
+  end
+
+  # `with_event/4` that also answers the objective ids the event's own transitions progressed.
+  defp with_transitions(state, id, effect, fun) do
+    case get(state).events[id] do
+      nil ->
+        {state, []}
+
+      event ->
+        {event, out} = fun.(event, now())
+
+        ids =
+          for {:transition, {:objective, objective_id, :active, _count}} <- out, do: objective_id
+
+        {state |> put_event(id, event) |> apply_out(id, out, effect), ids}
     end
   end
 

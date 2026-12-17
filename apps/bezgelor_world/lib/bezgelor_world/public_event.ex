@@ -722,8 +722,43 @@ defmodule BezgelorWorld.PublicEvent do
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)
 
-  @doc "A member healed: the healed stat."
-  def healed(%__MODULE__{} = e, guid, amount), do: add_stat(e, guid, :healed, amount)
+  @doc """
+  A member healed a unit of `creature_id` by `amount`. The healed stat always counts; an objective
+  whose text says what heals its units counts the heal too (Infestation's 231, "Use medicine to heal
+  $m(creature=23837)", whatever its type: 20, Exterminate, there). The objectives in `except` are
+  not advanced again: the unit already counted for them for this player (`Zone.Instance`).
+  """
+  @spec healed(
+          t(),
+          non_neg_integer() | nil,
+          non_neg_integer(),
+          non_neg_integer() | nil,
+          integer(),
+          [non_neg_integer()]
+        ) :: {t(), out()}
+  def healed(e, guid, amount, creature_id, now, except \\ [])
+
+  def healed(%__MODULE__{status: :active} = e, guid, amount, creature_id, now, except) do
+    e = if is_integer(guid), do: add_stat(e, guid, :healed, amount), else: e
+
+    Enum.reduce(heal_targets(e, creature_id), {e, []}, fn id, acc ->
+      if id in except, do: acc, else: then_progress(acc, id, 1, guid, now)
+    end)
+  end
+
+  def healed(e, _guid, _amount, _creature_id, _now, _except), do: {e, []}
+
+  # The active objectives of this event a heal of `creature_id` counts: those whose text names it
+  # (`BezgelorData.PublicEvents.heal_objectives/1`), whatever their type.
+  defp heal_targets(e, creature_id) when is_integer(creature_id) do
+    event_id = e.id
+
+    for {^event_id, id} <- BezgelorData.PublicEvents.heal_objectives(creature_id),
+        %{status: :active} <- [e.objectives[id]],
+        do: id
+  end
+
+  defp heal_targets(_e, _creature_id), do: []
 
   @doc "Add `amount` to a member's stat (a battleground's kills, assists, masks placed)."
   def stat(%__MODULE__{} = e, guid, stat, amount), do: add_stat(e, guid, stat, amount)

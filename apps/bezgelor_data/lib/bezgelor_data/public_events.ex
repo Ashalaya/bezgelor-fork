@@ -18,7 +18,7 @@ defmodule BezgelorData.PublicEvents do
       SubEvent, 21 NonCombatEvent, ...
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
 
   @objective_types %{
     0 => :kill_target_group,
@@ -172,6 +172,74 @@ defmodule BezgelorData.PublicEvents do
   def reset do
     for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
     :ok
+  end
+
+  # An objective whose text says what heals its units ("Use medicine to heal $m(creature=23837)",
+  # Infestation's 231) counts a player's heal that lands on one of them, whatever its type
+  # (`PublicEvent.healed/6`). The creature is the text's (`$m(creature=N)`, `$(creature=N)`,
+  # `$creature=N`); an objective that names none counts a heal of any creature.
+  @heal_text ~r/\bheal(?:s|ed|ing)?\b/i
+  @creature_text ~r/\$[mp]?\(?creature=(\d+)/
+
+  @doc """
+  The public event objectives that count a heal of `creature_id`: `[{event id, objective id}]`.
+  An objective's matter is its text's: it says "heal" and names the creature to be healed (or,
+  naming none, any creature). Used by `PublicEvent.healed/6` and the zone's heal path
+  (`BezgelorWorld.Zone.PublicEvents.creature_healed/6`).
+  """
+  @spec heal_objectives(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def heal_objectives(creature_id) when is_integer(creature_id) do
+    index = heal_index()
+    Map.get(index.named, creature_id, []) ++ index.any
+  end
+
+  def heal_objectives(_creature_id), do: []
+
+  @doc """
+  Does a public event objective's text say to heal a unit of `creature_id`? (An objective that
+  names no creature does not: its text says nothing about this one.) Such a unit stands wounded
+  in its world, so a heal has something to restore (`BezgelorWorld.Zone.WoundedUnits`).
+  """
+  @spec heal_target?(non_neg_integer()) :: boolean()
+  def heal_target?(creature_id) when is_integer(creature_id),
+    do: Map.has_key?(heal_index().named, creature_id)
+
+  def heal_target?(_creature_id), do: false
+
+  defp heal_index do
+    # One scan of the objective table, kept until the data is loaded again (`BezgelorData.Derived`):
+    # every spawn asks `heal_target?/1`, and a test that starts the Store after the first ask has to
+    # see the loaded index, so an index is never kept mid-load and a reload drops it.
+    Derived.memo({__MODULE__, :heal_index}, __MODULE__.module_info(:md5), &build_heal_index/0)
+  end
+
+  defp build_heal_index do
+    Enum.reduce(Store.list(:public_event_objectives), %{named: %{}, any: []}, fn row, index ->
+      with %{id: objective_id, publicEventId: event_id}
+           when is_integer(objective_id) and is_integer(event_id) <- row,
+           text when is_binary(text) <- text(Map.get(row, :localizedTextId, 0)),
+           true <- Regex.match?(@heal_text, text) do
+        crediting = {event_id, objective_id}
+
+        case @creature_text
+             |> Regex.scan(text)
+             |> Enum.map(fn [_, id] -> String.to_integer(id) end)
+             |> Enum.uniq() do
+          [] ->
+            %{index | any: index.any ++ [crediting]}
+
+          ids ->
+            named =
+              Enum.reduce(ids, index.named, fn id, named ->
+                Map.update(named, id, [crediting], &(&1 ++ [crediting]))
+              end)
+
+            %{index | named: named}
+        end
+      else
+        _ -> index
+      end
+    end)
   end
 
   defp build(id) do

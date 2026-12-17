@@ -1809,7 +1809,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # Home: full health, out of combat, patrol resumes on the next idle tick.
   defp arrive(c, home) do
     # (A unit there to be healed comes home wounded: Zone.WoundedUnits.)
-    health = Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
+    health =
+      Map.get(c, :wounded_health) || Map.get(c, :heal_target_health) || c.entity.max_health ||
+        c.entity.health
 
     send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})

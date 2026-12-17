@@ -15,9 +15,15 @@ defmodule BezgelorWorld.Zone.WoundedUnits do
   with a captured health (stat 0) keeps it: the Radiant Legionnaires and Messhall Bouncers of
   Illium and Wilderrun whose activate spells carry the same requirement were captured at the full
   health of their kind.
+
+  A second kind stands wounded: a unit a public event objective's text says to heal (Infestation's
+  Contaminated Shiphands, "Use medicine to heal $m(creature=23837)"). It spawns at a quarter of its
+  maximum health (designed) and comes back that way; a heal restores it as far as its maximum
+  (`heal_target_health/3`), and the objective counts the heal
+  (`Zone.PublicEvents.creature_healed/6`).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{PublicEvents, Store}
 
   # Spell4 targetBeginInnateRequirement: Vital 1 is Health.
   @vital_health 1
@@ -85,16 +91,43 @@ defmodule BezgelorWorld.Zone.WoundedUnits do
     Enum.any?(Map.get(spawn_def || %{}, :stat_overrides) || [], &match?(%{stat_id: 0}, &1))
   end
 
+  # Designed: a unit a public event objective's text says to heal (Infestation's Contaminated
+  # Shiphands, "Use medicine to heal $m(creature=23837)") stands at a quarter of its health, so a
+  # heal has something to restore; the first heal that lands counts it for the objective.
+  @heal_target_share 0.25
+
   @doc """
-  The health a creature state rests at: its wounded health when it has one, else its maximum.
+  The health a unit of `creature_id` that a public event objective's text says to heal spawns at: a
+  quarter of its maximum (designed), or nil for any other unit. A captured health (stat 0) wins.
+  """
+  @spec heal_target_health(non_neg_integer() | nil, non_neg_integer() | nil, map()) ::
+          pos_integer() | nil
+  def heal_target_health(creature_id, max_health, spawn_def \\ %{})
+
+  def heal_target_health(creature_id, max_health, spawn_def)
+      when is_integer(creature_id) and is_integer(max_health) and max_health > 0 do
+    if captured_health?(spawn_def) or not PublicEvents.heal_target?(creature_id),
+      do: nil,
+      else: max(trunc(max_health * @heal_target_share), 1)
+  end
+
+  def heal_target_health(_creature_id, _max_health, _spawn_def), do: nil
+
+  @doc """
+  The health a creature state rests at: its wounded health when it has one, else its maximum. A
+  unit a public event objective's text says to heal comes back at its quarter (`heal_target_health/3`).
   """
   @spec rest_health(map()) :: non_neg_integer() | nil
   def rest_health(%{wounded_health: wounded}) when is_integer(wounded), do: wounded
+  def rest_health(%{heal_target_health: wounded}) when is_integer(wounded), do: wounded
   def rest_health(%{entity: %{max_health: max}}) when is_integer(max), do: max
   def rest_health(%{template: %{max_health: max}}), do: max
   def rest_health(_), do: nil
 
-  @doc "The most a heal can bring a creature state to: its wounded health, else its maximum."
+  @doc """
+  The most a heal can bring a creature state to: its wounded health, else its maximum. (A unit an
+  objective's text says to heal is healed to its maximum: the heal is what the objective asks for.)
+  """
   @spec heal_cap(map()) :: non_neg_integer() | nil
   def heal_cap(%{wounded_health: wounded, entity: %{health: health}})
       when is_integer(wounded) and is_integer(health),

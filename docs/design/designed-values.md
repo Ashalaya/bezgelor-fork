@@ -7032,6 +7032,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   `Spell4Casting.json` (`extract_game_data.py --only Spell4Casting`); a data directory extracted before it has none, and
   the units stand at full health as before. Status: designed (the share; no capture shows how wounded retail made
   them), reference (the requirement, Spell4.tbl).
+- **A unit a public event objective's text says to heal stands wounded, at a quarter of its maximum, and the
+  first player heal that lands on it counts it for that objective** (2026-12-16, issue 2423, Infestation's
+  Contaminated Shiphands, Creature2 23837, objective 231 "Use medicine to heal $m(creature=23837)"). A heal at full
+  health restores nothing, so the objective could never be made: four shiphands stood at 8,529 of 8,529. Such a unit
+  now spawns (and comes home from an evade, and respawns) at 25% of its health, and a heal takes it to its maximum; it
+  stays alive and friendly, and a second heal of the same shiphand counts nothing more (one count per player per
+  spawn). The rule is general: `BezgelorData.PublicEvents.heal_objectives/1` reads the PublicEventObjective texts'
+  `heal` and their `$(creature=N)`, `$m(creature=N)` or `$creature=N` (`Zone.WoundedUnits.heal_target_health/3`,
+  `Zone.Instance`'s heal path, `PublicEvent.healed/6`), so a new healing objective needs data only, not code. Of the
+  3,703 client objectives, 231 is the only one whose text both says "heal" and names the Creature2 to be healed.
+  Basis: the objective's text (derived: PublicEventObjective 231, text 191288) and the shiphand's full health in play
+  (a heal restored nothing); the share (25%) is ours, and the five or six heals a healing class needs to restore a
+  shiphand are not measured. Status: designed (the share).
 
 ## The Dust Stalker (quest 4516, "Boss Xagg's Due")
 
@@ -15566,6 +15579,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   objectives and those that need vehicles, minigames or hazards the server does not run are not built, so not asked.** Basis: derived (the objectives and their timers), guess (which are built; the
   medal tiers are the expeditions' rule). Where: each definition's `bonus`. Status: guess.
 - **A script, talk or activation objective whose table count is 0 completes with one credit (`counts`).** Basis: the client reads a count of 0 as "no count". Where: each definition. Status: designed.
+- **Infestation's optional healing objective 231 counts a player's heal of a Contaminated Shiphand (Creature2 23837), and the shiphands stand wounded so a heal has something to restore.** The rule is general ("Wounded quest units", above): it reads the objective's own text, so it needs no shiphand code. Status: designed.
 - **Fragment Zero (Level 2): every player who joins gets Fragment Zero Low Gravity (Spell4 77905) and Fragment Zero Space Helmet (78215); the Skeech ambush roots the group for 6 s (76786)
   when the ambush phase begins; a smashed Xenobite egg lets a Hatchling (69134) out which attacks; the surface refills with a pack of three Skeech every 25 s while fewer than twelve of the refill stand,
   until the hordes objective (4416) is done; Captain Hugo runs from the Creche's door over the surface to the ship at 7 m/s, waits when no player is within 45 m, and Escape Skeech meet him at the
