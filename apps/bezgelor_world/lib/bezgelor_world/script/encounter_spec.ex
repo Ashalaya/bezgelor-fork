@@ -605,14 +605,19 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 
     where =
-      case a["at"] do
+      case {a["at"], a["angle"]} do
         # (`angle`, degrees, opt-in: where on the ring it stands, for one-by-one spawns that would else share a point)
-        nil when is_number(a["angle"]) ->
-          {:around, :self, (a["radius"] || 5.0) / 1, a["angle"] * :math.pi() / 180}
+        {nil, angle} when is_number(angle) ->
+          {:around, :self, (a["radius"] || 5.0) / 1, angle * :math.pi() / 180}
 
-        nil -> {:around, :self, (a["radius"] || 5.0) / 1}
-        [x, _, _] = point when is_number(x) -> List.to_tuple(point)
-        points when is_list(points) -> Enum.map(points, &List.to_tuple/1)
+        {nil, _} ->
+          {:around, :self, (a["radius"] || 5.0) / 1}
+
+        {[x, _, _] = point, _} when is_number(x) ->
+          List.to_tuple(point)
+
+        {points, _} when is_list(points) ->
+          Enum.map(points, &List.to_tuple/1)
       end
 
     {:spawn, a["spawn"], where, opts}
