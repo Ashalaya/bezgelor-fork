@@ -38,6 +38,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Entering your house no longer drops you through a missing floor, and if you do fall below a house you are returned to its door. (Reported by players)
 - Multi-Hit extra hits no longer show as "Shielded" in the combat log. (Community contribution)
 - Players no longer disconnect in large zones such as Wilderrun when many creatures come into view, when a bug report is sent from the Field Kit, or after using /c why or /c guess.
+- Crash reports sent by the game client are received again, so crashes reach the team even when an upload is cut short.
 
 **Paths**
 
@@ -83,10 +84,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Salvaging weapons, armor and other gear can now give power cores, with a better chance from higher-quality items. (Reported by players)
 - The U-Craft vendbots now also sell the crafting reagents of tiers 3 to 5, such as Silver Wiring, so Journeyman and higher crafting has a source. (Reported by players)
 - Humanoid enemies now drop cloth for tailoring: Canvas at low levels, then Silk, Whimfiber, Rowsdowool and Denimite. (Reported by players)
-
-**Everyone**
-
-- Crash reports sent by the game client are received again, so crashes reach the team even when an upload is cut short.
 
 ## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes
 

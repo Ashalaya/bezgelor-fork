@@ -61,6 +61,10 @@
         "group": "Everyone"
       },
       {
+        "text": "Crash reports sent by the game client are received again, so crashes reach the team even when an upload is cut short.",
+        "group": "Everyone"
+      },
+      {
         "text": "Scientists can now power up the Progenitor Archive Terminal and the Holo Projector in The Defile by scanning the Eldan Pylons and Power Conduits with their scanbot.",
         "group": "Paths",
         "credit": "Reported by players"
@@ -207,10 +211,6 @@
         "text": "Humanoid enemies now drop cloth for tailoring: Canvas at low levels, then Silk, Whimfiber, Rowsdowool and Denimite.",
         "group": "Tradeskills",
         "credit": "Reported by players"
-      },
-      {
-        "text": "Crash reports sent by the game client are received again, so crashes reach the team even when an upload is cut short.",
-        "group": "Everyone"
       }
     ]
   },
