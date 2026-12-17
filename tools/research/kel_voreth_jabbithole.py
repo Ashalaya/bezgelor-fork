@@ -91,10 +91,7 @@ GUIDE = 'https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth'
 SITE_RADIUS = 15.0
 # (pack id, site x, z, leader, [(member, count)]): sites from the archive (reference), members per the guide.
 PACKS = [
-    # The Blood Pit: three packs before Grond (objective 445 counts 3: the gladiators and the necromancer).
-    ('kv-pit-1', 182, 187, 'Blood Pit Gladiator', [('Blood Pit Slave', 4)]),
-    ('kv-pit-2', 147, 206, 'Blood Pit Gladiator', [('Blood Pit Slave', 4)]),
-    ('kv-pit-3', 193, 212, 'Blood Pit Necromancer', []),
+    # (the Blood Pit is not from the sightings: `pit_ring_spawns`)
     # Digsite: Scar (the Eldan ruins, Drokk).
     ('kv-ruins-1', 520, 506, 'Voreth Gladiator', [('Kel Voreth Slave', 4)]),
     ('kv-ruins-2', 460, 825, 'Voreth Gladiator', [('Kel Voreth Slave', 4)]),
@@ -123,6 +120,64 @@ PACKS = [
     ('kv-forge-12', 272, 733, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
     ('kv-forge-13', 227, 850, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
 ]
+
+# The Blood Pit before Grond (objective 445): a community tester's retail screenshot, taken from the pit's entrance, has
+# 6 gladiators and 4 necromancers in a ring round the skull in its middle (Grond's anchor), one necromancer nearer
+# the middle; the gladiators fight slaves. The sightings of the archive are of pulled creatures all over the pit and
+# give no ring. (angle in degrees from the view into the pit, positive to the viewer's right; radius in metres)
+PIT_CENTRE = (195.41, -899.36, 225.65)
+PIT_VIEW = (0.682, 0.731)  # from the entrance (about 112/137) to the middle
+PIT_RING = [
+    ('Blood Pit Gladiator', -120, 35.0), ('Blood Pit Necromancer', -95, 35.0), ('Blood Pit Gladiator', -80, 35.0),
+    ('Blood Pit Gladiator', -40, 35.0), ('Blood Pit Necromancer', 0, 35.0), ('Blood Pit Necromancer', 0, 15.0),
+    ('Blood Pit Gladiator', 25, 35.0), ('Blood Pit Gladiator', 60, 35.0), ('Blood Pit Necromancer', 88, 35.0),
+    ('Blood Pit Gladiator', 115, 35.0),
+]
+PIT_SLAVES_EACH = 2  # guess: the screenshot shows the gladiators, not how many slaves each fights
+PIT_SLAVE_GAP = 3.0  # guess: metres between a gladiator and its slaves
+
+
+def _yaw_deg(fx, fz):
+    # a unit's forward is (-sin yaw, -cos yaw) (BezgelorWorld.Spell.Summons)
+    return round(math.degrees(math.atan2(-fx, -fz)), 2)
+
+
+def pit_ring_spawns():
+    cx, cy, cz = PIT_CENTRE
+    dx, dz = PIT_VIEW
+    rx, rz = -dz, dx  # the viewer's right (x east, z south)
+    basis = ('Blood Pit ring before Grond: a community tester\'s retail screenshot from the entrance (6 gladiators, '
+             '4 necromancers round the skull, the gladiators fighting slaves); angle %s degrees right of the view into '
+             'the pit, %s m from its middle (read off the screenshot). Slaves per gladiator and their spacing: guess.')
+    out, slave = [], 0
+    for i, (name, angle, radius) in enumerate(PIT_RING, 1):
+        a = math.radians(angle)
+        ux, uz = math.cos(a) * dx + math.sin(a) * rx, math.cos(a) * dz + math.sin(a) * rz
+        x, z = cx + ux * radius, cz + uz * radius
+        n, v = TRASH[name][0]
+        pack = 'kv-pit-%d' % i
+        base = {'faction1': 691, 'faction2': 691, 'provenance': 'reference', 'pack': pack,
+                'basis': basis % (angle, radius)}
+        members = []
+        if name == 'Blood Pit Gladiator':
+            # the slaves stand round its outer side, facing it; it faces the first
+            for k in range(PIT_SLAVES_EACH):
+                t = a + math.radians(-30 + 60 * k / max(PIT_SLAVES_EACH - 1, 1))
+                sx = x + (math.cos(t) * dx + math.sin(t) * rx) * PIT_SLAVE_GAP
+                sz = z + (math.cos(t) * dz + math.sin(t) * rz) * PIT_SLAVE_GAP
+                sn, sv = PIT_SLAVES[slave % len(PIT_SLAVES)]
+                slave += 1
+                members.append(dict(base, id='%s-%d' % (pack, k + 2), creature_id={N: sn, V: sv},
+                                    name='Blood Pit Slave', position=[round(sx, 2), cy, round(sz, 2)],
+                                    yaw=_yaw_deg(x - sx, z - sz), provenance='guess'))
+            fx, fz = (members[0]['position'][0] - x, members[0]['position'][2] - z)
+        else:
+            fx, fz = cx - x, cz - z  # a necromancer faces the middle
+        out.append(dict(base, id='%s-1' % pack, creature_id={N: n, V: v}, name=name,
+                        position=[round(x, 2), cy, round(z, 2)], yaw=_yaw_deg(fx, fz)))
+        out.extend(members)
+    return out
+
 
 # Spawns already in the file that move to their sighting.
 MOVES = {'kv-blood-pit-announcer': 'Blood Pit Announcer', 'kv-exit': 'Leave the Ruins of Kel Voreth'}
@@ -278,7 +333,7 @@ def main():
             s['position'] = [float(pos[0]), pos[1], float(pos[2])]
             s['provenance'] = 'reference'
             s['basis'] = s['basis'].split(' Place: ')[0] + ' Place: %s (was %s).' % (where(pos, seen, jh), old)
-    doc['spawns'] = spawns + object_spawns(by_name, factions) + trash_spawns(by_name)
+    doc['spawns'] = spawns + object_spawns(by_name, factions) + pit_ring_spawns() + trash_spawns(by_name)
 
     for e in doc['encounters']:
         if e['id'] == 'grond':

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
 
     * enters with `!instance enter 1336` (the dungeon: the instance's spawns,
       the doors, public event 161 with its briefing done);
-    * the three packs of the Blood Pit fall (objective 445 of the event), and
+    * the Blood Pit ring falls (objective 445 of the event), and
       Grond the Corpsemaker arrives (the event's phase 1);
     * the client targets Grond and pulls him: his script wakes (phase 1), the
       Bone Cages stand in the pit (from the start), Thrash/Buck/Scratch Itch go through
@@ -187,9 +187,8 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     assert eventually(fn -> event(key) end), "event 161 did not start: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
     assert eventually(fn -> status(key, 1695) == :active end), "briefing open"
     assert creatures(key, @grond) == []
-    assert length(creatures(key, @gladiator)) == 2 and length(creatures(key, @necromancer)) == 1
-
-    # The three packs of the Blood Pit.
+    # The Blood Pit's ring: 6 gladiators and 4 necromancers (a community tester's retail screenshot).
+    assert length(creatures(key, @gladiator)) == 6 and length(creatures(key, @necromancer)) == 4
     for c <- creatures(key, @gladiator) ++ creatures(key, @necromancer), do: Instance.damage_creature(key, c.entity.guid, guid, 1_000_000_000)
     assert eventually(fn -> status(key, 445) == :succeeded end, 100, 100), "objective 445 (#{inspect(event(key).objective_states |> Enum.filter(&(&1.id in [445, 444])))})"
 

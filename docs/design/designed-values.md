@@ -13861,9 +13861,17 @@ its own label and basis.
   Beastmaster packs were seen along whole corridors and probably patrolled; here
   they stand. The optional kill objectives reach their counts (450: 20 slaves for
   18, 447: 7 for 5, 448: 12 for 11). Where: `tools/research/kel_voreth_jabbithole.py`
-  (PACKS), `kv-pit-*`, `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
-- **Grond is spawned by the event's phase 1, when objective 445 (the three
-  Blood Pit packs: two Gladiators and a Necromancer) succeeds.** Basis:
+  (PACKS), `kv-ruins-*`, `kv-forge-*`, `kv-obj-*` spawns.
+- **The Blood Pit before Grond: 6 Gladiators and 4 Necromancers in a ring
+  35 m round the skull in its middle (one Necromancer 15 m from it), each
+  Gladiator with 2 slaves 3 m off, facing it.** Basis: a community tester's
+  retail screenshot from the pit's entrance (the ring, angles read off it;
+  the gladiators fight slaves); guess (radius, slaves per gladiator and their
+  spacing; the fight with the slaves is not built, they stand). The archive's
+  sightings are of pulled creatures all over the pit. Where:
+  `tools/research/kel_voreth_jabbithole.py` (PIT_RING), `kv-pit-*` spawns.
+- **Grond is spawned by the event's phase 1, when objective 445 (three
+  kills of Blood Pit Gladiators or Necromancers) succeeds.** Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
 - **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
