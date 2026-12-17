@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 36 quest, class and world fixes
+## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 37 quest, class and world fixes
 
 ### ✨ New Features
 
@@ -84,6 +84,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Salvaging weapons, armor and other gear can now give power cores, with a better chance from higher-quality items. (Reported by players)
 - The U-Craft vendbots now also sell the crafting reagents of tiers 3 to 5, such as Silver Wiring, so Journeyman and higher crafting has a source. (Reported by players)
 - Humanoid enemies now drop cloth for tailoring: Canvas at low levels, then Silk, Whimfiber, Rowsdowool and Denimite. (Reported by players)
+
+**Stalker**
+
+- Nano Skin: Agile now gives its movement speed when a Stalker leaves stealth in combat; stealthing in combat no longer drops you out of combat at once. (Reported by players)
 
 ## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes
 
