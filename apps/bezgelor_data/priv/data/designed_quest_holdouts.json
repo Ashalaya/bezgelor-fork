@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"; \"Q4805 - Crimson Attacker\" for 4805); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -421,6 +421,37 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 7733,
+   "quest_id": 4805,
+   "name": "Striking Morale",
+   "start": {
+    "on": "use",
+    "creature_id": 21829
+   },
+   "ring": 16585,
+   "clear_pause_ms": 2000,
+   "points": {
+    "north": [5262.5, -3509.7],
+    "west": [5262.1, -3492.2],
+    "south": [5262.4, -3473.6]
+   },
+   "waves": [
+    [[21811, 1, "north"], [21810, 1, "west"]],
+    [[21811, 1, "north"], [22235, 1, "west"]],
+    [[21811, 1, "north"], [22235, 1, "west"], [22236, 1, "south"]],
+    [[21811, 1, "north"], [22235, 1, "west"], [22236, 1, "south"]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "derived",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 39] - Finishing the Focus of Air (2014), https://www.youtube.com/watch?v=wnkfPYwQB28&t=1250 (20:50 to 22:30), read at 1 to 2 frames a second: using the Crimson Legion Battle Flag (\"Replace\") starts it; the window's clock runs from 1:30 (PathSoldierEvent 107, Timed) and it ends in \"VICTORY! You defended yourself for 1:30\"; six waves, each \"Incoming!\" half a second to a few seconds after the last attacker of the wave before died: a Crimson Conscript (21811) and a Crimson Ensign of 3.1k (21810); a Conscript and a Crimson Cavalier; a Conscript, a Cavalier and a Crimson Ensign of 4k (22236), twice; then the first two again. The Cavalier is 22235, which has the model of the Ensign 21810, as the recording shows, not 22233 (another model); all are of TargetGroup 3760, which no objective names. The attackers' points are the rows of WorldLocation2 next to the step's marker 16027 that no other table names, 16028, 16029 and 16030, 20 to 27 m west of the flag; on the recording's minimap the attackers come from the west and north-west. Which point each attacker takes and the pause of 2 s (the recording: 0.5 to 3.5 s, read at 1 s) are our choice. The recording shows a green ring round the player near the flag (21:03 to 21:07); the record's ring is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", as at the other quest holdouts."
   }
  ]
 }

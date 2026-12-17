@@ -306,8 +306,7 @@ defmodule BezgelorWorld.Why.Objective do
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
       BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {"It counts when you defeat the waves of attackers at #{holdout_place(o.id)}." <>
-           holdout_start(o.id), false}
+        {holdout_counts(o.id) <> holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) ->
         {"It counts when you reach the place marked on your map.", false}
@@ -602,6 +601,17 @@ defmodule BezgelorWorld.Why.Objective do
     case BezgelorData.QuestHoldouts.get(objective_id) do
       %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
       _ -> "the place marked on your map"
+    end
+  end
+
+  # A timed one ("Striking Morale") is won when its time is up, with a wave still alive or coming.
+  defp holdout_counts(objective_id) do
+    place = holdout_place(objective_id)
+
+    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.get(objective_id)) do
+      "It counts when the time is up in the fight against the waves of attackers at #{place}."
+    else
+      "It counts when you defeat the waves of attackers at #{place}."
     end
   end
 

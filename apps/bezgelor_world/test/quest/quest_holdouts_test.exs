@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{QuestHoldouts, Store}
+  alias BezgelorData.Paths, as: PathData
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
   alias BezgelorWorld.CreatureViewers
@@ -24,6 +25,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @gate_step 7260
   @dusk 6900
   @dusk_step 12_928
+  # "Striking Morale": the Crimson Legion Battle Flag that starts it, and its attackers (TargetGroup 3760)
+  @morale 4805
+  @morale_step 7733
+  @morale_flag 21_829
+  @conscript 21_811
+  @ensign 21_810
+  @cavalier 22_235
+  @heavy_ensign 22_236
   @charge 32_826
   @memorial 4023
   @memorial_step 5281
@@ -83,6 +92,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @morale_step,
                @pool_step,
                @dusk_step
              ]
@@ -107,7 +117,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~
+                 ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian|Crimson Attacker)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
@@ -129,6 +140,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       assert %{initial_spawn_time: 3_000, max_time_between_waves: 35_000, max_event_time: 180_000} =
                QuestHoldouts.get(@dusk_step)
+
+      assert %{
+               initial_spawn_time: 1_500,
+               max_time_between_waves: 40_000,
+               max_event_time: 90_000,
+               type: 2
+             } =
+               QuestHoldouts.get(@morale_step)
     end
 
     test "every world with a holdout runs the script" do
@@ -725,6 +744,145 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert ending() == {334, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
       assert next_wave() == {334, 0}
+    end
+  end
+
+  describe "Striking Morale" do
+    setup :zone
+
+    # The recording (Kirsti, part 39, from 20:51). Its marker, at the flag, did the step for who came to it
+    # (report 2335).
+    test "coming to the flag does nothing; using it starts a holdout of 90 s, whose waves come again until it is won",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      {x, y, z} = flag_place()
+      guid = at_the_flag(zone, id, {x + 15.0, y, z})
+      Instance.player_moved(zone, guid, flag_place(), nil)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert Enum.at(objectives(id, @morale), 5) == 0
+
+      [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
+      stop_clock(zone, 3_000)
+      assert %{event: 107} = status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+      first = %{@conscript => 1, @ensign => 1}
+      second = %{@conscript => 1, @cavalier => 1}
+      third = %{@conscript => 1, @cavalier => 1, @heavy_ensign => 1}
+
+      for {wave, expected} <- [
+            {0, first},
+            {1, second},
+            {2, third},
+            {3, third},
+            {0, first},
+            {1, second}
+          ] do
+        assert next_wave() == {107, wave}
+        units = morale_units(zone, expected |> Map.values() |> Enum.sum())
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+        assert Enum.at(objectives(id, @morale), 5) == 0
+        refute flag.entity.guid in Instance.hidden_units(zone, guid)
+        kill(zone, units, guid)
+      end
+
+      # (won when its time is up, 18 s here, with a wave still alive: the clock is stopped, so its end is sent by hand)
+      assert next_wave() == {107, 2}
+      assert Holdout.max_time_ms(QuestHoldouts.get(@morale_step)) == 18_000
+      trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
+      assert ending() == {107, @success}
+      assert eventually(fn -> Enum.at(objectives(id, @morale), 5) == 1 end, @patience)
+      # (the red flag goes from view as the quest is achieved, Creature2 21829's gate 12610)
+      assert eventually(
+               fn -> flag.entity.guid in Instance.hidden_units(zone, guid) end,
+               @patience
+             )
+
+      assert script_errors(zone) == []
+    end
+
+    test "a wave comes 2 s after the last of the one before dies, and the rows run again; a Soldier's do not" do
+      h = QuestHoldouts.get(@morale_step)
+      assert Holdout.timed?(h) and Holdout.repeats?(h)
+      assert Holdout.clear_pause_ms(h) == 2_000
+      assert for(n <- 0..6, do: Holdout.row(h, n)) == [0, 1, 2, 3, 0, 1, 2]
+      assert for(n <- 1..6, do: Holdout.wave_number(h, n)) == [0, 1, 2, 3, 0, 1]
+
+      soldier = PathData.holdout(34)
+      assert Holdout.timed?(soldier)
+      refute Holdout.repeats?(soldier)
+      assert Holdout.row(soldier, 5) == 5
+    end
+
+    # (once the rows have all come, a wave nobody kills still brings the next one at the event's 40 s, and a clear
+    # still brings the next one at once)
+    test "after its last row a wave left alive brings the next one in 40 s, and a clear at once",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = at_the_flag(zone, id, flag_place())
+      [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
+      stop_clock(zone, 3_000)
+
+      for {wave, count} <- [{0, 2}, {1, 2}, {2, 3}, {3, 3}] do
+        assert next_wave() == {107, wave}
+        kill(zone, morale_units(zone, count), guid)
+      end
+
+      assert next_wave() == {107, 0}
+      # (the event's 40 s, 8 s at this scale)
+      assert %{next_wave_at: due, wave_at: released} = script_state(zone, "PathHoldout")
+      assert due - released == 8_000
+      assert_action(zone, {:timer, :wave, 8_000}, @patience)
+      # (the clock is stopped, so the wave it brings is sent by hand)
+      trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+      assert next_wave() == {107, 1}
+
+      kill(zone, morale_units(zone, 4), guid)
+      assert next_wave() == {107, 2}
+    end
+
+    # (WorldLocation2 16028, 16029, 16030: next to the marker 16027 in the table, and named by no other)
+    test "its attackers come in from the three points west of the flag", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = at_the_flag(zone, id, flag_place())
+      [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {107, 0}
+      kill(zone, morale_units(zone, 2), guid)
+      assert next_wave() == {107, 1}
+      kill(zone, morale_units(zone, 2), guid)
+      assert next_wave() == {107, 2}
+
+      points =
+        for id <- [16_028, 16_029, 16_030] do
+          {:ok, row} = Store.get_world_location(id)
+          {row.position0, row.position2}
+        end
+
+      spawned = for unit <- morale_units(zone, 3), do: unit.spawn_position
+
+      for {px, pz} <- points,
+          do:
+            assert(
+              Enum.any?(spawned, fn {x, _, z} -> abs(x - px) < 0.1 and abs(z - pz) < 0.1 end),
+              inspect(spawned)
+            )
+    end
+
+    test "a lost one starts again at the flag for who has used it", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = at_the_flag(zone, id, flag_place())
+      [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {107, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {107, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      assert next_wave() == {107, 0}
     end
   end
 
@@ -1758,6 +1916,36 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   defp pool, do: QuestHoldouts.get(@pool_step).position
+
+  defp flag_place, do: QuestHoldouts.get(@morale_step).position
+
+  # A player of "Striking Morale" whose four banners are swapped.
+  defp at_the_flag(zone, id, position) do
+    {:ok, info} = Info.get(@morale)
+
+    progress =
+      for {o, i} <- Enum.with_index(info.objectives),
+          do: if(i < 4, do: Info.max_progress(o), else: 0)
+
+    save(id, @morale, 1, progress)
+
+    enter(zone, connection(),
+      id: id,
+      position: position,
+      character: [level: 18],
+      health: 5_000_000
+    )
+  end
+
+  # The living attackers of the flag, once all `count` are there.
+  defp morale_units(zone, count) do
+    ids = [@conscript, @ensign, @cavalier, @heavy_ensign]
+
+    assert eventually(fn -> length(alive(zone, ids, flag_place())) == count end, @patience),
+           "#{length(alive(zone, ids, flag_place()))} of #{count}"
+
+    alive(zone, ids, flag_place())
+  end
 
   defp at_the_pool(zone, id, progress, conn \\ connection(), position \\ nil) do
     save(id, @pool, 1, progress)

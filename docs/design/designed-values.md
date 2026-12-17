@@ -5857,6 +5857,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Striking Morale" (2026-12-17, #1741):** the defence at the top of the Focus of Air Control Site (4805,
+  step 7733, event 107) runs as the quest holdouts above. Coming to the last banner did the step until then.
+  - From the client: the kind (Timed: won by lasting 90 s), the first wave's delay (1.5 s), the time between waves (40
+    s), the four wave rows, the attackers (TargetGroup 3760, "Q4805 - Crimson Attacker"), and the flag's change at the
+    end (Creature2 21829 is seen until 4805 is achieved, gate 12610; the Exile Battle Standard 21952 from then on, gate
+    7122): reference.
+  - From the recording ([Kirsti, 2014](https://www.youtube.com/watch?v=wnkfPYwQB28&t=1250), 20:50 to 22:30, read at 1
+    to 2 frames a second): using the Crimson Legion Battle Flag starts it; the clock runs 1:30 and it ends in
+    "VICTORY! You defended yourself for 1:30"; six waves, the four rows and then the first two again, each one coming
+    half a second to a few seconds after the last attacker of the one before died; who is in each: reference.
+  - The Cavalier of the recording is 22235, which has the model of the Ensign 21810, not 22233 (another model). The
+    attackers come in at the rows of WorldLocation2 next to the step's marker 16027 that no other table names (16028,
+    16029, 16030, 20 to 27 m west of the flag); the recording's minimap shows them coming from the west and north-west:
+    derived.
+  - Designed: which point each attacker takes; the pause of 2 s after a wave's last attacker dies (the recording: 0.5
+    to 3.5 s, read at 1 s); and, for every quest's timed holdout, that a wave also comes on a clear and the rows run
+    again until the time is up (`Path.Holdout.repeats?/1`; a Soldier's timed holdout keeps its last wave's pressure, as
+    before). The wave number sent for a repeated wave is its row's; which number retail sent is not known. A Timed event's
+    window draws its clock and no count of waves (the client's PathSoldierMissions.lua, `DrawMissionTimed`), so nothing
+    it draws depends on the number.
+  - Not done here: the Exile Battle Standards (17867, 21790, 21791, 21827, 21952) have no spawn, so none stands where a
+    red one was; using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
+    once, where the recording's tracker shows it until the victory.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`. Status: designed (the designed points),
+  the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -8081,7 +8106,8 @@ messages; everything below is ours.
   10 s first wave and 30 s between waves when the row has 0. A non-timed
   holdout whose last wave has no attacker (5 of 97 holdouts, all on test maps,
   have no creature for any wave) is won when that wave is released and nothing earlier is
-  alive; before, nothing could clear it and it failed at maxEventTime. Where:
+  alive; before, nothing could clear it and it failed at maxEventTime. A quest's timed holdout also brings its next
+  wave on a clear and runs its rows again once the last has come (Quests, "Quest holdout "Striking Morale""). Where:
   `path/holdout.ex`, `scripts/path_holdout.ex`. Status: designed.
 - **Units a holdout defends can't be hurt by players:** a player and their
   pets can't damage them and they never fight a player (reports 83, 716, 1195,
