@@ -4263,7 +4263,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   activation (not a conversation) the unit is destroyed in the player's view
   and the connection keeps it in a hidden set the creature view sync honours,
   only while nothing can use it: no unfinished objective in their log, no open
-  path mission target, no quest it gives that they have not taken, and no active
+  path mission target, no quest it gives that they have not taken, no unfinished
+  quest holdout that starts with it (the consoles of 4853, the charge of 6900), and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -5682,7 +5683,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the objective's QuestDirection begins with an entry in a sub-zone of the
   marker's world, that entry is a place of the objective too (the marker is
   often the door of the building the event is in): the two "Defeat Exo-Lab
-  security measures" steps of Last One In, Shut the Door (4853) are done
+  security measures" steps of Last One In, Shut the Door (4853) have a place
   beside the console used before each, WorldLocation2 13337 (QuestObjective
   6751, event 97, not in the table; QuestDirection 86, entry 123) and 13338
   (6852, event 98, "Defend the Generator!" of world 1260; QuestDirection 87,
@@ -5693,18 +5694,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of another world); an event of the marker's own world keeps the marker
   only (13973, event 397). Basis: client data (QuestDirection, zone 19);
   that the event would run there is our reading. Where: `quest/info.ex`
-  `absent_event_place?/2`. Status: designed stand-in; client check: in
-  Exo-Lab 14, after each console, the step completes beside it. Since 2026-12-12 the two Exo-Lab defences
-  (6751, 6852) are no stand-ins: `Scripts.ExoLab14Defence` sends two waves at the console used (an Augmented XAS
-  Scientist and two Eldan Probes, then an Eldan Augmentor: the quest's "Q4853 - Holdout" rows 23993/22291, 22290,
-  22293), about 10 m west of it where Jabbithole saw them fight, 10 s apart; the step is done for the players on it
-  within 30 m when the second wave is dead. Basis: a client test and a retail recording (the waves and their units);
-  the pause, the room and the spots are designed.
+  `absent_event_place?/2`. Status: designed stand-in. The two Exo-Lab defences (6751, 6852) are not done by standing at
+  these places: they are quest holdouts ("Quest holdout "Last One In, Shut the Door"" below).
   Over each console a small green Caretaker hologram (23584, 23585; visibility prerequisites 7838, 7839: objective 2
   or 4 done) stands at the place and facing of the captured red one (23582, 23583; 7836, 7837), so each turns green
   once its console's defence is won (retail, as a community tester describes it; `designed_scenery.json`).
-  `absent_event_place?/2`. Status: designed stand-in; client check: in
-  Exo-Lab 14, after each console, the step completes beside it.
 - **Hostile Negotiations (5511)** requires clearing two waves after sounding the horn at Bloodtalon Perch.
   Basis: QuestObjective 8175's full text (202014) calls for defeating waves of Falkrin, and TargetGroup 7900 lists
   the combatants. Event 153 has no client event or objective rows. Where: `Scripts.HostileNegotiations` starts the
@@ -5794,9 +5788,43 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     that a lost holdout waits for Holt to be talked to again; that its attackers turn back 119 m from where their fight
     began (the 80 m of the holdouts above and the 39.2 m from the marker to its farthest point), not at 80 m.
   - Designed, for every quest holdout: that the unit it is started with is shown as in use to its players while it runs
-    (ServerUnitInUse; the charge of "Ravenous Dusk" too, for those who still have it in view).
+    (ServerUnitInUse; the charge of "Ravenous Dusk" too).
   Where: as above. Status: designed (the last two points and when 17752 stands
   up), the rest from the client and the recording.
+- **Quest holdout "Last One In, Shut the Door" (2026-12-17, #929):** the two defences of 4853 (steps 6751 and 6852, events
+  97 and 98) run as the quest holdouts above. They were two waves of a script of their own since 2026-12-12; the waves and
+  most of their units stay as they were found for it.
+  - From the client: the kind, the first wave's delay (3 s), the time between waves (50 s), the limit (220 s), the two
+    waves, the attackers' rows ("Q4853 - Holdout"), and that each console can be used while its own step or its defence is
+    the one to do (prerequisites 6782, 6783): reference.
+  - From the recording ([TheRealLink, 2018](https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1441), 24:01 to 25:40, read at 4
+    to 12 frames a second): using a console starts its defence; an Augmented XAS Scientist (23993, by the portrait) and
+    two Eldan Probes (22290), then an Eldan Augmentor (22293); the second wave 5.0 and 5.2 s after the first is
+    dead, its Augmentor 5.4 and 5.1 s after "Incoming!" (5 s each here); the console's line (201666, 201667); its screen,
+    red before and after, green while the defence runs; the green Caretaker's line (199124) 2 s after the second victory;
+    the lines are bubbles, not in the chat: reference. The screen's StandStates, 4 for red and 3 for green, were seen in
+    the client: derived.
+  - The place is the console's, not the steps' marker (the lab's entrance, 160 m above): the ring's plates lie round it
+    in the recording, to 2 m. The attackers come in 8 to 18 m before the door's force field, on the floor there, which is 2
+    to 3 m above the console's: read from the recording's minimap against the client's own at known positions (1.26 pixels
+    a metre), to 2 m, the second Augmentor's from Jabbithole's sightings, to 3 m, and the first scientist's, which the
+    player's arrow hides, after the second's: derived.
+  - The red Caretakers (23582, 23583) mutter before and during it, a bubble every 6 to 14 s in the recording, mostly 7 to
+    9. The client's texts 199098 to 199106 and 199108 to 199117 are four lists of such lines, one after another. The lines
+    heard place the second list at the first console and the last two at the second; the first list goes to the first
+    console by its order: derived.
+  - Designed: a pause of 6 to 9 s after each of those lines and of up to 9 s before the first, looked at every 2 s (so
+    two lines are about 8 or 10 s apart); that they are said while a living player whose step is not done is within 20 m
+    of the console; that the first console's green Caretaker says the line of the second, 4 s after the victory (nothing
+    is heard in the first 3 s, and then it is off the screen); that the defences' attackers turn back 97.5 m (the first
+    console) and 101.1 m (the second) from where their fight began (the 80 m of the holdouts above and the 17.5 m and
+    21.1 m, on the ground, from the console to the farthest point they come from), not at 80 m.
+  - Who has not done the console's own step yet is not let in: the defence's step waits for it. The steps of "Ravenous
+    Dusk" and "Gallow's Departed" wait for none, so who is on them is let in without having used anything.
+  - Designed, for every quest holdout: that a unit used out of its turn starts nothing, and that the unit it starts with
+    stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
+    recordings (a used unit with nothing left for the player goes from their view otherwise).
+  Where: as above. Status: designed (the two designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

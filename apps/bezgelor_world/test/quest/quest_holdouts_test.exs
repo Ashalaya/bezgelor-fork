@@ -5,13 +5,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   naming a public event the server does not run, so its marker did it and no enemy came. Recordings show a holdout:
   three waves, the holdout window, and the step done when the last wave is dead. "Gallow's Departed" (4023, Algoroc,
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
-  what the mourners say.
+  what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
+  fought there, far from the step's marker.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
@@ -37,6 +39,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # Chronicler Holt, who speaks at the memorial, and the mourners
   @holt 17_748
   @citizens [17_750, 17_751, 17_752, 17_753, 17_754]
+  @exo_lab 4853
+  # {step, its console, event, the door's force field its attackers come from}
+  @first_console {6_751, 18_341, 97, {4930.5, -4283.4}}
+  @second_console {6_852, 18_342, 98, {4923.1, -4167.7}}
+  @scientist 23_993
+  @probe 22_290
+  @augmentor 22_293
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -57,6 +66,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
       assert Enum.map(QuestHoldouts.all(), & &1.objective_id) |> Enum.sort() == [
                @memorial_step,
+               elem(@first_console, 0),
+               elem(@second_console, 0),
                @gate_step,
                @dusk_step
              ]
@@ -80,7 +91,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "the attackers are the rows the client's tables describe as the quest's holdout" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
-        assert row.description =~ "Q#{h.quest_id} Holdout", "#{h.name}: #{creature}"
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? Holdout/, "#{h.name}: #{creature}"
         assert count > 0
       end
     end
@@ -737,6 +748,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
         assert Enum.at(objectives(id, @dusk), 1) == 0
 
+        # (the charge stays where it is all through the fight, as in the recording)
+        refute charge.entity.guid in Instance.hidden_units(zone, guid)
+
         # On the floor the marker stands on: the terrain is 6.7 m under it here (BezgelorData.Terrain).
         {_, floor, _} = QuestHoldouts.get(@dusk_step).position
         assert Enum.all?(units, &(abs(elem(&1.spawn_position, 1) - floor) < 0.5))
@@ -1119,6 +1133,309 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Last One In, Shut the Door" do
+    setup :zone
+
+    # The steps' marker, WorldLocation2 37190, is the Exo-Lab's entrance, 160 m above the room.
+    test "each defence is fought round the console it starts with, on the floor there", %{
+      zone: zone
+    } do
+      for {step, console, _, _} <- [@first_console, @second_console] do
+        h = QuestHoldouts.get(step)
+        assert h.start == {:use, console}
+        refute h.at_marker?
+        {x, floor, z} = h.position
+        [%{entity: %{position: {cx, cy, cz}}}] = creatures_of(zone, console, h.position, 5.0)
+        assert_in_delta x, cx, 0.1
+        assert_in_delta z, cz, 0.1
+        # (it hangs on a pillar)
+        assert_in_delta cy - floor, 2.2, 0.8
+      end
+
+      assert QuestHoldouts.get(@gate_step).at_marker?
+    end
+
+    # The recording (TheRealLink, part 18, from 24:01): both defences are the same two waves.
+    test "using a console starts its two waves, a scientist and two probes, then an Augmentor", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0])
+      hold_check(zone)
+
+      for {{_, _, event, _} = console, before, done} <- [
+            {@first_console, [1, 1, 0, 0, 0], [1, 1, 1, 0, 0]},
+            {@second_console, [1, 1, 1, 1, 0], [1, 1, 1, 1, 1]}
+          ] do
+        Instance.player_moved(zone, guid, beside(console), nil)
+        use_console(zone, guid, console)
+        stop_clock(zone)
+
+        assert %{event: ^event, mode: 2, wave: 0xFFFFFFFF} =
+                 status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+        assert next_wave() == {event, 0}
+        units = security(zone, console, 3)
+
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == %{
+                 @scientist => 1,
+                 @probe => 2
+               }
+
+        assert Enum.all?(units, &(abs(Map.get(&1, :leash_range, 0.0) - leash(console)) < 0.01)),
+               inspect(Enum.map(units, &Map.get(&1, :leash_range)))
+
+        kill(zone, units, guid)
+        assert next_wave() == {event, 1}
+        units = security(zone, console, 1)
+        assert [%{entity: %{creature_id: @augmentor}} = augmentor] = units
+        assert_in_delta Map.get(augmentor, :leash_range, 0.0), leash(console), 0.01
+        assert objectives(id, @exo_lab) == before
+        kill(zone, units, guid)
+        assert ending() == {event, @success}
+        assert eventually(fn -> objectives(id, @exo_lab) == done end, @patience)
+      end
+
+      assert script_errors(zone) == []
+    end
+
+    test "the attackers come in before the door's force field, on the floor that rises to it", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+
+      for {{step, _, _, {dx, dz}} = console, i, progress} <- [
+            {@first_console, 0, [1, 0, 0, 0, 0]},
+            {@second_console, 1, [1, 1, 1, 0, 0]}
+          ] do
+        on_exit(fn -> MemoryStore.reset(id + i) end)
+        guid = in_exo_lab(zone, id + i, console, progress)
+        use_console(zone, guid, console)
+        stop_clock(zone)
+        {px, floor, pz} = QuestHoldouts.get(step).position
+
+        for count <- [3, 1] do
+          units = security(zone, console, count)
+
+          for u <- units, {x, y, z} = u.spawn_position do
+            assert :math.sqrt((x - dx) ** 2 + (z - dz) ** 2) < 19.0
+            assert :math.sqrt((x - px) ** 2 + (z - pz) ** 2) > 10.0
+            # (the terrain over the lab says nothing of its floor)
+            assert_in_delta y - floor, 2.5, 1.0
+          end
+
+          places = for u <- units, do: u.spawn_position
+          for a <- places, b <- places, a != b, do: assert(distance(a, b) > 2.5)
+          kill(zone, units, guid)
+        end
+      end
+    end
+
+    test "the second wave is announced 5 s after the first is dead, and its Augmentor comes 5 s later" do
+      for {step, _, _, _} <- [@first_console, @second_console] do
+        h = QuestHoldouts.get(step)
+        assert Holdout.initial_delay_ms(h) == 3_000
+        assert Holdout.clear_pause_ms(h) == 5_000
+        assert for(i <- 0..1, do: Holdout.wave_delay_ms(h, i)) == [0, 5_000]
+      end
+    end
+
+    test "a console used out of its turn starts nothing", %{id: id, zone: zone} do
+      scale_time(0.05)
+
+      for {{console, progress}, i} <-
+            Enum.with_index([
+              {@second_console, [1, 1, 0, 0, 0]},
+              {@first_console, [1, 1, 1, 0, 0]},
+              {@second_console, [1, 1, 1, 1, 1]}
+            ]) do
+        on_exit(fn -> MemoryStore.reset(id + i) end)
+
+        guid = in_exo_lab(zone, id + i, console, progress)
+        use_console(zone, guid, console)
+      end
+
+      # (using one takes a cast of 2 s)
+      refute_receive {:sent, :server_path_soldier_holdout_status, _, _}, 4_500
+      assert script(zone, "PathHoldout") == nil
+    end
+
+    # ("(Optional) Enter the Exo-Lab's main corridor")
+    test "the optional step before it is not asked for, neither to start it nor to start it again",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      guid = in_exo_lab(zone, id, @first_console, [0, 0, 0, 0, 0])
+      hold_check(zone)
+      use_console(zone, guid, @first_console)
+      stop_clock(zone)
+      assert next_wave() == {97, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {97, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      # (the rest after the last one is 0.5 s here)
+      Process.sleep(600)
+      check(zone)
+      assert next_wave() == {97, 0}
+    end
+
+    # In the recording it hangs there all through the fight and after it; the server took it from the view of who had
+    # used it, as a unit with nothing left for them.
+    test "the console stays in view, red before and after its defence, green while it runs", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      conn = connection()
+      guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0], conn)
+      [console] = creatures_of(zone, 18_341, beside(@first_console), 5.0)
+      CreatureViewers.add(console.entity.guid, conn)
+      on_exit(fn -> CreatureViewers.remove(console.entity.guid, conn) end)
+      assert eventually(fn -> screen(zone, @first_console) == 4 end, @patience)
+      use_console(zone, guid, @first_console)
+      stop_clock(zone)
+      assert stand_state() == {console.entity.guid, 3}
+      assert next_wave() == {97, 0}
+      assert screen(zone, @first_console) == 3
+      refute console.entity.guid in Instance.hidden_units(zone, guid)
+      kill(zone, security(zone, @first_console, 3), guid)
+      kill(zone, security(zone, @first_console, 1), guid)
+      assert ending() == {97, @success}
+      assert stand_state() == {console.entity.guid, 4}
+      assert eventually(fn -> screen(zone, @first_console) == 4 end, @patience)
+      refute console.entity.guid in Instance.hidden_units(zone, guid)
+    end
+
+    test "a lost one starts again at the console, or when it is used again", %{id: id, zone: zone} do
+      scale_time(0.05)
+      guid = in_exo_lab(zone, id, @first_console, [1, 1, 0, 0, 0])
+      stop_clock(zone)
+      assert next_wave() == {97, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {97, @fail_death}
+      assert eventually(fn -> security(zone, @first_console) == [] end, @patience)
+      assert screen(zone, @first_console) == 4
+      hold_check(zone)
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      use_console(zone, guid, @first_console)
+      assert next_wave() == {97, 0}
+    end
+
+    test "a player in the room who has not used the console yet does not take part", %{
+      id: id,
+      zone: zone
+    } do
+      guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0])
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      test = self()
+      relay = spawn_link(fn -> relay(test) end)
+      second = in_exo_lab(zone, other, @first_console, [1, 0, 0, 0, 0], connection(relay))
+      use_console(zone, guid, @first_console)
+      _ = await_packet(:server_path_soldier_holdout_status, @patience)
+      refute_receive {:other, {:sent, :server_path_soldier_holdout_status, _, _}}, 3_000
+
+      # Using it counts the step, and the run that is on takes them in.
+      use_console(zone, second, @first_console)
+      assert_receive {:other, {:sent, :server_path_soldier_holdout_status, _, _}}, @patience
+    end
+
+    test "the console says what it does, and the green Caretaker that it is over", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0])
+
+      for {{_, creature, _, _} = console, line, green} <- [
+            {@first_console, 201_666, 23_584},
+            {@second_console, 201_667, 23_585}
+          ] do
+        Instance.player_moved(zone, guid, beside(console), nil)
+        assert bubbles(zone, [creature, green]) == []
+        use_console(zone, guid, console)
+        stop_clock(zone)
+        # (bubbles: the recording's chat has neither)
+        assert eventually(fn -> bubbles(zone, [creature]) == [{creature, line}] end, @patience)
+        kill(zone, security(zone, console, 3), guid)
+        units = security(zone, console, 1)
+        assert bubbles(zone, [green]) == []
+        kill(zone, units, guid)
+        assert eventually(fn -> bubbles(zone, [green]) == [{green, 199_124}] end, @patience)
+      end
+    end
+
+    # In the recording before the console is used and all through the fight, every 6 to 14 s.
+    test "the red Caretaker mutters while a player whose defence is not done is near, and only then",
+         %{id: id, zone: zone} do
+      scale_time(0.01)
+      guid = in_exo_lab(zone, id, @first_console, [1, 1, 1, 0, 0])
+      Process.sleep(4_500)
+      assert muttered(zone) == []
+
+      Instance.player_moved(zone, guid, beside(@second_console), nil)
+      assert eventually(fn -> length(muttered(zone)) >= 2 end, @patience)
+
+      assert Enum.all?(muttered(zone), fn {who, text} ->
+               who == 23_583 and text in 199_108..199_117
+             end)
+    end
+
+    test "the red Caretaker keeps the pause between two of its lines", %{id: id, zone: zone} do
+      scale_time(0.01)
+      _ = in_exo_lab(zone, id, @second_console, [1, 1, 1, 0, 0])
+      hold_check(zone)
+      check(zone)
+      Process.sleep(100)
+      # (the pause after this line is 6 to 9 s)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 1.0)
+      said = length(muttered(zone))
+      check(zone)
+      assert length(muttered(zone)) == said + 1
+      due = script_state(zone, "QuestHoldouts").mutters[23_583]
+      assert (due - System.monotonic_time(:millisecond)) in 5_000..9_000
+      check(zone)
+      assert length(muttered(zone)) == said + 1
+    end
+
+    test "the red Caretaker goes on muttering while its defence is fought", %{id: id, zone: zone} do
+      scale_time(0.05)
+      _ = in_exo_lab(zone, id, @second_console, [1, 1, 1, 1, 0])
+      hold_check(zone)
+      check(zone)
+      assert script(zone, "PathHoldout")
+      said = length(muttered(zone))
+      Process.sleep(500)
+      check(zone)
+      assert script(zone, "PathHoldout")
+      assert length(muttered(zone)) == said + 1
+    end
+
+    test "the green Caretakers stand where the red ones do, each shown once its defence is won" do
+      {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(51)
+      gate = &BezgelorWorld.Zone.VisibilityGates.gate/1
+
+      # {red, green, red's gate, green's gate}: objective 2 or 4 not done / done.
+      for {red, green, red_gate, green_gate} <- [
+            {23_582, 23_584, 7836, 7838},
+            {23_583, 23_585, 7837, 7839}
+          ] do
+        assert [red_at] = for(d <- defs, d.creature_id == red, do: d)
+        assert [green_at] = for(d <- defs, d.creature_id == green, do: d)
+
+        assert Enum.zip_with(red_at.position, green_at.position, &abs(&1 - &2)) |> Enum.max() <
+                 0.01
+
+        assert gate.(red) == red_gate
+        assert gate.(green) == green_gate
+      end
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -1168,6 +1485,81 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           do: c.ai.target_guid
 
     {BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid]), targets}
+  end
+
+  # A player of "Last One In, Shut the Door" beside a console.
+  defp in_exo_lab(zone, id, console, progress, conn \\ connection()) do
+    save(id, @exo_lab, 1, progress)
+
+    enter(zone, conn,
+      id: id,
+      position: beside(console),
+      character: [level: 13],
+      health: 5_000_000
+    )
+  end
+
+  defp beside({step, _, _, _}), do: QuestHoldouts.get(step).position
+
+  # How far a console's attackers chase: 80 m and the distance on the ground from its place to the farthest point they
+  # come from (97.5 m at the first console, 101.1 m at the second).
+  defp leash({step, _, _, _}) do
+    %{position: {px, _, pz}, waves: waves} = QuestHoldouts.get(step)
+
+    far =
+      for %{from: from} <- waves, point <- from, point != nil do
+        {x, z} = if tuple_size(point) == 3, do: {elem(point, 0), elem(point, 2)}, else: point
+        :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
+      end
+
+    80.0 + Enum.max(far)
+  end
+
+  defp use_console(zone, guid, {_, creature, _, _} = console) do
+    [unit] = creatures_of(zone, creature, beside(console), 15.0)
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  # The living attackers at a console, once all `count` are there.
+  defp security(zone, console, count) do
+    assert eventually(fn -> length(security(zone, console)) == count end, @patience),
+           "#{length(security(zone, console))} of #{count}"
+
+    security(zone, console)
+  end
+
+  defp security(zone, console) do
+    for id <- [@scientist, @probe, @augmentor],
+        c <- creatures_of(zone, id, beside(console), 35.0),
+        c.entity.health > 0,
+        do: c
+  end
+
+  # The StandState a console is created in for who comes into view.
+  defp screen(zone, {_, creature, _, _} = console) do
+    [%{spawn_def: spawn_def}] = creatures_of(zone, creature, beside(console), 5.0)
+    Enum.find_value(spawn_def[:stat_overrides] || [], &(&1.stat_id == 12 and &1.value))
+  end
+
+  # What the red Caretakers said, `{who, text}`.
+  defp muttered(zone), do: bubbles(zone, [23_582, 23_583])
+
+  # The lines creatures said over their heads, `{who, text}`.
+  defp bubbles(zone, creatures) do
+    for {_, {:say, {:creature_id, who}, {:line, text}}} <- actions(zone),
+        who in creatures,
+        do: {who, text}
+  end
+
+  # The check every 2 s starts a holdout too, for who stands at its place: from here on only `check/1` runs it.
+  defp hold_check(zone), do: hold_timers(zone, script(zone, "QuestHoldouts").id, 0)
+  defp check(zone), do: trigger(zone, "QuestHoldouts", :on_timer, [:check, nil])
+
+  defp stand_state(timeout \\ @patience) do
+    r = PacketReader.new(await_packet(:server_entity_stand_state, timeout))
+    {:ok, unit, r} = PacketReader.read_bits(r, 32)
+    {:ok, state, _} = PacketReader.read_bits(r, 4)
+    {unit, state}
   end
 
   defp coffin, do: QuestHoldouts.get(@memorial_step).position

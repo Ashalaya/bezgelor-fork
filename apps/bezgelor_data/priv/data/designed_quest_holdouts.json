@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker) and the attackers (Creature2 rows described \"Q<quest> Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -101,6 +101,128 @@
    },
    "provenance": "guess",
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 9 (2018), https://www.youtube.com/watch?v=NtYtp_dlICg&t=1865 (31:05 to 32:25), read at 4 to 12 frames a second: talking to Chronicler Holt starts it; the attackers of each of the three waves; 5.0 s from a wave's last kill to the next wave, twice; the third wave's attackers 5 s after it is announced; the lines, their times and which of them are in the chat. The points are read from the minimap, its scale from four captured units shown on it, to 2 m (southwest: 5 m). The mourners cower, weep or kneel between the first wave and the victory, each in a pose of its own, and stand up 5 to 12 s after it; the poses are the client's pose spells (\"Cower Pose\", \"Cry Pose\", \"Cry Kneeling Pose\") that look like them, and the time of 17752, whom another hides then, is our choice, as is that they take the poses with the wave itself. The recording does not show how near a player has to come for Holt to speak: that is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 6751,
+   "quest_id": 4853,
+   "name": "Last One In, Shut the Door, the first console",
+   "place": [4945.7, -1224.6, -4260.9],
+   "start": {
+    "on": "use",
+    "creature_id": 18341
+   },
+   "look": [4, 3],
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "scientist": [4935.0, -1222.6, -4266.0],
+    "probe 1": [4931.8, -1222.1, -4271.5],
+    "probe 2": [4935.0, -1222.4, -4268.6],
+    "augmentor": [4931.0, -1222.6, -4267.0]
+   },
+   "waves": [
+    [[23993, 1, "scientist"], [22290, 1, "probe 1"], [22290, 1, "probe 2"]],
+    {
+     "delay_ms": 5000,
+     "spawns": [[22293, 1, "augmentor"]]
+    }
+   ],
+   "lines": [
+    {
+     "creature_id": 18341,
+     "text_id": 201666,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "on": "won",
+     "creature_id": 23584,
+     "text_id": 199124,
+     "at_ms": 4000,
+     "bubble": true
+    }
+   ],
+   "chatter": [
+    {
+     "creature_id": 23582,
+     "text_ids": [199098, 199099, 199100, 199101, 199102, 199105],
+     "every_ms": [6000, 9000]
+    }
+   ],
+   "field_provenance": {
+    "place": "derived",
+    "start": "reference",
+    "look": "derived",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "guess",
+    "chatter": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, TheRealLink, Wildstar - Algoroc Questing Part 18 (2018), https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1441 (24:01 to 24:50), read at 4 to 12 frames a second: using the console starts it, with the console's bubble; the attackers of both waves; 5.0 s from the first wave's last kill to the second, whose Augmentor comes 5.4 s after it is announced (5 s here); the console's screen, red before and after, green while it runs; the ring on the floor (Creature2 16585, as in \"Ravenous Dusk\"). The StandStates of the screen, 4 red and 3 green, were seen in the client. The place is the console's, on the floor: the ring's four plates lie round it in the recording, to 2 m. The points are read from the minimap against our own client's at known positions, to 2 m, at the height of the floor there; the scientist's, which the player's arrow hides, is set after the second console's. The scientist is 23993 and not the woman 22291, by the portrait. The red Caretaker's bubbles came 6 to 14 s apart, mostly 7 to 9, before the use and during the fight; the pauses here (6 to 9 s after a line, up to 9 s before the first, looked at every 2 s), and that somebody has to be near, are our choice. Which of the client's texts belong to which console is told from those heard (199098 to 199106 here, the first five by their order). The green Caretaker's line was heard at the second console only: that the first one's says it too, and when, is our choice."
+  },
+  {
+   "objective_id": 6852,
+   "quest_id": 4853,
+   "name": "Last One In, Shut the Door, the second console",
+   "place": [4940.7, -1224.6, -4188.2],
+   "start": {
+    "on": "use",
+    "creature_id": 18342
+   },
+   "look": [4, 3],
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "scientist": [4927.0, -1222.1, -4181.0],
+    "probe 1": [4922.0, -1221.9, -4178.5],
+    "probe 2": [4925.0, -1221.6, -4175.5],
+    "augmentor": [4927.0, -1222.4, -4183.5]
+   },
+   "waves": [
+    [[23993, 1, "scientist"], [22290, 1, "probe 1"], [22290, 1, "probe 2"]],
+    {
+     "delay_ms": 5000,
+     "spawns": [[22293, 1, "augmentor"]]
+    }
+   ],
+   "lines": [
+    {
+     "creature_id": 18342,
+     "text_id": 201667,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "on": "won",
+     "creature_id": 23585,
+     "text_id": 199124,
+     "at_ms": 2000,
+     "bubble": true
+    }
+   ],
+   "chatter": [
+    {
+     "creature_id": 23583,
+     "text_ids": [199108, 199109, 199110, 199111, 199112, 199113, 199116],
+     "every_ms": [6000, 9000]
+    }
+   ],
+   "field_provenance": {
+    "place": "derived",
+    "start": "reference",
+    "look": "derived",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "chatter": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, TheRealLink, Wildstar - Algoroc Questing Part 18 (2018), https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1496 (24:56 to 25:40), read at 4 to 12 frames a second: as at the first console (objective 6751), with this console's own bubble; 5.2 s from the first wave's last kill to the second, whose Augmentor comes 5.1 s after it is announced (5 s here); the green Caretaker's line 2 s after the victory. The red one's texts are 199108 to 199117, by those heard; when it says them is our choice, as there. The place and the points are read as there; where the Augmentor comes in is not on the minimap and is taken from Jabbithole's sightings, 3 m."
   },
   {
    "objective_id": 7260,

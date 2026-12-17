@@ -1,29 +1,36 @@
 defmodule BezgelorData.QuestHoldouts do
   @moduledoc """
   Quest steps that are a holdout: a QuestObjective of type 25 (CompleteEvent) whose `data` is a PathSoldierEvent, the
-  wave defence the Soldier path's holdouts use, at the step's marker. "Defend the Gate" (4954, objective 7260) names
-  event 85 and "Ravenous Dusk" (6900, 12928) event 334.
+  wave defence the Soldier path's holdouts use. "Defend the Gate" (4954, objective 7260) names event 85 and
+  "Ravenous Dusk" (6900, 12928) event 334.
 
   That `data` is a PathSoldierEvent and not a PublicEvent rests on the client's tables and on recordings: of the 141
   events the type 25 steps name, 138 are PathSoldierEvent rows (467, 471 and 474 are not) and 97 are PublicEvent rows;
-  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout"; and the recordings show
-  those events' waves and times in the holdout window.
+  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout", "Q4853 - Holdout"; and
+  the recordings show those events' waves and times in the holdout window.
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
-  marker, a WorldLocation2). From `priv/data/designed_quest_holdouts.json`, per step, with its provenance: what starts
-  it, the attackers of each wave, the pause after a wave is dead, the ring on the ground and the lines said. A
-  quest without a record here keeps what it had (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
+  marker, a WorldLocation2, unless the record has a place of its own). From `priv/data/designed_quest_holdouts.json`,
+  per step, with its provenance: what starts it, the attackers of each wave, the pause after a wave is dead, the ring on
+  the ground and the lines said. A quest without a record here keeps what it had
+  (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
 
   In a record:
 
+    * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
+      (4853) are fought round the consoles they start with, the marker is the building's entrance;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
-      on the ground), else close together at the marker; or `{"delay_ms", "spawns"}` when its attackers come that long
-      after the wave is announced;
+      on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); `bubble` keeps it out of the chat;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182), and each stands up again `ms`
-      after the end.
+      after the end;
+    * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
+      screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
+    * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
+      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -35,7 +42,8 @@ defmodule BezgelorData.QuestHoldouts do
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds.
   `start` is `:accept` (the quest accepted) or `{:use, creature2_id}` (the unit used). A wave's `from` has, for each
-  of its attackers in the order of `spawns`, the point it comes from, `{x, z}`, or nil (at the marker).
+  of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the ground) or `{x, y, z}`, or nil (at
+  the place). `at_marker?`: is the place the one the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -48,6 +56,7 @@ defmodule BezgelorData.QuestHoldouts do
           max_event_time: non_neg_integer(),
           world: pos_integer(),
           position: {float(), float(), float()},
+          at_marker?: boolean(),
           start: :accept | {:use, pos_integer()},
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
@@ -56,7 +65,7 @@ defmodule BezgelorData.QuestHoldouts do
               wave: non_neg_integer(),
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
-              from: [{float(), float()} | nil],
+              from: [{float(), float()} | {float(), float(), float()} | nil],
               delay_ms: non_neg_integer()
             }
           ],
@@ -71,6 +80,14 @@ defmodule BezgelorData.QuestHoldouts do
             }
           ],
           poses: [{pos_integer(), pos_integer(), non_neg_integer()}],
+          look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
+          chatter: [
+            %{
+              creature_id: pos_integer(),
+              text_ids: [pos_integer()],
+              every_ms: {pos_integer(), pos_integer()}
+            }
+          ],
           provenance: String.t(),
           basis: String.t()
         }
@@ -132,7 +149,9 @@ defmodule BezgelorData.QuestHoldouts do
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
          {:ok, event} <- Store.get(:path_soldier_events, objective.data),
-         {:ok, place} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
+         {:ok, marker} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
+      [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
+
       %{
         objective_id: objective_id,
         quest_id: r["quest_id"],
@@ -142,8 +161,9 @@ defmodule BezgelorData.QuestHoldouts do
         initial_spawn_time: event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
         max_event_time: event.maxEventTime,
-        world: place.worldId,
-        position: {place.position0 / 1, place.position1 / 1, place.position2 / 1},
+        world: marker.worldId,
+        position: {x / 1, y / 1, z / 1},
+        at_marker?: r["place"] == nil,
         start: start(r["start"]),
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
@@ -151,6 +171,8 @@ defmodule BezgelorData.QuestHoldouts do
         defend: [],
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: for([creature, spell, ms] <- r["poses"] || [], do: {creature, spell, ms}),
+        look: look(r["look"]),
+        chatter: Enum.map(r["chatter"] || [], &chatter/1),
         provenance: r["provenance"],
         basis: r["basis"]
       }
@@ -174,9 +196,17 @@ defmodule BezgelorData.QuestHoldouts do
   defp point([], _points), do: nil
 
   defp point([name], points) do
-    [x, z] = Map.fetch!(points, name)
-    {x / 1, z / 1}
+    case Map.fetch!(points, name) do
+      [x, z] -> {x / 1, z / 1}
+      [x, y, z] -> {x / 1, y / 1, z / 1}
+    end
   end
+
+  defp look([idle, running]), do: %{idle: idle, running: running}
+  defp look(nil), do: nil
+
+  defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
+    do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
 
   defp line(l) do
     %{

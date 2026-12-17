@@ -2065,7 +2065,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `unserved?/1` below); the marker stands in then.
 
   A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous
-  Dusk" and "Gallow's Departed") has no stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name
+  Dusk", "Gallow's Departed" and the two of "Last One In, Shut the Door") has no stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name
   a holdout (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have
   a record.
   """
@@ -2076,7 +2076,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.StrangeIdol.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(Map.get(objective, :id)) and
-      not BezgelorWorld.Scripts.ExoLab14Defence.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.BlademothersTrial.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.HoldTheLine.handles?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))

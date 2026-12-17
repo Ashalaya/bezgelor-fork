@@ -306,7 +306,7 @@ defmodule BezgelorWorld.Why.Objective do
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
       BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {"It counts when you defeat the waves of attackers at the place marked on your map." <>
+        {"It counts when you defeat the waves of attackers at #{holdout_place(o.id)}." <>
            holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) ->
@@ -593,6 +593,14 @@ defmodule BezgelorWorld.Why.Objective do
       name
     else
       _ -> "items"
+    end
+  end
+
+  # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at)
+  defp holdout_place(objective_id) do
+    case BezgelorData.QuestHoldouts.get(objective_id) do
+      %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
+      _ -> "the place marked on your map"
     end
   end
 

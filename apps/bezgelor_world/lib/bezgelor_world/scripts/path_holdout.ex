@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names take their poses (they cower, weep) at the first wave;
-    * the unit that started it is shown as in use to its players: the client offers it no more while it runs;
+    * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
+      the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
       from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
@@ -96,7 +97,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       defend ++
         scene(plan, position) ++
         [{:timer, :wave, Holdout.initial_delay_ms(plan)}, {:timer, :area, @area_check_ms}] ++
-        limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true)
+        limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true) ++ starter_look(plan, :running)
 
     {actions, state}
   end
@@ -117,6 +118,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         player <- players,
         do: {:packet, player, %ServerUnitInUse{unit_id: unit, in_use: in_use?}}
   end
+
+  defp starter_look(%{look: %{} = look, start: {:use, creature_id}}, now),
+    do: [{:keep_stand_state, {:creature_id, creature_id}, Map.fetch!(look, now)}]
+
+  defp starter_look(_plan, _now), do: []
 
   # A pose is a spell's, not an emote: the client plays a Creature2 row's own animation over an emote, and four of the
   # five mourners of "Gallow's Departed" have one.
@@ -166,6 +172,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # Where on the ground a wave's point (`QuestHoldouts`, a wave's `from`) is.
   defp on_ground({x, z}), do: [{x, z}]
+  defp on_ground({x, _y, z}), do: [{x, z}]
 
   # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in (the town's
   # bank is nearer to the north point of "Gallow's Departed" than the coffin). One with nobody left to fight (dead,
@@ -402,13 +409,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  # From its record's point, on the ground there, at the holdout's height where the terrain is not near it.
+  # From its record's point.
+  defp spawn_attacker(_s, creature, {_x, _y, _z} = point, _place),
+    do: {:spawn, creature, point, own_level(%{tag: :wave}, creature)}
+
+  # (on the ground there, at the holdout's height where the terrain is not near it)
   defp spawn_attacker(s, creature, {x, z}, _place) do
     {_, y, _} = s.position
     {:spawn, creature, {x, y, z}, own_level(%{tag: :wave, ground: true}, creature)}
   end
 
-  # (a quest's come in beside its marker, at its height: the terrain can lie under the floor of a building)
+  # (a quest's come in beside its place, at its height: the terrain can lie under the floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
     {:spawn, creature, place, own_level(%{tag: :wave, aggro: soldier?, ground: soldier?}, creature)}
@@ -456,7 +467,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     rewards = if reason == :success, do: for(p <- s.participants, do: reward(s, p)), else: []
 
-    free = starter_in_use(s, notify, false)
+    free = starter_in_use(s, notify, false) ++ starter_look(s.plan, :idle)
 
     {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers}, {:finish}], %{s | done: true, mode: :inactive}}
   end

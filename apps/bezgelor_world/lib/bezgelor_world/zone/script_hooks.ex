@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @npc_whisper 22
   # Stat InterruptArmour; StandState State0 (closed) / State1 (open)
   @stat_interrupt_armor 21
+  @stat_stand_state 12
   # Property BaseHealth; the damage-dealt multipliers DamageCalculator reads (140 + damageType: Physical 1, Tech 2, Magic 3)
   @property_base_health 7
   @property_interrupt_armor_threshold 44
@@ -1694,6 +1695,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # (a creature's StandState stat, 12, is its spawn's: what `ServerEntityCreate` sends)
+  defp apply_action(state, key, {:keep_stand_state, who, stand_state}, _e) do
+    guids = units(state, key, who)
+
+    for guid <- guids,
+        do: to_viewers(guid, %World.ServerEntityStandState{unit_id: guid, stand_state: stand_state})
+
+    update_creatures(state, guids, fn c ->
+      spawn_def = Map.get(c, :spawn_def) || %{}
+      others = Enum.reject(spawn_def[:stat_overrides] || [], &match?(%{stat_id: @stat_stand_state}, &1))
+      overrides = others ++ [%{stat_id: @stat_stand_state, value: stand_state}]
+      Map.put(c, :spawn_def, Map.put(spawn_def, :stat_overrides, overrides))
+    end)
+  end
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)
@@ -2316,7 +2332,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       # As in InstanceHooks.spawn_def/2, include both stats on each EntityCreate.
       overrides =
         if(level, do: [%{stat_id: 10, value: level}], else: []) ++
-          if(stand = opts[:stand_state], do: [%{stat_id: 12, value: stand}], else: [])
+          if(stand = opts[:stand_state], do: [%{stat_id: @stat_stand_state, value: stand}], else: [])
 
       spawn_def =
         %{

@@ -132,10 +132,12 @@ defmodule BezgelorWorld.Path.Holdout do
   end
 
   @doc """
-  The creatures of a wave, one `{creature, point}` per creature to spawn: the `{x, z}` a quest's record gives it, or nil
-  for a place on the ring (`positions/4`).
+  The creatures of a wave, one `{creature, point}` per creature to spawn: the `{x, z}` or `{x, y, z}` a quest's record
+  gives it, or nil for a place on the ring (`positions/4`).
   """
-  @spec attackers(map(), non_neg_integer()) :: [{non_neg_integer(), {float(), float()} | nil}]
+  @spec attackers(map(), non_neg_integer()) :: [
+          {non_neg_integer(), {float(), float()} | {float(), float(), float()} | nil}
+        ]
   def attackers(plan, wave_index) do
     from = Map.get(Enum.at(plan.waves, wave_index) || %{}, :from, [])
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}

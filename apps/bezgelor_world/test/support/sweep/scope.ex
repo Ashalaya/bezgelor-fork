@@ -148,13 +148,11 @@ defmodule BezgelorWorld.Sweep.Scope do
 
   def places(creature_id) do
     scene = BezgelorWorld.Scripts.HostileNegotiations
-    exo_lab = BezgelorWorld.Scripts.ExoLab14Defence
     trial = BezgelorWorld.Scripts.BlademothersTrial
     hold_line = BezgelorWorld.Scripts.HoldTheLine
 
     cond do
       creature_id in scene.attackers() -> [scene.site()]
-      creature_id in exo_lab.attackers() -> exo_lab.sites()
       creature_id in trial.attackers() -> trial.sites()
       creature_id in hold_line.attackers() -> hold_line.sites()
       (sites = holdout_sites(creature_id)) != [] -> sites
