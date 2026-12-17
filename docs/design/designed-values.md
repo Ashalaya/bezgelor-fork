@@ -13925,8 +13925,8 @@ its own label and basis.
   option `angle`: one-by-one spawns had all stood on the ring's first point,
   so a tester saw one), each attacking with its own threat list (no fixate:
   a community tester, retail); veteran Bellow every 52 s, and on normal
-  from 40% (his frenzy) every 52 s (the tester, retail; cadence a
-  guess); normal Mutilate (random player, 14 s) below 40% with his
+  from 40% (his frenzy) every 20 s (the tester, retail; the first 5 s in
+  a guess); normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
   4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst 63099
   summons the veteran Bloodspawn 56575 (about 170,000 health at level 25) for

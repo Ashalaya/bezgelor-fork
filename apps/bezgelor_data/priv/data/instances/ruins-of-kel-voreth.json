@@ -5659,13 +5659,13 @@
        "name": "Bellow",
        "spell4_id": 37585,
        "first_ms": 5000,
-       "every_ms": 52000,
+       "every_ms": 20000,
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
         2
        ],
-       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on) / guess (cadence); Spell4 37585",
+       "basis": "derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on, every 20 s) / guess (first cast); Spell4 37585",
        "provenance": "guess"
       },
       {
