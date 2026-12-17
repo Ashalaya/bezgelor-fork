@@ -167,9 +167,10 @@ def pit_ring_spawns():
 
 
 # Spawns already in the file that move to their sighting.
-# Grond waits behind his gate from the start; when objective 445 is done the gate opens and he walks into the arena
-# (a community tester's /loc of the place behind the gate, and its facing).
-GROND_START = ([249.18, -899.21, 166.09], -39.99)
+# Grond waits behind his gate from the start; when objective 445 is done the gate opens and he walks into the arena.
+# A community tester's /loc at the gate, facing the middle of the arena (251.34, -899.14, 166.52, yaw 137.59), and
+# their word that he stands about 30 m further north-east, behind it: the point 30 m back along that facing.
+GROND_START = ([271.56, -899.14, 144.38], 137.59)
 # Grond's Gate (Creature2 32778, a door with no model) on the south-east PRP_Door_Osun_A_000 of the Blood Pit
 # (map prop 1376282, osundungeon.4040.area), the door next to the tester's point.
 GROND_GATE = {
@@ -183,8 +184,8 @@ GROND_GATE = {
     'basis': 'Creature2 32778 "e444 - Grond\'s Gate - Door" (a Door with no model, display group 24113: derived) on the '
              'map prop 1376282, PRP_Door_Osun_A_000 of osundungeon.4040.area (position and id, derived), as its '
              'ActivePropId. A community tester\'s report of retail: Grond waits behind it and comes through it into '
-             'the arena when the three groups of the Blood Pit are down; the prop is the door 7 m from their /loc '
-             'of the place behind it. The yaw is not drawn (no model).',
+             'the arena when the three groups of the Blood Pit are down; the prop is the door 4 m from their /loc at '
+             'the gate. The yaw is not drawn (no model).',
 }
 
 
@@ -197,7 +198,8 @@ def grond_gate(doc):
             s['yaw'] = yaw
             s['provenance'] = 'reference'
             s['basis'] = ('Grond the Corpsemaker (boss 1). A community tester\'s report of retail: he waits behind '
-                          'Grond\'s Gate (32778) from the start (their /loc and facing); when objective 445 is done '
+                          'Grond\'s Gate (32778) from the start, about 30 m north-east of their /loc at the gate, '
+                          'facing the middle of the arena; when objective 445 is done '
                           '(three of the Blood Pit\'s gladiators and necromancers down) the gate opens and he walks '
                           'to the middle of the arena, Objective 444 anchor WorldLocation2 25145 (derived). The map '
                           'script spawns this phase 1 spawn at load, passive and invulnerable until he is there.')

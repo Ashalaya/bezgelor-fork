@@ -189,7 +189,7 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     # Grond waits behind his gate (a community tester's /loc), passive and invulnerable; the gate is shut.
     [waiting] = creatures(key, @grond)
     {wx, _, wz} = waiting.entity.position
-    assert abs(wx - 249.18) < 2.0 and abs(wz - 166.09) < 2.0, "Grond behind his gate: #{inspect(waiting.entity.position)}"
+    assert abs(wx - 271.56) < 2.0 and abs(wz - 144.38) < 2.0, "Grond behind his gate: #{inspect(waiting.entity.position)}"
     assert %{passive: true, invulnerable: true} = Instance.get_creature(key, waiting.entity.guid).script_flags
     [gate] = creatures(key, 32_778)
     refute Instance.get_creature(key, gate.entity.guid)[:door_open]

@@ -823,7 +823,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     # opens and he walks into the middle of the arena.
     test "Grond waits behind his gate, passive and invulnerable; when the pit is cleared the gate opens and he walks in" do
       zone = dungeon_zone()
-      grond = eventually(fn -> List.first(creatures_of(zone, @grond, {249.18, -899.21, 166.09}, 5.0)) end, 3_000)
+      grond = eventually(fn -> List.first(creatures_of(zone, @grond, {271.56, -899.14, 144.38}, 5.0)) end, 3_000)
       assert grond, "Grond behind his gate: #{inspect(script_errors(zone), limit: 3)}"
       guid = grond.entity.guid
       assert %{passive: true, invulnerable: true} = Instance.get_creature(zone, guid).script_flags
