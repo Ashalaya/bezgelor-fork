@@ -4214,10 +4214,7 @@
          "reason": "Atomic Spear and Feedback use their readiness prerequisite when innate passives and Glance procs are enabled."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(23_773)",
          "ids": [23773], "issue": "#708",
-         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."},
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(29_143)",
-         "ids": [29143], "issue": "#708",
-         "reason": "Flame Burst keeps its readiness requirement when Spellslinger On Start can grant the aura. Disabling the passive restores the previous cast admission."}
+         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."}
       ],
       "next_experiment": "The trigger enum (dataBits00) is designed (docs/research/2026-10-10-spell-effects.md); the client has no proc trigger enum. A retail combat log with proc timings would settle the common triggers.",
       "columns": {
@@ -6327,13 +6324,6 @@
           "match": "item_advance_quest(27_724",
           "issue": "#1684",
           "reason": "Designed: the item that advances quest 4982 through spell 27724."
-        },
-        {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex",
-          "match": "@rage_drain_effect",
-          "ids": [210337],
-          "issue": "#618",
-          "reason": "Build 16042 tooltip 679906 specifies a 250 ms drain cadence. A new stack preserves the pending tick."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
