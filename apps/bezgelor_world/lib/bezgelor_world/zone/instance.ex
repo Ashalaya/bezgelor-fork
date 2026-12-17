@@ -7550,8 +7550,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp stealth_combat(state, now) do
+    # `now` is Erlang's monotonic time, which is negative on most nodes: an absent window must not
+    # compare as a default of 0 (0 > now), or every player in combat would stay in it for good.
     for guid <- state.players_in_combat,
-        Map.get(Map.get(state.player_info, guid, %{}), :stealth_combat_until, 0) > now,
+        until = Map.get(Map.get(state.player_info, guid, %{}), :stealth_combat_until),
+        is_integer(until) and until > now,
         into: MapSet.new(),
         do: guid
   end
