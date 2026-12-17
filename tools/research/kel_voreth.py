@@ -125,7 +125,7 @@ TROGUN_LANES = [[-1.5, -741.5, 921.5], [49.0, -741.5, 973.6], [33.3, -741.5, 940
 # --------------------------------------------------------------------------------------
 
 SIGNAL_MAP = lambda name, boss: {'signal': 'map', 'name': name, 'data': {'boss': boss}}  # noqa: E731
-LEVEL = nv(25, 50)  # normal: level 25 since the free-to-play relaunch (2015); Jabbithole's level-20 pages are older
+LEVEL = nv(25, 50)
 
 GROND_CAGES = ring(ARENA, 38.0, 8, 22.5)
 BLOOD_PIT_FLEA = nv(33837, 56485)
@@ -538,14 +538,11 @@ EVENT_161 = {
               'objectives 6 x 375 + Gurka 500 = 2750, the timer bonus 2500, the four challenges that can be built 4 x 400 = 1600 (845 has no points '
               'in the table; 846 and 5344, 400 and 2000, are not built). Thresholds (guess, from the launch rule of ' + DU + ': bronze = optionals, '
               'silver = in time, gold = challenges): bronze 4250 = every boss and every optional; silver 6750 = bronze + the timer bonus (40 min); '
-              'gold 8350 = silver + the four challenges. The medal itself follows the rule (medal_requires, reference: the launch rule of ' + DU + ' and a community tester): bronze = '
-              'every optional objective (the seven with medal points), silver = also within 40 minutes (3202), gold = also every challenge and no death '
-              '(845, which a death fails); the points only fill the medal bar. The briefing (1695) completes on entry (guess: the hologram NPCs are not spawned).'),
+              'gold 8350 = silver + the four challenges. The briefing (1695) completes on entry (guess: the hologram NPCs are not spawned).'),
     'start': {'kind': 'script'},
     'scope': 'instance',
     'medal': 'points',
     'thresholds': [4250, 6750, 8350],
-    'medal_requires': [[447, 448, 450, 451, 453, 456, 461], [3202], [845, 847, 975, 976, 977]],
     'sequence': [[445], [444], [446], [449]],
     'bonus': [447, 448, 450, 451, 453, 456, 459, 461, 869, 845, 847, 975, 976, 977, 3202, 1695],
     'hold_unless_failed': [845, 847, 975, 976, 977],

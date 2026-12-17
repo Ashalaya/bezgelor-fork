@@ -201,7 +201,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
   # -- the medals --------------------------------------------------------------------------------
 
-  describe "the event's medals (the launch rule; the points fill the medal bar)" do
+  describe "the event's medals (points, like the other dungeons)" do
     defp event(statuses) do
       {e, _} = PublicEvent.new(BezgelorData.PublicEvents.template(161), Definitions.get(161), 0)
 
@@ -214,38 +214,23 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     @bosses [444, 446, 449]
     @optional [447, 448, 450, 451, 453, 456, 459, 461]
     @challenges [847, 975, 976, 977]
-    @deathless 845
 
     defp done(ids), do: for(id <- ids, do: {id, :succeeded})
 
-    test "the points fill the medal bar: bosses 1500, + optionals 4250, + the 40 minutes 6750, + the challenges 8350" do
+    test "the thresholds follow the launch rule: bronze bosses + optionals, silver + the 40-minute bonus, gold + the challenges" do
       assert Definitions.get(161).thresholds == [4250, 6750, 8350]
       assert PublicEvent.medal_points(event(done(@bosses))) == 1500
       assert PublicEvent.medal_points(event(done(@bosses ++ @optional))) == 4250
       assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [3202]))) == 6750
       assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [3202] ++ @challenges))) == 8350
-    end
 
-    # The launch rule (Dulfy 2014, confirmed by a community tester): bronze = every optional objective,
-    # silver = also within 40 minutes, gold = also every challenge and no death in the group.
-    test "the medal follows the launch rule, not the points: bronze optionals, silver + 40 minutes, gold + challenges and no death" do
       assert PublicEvent.medal_tier(event(done(@bosses)), 0) == 0
       assert PublicEvent.medal_tier(event(done(@bosses ++ @optional)), 0) == 1
       assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3202])), 0) == 2
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3202] ++ Enum.drop(@challenges, 1) ++ [@deathless])), 0) == 2
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3202] ++ @challenges ++ [@deathless])), 0) == 3
-
-      # a death (845 failed) keeps a perfect run at silver
-      died = done(@bosses ++ @optional ++ [3202] ++ @challenges) ++ [{@deathless, :failed}]
-      assert PublicEvent.medal_tier(event(died), 0) == 2
-
-      # a late clear with every challenge is only bronze
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ @challenges ++ [@deathless])), 0) == 1
-
-      # one optional missed: no medal, although the points (8350 - 375 = 7975) are past silver
-      skipped = done(@bosses ++ (@optional -- [451]) ++ [3202] ++ @challenges ++ [@deathless])
-      assert PublicEvent.medal_points(event(skipped)) > 6750
-      assert PublicEvent.medal_tier(event(skipped), 0) == 0
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3202] ++ Enum.drop(@challenges, 1))), 0) == 2
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3202] ++ @challenges)), 0) == 3
+      # a late clear with every challenge is only bronze: the timer bonus is 2500 of the points
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ @challenges)), 0) == 1
     end
 
     test "the definition holds the challenges unless a script fails them; the sequence and the phase" do

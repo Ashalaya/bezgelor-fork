@@ -138,7 +138,7 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
         do: Instance.damage_creature(zone, c.entity.guid, killer, 1_000_000_000)
 
     # ... and the objectives of units that are used (the War Supplies, the forges, the data storage) are advanced
-    # to their counts, as the GM command `/c event advance` does: bronze needs every optional objective. (Using the
+    # to their counts, as the GM command `/c event advance` does. (Using the
     # units needs the players at each of them; the zone tests count that the instance spawns enough.)
     counts = BezgelorData.PublicEvents.template(@event).objectives |> Map.new(&{&1.id, &1.count})
 
@@ -165,10 +165,10 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
 
   defp alive(zone, id), do: GroupRun.alive(zone, id)
 
-  # The medal follows the launch rule: every optional objective (bronze), the 40-minute timer bonus (3202, silver),
-  # every challenge and no death (gold). The sweep reaches every optional and is in time: silver at least, gold when
-  # no challenge was failed on the way. (Before the map script advanced the bonus ahead of Trogun's objective, which
-  # ends the event by itself, the bonus was lost: bronze.)
+  # The medal by points: bosses, every optional objective the sweep reached, the 40-minute timer bonus (3202) and the
+  # challenges still held at the end. Silver at least (6750); gold (8350) when no challenge was failed on the way.
+  # (Before the map script advanced the bonus ahead of Trogun's objective, which ends the event by itself, the bonus
+  # was lost: bronze.)
   defp assert_medal(zone) do
     assert GroupRun.objective_status(zone, @event, 3202) == :succeeded, "the timer bonus"
     assert GroupRun.objective_status(zone, @event, 449) == :succeeded
@@ -176,7 +176,7 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     for id <- [447, 448, 450, 451, 453, 456, 461],
         do: assert(GroupRun.objective_status(zone, @event, id) == :succeeded, "optional objective #{id}")
 
-    challenges = Enum.all?([845, 847, 975, 976, 977], &(GroupRun.objective_status(zone, @event, &1) == :succeeded))
+    challenges = Enum.all?([847, 975, 976, 977], &(GroupRun.objective_status(zone, @event, &1) == :succeeded))
     expected = if challenges, do: 3, else: 2
 
     assert Enum.all?(Map.values(GroupRun.public_event(zone, @event).medals), &(&1 == expected)),
