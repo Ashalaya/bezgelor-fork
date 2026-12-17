@@ -124,12 +124,16 @@ JUNK_TYPE_TREASURE = 200
 MATERIAL_TYPES = {
     'leather': 207, 'meat': 208, 'fish': 266, 'bug_meat': 268, 'poultry': 269,
     'pelt': 274, 'bone': 275, 'creature_meat': 325,
+    # Cloth (Item2Type 211 "Fiber": Canvas, Silk, Whimfiber, Rowsdowool, Denimite), "Used by the
+    # Novice Tailor" and up: humanoids drop it, as beasts drop leather (GitHub #2394).
+    'fiber': 211,
 }
 BODY_MATERIALS = {
     'beast': ['leather', 'pelt', 'bone', 'meat'],
     'bird': ['poultry'],
     'bug': ['bug_meat'],
     'fish': ['fish'],
+    'humanoid': ['fiber'],
 }
 GENERIC_FOOD_ADJECTIVES = {
     'tough', 'tender', 'choice', 'stringy', 'juicy', 'gourmet', 'exquisite',
