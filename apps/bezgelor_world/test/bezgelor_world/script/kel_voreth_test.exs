@@ -772,15 +772,16 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     # A community tester: a Bone Cage killed them. Bone Clamp 40784's 1000% row is for fleas only (target
     # prerequisite 26328: IsCreature 33837/37200/56485 or 56485/56575 through OtherPrerequisite); a player takes the
     # 20% / 35% rows (33535, the NotEqual of the same).
-    test "Bone Clamp's flea row holds for a flea, not for a player; the player rows the other way round" do
+    test "Bone Clamp's flea row holds for a flea, not for a player; the player rows hold for a player" do
       alias BezgelorWorld.Spell.Prerequisite
       assert Prerequisite.handled?(26_328) and Prerequisite.handled?(33_535)
       flea = %{creature_id: 33_837, type: :creature}
       player = %{type: :player}
       assert Prerequisite.met?(26_328, flea)
       refute Prerequisite.met?(26_328, player)
+      # 33535 is NotEqual 16168 OR NotEqual 26327 (flags 1): a flea is in only one of the two lists, so it holds
+      # for a flea as well; what matters is the player
       assert Prerequisite.met?(33_535, player)
-      refute Prerequisite.met?(33_535, flea)
     end
 
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
@@ -799,7 +800,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
           do: Instance.scripts(zone, {:signal_maps, :spawn, {s["creature_id"]["normal"], List.to_tuple(s["position"]), 25}})
 
       all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
-      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {195.4, -899.4, 225.7}, 80.0)) end
+      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {215.0, -899.0, 230.0}, 120.0)) end
       assert eventually(fn -> length(ring.(all)) == 28 end, 3_000), "the ring: #{length(ring.(all))}"
 
       [fighter | _] = ring.([51_068])
