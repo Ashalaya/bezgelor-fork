@@ -5298,6 +5298,21 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   fight within 35 m of the captured holdout circle (Creature2 23989) after horn credit. Two waves of two (50877 and
   50878, then 50880 and 50881), their placements, the area check every 2 s, and clearing the encounter when no
   eligible player is nearby are designed. Nearby eligible players share quest credit. Status: designed reconstruction.
+- **Blademother's Refuge's Torine trials** (2026-12-16, GitHub #2380). "Defeat all of Tresayne's best Torine
+  warriors to pass the final trial" (Blademother's Refuge 6371, Wilderrun, QuestObjective 14704) is the CompleteEvent
+  of public event 452, which PublicEvent.tbl does not have (451 and 453 are there), so its marker stood in for the
+  event and the step was done as soon as the player walked up to the crystal in the centre of the arena
+  (WorldLocation2 32819), with no fight. `Scripts.BlademothersTrial` now runs the trials there: a player whose talk
+  with Deathbringer Sybil (14703) is done and who is within 30 m of the crystal is attacked by three waves of the
+  quest's own "Q6371 - Sanct of Maiden Holdout" units, a few metres from the crystal: Torine Initiates (40980,
+  level 35) three times, then Ardunna the Huntress (40963), Slice (40970) and Dice (40971), then the Heart of Vitara
+  (40972), the Teeth of Vitara (40973) and the Daughter of Vitara (40978). The next wave comes 10 s after the last
+  unit of the one before it is dead, and when the third falls the step is done for every player on it within 30 m. No
+  such player left in the arena sends the living wave away, so a wipe or leaving restarts the trial at the first
+  wave. Basis: the Creature2 rows name the quest and its waves; no capture or archived page places any of them. The
+  three Torine Initiates (the descriptions name no count), the offsets, the pause, the arena and the restart are ours.
+  Where: `scripts/blademothers_trial.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
+  `test/bezgelor_world/zone/blademothers_trial_test.exs`. Status: designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
