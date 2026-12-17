@@ -851,6 +851,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       held = fn -> Map.get(Instance.get_creature(zone, cage), :held_stand) end
 
       assert eventually(fn -> held.() == {7, 157} end, 2_000), "in the ground: #{inspect(held.())}"
+      # a player's attacks pass it by (a community tester: player damage sprang the traps)
+      refute BezgelorWorld.Spell.Unit.attackable?(BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, cage)))
       # a player who comes into view later is sent the pose with the unit
       packets = BezgelorProtocol.CreatureView.packets_for(Instance.get_creature(zone, cage))
       assert Enum.any?(packets, &match?({:server_entity_stand_state, _}, &1)), "late viewers: #{inspect(Enum.map(packets, &elem(&1, 0)))}"

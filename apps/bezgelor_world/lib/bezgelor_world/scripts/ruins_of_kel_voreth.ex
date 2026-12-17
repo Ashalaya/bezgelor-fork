@@ -377,7 +377,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp cage_actions do
     [
       {:spawn, @cage, cage_points(), tag: :cages, faction: @hostile},
-      {:set_flags, {:spawned, :cages}, %{passive: true, stationary: true, invulnerable: true}},
+      # (untargetable: a player's attacks pass it by; a community tester saw player damage spring the traps)
+      {:set_flags, {:spawned, :cages},
+       %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
       {:auto_attack, {:spawned, :cages}, false},
       {:stand_state, {:spawned, :cages}, 7, @cage_buried, :held}
     ]

@@ -13891,9 +13891,10 @@ its own label and basis.
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
   Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is
   spent for 25 s; after the veteran enrage they stay spent until Grond resets;
-  challenge 975 is lost only by a clamp while Grond is engaged.** Basis: a
-  community tester's report of retail (the traps are there from the start);
-  guess (975 only in his fight). Reference places (encounter `grond`,
+  challenge 975 is lost only by a clamp while Grond is engaged; no spell takes
+  a cage as a target.** Basis: a
+  community tester's report of retail (the traps are there from the start;
+  player damage did not spring them); guess (975 only in his fight). Reference places (encounter `grond`,
   `bone_cages`) and behaviour (cages root players and fleas, respawn over time,
   stop respawning at the soft enrage: [KVW]); derived spells (60618 -> 40784);
   guess reach, respawn and the 7 minute enrage. The 2 s telegraphed cast of
