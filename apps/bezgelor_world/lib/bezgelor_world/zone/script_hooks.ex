@@ -2430,11 +2430,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A unit that cannot be found (no guid, or a guid with no position: an owner that left the map while its script
   # still runs) spawns nothing.
-  defp spawn_positions(state, key, {:around, who, radius}, count) do
+  defp spawn_positions(state, key, {:around, who, radius}, count),
+    do: spawn_positions(state, key, {:around, who, radius, 0.0}, count)
+
+  # (`{:around, who, radius, angle}`: the ring turned by `angle` radians, so that spawns of one creature each
+  # stand apart instead of all at the ring's first point)
+  defp spawn_positions(state, key, {:around, who, radius, offset}, count) do
     with guid when guid != nil <- one(state, key, who),
          {cx, cy, cz} <- unit_position(state, guid) do
       for i <- 0..(count - 1) do
-        angle = 2 * :math.pi() * i / max(count, 1)
+        angle = offset + 2 * :math.pi() * i / max(count, 1)
         {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
       end
     else

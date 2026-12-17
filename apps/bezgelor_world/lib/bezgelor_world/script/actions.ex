@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Script.Actions do
   ## Creatures
 
     * `{:spawn, creature_id, where, opts}` - `where` is `{x, y, z}`, `:self`
-      (the owner's position) or `{:around, who, radius}` (spread on a circle);
+      (the owner's position) or `{:around, who, radius}` (spread on a circle;
+      `{:around, who, radius, angle}` turns the circle by `angle` radians);
       opts: `tag:` (for `{:spawned, tag}`), `count:`, `yaw:`, `faction:`,
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,

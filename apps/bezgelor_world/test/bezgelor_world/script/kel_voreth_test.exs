@@ -438,6 +438,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Process.sleep(8_000)
       assert creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0) == [], "no flea while he scratches"
       assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 5_000)
+      # each at its own point round him (a community tester saw one: the three stood on one point, one on another)
+      wheres = for {_, {:spawn, 33_837, where, _}} <- actions(zone), do: where
+      assert length(Enum.uniq(wheres)) == 3, "each flea at its own point: #{inspect(wheres)}"
       assert player_health(zone, player) > 0
     end
   end

@@ -5665,7 +5665,8 @@
           "level": {
            "normal": 25,
            "veteran": 50
-          }
+          },
+          "angle": 0
          },
          {
           "fixate": "flea_1",
@@ -5685,7 +5686,8 @@
           "level": {
            "normal": 25,
            "veteran": 50
-          }
+          },
+          "angle": 120
          },
          {
           "fixate": "flea_2",
@@ -5705,7 +5707,8 @@
           "level": {
            "normal": 25,
            "veteran": 50
-          }
+          },
+          "angle": 240
          },
          {
           "fixate": "flea_3",

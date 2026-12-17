@@ -150,8 +150,9 @@ def grond_script():
     # three fleas on both difficulties (a community tester's report of retail after F2P; the launch guide had four
     # on veteran)
     for i in range(1, 4):
-        fleas.extend([{'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'tag': 'flea_%d' % i, 'attack': True,
-                       'faction': 691, 'level': LEVEL},
+        # (each at its own point of the ring: one-by-one spawns all stood at its first point, one on another)
+        fleas.extend([{'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'angle': 120 * (i - 1), 'tag': 'flea_%d' % i,
+                       'attack': True, 'faction': 691, 'level': LEVEL},
                       {'fixate': 'flea_%d' % i, 'target': 'random_player', 'ms': 30000}])
     despawn_fleas = [{'despawn': 'flea_%d' % i} for i in range(1, 5)]
     return {

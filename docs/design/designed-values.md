@@ -13910,7 +13910,9 @@ its own label and basis.
   fleas (on veteran too: a community tester, retail after F2P; the launch
   guide had four) that come out when its 10.1 s cast is done (Spell4
   castTime; a community tester: the fleas come only after Scratch Itch;
-  ability `after_cast`) and each fixate a random player for 30 s; veteran
+  ability `after_cast`), each at its own point of a 6 m ring round him (spawn
+  option `angle`: one-by-one spawns had all stood on the ring's first point,
+  so a tester saw one), and each fixate a random player for 30 s; veteran
   Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
   4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst 63099

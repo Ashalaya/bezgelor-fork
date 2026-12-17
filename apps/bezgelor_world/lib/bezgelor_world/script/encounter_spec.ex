@@ -119,7 +119,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       "ms": 15000}` (the spawned creatures of the tag attack that player),
       `{"hurt": "players", "amount": n}`, `{"push": "players", "to": [x, y, z]}`
       and `spawn` options `at` (a position, or a list of positions: one creature
-      on each) and `cast` (a Spell4 it casts on itself when it appears).
+      on each), `angle` (degrees: where on the ring of `radius` round the boss it
+      stands, for spawns of one creature each) and `cast` (a Spell4 it casts on itself when it appears).
     * ability `while_casting` (Protogames Academy): the ability fires even while the boss is in the middle of a
       cast (the meteors that fall during Wrathbone's 30 s Meteor Storm); without it a busy boss waits.
     * ability `"target_range": "spell"` (Protogames Academy): a random (or nearest, farthest) player is picked
@@ -605,6 +606,10 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
     where =
       case a["at"] do
+        # (`angle`, degrees, opt-in: where on the ring it stands, for one-by-one spawns that would else share a point)
+        nil when is_number(a["angle"]) ->
+          {:around, :self, (a["radius"] || 5.0) / 1, a["angle"] * :math.pi() / 180}
+
         nil -> {:around, :self, (a["radius"] || 5.0) / 1}
         [x, _, _] = point when is_number(x) -> List.to_tuple(point)
         points when is_list(points) -> Enum.map(points, &List.to_tuple/1)
