@@ -74,7 +74,6 @@ defmodule BezgelorWorld.Zone.Loot do
 
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Faction
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -164,7 +163,7 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
   def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
-    if no_loot?(state, creature.guid) or friendly_kill?(state, killer, creature),
+    if no_loot?(state, creature.guid),
       do: forget(state, creature.guid),
       else: roll(state, killer, guids, creature)
   end
@@ -173,25 +172,10 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
   # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
-  # (Scripts.InfestationShip) and drop nothing. docs/design/designed-values.md ("Loot").
+  # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
+  # nothing. docs/design/designed-values.md ("Loot").
   defp no_loot?(state, guid),
     do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
-
-  # Designed: a creature the killing player sees as friendly drops nothing: only a spell that may hurt a friend
-  # (Spell.Caster's friendly damage) kills one, and that is a mechanic, not a fight (Infestation's Contaminated
-  # Shiphands, killed by the medicine that heals them, before their script can mark them). Same entry as above.
-  defp friendly_kill?(state, killer, %Entity{faction: faction}) when is_integer(faction) do
-    case Map.get(state.entities, killer) do
-      %Entity{type: :player} = player ->
-        own = player_faction(state, player)
-        Faction.disposition(faction, own) == :friendly or Faction.client_disposition(own, faction) == :friendly
-
-      _ ->
-        false
-    end
-  end
-
-  defp friendly_kill?(_state, _killer, _creature), do: false
 
   defp forget(state, guid) do
     l = loot(state)

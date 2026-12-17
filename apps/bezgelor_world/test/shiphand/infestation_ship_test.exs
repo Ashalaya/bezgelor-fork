@@ -209,6 +209,11 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     assert eventually(fn -> Enum.all?(shiphands, &contaminated?(zone, &1.entity.guid)) end, 3_000),
            "the yellow haze of Contamination (29516)"
 
+    # Lootless from the contamination on (Zone.Loot): the medicine's killing blow lands before its spell script tells the
+    # ship's script, so a flag set only then came too late.
+    assert eventually(fn -> Enum.all?(shiphands, &match?(%{script_flags: %{no_loot: true}}, Instance.get_creature(zone, &1.entity.guid))) end, 3_000),
+           "a contaminated shiphand without no_loot"
+
     [%{entity: %{guid: shiphand, position: at}} | _] = shiphands
     move(zone, player, at)
     adds = fn -> length(creatures_of(zone, 36_506, at, 5.0)) + length(creatures_of(zone, 36_505, at, 5.0)) end
