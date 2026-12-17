@@ -13496,6 +13496,17 @@ rules**; everything below is ours.
   `server.set_log_levels` (changing levels); Admin role gets view only** —
   LiveDashboard exposes process and ETS internals — `seeds/permissions.exs`,
   `seeds/roles.exs` — designed.
+- **A connection's round trips keep the samples between 1 ms and 60 s, and nothing else**
+  (#2498). Basis: the client sends 0 while it has not measured yet, so a 0 is an absence of a
+  measurement, not a round trip of no time; a minute is longer than any round trip a playable
+  connection has, so a larger value is a client's bad arithmetic or a mangled packet rather
+  than a sample, and leaving it in would move the p95 alone. The histogram keeps each distinct
+  value and its count, so a long session costs memory by distinct value, not by sample. The
+  address is kept as its network prefix only: a /24 for IPv4 and a /48 for IPv6, the unit that
+  tells one network from another without naming a player. Where:
+  `BezgelorProtocol.Latency` (`@max_rtt_ms`, `ip_prefix/1`), stored by
+  `BezgelorProtocol.Latency.Flush` in `connection_latency`. Status: designed.
+
 ## Lore, exploration and tutorials
 
 Research: `docs/research/2026-10-11-exploration.md`. (Cinematics are the scripting layer's: see its section.)
