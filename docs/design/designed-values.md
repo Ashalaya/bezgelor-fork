@@ -13878,6 +13878,10 @@ its own label and basis.
   go elsewhere); guess (the exit point and the pace; they do not take new
   places). Basis:
   reference ("kill 3 packs, then Grond enters", [KVW]); derived (445 counts 3).
+- **Bone Clamp (40784) hurts a player for 20 % (35 % veteran) of their
+  health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %
+  row's prerequisite 26328 holds through IsCreature 16168/26327 (the fleas);
+  the server now checks those two, before it let the row land on players.
 - **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
   Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is

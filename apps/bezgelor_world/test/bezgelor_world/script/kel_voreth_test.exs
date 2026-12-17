@@ -769,6 +769,20 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
     end
 
+    # A community tester: a Bone Cage killed them. Bone Clamp 40784's 1000% row is for fleas only (target
+    # prerequisite 26328: IsCreature 33837/37200/56485 or 56485/56575 through OtherPrerequisite); a player takes the
+    # 20% / 35% rows (33535, the NotEqual of the same).
+    test "Bone Clamp's flea row holds for a flea, not for a player; the player rows the other way round" do
+      alias BezgelorWorld.Spell.Prerequisite
+      assert Prerequisite.handled?(26_328) and Prerequisite.handled?(33_535)
+      flea = %{creature_id: 33_837, type: :creature}
+      player = %{type: :player}
+      assert Prerequisite.met?(26_328, flea)
+      refute Prerequisite.met?(26_328, player)
+      assert Prerequisite.met?(33_535, player)
+      refute Prerequisite.met?(33_535, flea)
+    end
+
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
     # stairs and go. Their way out is WorldLocation2 25150 (guess); one a player is fighting stays.
     test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
