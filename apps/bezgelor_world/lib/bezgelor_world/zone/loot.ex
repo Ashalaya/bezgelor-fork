@@ -180,11 +180,17 @@ defmodule BezgelorWorld.Zone.Loot do
   # Designed: a creature the killing player sees as friendly drops nothing: only a spell that may hurt a friend
   # (Spell.Caster's friendly damage) kills one, and that is a mechanic, not a fight (Infestation's Contaminated
   # Shiphands, killed by the medicine that heals them, before their script can mark them). Same entry as above.
-  defp friendly_kill?(state, killer, %Entity{faction: faction}) when is_integer(faction) do
+  #
+  # Not an instance's boss: a boss the instance names stays attackable whatever its faction row says towards the
+  # killer's side (Rage Logic's Axiom, an Exile Warbot of faction 219, is friendly to a Dominion player by the
+  # table and still fought and looted), so its loot is never held back.
+  defp friendly_kill?(state, killer, %Entity{faction: faction, creature_id: creature_id}) when is_integer(faction) do
     case Map.get(state.entities, killer) do
       %Entity{type: :player} = player ->
         own = player_faction(state, player)
-        Faction.disposition(faction, own) == :friendly or Faction.client_disposition(own, faction) == :friendly
+
+        not instance_boss?(state, creature_id) and
+          (Faction.disposition(faction, own) == :friendly or Faction.client_disposition(own, faction) == :friendly)
 
       _ ->
         false
