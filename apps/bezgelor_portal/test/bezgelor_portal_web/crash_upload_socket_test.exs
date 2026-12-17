@@ -85,24 +85,12 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     answer
   end
 
-  defp kept(timeout \\ 5_000) do
-    deadline = System.monotonic_time(:millisecond) + timeout
-    wait_kept(deadline)
-  end
-
-  defp wait_kept(deadline) do
-    case Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "EF56", "*"])) do
-      [dir] ->
-        dir
-
-      [] ->
-        if System.monotonic_time(:millisecond) > deadline do
-          flunk("no report kept")
-        else
-          Process.sleep(20)
-          wait_kept(deadline)
-        end
-    end
+  # The report's directory. Call it after `filed/0`: the plug writes the files, then files the
+  # report, and an upload that ends early gets no answer to wait for, so the directory can exist
+  # before its files do.
+  defp kept do
+    assert [dir] = Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "EF56", "*"]))
+    dir
   end
 
   defp crash_reports, do: Repo.all(from(r in BugReport, where: r.source == "client_crash"))
@@ -129,10 +117,10 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     body = body()
     assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
 
+    assert [_] = filed()
     dir = kept()
     assert File.read!(Path.join(dir, "id.txt")) == @id
     assert File.stat!(Path.join(dir, "dump.dmp")).size == 200_004
-    assert [_] = filed()
   end
 
   # The read the close cuts short loses its kilobyte, and with it the closing boundary: the parts
@@ -141,10 +129,10 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     body = body()
     upload(port, body, byte_size(body) + 1_500)
 
+    assert [_] = filed()
     dir = kept()
     assert File.read!(Path.join(dir, "id.txt")) == @id
     assert File.stat!(Path.join(dir, "dump.dmp")).size == 200_004
-    assert [_] = filed()
   end
 
   test "an upload cut off in the dump keeps Id and Info and files the report", %{port: port} do
@@ -152,6 +140,7 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     {cut, _} = :binary.match(body, "MDMP")
     upload(port, binary_part(body, 0, cut + 50_000), byte_size(body))
 
+    assert [%BugReport{description: "Client crash: FatalError at 0x1400" <> _}] = filed()
     dir = kept()
     assert File.read!(Path.join(dir, "id.txt")) == @id
 
@@ -160,6 +149,5 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
 
     refute File.exists?(Path.join(dir, "dump.dmp"))
     refute File.exists?(Path.join(dir, "log.txt"))
-    assert [%BugReport{description: "Client crash: FatalError at 0x1400" <> _}] = filed()
   end
 end
