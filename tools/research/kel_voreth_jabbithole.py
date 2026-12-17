@@ -16,7 +16,12 @@ file has hand edits since the research pass, so kel_voreth.py is not rerun):
     players saw one (sightings within 3 m are one place);
   * the journals and datacubes, the Blood Pit Announcer and the exit portal stand on their one
     sighting;
-  * Grond's Bone Cages (encounter `grond`, `bone_cages`) are every place a Bone Cage was seen.
+  * Grond's Bone Cages (encounter `grond`, `bone_cages`) are every place a Bone Cage was seen;
+  * the trash packs stand where retail players met them (PACKS): each pack's site is a dense spot of
+    its creatures' sightings; the leader stands on the most-seen place of its kind within SITE_RADIUS,
+    the members on the next most-seen places of theirs (a ring of 3 m around the leader where the
+    archive has too few). Sightings are where units were first seen, so pulled and patrolling units
+    smear them: the site is reference, the number of members per pack follows the guides.
 
 Input: an extract of the archive for world 1336 (made on a machine with the archive; not part of
 this repository), a JSON with `creatures` (the archive's creatures rows by id, `worldid` 1336) and
@@ -68,6 +73,57 @@ SINGLES = [
     ('kv-datacube-knowledge', 'DATACUBE: Concealed Knowledge', 58271, 'DCUBE - Kel Voreth - 2 - DATACUBE: Concealed Knowledge'),
     ('kv-datacube-advancement', 'DATACUBE: Dangerous Advancement', 58272, 'DCUBE - Kel Voreth - 3 - DATACUBE: Dangerous Advancement'),
 ]
+# Trash Creature2 (normal, veteran); slaves come in several looks, used in turn.
+KV_SLAVES = [(32621, 32622), (32623, 32624), (32626, 32627), (32628, 32629), (32714, 32715)]
+PIT_SLAVES = [(37119, 37120), (37121, 37122), (37123, 37124), (37125, 37126), (37127, 37128)]
+TRASH = {
+    'Blood Pit Gladiator': [(51068, 51069)], 'Blood Pit Slave': PIT_SLAVES,
+    'Blood Pit Necromancer': [(50991, 50992)],
+    'Voreth Gladiator': [(51453, 51454)], 'Kel Voreth Slave': KV_SLAVES,
+    'Voreth Blinded Slaver': [(32614, 32613)],
+    'Voreth Mechano Slaver': [(32547, 32549)], 'Enslaved Augmentor': [(37113, 37114)],
+    'Enslaved Protector': [(37110, 37111)], 'Enslaved Probe': [(37791, 37792)],
+    'Voreth Necromancer': [(51432, 51433)],
+    'Voreth Darkwitch': [(32618, 32619)], 'Voreth Battlesworn': [(32555, 32556)],
+    'Voreth Beastmaster': [(32606, 32607)], 'Voreth Warhound': [(32727, 32726)],
+}
+GUIDE = 'https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth'
+SITE_RADIUS = 15.0
+# (pack id, site x, z, leader, [(member, count)]): sites from the archive (reference), members per the guide.
+PACKS = [
+    # The Blood Pit: three packs before Grond (objective 445 counts 3: the gladiators and the necromancer).
+    ('kv-pit-1', 182, 187, 'Blood Pit Gladiator', [('Blood Pit Slave', 4)]),
+    ('kv-pit-2', 147, 206, 'Blood Pit Gladiator', [('Blood Pit Slave', 4)]),
+    ('kv-pit-3', 193, 212, 'Blood Pit Necromancer', []),
+    # Digsite: Scar (the Eldan ruins, Drokk).
+    ('kv-ruins-1', 520, 506, 'Voreth Gladiator', [('Kel Voreth Slave', 4)]),
+    ('kv-ruins-2', 460, 825, 'Voreth Gladiator', [('Kel Voreth Slave', 4)]),
+    ('kv-ruins-3', 615, 609, 'Voreth Mechano Slaver', [('Enslaved Augmentor', 1)]),
+    ('kv-ruins-4', 666, 771, 'Voreth Mechano Slaver', [('Enslaved Augmentor', 1)]),
+    ('kv-ruins-5', 628, 799, 'Voreth Mechano Slaver', [('Enslaved Augmentor', 1)]),
+    ('kv-ruins-6', 629, 834, 'Voreth Mechano Slaver', [('Enslaved Augmentor', 1)]),
+    ('kv-ruins-7', 498, 435, 'Enslaved Protector', [('Enslaved Probe', 2)]),
+    ('kv-ruins-8', 526, 434, 'Enslaved Protector', [('Enslaved Probe', 2)]),
+    ('kv-ruins-9', 574, 925, 'Enslaved Protector', [('Enslaved Probe', 2)]),
+    ('kv-ruins-10', 621, 927, 'Enslaved Protector', [('Enslaved Probe', 2)]),
+    ('kv-ruins-11', 665, 585, 'Voreth Necromancer', []),
+    ('kv-ruins-12', 597, 696, 'Voreth Necromancer', []),
+    # The Exanite Forges (Trogun).
+    ('kv-forge-1', 298, 660, 'Voreth Necromancer', []),
+    ('kv-forge-2', 187, 661, 'Voreth Blinded Slaver', [('Kel Voreth Slave', 4)]),
+    ('kv-forge-3', 130, 772, 'Voreth Blinded Slaver', [('Kel Voreth Slave', 4)]),
+    ('kv-forge-4', 146, 930, 'Voreth Gladiator', [('Kel Voreth Slave', 4)]),
+    ('kv-forge-5', 221, 747, 'Voreth Darkwitch', []),
+    ('kv-forge-6', 42, 813, 'Voreth Darkwitch', []),
+    ('kv-forge-7', 143, 828, 'Voreth Battlesworn', []),
+    ('kv-forge-8', 67, 885, 'Voreth Battlesworn', [('Voreth Darkwitch', 1)]),
+    ('kv-forge-9', 91, 908, 'Voreth Battlesworn', [('Voreth Darkwitch', 1)]),
+    ('kv-forge-10', 435, 754, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
+    ('kv-forge-11', 413, 676, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
+    ('kv-forge-12', 272, 733, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
+    ('kv-forge-13', 227, 850, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
+]
+
 # Spawns already in the file that move to their sighting.
 MOVES = {'kv-blood-pit-announcer': 'Blood Pit Announcer', 'kv-exit': 'Leave the Ruins of Kel Voreth'}
 
@@ -141,6 +197,53 @@ def object_spawns(by_name, factions):
     return out
 
 
+def trash_spawns(by_name):
+    out = []
+    turn = {}
+    for pack, sx, sz, leader, members in PACKS:
+        site = (sx, 0, sz)
+        used = []
+
+        def take(name):
+            near = [t for t in places(by_name[name]) if flat(t[0], site) <= SITE_RADIUS
+                    and all(flat(t[0], u) > 2.0 for u in used)]
+            near.sort(key=lambda t: -t[1])
+            return near[0] if near else None
+
+        def spawn(name, sid, found, fallback):
+            ids = TRASH[name][turn.get(name, 0) % len(TRASH[name])]
+            turn[name] = turn.get(name, 0) + 1
+            if found:
+                pos, seen, jh = found
+                pos = [float(pos[0]), pos[1], float(pos[2])]
+                place = 'the place is the most-seen free one of its kind at the site, %s' % where(pos, seen, jh)
+            else:
+                pos = fallback
+                place = 'too few sightings of its kind at the site: a ring point of 3 m around the leader (guess)'
+            used.append(pos)
+            return {'id': sid, 'creature_id': {N: ids[0], V: ids[1]}, 'name': name, 'position': pos, 'yaw': 0.0,
+                    'pack': pack, 'faction1': 691, 'faction2': 691, 'provenance': 'reference' if found else 'guess',
+                    'basis': ('%s pack at (%d, %d): a dense spot of its creatures in %s; %s. Members per pack from %s'
+                              % (leader, sx, sz, ARCHIVE, place, GUIDE))}
+
+        first = take(leader)
+        if not first:
+            sys.exit('no sighting of %s near %s' % (leader, pack))
+        lead = spawn(leader, pack + '-1', first, None)
+        out.append(lead)
+        n = 1
+        wanted = sum(c for _, c in members)
+        for name, count in members:
+            for _ in range(count):
+                k = n - 1
+                angle = 2 * math.pi * k / max(wanted, 1)
+                ring = [round(lead['position'][0] + 3 * math.cos(angle), 2), lead['position'][1],
+                        round(lead['position'][2] + 3 * math.sin(angle), 2)]
+                n += 1
+                out.append(spawn(name, '%s-%d' % (pack, n), take(name), ring))
+    return out
+
+
 def bone_cages(by_name):
     cages = places(by_name['Bone Cage'])
     return {
@@ -166,7 +269,8 @@ def main():
             factions[ids[N]] = s['faction1']
 
     spawns = [s for s in doc['spawns']
-              if not s['id'].startswith(('kv-obj-', 'kv-blaster-', 'kv-journal-', 'kv-datacube-'))]
+              if not s['id'].startswith(('kv-obj-', 'kv-blaster-', 'kv-journal-', 'kv-datacube-',
+                                         'kv-pit-', 'kv-ruins-', 'kv-forge-', 'kv-extra-'))]
     for s in spawns:
         if s['id'] in MOVES:
             [(pos, seen, jh)] = places(by_name[MOVES[s['id']]])
@@ -174,7 +278,7 @@ def main():
             s['position'] = [float(pos[0]), pos[1], float(pos[2])]
             s['provenance'] = 'reference'
             s['basis'] = s['basis'].split(' Place: ')[0] + ' Place: %s (was %s).' % (where(pos, seen, jh), old)
-    doc['spawns'] = spawns + object_spawns(by_name, factions)
+    doc['spawns'] = spawns + object_spawns(by_name, factions) + trash_spawns(by_name)
 
     for e in doc['encounters']:
         if e['id'] == 'grond':

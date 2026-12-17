@@ -1735,7 +1735,7 @@
    ],
    "yaw": 45.8,
    "role": "flavour",
-   "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4186 (was [128.09, -880.95, 152.2]).",
+   "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4186 (was [298.0, -881.5, 225.0]).",
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference"
@@ -1832,1019 +1832,12 @@
    ],
    "yaw": 137.2,
    "role": "portal",
-   "basis": "Creature2 40771 (InstancePortal 42, type 3); placed at an unassigned forge anchor.; Leave the Ruins of Kel Voreth Entity type 14 (portal) with the display of the entrance portal 33528 (guess). Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1961 (was [-33.6, -732.9, 1009.73]).",
+   "basis": "Creature2 40771 (InstancePortal 42, type 3); placed at an unassigned forge anchor.; Leave the Ruins of Kel Voreth Entity type 14 (portal) with the display of the entrance portal 33528 (guess). Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1961 (was [-15.0, -737.5, 1007.0]).",
    "faction1": 219,
    "faction2": 219,
    "entity_type": 14,
    "display_info": 22237,
    "provenance": "reference"
-  },
-  {
-   "id": "kv-pit-1-1",
-   "creature_id": {
-    "normal": 51068,
-    "veteran": 51069
-   },
-   "name": "Blood Pit Gladiator",
-   "position": [
-    174.41,
-    -899.36,
-    205.65
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-1",
-   "basis": "Gladiator linked to 4 slaves; 3 packs before Grond (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-1-2",
-   "creature_id": {
-    "normal": 37119,
-    "veteran": 37120
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    171.65,
-    -899.36,
-    209.45
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-1",
-   "basis": "Gladiator linked to 4 slaves; 3 packs before Grond (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-1-3",
-   "creature_id": {
-    "normal": 37119,
-    "veteran": 37120
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    167.17,
-    -899.36,
-    208.0
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-1",
-   "basis": "Gladiator linked to 4 slaves; 3 packs before Grond (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-1-4",
-   "creature_id": {
-    "normal": 37119,
-    "veteran": 37120
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    167.17,
-    -899.36,
-    203.3
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-1",
-   "basis": "Gladiator linked to 4 slaves; 3 packs before Grond (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-1-5",
-   "creature_id": {
-    "normal": 37119,
-    "veteran": 37120
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    171.65,
-    -899.36,
-    201.85
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-1",
-   "basis": "Gladiator linked to 4 slaves; 3 packs before Grond (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-2-1",
-   "creature_id": {
-    "normal": 50991,
-    "veteran": 50992
-   },
-   "name": "Blood Pit Necromancer",
-   "position": [
-    220.41,
-    -899.36,
-    205.65
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-2",
-   "basis": "Necromancer with Raise the Dead (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Necromancer (+ skeletons she raises)",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-3-1",
-   "creature_id": {
-    "normal": 51068,
-    "veteran": 51069
-   },
-   "name": "Blood Pit Gladiator",
-   "position": [
-    199.41,
-    -899.36,
-    250.65
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-3",
-   "basis": "Third arena pack (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-3-2",
-   "creature_id": {
-    "normal": 37121,
-    "veteran": 37122
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    196.65,
-    -899.36,
-    254.45
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-3",
-   "basis": "Third arena pack (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-3-3",
-   "creature_id": {
-    "normal": 37121,
-    "veteran": 37122
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    192.17,
-    -899.36,
-    253.0
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-3",
-   "basis": "Third arena pack (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-3-4",
-   "creature_id": {
-    "normal": 37121,
-    "veteran": 37122
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    192.17,
-    -899.36,
-    248.3
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-3",
-   "basis": "Third arena pack (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-pit-3-5",
-   "creature_id": {
-    "normal": 37121,
-    "veteran": 37122
-   },
-   "name": "Blood Pit Slave",
-   "position": [
-    196.65,
-    -899.36,
-    246.85
-   ],
-   "yaw": 0,
-   "pack": "kv-pit-3",
-   "basis": "Third arena pack (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Blood Pit Gladiator + 4 Blood Pit Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-1-1",
-   "creature_id": {
-    "normal": 37113,
-    "veteran": 37114
-   },
-   "name": "Enslaved Augmentor",
-   "position": [
-    555.27,
-    -862.46,
-    604.5
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-1",
-   "basis": "Objective 448 kills Mechano Slavers and their constructs inside WL25607 r160 (derived); pairing (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Enslaved Augmentor + Voreth Mechano Slaver",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-1-2",
-   "creature_id": {
-    "normal": 32547,
-    "veteran": 32549
-   },
-   "name": "Voreth Mechano Slaver",
-   "position": [
-    549.27,
-    -862.46,
-    604.5
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-1",
-   "basis": "Objective 448 kills Mechano Slavers and their constructs inside WL25607 r160 (derived); pairing (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Enslaved Augmentor + Voreth Mechano Slaver",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-2-1",
-   "creature_id": {
-    "normal": 37110,
-    "veteran": 37111
-   },
-   "name": "Enslaved Protector",
-   "position": [
-    616.27,
-    -862.46,
-    644.5
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-2",
-   "basis": "Protector with 2 probes (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/). Members are spread evenly on a circle around the pack centre (layout guess).; Enslaved Protector + 2 Enslaved Probes",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-2-2",
-   "creature_id": {
-    "normal": 37791,
-    "veteran": 37792
-   },
-   "name": "Enslaved Probe",
-   "position": [
-    610.27,
-    -862.46,
-    647.96
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-2",
-   "basis": "Protector with 2 probes (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/). Members are spread evenly on a circle around the pack centre (layout guess).; Enslaved Protector + 2 Enslaved Probes",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-2-3",
-   "creature_id": {
-    "normal": 37791,
-    "veteran": 37792
-   },
-   "name": "Enslaved Probe",
-   "position": [
-    610.27,
-    -862.46,
-    641.04
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-2",
-   "basis": "Protector with 2 probes (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth, https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/). Members are spread evenly on a circle around the pack centre (layout guess).; Enslaved Protector + 2 Enslaved Probes",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-3-1",
-   "creature_id": {
-    "normal": 51453,
-    "veteran": 51454
-   },
-   "name": "Voreth Gladiator",
-   "position": [
-    656.27,
-    -862.46,
-    724.5
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-3",
-   "basis": "Gladiator with 4 slaves (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); objective 450 counts 18 slaves (derived). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Gladiator + 4 Kel Voreth Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-3-2",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    653.51,
-    -862.46,
-    728.3
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-3",
-   "basis": "Gladiator with 4 slaves (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); objective 450 counts 18 slaves (derived). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Gladiator + 4 Kel Voreth Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-3-3",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    649.03,
-    -862.46,
-    726.85
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-3",
-   "basis": "Gladiator with 4 slaves (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); objective 450 counts 18 slaves (derived). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Gladiator + 4 Kel Voreth Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-3-4",
-   "creature_id": {
-    "normal": 32623,
-    "veteran": 32624
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    649.03,
-    -862.46,
-    722.15
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-3",
-   "basis": "Gladiator with 4 slaves (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); objective 450 counts 18 slaves (derived). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Gladiator + 4 Kel Voreth Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-ruins-3-5",
-   "creature_id": {
-    "normal": 32623,
-    "veteran": 32624
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    653.51,
-    -862.46,
-    720.7
-   ],
-   "yaw": 0,
-   "pack": "kv-ruins-3",
-   "basis": "Gladiator with 4 slaves (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); objective 450 counts 18 slaves (derived). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Gladiator + 4 Kel Voreth Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-1-1",
-   "creature_id": {
-    "normal": 32606,
-    "veteran": 32607
-   },
-   "name": "Voreth Beastmaster",
-   "position": [
-    256.52,
-    -799.46,
-    716.23
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-1",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Beastmaster + 2 Warhounds",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-1-2",
-   "creature_id": {
-    "normal": 32727,
-    "veteran": 32726
-   },
-   "name": "Voreth Warhound",
-   "position": [
-    250.52,
-    -799.46,
-    719.69
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-1",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Beastmaster + 2 Warhounds",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-1-3",
-   "creature_id": {
-    "normal": 32727,
-    "veteran": 32726
-   },
-   "name": "Voreth Warhound",
-   "position": [
-    250.52,
-    -799.46,
-    712.77
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-1",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Beastmaster + 2 Warhounds",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-2-1",
-   "creature_id": {
-    "normal": 32614,
-    "veteran": 32613
-   },
-   "name": "Voreth Blinded Slaver",
-   "position": [
-    196.52,
-    -799.46,
-    756.23
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-2",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Blinded Slaver + 4 Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-2-2",
-   "creature_id": {
-    "normal": 32626,
-    "veteran": 32627
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    193.76,
-    -799.46,
-    760.03
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-2",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Blinded Slaver + 4 Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-2-3",
-   "creature_id": {
-    "normal": 32626,
-    "veteran": 32627
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    189.28,
-    -799.46,
-    758.58
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-2",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Blinded Slaver + 4 Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-2-4",
-   "creature_id": {
-    "normal": 32628,
-    "veteran": 32629
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    189.28,
-    -799.46,
-    753.88
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-2",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Blinded Slaver + 4 Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-2-5",
-   "creature_id": {
-    "normal": 32628,
-    "veteran": 32629
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    193.76,
-    -799.46,
-    752.43
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-2",
-   "basis": "Reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Blinded Slaver + 4 Slaves",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-3-1",
-   "creature_id": {
-    "normal": 32618,
-    "veteran": 32619
-   },
-   "name": "Voreth Darkwitch",
-   "position": [
-    152.52,
-    -799.46,
-    806.23
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-3",
-   "basis": "Objective 447 counts 5 Battlesworn/Darkwitch in WL25603 r160 (derived); abilities (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth). Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Darkwitch",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-forge-4-1",
-   "creature_id": {
-    "normal": 32555,
-    "veteran": 32556
-   },
-   "name": "Voreth Battlesworn",
-   "position": [
-    112.52,
-    -799.46,
-    856.23
-   ],
-   "yaw": 0,
-   "pack": "kv-forge-4",
-   "basis": "See kv-forge-3. Members are spread evenly on a circle around the pack centre (layout guess).; Voreth Battlesworn",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-battle-1",
-   "creature_id": {
-    "normal": 32555,
-    "veteran": 32556
-   },
-   "name": "Voreth Battlesworn",
-   "position": [
-    182.08,
-    -799.5,
-    835.29
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 447 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-battle-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-battle-2",
-   "creature_id": {
-    "normal": 32555,
-    "veteran": 32556
-   },
-   "name": "Voreth Battlesworn",
-   "position": [
-    202.92,
-    -799.5,
-    717.11
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 447 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-battle-2",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-witch-1",
-   "creature_id": {
-    "normal": 32618,
-    "veteran": 32619
-   },
-   "name": "Voreth Darkwitch",
-   "position": [
-    122.02,
-    -799.5,
-    750.55
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 447 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-witch-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slaver-1",
-   "creature_id": {
-    "normal": 32547,
-    "veteran": 32549
-   },
-   "name": "Voreth Mechano Slaver",
-   "position": [
-    656.62,
-    -862.5,
-    692.31
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slaver-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slaver-2",
-   "creature_id": {
-    "normal": 32547,
-    "veteran": 32549
-   },
-   "name": "Voreth Mechano Slaver",
-   "position": [
-    604.49,
-    -862.5,
-    728.82
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slaver-2",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slaver-3",
-   "creature_id": {
-    "normal": 32547,
-    "veteran": 32549
-   },
-   "name": "Voreth Mechano Slaver",
-   "position": [
-    567.98,
-    -862.5,
-    676.69
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slaver-3",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slaver-4",
-   "creature_id": {
-    "normal": 32547,
-    "veteran": 32549
-   },
-   "name": "Voreth Mechano Slaver",
-   "position": [
-    620.11,
-    -862.5,
-    640.18
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slaver-4",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-augment-1",
-   "creature_id": {
-    "normal": 37113,
-    "veteran": 37114
-   },
-   "name": "Enslaved Augmentor",
-   "position": [
-    642.13,
-    -862.5,
-    727.1
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-augment-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-augment-2",
-   "creature_id": {
-    "normal": 37113,
-    "veteran": 37114
-   },
-   "name": "Enslaved Augmentor",
-   "position": [
-    569.7,
-    -862.5,
-    714.33
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-augment-2",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-augment-3",
-   "creature_id": {
-    "normal": 37113,
-    "veteran": 37114
-   },
-   "name": "Enslaved Augmentor",
-   "position": [
-    582.47,
-    -862.5,
-    641.9
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-augment-3",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-augment-4",
-   "creature_id": {
-    "normal": 37113,
-    "veteran": 37114
-   },
-   "name": "Enslaved Augmentor",
-   "position": [
-    654.9,
-    -862.5,
-    654.67
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-augment-4",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-protect-1",
-   "creature_id": {
-    "normal": 37110,
-    "veteran": 37111
-   },
-   "name": "Enslaved Protector",
-   "position": [
-    624.11,
-    -862.5,
-    751.47
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 448 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-protect-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-1",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    732.3,
-    -862.5,
-    684.5
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-1",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-2",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    709.38,
-    -862.5,
-    755.03
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-2",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-3",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    649.38,
-    -862.5,
-    798.63
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-3",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-4",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    575.22,
-    -862.5,
-    798.63
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-4",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-5",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    515.22,
-    -862.5,
-    755.03
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-5",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-6",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    492.3,
-    -862.5,
-    684.5
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-6",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-7",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    515.22,
-    -862.5,
-    613.97
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-7",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-8",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    575.22,
-    -862.5,
-    570.37
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-8",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-9",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    649.38,
-    -862.5,
-    570.37
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-9",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
-  },
-  {
-   "id": "kv-extra-slave-10",
-   "creature_id": {
-    "normal": 32621,
-    "veteran": 32622
-   },
-   "name": "Kel Voreth Slave",
-   "position": [
-    709.38,
-    -862.5,
-    613.97
-   ],
-   "yaw": 0,
-   "basis": "Added so that objective 450 can reach its count (derived, PublicEventObjective): the research placed fewer than the objective counts. Ring point in the objective area (guess)",
-   "pack": "kv-extra-slave-10",
-   "faction1": 691,
-   "faction2": 691,
-   "provenance": "guess"
   },
   {
    "id": "kv-obj-forge-1",
@@ -4042,6 +3035,1488 @@
    "basis": "Creature2 58272 \"DCUBE - Kel Voreth - 3 - DATACUBE: Dangerous Advancement\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2681",
    "faction1": 219,
    "faction2": 219
+  },
+  {
+   "id": "kv-pit-1-1",
+   "creature_id": {
+    "normal": 51068,
+    "veteran": 51069
+   },
+   "name": "Blood Pit Gladiator",
+   "position": [
+    187.0,
+    -899.5,
+    187.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (182, 187): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 13 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/351. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-1-2",
+   "creature_id": {
+    "normal": 37119,
+    "veteran": 37120
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    177.0,
+    -898.5,
+    179.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (182, 187): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 12 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/197. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-1-3",
+   "creature_id": {
+    "normal": 37121,
+    "veteran": 37122
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    184.0,
+    -899.5,
+    186.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (182, 187): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 10 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/197. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-1-4",
+   "creature_id": {
+    "normal": 37123,
+    "veteran": 37124
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    181.0,
+    -898.5,
+    181.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (182, 187): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/5555. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-1-5",
+   "creature_id": {
+    "normal": 37125,
+    "veteran": 37126
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    188.0,
+    -899.5,
+    192.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (182, 187): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/197. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-2-1",
+   "creature_id": {
+    "normal": 51068,
+    "veteran": 51069
+   },
+   "name": "Blood Pit Gladiator",
+   "position": [
+    143.0,
+    -898.5,
+    210.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (147, 206): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 11 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/5550. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-2-2",
+   "creature_id": {
+    "normal": 37127,
+    "veteran": 37128
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    143.0,
+    -898.5,
+    204.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (147, 206): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 13 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/5555. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-2-3",
+   "creature_id": {
+    "normal": 37119,
+    "veteran": 37120
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    147.0,
+    -898.5,
+    207.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (147, 206): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 9 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/5555. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-2-4",
+   "creature_id": {
+    "normal": 37121,
+    "veteran": 37122
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    142.0,
+    -897.5,
+    197.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (147, 206): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/5555. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-2-5",
+   "creature_id": {
+    "normal": 37123,
+    "veteran": 37124
+   },
+   "name": "Blood Pit Slave",
+   "position": [
+    147.0,
+    -898.5,
+    200.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Gladiator pack at (147, 206): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/197. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-pit-3-1",
+   "creature_id": {
+    "normal": 50991,
+    "veteran": 50992
+   },
+   "name": "Blood Pit Necromancer",
+   "position": [
+    194.0,
+    -899.5,
+    221.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-pit-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Blood Pit Necromancer pack at (193, 212): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 25 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/68. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-1-1",
+   "creature_id": {
+    "normal": 51453,
+    "veteran": 51454
+   },
+   "name": "Voreth Gladiator",
+   "position": [
+    516.0,
+    -874.5,
+    503.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (520, 506): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7831. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-1-2",
+   "creature_id": {
+    "normal": 32621,
+    "veteran": 32622
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    523.0,
+    -874.5,
+    494.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (520, 506): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-1-3",
+   "creature_id": {
+    "normal": 32623,
+    "veteran": 32624
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    518.0,
+    -874.5,
+    509.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (520, 506): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-1-4",
+   "creature_id": {
+    "normal": 32626,
+    "veteran": 32627
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    511.0,
+    -874.5,
+    502.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (520, 506): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-1-5",
+   "creature_id": {
+    "normal": 32628,
+    "veteran": 32629
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    507.0,
+    -874.5,
+    505.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (520, 506): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-2-1",
+   "creature_id": {
+    "normal": 51453,
+    "veteran": 51454
+   },
+   "name": "Voreth Gladiator",
+   "position": [
+    460.0,
+    -858.5,
+    822.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (460, 825): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 16 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1942. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-2-2",
+   "creature_id": {
+    "normal": 32714,
+    "veteran": 32715
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    461.0,
+    -858.5,
+    817.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (460, 825): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 9 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-2-3",
+   "creature_id": {
+    "normal": 32621,
+    "veteran": 32622
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    462.0,
+    -858.5,
+    825.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (460, 825): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-2-4",
+   "creature_id": {
+    "normal": 32623,
+    "veteran": 32624
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    467.0,
+    -858.5,
+    819.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (460, 825): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-2-5",
+   "creature_id": {
+    "normal": 32626,
+    "veteran": 32627
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    451.0,
+    -858.5,
+    817.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (460, 825): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-3-1",
+   "creature_id": {
+    "normal": 32547,
+    "veteran": 32549
+   },
+   "name": "Voreth Mechano Slaver",
+   "position": [
+    605.0,
+    -864.5,
+    611.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (615, 609): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 12 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3061. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-3-2",
+   "creature_id": {
+    "normal": 37113,
+    "veteran": 37114
+   },
+   "name": "Enslaved Augmentor",
+   "position": [
+    609.0,
+    -862.5,
+    613.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (615, 609): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 9 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1316. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-4-1",
+   "creature_id": {
+    "normal": 32547,
+    "veteran": 32549
+   },
+   "name": "Voreth Mechano Slaver",
+   "position": [
+    657.0,
+    -873.5,
+    767.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (666, 771): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1333. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-4-2",
+   "creature_id": {
+    "normal": 37113,
+    "veteran": 37114
+   },
+   "name": "Enslaved Augmentor",
+   "position": [
+    661.0,
+    -873.5,
+    762.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (666, 771): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3045. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-5-1",
+   "creature_id": {
+    "normal": 32547,
+    "veteran": 32549
+   },
+   "name": "Voreth Mechano Slaver",
+   "position": [
+    636.0,
+    -873.5,
+    809.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-5",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (628, 799): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3061. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-5-2",
+   "creature_id": {
+    "normal": 37113,
+    "veteran": 37114
+   },
+   "name": "Enslaved Augmentor",
+   "position": [
+    629.0,
+    -873.5,
+    794.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-5",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (628, 799): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3045. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-6-1",
+   "creature_id": {
+    "normal": 32547,
+    "veteran": 32549
+   },
+   "name": "Voreth Mechano Slaver",
+   "position": [
+    627.0,
+    -872.5,
+    838.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-6",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (629, 834): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1333. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-6-2",
+   "creature_id": {
+    "normal": 37113,
+    "veteran": 37114
+   },
+   "name": "Enslaved Augmentor",
+   "position": [
+    631.0,
+    -873.5,
+    823.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-6",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Mechano Slaver pack at (629, 834): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1316. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-7-1",
+   "creature_id": {
+    "normal": 37110,
+    "veteran": 37111
+   },
+   "name": "Enslaved Protector",
+   "position": [
+    496.0,
+    -857.5,
+    439.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-7",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (498, 435): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3064. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-7-2",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    493.0,
+    -855.5,
+    435.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-7",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (498, 435): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-7-3",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    485.0,
+    -854.5,
+    440.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-7",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (498, 435): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1918. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-8-1",
+   "creature_id": {
+    "normal": 37110,
+    "veteran": 37111
+   },
+   "name": "Enslaved Protector",
+   "position": [
+    530.0,
+    -860.5,
+    431.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-8",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (526, 434): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3064. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-8-2",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    524.0,
+    -860.5,
+    434.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-8",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (526, 434): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-8-3",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    522.0,
+    -859.5,
+    426.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-8",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (526, 434): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-9-1",
+   "creature_id": {
+    "normal": 37110,
+    "veteran": 37111
+   },
+   "name": "Enslaved Protector",
+   "position": [
+    579.0,
+    -882.5,
+    923.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-9",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (574, 925): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 11 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3064. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-9-2",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    575.0,
+    -882.5,
+    925.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-9",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (574, 925): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-9-3",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    569.0,
+    -882.5,
+    930.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-9",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (574, 925): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-10-1",
+   "creature_id": {
+    "normal": 37110,
+    "veteran": 37111
+   },
+   "name": "Enslaved Protector",
+   "position": [
+    622.0,
+    -882.5,
+    920.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (621, 927): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3064. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-10-2",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    624.0,
+    -882.5,
+    929.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (621, 927): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3037. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-10-3",
+   "creature_id": {
+    "normal": 37791,
+    "veteran": 37792
+   },
+   "name": "Enslaved Probe",
+   "position": [
+    615.0,
+    -882.5,
+    937.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Enslaved Protector pack at (621, 927): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1918. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-11-1",
+   "creature_id": {
+    "normal": 51432,
+    "veteran": 51433
+   },
+   "name": "Voreth Necromancer",
+   "position": [
+    666.0,
+    -874.5,
+    579.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-11",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Necromancer pack at (665, 585): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 11 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2647. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-ruins-12-1",
+   "creature_id": {
+    "normal": 51432,
+    "veteran": 51433
+   },
+   "name": "Voreth Necromancer",
+   "position": [
+    593.0,
+    -861.5,
+    701.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-ruins-12",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Necromancer pack at (597, 696): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7893. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-1-1",
+   "creature_id": {
+    "normal": 51432,
+    "veteran": 51433
+   },
+   "name": "Voreth Necromancer",
+   "position": [
+    305.0,
+    -814.5,
+    667.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-1",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Necromancer pack at (298, 660): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 15 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2647. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-2-1",
+   "creature_id": {
+    "normal": 32614,
+    "veteran": 32613
+   },
+   "name": "Voreth Blinded Slaver",
+   "position": [
+    185.0,
+    -811.5,
+    663.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (187, 661): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 9 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2689. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-2-2",
+   "creature_id": {
+    "normal": 32628,
+    "veteran": 32629
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    181.0,
+    -811.5,
+    661.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (187, 661): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 8 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-2-3",
+   "creature_id": {
+    "normal": 32714,
+    "veteran": 32715
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    183.0,
+    -811.5,
+    666.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (187, 661): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-2-4",
+   "creature_id": {
+    "normal": 32621,
+    "veteran": 32622
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    184.0,
+    -811.5,
+    671.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (187, 661): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-2-5",
+   "creature_id": {
+    "normal": 32623,
+    "veteran": 32624
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    188.0,
+    -811.5,
+    660.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-2",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (187, 661): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-3-1",
+   "creature_id": {
+    "normal": 32614,
+    "veteran": 32613
+   },
+   "name": "Voreth Blinded Slaver",
+   "position": [
+    127.0,
+    -787.5,
+    770.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (130, 772): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 18 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2689. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-3-2",
+   "creature_id": {
+    "normal": 32626,
+    "veteran": 32627
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    123.0,
+    -787.5,
+    770.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (130, 772): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 13 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-3-3",
+   "creature_id": {
+    "normal": 32628,
+    "veteran": 32629
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    128.0,
+    -787.5,
+    765.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (130, 772): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-3-4",
+   "creature_id": {
+    "normal": 32714,
+    "veteran": 32715
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    126.0,
+    -787.5,
+    774.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (130, 772): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-3-5",
+   "creature_id": {
+    "normal": 32621,
+    "veteran": 32622
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    127.0,
+    -787.5,
+    778.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-3",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Blinded Slaver pack at (130, 772): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-4-1",
+   "creature_id": {
+    "normal": 51453,
+    "veteran": 51454
+   },
+   "name": "Voreth Gladiator",
+   "position": [
+    153.0,
+    -772.5,
+    919.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (146, 930): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7831. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-4-2",
+   "creature_id": {
+    "normal": 32623,
+    "veteran": 32624
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    153.0,
+    -772.5,
+    929.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (146, 930): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 4 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-4-3",
+   "creature_id": {
+    "normal": 32626,
+    "veteran": 32627
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    152.0,
+    -772.5,
+    923.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (146, 930): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1938. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-4-4",
+   "creature_id": {
+    "normal": 32628,
+    "veteran": 32629
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    156.0,
+    -772.5,
+    919.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (146, 930): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-4-5",
+   "creature_id": {
+    "normal": 32714,
+    "veteran": 32715
+   },
+   "name": "Kel Voreth Slave",
+   "position": [
+    146.0,
+    -772.5,
+    922.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-4",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Gladiator pack at (146, 930): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7832. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-5-1",
+   "creature_id": {
+    "normal": 32618,
+    "veteran": 32619
+   },
+   "name": "Voreth Darkwitch",
+   "position": [
+    223.0,
+    -799.5,
+    748.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-5",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Darkwitch pack at (221, 747): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 23 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1921. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-6-1",
+   "creature_id": {
+    "normal": 32618,
+    "veteran": 32619
+   },
+   "name": "Voreth Darkwitch",
+   "position": [
+    44.0,
+    -772.5,
+    812.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-6",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Darkwitch pack at (42, 813): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 15 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1921. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-7-1",
+   "creature_id": {
+    "normal": 32555,
+    "veteran": 32556
+   },
+   "name": "Voreth Battlesworn",
+   "position": [
+    137.0,
+    -787.5,
+    834.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-7",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Battlesworn pack at (143, 828): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 12 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1943. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-8-1",
+   "creature_id": {
+    "normal": 32555,
+    "veteran": 32556
+   },
+   "name": "Voreth Battlesworn",
+   "position": [
+    62.0,
+    -757.5,
+    877.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-8",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Battlesworn pack at (67, 885): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 9 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7801. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-8-2",
+   "creature_id": {
+    "normal": 32618,
+    "veteran": 32619
+   },
+   "name": "Voreth Darkwitch",
+   "position": [
+    70.0,
+    -757.5,
+    887.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-8",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Battlesworn pack at (67, 885): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7851. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-9-1",
+   "creature_id": {
+    "normal": 32555,
+    "veteran": 32556
+   },
+   "name": "Voreth Battlesworn",
+   "position": [
+    95.0,
+    -757.5,
+    914.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-9",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Battlesworn pack at (91, 908): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 7 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7801. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-9-2",
+   "creature_id": {
+    "normal": 32618,
+    "veteran": 32619
+   },
+   "name": "Voreth Darkwitch",
+   "position": [
+    88.0,
+    -757.5,
+    902.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-9",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Battlesworn pack at (91, 908): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 6 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7851. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-10-1",
+   "creature_id": {
+    "normal": 32606,
+    "veteran": 32607
+   },
+   "name": "Voreth Beastmaster",
+   "position": [
+    438.0,
+    -844.5,
+    758.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (435, 754): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7802. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-10-2",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    435.0,
+    -841.5,
+    748.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (435, 754): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 5 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7858. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-10-3",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    441.0,
+    -842.5,
+    749.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-10",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (435, 754): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1914. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-11-1",
+   "creature_id": {
+    "normal": 32606,
+    "veteran": 32607
+   },
+   "name": "Voreth Beastmaster",
+   "position": [
+    414.0,
+    -825.5,
+    680.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-11",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (413, 676): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7802. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-11-2",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    409.0,
+    -826.5,
+    688.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-11",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (413, 676): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1914. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-11-3",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    411.0,
+    -821.5,
+    667.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-11",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (413, 676): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7858. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-12-1",
+   "creature_id": {
+    "normal": 32606,
+    "veteran": 32607
+   },
+   "name": "Voreth Beastmaster",
+   "position": [
+    272.0,
+    -814.5,
+    736.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-12",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (272, 733): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1959. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-12-2",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    267.0,
+    -814.5,
+    726.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-12",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (272, 733): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1914. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-12-3",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    271.0,
+    -814.5,
+    747.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-12",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (272, 733): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7858. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-13-1",
+   "creature_id": {
+    "normal": 32606,
+    "veteran": 32607
+   },
+   "name": "Voreth Beastmaster",
+   "position": [
+    217.0,
+    -787.5,
+    845.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-13",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (227, 850): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7802. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-13-2",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    229.0,
+    -787.5,
+    849.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-13",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (227, 850): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 3 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7858. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
+  },
+  {
+   "id": "kv-forge-13-3",
+   "creature_id": {
+    "normal": 32727,
+    "veteran": 32726
+   },
+   "name": "Voreth Warhound",
+   "position": [
+    236.0,
+    -787.5,
+    838.0
+   ],
+   "yaw": 0.0,
+   "pack": "kv-forge-13",
+   "faction1": 691,
+   "faction2": 691,
+   "provenance": "reference",
+   "basis": "Voreth Beastmaster pack at (227, 850): a dense spot of its creatures in the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation); the place is the most-seen free one of its kind at the site, the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/7858. Members per pack from https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth"
   }
  ],
  "encounters": [

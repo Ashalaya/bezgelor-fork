@@ -356,7 +356,13 @@ target; caging them is a collision check with a cage unit.
 ## Trash
 
 Composition **derived** (Creature2), abilities **reference** ([KVW], [DU]),
-placement **guess** (JSON spawns with a `pack` field).
+placement **reference** (JSON spawns with a `pack` field): each pack stands at a
+dense spot of its creatures' retail sightings in the Jabbithole archive, the
+members on the most-seen places of their kind within 15 m
+(`tools/research/kel_voreth_jabbithole.py`, PACKS). Members per pack follow
+[KVW]. Beastmaster packs were seen along whole corridors (x 400-440 and
+x 240-290): they probably patrolled in retail; here they stand at their
+most-seen spot.
 
 | Mob (normal / veteran) | Area | Notes |
 |---|---|---|
@@ -369,7 +375,7 @@ placement **guess** (JSON spawns with a `pack` field).
 | Voreth Blinded Slaver 32614 / 32613 + 4 slaves | Forge | 2 IA. Motivation (40629: buffs slaves in the circle, then Gutsplosion 8 m), Magma Plume (three-line frontal), Conflagrate |
 | Voreth Darkwitch 32618 / 32619 | Forge | 3 IA. Impending Doom (40702 -> 40703: trailing circles on a random player), Rupture (cone, knockback), 15 s ramping DoT (Dread 40708) |
 | Voreth Battlesworn 32555 / 32556 | Forge | Seismic Trample (40693/40695: 5 m x 27.5 m lines), Hammer of Wrath (40692: group damage + Subdue 10 s, uninterruptible) |
-| Voreth Necromancer 51432 / 51433 + skeletons 51478 | Forge (guess) | Necromancer summons |
+| Voreth Necromancer 51432 / 51433 + skeletons 51478 | Ruins and Forge (three, reference) | Raise Dead 51975 summons the skeletons; Wail of the Darkwitch 50304, Arcane Bolt 51965 (reference, Jabbithole) |
 
 **Creatures (derived, Creature2.tbl; N = normal tier 1, V = veteran tier 5):**
 
