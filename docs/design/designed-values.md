@@ -13877,7 +13877,13 @@ its own label and basis.
   Bellow every 52 s; normal Mutilate (random player, 14 s) below 40% with his
   "murderous frenzy" cry; veteran Mutilate every 60 s with no phase; veteran
   4 interrupt armor; the enrage casts Blood Frenzy (38051). Bloodburst (the
-  veteran fleas that are not caged split) is not built (issue).
+  veteran fleas that are not caged split) is not built (issue). He stands
+  through Thrash and Scratch Itch and keeps his facing (no turn to the tank);
+  in Thrash he turns once round anticlockwise in 11 steps, one per kick, 500 ms
+  apart from 2 s into the cast (a player report of retail, GitHub #2518; the
+  turn and its length are the ForcedMove row of 37315, 1.0 turn in 5500 ms, the
+  steps the phases of its proxy 40109; that the client draws it in steps is
+  the report's). Where: abilities `hold_facing` and `turn` in the JSON.
 - **Gurka (optional): Deadly Defilement is a hazard creature (56572, an
   invisible unit) put under each player, five times 2 s apart, every 32 s; the
   guides' "Afflicted Ground" is Afflicted Soil (44303 / 63506: 17 circles) -

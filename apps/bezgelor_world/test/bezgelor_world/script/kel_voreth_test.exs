@@ -317,7 +317,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     |> Enum.find_value(&if(&1.stat_id == 21, do: &1.value))
   end
 
-  defp casts(zone), do: for({_, {:cast, :self, spell, _}} <- actions(zone), do: spell)
+  # (a cast with options, `hold_facing:` and the like, is a 5-tuple)
+  defp casts(zone),
+    do: for({_, cast} <- actions(zone), elem(cast, 0) == :cast, elem(cast, 1) == :self, do: elem(cast, 2))
 
   defp capture_events(types \\ ~w(phase defeated reset enrage mechanic)a) do
     id = "kel-voreth-#{System.unique_integer([:positive])}"
@@ -385,6 +387,39 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_receive {:encounter_event, :enrage, %{name: "Grond the Corpsemaker", creature_id: @grond_vet}}, 4_000
       assert_action(zone, {:cast, :self, 38_051, _})
       assert_action(zone, {:signal, :map, "grond_enrage", _})
+    end
+
+    # Report 3000 (GitHub #2518): he followed his target through Thrash and turned to the tank in Scratch Itch.
+    # 37315 holds a ForcedMove on its caster of 1.0 turn in 5500 ms from phase 1 (2000 ms); the kicks are the 11
+    # phases of 500 ms of its proxy 40109. The test measures where he stands and which way he faces.
+    test "Thrash: he stands for it and turns once round anticlockwise, a step per kick; Scratch Itch holds his facing" do
+      spec = spec(@grond, abilities: ["Thrash"], first: 150, every: 60_000, stationary: false)
+      boss_at = {0.0, 0.0, 0.0}
+      {zone, player, guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+
+      assert_action(zone, {:cast, :self, 37_315, _, [hold_facing: true]}, 3_000)
+      {yaw0, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      # the player walks away: a boss that chased would follow
+      Instance.player_moved(zone, player, {20.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+
+      step = 2 * :math.pi() / 11
+      # after the first kicks (2000 ms + three steps of 500 ms) he has turned left three steps
+      Process.sleep(3_400)
+      {yaw, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      turned = :math.atan2(:math.sin(yaw - yaw0), :math.cos(yaw - yaw0))
+      # (positive: left; the steps fall at 2000, 2500, 3000, 3500 ms of the cast: two to four by now)
+      assert turned > 1.5 * step and turned < 4.5 * step, "turned #{turned} rad, expected about #{3 * step}"
+
+      {x, _, z} = Instance.get_creature(zone, guid).entity.position
+      assert :math.sqrt(x * x + z * z) < 1.0, "he stood: at #{inspect({x, z})}"
+
+      turns = Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1))
+      assert turns in 2..5, "#{turns} turn steps so far"
+      assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1)) == 11 end, 5_000)
+
+      spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
+      {zone, _player, _guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
     end
 
     test "normal Scratch Itch brings three fleas" do

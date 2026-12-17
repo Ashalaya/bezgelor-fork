@@ -132,6 +132,13 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
       length of one mechanic.
+    * ability `"hold_facing": true` (Ruins of Kel Voreth): the boss keeps the facing it has for the whole cast,
+      also of a spell with no telegraph of its own, and neither turns to nor chases its target until the cast is
+      done (the cast's `hold_facing:`): Grond's Scratch Itch and Thrash.
+    * ability `"turn": {"after_ms": 2000, "turns": 1.0, "steps": 11, "every_ms": 500}` (Ruins of Kel Voreth):
+      from `after_ms` after the cast the boss turns where it stands, `turns` whole turns (positive left,
+      anticlockwise seen from above) in `steps` equal steps `every_ms` apart: Grond turns once round during
+      Thrash, a step per kick.
     * `hazard.faction`: the hazard creature's faction, a Faction2 id or `"owner"` (the boss's: it spares the
       boss and its adds)
     * `hazard.damage_scale` (Skullcano): the damage scale of the hazard creature, so
@@ -471,9 +478,24 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       burst: burst(get(a, :burst)),
       while_casting: get(a, :while_casting, false) == true,
       draw_telegraphs: get(a, :draw_telegraphs, true) != false,
+      hold_facing: get(a, :hold_facing, false) == true,
+      turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       actions: actions(get(a, :actions, [])),
       label: get(a, :provenance)
+    }
+  end
+
+  defp turn(nil), do: nil
+
+  defp turn(t) do
+    steps = max(get(t, :steps, 1), 1)
+
+    %{
+      after_ms: get(t, :after_ms, 0),
+      steps: steps,
+      every_ms: get(t, :every_ms, 500),
+      step_radians: get(t, :turns, 1.0) * 2 * :math.pi() / steps
     }
   end
 

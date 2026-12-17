@@ -5255,8 +5255,15 @@
        "phases": [
         1
        ],
-       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1)",
-       "provenance": "guess"
+       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1). He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase)",
+       "provenance": "guess",
+       "hold_facing": true,
+       "turn": {
+        "after_ms": 2000,
+        "turns": 1.0,
+        "steps": 11,
+        "every_ms": 500
+       }
       },
       {
        "name": "Headbutt",
@@ -5387,8 +5394,9 @@
          }
         }
        ],
-       "basis": "derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran)",
-       "provenance": "guess"
+       "basis": "derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)",
+       "provenance": "guess",
+       "hold_facing": true
       },
       {
        "name": "Mutilate",

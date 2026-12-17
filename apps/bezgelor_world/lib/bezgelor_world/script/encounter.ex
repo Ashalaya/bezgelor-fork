@@ -251,6 +251,16 @@ defmodule BezgelorWorld.Script.Encounter do
       else: :ok
   end
 
+  # A step of an ability's `turn`: the boss turns where it stands (a quick turn, so each step reads as one).
+  def on_timer({:turn, index, _n}, _data, ctx) do
+    with %{phase: phase} when phase != nil <- state(ctx),
+         %{turn: %{step_radians: radians, every_ms: every}} <- Enum.at(args(ctx).abilities, index) do
+      [{:turn, :self, radians, min(every, 200)}]
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(:enrage, _data, ctx) do
     if state(ctx).phase do
       Logger.info("[Script] #{args(ctx).name} enrages", zone_id: ctx.world_id)
@@ -385,13 +395,20 @@ defmodule BezgelorWorld.Script.Encounter do
     spell = if ability[:veteran_spell4_id] && difficulty(ctx) == "veteran", do: ability.veteran_spell4_id, else: ability.spell4_id
     cast_target = if is_list(target), do: :target, else: target
 
-    cast =
-      if Map.get(ability, :draw_telegraphs, true),
-        do: {:cast, :self, spell, cast_target},
-        else: {:cast, :self, spell, cast_target, draw_telegraphs: false}
+    opts =
+      if(Map.get(ability, :draw_telegraphs, true), do: [], else: [draw_telegraphs: false]) ++
+        if Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []
 
-    [cast] ++ extra(ability, target, ctx)
+    cast = if opts == [], do: {:cast, :self, spell, cast_target}, else: {:cast, :self, spell, cast_target, opts}
+
+    [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx)
   end
+
+  # An ability's `turn`: a timer for each step of the turn (`on_timer({:turn, ...})`).
+  defp turn_timers(%{turn: %{after_ms: after_ms, steps: steps, every_ms: every}, index: index}),
+    do: for(n <- 0..(steps - 1), do: {:timer, {:turn, index, n}, after_ms + n * every})
+
+  defp turn_timers(_ability), do: []
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
     targets = ability.target |> resolve_target(ctx, pick_range(ability)) |> List.wrap()

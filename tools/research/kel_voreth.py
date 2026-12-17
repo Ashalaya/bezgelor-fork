@@ -57,8 +57,12 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None):
+       actions=None, difficulty=None, hold_facing=False, turn=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
+    if hold_facing:
+        a['hold_facing'] = True
+    if turn:
+        a['turn'] = turn
     if phases:
         a['phases'] = phases
     if hazard:
@@ -166,15 +170,16 @@ def grond_script():
                 ab('Buck', 40118, 9000, 22000, 'self', 'derived (spell, telegraph: cone 18 m 55 degrees behind him, 0.4 s cast) / guess (first cast, repeat)',
                    'Spell4 40118 "e444 - Grond - Buck - Base", telegraph TD2455; ' + KVW + ' says the Thrash line appears behind him each time he bucks', jitter=1500),
                 ab('Thrash', 37315, 12000, 26000, 'target', 'derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence)',
-                   'Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (' + DU + ': 4 interrupt armor + 1)',
-                   phases=[1], jitter=2000),
+                   'Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (' + DU + ': 4 interrupt armor + 1). '
+                   'He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase)',
+                   phases=[1], jitter=2000, hold_facing=True, turn={'after_ms': 2000, 'turns': 1.0, 'steps': 11, 'every_ms': 500}),
                 ab('Headbutt', 40117, 21000, 34000, 'target', 'derived (spell: 0.667 s cast, knockback) / guess (that he uses it in the pit, cadence)',
                    'Spell4 40117 "e444 - Grond - Headbutt - Base"; no guide names it, so it is a rare filler', phases=[1, 2], jitter=3000),
                 ab('Bellow', 37585, 17000, 52000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas)',
                    'Spell4 37585; ' + DU + ' has the veteran knockback and disarm before the fleas', phases=[1], jitter=2000, difficulty=V),
                 ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence)',
-                   'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran)',
-                   phases=[1], jitter=2000, actions=fleas),
+                   'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)',
+                   phases=[1], jitter=2000, actions=fleas, hold_facing=True),
                 ab('Mutilate', 37223, 4000, 14000, 'random_player', 'derived (spell: 10 m circle, then 45 and 90 degree cones, 4.25 s cast, knockdown) / reference (random player, below 40%) / guess (cadence)',
                    'Spell4 37223 via 63209 "Find Random Target"; ' + KVW, phases=[2], jitter=1500, difficulty=N),
                 ab('Mutilate', 37223, 38000, 60000, 'random_player', 'derived (spell) / reference (veteran: it replaces Thrash at times) / guess (cadence)',
