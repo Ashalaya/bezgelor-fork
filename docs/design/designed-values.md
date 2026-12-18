@@ -5355,9 +5355,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   order, "Scan his team ... and then eliminate that spy", holds and either step can
   no longer be done first. The spell's own FactionSet 218 on 37723, 3 s after the
   reading, is not modelled separately: the quest foes turn does it. Which specialist
-  is the mole, and what a wrong reading shows, are not modelled. Switch: `config
-  :bezgelor_world, mole_reading: true` turns it on (read at start); it ships off.
-  Status: designed, client check pending.
+  is the mole, and what a wrong reading shows, are not modelled. Always on since
+  1.2.6 (GitHub #2146): it shipped off behind a switch, so no player could scan and
+  the quest could not be finished. The link is our design, not recorded retail
+  behaviour. Status: designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no
   TargetGroup, count **1000 or more** and flag **0x400** is a reputation
   threshold for the faction the quest rewards reputation with
