@@ -101,6 +101,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc "The Creature2 id of the vehicle that flies player `guid` along its route (`BezgelorWorld.VehicleRoutes`), or nil."
+  def riding(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{taxi: %{creature_id: creature_id}} -> creature_id
+      _ -> nil
+    end
+  end
+
   @doc "Live players within `range` of `position`."
   def players_in_range(ctx, position, range),
     do: for(p <- players(ctx), p.alive?, distance(p.position, position) <= range, do: p)

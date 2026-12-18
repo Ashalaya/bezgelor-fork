@@ -79,8 +79,9 @@
     -450.0,
     -159.6
    ],
-   "basis": "Creature2 54969 \"Genetic Archives Zone Out - End Portal\" (InstancePortal 106, derived); spawned by the map script when Ohmna dies, at WorldLocation2 46459 in the pit (guess: no spawn exists)",
-   "provenance": "guess"
+   "basis": "Creature2 54969 \"Genetic Archives Zone Out - End Portal\" (InstancePortal 106, derived); at WorldLocation2 46459 in the pit (guess: no spawn exists). The map script (Scripts.GeneticArchives) puts it up when Dreadphage Ohmna dies, so `spawned_by` marks it: the data holds its position for the script, not a standing spawn",
+   "provenance": "guess",
+   "spawned_by": "script"
   }
  ],
  "spawns": [

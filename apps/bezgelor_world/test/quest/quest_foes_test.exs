@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
 
   @character_id 4748
   @pyrius 51_440
+  @specialist 37_723
+  @redacted_3752 1_378
   @dominion 166
   @exile 167
   @dominion_npc 170
@@ -41,6 +43,28 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       assert Foes.wanted(log(6591, [1, 1, 0, 0])) == MapSet.new([@pyrius])
       # done: nothing more to turn
       assert Foes.wanted(log(6591, [1, 1, 1, 1])) == MapSet.new()
+    end
+
+    test "6591: the confrontation still turns Pyrius (a quest of the scan-then-kill shape)" do
+      # The guard of the scan rule: the earlier 16170 is an ActivateEntity of the very creature the
+      # kill counts, so the kill waits for it (`Foes.awaits_activation?/5`).
+      {:ok, info} = Info.get(6591)
+      earlier = Enum.at(info.objectives, 1)
+      assert Info.field(info, :questPlayerFactionEnum) == 1
+      assert earlier.type == 5
+      assert @pyrius in Foes.activation_targets(earlier)
+    end
+
+    test "7658: the specialists are no foes until the scan step of 13944 is done" do
+      # Scan first, then kill: 13958 (KillCreature 37723) must not turn the specialists while the
+      # earlier 13944 (ActivateEntity 37723) is open (player report 2677).
+      assert Foes.wanted(log(7658, [0, 0])) == MapSet.new()
+      assert Foes.wanted(log(7658, [1, 0])) == MapSet.new([@specialist])
+    end
+
+    test "a kill with no earlier activation of the same creature still turns at accept" do
+      # 3752 (Dominion, untitled): one KillCreature, so the unit turns from the accept.
+      assert Foes.wanted(log(3752, [0])) == MapSet.new([@redacted_3752])
     end
 
     test "3834: the Black Hood Infiltrators are wanted after the two steps at the marker" do
@@ -104,6 +128,69 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       # to turn once freed.
       assert Enum.sort(found) == [3012, 3166, 3555, 3731, 3752, 3834, 3943, 6591, 8833, 9475]
     end
+
+    test "every quest the scan-first rule holds back, in the whole client table" do
+      # The shape the rule reads: a kill of creature C whose quest has an earlier, unfinished
+      # objective that asks the player to activate, use or scan C. Checked over every quest of one
+      # side at the accept, where nothing is done yet. Only 7658's specialists change: they are the
+      # player's own side's, so the kill had turned them at the accept before this rule. The other
+      # three hold creatures the player fights anyway (faction 978; the officer 18906 of 4950 is a
+      # Dominion unit an Exile already fights), so no turn was ever theirs to make. 6591 is in the shape as well (its
+      # confrontation 16170 of group 6299, the sequential step before the kill), which the rule
+      # agrees with; the sweep above finds it because its kill objective is only active once the
+      # confrontation is done.
+      held = held_by_earlier_activation()
+
+      turned =
+        for %{quest: quest, creature: creature, enum: enum} <- held,
+            {:ok, c} = Store.get_creature_full(creature),
+            Foes.turn?(
+              player(if enum == 1, do: @dominion, else: @exile),
+              %{faction: Map.get(c, :factionId) || 0, creature_id: creature}
+            ),
+            uniq: true,
+            do: quest
+
+      assert Enum.sort(turned) == [7658]
+
+      assert held |> Enum.map(& &1.quest) |> Enum.uniq() |> Enum.sort() == [
+               4950,
+               7658,
+               7964,
+               8044
+             ]
+
+      # The step 7658 waits for is the scan (ActivateEntity of the specialists); 4950's is a
+      # VirtualCollect of the officer's codes, 7964's and 8044's an ActivateEntity of the missing
+      # brother or lover.
+      assert Enum.sort(for(%{quest: 7658, earlier_type: t} <- held, uniq: true, do: t)) == [5]
+
+      # None is the shape the rule must not touch, an activation meant to happen while the unit is
+      # already hostile: every earlier step is an activation in the sense of `matches?/3`, of a unit
+      # the player activates, uses or scans rather than fights.
+      for %{quest: quest, earlier_type: type} <- held,
+          do: assert(type in Foes.activation_types(), "#{quest}")
+    end
+  end
+
+  # `%{quest, enum, creature, earlier_type}` for every quest of one side whose kill objective names a
+  # creature an earlier, unfinished objective of the same quest activates, uses or scans.
+  defp held_by_earlier_activation do
+    for q <- Store.list(:quests),
+        enum = Map.get(q, :questPlayerFactionEnum),
+        enum in [0, 1],
+        quest = Map.get(q, :id) || Map.get(q, :ID),
+        {:ok, info} <- [Info.get(quest)],
+        log = log(quest, List.duplicate(0, length(info.objectives))),
+        {o, i} <- Enum.with_index(info.objectives),
+        o.type in Foes.kill_types(),
+        QuestLog.objective_active?(log, quest, i),
+        creature <- Foes.targets(o),
+        {a, j} <- Enum.with_index(info.objectives),
+        j < i,
+        a.type in Foes.activation_types(),
+        creature in Foes.activation_targets(a),
+        do: %{quest: quest, enum: enum, creature: creature, earlier_type: a.type}
   end
 
   describe "the zone turns them (Zone.QuestFoes)" do

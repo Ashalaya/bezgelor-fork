@@ -169,7 +169,9 @@ Then, on the server, edit `/etc/bezgelor/production.env`:
 
 * set `RESEND_API_KEY` (the release refuses to start without it);
 * check `WORLD_PUBLIC_ADDRESS` is the server's public IPv4 address;
-* optionally set `DISCORD_INVITE_URL` and the others listed in `env.example`.
+* optionally set `DISCORD_INVITE_URL`, `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (Discord account linking:
+  the community bot's existing application, see [design/discord-link.md](../design/discord-link.md)) and the others
+  listed in `env.example`.
 
 Other systemd distributions: the four tools need bash, systemd, curl, jq, rsync, tar and the Postgres client
 tools, and nothing distribution-specific beyond the apt repositories `provision.sh` adds. `provision.sh` checks for

@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed. jump_pad: the ramps of the hoverboard courses.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines of two climbs (kind trampoline, on_foot). A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed. jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -184,6 +184,62 @@
         "center_height": 0.0,
         "provenance": "derived",
         "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 53190,
+      "spell4_id": 56991,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 53190 and Spell4 56991: the same tag in their internal names, the jump pads of the Thayd Tract 1 vista (path mission 3171, A View of Thayd). The spell's name gives its size, Small: kind 11 arc 15 m, doubled by its GravityMultiplier 0.5 to 30 m. This pad stands under a rise of 7 m.",
+      "trigger": {
+        "radius": 2.5,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: PRP_Quest_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 0.8 = 2.5. The generic hit radius is 0.8."
+      }
+    },
+    {
+      "creature_id": 53187,
+      "spell4_id": 56989,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 53187 and Spell4 56989: the same tag in their internal names, the jump pads of the Thayd Tract 1 vista (path mission 3171, A View of Thayd). The spell's name gives its size, Med and Large: kind 11 arc 45 m, doubled by its GravityMultiplier 0.5 to 90 m. This pad stands under the climb's rises of 43, 56, 21 and 55 m, which the Small one (30 m) does not cover.",
+      "trigger": {
+        "radius": 2.5,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: PRP_Quest_JumpPad_001.m3 is 3.08 m to each side by its header bounds, times modelScale 0.8 = 2.5. The generic hit radius is 0.8."
+      }
+    },
+    {
+      "creature_id": 53189,
+      "spell4_id": 56991,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 53189 and Spell4 56991: the same tag in their internal names, the jump pads of the Thayd Tract 1 vista (path mission 3171, A View of Thayd). The spell's name gives its size, Small: kind 11 arc 15 m, doubled by its GravityMultiplier 0.5 to 30 m. This pad stands under a rise of 12 m.",
+      "trigger": {
+        "radius": 2.5,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The pad the player sees: PRP_Quest_JumpPad_003.m3 is 3.08 m to each side by its header bounds, times modelScale 0.8 = 2.5. The generic hit radius is 0.8."
+      }
+    },
+    {
+      "creature_id": 39097,
+      "spell4_id": 41263,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 39097 and Spell4 41263: the same tag in their internal names, the Boom Jump of Dead Rock Prison in Whitevale (challenge 699, Explosive Ascent: reach the top of the platforms). Kind 11 arc 30 m, doubled by the spell's GravityMultiplier 0.5 to 60 m; the five barrels stand 22 to 27 m above one another.",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 2.1,
+        "provenance": "guess",
+        "basis": "The barrel (display 22570, PRP_Barrel_SegmentedPlate_SilverCharcoal_001.m3) is 1.14 m to each side and 2.81 m high by its header bounds, times modelScale 1.5: 1.7 and 4.2 m. A sphere round its middle that holds a player on its top and one on the ground touching its side."
       }
     }
   ]

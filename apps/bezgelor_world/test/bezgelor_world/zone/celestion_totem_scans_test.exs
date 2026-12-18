@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
   @hoogle_totem 31_073
   # A captured Hoogle Guardian Totem (creature_spawns.json, world 51).
   @hoogle_place {1064.557, -955.3417, -2304.819}
+  # "M1714 - Shield of the Hoogle Guardian - Scan Spell" (info 375's spell4IdBuff00).
+  @hoogle_shield 34_686
 
   @moodie_mojo 1725
   @darkloam_totem 31_161
@@ -139,6 +141,38 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
     assert marker == 375, "the totem was not given its scan info (marker #{inspect(marker)})"
     assert parameters == {0, true}, "the totem was not made scannable: #{inspect(parameters)}"
     assert %{completed: false, flags: 20} = await_mission(@hoogle_totems, 60_000)
+  end
+
+  # "M1714 - Shield of the Hoogle Guardian - Scan Spell" (34686, PathScientistCreatureInfo 375's
+  # spell4IdBuff00) is aimed at its own caster (Spell4TargetMechanics 1, targetType 0); its one row
+  # is a 30 s Fluff on the target (targetFlags 2) whose visuals (Spell4VisualGroup 6058) are the
+  # totem's: a purple ring pulse decal at scale 15 and a pink comet at scale 40. Cast on the
+  # scientist they filled the player's screen with flashes while the Fluff lasted. It is the
+  # scanned totem's: it goes on the totem.
+  test "the Shield of the Hoogle Guardian goes on the scanned totem, not on the scientist" do
+    {zone, guid} = scientist_at(@hoogle_place, 9_101_018)
+    {_marker, _parameters} = scan(zone, guid, @hoogle_totem, @hoogle_place)
+    [totem | _] = creatures_of(zone, @hoogle_totem, @hoogle_place, 5.0)
+
+    assert %{completed: false, flags: 20} = await_mission(@hoogle_totems, 60_000)
+
+    shielded? = fn -> @hoogle_shield in creature_spells(zone, totem.entity.guid) end
+    assert eventually(shielded?, 5_000), "the totem does not hold the shield"
+
+    refute @hoogle_shield in player_spells(zone, guid), "the scientist holds the totem's shield"
+  end
+
+  defp player_spells({world_id, instance_id}, guid) do
+    state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+    auras = get_in(state, [Access.key(:player_info), guid, :auras]) || %{}
+    for {_, %{spell4_id: s}} <- auras, into: MapSet.new(), do: s
+  end
+
+  defp creature_spells(zone, guid) do
+    case Instance.get_creature(zone, guid) do
+      %{} = c -> for {_, %{spell4_id: s}} <- Map.get(c, :auras, %{}), into: MapSet.new(), do: s
+      _ -> MapSet.new()
+    end
   end
 
   test "a Darkloam Totem is marked and its scan counts for ARCHAEOLOGY: Moodie Mojo" do

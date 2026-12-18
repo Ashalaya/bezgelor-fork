@@ -126,12 +126,14 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
     end
 
     test "it picks out a scene's displays, not the units a player uses" do
-      # Deceased Deadstar, Mysterious Apparition, Megadroid Pulverizer: nothing to use.
-      for id <- [16_880, 56_143, 59_407], do: assert(SceneProps.scene_prop?(id))
+      # Deceased Deadstar, Mysterious Apparition, Megadroid Pulverizer: nothing to use. The incubating Silverscale
+      # flavour creature (26561) was a scan target only by a name guess; the archived scan lists (#1016) do not name
+      # it and no client table makes it a target, so it is decor (docs/design/designed-values.md, scene props).
+      for id <- [16_880, 56_143, 59_407, 26_561], do: assert(SceneProps.scene_prop?(id))
 
-      # Units with an activate spell (a plague victim, a dead soldier, a prisoner), a scan
-      # target (Incubating Silverscale Tidebreaker) and the SWAT beacon are left alone.
-      for id <- [25_264, 39_905, 52_802, 26_561, 53_559], do: refute(SceneProps.scene_prop?(id))
+      # Units with an activate spell (a plague victim, a dead soldier, a prisoner) and the SWAT
+      # beacon are left alone.
+      for id <- [25_264, 39_905, 52_802, 53_559], do: refute(SceneProps.scene_prop?(id))
     end
 
     test "no Soldier beacon, holdout unit, scan target, datacube or resource node is a scene prop" do

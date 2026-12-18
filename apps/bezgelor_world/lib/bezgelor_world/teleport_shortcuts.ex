@@ -29,6 +29,13 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   `run/3` is pure over the session and the static data: it returns `{:go, location, text, session}` (a
   location for `BezgelorProtocol.Teleport.teleport_to/2` and the reply) or `{:say, lines, session}`.
+
+  The lookup tables (quest and challenge titles, the creature index, the spawn index) are built once per
+  node and read from `:persistent_term`, which copies nothing into the reader (`built_once/3`). Each is
+  put exactly once and never rewritten or erased at runtime: a put or an erase makes the runtime scan
+  every process's heap, a stutter of its own on a busy node. The static spawns do not change while the
+  node runs; a table that must change at runtime (spawns added or moved live) belongs in an ETS table
+  instead.
   """
 
   import Bitwise
@@ -202,24 +209,16 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # [{challenge id, lowercase title, title}], read once.
   defp challenge_titles do
-    case :persistent_term.get({__MODULE__, :challenge_titles}, nil) do
-      nil ->
-        list =
-          for c <- Store.list(:challenges),
-              id = Map.get(c, :id) || Map.get(c, :ID),
-              is_integer(id),
-              info = Challenge.info(id),
-              title = challenge_title(info),
-              title != nil do
-            {id, String.downcase(title), title}
-          end
-
-        if list != [], do: :persistent_term.put({__MODULE__, :challenge_titles}, list)
-        list
-
-      list ->
-        list
-    end
+    built_once(:challenge_titles, [], fn ->
+      for c <- Store.list(:challenges),
+          id = Map.get(c, :id) || Map.get(c, :ID),
+          is_integer(id),
+          info = Challenge.info(id),
+          title = challenge_title(info),
+          title != nil do
+        {id, String.downcase(title), title}
+      end
+    end)
   end
 
   # -- npc ---------------------------------------------------------------------------------
@@ -791,6 +790,18 @@ defmodule BezgelorWorld.TeleportShortcuts do
   """
   @spec objective_creatures(map()) :: [non_neg_integer()]
   def objective_creatures(objective) do
+    with true <- BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)),
+         spell4_id when is_integer(spell4_id) <-
+           BezgelorWorld.Quest.ZoneAbilities.spell_for(objective.id),
+         [_ | _] = targets <- BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id) do
+      # A step its script does (no event counts for it): the units its quest ability is cast at.
+      targets
+    else
+      _ -> matching_creatures(objective)
+    end
+  end
+
+  defp matching_creatures(objective) do
     for %{id: id} <- creature_index(),
         Enum.any?([:kill, :activate, :interact], fn kind ->
           ObjectiveRules.matches?(objective, {kind, id}, MapSet.new(Relations.target_groups(id)))
@@ -868,16 +879,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # -- spawns ------------------------------------------------------------------------------
 
   # Every creature that has a spawn, captured or designed: [%{id, name, lower}] (name "" when it has none).
+  # Built once, in a process of its own: building reads every world's spawns (16.6 million words on
+  # the full data), which in the asking player's connection passed its heap limit and dropped the
+  # player (#2490). The caller reads the index from the persistent term, which copies nothing.
   defp creature_index do
-    case :persistent_term.get({__MODULE__, :creatures}, nil) do
-      nil ->
-        list = build_index()
-        if list != [], do: :persistent_term.put({__MODULE__, :creatures}, list)
-        list
-
-      list ->
-        list
-    end
+    built_once(:creatures, [], &build_index/0)
   end
 
   defp build_index do
@@ -970,13 +976,14 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp spawns_of(ids) do
+    index = spawn_index()
+
+    # In the order a list of all worlds gives them, and each world's in its own order.
     captured =
-      for world_id <- captured_worlds(ids),
-          {:ok, zone} <- [Store.get_creature_spawns(world_id)],
-          s <- zone.creature_spawns,
-          MapSet.member?(ids, s.creature_id) do
-        spawn(zone.world_id, s)
-      end
+      ids
+      |> Enum.flat_map(&Map.get(index, &1, []))
+      |> Enum.sort_by(fn {world, n, _spawn} -> {world, n} end)
+      |> Enum.map(fn {_world, _n, spawn} -> spawn end)
 
     designed =
       for {world_id, defs} <- DesignedSpawns.all(),
@@ -988,35 +995,27 @@ defmodule BezgelorWorld.TeleportShortcuts do
     captured ++ designed
   end
 
-  # The worlds whose captured spawns have one of `ids`, in the order a list of all worlds gives
-  # them. A world's whole spawn term is copied to its reader, so only these are read.
-  defp captured_worlds(ids) do
-    %{order: order, worlds: worlds} = captured_index()
-    wanted = for id <- ids, world_id <- Map.get(worlds, id, []), into: MapSet.new(), do: world_id
-    Enum.filter(order, &MapSet.member?(wanted, &1))
+  # Every captured spawn, by creature id: `%{creature_id => [{world, n, spawn}]}`, `world` the
+  # world's place in a list of all worlds and `n` the spawn's in its world. Built once, in a process
+  # of its own, from the static spawns; read from the persistent term, which copies nothing. A
+  # world's whole spawn term was copied to every reader instead, and the first reader built an
+  # index from all of them: past a connection's heap limit for `/c why` in Southern Wilderrun
+  # (#2490).
+  defp spawn_index do
+    built_once(:spawns, %{}, &build_spawn_index/0)
   end
 
-  # `order`: every world with spawn data; `worlds`: creature id => the worlds it is captured in.
-  # Built once from the static spawns.
-  defp captured_index do
-    case :persistent_term.get({__MODULE__, :captured}, nil) do
-      nil ->
-        zones = Store.get_all_spawn_zones()
-
-        worlds =
-          for zone <- zones,
-              id <- Enum.uniq(Enum.map(zone.creature_spawns, & &1.creature_id)),
-              reduce: %{} do
-            acc -> Map.update(acc, id, [zone.world_id], &[zone.world_id | &1])
-          end
-
-        index = %{order: Enum.map(zones, & &1.world_id), worlds: worlds}
-        if zones != [], do: :persistent_term.put({__MODULE__, :captured}, index)
-        index
-
-      index ->
-        index
-    end
+  defp build_spawn_index do
+    Store.get_all_spawn_zones()
+    |> Enum.with_index()
+    |> Enum.reduce(%{}, fn {zone, world}, acc ->
+      zone.creature_spawns
+      |> Enum.with_index()
+      |> Enum.reduce(acc, fn {s, n}, acc ->
+        entry = {world, n, spawn(zone.world_id, s)}
+        Map.update(acc, s.creature_id, [entry], &[entry | &1])
+      end)
+    end)
   end
 
   defp spawn(world_id, s) do
@@ -1064,23 +1063,15 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # [{quest id, lowercase title, title}], read once.
   defp quest_titles do
-    case :persistent_term.get({__MODULE__, :titles}, nil) do
-      nil ->
-        list =
-          for q <- Store.list(:quests),
-              id = Map.get(q, :id) || Map.get(q, :ID),
-              title = Context.quest_title(id),
-              is_binary(title),
-              title != "" do
-            {id, String.downcase(String.trim(title)), String.trim(title)}
-          end
-
-        if list != [], do: :persistent_term.put({__MODULE__, :titles}, list)
-        list
-
-      list ->
-        list
-    end
+    built_once(:titles, [], fn ->
+      for q <- Store.list(:quests),
+          id = Map.get(q, :id) || Map.get(q, :ID),
+          title = Context.quest_title(id),
+          is_binary(title),
+          title != "" do
+        {id, String.downcase(String.trim(title)), String.trim(title)}
+      end
+    end)
   end
 
   defp quoted(nil, quest_id), do: "quest #{quest_id}"
@@ -1128,4 +1119,45 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp now(opts), do: Keyword.get_lazy(opts, :now, fn -> System.monotonic_time(:millisecond) end)
+
+  @doc """
+  The term `build` makes, built once per node under `name` and read from `:persistent_term`. The first
+  callers queue on a node-local lock and only the first builds; the build runs in a process of its own,
+  so its garbage (the spawn index reads every world's spawns: 16.6 million words, past a connection's heap
+  limit, #2490) never lands in the caller's heap. A build equal to `empty` (no data loaded) is returned
+  and not kept. The term is never put again: see the module docs.
+  """
+  @spec built_once(atom(), term(), (-> term())) :: term()
+  def built_once(name, empty, build) do
+    key = {__MODULE__, name}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        :global.trans(
+          {key, self()},
+          fn ->
+            case :persistent_term.get(key, nil) do
+              nil ->
+                kept? =
+                  fn ->
+                    term = build.()
+                    if term != empty, do: :persistent_term.put(key, term)
+                    term != empty
+                  end
+                  |> Task.async()
+                  |> Task.await(:infinity)
+
+                if kept?, do: :persistent_term.get(key), else: empty
+
+              term ->
+                term
+            end
+          end,
+          [node()]
+        )
+
+      term ->
+        term
+    end
+  end
 end
