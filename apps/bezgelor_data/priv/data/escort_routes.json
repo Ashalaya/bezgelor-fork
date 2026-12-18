@@ -168,7 +168,7 @@
      66,
      88
     ],
-    "provenance": "derived",
+    "provenance": "guess",
     "basis": "Creature2 20914, whose description names Q5064 and that stands for none of the quest's steps (not the walker, a copy of it, a unit an objective of the quest names, or a giver); the group of 2 and the points it comes in at are a guess (docs/design/designed-values.md, \"Escorts and tours\", `escort_routes.json` `attackers`)."
    },
    "truffles": {
@@ -183,7 +183,7 @@
      73,
      86
     ],
-    "provenance": "derived",
+    "provenance": "guess",
     "basis": "QuestObjective 7238 collects 6 of the units its text says 20357 digs up: Creature2 20356, a CollectableUnit; the walker digs one up at each point, and the points are a guess."
    },
    "spline_ids": [

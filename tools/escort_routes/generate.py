@@ -507,7 +507,8 @@ def extras(t, qid, oid, kind, cid, copies_of):
     if ids:
         out['attackers'] = {
             'creature_ids': ids, 'group': ATTACKER_GROUP, 'nodes': [],
-            'provenance': 'derived',
+            # The attacker ids are derived; the group and the points they come in at are a guess.
+            'provenance': 'guess',
             'basis': ('Creature2 %s, whose description names Q%d and that stands for none of the quest\'s steps '
                       '(not the walker, a copy of it, a unit an objective of the quest names, or a giver); the '
                       'group of %d and the points it comes in at are a guess (docs/design/designed-values.md, '
@@ -518,7 +519,8 @@ def extras(t, qid, oid, kind, cid, copies_of):
     if objective:
         out['truffles'] = {
             'objective_id': objective['ID'], 'creature_id': unit, 'count': objective.get('count') or 0,
-            'nodes': [], 'provenance': 'derived',
+            # The objective and the unit are derived; the points they are dug up at are a guess.
+            'nodes': [], 'provenance': 'guess',
             'basis': ('QuestObjective %d collects %d of the units its text says %d digs up: Creature2 %d, a '
                       'CollectableUnit; the walker digs one up at each point, and the points are a guess.'
                       % (objective['ID'], objective.get('count') or 0, cid, unit)),
