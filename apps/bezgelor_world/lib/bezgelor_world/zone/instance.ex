@@ -6485,9 +6485,7 @@ defmodule BezgelorWorld.Zone.Instance do
         :entered ->
           Logger.info("[Stealth] #{guid} entered stealth")
 
-          state
-          |> stealth_keeps_combat(guid)
-          |> fire_player_procs(guid, :entered_stealth, nil)
+          fire_player_procs(state, guid, :entered_stealth, nil)
 
         :left ->
           Logger.info("[Stealth] #{guid} left stealth")
@@ -7510,37 +7508,9 @@ defmodule BezgelorWorld.Zone.Instance do
      if(DuelHooks.in_combat(state) == before, do: state, else: update_players_in_combat(state))}
   end
 
-  # Stealthing in combat does not end the fight for the player (designed, docs/design/designed-values.md,
-  # Combat: player): creatures lose a stealthed player at once, and the player stays in combat for the
-  # threat timeout from the stealth (`:stealth_combat_until`). The client's data counts on it: the
-  # Stalker's stances reset Stealth's in-combat cooldown when combat ends (trigger 44, 63366 "On Exit
-  # Combat: Stealth - Cooldown"), and Nano Skin: Agile's speed on leaving stealth needs combat
-  # (60757, prerequisite 903; tooltip 562372 "Exiting Stealth in combat increases Movement Speed");
-  # the client's UnitEvaded reasons include a stealth timeout. Dropped at once, a stealth press in
-  # combat reset its own cooldown and an opening attack from stealth started out of combat (#2378).
-  defp stealth_keeps_combat(state, guid) do
-    if MapSet.member?(state.players_in_combat, guid),
-      do:
-        update_player_info(
-          state,
-          guid,
-          &Map.put(&1, :stealth_combat_until, now() + CreatureCombat.threat_timeout_ms())
-        ),
-      else: state
-  end
-
-  defp stealth_combat(state, now) do
-    # `now` is Erlang's monotonic time, which is negative on most nodes: an absent window must not
-    # compare as a default of 0 (0 > now), or every player in combat would stay in it for good.
-    for guid <- state.players_in_combat,
-        until = Map.get(Map.get(state.player_info, guid, %{}), :stealth_combat_until),
-        is_integer(until) and until > now,
-        into: MapSet.new(),
-        do: guid
-  end
-
-  # A creature's threat list (NexusForever's threat is mutual), an active duel,
-  # a recent battleground hit and a stealth taken in combat all keep players in combat.
+  # A creature's threat list (NexusForever's threat is mutual), an active duel and a recent
+  # battleground hit keep players in combat. A stealth does not need its own rule: a creature keeps a
+  # player who stealths in its fight on its threat list (`Zone.CreatureCombat`, GitHub #2509).
   defp update_players_in_combat(state) do
     now = now()
 
@@ -7550,7 +7520,6 @@ defmodule BezgelorWorld.Zone.Instance do
       |> MapSet.intersection(state.players)
       |> MapSet.union(DuelHooks.in_combat(state))
       |> MapSet.union(PvpHooks.in_combat(state, now))
-      |> MapSet.union(stealth_combat(state, now))
 
     for guid <- MapSet.symmetric_difference(engaged, state.players_in_combat) do
       send_packet_to_players(state, %ServerUnitEnteredCombat{

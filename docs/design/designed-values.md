@@ -59,13 +59,14 @@ Within each area the most gameplay-relevant entries come first.
   Where: `level_scaling.ex`, `zone/instance.ex` (`rally_on_entry/3`, `set_mentor_level/3`), `group/core.ex`
   (`mentor/4`), `matching/manager.ex`. Status: designed.
 
-- **Stealthing in combat keeps the player in combat for the threat timeout.** Creatures lose a stealthed player at
-  once (Combat: creatures); the player stays in combat for 10 s from the stealth (the creatures' threat timeout), or
-  longer while something else keeps them in it. Basis: the Stalker's stances reset Stealth's in-combat cooldown when
-  combat ends (trigger 44, 63366 "On Exit Combat: Stealth - Cooldown"), Nano Skin: Agile's speed on leaving stealth
-  needs combat (60757, prerequisite 903; tooltip 562372 "Exiting Stealth in combat increases Movement Speed"), and
-  the client's UnitEvaded reasons include a stealth timeout. The length is our choice. Where: `zone/instance.ex`
-  (`stealth_keeps_combat/2`, `update_players_in_combat/1`). Status: designed.
+- **Stealthing in combat keeps the player in combat** because the creatures fighting them keep them on their threat
+  lists (Combat: creatures, "Stealth"; GitHub #2509). The player leaves combat as any player does, when no creature
+  holds them: the Stalker's stances reset Stealth's in-combat cooldown then (trigger 44, 63366 "On Exit Combat: Stealth
+  - Cooldown"), and Nano Skin: Agile's speed on leaving stealth in combat (60757, prerequisite 903; tooltip 562372)
+  comes while the fight goes on. Before #2509 creatures dropped a stealthed player, and a 10 s window from the
+  stealth kept the player in combat instead (1.2.5, GitHub #2378); it is gone, so "Gadget - Vanish" and a fight's
+  real end take the player out of combat at once. Where: `zone/creature_combat.ex`, `zone/instance.ex`
+  `update_players_in_combat/1`. Status: designed.
 - **Group loot stays tradable to the group for two hours** (a community contribution). A bind-on-pickup item that
   does not stack and no quest wants, looted by a grouped player, may be traded by that player to the members who were
   eligible for it, once, until it is equipped. The client is told with ServerItemModified, again at login. A server
@@ -1449,14 +1450,62 @@ Within each area the most gameplay-relevant entries come first.
   When more than one reduction applies, the strongest wins.
   Where: `spell/threat_control.ex`, `spell/damage_calculator.ex`.
   Status: from the tables (each factor), designed (overlap).
-- **Stealth:** creatures don't aggro on stealthed players and drop them from
-  their target choice; a user cast breaks stealth unless its
-  Spell4.spellCastStealthChange is 2 (0 and 1 break it). Damage cancels
-  stealth only with the data's AMP proc (59389), not by default. Where:
-  `zone/creature_combat.ex`, `zone/instance.ex` `aura_action/3`
-  (`:cast_started`). Status: designed (break rule), from the tables (damage).
+- **Stealth:** creatures don't aggro on stealthed players, and a player who
+  stealths in a fight stays in it: the creature keeps them on its threat list
+  and goes on swinging at them, the hit breaking their stealth by the trigger 16
+  rule (`spell/procs.ex`: Stealth On 38784 casts "Cancel Stealth for Assassin"
+  72838). Stealth only keeps a fight from starting. A user cast breaks stealth
+  unless its Spell4.spellCastStealthChange is 2 (0 and 1 break it). Damage
+  cancels stealth only with the data's AMP proc (59389), not by default. Basis
+  (GitHub #2509): the innate's own text (760695, 760696, Spell4 46073 and 46074)
+  reads "Enter Stealth, making you invisible to foes unless detected. Reduces
+  Movement Speed by ... No cooldown while out of combat", so the innate has a
+  cooldown in combat and using it does not end the fight, and 63366's reset on
+  leaving combat (trigger 44) is the "no cooldown while out of combat" rule;
+  every stance (436111 Lethal, 436114 Evasive, 311112 Tactical) reads "Exiting
+  Stealth in combat grants ...", a Stalker stealthed while still in combat. The
+  innate's activate spells (46073, 46074, 38782) carry no ThreatModification
+  row, where Tactical Retreat's text says "drop Threat" (312937) and its cast
+  carries one (34298). Players relayed on the issue that "Tactical Retreat is
+  expected to drop the encounter; the plain innate is not" (a recollection, not
+  a recorded source). No recording shows whether a retail creature went on
+  swinging at a stealthed Stalker or only held the encounter; we chose that it
+  swings. Before, every stealthed player was dropped from the
+  creature's fight, so the innate shed the fight and its cooldown with it. The
+  spells that mean to shed a fight carry the drop themselves: Tactical Retreat's
+  ThreatModification 34298 (and "Clear Aggro" 75992, 75768), Void Slip's plane
+  change, and the "Gadget - Vanish" 52608 below. Where:
+  `zone/creature_combat.ex` `live_players/3` and `fight/3`,
+  `zone/instance.ex` `aura_action/3` (`:cast_started`). Status: designed (the
+  fight goes on, the break rule), from the tables (damage), reference (the
+  texts).
+- **A stealth that drops combat, "Gadget - Vanish" (52608):** the holder is
+  dropped from every creature's threat list as the stealth lands, as Void
+  Slip's plane change does, so a fight it was the only attacker in ends. Its
+  own text says so ("Causes the Stalker to instantly enter Stealth and drop
+  combat", texts 473260 and 566301 in Spell4 52608's stackPriority and
+  primary-target icon text columns; the spell is "Gadget - Vanish", Spell4Base
+  34514, ItemSpecial 6347 of item 39860 "Aileron's Veil"), and the client table
+  has no ThreatModification row to do it: its only row is the Stealth effect 83
+  (124435). Before #2509 the generic stealth rule dropped it by accident. The
+  spell is listed by id because no column the server loads carries the text
+  (committed data keeps text ids, not the client's strings). Where:
+  `spell/aura_effects.ex` `@drops_combat_spells`, `zone/instance.ex`
+  (`{:threat, :all, unit, :drop}`). Status: designed (from the tooltip).
+- **A player's threat cast at no unit takes its AoE target constraints circle
+  round the caster:** no telegraph target is taken when the press names no unit
+  and the spell places no telegraph, so the row landed on nobody. Tactical
+  Retreat's 34298 ("Stalker - Drop Threat for Tactical Retreat", 10 m, 10 units)
+  dropped no threat at all (GitHub #2509); the Engineer's Code Red 41602 and its
+  tiers are the same shape. Only a spell whose every row is a threat row
+  (ThreatModification 46, ThreatTransfer 47) aimed at the telegraph (0x4), whose
+  Spell4AoeTargetConstraints row has a range, and a cast with no point of its
+  own (a ground cast keeps the point the client named): 26 of the client's
+  spells. The same reading for every row type would turn on 8,837 spells,
+  damage and heal proxies among them, and waits for a survey, as the creature
+  rule does. Where: `spell/caster.ex` `round_caster/2`. Status: designed.
 - **AggroImmune (Spell4Effects type 77):** while a player holds the aura, an
-  idle creature does not start a fight with it. Unlike stealth, a fight under
+  idle creature does not start a fight with it. As with stealth, a fight under
   way goes on (the player stays on the threat lists it is on), and the holder
   can still start one by attacking. Only a row with an end counts (1 to 60 s,
   or its spell's duration); the 16 until-removed rows are listed for the
@@ -1475,8 +1524,9 @@ Within each area the most gameplay-relevant entries come first.
   holder is seen in the planes of dataBits00 and sees those of dataBits01
   (bit masks; every unit is in plane 1 otherwise). A creature neither aggroes
   on nor keeps fighting a player in no plane it sees: it drops the player from
-  its threat list on its next combat tick, as it does a stealthed one, and the
-  player leaves combat once no creature has them. When the aura ends the
+  its threat list on its next combat tick (unlike stealth, which keeps a player
+  in a fight under way; GitHub #2509), and the player leaves combat once no
+  creature has them. When the aura ends the
   player can be aggroed again. Basis: Void Slip's tooltip ("drops the caster
   from any creature threat lists") on a spell with no ThreatModification row;
   the values 4 (Void Slip, Avatus' Dimensional Rift), 5 ("Add Boss to Void")
