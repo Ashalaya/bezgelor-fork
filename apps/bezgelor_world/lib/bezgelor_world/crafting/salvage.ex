@@ -49,7 +49,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   contents is never salvaged into materials: it is refused (`:not_openable`)
   and stays in the bags. The same holds for the other items that are not
   gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
-  quality (`LootBags.dye_collection/1`).
+  quality (`LootBags.dye_collection/1`). A housing decor chest (`LootBags.decor_chest/1`) opens only when the
+  residence's crate has room (`:crate_full` otherwise), and its decor goes to the crate after the commit.
   Gear, cloth salvageables and salvageable containers (supply bags, scrap boxes,
   carcasses) without specific contents roll the generic materials yield above.
 
@@ -61,6 +62,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
   alias BezgelorCore.ChallengeBags
   alias BezgelorData.Store
+  alias BezgelorData.Housing, as: HousingData
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
@@ -247,6 +249,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
              {:ok, yield, %{credits: credits, tokens: tokens, currencies: currencies, dye: dye} = pay} <-
                yield_of(character, item, info, rand),
              omnibits = Map.get(pay, :omnibits, 0),
+             decor = Map.get(pay, :decor, []),
+             {:ok, crate} <- crate_room(character, decor),
              model = remove_one(model, item),
              {:ok, model, satchel2} <- add_yield(model, satchel, yield),
              {:ok, credit_packets} <- pay_out(cid, credits),
@@ -254,12 +258,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
              {:ok, currency_packets} <- pay_currencies(cid, currencies),
              {:ok, omnibit_packets} <- pay_omnibits(cid, omnibits),
              {:ok, dye_packets, dye_entry} <- pay_dye(cid, dye, rand),
+             {:ok, account_packets} <- pay_account_items(cid, Map.get(pay, :account_items, [])),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
 
           packets =
             packets ++
-              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets
+              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets ++
+              account_packets
 
           %{
             model: model,
@@ -272,6 +278,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
             currencies: currencies,
             dye: dye_entry,
             omnibits: omnibits,
+            decor: decor,
+            crate: crate,
+            account_items: Map.get(pay, :account_items, []),
             item: item,
             info: info
           }
@@ -282,8 +291,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
     case result do
       {:ok, done} ->
+        decor_packets = give_decor(character, done)
         after_commit(character, done, Keyword.get(opts, :request))
-        {:ok, done.packets, done.yield}
+        {:ok, done.packets ++ decor_packets, done.yield}
 
       {:error, reason} ->
         Logger.warning("[Salvage] #{character[:name] || cid} can't salvage #{inspect(guid)}: #{reason}", character_id: cid)
@@ -353,7 +363,77 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A decor chest: its decor goes to the crate after the commit (give_decor/2), any other item to the bags.
+  defp bag_yield(%{chest: chest} = bag, _cid, rand) do
+    {decor, items} =
+      chest
+      |> LootBags.open_chest(rand)
+      |> Enum.split_with(fn {item_id, _} -> HousingData.item_decor(item_id) != nil end)
+
+    {:ok, items, Map.merge(bag, %{decor: decor, account_items: chest.account_items})}
+  end
+
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
+
+  # A decor chest is opened only when the residence's crate has room for its decor (Housing.crate_room/2).
+  defp crate_room(_character, []), do: {:ok, nil}
+
+  defp crate_room(%{id: cid} = character, decor) do
+    name = character[:name] || BezgelorDb.Characters.get_character(cid).name
+
+    BezgelorWorld.Housing.crate_room(
+      %{id: cid, name: name},
+      decor |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+    )
+  end
+
+  # After the commit: the residence's zone holds its decor (Housing.add_decor/5). Room was checked before the
+  # chest was taken. Each piece is told in chat.
+  defp give_decor(_character, %{decor: []}), do: []
+
+  defp give_decor(%{id: cid} = character, %{decor: decor, crate: residence_id, item: chest}) do
+    for {item_id, count} <- decor,
+        decor_id = HousingData.item_decor(item_id),
+        reduce: [] do
+      acc ->
+        case BezgelorWorld.Housing.add_decor(residence_id, decor_id, count, :item, cid) do
+          {:ok, _} ->
+            acc ++ [ServerChat.system("#{item_name(item_id)} sent to your crate.")]
+
+          error ->
+            Logger.error(
+              "[Salvage] #{character[:name] || cid} opened chest #{chest.item_id}, but decor #{decor_id} " <>
+                "(item #{item_id}) did not reach residence #{residence_id}: #{inspect(error)}",
+              character_id: cid
+            )
+
+            acc
+        end
+    end
+  end
+
+  defp item_name(item_id) do
+    with {:ok, item} <- Store.get(:items, item_id),
+         {:ok, name} <- BezgelorData.get_text(Map.get(item, :name_text_id, 0)) do
+      name |> String.replace(~r/\{.*?\}/, "") |> String.trim()
+    else
+      _ -> "Item #{item_id}"
+    end
+  end
+
+  # An account item a chest gives (AccountItem rows, BezgelorWorld.Account.Items.grant/3), in the transaction.
+  defp pay_account_items(_cid, []), do: {:ok, []}
+
+  defp pay_account_items(cid, ids) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+
+    Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+      case BezgelorWorld.Account.Items.grant(account_id, id) do
+        {:ok, packets} -> {:cont, {:ok, acc ++ packets}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 
@@ -547,8 +627,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
     currencies = for {type, n} <- done.currencies, do: "#{n} of currency #{type}"
     omnibits = if(Map.get(done, :omnibits, 0) > 0, do: ["#{done.omnibits} OmniBits"], else: [])
     dye = if(done.dye, do: ["dye entry #{done.dye}"], else: [])
+    decor = for {item, n} <- Map.get(done, :decor, []), do: "#{n} x #{item} to the crate"
+    accounts = for id <- Map.get(done, :account_items, []), do: "account item #{id}"
 
-    [items | money ++ tokens ++ currencies ++ omnibits ++ dye]
+    [items | money ++ tokens ++ currencies ++ omnibits ++ dye ++ decor ++ accounts]
     |> Enum.reject(&(&1 == ""))
     |> Enum.join(", ")
   end

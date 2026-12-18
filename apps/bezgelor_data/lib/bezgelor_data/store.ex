@@ -138,6 +138,8 @@ defmodule BezgelorData.Store do
     :collect_drops,
     # The items a creature drops that no table names, by creature (designed)
     :creature_item_drops,
+    # What a housing decor chest gives when opened, by chest item (reference and derived)
+    :decor_chests,
     # NPC/Vendor data
     :npc_vendors,
     :vendor_inventories,
@@ -747,6 +749,21 @@ defmodule BezgelorData.Store do
     case get(:quest_starter_drops, creature_id) do
       {:ok, %{drops: drops}} -> drops
       _ -> []
+    end
+  end
+
+  @doc """
+  What housing decor chest `item_id` (Item2Type 451) gives when opened, or nil when it has no source:
+  `%{open: :all | :one, picks: pos_integer(), contents: [{item_id, n}], account_items: [account_item_id]}`.
+  With `open: :all` every item comes, `n` of each; with `:one` `picks` different items, `n` their weights.
+  `priv/data/decor_chests.json`,
+  `tools/housing/decor_chests.py`; docs/design/designed-values.md, "Decor chests".
+  """
+  @spec decor_chest(non_neg_integer()) :: map() | nil
+  def decor_chest(item_id) do
+    case get(:decor_chests, item_id) do
+      {:ok, chest} -> chest
+      _ -> nil
     end
   end
 
@@ -3165,6 +3182,8 @@ defmodule BezgelorData.Store do
       fn -> load_collect_drops() end,
       # The items a creature drops that no table names (designed)
       fn -> load_creature_item_drops() end,
+      # What a housing decor chest gives (reference and derived)
+      fn -> load_decor_chests() end,
       # Spawn data
       fn -> load_creature_spawns() end,
       # Quest data
@@ -4284,6 +4303,36 @@ defmodule BezgelorData.Store do
 
       {:error, reason} ->
         Logger.warning("Failed to load quest starter drops: #{inspect(reason)}")
+    end
+  end
+
+  # Decor chests (reference and derived): chest item id -> %{open, contents, account_items}.
+  defp load_decor_chests do
+    table_name = table_name(:decor_chests)
+    :ets.delete_all_objects(table_name)
+
+    case load_json_raw(DataDir.resolve("decor_chests.json")) do
+      {:ok, data} ->
+        tuples =
+          for chest <- Map.get(data, :chests, []) do
+            contents =
+              for c <- Map.get(chest, :contents, []),
+                  do: {c.item_id, Map.get(c, :count) || Map.get(c, :weight)}
+
+            {chest.item_id,
+             %{
+               open: if(chest.open == "one", do: :one, else: :all),
+               picks: Map.get(chest, :picks, 1),
+               contents: contents,
+               account_items: Map.get(chest, :account_items, [])
+             }}
+          end
+
+        :ets.insert(table_name, tuples)
+        Logger.debug("Loaded #{length(tuples)} decor chests")
+
+      {:error, reason} ->
+        Logger.warning("Failed to load decor chests: #{inspect(reason)}")
     end
   end
 

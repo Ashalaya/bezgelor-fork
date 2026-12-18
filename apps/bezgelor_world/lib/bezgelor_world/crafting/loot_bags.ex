@@ -30,6 +30,13 @@ defmodule BezgelorWorld.Crafting.LootBags do
   amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
   the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
   before (reports 1514, 1800).
+
+  Listed: every housing decor chest (`decor_chest/1`, `BezgelorData.Store.decor_chest/1`). The decor they
+  give goes to the residence's crate, any FABkit to the bags, and the Shardspire Canyon FABKit Unlock gives an
+  account item. Their contents are reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture
+  Sets, the Feretory of Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess
+  (the Housing Decor Bag, the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags); that
+  the decor goes to the crate is designed (designed-values.md, "Loot bags").
   """
 
   alias BezgelorCore.ChallengeBags
@@ -66,6 +73,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
           optional(:gear) => gear(),
+          optional(:chest) => %{
+            open: :all | :one,
+            contents: [{pos_integer(), pos_integer()}],
+            account_items: [pos_integer()]
+          },
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
@@ -120,7 +132,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        challenge_bag(item_id) || voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
+        challenge_bag(item_id) || decor_chest(item_id) || voucher(item_id) || dye_bag(item_id) ||
+          dye_collection(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -195,6 +208,56 @@ defmodule BezgelorWorld.Crafting.LootBags do
         Loot.usable_by?(item, class),
         slot == :crate or Store.get_item_slot(item.id) == slot,
         do: item.id
+  end
+
+  @doc """
+  A housing decor chest (Item2Type 451) with a source: `chest: %{open, contents, account_items}` from
+  `priv/data/decor_chests.json` (`tools/housing/decor_chests.py`), or nil for a chest with none, which stays
+  shut. `open_chest/2` says what one opening gives.
+  """
+  @spec decor_chest(non_neg_integer()) :: contents() | nil
+  def decor_chest(item_id) do
+    case Store.decor_chest(item_id) do
+      %{contents: contents, account_items: accounts} = chest
+      when contents != [] or accounts != [] ->
+        %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, chest: chest}
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  The items one opening of a decor chest gives, as `[{item_id, count}]`: every item of a set
+  (`open: :all`), or `picks` different items of a grab bag (`open: :one`, one unless the chest says more),
+  each picked by its weight among the items not yet picked. `rand` returns a float in [0, 1).
+  """
+  @spec open_chest(map(), (-> float())) :: [{pos_integer(), pos_integer()}]
+  def open_chest(%{open: :all, contents: contents}, _rand), do: contents
+
+  def open_chest(%{open: :one, contents: contents} = chest, rand) do
+    {picked, _left} =
+      Enum.reduce(1..Map.get(chest, :picks, 1)//1, {[], contents}, fn
+        _, {picked, []} ->
+          {picked, []}
+
+        _, {picked, left} ->
+          item_id = pick_weighted(left, rand)
+          {[{item_id, 1} | picked], List.keydelete(left, item_id, 0)}
+      end)
+
+    Enum.reverse(picked)
+  end
+
+  defp pick_weighted(contents, rand) do
+    point = rand.() * (contents |> Enum.map(&elem(&1, 1)) |> Enum.sum())
+
+    {item_id, _} =
+      Enum.reduce_while(contents, {nil, point}, fn {item_id, weight}, {_, left} ->
+        if left < weight, do: {:halt, {item_id, 0}}, else: {:cont, {item_id, left - weight}}
+      end)
+
+    item_id || elem(List.last(contents), 0)
   end
 
   @doc """

@@ -66,6 +66,12 @@
     "plugs"
    ]
   },
+  "decor_chests.json": {
+   "area": "Housing",
+   "sections": [
+    "chests"
+   ]
+  },
   "housing_plot_sockets.json": {
    "area": "Housing",
    "sections": [
