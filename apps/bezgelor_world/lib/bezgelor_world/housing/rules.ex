@@ -471,7 +471,10 @@ defmodule BezgelorWorld.Housing.Rules do
   Has a residence that owns `owned` (`unlocked/2`) bought remodel option `id` of `kind`?
   A HousingDecorInfo row (roof, entryway, door) by its id; a HousingWallpaperInfo row
   also when an owned row shares its `unlockIndex`, since the client keeps one unlock bit
-  per index (`unlock_bits/1`) and shows every row of that index as bought.
+  per index (`unlock_bits/1`) and shows every row of that index as bought. Index 0 is no
+  unlock index: eight unrelated rows have it (HousingWallpaperInfo 1, 5, 53, 54, 55, 131,
+  188 and 189: walls, a sky and a music, from 35 to 250,000 credits), so a row with it is
+  owned by its id only.
   """
   @spec owned?([non_neg_integer()], atom(), non_neg_integer()) :: boolean()
   def owned?(owned, :decor, id), do: id in owned
@@ -485,9 +488,9 @@ defmodule BezgelorWorld.Housing.Rules do
   The 64 bytes of a residence's ServerHousingResidences entry: one bit per
   HousingWallpaperInfo `unlockIndex` it owns (byte `index >>> 3`, bit `index &&& 7`).
   With a row's bit set, the client's remodel lists (`HousingLib.GetRemodelSkyExteriorList`
-  and the music, ground and exterior wallpaper lists) show that row at cost 0. Index 0 is one
-  more shared index: seven priced rows have it (walls, a sky and a music among them), and the
-  client shows all seven bought when its bit is set.
+  and the music, ground and exterior wallpaper lists) show that row at cost 0. Bit 0 is never
+  set: index 0 is no unlock index (`owned?/3`), and with its bit set the client would show all
+  eight rows that have it as bought, the 250,000-credit music among them, after a 35-credit wall.
   """
   @spec unlock_bits(map()) :: binary()
   def unlock_bits(r) do
@@ -503,7 +506,8 @@ defmodule BezgelorWorld.Housing.Rules do
 
   defp unlock_index(id) do
     case Data.wallpaper(id) do
-      %{unlockIndex: index} when is_integer(index) -> index
+      # 0 is no unlock index (`owned?/3`).
+      %{unlockIndex: index} when is_integer(index) and index > 0 -> index
       _ -> nil
     end
   end

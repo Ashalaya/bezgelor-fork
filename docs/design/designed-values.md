@@ -11417,9 +11417,10 @@ are not listed.
   residence keeps them here (columns `unlocked_wallpapers`, `unlocked_decor`), and its residence message carries
   them: the 64 bytes after the two splits of a ServerHousingResidences entry are one bit per
   HousingWallpaperInfo `unlockIndex` (byte index >>> 3, bit index &&& 7), and the client's sky, music, ground,
-  exterior and interior wallpaper lists show a row whose bit is set at cost 0. Rows sharing an index are one unlock, as the client shows them; index 0 too, which seven
-  priced rows share (four walls, an unused row, and the Shade's Eve sky and music, which the client then lists
-  without their event prerequisite). HousingDecorInfo rows have no index: the
+  exterior and interior wallpaper lists show a row whose bit is set at cost 0. Rows sharing an index are one unlock, as the client shows them. Index 0 is no unlock index: eight
+  unrelated rows have it (HousingWallpaperInfo 1, 5, 53, 54, 55, 131, 188, 189: walls from 35 to 20,000 credits, an
+  unused row, and the Shade's Eve sky and 250,000-credit music), so a row with it is owned by its id only and bit 0
+  is never sent; the client lists those rows at their table cost even when bought. HousingDecorInfo rows have no index: the
   client's decor list always shows their cost, and only the server knows they are owned.
   Interior wallpaper ids are HousingWallpaperInfo rows with an interior flag (0x1, 0x4, 0x8, 0x10, 0x20, 0x80:
   the masks `HousingLib.GetRemodelWallpaperInteriorList` lists by slot), so they are priced from that table,

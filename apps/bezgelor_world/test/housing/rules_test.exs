@@ -284,8 +284,8 @@ defmodule BezgelorWorld.Housing.RulesTest do
           }
         )
 
-      # Index 0 is one more index, shared by seven priced rows.
-      assert [%{unlocks: [0, index]}] = BezgelorWorld.HousingDecode.residences(data)
+      # Index 0 is no unlock index: its bit is never sent.
+      assert [%{unlocks: [index]}] = BezgelorWorld.HousingDecode.residences(data)
       assert index == music.unlockIndex
 
       [a, b | _] =
@@ -295,9 +295,27 @@ defmodule BezgelorWorld.Housing.RulesTest do
         |> Enum.find_value(fn {_i, group} -> if length(group) > 1, do: group end)
 
       assert Rules.owned?([a.id], :ground, b.id)
-      assert Rules.owned?([zero.id], :ground, zero2.id)
+      refute Rules.owned?([zero.id], :ground, zero2.id)
       refute Rules.owned?([a.id], :decor, b.id)
       refute Rules.owned?([a.id], :ground, music.id)
+    end
+
+    test "unlock index 0 is no index: a 35-credit wall does not own a sky or the 250,000-credit music" do
+      # Eight unrelated rows have unlockIndex 0.
+      for id <- [1, 5, 53, 54, 55, 131, 188, 189],
+          do: assert(%{unlockIndex: 0} = Data.wallpaper(id))
+
+      refute Rules.owned?([1], :wallpaper, 53)
+      refute Rules.owned?([53], :sky, 188)
+      refute Rules.owned?([53], :music, 189)
+      assert Rules.owned?([53], :wallpaper, 53)
+
+      bought = Map.put(residence(), :unlocked_wallpapers, [1, 53, 188, 189])
+      assert Rules.unlock_bits(bought) == <<0::512>>
+
+      # After a 35-credit wall, the music is still charged.
+      r = Map.put(residence(), :unlocked_wallpapers, [53])
+      assert {:ok, %{music_id: 189}, [{1, 250_000}]} = Rules.remodel(r, %{music: 189})
     end
 
     test "plugs: houses on the house plot only, FABkits on a plot of their type" do
@@ -365,6 +383,23 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert {:error, 22} = Residence.change_decor(r, update(id: 501))
       # Moving an already placed one is fine.
       assert {:ok, _, _} = Residence.change_decor(r, update(id: 1, position: {1.0, -700.0, 1.0}))
+    end
+
+    test "interior wallpaper counts toward no decor limit: its id is a HousingWallpaperInfo row" do
+      # Interior wallpaper 85 has the id of a light (HousingDecorInfo 85, limit category 2: 40).
+      assert Data.wallpaper(85)
+      assert %{housingDecorLimitCategoryId: 2} = Data.decor(85)
+      assert Data.category_limit(2) == 40
+
+      lights = Map.new(1..39, &{&1, %{crated(&1, 85) | decor_type: 4}})
+      wall = %{crated(40, 85) | decor_type: 3, hook_index: 1}
+      r = residence(decor: Map.put(lights, 40, wall))
+
+      assert {:ok, %{decor_type: 4, decor_info_id: 85}, _} =
+               Residence.create_decor(r, update(decor_info_id: 85))
+
+      full = residence(decor: Map.put(lights, 40, %{wall | decor_type: 4, hook_index: 0}))
+      assert {:error, 22} = Residence.create_decor(full, update(decor_info_id: 85))
     end
 
     test "delete, crate all, interior wallpaper slots" do

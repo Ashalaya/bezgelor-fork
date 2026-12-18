@@ -143,8 +143,14 @@ defmodule BezgelorWorld.Housing.Residence do
   @doc "The relation of a character to the residence (`Rules.relation/2`)."
   def relation(r, character_id), do: Rules.relation(r, character_id)
 
+  # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row, and
+  # counts toward no decor limit.
   defp placed_infos(r, except \\ nil) do
-    for d <- placed(r), d.id != except, info = Data.decor(d.decor_info_id), do: info
+    for d <- placed(r),
+        d.id != except,
+        d.decor_type != 3,
+        info = Data.decor(d.decor_info_id),
+        do: info
   end
 
   # -- packets ------------------------------------------------------------------------
