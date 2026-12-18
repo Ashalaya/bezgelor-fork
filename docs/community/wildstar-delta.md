@@ -13,7 +13,7 @@ Of the **28,942** pieces of generated data on this page, **5,342** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,812 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,788 | 33.8% |
 
-Besides the data, 2,719 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
+Besides the data, 2,720 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,7 +121,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 338 |
+| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 339 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 286 | 314 | 242 | 28.7% | 44 / 318 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 582 | 2,432 | 931 | 23.6% | 56 / 283 |
@@ -132,7 +132,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
-| **All** | 5,342 | 13,812 | 9,788 | 33.8% | 671 / 2,719 |
+| **All** | 5,342 | 13,812 | 9,788 | 33.8% | 671 / 2,720 |
 
 ## Combat and classes
 
@@ -155,7 +155,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-338 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 59 taken from the client.
+339 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 214 designed with a stated basis, 17 deviations from NexusForever, 59 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -163,7 +163,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Classes and resources | 16 | 4 | 10 | 0 | 2 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
 | Combat: player | 58 | 2 | 34 | 8 | 14 |
-| Death, corpses, respawn | 22 | 5 | 9 | 3 | 5 |
+| Death, corpses, respawn | 23 | 5 | 10 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
@@ -695,7 +695,7 @@ Where open-world creatures stand and walk: NexusForever imports and hand-written
 
 1 record in 1 file: reference 1, derived 0, guess 0.
 
-`creature_unit_flags.json` (reference): Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established.
+`creature_unit_flags.json` (reference): Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established, but for uiFlags 0x1, which hides the unit's health (checked in the client).
 
 ### Creature visual effects
 

@@ -2792,9 +2792,23 @@ Within each area the most gameplay-relevant entries come first.
   (on the contributor's account).
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
-  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked; their
-  visible effect is not established. Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`. Status:
-  reference (on the contributor's account), not tried in a client.
+  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. Two bits'
+  effect is established (2026-12-18, in the client, each bit sent alone for creature 32882): uiFlags 0x1 hides the
+  unit's health (`Unit:GetHealth` gives nil), so it has no target frame and no health bar on its nameplate; 0x20 hides
+  the nameplate unless the unit is the target (`Unit:ShouldShowNamePlate`, Nameplates.lua). The others' effect is not.
+  Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`.
+  Status: reference (on the contributor's account).
+- **Rowsdower at Stake (7000): the Rowsdowers show their health** (2026-12-18, #1346): the file adds uiFlags 0x21 to
+  the wild Rowsdower (32882) and to the quest's own (33385). The wild one is sent 0x20 only, the quest's own neither.
+  With 0x1 the holdout window showed an empty ring and "44" for each Rowsdower the run defends: "44" is the placeholder
+  text of the window's form (`PathSoldierMissions.xml`, `TargetLevel`), which the add-on replaces with the unit's level
+  and name only when it has its health. A recording of the released game ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=326),
+  5:26 to 5:33) shows a Rowsdower with a target frame and a health bar before and after it is rounded up. With 0x20 a
+  unit shows its name to who targets it only: in the recording the wild one has none under the cursor at 5:09 and has it
+  once targeted at 5:09.5, while the rounded-up ones at the post (6:45 to 6:51) have theirs with another target or none
+  (that player's client shows the names of friendly units, an option that is off by default).
+  When retail sent either bit for the quest's own is not known. Where: `BezgelorData.UnitFlags` (`@designed`),
+  `test/creature_unit_flags_test.exs`. Status: designed, after the recording; seen in the client (2026-12-18, the names 2026-12-19).
 - **Creature visual effects** (ServerSpellVisualListAdd): a living creature listed in
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
@@ -5916,9 +5930,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     `localizedTextIdCasterIconSpellText`): the server sends nothing for it.
   Where: `designed_quest_holdouts.json` (`defend`, `auras_off`, `followers`, `lines`), `BezgelorData.QuestHoldouts`,
   `Path.Holdout`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`, `Quest.ZoneAbilities`. Status: designed (what the
-  bullets marked Designed name), the rest from the client and the recording; a run won alone, the character moved by
-  teleports, seen in the client (2026-12-18) with three Munchkins in the first wave, a 9 s pause and the followers
-  themselves as the defended; the values above not yet.
+  bullets marked Designed name), the rest from the client and the recording; seen in the client (2026-12-18), one player:
+  the followers behind a walking character and in its target frame, the defence of two waves and its end, and neither F
+  nor a right click on an Amorous Rowsdower sending a use. The press of the ability's button was the server's.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
