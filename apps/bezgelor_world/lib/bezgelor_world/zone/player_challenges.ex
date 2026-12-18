@@ -17,7 +17,6 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
   alias BezgelorWorld.{Challenge, CreatureProperties}
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.PublicEvent.Rewards
@@ -371,36 +370,15 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         state
 
       p ->
+        # No ServerQuestSpellShortcut for an Ability challenge's spell: the challenge tracker's
+        # button resolves only reason 0, and the client's handler (0x1403b9fb0) fires
+        # PlayerPathMissionUpdate for every reason-0 add or removal with the path mission of the
+        # source id, nil for a challenge id; ZoneMap, MiniMap, PathTracker and FloatText then raise
+        # Lua errors when the challenge starts and ends.
         {p, out} = fun.(p, now())
-        {p, out} = sync_ability_shortcuts(p, out)
         state = put_players(state, Map.put(players(state), guid, p))
         apply_out(state, guid, out, effect)
     end
-  end
-
-  # An Ability challenge gives the player the spell it counts while it runs, and takes it back when
-  # it ends (completed, failed or abandoned): ServerQuestSpellShortcut, reason 0, source the
-  # challenge id, which is what the challenge tracker's spell button resolves (`ChallengeTracker.xml`
-  # `ListItemSpell`, a TSMBar button, and `AddSpellShortcut`). The removals go before the change's own
-  # packets, as a quest's do (#1954).
-  defp sync_ability_shortcuts(p, out) do
-    shown = Map.get(p, :shortcuts) || MapSet.new()
-    wanted = Challenge.ability_shortcuts(p.challenges)
-
-    removals = shown |> MapSet.difference(wanted) |> Enum.sort() |> Enum.map(&shortcut(&1, false))
-    additions = wanted |> MapSet.difference(shown) |> Enum.sort() |> Enum.map(&shortcut(&1, true))
-
-    {Map.put(p, :shortcuts, wanted), removals ++ out ++ additions}
-  end
-
-  defp shortcut({spell4_id, challenge_id}, add) do
-    {:send,
-     %ServerQuestSpellShortcut{
-       spell4_id: spell4_id,
-       reason: ServerQuestSpellShortcut.reason_path(),
-       source_id: challenge_id,
-       add: add
-     }}
   end
 
   defp apply_out(state, guid, out, effect),
