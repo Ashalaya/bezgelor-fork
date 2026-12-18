@@ -149,7 +149,7 @@
         "credit": "Reported by players"
       },
       {
-        "text": "Outing the Mole: the communications specialists turn hostile only after you scan them, so the quest can be finished.",
+        "text": "Outing the Mole: the communications specialists no longer turn hostile as soon as you take the quest.",
         "group": "Quests",
         "credit": "Reported by players"
       },
