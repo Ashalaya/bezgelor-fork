@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Housing.PlugsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Housing.{Buffs, Plugs}
 
   describe "harvest plugs" do
@@ -49,6 +50,36 @@ defmodule BezgelorWorld.Housing.PlugsTest do
           assert node.tradeskill_id == expected
           assert node.tier == tier
         end
+      end
+    end
+
+    # How the client is told of a node of every tier, and of every grown plant: with its Health (stat 0) and
+    # Level (stat 10), as every captured node is, or it draws a dead unit lying on the ground; and with its
+    # Creature2 faction (Mining Node 876, Tree Node 995, Relic Node 996, Farming Node 994), or no gathering tool
+    # is accepted on it (#1020).
+    test "every tier's nodes and every grown plant are sent alive and with their node faction" do
+      node_spawns =
+        for id <- Plugs.harvest_plug_ids(), {kind, _tier} = Plugs.harvest(id), kind != :garden,
+            do: hd(Plugs.node_spawns(7, 2, id, {1500.0, -700.0, 1300.0}))
+
+      ground = hd(Plugs.node_spawns(7, 2, 8, {1490.0, -714.0, 1488.5}, 1164))
+
+      plants =
+        for id <- 1..100, {[_, _, ripe], _} <- [Plugs.plant(id)], do: Plugs.grown_spawn(ground, ripe)
+
+      # 5 tiers of 3 kinds (the second tier 1 relic plug, 66, has the same node).
+      assert node_spawns |> Enum.map(& &1.creature_id) |> Enum.uniq() |> length() == 15
+      assert plants != []
+
+      for spawn_def <- node_spawns ++ plants do
+        cs = BezgelorWorld.Zone.Creatures.new(1229)
+        {{:ok, guid}, cs} = BezgelorWorld.Zone.Creatures.spawn_dynamic(cs, spawn_def)
+        sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
+        id = spawn_def.creature_id
+
+        assert Enum.any?(sent.stats, &match?({0, _, h} when h >= 1, &1)), "node #{id} is sent without health"
+        assert Enum.any?(sent.stats, &match?({10, _, l} when l >= 1, &1)), "node #{id} is sent without a level"
+        assert sent.faction1 in [876, 994, 995, 996], "node #{id} is sent with faction #{sent.faction1}"
       end
     end
 
