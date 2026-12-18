@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 32 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
-| Spell effects | 151 | 16 | 46 | 16 | 73 | 127406 of 131010 (97%) | 52 |
+| Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 52 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
@@ -475,7 +475,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/spell_effects.json`](../../apps/be
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **127406 of 131010** (97%);
+* all rows: **128155 of 131010** (98%);
 * rows of established or probable values: **116194 of 117664** (99%);
 * special cases: **57** registered; the lint finds 52 per-id code paths in the implementation (0 unlisted).
 
@@ -498,7 +498,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 12 | DistanceDependentDamage | probable | 10 | 0% | `BezgelorWorld.Spell.DamageCalculator.base_value/3` |
 | 13 | Script | unknown | 104 | 0% |  |
 | 14 | Proc | probable | 3498 | 99% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Spell.Procs` |
-| 15 | UnitStateSet | unknown | 752 | 0% |  |
+| 15 | UnitStateSet | unknown | 752 | 100% |  |
 | 16 | Resurrect | unknown | 20 | 95% |  |
 | 17 | Fluff | probable | 10790 | 99% | `BezgelorWorld.Spell.SupportEffects`, `BezgelorWorld.Spell.AuraEffects` |
 | 18 | Scale | hypothesis | 531 | 99% | `BezgelorWorld.Spell.AuraEffects` |
@@ -620,7 +620,7 @@ Handled means our code has a generic route that could complete the row; whether 
 
 Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) are in the registry but not in this table.
 
-`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 126353 of the 131010 rows handled or visual; the dispatch handles 127406. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 127102 of the 131010 rows handled or visual; the dispatch handles 128155. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -858,7 +858,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 |---|---:|---:|---:|---:|---:|---:|
 | battleground_arena | 8 | 28 | 3 | 20 | 0 | 5 |
 | dungeon | 145 | 1159 | 470 | 143 | 0 | 546 |
-| expedition | 9 | 207 | 129 | 7 | 0 | 71 |
+| expedition | 9 | 207 | 129 | 9 | 0 | 69 |
 | no_definition | 341 | 2028 | 537 | 18 | 0 | 1473 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
 | open_world | 70 | 188 | 162 | 0 | 0 | 26 |
@@ -870,7 +870,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 2 | CollectItem | hypothesis | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/4` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
-| 5 | Script | established | 1068 | 2% | 123 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
+| 5 | Script | established | 1068 | 2% | 124 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
 | 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 4 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
 | 7 | InteractDepot | established | 45 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 8 | KillEventObjectiveUnit | probable | 268 | 7% | 5 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
@@ -885,7 +885,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 17 | TalkTo | established | 159 | 99% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 18 | TalkToChecklist | established | 11 | 91% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
 | 19 | Turnstile | established | 67 | 31% | 3 | `BezgelorWorld.ClientObjectiveDisplay`, `BezgelorWorld.PublicEvent.tick/3` |
-| 20 | Exterminate | probable | 350 | 13% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
+| 20 | Exterminate | probable | 350 | 13% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 21 | ResourcePool | probable | 73 | 0% | 16 |  |
 | 22 | VirtualCollect | probable | 34 | 0% | 3 |  |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
@@ -970,14 +970,14 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 1 | KillEventUnit | 20 of 26 | 0 | 748, 789, 965, 984, 1053, 1054, 1055, 1056 |
 | 3 | ActivateTargetGroup | 15 of 253 | 0 | 407, 528, 529, 530, 531, 536, 537, 538 |
 | 4 | ActivateTargetGroupChecklist | 3 of 102 | 0 | 403, 404, 3079 |
-| 5 | Script | 904 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
+| 5 | Script | 903 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
 | 6 | ParticipantsInTriggerVolume | 69 of 245 | 0 | 267, 1273, 1456, 1489, 1585, 1615, 1719, 1723 |
 | 8 | KillEventObjectiveUnit | 238 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 276 |
 | 9 | ScriptWithoutCount | 118 of 132 | 0 | 275, 309, 489, 814, 878, 879, 883, 884 |
 | 12 | DefendObjectiveUnit | 61 of 68 | 0 | 236, 238, 239, 243, 752, 753, 808, 809 |
 | 13 | TimedWin | 3 of 213 | 0 | 2057, 4570, 5161 |
 | 19 | Turnstile | 42 of 67 | 0 | 517, 520, 522, 524, 579, 581, 590, 594 |
-| 20 | Exterminate | 304 of 350 | 0 | 50, 63, 64, 65, 67, 68, 75, 77 |
+| 20 | Exterminate | 303 of 350 | 0 | 50, 63, 64, 65, 67, 68, 75, 77 |
 | 21 | ResourcePool | 55 of 73 | 0 | 311, 408, 762, 763, 797, 798, 1027, 1492 |
 | 22 | VirtualCollect | 29 of 34 | 0 | 656, 952, 953, 1265, 1584, 1645, 1803, 1974 |
 | 23 | ContestedArea | 1 of 1 | 0 | 760 |

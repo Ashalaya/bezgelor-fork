@@ -3769,8 +3769,8 @@
       "handled": 129,
       "no_event": 0,
       "rows": 207,
-      "scripted": 7,
-      "unhandled": 71
+      "scripted": 9,
+      "unhandled": 69
     },
     "no_definition": {
       "events": 341,
@@ -3799,7 +3799,7 @@
   },
   "public_event_objectives": {
     "0": {
-      "also_scripted": 27,
+      "also_scripted": 28,
       "errors": [],
       "handled": 229,
       "no_event": 16,
@@ -4120,8 +4120,8 @@
         "event_unit": 45
       },
       "rows": 350,
-      "scripted": 0,
-      "unhandled_count": 304,
+      "scripted": 1,
+      "unhandled_count": 303,
       "unhandled_sample": [
         50,
         63,
@@ -4351,7 +4351,7 @@
       ]
     },
     "3": {
-      "also_scripted": 6,
+      "also_scripted": 7,
       "errors": [],
       "handled": 235,
       "no_event": 3,
@@ -4450,7 +4450,7 @@
       ]
     },
     "4": {
-      "also_scripted": 7,
+      "also_scripted": 10,
       "errors": [],
       "handled": 90,
       "no_event": 6,
@@ -4476,8 +4476,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 123,
-      "unhandled_count": 904,
+      "scripted": 124,
+      "unhandled_count": 903,
       "unhandled_sample": [
         35,
         36,
@@ -4507,7 +4507,7 @@
       ]
     },
     "6": {
-      "also_scripted": 11,
+      "also_scripted": 12,
       "errors": [],
       "handled": 170,
       "no_event": 2,
@@ -6263,37 +6263,18 @@
     },
     "15": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 749,
+      "routes": {
+        "action": 747,
+        "gated": 2
+      },
       "rows": 752,
-      "static_handled": 0,
-      "unhandled_count": 752,
+      "static_handled": 749,
+      "unhandled_count": 3,
       "unhandled_sample": [
-        948,
-        1217,
-        2712,
-        3127,
-        3214,
-        3699,
-        3701,
-        3703,
-        3705,
-        3707,
-        3726,
-        3857,
-        3858,
-        3859,
-        3874,
-        3875,
-        3876,
-        4365,
-        4521,
-        6492,
-        6527,
-        6640,
-        6651,
-        6661,
-        6755
+        55787,
+        132865,
+        134870
       ]
     },
     "151": {
