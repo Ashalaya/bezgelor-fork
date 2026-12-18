@@ -17,6 +17,8 @@ defmodule BezgelorProtocol.Packets.World.ItemUpdateReasonTest do
 
   @generic_unlock 0x2F
   @housing_crate 0x18
+  @housing_contribution 0x1F
+  @housing_upkeep 0x20
   @no_reason 0x31
 
   test "a dye item used for its unlock is ItemUpdateReason GenericUnlock" do
@@ -58,5 +60,18 @@ defmodule BezgelorProtocol.Packets.World.ItemUpdateReasonTest do
 
     <<10::little-64, reason_bits::8>> = PacketWriter.to_binary(writer)
     assert (reason_bits &&& 0x3F) == @generic_unlock
+  end
+
+  # A plug's item price (a FABkit) and its repair (Housing.PlugPayment). Sent as PlayerRequested
+  # (0x15), the client told the player "You destroy" the FABkit.
+  test "an item paid for a plug is HousingContribution, one paid for its repair HousingUpkeep" do
+    assert NetworkItem.reason(:housing_contribution) == @housing_contribution
+    assert NetworkItem.reason(:housing_upkeep) == @housing_upkeep
+
+    {:ok, writer} =
+      ServerItemDelete.write(%ServerItemDelete{guid: 10, reason: :housing_contribution}, PacketWriter.new())
+
+    <<10::little-64, reason_bits::8>> = PacketWriter.to_binary(writer)
+    assert (reason_bits &&& 0x3F) == @housing_contribution
   end
 end
