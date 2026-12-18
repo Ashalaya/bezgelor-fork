@@ -12002,6 +12002,14 @@ Nexus Survival Kit, had been salvaged into materials).
   | Runecrafting Bag (83755–83760) | From Lesser to Superb, 1–3, 2–4, 3–5, 4–6, 5–7 or 6–8 matching fragments (78096–78101) and 2–4, 3–5, 4–6, 5–8, 6–10 or 8–12 signs. Each sign is equally likely among 78089–78094, with Fusion (78095) added from Greater. |
   | Rune Cache (84699, 84727, 84735, 84739) | One uniformly chosen rune. Lesser has 16 elemental runes. Greater, Refined and High have 14, 24 and 33 named Fusion runes respectively. |
 
+  `TradeskillSchematic2` requires 1, 2, 3, 4, 5 and 8 matching rune
+  fragments for a basic Lesser, Normal, Greater, Refined, High and Superb rune.
+  The rising fragment counts follow those recipe costs. A High bag's 5–7
+  fragments cover roughly one High rune. A Superb bag's 6–8 fragments cover
+  one Superb rune only at the top of its range. Each basic rune also requires
+  2, 4, 6, 8, 10 or 16 signs of its element. A bag picks signs at random, so
+  its contents do not guarantee an immediately craftable rune.
+
   **Provenance: guess.** The materials follow the three qualities in
   Item2 81821–81865 and TradeskillMaterial. The ordinary bags favour common
   supplies and the hoards guarantee a rare one. Fragment and sign amounts
