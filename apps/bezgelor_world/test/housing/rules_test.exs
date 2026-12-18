@@ -246,6 +246,33 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert Rules.vendor_plug?(cozy)
     end
 
+    test "the house plot's own type is no house: the Granok House (125) isn't sold or placed (#2568)" do
+      plots = Map.new(Rules.default_plots(35), &{&1.index, &1})
+      granok = Data.plug(125)
+      assert granok.housingPlotTypeId == 42
+
+      refute Rules.vendor_plug?(granok)
+      assert {:error, 33} = Rules.plug_fits?(plots[0], granok)
+
+      # Nothing of the plot's type, the internal plugs included, goes on it.
+      for %{housingPlotTypeId: 42} = plug <- Data.plugs(),
+          do: assert({:error, 33} = Rules.plug_fits?(plots[0], plug), "plug #{plug.id} fits")
+    end
+
+    test "a stored house that doesn't fit becomes the house it stands for (#2568)" do
+      plots = Map.new(Rules.default_plots(35), &{&1.index, &1})
+
+      # The Granok House: the Cozy Granok House, the same worlds and HousingResidenceInfo.
+      assert Rules.settled_house_plug(plots[0], 125) == 80
+      # Internal type-42 plugs without a house of their own: the Construction Yard.
+      assert Rules.settled_house_plug(plots[0], 108) == Rules.construction_yard()
+
+      # What fits stays, and other plots are left alone.
+      for plug <- [80, 291, 367, 531, 0], do: assert(Rules.settled_house_plug(plots[0], plug) == plug)
+      assert Rules.settled_house_plug(plots[2], 2) == 2
+      assert Rules.settled_house_plug(plots[2], 125) == 125
+    end
+
     test "names: 3-24 characters, no edge or double spaces (HousingResidenceName)" do
       assert {:ok, "Sky Hut"} = Names.validate("Sky Hut")
       assert {:error, 47} = Names.validate("ab")

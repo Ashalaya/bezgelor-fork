@@ -51,8 +51,13 @@ defmodule BezgelorWorld.Housing.Rules do
 
   # The plot every house plug goes on is HousingPlotType 42; house plugs are
   # HousingPlotType 43 (Cozy, 300 decor), 44 (Spacious, 400) and 45 (Large, 500).
+  # A plug of type 42 itself is not a house: the type has maxPlacedDecor 0, five
+  # of its six plugs are internal (flag 0x2), and the sixth, "Granok House"
+  # (125), has no HousingContributionInfo (no price) and no HousingBuild, unlike
+  # every house. With it on the house plot the client never leaves the loading
+  # screen, while the Cozy Granok House (80), with the same worlds, loads.
   @house_plot_type 42
-  @house_plug_types [42, 43, 44, 45]
+  @house_plug_types [43, 44, 45]
 
   # NexusForever Residence.Initialise(IPlayer): plot 0 gets the "Construction
   # Yard" plug (531) until a house is placed.
@@ -461,8 +466,9 @@ defmodule BezgelorWorld.Housing.Rules do
 
   @doc """
   Can `plug` (a HousingPlugItem row) go on `plot` (`%{plot_info_id}`)? A house
-  plug (plot types 42-45) only on the house plot (HousingPlotType 42); any
-  other plug on a plot of its own HousingPlotType. `:ok` or `{:error, result}`
+  plug (plot types 43-45) only on the house plot (HousingPlotType 42); any
+  other plug on a plot of its own HousingPlotType. Nothing of type 42 goes on
+  the house plot (see `@house_plug_types`). `:ok` or `{:error, result}`
   (Plug_InvalidPlug 33).
   """
   @spec plug_fits?(map(), map()) :: :ok | {:error, non_neg_integer()}
@@ -519,11 +525,51 @@ defmodule BezgelorWorld.Housing.Rules do
 
   defp computed_build_ms(_), do: 0
 
-  @doc "Is the plug offered on the plug vendor? (HousingPlugItem flag 0x2 marks internal plugs: not offered.)"
+  @doc """
+  Is the plug offered on the plug vendor? Not a plug flagged internal
+  (HousingPlugItem flag 0x2), and not a plug of the house plot's own type (42),
+  which no plot takes (see `plug_fits?/2`).
+  """
   def vendor_plug?(%{flags: flags, housingPlotTypeId: type}),
-    do: band(flags || 0, 0x2) == 0 and type > 0
+    do: band(flags || 0, 0x2) == 0 and type > 0 and type != @house_plot_type
 
   def vendor_plug?(_), do: false
+
+  @doc """
+  The plug a stored house plot should hold: `plug_id` when it fits the plot (or
+  the plot holds none or isn't the house plot). A stored house that doesn't fit
+  (the "Granok House", 125, sold before `plug_fits?/2` refused it) becomes the
+  house on offer with the same HousingResidenceInfo (125 -> the Cozy Granok
+  House, 80: the same four worlds and the same interior), else the Construction
+  Yard. Without this the owner could never load the residence again.
+  """
+  @spec settled_house_plug(map(), non_neg_integer()) :: non_neg_integer()
+  def settled_house_plug(plot, plug_id) do
+    with true <- plug_id > 0,
+         %{plotType: @house_plot_type} <- Data.plot_info(plot.plot_info_id),
+         %{} = plug <- Data.plug(plug_id),
+         {:error, _} <- plug_fits?(plot, plug) do
+      same_house(plot, plug_id) || @construction_yard
+    else
+      _ -> plug_id
+    end
+  end
+
+  defp same_house(plot, plug_id) do
+    case Data.plug_residence_info(plug_id) do
+      nil ->
+        nil
+
+      info ->
+        Data.plugs()
+        |> Enum.filter(
+          &(Data.plug_residence_info(&1.id) == info and vendor_plug?(&1) and
+              plug_fits?(plot, &1) == :ok)
+        )
+        |> Enum.map(& &1.id)
+        |> Enum.min(fn -> nil end)
+    end
+  end
 
   @doc "A HousingPlugFacing value (0..3; 4 Default becomes east)."
   def facing(f) when f in 0..3, do: f
