@@ -149,7 +149,8 @@ defmodule BezgelorWorld.Script.Actions do
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
-      not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`). Sent from
+      not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
+      `{:show_to, player, who}`. Sent from
       `on_activate`. It can come too late for a unit with no activate spell, or with one that advances a quest
       itself: those can be taken from view before the scripts run
     * `{:companion, player, creature_id, {x, y, z}}` - a creature that comes in at the point, goes along with the

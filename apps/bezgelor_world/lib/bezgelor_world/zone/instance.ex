@@ -11030,6 +11030,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp show_unit_to(state, guid, unit_id) do
+    # A unit a script kept in view once used (`{:keep_used, ...}`) and now shows is as any other again.
+    state =
+      update_player_info(state, guid, fn info ->
+        Map.replace_lazy(info, :kept_units, &MapSet.delete(&1, unit_id))
+      end)
+
     with %{connection: _} = info <- Map.get(state.player_info, guid),
          true <- script_hidden?(info, unit_id) do
       info = Map.update!(info, :script_hidden, &MapSet.delete(&1, unit_id))

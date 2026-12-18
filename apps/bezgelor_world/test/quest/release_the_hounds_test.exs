@@ -162,6 +162,23 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     refute hidden?(c, unit(c.zone, @caged, @cage_a))
   end
 
+  test "a cage shut by dropping the quest is no longer kept in view for its next use", c do
+    a = unit(c.zone, @cage, @cage_a)
+    use_cage(c, a)
+    assert eventually(fn -> kept(c) == [a] end, 5_000)
+    Instance.quest_abandon(c.zone, c.guid, @quest)
+    assert eventually(fn -> kept(c) == [] end, 3_000)
+  end
+
+  test "nor is one that shut when its 300 s were over", c do
+    a = unit(c.zone, @cage, @cage_a)
+    use_cage(c, a)
+    assert eventually(fn -> kept(c) == [a] end, 5_000)
+    [%{name: name} | _] = Enum.filter(script_list(c.zone), &(&1.name =~ "ReleaseTheHounds"))
+    trigger(c.zone, name, :on_timer, [{:shut, c.guid, a}, nil])
+    assert eventually(fn -> kept(c) == [] end, 1_000)
+  end
+
   test "a hit it survives leaves it wounded", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
     assert eventually(fn -> companion(c) != nil end, 5_000)
@@ -463,6 +480,9 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     MapSet.member?(info[:script_hidden] || MapSet.new(), unit) or
       MapSet.member?(info[:hidden_units] || MapSet.new(), unit)
   end
+
+  # The used units a script keeps in the player's view (`{:keep_used, ...}`).
+  defp kept(c), do: Enum.to_list(state(c.zone).player_info[c.guid][:kept_units] || [])
 
   defp near?(_c, nil, _at, _range), do: false
 
