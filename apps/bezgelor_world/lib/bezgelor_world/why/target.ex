@@ -20,15 +20,15 @@ defmodule BezgelorWorld.Why.Target do
       talk, no path or door click, only targeting. The entry is evaluated for the player
       (0x14049bf10 passes the player unit). "Rowsdower at Stake" (7000, Celestion): the
       Rowsdowers (33385) carry entry 18, base faction Dominion, so an Exile (every holder of the
-      quest in production) can select them but never pet them: Exiles round them up with the quest ability (36312). Reported only when the server's
+      quest in production) can select them but never pet them. Reported only when the server's
       evaluator decides the entry fails; an entry it cannot read adds nothing.
     * **A dead creature with no loot for the player**: whether its loot belongs to another
       party (the first player to hit a tough creature tags it).
     * **A unit a quest ability of the player's is for** (`BezgelorWorld.Quest.ZoneAbilities`),
-      said first: the button on the quest tracker uses it whatever its faction or its own click
-      say ("Rowsdower Roundup" on the Rowsdowers of "Rowsdower at Stake" 7000, which an Exile
-      can neither click nor attack), or that it does not work on one friendly already, as one it
-      has rounded up is (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`).
+      said first: the button on the quest tracker uses it whatever its own click says
+      ("Rowsdower Roundup" on a wild Rowsdower of "Rowsdower at Stake" 7000), or that it does
+      not work on one friendly already, as one it has rounded up is
+      (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`).
 
   Pure over the snapshot. `explain/1` returns
   `%{name, findings: [%{kind: :blocked | :info | :unknown, text}], quest_ids: [integer]}`;

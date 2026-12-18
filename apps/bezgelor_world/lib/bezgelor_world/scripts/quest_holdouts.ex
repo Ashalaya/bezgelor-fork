@@ -25,8 +25,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   A unit of the record's `followers` that a player on the step uses (the cast of the step's quest ability: "Rowsdower
   Roundup") gets them a follower in its place, seen by them alone, up to as many as the run defends. A follower walks
-  after its player (`follow_m/0` from them once `follow_again_m/0` away) and is put beside them when left far behind; the
-  run takes the player's followers as the units it defends, and they go at the victory, the turn-in or a drop.
+  after its player, each next one after the one before it (to `follow_m/0` from them once `follow_again_m/0` away), and
+  is put behind them when left far behind. When a run starts, its players' followers go, and units of the run, which
+  everybody sees, come from where they stood; a player's followers also go at a victory, the turn-in or a drop, and when
+  the player leaves the zone.
 
   It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines to a player on the step who comes
   within that range (`retry_ms/0` after they were last said at the earliest), those after the victory, what somebody of
@@ -39,6 +41,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   use BezgelorWorld.Script, map: [51]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Context
@@ -51,13 +54,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @retry_ms 10_000
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
-  # Who follows a player (`followers`): looked at every half second, brought to 3 m from the player once 5 m away, as the
-  # captive of "Show and Tell" is (designed).
+  # Who follows a player (`followers`): looked at every half second, brought to 3 m from the player, or from the one
+  # before it, once 5 m away, at the distances and speed of the captive of "Show and Tell" (designed).
   @follow_ms 500
   @follow_m 3.0
   @follow_again_m 5.0
   @follower_speed 9.0
-  # (one left farther behind, by a teleport or a mount, is put beside the player at once, as a pet is)
+  # (one left farther behind, by a teleport or a mount, is put 3 m from there at the next look)
   @follow_far_m 40.0
 
   def return_range, do: @return_range
@@ -141,19 +144,27 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # step is theirs to do.
   defp round_up(ctx, guid, %{creature_id: creature_id, position: at}, kind)
        when kind in [:activate, :plain] do
-    for %{followers: %{of: of, as: as}} = h <- QuestHoldouts.in_world(ctx.world_id),
+    for %{followers: %{of: of}} = h <- QuestHoldouts.in_world(ctx.world_id),
         creature_id in of,
         on_step?(ctx, guid, h),
         n = length(followers(ctx, h, guid)),
         n < max(length(h.defend), 1),
         tag = {:follower, h.objective_id, guid, n},
         action <-
-          [{:spawn, as, at, %{tag: tag, only_for: guid}}] ++
+          follower(h, at, tag, guid) ++
             if(n == 0, do: [{:timer, {:follow, h.objective_id, guid}, @follow_ms}], else: []),
         do: action
   end
 
   defp round_up(_ctx, _guid, _unit, _kind), do: []
+
+  # A follower: seen by its player alone, at its Creature2 level (without one a spawn looks through the zone's creatures
+  # for a captured level), under the round-up's mark (46151 on the Rowsdower, as the retail target frame shows: the Proxy
+  # of Rowsdower Roundup casts it at the Rowsdower, targetFlags 3).
+  defp follower(%{followers: %{as: as} = f}, at, tag, guid) do
+    [{:spawn, as, at, %{tag: tag, only_for: guid, level: CreatureProperties.level(as)}}] ++
+      if(aura = f[:aura], do: [{:apply_aura, {:spawned, tag}, aura}], else: [])
+  end
 
   # The units following a player for a holdout, in the order they were rounded up.
   defp followers(ctx, h, guid), do: for({_n, unit} <- numbered_followers(ctx, h, guid), do: unit)
@@ -245,8 +256,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
     do: [{:despawn, {:spawned, tag}}]
 
-  # Who follows the player keeps 3 m from them; while the holdout runs, those it defends stand where it put them, and
-  # when the player is gone, so are they.
+  # The first follower is brought to 3 m from the player once 5 m away, each next one to 3 m from the one before it: all
+  # behind the player, they would walk one line and stand in one spot. When the player is gone, so are they.
   def on_timer({:follow, objective_id, guid}, _data, ctx) do
     h = QuestHoldouts.get(objective_id)
     units = followers(ctx, h, guid)
@@ -258,17 +269,16 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       Context.player(ctx, guid) == nil ->
         for unit <- units, do: {:despawn, unit}
 
-      Context.running?(ctx, {:quest_holdout, objective_id}) ->
-        [{:timer, {:follow, objective_id, guid}, @follow_ms}]
-
       true ->
         %{position: player_at} = Context.player(ctx, guid)
 
-        moves =
-          for {n, unit} <- numbered_followers(ctx, h, guid),
-              %{position: at} <- [Context.creature(ctx, unit)],
-              move <- follow(h, guid, n, unit, at, player_at),
-              do: move
+        {moves, _last} =
+          Enum.flat_map_reduce(numbered_followers(ctx, h, guid), player_at, fn {n, unit}, ahead ->
+            case Context.creature(ctx, unit) do
+              %{position: at} -> follow(h, guid, n, unit, at, ahead)
+              nil -> {[], ahead}
+            end
+          end)
 
         moves ++ [{:timer, {:follow, objective_id, guid}, @follow_ms}]
     end
@@ -276,28 +286,22 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  defp follow(h, guid, n, unit, {cx, cy, cz} = at, {px, py, pz} = player_at) do
-    distance = Context.distance(at, player_at)
+  # What brings a follower behind who is `ahead` of it, and where it stands then.
+  defp follow(h, guid, n, unit, {cx, cy, cz} = at, {px, py, pz} = ahead) do
+    distance = Context.distance(at, ahead)
     k = @follow_m / max(distance, 0.1)
 
     cond do
       distance > @follow_far_m ->
-        tag = {:follower, h.objective_id, guid, n}
-
-        [
-          {:despawn, unit},
-          {:spawn, h.followers.as, {px + 2.0 * n - 2.0, py, pz + 2.0},
-           %{tag: tag, only_for: guid}}
-        ]
+        behind = {px, py, pz + @follow_m}
+        {[{:despawn, unit} | follower(h, behind, {:follower, h.objective_id, guid, n}, guid)], behind}
 
       distance >= @follow_again_m ->
-        [
-          {:move_to, unit, {px + (cx - px) * k, py + (cy - py) * k, pz + (cz - pz) * k},
-           @follower_speed}
-        ]
+        behind = {px + (cx - px) * k, py + (cy - py) * k, pz + (cz - pz) * k}
+        {[{:move_to, unit, behind, @follower_speed}], behind}
 
       true ->
-        []
+        {[], at}
     end
   end
 
@@ -318,7 +322,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
     leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
     off = if result == :success, do: for(p <- players, spell <- h.auras_off, do: {:remove_aura, p, spell}), else: []
-    # (those it defended go with a victory; after a loss they follow their player again)
+    # (who followed a player who came in later)
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
 
     {leave ++ off ++ gone ++ lines ++ rise ++ back,
@@ -395,22 +399,28 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # Nothing when a run is going: that one takes the player in itself. Who starts it takes part, though their use of the
   # unit may not be counted yet, with the others on the step.
   defp start(ctx, h, guid) do
+    if Context.running?(ctx, {:quest_holdout, h.objective_id}), do: [], else: run(ctx, h, guid)
+  end
+
+  defp run(ctx, h, guid) do
     near = for p <- Context.players_in_range(ctx, h.position, Holdout.join_range()), do: p.guid
 
     if guid in near do
       others = for other <- near, other != guid, on_step?(ctx, other, h), do: other
-      # (who follows its players stand where it defends: "Rowsdower at Stake")
-      defenders = for p <- [guid | others], unit <- followers(ctx, h, p), do: unit
+      # (who follows its players goes, and the run has its own come from there, for everybody to see)
+      players = [guid | others]
+      followers = for p <- players, unit <- followers(ctx, h, p), do: unit
 
       args = %{
         plan: h,
-        participants: [guid | others],
+        participants: players,
         position: h.position,
         beacon: nil,
-        defenders: defenders
+        defenders: for(unit <- followers, %{alive?: true, position: at} <- [Context.creature(ctx, unit)], do: at)
       }
 
-      [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}]
+      for(unit <- followers, do: {:despawn, unit}) ++
+        [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}]
     else
       []
     end

@@ -2523,7 +2523,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, cast_quest_item(state, guid, info.character, request, item_ids)}
 
       allowed and in_reach ->
-        handle_cast({:cast_spell, guid, request}, state)
+        handle_cast({:cast_spell, guid, at_step_unit(state, guid, request)}, state)
 
       allowed and spell4_id == @aggression_enhancer ->
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
@@ -10776,12 +10776,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp zone_ability_in_reach?(state, guid, spell4_id, target_id) do
     BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [] or
       (not spent_target?(state, guid, spell4_id, target_id) and
-         not friendly_spent?(
-           state,
-           guid,
-           spell4_id,
-           Creatures.get(state.zone_creatures, target_id, now())
-         ) and
+         not friendly_target?(state, guid, spell4_id, target_id) and
          zone_ability_unit(state, guid, spell4_id) != nil)
   end
 
@@ -10800,6 +10795,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp friendly_spent?(_state, _guid, _spell4_id, _unit), do: false
+
+  # Is the pressed unit such a one? Another friendly creature is none: the press is for the nearest unit then.
+  defp friendly_target?(state, guid, spell4_id, target_id) do
+    friendly_spent?(
+      state,
+      guid,
+      spell4_id,
+      Creatures.get(state.zone_creatures, target_id, now())
+    ) and step_unit?(state, guid, spell4_id, target_id)
+  end
 
   # The tracker still requires an open awakening step. During challenge 480 a Dazeroot
   # alone is also a reason to blow the horn. Its proxy checks the actual cone hit.
@@ -10846,6 +10851,43 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp spent_target?(_state, _guid, _spell4_id, _target_id), do: false
+
+  # A zone ability whose Activate effect uses the unit it is cast at (targetFlags 2: 36312, 36403, 41170, 42715),
+  # pressed with none of its step's units targeted, is cast at the nearest one in reach: so the unit's use is the same
+  # either way (its scripts, the spell's other effects on the target). Designed.
+  defp at_step_unit(state, guid, %{spell4_id: spell4_id} = request) do
+    with true <- uses_its_target?(spell4_id),
+         false <- step_unit?(state, guid, spell4_id, Map.get(request, :target_id)),
+         {unit_id, _creature_id} <- zone_ability_unit(state, guid, spell4_id) do
+      Map.put(request, :target_id, unit_id)
+    else
+      _ -> request
+    end
+  end
+
+  defp uses_its_target?(spell4_id) do
+    BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) != [] and
+      Enum.any?(
+        BezgelorData.Store.get_spell4_effects(spell4_id),
+        &(Map.get(&1, :effectType) == @activate_effect and Map.get(&1, :targetFlags) == 2)
+      )
+  end
+
+  defp step_unit?(state, guid, spell4_id, target_id) do
+    with creature_id when is_integer(creature_id) <-
+           creature_id_of(Creatures.get(state.zone_creatures, target_id, now())),
+         %{} = info <- state.player_info[guid],
+         objective_ids = BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id),
+         [_ | _] = objectives <- objective_infos(info_log(info), objective_ids) do
+      zone_ability_wants?(
+        objectives,
+        BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id),
+        creature_id
+      )
+    else
+      _ -> false
+    end
+  end
 
   # The player used unit `unit_id` as an activation would: the objectives that count its
   # activation count it, once per unit (PlayerQuests.activated/4). The script action `:use_unit`.
@@ -11113,12 +11155,7 @@ defmodule BezgelorWorld.Zone.Instance do
         spent_target?(state, guid, spell4_id, target_id) ->
           "#{where}; the pressed unit #{target_id} is already used"
 
-        friendly_spent?(
-          state,
-          guid,
-          spell4_id,
-          Creatures.get(state.zone_creatures, target_id, now())
-        ) ->
+        friendly_target?(state, guid, spell4_id, target_id) ->
           "#{where}; the pressed unit #{target_id} is already friendly"
 
         objectives == [] ->

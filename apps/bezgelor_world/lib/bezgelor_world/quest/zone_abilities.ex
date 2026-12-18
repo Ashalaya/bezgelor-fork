@@ -230,8 +230,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   # Rowsdower Roundup turns the Rowsdower it rounds up friendly (the recording of "Rowsdower at Stake": a wild one's
   # nameplate is neutral before, friendly after), so one already friendly to the player counts as rounded up (its
-  # target prerequisite 12467, "That rowsdower has already been rounded up!"): the Amorous and Lost Rowsdowers of the
-  # village (33411, 45892) and the quest's own (33385). Designed.
+  # target prerequisite 12467, "That rowsdower has already been rounded up!"): the Amorous and Lost Rowsdowers
+  # (33411, 45892) and the quest's own (33385). Designed.
   @friendly_spent [36_312]
 
   @doc "Is a unit already friendly to the player one the ability has done (Rowsdower Roundup)?"

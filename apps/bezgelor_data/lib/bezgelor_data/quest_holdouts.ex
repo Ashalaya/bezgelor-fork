@@ -42,8 +42,8 @@ defmodule BezgelorData.QuestHoldouts do
       point]`): a Defend kind is lost when they are all dead; `auras_off` lists the Spell4 auras the victory takes off
       each player of it;
     * `followers` names the units (`of`) a player on the quest uses (rounds up) to bring along: each one used becomes a
-      unit of `as` that follows them, up to as many as it defends, and those of its players stand where it defends
-      when it starts;
+      unit of `as` that follows them, under the aura `aura` (the round-up's mark), up to as many as it defends, and
+      those of its players go when it starts, and units it defends come from where they stood;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -89,7 +89,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend: [pos_integer()],
           defend_from: [{float(), float()} | {float(), float(), float()} | nil],
           auras_off: [pos_integer()],
-          followers: %{of: [pos_integer()], as: pos_integer()} | nil,
+          followers: %{of: [pos_integer()], as: pos_integer(), aura: pos_integer() | nil} | nil,
           lines: [
             %{
               on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
@@ -223,7 +223,11 @@ defmodule BezgelorData.QuestHoldouts do
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         defend: for([creature, count | _] <- r["defend"] || [], _ <- 1..count//1, do: creature),
         defend_from:
-          for([_creature, count | point] <- r["defend"] || [], _ <- 1..count//1, do: point(point, r["points"])),
+          for(
+            [_creature, count | point] <- r["defend"] || [],
+            _ <- 1..count//1,
+            do: point(point, r["points"])
+          ),
         auras_off: r["auras_off"] || [],
         followers: followers(r["followers"]),
         lines: Enum.map(r["lines"] || [], &line/1),
@@ -288,7 +292,7 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
-  defp followers(%{"of" => of, "as" => as}), do: %{of: of, as: as}
+  defp followers(%{"of" => of, "as" => as} = f), do: %{of: of, as: as, aura: f["aura"]}
   defp followers(nil), do: nil
 
   defp look([idle, running]), do: %{idle: idle, running: running}

@@ -404,7 +404,7 @@ The guesses, from `designed_quest_holdouts.json`:
 | `holdouts[2]` | Last One In, Shut the Door, the second console | Recording of the retail quest, TheRealLink, Wildstar - Algoroc Questing Part 18 (2018), https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1496 (24:56 to 25:40), read at 4 to 12 frames a second: as at the first console (objective 6751), with... |
 | `holdouts[3]` | Defend the Gate | Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a... |
 | `holdouts[4]` | The Lifeblood Pool | Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=130 (2:11 to 3:32), read at 4 to 12 frames a second: talking to Polovic starts... |
-| `holdouts[6]` | Rowsdower at Stake | Recording of the retail quest, Kirsti, Let's Play WildStar \[Part 8\] - Caves, Bugs and Flowers (2014), https://www.youtube.com/watch?v=DN29rhKwvSU&t=400 (6:40 to 7:14), read at 1 to 2 frames a second: two Rowsdowers follow the player to... |
+| `holdouts[6]` | Rowsdower at Stake | Recording of the retail quest, Kirsti, Let's Play WildStar \[Part 8\] - Caves, Bugs and Flowers (2014), https://www.youtube.com/watch?v=DN29rhKwvSU&t=400 (6:40 to 7:14), read at 1 to 2 frames a second, the end of the first wave and the... |
 
 ### Starter item drops
 
