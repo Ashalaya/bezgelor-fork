@@ -10,8 +10,13 @@ defmodule BezgelorWorld.Housing.Residence do
   {x, y, z}, rotation: {x, y, z, w}, parent_id, colour_shift}`.
   """
 
+  import Bitwise, only: [|||: 2]
+
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{Exterior, Rules}
+
+  # The HousingWallpaperInfo flags of interior wallpaper (`set_wallpaper/3`).
+  @interior_wallpaper 0x1 ||| 0x4 ||| 0x8 ||| 0x10 ||| 0x20 ||| 0x80
 
   @columns [
     :name,
@@ -27,7 +32,9 @@ defmodule BezgelorWorld.Housing.Residence do
     :flags,
     :resource_sharing,
     :garden_sharing,
-    :garden
+    :garden,
+    :unlocked_wallpapers,
+    :unlocked_decor
   ]
 
   @type t :: map()
@@ -172,6 +179,7 @@ defmodule BezgelorWorld.Housing.Residence do
       flags: r.flags,
       harvest_split: r.resource_sharing,
       garden_split: r.garden_sharing,
+      unlocks: Rules.unlock_bits(r),
       deleted: Keyword.get(opts, :deleted, false)
     }
   end
@@ -374,7 +382,10 @@ defmodule BezgelorWorld.Housing.Residence do
   An interior wallpaper slot (ClientHousingChangeInteriorWallpaper, the
   client's PurchaseInteriorWallpaper / RemoveInteriorWallpaper): the slot's
   wallpaper decor (DecorType 3, HookIndex = slot 1..6) is replaced by
-  `decor_info_id`, or removed when it is 5 (the client's "none"). Returns
+  `decor_info_id`, or removed when it is 5 (the client's "none", HousingWallpaperInfo
+  "Test Interior Empty"). The id is a HousingWallpaperInfo row with an interior flag
+  (0x1, 0x4, 0x8, 0x10, 0x20 or 0x80, the masks the client's
+  `HousingLib.GetRemodelWallpaperInteriorList` lists by slot type), priced by its cost. Returns
   `{:ok, r, removed_ids, new_decor | nil, price}` (the new decor has no id yet)
   or `{:error, result}`.
   """
@@ -385,7 +396,7 @@ defmodule BezgelorWorld.Housing.Residence do
     old = for d <- placed(r), d.decor_type == 3, Map.get(d, :hook_index, 0) == hook, do: d.id
     r2 = %{r | decor: Map.drop(r.decor, old)}
 
-    info = Data.decor(decor_info_id)
+    info = Data.wallpaper(decor_info_id)
 
     cond do
       hook not in 1..6 ->
@@ -394,7 +405,7 @@ defmodule BezgelorWorld.Housing.Residence do
       decor_info_id == 5 ->
         {:ok, r2, old, nil, nil}
 
-      info == nil ->
+      info == nil or Bitwise.band(info.flags || 0, @interior_wallpaper) == 0 ->
         {:error, 31}
 
       true ->

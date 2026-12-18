@@ -227,6 +227,32 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Buffs.interior_spells(residence([{d1, 4}, {d1, 4}, {d2, 0}])) == [s1]
       assert Buffs.interior_spells(residence([{d1, 4}, {d2, 4}])) == Enum.sort([s1, s2])
       assert Buffs.interior_spells(residence([])) == []
+      # Interior wallpaper (type 3) holds a HousingWallpaperInfo id: the decor row of that id
+      # (a buff decor) does not count.
+      assert Buffs.interior_spells(residence([{d1, 3}])) == []
+    end
+
+    test "an interior wallpaper spawns no prop: its id is a wallpaper row, not the decor row of that id" do
+      [{info, _creature} | _] =
+        for d <- Data.decor_list(),
+            c = d.creature2IdActiveProp,
+            is_integer(c) and c > 0,
+            BezgelorWorld.Housing.Props.display_info(c) != nil,
+            do: {d.id, c}
+
+      placed = fn type ->
+        decor = %{
+          decor_info_id: info,
+          decor_type: type,
+          position: {0.0, 0.0, 0.0},
+          rotation: {0.0, 0.0, 0.0, 1.0}
+        }
+
+        %{decor: %{1 => decor}}
+      end
+
+      assert map_size(BezgelorWorld.Zone.HousingProps.wanted(placed.(1))) == 1
+      assert BezgelorWorld.Zone.HousingProps.wanted(placed.(3)) == %{}
     end
 
     test "per category only the best counts; categories add up" do

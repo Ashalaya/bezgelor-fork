@@ -52,9 +52,11 @@ defmodule BezgelorWorld.Zone.HousingProps do
   def reconcile(state), do: state
 
   # decor id => %{creature_id, position, rotation} for the placed decor with an active prop.
-  defp wanted(r) do
+  @doc false
+  def wanted(r) do
+    # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row.
     for {id, %{decor_type: type, decor_info_id: info_id} = d} <- r.decor,
-        type != 0,
+        type not in [0, 3],
         %{creature2IdActiveProp: creature} when creature > 0 <- [Data.decor(info_id)],
         Props.display_info(creature) != nil,
         into: %{} do

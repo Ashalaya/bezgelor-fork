@@ -231,6 +231,75 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert attrs == %{}
     end
 
+    test "remodel: a bought option is kept; switching back to it, or to the one it replaced, is free (#1534)" do
+      [m1, m2 | _] =
+        for w <- BezgelorData.Store.list(:housing_wallpaper_info),
+            Bitwise.band(w.flags, 0x100) != 0,
+            w.cost > 0,
+            do: w
+
+      r = residence()
+      assert {:ok, a1, [_]} = Rules.remodel(r, %{music: m1.id})
+      assert a1.unlocked_wallpapers == [m1.id]
+
+      r = Map.merge(r, a1)
+      assert {:ok, a2, [_]} = Rules.remodel(r, %{music: m2.id})
+      assert Enum.sort(a2.unlocked_wallpapers) == Enum.sort([m1.id, m2.id])
+
+      r = Map.merge(r, a2)
+      assert {:ok, %{music_id: id}, []} = Rules.remodel(r, %{music: m1.id})
+      assert id == m1.id
+
+      # A residence that showed a bought option before unlocks were kept keeps it.
+      old = %{residence() | music_id: m1.id}
+      assert {:ok, a3, [_]} = Rules.remodel(old, %{music: m2.id})
+      assert {:ok, _, []} = Rules.remodel(Map.merge(old, a3), %{music: m1.id})
+
+      # Roof and door are HousingDecorInfo rows, kept apart from the wallpaper rows.
+      decor = Map.put(residence(), :unlocked_decor, [13])
+      assert {:ok, a4, [{1, 50}]} = Rules.remodel(decor, %{roof: 13, door: 26})
+      assert Enum.sort(a4.unlocked_decor) == [13, 26]
+      refute Map.has_key?(a4, :unlocked_wallpapers)
+    end
+
+    test "unlock bits: the residences entry carries each bought row's unlockIndex; a shared index is one unlock (#1534)" do
+      rows = BezgelorData.Store.list(:housing_wallpaper_info)
+
+      music =
+        Enum.find(
+          rows,
+          &(Bitwise.band(&1.flags, 0x100) != 0 and &1.cost > 0 and &1.unlockIndex > 0)
+        )
+
+      [zero, zero2 | _] = for w <- rows, w.unlockIndex == 0, w.cost > 0, do: w
+
+      r = Map.put(residence(), :unlocked_wallpapers, [music.id, zero.id])
+      assert byte_size(Rules.unlock_bits(r)) == 64
+
+      data =
+        BezgelorProtocol.ClientOracle.encode(
+          BezgelorProtocol.Packets.World.Housing.ServerHousingResidences,
+          %BezgelorProtocol.Packets.World.Housing.ServerHousingResidences{
+            residences: [Residence.packet_residence(r)]
+          }
+        )
+
+      # Index 0 is one more index, shared by seven priced rows.
+      assert [%{unlocks: [0, index]}] = BezgelorWorld.HousingDecode.residences(data)
+      assert index == music.unlockIndex
+
+      [a, b | _] =
+        rows
+        |> Enum.filter(&(&1.unlockIndex > 0))
+        |> Enum.group_by(& &1.unlockIndex)
+        |> Enum.find_value(fn {_i, group} -> if length(group) > 1, do: group end)
+
+      assert Rules.owned?([a.id], :ground, b.id)
+      assert Rules.owned?([zero.id], :ground, zero2.id)
+      refute Rules.owned?([a.id], :decor, b.id)
+      refute Rules.owned?([a.id], :ground, music.id)
+    end
+
     test "plugs: houses on the house plot only, FABkits on a plot of their type" do
       plots = Map.new(Rules.default_plots(35), &{&1.index, &1})
       cozy = Data.plug(80)
@@ -316,6 +385,13 @@ defmodule BezgelorWorld.Housing.RulesTest do
       refute Map.has_key?(r2.decor, 9)
       assert {:ok, _, [9], nil, nil} = Residence.set_wallpaper(r, 2, 5)
       assert {:error, 24} = Residence.set_wallpaper(r, 7, 4)
+      # The id is a HousingWallpaperInfo row with an interior flag, priced by its cost
+      # (4 "Chua Gears": 1250 renown), not the HousingDecorInfo row of the same id (a roof).
+      assert {:ok, _, _, _, {2, 1250}} = Residence.set_wallpaper(r, 2, 4)
+      assert {:error, 31} = Residence.set_wallpaper(r, 2, 93), "a sky is not interior wallpaper"
+
+      assert {:error, 31} = Residence.set_wallpaper(r, 2, 30),
+             "exterior walls are not interior wallpaper"
     end
   end
 end

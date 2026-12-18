@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Housing.Rules do
   designed values (docs/design/designed-values.md, "Housing").
   """
 
-  import Bitwise, only: [band: 2]
+  import Bitwise, only: [band: 2, bor: 2, bsl: 2]
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.Exterior
@@ -417,6 +417,11 @@ defmodule BezgelorWorld.Housing.Rules do
   field (0 = keep, as the client sends an untouched slot) equal to what the house
   shows now (`Exterior.current/2`, the default part included) changes nothing;
   a roof, entryway or door must fit the house's hooks (`Exterior.fits?/3`).
+  An option the residence has bought before (`unlocked/2`) is free: a purchase
+  unlocks the option for good, as Carbine described the remodel after launch
+  (Engadget, 2014-08-20). A change adds the new option and the one it replaces
+  to the residence's unlocks (`attrs` then carries `:unlocked_wallpapers` or
+  `:unlocked_decor`), so a residence keeps what it showed before unlocks were kept.
   `{:ok, attrs, prices}` or `{:error, :invalid_option}`.
   """
   @spec remodel(map(), map()) ::
@@ -437,7 +442,11 @@ defmodule BezgelorWorld.Housing.Rules do
               {:halt, {:error, :invalid_option}}
 
             row = remodel_row(kind, id) ->
-              {:cont, {:ok, Map.put(attrs, column, id), price(row, prices)}}
+              key = unlock_key(kind)
+              owned = Map.get(attrs, key) || unlocked(residence, key)
+              prices = if owned?(owned, kind, id), do: prices, else: price(row, prices)
+              owned = unlock(owned, [Exterior.current(residence, column), id])
+              {:cont, {:ok, attrs |> Map.put(column, id) |> Map.put(key, owned), prices}}
 
             true ->
               {:halt, {:error, :invalid_option}}
@@ -445,6 +454,62 @@ defmodule BezgelorWorld.Housing.Rules do
       end
     end)
   end
+
+  @doc """
+  The remodel options residence `r` has bought: `:unlocked_wallpapers`
+  (HousingWallpaperInfo ids: exterior walls, sky, music, ground, interior wallpaper) or
+  `:unlocked_decor` (HousingDecorInfo ids: roof, entryway, door).
+  """
+  @spec unlocked(map(), :unlocked_wallpapers | :unlocked_decor) :: [non_neg_integer()]
+  def unlocked(r, key), do: Map.get(r, key) || []
+
+  @doc "`owned` with `ids` added (0, no option, is never kept)."
+  @spec unlock([non_neg_integer()], [non_neg_integer()]) :: [non_neg_integer()]
+  def unlock(owned, ids), do: Enum.uniq(owned ++ Enum.reject(ids, &(&1 in [0, nil])))
+
+  @doc """
+  Has a residence that owns `owned` (`unlocked/2`) bought remodel option `id` of `kind`?
+  A HousingDecorInfo row (roof, entryway, door) by its id; a HousingWallpaperInfo row
+  also when an owned row shares its `unlockIndex`, since the client keeps one unlock bit
+  per index (`unlock_bits/1`) and shows every row of that index as bought.
+  """
+  @spec owned?([non_neg_integer()], atom(), non_neg_integer()) :: boolean()
+  def owned?(owned, :decor, id), do: id in owned
+
+  def owned?(owned, _kind, id) do
+    index = unlock_index(id)
+    id in owned or (index != nil and Enum.any?(owned, &(unlock_index(&1) == index)))
+  end
+
+  @doc """
+  The 64 bytes of a residence's ServerHousingResidences entry: one bit per
+  HousingWallpaperInfo `unlockIndex` it owns (byte `index >>> 3`, bit `index &&& 7`).
+  With a row's bit set, the client's remodel lists (`HousingLib.GetRemodelSkyExteriorList`
+  and the music, ground and exterior wallpaper lists) show that row at cost 0. Index 0 is one
+  more shared index: seven priced rows have it (walls, a sky and a music among them), and the
+  client shows all seven bought when its bit is set.
+  """
+  @spec unlock_bits(map()) :: binary()
+  def unlock_bits(r) do
+    bits =
+      r
+      |> unlocked(:unlocked_wallpapers)
+      |> Enum.map(&unlock_index/1)
+      |> Enum.filter(&(&1 in 0..511))
+      |> Enum.reduce(0, &bor(&2, bsl(1, &1)))
+
+    <<bits::little-size(512)>>
+  end
+
+  defp unlock_index(id) do
+    case Data.wallpaper(id) do
+      %{unlockIndex: index} when is_integer(index) -> index
+      _ -> nil
+    end
+  end
+
+  defp unlock_key(:decor), do: :unlocked_decor
+  defp unlock_key(_kind), do: :unlocked_wallpapers
 
   defp remodel_row(:decor, id), do: Data.decor(id)
   defp remodel_row(kind, id), do: if(Data.wallpaper_kind?(id, kind), do: Data.wallpaper(id))

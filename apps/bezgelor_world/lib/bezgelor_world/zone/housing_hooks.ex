@@ -47,6 +47,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   # Unit ids of plug entities: object ids above any other object counter.
   @plug_guid_base 0x0F00_0000
+  # The residence columns that keep bought remodel options (`Rules.remodel/2`), not remodel choices.
+  @unlock_keys [:unlocked_wallpapers, :unlocked_decor]
 
   @doc "The residence id this zone instance is for, or nil."
   @spec residence_id(map()) :: non_neg_integer() | nil
@@ -347,11 +349,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       r = Residence.update(r, attrs)
       broadcast(state, [%P.ServerHousingResidences{residences: [Residence.packet_residence(r)]}])
 
+      changed = Map.drop(attrs, @unlock_keys)
+
       Logger.info(
-        "[Housing] #{ctx.character.name} remodelled residence #{r.id}: #{inspect(attrs)}"
+        "[Housing] #{ctx.character.name} remodelled residence #{r.id}: #{inspect(changed)}" <>
+          if(prices == [], do: " (owned)", else: " for #{inspect(prices)}")
       )
 
-      emit(ctx, :housing_remodelled, r, %{fields: Map.keys(attrs)})
+      emit(ctx, :housing_remodelled, r, %{fields: Map.keys(changed)})
 
       put_residence(state, r)
     else
@@ -374,10 +379,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
       true ->
         case wallpaper_changes(r, slots) do
-          {:ok, r2, removed, added, prices} ->
+          {:ok, r2, removed, added, prices, owned} ->
+            r2 = Residence.update(r2, %{unlocked_wallpapers: owned})
+
             write = fn ->
               Db.delete_decor(r.id, removed)
-              Db.insert_decor(r.id, Enum.map(added, &Residence.decor_to_db/1))
+
+              with {:ok, _} <- Db.update(r.id, %{unlocked_wallpapers: owned}),
+                   do: Db.insert_decor(r.id, Enum.map(added, &Residence.decor_to_db/1))
             end
 
             case pay(ctx, prices, write) do
@@ -390,6 +399,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
                     Enum.map(new, &Residence.packet_decor(r2, &1))
 
                 broadcast(state, P.decor_messages(packets))
+
+                # A new unlock: the client's wallpaper lists show a row free from the unlock bits of
+                # ServerHousingResidences, so it gets them now, not on its next entry.
+                if owned != Rules.unlocked(r, :unlocked_wallpapers),
+                  do:
+                    broadcast(state, [
+                      %P.ServerHousingResidences{residences: [Residence.packet_residence(r2)]}
+                    ])
 
                 Logger.info(
                   "[Housing] #{ctx.character.name} changed interior wallpaper of residence #{r.id}: #{inspect(slots)}"
@@ -515,12 +532,23 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     state
   end
 
+  # An interior wallpaper (a HousingWallpaperInfo row) the residence has bought before, or shows now,
+  # is free (`Rules.remodel/2`): the new ones and the ones they replace are kept in its unlocks, which
+  # the client's interior list reads as the exterior lists do (`Rules.unlock_bits/1`).
   defp wallpaper_changes(r, slots) do
-    Enum.reduce_while(slots, {:ok, r, [], [], []}, fn {hook, id},
-                                                      {:ok, r, removed, added, prices} ->
+    shown = for %{decor_type: 3, decor_info_id: id} <- Map.values(r.decor), do: id
+    owned = Rules.unlock(Rules.unlocked(r, :unlocked_wallpapers), shown)
+
+    Enum.reduce_while(slots, {:ok, r, [], [], [], owned}, fn {hook, id},
+                                                             {:ok, r, removed, added, prices,
+                                                              owned} ->
       case Residence.set_wallpaper(r, hook, id) do
         {:ok, r, old, new, price} ->
-          {:cont, {:ok, r, removed ++ old, added ++ List.wrap(new), prices ++ List.wrap(price)}}
+          price = if Rules.owned?(owned, :wallpaper, id), do: nil, else: price
+          owned = if new, do: Rules.unlock(owned, [id]), else: owned
+
+          {:cont,
+           {:ok, r, removed ++ old, added ++ List.wrap(new), prices ++ List.wrap(price), owned}}
 
         {:error, _} = error ->
           {:halt, error}
