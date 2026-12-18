@@ -134,9 +134,9 @@ defmodule BezgelorWorld.Spell.VitalTest do
     full = %{5 => 500.0, 16 => 200.0}
     stalker = BezgelorWorld.Spell.PlayerProperties.base(5, 3)
     assert %{8 => 100.0} = Vital.initial(stalker)
-    # 3.5% of 100 per second.
+    # 7% of 100 per second (retail's 7 Suit Power a second, #2530).
     assert [{8, delta}] = Vital.regen(Map.put(full, 8, 50.0), stalker, true, 1000)
-    assert_in_delta delta, 3.5, 0.001
+    assert_in_delta delta, 7.0, 0.001
     assert [] = Vital.regen(Map.put(full, 8, 100.0), stalker, true, 1000)
 
     esper = BezgelorWorld.Spell.PlayerProperties.base(3, 3)

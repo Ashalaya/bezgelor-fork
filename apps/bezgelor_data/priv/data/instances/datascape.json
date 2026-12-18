@@ -74,8 +74,9 @@
     -196.0,
     -156.0
    ],
-   "basis": "Creature2 65316 \"Leave the Datascape\" (internal \"PE157 - w1333 - Leave the Datascape - Portal\", derived); spawned by the map script when Avatus dies, beside the Oculus memory core 24071 (guess: no spawn exists)",
-   "provenance": "guess"
+   "basis": "Creature2 65316 \"Leave the Datascape\" (internal \"PE157 - w1333 - Leave the Datascape - Portal\", derived); beside the Oculus memory core 24071 (guess: no spawn exists). The map script (Scripts.Datascape) puts it up when Avatus dies, so `spawned_by` marks it: the data holds its position for the script, not a standing spawn",
+   "provenance": "guess",
+   "spawned_by": "script"
   }
  ],
  "spawns": [

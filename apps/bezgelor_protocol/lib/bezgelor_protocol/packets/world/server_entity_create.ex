@@ -316,7 +316,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             initial_commands: :explicit,
             # The movement mode the create sets (SetMode) in place of ModeDefault: 2 (hover) for a
             # hover creature (`creature_mode/2`); nil leaves ModeDefault, which the client makes 0
-            mode: nil
+            mode: nil,
+            # SetScale: the client's scale on top of the Creature2 modelScale (1.0 as it is)
+            scale: 1.0
 
   @type stat :: {stat_id :: non_neg_integer(), stat_type :: 0 | 1, value :: number()}
   @type property :: {property_id :: non_neg_integer(), base_value :: float(), value :: float()}
@@ -355,7 +357,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           position: {float(), float(), float()},
           rotation: {float(), float(), float()},
           initial_commands: :explicit | :client_defaults,
-          mode: non_neg_integer() | nil
+          mode: non_neg_integer() | nil,
+          scale: float()
         }
 
   @impl true
@@ -747,7 +750,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     end)
     |> write_command(@cmd_set_scale, fn w ->
       w
-      |> PacketWriter.write_packed_float(1.0)
+      |> PacketWriter.write_packed_float(packet.scale || 1.0)
       |> PacketWriter.write_bits(0, 1)
     end)
     # Strafe = false
@@ -790,10 +793,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> PacketWriter.write_vector3(packet.rotation)
       |> PacketWriter.write_bits(0, 1)
     end)
-    # SetScale (22) - Scale = 1.0 + Blend=false
+    # SetScale (22) - Scale (1.0 unless the spawn says) + Blend=false
     |> write_command(@cmd_set_scale, fn w ->
       w
-      |> PacketWriter.write_packed_float(1.0)
+      |> PacketWriter.write_packed_float(packet.scale || 1.0)
       |> PacketWriter.write_bits(0, 1)
     end)
     # SetState (24) - StateFlags = 0
@@ -1307,7 +1310,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level},
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
-              case named_stand_state(creature_id) do
+              # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`,
+              # the emote follows in ServerEntityStandState), else the state its description names.
+              case pose_state(creature_state) || named_stand_state(creature_id) do
                 nil -> []
                 state -> [{@stat_stand_state, @stat_type_data, state}]
               end
@@ -1316,6 +1321,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       )
 
     stats = door_stand_state(stats, creature_state)
+    stats = node_stand_state(stats, spawn_def, creature_id)
 
     # Properties - BaseHealth for max health display
     properties =
@@ -1361,7 +1367,11 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # `keep_height` (a scene prop, BezgelorWorld.Zone.SceneProps): the explicit state 0,
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
       initial_commands: if(spawn_def[:keep_height], do: :explicit, else: :client_defaults),
-      mode: creature_mode(creature_state, creature_id)
+      # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
+      # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
+      mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
+      # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
+      scale: spawn_def[:scale] || 1.0
     }
   end
 
@@ -1435,6 +1445,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # AP_State0_Idle 1118, AP_State1_Idle 1120, AP_State2_Idle 1122 and AP_State3_Idle 6670 for
   # them, WildStar64.exe 0x14046e720 cases 3, 4, 5 and 0xb).
   @prop_stand_states %{"0" => 3, "1" => 4, "2" => 5, "3" => 11}
+
+  defp pose_state(creature_state) do
+    case Map.get(creature_state, :pose) do
+      {state, _emote} -> state
+      _ -> nil
+    end
+  end
 
   @doc """
   The StandState a creature is created in when its Creature2 description names one
@@ -1519,6 +1536,20 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     do: List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, if(open?, do: 4, else: 3)})
 
   defp door_stand_state(stats, _creature_state), do: stats
+
+  # A mining or relic node is created dug in (BezgelorData.BurrowedNodes: StandState 7); the emote
+  # that holds its Default_Cast_Burrow_Loop follows in ServerEntityStandState (CreatureView).
+  defp node_stand_state(stats, %{entity_type: @entity_type_harvest_unit}, creature_id) do
+    case BezgelorData.BurrowedNodes.pose(creature_id) do
+      {state, _emote} ->
+        List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, state})
+
+      nil ->
+        stats
+    end
+  end
+
+  defp node_stand_state(stats, _spawn_def, _creature_id), do: stats
 
   defp spawn_entity_type(spawn_def) do
     case spawn_def[:entity_type] do

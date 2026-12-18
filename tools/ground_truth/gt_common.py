@@ -151,3 +151,10 @@ def cache_path(*parts):
 def snap_url(ts, original):
     """Raw (id_) Wayback URL of one snapshot."""
     return '%s/web/%sid_/%s' % (WAYBACK, ts, original)
+
+
+def instance_files():
+    """The instance definitions in priv/data/instances, by file name: only the *.json files, since the
+    folder also holds directories (holotable/)."""
+    d = os.path.join(DATA, 'instances')
+    return sorted(f for f in os.listdir(d) if f.endswith('.json') and os.path.isfile(os.path.join(d, f)))

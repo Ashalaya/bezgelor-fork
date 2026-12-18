@@ -83,7 +83,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       WorldLocation2's (the area is marked on the ground by a ring that is smaller than the location's radius);
     * `centers` - `%{objective_id => [x, y, z]}`: the centre of a gather or `enter` objective's area where it is not
       its WorldLocation2's (Outpost M-13's \"Head to Captain Milo's shuttle\": retail ends the run at a ring beside the
-      shuttle, measured in the client, not on the location's anchor);
+      shuttle, measured in the client, not on the location's anchor; Infestation's \"Proceed onto the cargo ship\": the
+      table's marker lies at the far end of the Blue Sparrow, retail completes the step a few metres ahead of the start);
     * `faction_teams` - `%{faction id => public event team}`: which team a
       member joins by its faction (a battleground's temporary team factions,
       391 Red -> team 6 and 392 Blue -> team 7);

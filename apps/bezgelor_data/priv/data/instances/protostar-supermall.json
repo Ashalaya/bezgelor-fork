@@ -72,9 +72,15 @@
    "creature_id": 68653,
    "instance_portal_id": 181,
    "world_location_id": 49201,
+   "position": [
+    -3497.18,
+    -884.964,
+    -991.757
+   ],
+   "yaw": -88.6,
    "dialog": false,
    "provenance": "derived",
-   "basis": "Creature2 68653 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49201 (designed_live_event_spawns.json). No position here, so nobody without a return location is sent to one capital whatever their faction."
+   "basis": "Creature2 68653 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49201 (designed_live_event_spawns.json), position and facing (yaw -88.6 degrees) from that row. A player leaving the expedition with no return location of their own is sent here."
   },
   {
    "kind": "open_world_portal",
@@ -83,9 +89,15 @@
    "creature_id": 68654,
    "instance_portal_id": 181,
    "world_location_id": 49203,
+   "position": [
+    3717.78,
+    -834.297,
+    -1650.86
+   ],
+   "yaw": 165.1,
    "dialog": false,
    "provenance": "derived",
-   "basis": "Creature2 68654 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49203 (designed_live_event_spawns.json). No position here, so nobody without a return location is sent to one capital whatever their faction."
+   "basis": "Creature2 68654 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49203 (designed_live_event_spawns.json), position and facing (yaw 165.1 degrees) from that row."
   },
   {
    "kind": "exit_portal",

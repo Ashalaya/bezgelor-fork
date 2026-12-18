@@ -398,7 +398,8 @@ defmodule BezgelorWorld.Spell.Vital do
   # the share of the maximum regained per second (Endurance's base rate and
   # Dash's are the exceptions, see regen_base/1 and @regen_period_ms): Focus (BaseFocusRecovery In /
   # Out of Combat, 107 / 108), Suit Power (Resource3, ResourceRegenMultiplier_3,
-  # 19: NexusForever's "Stalker - Base Suit Power Regeneration Rate" 0.035),
+  # 19: 0.07, retail's 7 a second; NexusForever's "Stalker - Base Suit Power
+  # Regeneration Rate" seed is 0.035),
   # Spell Power (Resource4, ResourceRegenMultiplier_4, 20), Endurance (Resource0,
   # the sprint meter: ResourceRegenMultiplier_0, 16, NexusForever's "Player -
   # Base Endurance Regen" 0.0225) and Dash (Resource7: ResourceRegenMultiplier_7,
