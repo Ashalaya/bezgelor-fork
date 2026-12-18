@@ -29,10 +29,10 @@ defmodule BezgelorWorld.Durability do
   option) and the HUD alerts for items under 20% and broken ones. So:
 
     * **Death** (killed by a creature or the environment, not a duel):
-      every equipped Armor and Weapon item loses #{10}% of its maximum
-      (`death_loss/0`), a "minor" loss: ten deaths break a set.
-    * **Use**: a weapon loses 1% after every #{40} hits it lands, an armor
-      piece 1% after every #{40} hits its wearer takes (pieces in turn).
+      every equipped Armor and Weapon item loses #{5}% of its maximum
+      (`death_loss/0`), a "minor" loss: twenty deaths break a set at 5% each.
+    * **Use**: a weapon loses 1% after every #{100} hits it lands, an armor
+      piece 1% after every #{100} hits its wearer takes (pieces in turn).
       See `BezgelorWorld.Durability.Wear`.
     * **Broken** (0%): the item stays equipped but gives no stats
       (`BezgelorWorld.Spell.PlayerProperties`); repairing restores them.
@@ -61,11 +61,11 @@ defmodule BezgelorWorld.Durability do
   @repair_formula 559
   @default_repair_share 0.25
 
-  @death_loss_percent 10
+  @death_loss_percent 5
 
   @doc """
   Percent of its maximum every equipped item loses when its owner dies
-  (`config :bezgelor_world, :durability_death_loss`, 10 by default).
+  (`config :bezgelor_world, :durability_death_loss`, 5 by default).
   """
   def death_loss,
     do: Application.get_env(:bezgelor_world, :durability_death_loss, @death_loss_percent)

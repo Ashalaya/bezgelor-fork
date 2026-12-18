@@ -21,4 +21,18 @@ defmodule BezgelorProtocol.RestedXpTest do
     # Other sources (a GM grant, reason 1) never do.
     assert %{rest_used: 0} = Experience.grant(3, 1710, 152, 1, 100)
   end
+
+  test "ModifyRestedXP adds levels' worth of rest experience, within the pool" do
+    span = div(RestedXp.cap(32) * 2, 3)
+
+    # Flask of R&R 5.0 and Primal Elixir 1.5 fill it; the debug spell's -1.5 empties it.
+    assert RestedXp.modify(0, 32, 5.0) == RestedXp.cap(32)
+    assert RestedXp.modify(100, 32, 1.5) == RestedXp.cap(32)
+    assert RestedXp.modify(RestedXp.cap(32), 32, -1.5) == 0
+    assert_in_delta RestedXp.modify(100, 32, 0.5), 100 + span * 0.5, 1
+
+    # A pool above the cap (an earlier level's) is not cut; at the level cap nothing changes.
+    assert RestedXp.modify(RestedXp.cap(32) + 7, 32, 5.0) == RestedXp.cap(32) + 7
+    assert RestedXp.modify(40, 50, 5.0) == 40
+  end
 end

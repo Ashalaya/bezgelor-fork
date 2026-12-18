@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's chamber and lair, in place of the quest's marker in the mine.)
+      # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -61,6 +62,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  7536,
                  8476,
                  10202,
+                 12591,
                  13147,
                  13714,
                  14979,

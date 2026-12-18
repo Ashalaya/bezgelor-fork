@@ -110,6 +110,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       end
     end
 
+    test "a spawn placed tipped over keeps its own mode (3, Free), in which the client applies pitch and roll" do
+      packet = ServerEntityCreate.from_creature(creature_state(%{mode: 3}))
+      assert List.last(commands(packet)) == {27, [3]}
+
+      packet = ServerEntityCreate.from_creature(creature_state(%{mode: 3, keep_height: true}))
+      assert List.last(commands(packet)) == {27, [3]}
+    end
+
     test "the explicit initial commands (players) are unchanged" do
       # (a NonPlayer model so the test reader can skip it)
       packet = %ServerEntityCreate{entity_type: 0, creature_id: 1}

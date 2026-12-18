@@ -5101,7 +5101,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   #
   # The first strict runs (#129) pressed every slotted ability in turn, heals and shields
   # included, fought on at half health after each death and never rested between kills of
-  # one objective or repaired the equipment that every death wears down (Durability: 10% a
+  # one objective or repaired the equipment that every death wears down (Durability: 5% a
   # death, a broken item gives no stats). Version 2 plays as a person does: damage
   # abilities in turn, a heal below half health and a shield below three quarters, rest
   # to nearly full health before the next fight (and fight whatever attacks meanwhile),

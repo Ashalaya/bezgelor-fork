@@ -10,7 +10,8 @@ defmodule BezgelorProtocol.Application do
     children = [
       BezgelorProtocol.PacketRegistry,
       BezgelorProtocol.ConnectionLimits.Tracker,
-      BezgelorProtocol.AbilityEntryGuard
+      BezgelorProtocol.AbilityEntryGuard,
+      BezgelorProtocol.Latency.Table
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html

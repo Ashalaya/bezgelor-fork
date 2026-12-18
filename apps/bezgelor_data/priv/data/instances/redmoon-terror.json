@@ -76,7 +76,8 @@
     -290.8
    ],
    "provenance": "guess",
-   "basis": "Creature2 75507 \"Redmoon Getaway Ship\" (internal \"[RMT] Entrance - Zone Out\", InstancePortal 268 \"Disembark from the Redmoon Terror\", derived); beside the start, 8 m off (guess: the internal name says it is at the entrance); a second one stands by Laveka's room after the kill (designed)"
+   "basis": "Creature2 75507 \"Redmoon Getaway Ship\" (internal \"[RMT] Entrance - Zone Out\", InstancePortal 268 \"Disembark from the Redmoon Terror\", derived); beside the start, 8 m off (guess: the internal name says it is at the entrance). The map script (Scripts.RedmoonTerror) spawns it there from the start and a second one by Laveka's room when she dies, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn",
+   "spawned_by": "script"
   }
  ],
  "spawns": [

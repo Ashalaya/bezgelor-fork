@@ -440,7 +440,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp fight(creature_id, spec, boss_at, player_at, opts \\ []) do
     scripts = [{:map, :all, Spawner, nil}, {:creature, [creature_id], module_of(creature_id), spec}] ++ Keyword.get(opts, :extra, [])
     zone = start_zone(scripts: scripts)
-    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy))
+    # (`luck: false`: the player never deflects, for a test that waits for one hit to hurt: ScriptCase.enter/3)
+    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy), luck: Keyword.get(opts, :luck, true))
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, boss_at, Keyword.get(opts, :level, 10)}})
 
     guid =
@@ -527,10 +528,6 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp cast_spell(_), do: nil
   defp aura_ids(zone, guid), do: for({_, a} <- Map.get(Instance.get_creature(zone, guid), :auras) || %{}, do: a.spell4_id)
   defp casts_at_spawned(zone), do: for({_, cast} <- actions(zone), {:spawned, _} <- [elem_or(cast, 1)], match?({:cast, _, _, _}, cast) or match?({:cast, _, _, _, _}, cast), do: elem(cast, 2))
-  defp shard_moves(zone), do: for({_, {:move_to, :self, {_, _, _} = to, 4.0}} <- actions(zone), do: to)
-  # (casts of his own at a unit he spawned: Wrathbone's Magma Rock)
-  defp thrown_at_spawned(zone),
-    do: for({_, {:cast, :self, spell, {:spawned, _}}} <- actions(zone), do: spell)
 
   defp elem_or(tuple, i) when is_tuple(tuple) and tuple_size(tuple) > i, do: elem(tuple, i)
   defp elem_or(_, _), do: nil
@@ -2701,7 +2698,90 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
   # -- Wrathbone -----------------------------------------------------------------------------------
 
+  # Wrathbone at his spawn point (the origin), the room's middle 16 m to his east (the real room is far from the tests).
+  @wrathbone_middle {16.0, 0.0, 0.0}
+
+  defp wrathbone_fight(opts \\ []) do
+    spec = spec(@wrathbone, abilities: Keyword.get(opts, :abilities, []), first: Keyword.get(opts, :first, 150), every: Keyword.get(opts, :every, 60_000), auto_attack: Keyword.get(opts, :auto_attack, false), stationary: Keyword.get(opts, :stationary, true))
+    spec = %{spec | ability_gap_ms: Keyword.get(opts, :gap, spec.ability_gap_ms)}
+    # (the room's circle round the test's middle; its walls only when a test gives them, `room_points:` [[x, z], ...])
+    walls = if points = opts[:room_points], do: %{"points" => points}, else: %{}
+    spec = update_in(spec.extra["room"], &(&1 |> Map.delete("points") |> Map.merge(%{"center" => Tuple.to_list(@wrathbone_middle), "radius" => 20.0, "landing" => Tuple.to_list(@wrathbone_middle)}) |> Map.merge(walls)))
+    spec = update_in(spec.extra["magma_rock"], &Map.merge(&1, Keyword.get(opts, :rock, %{})))
+    # (the real room's orb places left out: the test's room is not there)
+    spec = update_in(spec.extra["destruction"], &(&1 |> Map.delete("positions") |> Map.put("radius_m", 20.0)))
+    spec = update_in(spec.extra["destruction"], &Map.merge(&1, Keyword.get(opts, :destruction, %{})))
+    spec = put_in(spec.extra["swarm"]["ring_m"], 17.0)
+    # (the real perch left out too: his spawn point in the test's room)
+    spec = update_in(spec.extra["transitions"]["leap_target"], &Map.drop(&1, ["at", "yaw"]))
+    extra = [{:creature, [67_977], Flameling, nil}, {:creature, [68_095], Shrapnel, nil}]
+    fight(@wrathbone, spec, {0.0, 0.0, 0.0}, Keyword.get(opts, :player_at, {4.0, 0.0, 0.0}), extra: extra, health: Keyword.get(opts, :health, @sturdy), luck: Keyword.get(opts, :luck, true)) |> pull()
+  end
+
+  # A transition begun: its cast under way (the leap is over).
+  defp wrathbone_transition(zone, guid, player, pct, spell) do
+    health_pct(zone, guid, player, pct)
+    assert eventually(fn -> spell in casts(zone) end, 8_000), "no #{spell}: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  # A DelayDeath that would keep its holder alive for 10 s (Spell.AuraEffects).
+  defp saved_from_death(guid) do
+    %{delay_death: %{mode: 0, spell4_id: 0, hold_ms: 10_000, prerequisite: 0}, caster_guid: guid, spell4_id: 1, cast_id: 1, cast_key: {guid, 1},
+      effect_id: 1, effect_unique_id: System.unique_integer([:positive]), type: 0, duration: 0}
+  end
+
+  # A line shown in the urgent story panel.
+  defp told?(zone, id), do: Enum.any?(actions(zone), &match?({_, {:packet, :players, %ServerStoryPanelCustomShow{text_id: ^id, panel_type: 6}}}, &1))
+
+  # Both transitions over.
+  defp wrathbone_past_transitions(zone, guid, player) do
+    wrathbone_transition(zone, guid, player, 65, 76_975)
+    trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+    assert eventually(fn -> state_of(zone, guid).phase == "P2" end, 2_000)
+    wrathbone_transition(zone, guid, player, 32, 76_982)
+    clear_flamelings(zone, player)
+    trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :swarm}, nil])
+    assert eventually(fn -> state_of(zone, guid).phase == "P3" end, 2_000)
+  end
+
+  # The swarm killed before it ends (alive, six would detonate for 25% of a player's maximum health each).
+  defp clear_flamelings(zone, player) do
+    assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no Flamelings"
+    for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: damage(zone, c.entity.guid, player, 1_000_000_000)
+    assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) |> Enum.all?(&(&1.entity.health <= 0)) end, 3_000)
+  end
+
   describe "Wrathbone" do
+    # (a tester's review of reference videos, 2026-12-11: only the Moment of Opportunity's standing pose; a Kick laid him
+    # down, and after a Grapple's Root and Pull he walked in place through it)
+    for {name, spell, at} <- [{"Kick", 32_127, {2.0, 0.0, 0.0}}, {"Grapple", 32_132, {8.0, 0.0, 0.0}}] do
+      test "he is immune to crowd control: a #{name} past his armor interrupts him into his Moment of Opportunity, and lands no state" do
+        {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: unquote(Macro.escape(at)))
+        assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
+        Process.sleep(300)
+        :ok = Instance.update_creature(zone, guid, &Map.put(&1, :interrupt_armor, 0))
+        Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
+        cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end
+        assert eventually(fn -> 9 in cc.() end, 2_000), "no Moment of Opportunity"
+        Process.sleep(700)
+        assert Enum.uniq(cc.()) == [9], "states on him: #{inspect(cc.())}"
+      end
+    end
+
+    # (a tester, 2026-12-15: taunts and detaunts always land, through interrupt armor and immunity both)
+    for {name, spell, cc} <- [{"Taunt (Plasma Blast)", 32_342, 13}, {"Detaunt (Calm)", 41_603, 14}] do
+      test "his immunity and his interrupt armor let a #{name} through, and it does not interrupt him" do
+        {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: {2.0, 0.0, 0.0})
+        assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
+        assert armor_of(zone, guid) == 2
+        Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
+        cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end
+        assert eventually(fn -> unquote(cc) in cc.() end, 2_000), "the state did not land: #{inspect(cc.())}"
+        assert Enum.uniq(cc.()) == [unquote(cc)], "states on him: #{inspect(cc.())}"
+        assert armor_of(zone, guid) == 2, "it took interrupt armor"
+      end
+    end
+
     test "Ground and Pound is a 30 s channel with 2 points of armor for its length only; an interrupt that gets through stops it" do
       capture_events()
       spec = spec(@wrathbone, abilities: ["Ground and Pound"], first: 150, every: 60_000)
@@ -2716,94 +2796,703 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert_receive {:encounter_event, :mechanic, %{mechanic: "ground_and_pound", outcome: "interrupted"}}, 2_000
     end
 
-    test "a Magma Shard flies along the angle Wrathbone gives it, outward from where the rock landed" do
-      for n <- 0..7 do
-        a = 2 * :math.pi() * n / 8
-        {x, _, z} = Shrapnel.destination({0.0, 0.0, 0.0}, Shrapnel.yaw_for(a))
-        assert_in_delta :math.atan2(z, x), :math.atan2(:math.sin(a), :math.cos(a)), 0.001
+    # (a tester's review of the reference videos, 2026-12-12: 5 s; the generic dungeon one of that length, Ignore CC)
+    test "an interrupt through Ground and Pound's armor gives a 5 s Moment of Opportunity (54211)" do
+      assert spec_for(@wrathbone).moo_spell == 54_211
+      rows = BezgelorData.Store.get_spell4_effects(54_211)
+      assert Enum.any?(rows, &(&1.effectType == 4 and &1.dataBits00 == 9 and &1.durationTime == 5_000)), "no 5 s Vulnerability"
+      {zone, _player, guid} = wrathbone_fight()
+      assert Instance.get_creature(zone, guid).script_flags.moo_spell == 54_211
+    end
+
+    test "Ground and Pound: every slam hurts the whole party, and a slam does not kill" do
+      # (4,730: the health of a level 10 character on retail footage, docs/design/designed-values.md)
+      _ = capture_creature_spells()
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730)
+      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730)
+      # (its first slam after the channel's initial delay, 5.1 s; then one every second)
+      assert_receive {:creature_spell, 76_742, hit}, 8_000
+      assert Enum.sort(hit) == Enum.sort([player, other]), "a slam missed part of the party: #{inspect(hit)}"
+      assert_receive {:creature_spell, 76_742, _}, 2_000
+      assert player_health(zone, player) < 4_730 and player_health(zone, other) < 4_730, "the slams did no damage"
+      assert player_health(zone, player) > 2_365 and player_health(zone, other) > 2_365, "two slams took half a player's health or more"
+    end
+
+    test "a step waits for his cast to end (Flame Breath), then begins on his next swing" do
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {3.0, 0.0, 0.0}, auto_attack: spec_for(@wrathbone).auto_attack)
+      assert eventually(fn -> 76_762 in casts(zone) end, 4_000), "no Flame Breath"
+      health_pct(zone, guid, player, 65)
+      Process.sleep(1_000)
+      assert Instance.get_creature(zone, guid).casting_until > System.monotonic_time(:millisecond), "the breath ended early"
+      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, 76_806, _}}, &1)), "he leapt during Flame Breath"
+      assert eventually(fn -> 76_975 in casts(zone) end, 8_000), "no Meteor Storm after the breath"
+      assert Enum.any?(actions(zone), &match?({_, {:hold, :self, _}}, &1)), "the swing it replaces was not held"
+    end
+
+    # (a tester, 2026-12-11: pushed past 66% during Flame Breath, he swung once more before he perched)
+    test "a step owed during Flame Breath takes the swing that came due: no swing between the breath and the leap" do
+      swings = spec_for(@wrathbone).auto_attack
+      capture_creature_spells()
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {3.0, 0.0, 0.0}, auto_attack: swings)
+      assert eventually(fn -> 76_762 in casts(zone) end, 4_000), "no Flame Breath"
+      health_pct(zone, guid, player, 65)
+      assert eventually(fn -> 76_806 in casts(zone) end, 10_000), "no leap"
+      seen = Stream.repeatedly(fn -> receive do: ({:creature_spell, id, _} -> id), after: (0 -> nil) end) |> Enum.take_while(& &1)
+      after_breath = seen |> Enum.drop_while(&(&1 != 76_762)) |> Enum.take_while(&(&1 != 76_806))
+      refute Enum.any?(after_breath, &(&1 in swings)), "a swing between the breath and the leap: #{inspect(after_breath)}"
+    end
+
+    # (a tester, 2026-12-11: pushed to 6.6% in his Moment of Opportunity, he breathed fire and swung once more before
+    # Inevitable Destruction)
+    test "an ability due while a step waits does not go first: the step begins as soon as he is free" do
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], first: 60_000, player_at: {3.0, 0.0, 0.0})
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :casting_until, System.monotonic_time(:millisecond) + 60_000))
+      health_pct(zone, guid, player, 65)
+      assert eventually(fn -> match?({:due, :storm}, state_of(zone, guid).step) end, 1_000)
+      # (free again, his ability due before the step looks again)
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :casting_until, nil))
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ability, 0}, nil])
+      assert eventually(fn -> 76_806 in casts(zone) end, 4_000), "no leap"
+      refute 76_762 in casts(zone), "Flame Breath went before the step"
+    end
+
+    # (a tester, 2026-12-11: a Grapple that broke his Ground and Pound and took him under 33% gave his Moment of
+    # Opportunity, and he went straight into Elemental Swarm: the hit landed before the Vulnerability, the step was set
+    # for his next swing, and nothing looked again)
+    test "a Moment of Opportunity that begins after a step was set for his next swing holds the step until it ends" do
+      {zone, player, guid} = wrathbone_fight()
+      now = System.monotonic_time(:millisecond)
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :next_attack_at, now + 1_000))
+      health_pct(zone, guid, player, 65)
+      assert eventually(fn -> match?({:starting, :storm}, state_of(zone, guid).step) end, 1_000)
+      moo = %{cast_key: {guid, 1}, cc_state: 9, spell4_id: 30_334, expires_at: System.monotonic_time(:millisecond) + 2_500}
+      :ok = Instance.update_creature(zone, guid, &Map.update(&1, :auras, %{test_moo: moo}, fn a -> Map.put(a, :test_moo, moo) end))
+      Process.sleep(max(now + 2_000 - System.monotonic_time(:millisecond), 0))
+      refute 76_806 in casts(zone), "he leapt in his Moment of Opportunity"
+      assert eventually(fn -> 76_806 in casts(zone) end, 3_000), "no leap after it"
+    end
+
+    test "Inevitable Destruction's bombs: 91 over the twelve rings, just enough at 1.1% each for all of a player's health" do
+      d = wrathbone_extra()["destruction"]
+      counts = for k <- 0..(d["rings"] - 1), do: BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone.ring_count(d["total"], d["rings"], k)
+      assert d["total"] == 91 and Enum.sum(counts) == 91
+      assert counts == Enum.sort(counts, :desc) and List.last(counts) >= 1
+    end
+
+    test "a Magma Shard's path keeps to the ground, and ends at the first point 1 m past the room's edge" do
+      alias BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel
+      # (a bowl: the floor rises 0.1 m a metre out from the middle)
+      ground = fn x, z -> 0.1 * :math.sqrt(x * x + z * z) end
+      path = Shrapnel.path({0.0, 0.0, 0.0}, 0.0, ground)
+      assert length(path) == 15
+      for {x, y, z} <- path, do: assert_in_delta(y, ground.(x, z), 1.0e-9)
+      assert_in_delta elem(List.last(path), 2), -30.0, 1.0e-9
+      cut = Shrapnel.path({0.0, 0.0, 0.0}, 0.0, ground, %{center: {0.0, 0.0, 10.0}, edge_m: 21.0})
+      assert {_, _, z} = List.last(cut)
+      assert_in_delta z, -12.0, 1.0e-9
+      assert Shrapnel.path({0.0, 5.0, 0.0}, 0.0, fn _, _ -> nil end) |> Enum.all?(&(elem(&1, 1) == 5.0))
+      # (a rock that lands outside the room's circle: the circle is wrong there, and its shards fly all the way)
+      assert length(Shrapnel.path({0.0, 0.0, 0.0}, 0.0, ground, %{center: {0.0, 0.0, 30.0}, edge_m: 21.0})) == 15
+    end
+
+    test "the room's walls (a tester's walk): a closed outline round the middle, and Inevitable Destruction's rings follow them" do
+      [_, _, _ | _] = points = Map.fetch!(wrathbone_extra()["room"], "points")
+      walls = %{points: for([x, z] <- points, do: {x / 1, z / 1})}
+      [lx, _, lz] = wrathbone_extra()["room"]["landing"]
+      assert BezgelorCore.Arena.inside?(walls, {lx / 1, lz / 1}, 10.0)
+      # (a room 20 m wide east and west of the middle, 10 m north and south: the first ring reaches the walls less 2 m)
+      {mx, _, mz} = @wrathbone_middle
+      box = [[mx - 20, mz - 10], [mx + 20, mz - 10], [mx + 20, mz + 10], [mx - 20, mz + 10]]
+      {zone, player, guid} = wrathbone_fight(room_points: box)
+      wrathbone_past_transitions(zone, guid, player)
+      health_pct(zone, guid, player, 14)
+      assert eventually(fn -> 76_991 in casts(zone) end, 4_000), "no Inevitable Destruction"
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ring, 0}, nil])
+      assert eventually(fn -> creatures_of(zone, 68_079, @wrathbone_middle, 30.0) != [] end, 3_000), "no fireballs"
+      for c <- creatures_of(zone, 68_079, @wrathbone_middle, 30.0) do
+        {x, _, z} = c.entity.position
+        assert BezgelorCore.Arena.inside?(%{points: for([a, b] <- box, do: {a / 1, b / 1})}, {x, z}, 1.99), "a fireball at #{inspect({x, z})}"
+      end
+      assert Enum.any?(creatures_of(zone, 68_079, @wrathbone_middle, 30.0), &(abs(elem(&1.entity.position, 0) - mx) > 15.0)), "the ring is a circle"
+    end
+
+    test "Inevitable Destruction's stored orb places are the rings the script would work out from the walls" do
+      alias BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone
+      room = wrathbone_extra()["room"]
+      d = wrathbone_extra()["destruction"]
+      walls = %{points: for([x, z] <- room["points"], do: {x / 1, z / 1})}
+      [cx, _, cz] = room["landing"]
+      assert length(d["positions"]) == d["rings"]
+
+      for {ring, k} <- Enum.with_index(d["positions"]) do
+        n = Wrathbone.ring_count(d["total"], d["rings"], k)
+        assert length(ring) == n, "ring #{k}"
+
+        for {[x, _y, z], i} <- Enum.with_index(ring) do
+          a = Wrathbone.ring_angle(k, i, n)
+          {_, t, _} = BezgelorCore.Arena.leg(walls, {cx / 1, cz / 1}, {:math.cos(a), :math.sin(a)}, room["margin_m"])
+          r = (d["rings"] - k) / d["rings"] * t
+          assert_in_delta x, cx + r * :math.cos(a), 0.01
+          assert_in_delta z, cz + r * :math.sin(a), 0.01
+        end
       end
     end
 
-    test "Magma Rock: he throws the rock at a unit in front of him, then eight Magma Shards fly outward" do
-      spec = spec(@wrathbone, abilities: ["Magma Rock"], first: 150, every: 60_000)
-      extra = [{:creature, [68_095], Shrapnel, nil}]
-      {zone, _player, _guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
-      assert eventually(fn -> 76_999 in thrown_at_spawned(zone) end, 4_000), "Magma Rock thrown by him at a unit"
-      refute 76_999 in casts_at_spawned(zone), "the unit cast Magma Rock itself"
-      assert 68_086 in spawned_ids(zone)
-      assert eventually(fn -> length(Enum.filter(spawned_ids(zone), &(&1 == 68_095))) == 8 end, 9_000), "eight shards"
-      assert eventually(fn -> 77_004 in casts(zone) end, 4_000), "a shard casts its circle"
-
-      # #2068: the shards stood still. Each flies outward, 40 m (4 m/s for 10 s, `Shrapnel`) from where the rock landed, each its own
-      # way: the rock is gone when they come, so the way out is the one Wrathbone spawns each shard facing.
-      shards = for {_, {:spawn, 68_095, {x, _, z}, _}} <- actions(zone), do: {x, z}
-      {cx, cz} = {Enum.sum(for {x, _} <- shards, do: x) / 8, Enum.sum(for {_, z} <- shards, do: z) / 8}
-      assert eventually(fn -> length(shard_moves(zone)) == 8 end, 4_000), "eight shards set off"
-
-      outward = for {x, _y, z} <- shard_moves(zone), do: {x - cx, z - cz}
-      assert Enum.all?(outward, fn {dx, dz} -> abs(:math.sqrt(dx * dx + dz * dz) - 42.0) < 0.5 end), inspect(outward)
-      assert length(Enum.uniq_by(outward, fn {dx, dz} -> round(:math.atan2(dx, dz) * 100) end)) == 8
+    test "a Magma Shard's path stops 1 m past the room's walls" do
+      alias BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel
+      walls = %{arena: %{points: [{-10.0, -10.0}, {10.0, -10.0}, {10.0, 10.0}, {-10.0, 10.0}]}, slack_m: 1.0}
+      # (heading -z from the middle: the wall at z = -10, past it by more than 1 m at z = -12)
+      assert {_, _, z} = List.last(Shrapnel.path({0.0, 0.0, 0.0}, 0.0, fn _, _ -> nil end, walls))
+      assert_in_delta z, -12.0, 1.0e-9
     end
 
-    # (the disarm at the start of Meteor Storm is not asserted: its spell is not identified)
-    @tag :to_build
-    test "below 66%: Meteor Storm, not the Flamelings. He is untouchable while he casts it and meteors fall on the players" do
-      spec = spec(@wrathbone, abilities: ["Meteor Strike"], first: 150, every: 60_000)
-      extra = [{:creature, [67_977], Flameling, nil}]
-      {zone, player, guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
+    # (a tester, 2026-12-11: an ability cut his swing short; they go on his swing's beat)
+    test "an ability that is ready waits for his next swing and goes off in its place" do
+      assert spec_for(@wrathbone).abilities_on_swing
+      {zone, _player, guid} = wrathbone_fight(abilities: ["Flame Breath"], first: 60_000, player_at: {3.0, 0.0, 0.0})
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :next_attack_at, System.monotonic_time(:millisecond) + 800))
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ability, 0}, nil])
+      assert_action(zone, {:timer, {:ability_beat, 0}, _}, 1_000)
+      Process.sleep(400)
+      refute 76_762 in casts(zone), "Flame Breath before his swing was due"
+      assert eventually(fn -> 76_762 in casts(zone) end, 1_500), "no Flame Breath on his swing's beat"
+    end
+
+    # (a tester, 2026-12-11: pushed past 15% as Magma Rock was thrown, Inevitable Destruction began at once)
+    test "a step waits for a thrown Magma Rock to land" do
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 6_000}, player_at: {10.0, 0.0, 0.0})
+      assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
+      t0 = System.monotonic_time(:millisecond)
       health_pct(zone, guid, player, 65)
-      assert_action(zone, {:cast, :self, 76_975, :self})
-      assert untouchable?(zone, guid)
+      # (his cast ends 5 s in, the rock lands 6 s after its circle stopped)
+      Process.sleep(max(t0 + 5_200 - System.monotonic_time(:millisecond), 0))
+      assert Instance.get_creature(zone, guid).casting_until <= System.monotonic_time(:millisecond), "his cast still on"
+      refute 76_806 in casts(zone), "he leapt before the rock landed"
+      assert eventually(fn -> 76_806 in casts(zone) end, 3_000), "no leap after it landed"
+    end
+
+    # (a tester, 2026-12-11: the leap to the 33% transition cut Flame Breath's last cones)
+    test "a step waits for Flame Breath's cones too, which go on past its cast bar" do
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {3.0, 0.0, 0.0})
+      assert eventually(fn -> 76_762 in casts(zone) end, 4_000), "no Flame Breath"
+      t0 = System.monotonic_time(:millisecond)
+      # its bar over (3.37 s), its last cones not (4.5 s)
+      Process.sleep(max(t0 + 3_500 - System.monotonic_time(:millisecond), 0))
+      health_pct(zone, guid, player, 65)
+      Process.sleep(max(t0 + 4_200 - System.monotonic_time(:millisecond), 0))
+      refute 76_806 in casts(zone), "he leapt while Flame Breath's cones were still going off"
+      assert eventually(fn -> 76_806 in casts(zone) end, 3_000), "no leap after the breath"
+    end
+
+    # (a tester's review of reference videos, 2026-12-11: he does not move until the whole breath is over; its phases run
+    # 1.1 s past the bar, 76762's SpellPhase rows: 3366 + 400 + 400 + 334 ms)
+    test "he stands through Flame Breath's last cones: he does not go after the tank until it is over" do
+      assert spec_for(@wrathbone).abilities |> Enum.find(&(&1.name == "Flame Breath")) |> Map.get(:stands_through_phases)
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {3.0, 0.0, 0.0}, auto_attack: spec_for(@wrathbone).auto_attack, stationary: false)
+      assert eventually(fn -> 76_762 in casts(zone) end, 4_000), "no Flame Breath"
+      t0 = System.monotonic_time(:millisecond)
+      assert_in_delta Instance.get_creature(zone, guid).casting_until - t0, 4_500, 300
+      Process.sleep(max(t0 + 3_600 - System.monotonic_time(:millisecond), 0))
+      at = Instance.get_creature(zone, guid).entity.position
+      Instance.player_moved(zone, player, {20.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+      Process.sleep(max(t0 + 4_300 - System.monotonic_time(:millisecond), 0))
+      c = Instance.get_creature(zone, guid)
+      assert c.entity.position == at and c[:move] == nil, "he went after the tank while the breath went on"
+      assert eventually(fn -> Instance.get_creature(zone, guid)[:move] != nil end, 2_000), "he did not go after the tank after the breath"
+    end
+
+    # (a tester, 2026-12-10: Flame Breath's cones still going off as Magma Rock began, then Ground and Pound with no pause)
+    test "his abilities do not run into each other: each waits until the last has played out, then the gap" do
+      assert spec_for(@wrathbone).ability_gap_ms == 3_000
+      {zone, _player, _guid} = wrathbone_fight(abilities: ["Flame Breath", "Magma Rock", "Ground and Pound"], gap: 300, player_at: {3.0, 0.0, 0.0})
+
+      t0 = System.monotonic_time(:millisecond)
+
+      started =
+        Enum.reduce_while(Stream.repeatedly(fn -> :tick end), %{}, fn _, at ->
+          now = casts(zone)
+          t = System.monotonic_time(:millisecond) - t0
+          at = Enum.reduce([76_762, 76_999, 76_742], at, &if(&1 in now, do: Map.put_new(&2, &1, t), else: &2))
+          if map_size(at) == 3 or t > 16_000, do: {:halt, at}, else: (Process.sleep(50) && {:cont, at})
+        end)
+
+      assert map_size(started) == 3, "not all three: #{inspect(started)}"
+      # Flame Breath: a 3.37 s cast whose last cones end at 4.5 s; Magma Rock a 5 s cast (50 ms polling slack)
+      assert started[76_999] - started[76_762] >= 4_500 + 300 - 100, "Magma Rock ran into Flame Breath: #{inspect(started)}"
+      assert started[76_742] - started[76_999] >= 5_000 + 300 - 100, "Ground and Pound ran into Magma Rock: #{inspect(started)}"
+    end
+
+    # (a tester's fight, 2026-12-10: after an interrupted Ground and Pound the next ability came as his Moment of
+    # Opportunity ended)
+    test "an interrupted cast holds the next ability only for the gap, counted from the interrupt, while he is held" do
+      {zone, _player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], every: 1_000, gap: 2_000, player_at: {3.0, 0.0, 0.0})
+      assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
+      Process.sleep(1_500)
+      assert Enum.count(casts(zone), &(&1 == 76_742)) == 1, "a second Ground and Pound during the channel"
+      # the interrupt: his cast stops and he is held 1.5 s (as in a Moment of Opportunity)
+      t0 = System.monotonic_time(:millisecond)
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :casting_until, t0 + 1_500))
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_742]])
+      assert eventually(fn -> Enum.count(casts(zone), &(&1 == 76_742)) == 2 end, 4_000), "the next ability waits out the 30 s channel"
+      after_ms = System.monotonic_time(:millisecond) - t0
+      assert after_ms >= 1_900 and after_ms < 2_900, "the gap is not counted from the interrupt: #{after_ms} ms"
+    end
+
+    # (a tester's fight, 2026-12-10: after each transition Magma Rock came first, a few seconds after he landed)
+    test "after a transition his abilities come back at their `resume_ms`, not their first-pull times: Magma Rock first" do
+      resume = for a <- spec_for(@wrathbone).abilities, into: %{}, do: {a.name, a.resume_ms}
+      assert resume["Magma Rock"] < resume["Flame Breath"] and resume["Magma Rock"] < resume["Ground and Pound"]
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], player_at: {3.0, 0.0, 0.0})
+      assert eventually(fn -> 76_999 in casts(zone) end, 2_000), "no Magma Rock at the pull (first_ms 150 here)"
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+      assert eventually(fn -> state_of(zone, guid).phase == "P2" end, 2_000)
+      t0 = System.monotonic_time(:millisecond)
+      # (the rocks he has thrown: the action log is too short to count casts past the shards')
+      assert eventually(fn -> state_of(zone, guid).rocks == 2 end, resume["Magma Rock"] + 3_000), "no Magma Rock after the transition"
+      after_ms = System.monotonic_time(:millisecond) - t0
+      assert after_ms >= resume["Magma Rock"] - 300, "Magma Rock at its first-pull time after the transition: #{after_ms} ms"
+    end
+
+    # (a tester, 2026-12-10: killed, he sat up in a stunned pose; the out-of-combat stand state came after his death)
+    test "his death: he leaves combat, then dies, and no stand state follows to take him out of his death pose" do
+      {zone, player, guid} = wrathbone_fight(auto_attack: spec_for(@wrathbone).auto_attack, player_at: {3.0, 0.0, 0.0})
+      Process.sleep(500)
+      _ = collect_packets(50)
+      damage(zone, guid, player, 1_000_000_000)
+      mine = for {op, <<^guid::little-32, _::binary>>} <- collect_packets(500), do: op
+      assert :server_entity_death_state in mine
+      refute :server_entity_stand_state in mine, "a stand state after his death: #{inspect(mine)}"
+      assert Enum.find_index(mine, &(&1 == :server_unit_entered_combat)) < Enum.find_index(mine, &(&1 == :server_entity_death_state))
+    end
+
+    test "he swings in melee" do
+      _ = capture_creature_spells()
+      {_zone, player, _guid} = wrathbone_fight(auto_attack: spec_for(@wrathbone).auto_attack, player_at: {3.0, 0.0, 0.0})
+      assert_receive {:creature_spell, spell, [^player]} when spell in [76_740, 76_741], 6_000
+    end
+
+    test "Flame Breath is cast at the tank and follows them: the cones go off where the tank stands when it completes" do
+      _ = capture_creature_spells()
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {15.0, 0.0, 0.0})
+      assert_action(zone, {:cast, :self, 76_762, :target, [track: true, stand: :phases]}, 4_000)
+      # (a quarter turn away: out of the cones he began with)
+      Instance.player_moved(zone, player, {0.0, 0.0, 15.0}, {0.0, 0.0, 0.0})
+      assert_receive {:creature_spell, 76_762, hit}, 5_000
+      assert player in hit, "the breath went off where the tank was when it began"
+    end
+
+    test "Magma Rock: his own cast at a player; where its circle stops he throws (77000, part of his cast), eight shards" do
+      # (the rock lands 3.1 s after its circle stops; shortened here)
+      assert %{"throw_ms" => 2_950, "missile_mps" => 75} = wrathbone_extra()["magma_rock"]
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0})
+      # he casts it himself (his 5 s cast; the client draws the circle on the player); the throw is left to the script
+      assert_action(zone, {:cast, :self, 76_999, ^player, [skip_proxies: [77_000], target_visuals: false]}, 3_000)
+      assert Instance.get_creature(zone, guid).casting_until - System.monotonic_time(:millisecond) > 3_000, "he does not stand through it"
+      until = Instance.get_creature(zone, guid).casting_until
+      there = {12.0, 0.0, 6.0}
+      Instance.player_moved(zone, player, there, {0.0, 0.0, 0.0})
+
+      # it stops where the player is: a unit there (the Rock, no model), and his throw at it begins as part of his cast
+      assert eventually(fn -> creatures_of(zone, 68_086, there, 0.5) != [] end, 2_000), "no spot"
+      # (its circle held until the spot goes: past 77000's last phase at 2.5 s to the landing and 0.4 s more; a tester,
+      # 2026-12-11, saw it taken down before the rock landed)
+      assert_action(zone, {:apply_aura, {:spawned, {:rock_spot, 1}}, 77_000, :self, [parent: 76_999, skip_proxies: [77_003], hold_finish_ms: _]}, 2_000)
+      [hold] = for {_, {:apply_aura, _, 77_000, :self, opts}} <- actions(zone), do: opts[:hold_finish_ms]
+      assert is_integer(hold) and hold >= 0
+      assert Instance.get_creature(zone, guid).casting_until == until, "the throw ended or changed his cast"
+      refute Enum.any?(actions(zone), &match?({_, {:cast, {:spawned, {:rock_spot, 1}}, 76_999, _, _}}, &1)), "a second Magma Rock cast at the spot (it draws a rock there)"
+      assert_action(zone, {:cast, {:spawned, {:rock_spot, 1}}, 77_003, {:spawned, {:rock_spot, 1}}, _}, 2_000)
+
+      # the rock lands: eight shards, each facing its own way, 45 degrees apart, centred on the edge of the rock's 5 m
+      # circle on its line (a tester's review of reference footage, 2026-12-11)
+      assert eventually(fn -> length(for({_, {:spawn, 68_095, _, _}} <- actions(zone), do: 1)) == 8 end, 2_000), "eight shards"
+      {tx, _, tz} = there
+      starts = for {_, {:spawn, 68_095, {x, _, z}, opts}} <- actions(zone), do: {Keyword.fetch!(opts, :yaw), x, z}
+      assert Enum.map(Enum.sort(Enum.map(starts, &elem(&1, 0))), &Float.round(&1 * 4 / :math.pi(), 6)) == Enum.map(0..7, &(&1 / 1))
+      for {yaw, x, z} <- starts do
+        assert_in_delta x, tx - :math.sin(yaw) * 5.0, 1.0e-6
+        assert_in_delta z, tz - :math.cos(yaw) * 5.0, 1.0e-6
+      end
+      assert eventually(fn -> 77_004 in casts(zone) end, 2_000), "a shard casts its circle"
+
+      # straight out along its facing: 30 m in 3 s (looked at 0.3 s in, before the ones nearest the test room's 20 m
+      # edge reach it, starting 5 m out)
+      Process.sleep(300)
+      shards = creatures_of(zone, 68_095, there, 40.0)
+      assert length(shards) == 8
+
+      for c <- shards do
+        {yaw, _, _} = c.entity.rotation
+        {x, _, z} = c.entity.position
+        {dx, dz} = {x - 12.0, z - 6.0}
+        far = :math.sqrt(dx * dx + dz * dz)
+        assert far > 5.0, "a shard has not flown"
+        assert abs(dx / far + :math.sin(yaw)) < 0.05 and abs(dz / far + :math.cos(yaw)) < 0.05, "a shard is off its line"
+      end
+    end
+
+    # (a tester, 2026-12-11: the rock and the shards hit, the challenge was lost, and no damage. Their damage rows (77003,
+    # 77006) are gated on the Difficulty prerequisite (14409 / 14893), and the units the script spawns had no difficulty)
+    test "Magma Rock and its shards hurt: the units his script spawns are in his difficulty" do
+      alias BezgelorWorld.Spell.Unit
+      # (on the spot no shard hits: the impact is the one hit, and a deflect, 5% of hits, would leave the player untouched)
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000, luck: false)
+      assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
+      [spot] = creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5)
+      assert Unit.from_creature(Instance.get_creature(zone, spot.entity.guid)).difficulty == 0
+      assert eventually(fn -> creatures_of(zone, 68_095, {10.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no shards"
+      for c <- creatures_of(zone, 68_095, {10.0, 0.0, 0.0}, 40.0), do: assert(Unit.from_creature(Instance.get_creature(zone, c.entity.guid)).difficulty == 0)
+      assert eventually(fn -> player_health(zone, player) < 1_000_000 end, 3_000), "the rock and its shards did no damage"
+    end
+
+    # The rock's landing (77003) proxies the eight shard circles at the units it hits. The shards hold their circles
+    # themselves (`Shrapnel`); cast at the player by the rock, a circle stayed on them as an endless aura and Magma
+    # Shard (77006) ticked on them wherever they went (playtest, 2026-12-16: only after a hit by the falling rock).
+    # The player stands where the rock lands, then runs far from every shard: from then on their health stays.
+    test "Magma Rock: the falling rock leaves no shard circle on the player it hits" do
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000, luck: false)
+      # (the circles 77003 proxies: 77004 "Sharpnel 0" to 77030 "Sharpnel 315")
+      circles = [77_004, 77_018, 77_020, 77_022, 77_024, 77_026, 77_028, 77_030]
+
+      assert eventually(fn -> length(for({_, {:spawn, 68_095, _, _}} <- actions(zone), do: 1)) == 8 end, 9_000), "eight shards"
+      Process.sleep(300)
+
+      on_player = for {_, %{spell4_id: id}} <- player_auras(zone, player), id in circles, do: id
+      assert on_player == [], "shard circles on the player: #{inspect(on_player)}"
+
+      # 68 m from where the rock landed: no shard flies that far (42 m)
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {-60.0, 0.0, 0.0}})
+      Process.sleep(1_500)
+      before = player_health(zone, player)
+
+      # the health every 10 ms for 3 s: a Magma Shard tick comes every 500 ms
+      samples =
+        for _ <- 1..300 do
+          Process.sleep(10)
+          player_health(zone, player)
+        end
+
+      assert Enum.all?(samples, &(&1 == before)), "Magma Shard kept ticking: #{inspect(Enum.dedup([before | samples]))}"
+    end
+
+    # (a tester, 2026-12-11: the circle at the spot vanished before it had filled; a fixed 3.1 s landing was early for a
+    # far player)
+    # (a tester, 2026-12-11: the circle at the spot went before the rock landed, at any distance. Its spell, 77000, is a
+    # proxy of his cast, and a proxy's Finish went out with its last execution, past the script's hold)
+    test "Magma Rock's circle at the spot (77000) stays until the rock has landed (77003)" do
+      {_zone, _player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], player_at: {10.0, 0.0, 0.0})
+
+      # Read the casts' starts and finishes until the circle's own Finish arrives, however long a loaded
+      # machine takes to get there (the rock lands about 9 s in); the 60 s only ends a run where it never comes.
+      seen = spell_starts_and_finishes_until_circle_goes(System.monotonic_time(:millisecond) + 60_000, nil, [])
+
+      circle = Enum.find_value(seen, fn {:start, cid, 77_000} -> cid; _ -> nil end)
+      assert circle, "no circle at the spot"
+      landed = Enum.find_index(seen, &match?({:start, _, 77_003}, &1))
+      gone = Enum.find_index(seen, &match?({:finish, ^circle, _}, &1))
+      assert gone, "the circle never went"
+      # (the reading stops at the circle's Finish: a rock not seen landing by then landed after it, or not at all)
+      assert landed && landed < gone, "the circle went before the rock landed"
+    end
+
+    # The Spell Starts (`{:start, cast id, Spell4 id}`) and Finishes (`{:finish, cast id, nil}`) sent, in order, up
+    # to and with the Finish of the first 77000 cast, or all of them by the deadline.
+    defp spell_starts_and_finishes_until_circle_goes(deadline, circle, acc) do
+      message =
+        receive do
+          {:sent, op, <<cid::little-32, rest::binary>>, _} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
+          {:sent, _, op, <<cid::little-32, rest::binary>>} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
+        after max(deadline - System.monotonic_time(:millisecond), 0) -> nil
+        end
+
+      case message do
+        nil ->
+          Enum.reverse(acc)
+
+        {:server_spell_start, cid, <<bits::little-32, _::binary>>} ->
+          spell4 = Bitwise.band(bits, 0x3FFFF)
+          circle = if circle == nil and spell4 == 77_000, do: cid, else: circle
+          spell_starts_and_finishes_until_circle_goes(deadline, circle, [{:start, cid, spell4} | acc])
+
+        {:server_spell_finish, cid, _} when cid == circle ->
+          Enum.reverse([{:finish, cid, nil} | acc])
+
+        {:server_spell_finish, cid, _} ->
+          spell_starts_and_finishes_until_circle_goes(deadline, circle, [{:finish, cid, nil} | acc])
+      end
+    end
+
+
+
+    test "Magma Rock lands when its missile gets there: 2.95 s after the circle stops, and its flight at 75 m/s" do
+      {zone, _player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => nil}, player_at: {30.0, 0.0, 0.0})
+      assert %{"throw_ms" => 2_950, "missile_mps" => 75} = wrathbone_extra()["magma_rock"]
+      at = Instance.get_creature(zone, guid).entity.position
+      expected = 2_950 + round(distance(at, {30.0, 0.0, 0.0}) / 75 * 1000)
+      assert expected > 3_200
+      assert_action(zone, {:timer, {:rock_land, 1}, ^expected, _}, 4_000)
+    end
+
+    # (a tester, 2026-12-11: the rock seemed to do no damage. It took 16 with the spot's own Assault Power, 60 with his)
+    test "Magma Rock's impact strikes with his power: as hard as his own spell, not the spot's" do
+      alias BezgelorWorld.Spell.{DamageCalculator, Unit}
+      # (one hit, the impact: a deflect, 5% of hits, would leave the player untouched)
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000, luck: false)
+      assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
+      [spot] = creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5)
+      row = Enum.find(BezgelorData.Store.get_spell4_effects(77_003), &(&1.effectType == 8 and &1.prerequisiteIdTargetApply == 14_409))
+      boss = Unit.from_creature(Instance.get_creature(zone, guid))
+      victim = %{boss | guid: player}
+      assert DamageCalculator.base_value(Unit.from_creature(Instance.get_creature(zone, spot.entity.guid)), victim, row) == DamageCalculator.base_value(boss, victim, row)
+      # (on the spot, where no shard hits: the impact alone)
+      assert eventually(fn -> player_health(zone, player) <= 1_000_000 - 40 end, 3_000), "the impact took #{1_000_000 - player_health(zone, player)}"
+    end
+
+    # (a tester, 2026-12-11: hit by all eight shards at once on the landing spot; at most one, so a player of the level is
+    # not killed by one rock. The eight start on the rock circle's edge, 5 m out, and fly on from there)
+    for {where, offset, most} <- [{"on the landing spot", {0.0, 0.0, 0.0}, 0}, {"5 m out on a shard's line", {0.0, 0.0, -5.0}, 1}, {"10 m out on a shard's line", {0.0, 0.0, -10.0}, 1}] do
+      test "Magma Shards: a player #{where} is hit by #{most}" do
+        {dx, dy, dz} = unquote(Macro.escape(offset))
+        _ = capture_creature_spells()
+        {zone, player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0})
+        assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
+        Instance.player_moved(zone, player, {10.0 + dx, dy, dz}, {0.0, 0.0, 0.0})
+        assert eventually(fn -> creatures_of(zone, 68_095, {10.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no shards"
+        hits = Stream.repeatedly(fn -> receive do: ({:creature_spell, 77_006, hit} -> player in hit), after: (3_500 -> nil) end) |> Enum.take_while(&(&1 != nil)) |> Enum.count(& &1)
+        assert hits == unquote(most), "#{hits} shard hits"
+      end
+    end
+
+    # (76975's signals at 0.5 s and 28 s; the veteran storm's meteors run 28 s: to the cast's end, the last ones landed
+    # while he leapt)
+    test "Meteor Storm's meteors fall from 0.5 s to 28 s, not to the end of the 30 s cast" do
+      assert %{"first_ms" => 500, "every_ms" => 100, "last_ms" => 28_000} = wrathbone_extra()["meteors"]
+      {zone, player, guid} = wrathbone_fight()
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      # (meteor n falls at 0.5 s + (n - 1) x 0.1 s: the 276th at 28 s is the last)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:meteor, 275}, nil])
+      assert_action(zone, {:timer, {:meteor, 276}, 100})
+      trigger(zone, script_name(zone, guid), :on_timer, [{:meteor, 276}, nil])
+      refute Enum.any?(actions(zone), &match?({_, {:timer, {:meteor, 277}, _}}, &1)), "a meteor after 28 s"
+    end
+
+    test "below 66%: Meteor Storm. A leap to the Leap Target at his spawn point; meteors at random points; no disarm; a leap to the middle" do
+      {zone, player, guid} = wrathbone_fight()
+      # (somewhere else in the room when his health reaches the step)
+      :ok = Instance.update_creature(zone, guid, &put_in(&1.entity.position, {8.0, 0.0, 6.0}))
+      health_pct(zone, guid, player, 65)
+
+      # the leap, cast at the Leap Target (68009) standing at his spawn point
+      assert_action(zone, {:cast, :self, 76_806, {:spawned, :leap_target}}, 2_000)
+      assert eventually(fn -> creatures_of(zone, 68_009, {0.0, 0.0, 0.0}, 0.5) != [] end, 1_000), "no Leap Target at his spawn point"
+      assert_action(zone, {:say, {:creature_id, 68_342}, {:line, 657_166}}, 1_000)
+      assert told?(zone, 633_488), "no warning \"shields himself as fire rains down\""
+      assert eventually(fn -> untouchable?(zone, guid) end, 1_000)
+      {_, {:pose, :self, samples}} = Enum.find(actions(zone), &match?({_, {:pose, :self, _}}, &1))
+      {ms, home, _} = List.last(samples)
+      # (he stands through Leap's 1 s cast, then flies for its ForcedMove's 1 s: a tester, 2026-12-11, saw the leap played
+      # as he landed when he flew during the cast)
+      assert ms == 2_000 and distance(home, {0.0, 0.0, 0.0}) < 0.01, "he does not leap home in two seconds: #{inspect(List.last(samples))}"
+      [{0, start, _}, {1_000, start, _} | _] = samples
+      assert distance(start, home) > 1.0, "he does not stand through the cast"
+      assert Enum.any?(samples, fn {_, {_, y, _}, _} -> y > 5.0 end), "no arc"
+
+      middle = @wrathbone_middle
+      assert_action(zone, {:cast, :self, 76_975, :self, [spared: [^player], hold_facing: ^middle]}, 3_000)
+      await_spell_start(76_975, 2_000)
+      # Shielded (76815) once, from the cast (its proxy): a second copy from the script replaced the first, and the
+      # cast bar did not show on the perch (a tester, 2026-12-11)
+      assert eventually(fn -> 76_815 in aura_ids(zone, guid) end, 1_000), "no Shielded from the cast"
+      refute Enum.any?(actions(zone), &match?({_, {:apply_aura, :self, 76_815, _, _}}, &1)), "Shielded applied again by the script"
+      {yaw, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      assert abs(yaw - BezgelorCore.Telegraph.angle_to({0.0, 0.0, 0.0}, middle)) < 0.01, "he does not face the room's middle: #{inspect({yaw, Instance.get_creature(zone, guid).entity.position, Instance.get_creature(zone, guid).ai.state})}"
+      assert eventually(fn -> creatures_of(zone, 68_009, {0.0, 0.0, 0.0}, 0.5) == [] end, 1_000), "the Leap Target stays"
       refute 76_982 in casts(zone), "Elemental Swarm came first"
       assert creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) == [], "Flamelings in the first transition"
-      assert eventually(fn -> 76_820 in casts_at_spawned(zone) end, 4_000), "Meteor Strike from a unit on a player, during his cast"
-      assert 68_025 in spawned_ids(zone)
+
+      # a meteor every 0.1 s, each from a Meteor Unit (68025) at a random point of the room (20 m about the middle here)
+      assert eventually(fn -> length(for({_, {:spawn, 68_025, _, _}} <- actions(zone), do: 1)) >= 10 end, 3_000), "too few meteors"
+      spots = for {_, {:spawn, 68_025, at, _}} <- actions(zone), do: at
+      assert Enum.all?(spots, &(distance(&1, middle) <= 20.0)), "a meteor outside the room"
+      assert length(Enum.uniq(spots)) == length(spots), "meteors on the same spot"
+      assert Enum.any?(spots, &(distance(&1, {4.0, 0.0, 0.0}) > 6.0)), "the meteors only fall on the player"
+      assert eventually(fn -> 76_820 in casts_at_spawned(zone) end, 2_000), "no Meteor Strike from a Meteor Unit"
+      # (its hit reaction only when it hurts: its second phase, not the Fluff of its first)
+      assert Enum.any?(for({_, {:cast, {:spawned, {:meteor, _}}, 76_820, _, opts}} <- actions(zone), do: opts[:target_visuals]), &(&1 == [1]))
+      refute 24 in cc_states(zone, player), "the player is disarmed"
+
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) and state_of(zone, guid).phase == "P2" end, 2_000), "the storm does not end"
+
+      # the leap to the middle of the room, at a Leap Target there (a tester, 2026-12-11: cast at himself, the client drew
+      # no leap down)
+      assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:cast, :self, 76_806, {:spawned, :leap_target}}}, &1)) == 2 end, 1_000), "no leap after the storm"
+      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, 76_806, :self}}, &1)), "a leap at himself"
+      assert eventually(fn -> creatures_of(zone, 68_009, middle, 0.5) != [] end, 1_000), "no Leap Target in the middle"
+      {_, {:pose, :self, out}} = actions(zone) |> Enum.filter(&match?({_, {:pose, :self, _}}, &1)) |> List.last()
+      assert distance(elem(List.last(out), 1), middle) < 0.01, "he does not land in the middle"
+      assert eventually(fn -> state_of(zone, guid).step == nil end, 3_000), "he does not land"
+      assert eventually(fn -> creatures_of(zone, 68_009, middle, 0.5) == [] end, 1_000), "the Leap Target in the middle stays"
+      n = length(for({_, {:spawn, 68_025, _, _}} <- actions(zone), do: 1))
+      Process.sleep(400)
+      assert length(for({_, {:spawn, 68_025, _, _}} <- actions(zone), do: 1)) == n, "meteors after the storm"
+      assert script_errors(zone) == []
     end
 
-    @tag :to_build
-    test "below 33%: Elemental Swarm. He is untouchable and Flamelings come; the last one killed ends the shield" do
-      spec = spec(@wrathbone, abilities: [])
-      extra = [{:creature, [67_977], Flameling, nil}]
-      {zone, player, guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
-      # (past the first transition)
-      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "P2"])
-      health_pct(zone, guid, player, 32)
-      assert_action(zone, {:cast, :self, 76_982, :self})
+    test "below 33%: Elemental Swarm. The leap again; Flamelings come and the last one killed ends his cast and his shield" do
+      {zone, player, guid} = wrathbone_fight()
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+      wrathbone_transition(zone, guid, player, 32, 76_982)
+      assert Enum.count(actions(zone), &match?({_, {:cast, :self, 76_806, {:spawned, :leap_target}}}, &1)) == 3, "no leap for the second transition"
+      assert Enum.any?(actions(zone), &match?({_, {:say, {:creature_id, 68_342}, {:line, 657_170}}}, &1)), "Phineas says nothing"
+      assert told?(zone, 633_490), "no warning \"Destroy the Flamelings\""
       assert untouchable?(zone, guid)
-      assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no Flamelings"
+      assert eventually(fn -> length(creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0)) == 6 end, 3_000), "no Flamelings"
+      # spread on a ring round the room's middle (17 m here), not around him
+      for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: assert_in_delta(distance(c.entity.position, @wrathbone_middle), 17.0, 0.5)
       assert match?({:error, _}, damage(zone, guid, player, 1))
 
+      # a stack of Instability on each Flameling every 3 s, as a proxy of his cast, which goes on; the warning 6 s before the end
+      until = Instance.get_creature(zone, guid).casting_until
+      stops = fn -> Enum.count(actions(zone), &match?({_, {:stop_casting, :self}}, &1)) end
+      stopped = stops.()
+      trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 1}, nil])
+      trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 2}, nil])
+      stacks = fn -> for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, c.entity.guid)).aura_stacks[76_777] end
+      assert eventually(fn -> stacks.() == List.duplicate(2, 6) end, 2_000), "Instability does not stack: #{inspect(stacks.())}"
+      assert stops.() == stopped, "his cast stopped"
+      assert Instance.get_creature(zone, guid).casting_until == until, "his cast changed"
+      trigger(zone, script_name(zone, guid), :on_timer, [:swarm_warning, nil])
+      assert eventually(fn -> told?(zone, 633_837) end, 1_000), "no warning \"about to detonate\""
+
       for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: damage(zone, c.entity.guid, player, 1_000_000_000)
-      assert eventually(fn -> not untouchable?(zone, guid) end, 4_000), "the swarm is over"
+      # (a tester, 2026-12-11: he leapt a couple of seconds too early) his cast and shield end `cleared_ms` later
+      assert wrathbone_extra()["swarm"]["cleared_ms"] == 2_000
+      Process.sleep(1_000)
+      assert untouchable?(zone, guid) and state_of(zone, guid).phase == "S2", "the swarm ended at once"
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the swarm is not over"
+      assert state_of(zone, guid).phase == "P3"
+      assert_action(zone, {:stop_casting, :self}, 1_000)
     end
 
-    @tag :to_build
     test "the Flamelings that live when Elemental Swarm ends explode" do
-      spec = spec(@wrathbone, abilities: [])
-      extra = [{:creature, [67_977], Flameling, nil}]
-      {zone, player, guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
-      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "P2"])
-      health_pct(zone, guid, player, 32)
-      assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no Flamelings"
-      trigger(zone, script_name(zone, guid), :on_timer, [{:enter_phase, "P3"}, nil])
-      refute untouchable?(zone, guid)
-      assert eventually(fn -> 76_781 in casts(zone) end, 3_000), "the Flamelings detonate"
+      {zone, player, guid} = wrathbone_fight()
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+      wrathbone_transition(zone, guid, player, 32, 76_982)
+      assert eventually(fn -> length(creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0)) == 6 end, 3_000), "not six Flamelings"
+      # (two left alive: their 25% each leaves the player standing. All six took 150%, the player died, and he reset to
+      # full health within 2 s, sometimes before the check below)
+      for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) |> Enum.drop(2), do: damage(zone, c.entity.guid, player, 1_000_000_000)
+      assert eventually(fn -> length(creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) |> Enum.filter(&(&1.entity.health > 0))) == 2 end, 3_000)
+      before = player_health(zone, player)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :swarm}, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) end, 2_000)
+      boss_health = Instance.get_creature(zone, guid).entity.health
+      assert eventually(fn -> Enum.count(casts(zone), &(&1 == 76_781)) == 2 end, 3_000), "the two Flamelings left do not detonate: #{Enum.count(casts(zone), &(&1 == 76_781))}"
+      # (a tester, 2026-12-11: the detonations did no damage. 76781 has no telegraph and no area constraints: its 25% of
+      # maximum health reaches every player in the instance, not him)
+      assert eventually(fn -> player_health(zone, player) < before end, 2_000), "the detonations did no damage"
+      assert player_health(zone, player) > 0, "the player died, and he resets"
+      assert Instance.get_creature(zone, guid).entity.health == boss_health, "the detonations hurt him"
     end
 
-    # (when the cast begins in a fight is not known: the last phase is entered by hand here)
-    @tag :to_build
-    test "Inevitable Destruction is one cast and a hard enrage: nothing hurts while it runs, and when it completes everyone dies" do
-      spec = spec(@wrathbone, abilities: ["Inevitable Destruction"], first: 150, every: 60_000)
-      {zone, player, guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
-      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "F"])
-      assert eventually(fn -> 76_991 in casts(zone) end, 4_000), "Inevitable Destruction"
-      before = player_health(zone, player)
+    # (a tester's call, 2026-12-11: damage that takes him past 33% before Meteor Storm begins is rewarded)
+    test "a hit past both steps: Elemental Swarm, and Meteor Storm is skipped" do
+      {zone, player, guid} = wrathbone_fight()
+      wrathbone_transition(zone, guid, player, 30, 76_982)
+      refute 76_975 in casts(zone), "Meteor Storm was not skipped"
+      clear_flamelings(zone, player)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :swarm}, nil])
+      assert eventually(fn -> state_of(zone, guid).phase == "P3" end, 2_000)
       Process.sleep(1_500)
-      assert player_health(zone, player) == before, "hurt before the cast completed"
+      refute 76_975 in casts(zone), "Meteor Storm after the swarm"
+      assert state_of(zone, guid).done == 2
+    end
 
-      trigger(zone, script_name(zone, guid), :on_timer, [:detonate, nil])
-      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "the player lived through it"
+    test "past 33% while Meteor Storm waits for his cast to end: Elemental Swarm, and the storm is skipped" do
+      {zone, player, guid} = wrathbone_fight(abilities: ["Flame Breath"], player_at: {3.0, 0.0, 0.0})
+      assert eventually(fn -> 76_762 in casts(zone) end, 4_000), "no Flame Breath"
+      health_pct(zone, guid, player, 65)
+      Process.sleep(300)
+      refute 76_806 in casts(zone), "he leapt during Flame Breath"
+      health_pct(zone, guid, player, 30)
+      assert eventually(fn -> 76_982 in casts(zone) end, 8_000), "no Elemental Swarm"
+      refute 76_975 in casts(zone), "Meteor Storm was not skipped"
+      assert state_of(zone, guid).phase == "S2"
+    end
+
+    test "Inevitable Destruction: one cast at 15%, with Phineas and the warning; fireballs in rings from the room's edge inward, Growing Weary on him, nothing hurts, and when it completes everyone dies" do
+      # (its 200% 0.5 s after the detonations, the row's delayTime; 2 s here, so the hits can be counted first)
+      assert wrathbone_extra()["destruction"]["kill_ms"] == 500
+      {zone, player, guid} = wrathbone_fight(destruction: %{"kill_ms" => 2_000})
+      wrathbone_past_transitions(zone, guid, player)
+      refute 76_991 in casts(zone)
+      health_pct(zone, guid, player, 16)
+      Process.sleep(200)
+      refute 76_991 in casts(zone), "before 15%"
+      health_pct(zone, guid, player, 14)
+      assert_action(zone, {:cast, :self, 76_991, :self, [spared: [^player]]}, 2_000)
+      assert Enum.any?(actions(zone), &match?({_, {:say, {:creature_id, 68_342}, {:line, 657_168}}}, &1)), "Phineas says nothing"
+      assert told?(zone, 633_491), "no warning \"Kill Wrathbone before\""
+      trigger(zone, script_name(zone, guid), :on_timer, [{:weary, 1}, nil])
+      trigger(zone, script_name(zone, guid), :on_timer, [{:weary, 2}, nil])
+      weary = fn -> BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, guid)).aura_stacks[83_872] end
+      assert eventually(fn -> weary.() == 2 end, 1_000), "Growing Weary does not stack: #{inspect(weary.())}"
+      refute 83_872 in casts(zone), "Growing Weary cast on its own (it ends his cast)"
+
+      # twelve rings, one every 1.5 s from the start, the last 1.5 s before the end (76991's twelve summon phases, a
+      # tester's choice, 2026-12-12); the first at the edge (20 m here), the next nearer the middle
+      assert %{"rings" => 12, "first_ring_ms" => 0, "ring_ms" => 1_500, "cast_ms" => 18_000, "total" => 91} = wrathbone_extra()["destruction"]
+      assert_action(zone, {:timer, {:ring, 0}, 1})
+      assert_action(zone, {:timer, {:ring, 11}, 16_500})
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ring, 0}, nil])
+      assert eventually(fn -> creatures_of(zone, 68_079, @wrathbone_middle, 21.0) != [] end, 2_000), "no fireballs"
+      assert Enum.all?(creatures_of(zone, 68_079, @wrathbone_middle, 21.0), &(abs(distance(&1.entity.position, @wrathbone_middle) - 20.0) < 0.1))
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ring, 3}, nil])
+      assert eventually(fn -> Enum.any?(creatures_of(zone, 68_079, @wrathbone_middle, 21.0), &(abs(distance(&1.entity.position, @wrathbone_middle) - 15.0) < 0.1)) end, 2_000)
+
+      before = player_health(zone, player)
+      health_pct(zone, guid, player, 5)
+      Process.sleep(300)
+      assert player_health(zone, player) == before, "hurt before the cast completed"
       assert Enum.count(casts(zone), &(&1 == 76_991)) == 1, "cast more than once"
+
+      # (a tester's review of reference videos, 2026-12-11: a screen of small hits at once, then dead. Every fireball
+      # detonates, Burn Down (Detonate - AOE) 76994: 1.1% of the player's maximum health; 0.5 s later its 200%, which
+      # nothing survives: the player holds a DelayDeath, as a tank's AMP or a medic's probe would give)
+      {world_id, instance_id} = zone
+      :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state -> put_in(state.player_info[player][:auras], %{{1, 1} => saved_from_death(player)}) end)
+      _ = capture_creature_spells()
+      boss_health = Instance.get_creature(zone, guid).entity.health
+      trigger(zone, script_name(zone, guid), :on_timer, [:doom, nil])
+      # (counted once it has completed: the cast's own ring timers run beside the ones this test fires, and a ring that
+      # came between a count before and the completion detonated uncounted. None comes after it; they stay 2.5 s here)
+      bombs = length(creatures_of(zone, 68_079, @wrathbone_middle, 21.0))
+      hits = Stream.repeatedly(fn -> receive do: ({:creature_spell, 76_994, hit} -> player in hit), after: (1_000 -> nil) end) |> Enum.take_while(&(&1 != nil)) |> Enum.count(& &1)
+      assert hits == bombs, "#{hits} detonations hit the player, of #{bombs} fireballs"
+      # (a tester, 2026-12-11: the detonations killed him instead)
+      assert Instance.get_creature(zone, guid).entity.health == boss_health, "the detonations hurt him"
+      assert player_health(zone, player) > 0, "dead before the 200%"
+      assert eventually(fn -> player_health(zone, player) <= 0 end, 2_000), "the player lived through it"
+    end
+
+    test "a wipe: his rocks, Flamelings and shards go, and the next pull starts from the beginning" do
+      # (the rock lands at once and its spot stays: a step waits while a rock is in flight)
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 100, "land_ms" => 200, "linger_ms" => 60_000})
+      assert eventually(fn -> creatures_of(zone, 68_086, {4.0, 0.0, 0.0}, 0.5) != [] end, 3_000), "no rock"
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
+      wrathbone_transition(zone, guid, player, 32, 76_982)
+      assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) != [] end, 3_000)
+
+      trigger(zone, script_name(zone, guid), :on_evade, [])
+      assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) == [] end, 3_000), "the Flamelings stay"
+      assert eventually(fn -> creatures_of(zone, 68_086, {4.0, 0.0, 0.0}, 40.0) == [] end, 3_000), "the rock stays"
+      assert %{step: nil, done: 0, doom: false, gp: false} = state_of(zone, guid)
+      assert script_errors(zone) == []
     end
   end
 
@@ -2828,6 +3517,80 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
       Process.sleep(6_500)
       for {id, zone, guid, armor} <- fights, do: assert(Instance.get_creature(zone, guid).interrupt_armor == armor - 1, "#{id}: the armor came back")
+    end
+  end
+
+  describe "immune to crowd control" do
+    # Every boss of the dungeon is immune to crowd control, as Wrathbone is (`cc_immune`): a Warrior's Grapple used as
+    # the interrupt interrupted the cast but also pulled the boss to the Warrior, who could drag it round its room.
+    # A Grapple (32132) roots and pulls; on these bosses an interrupt that gets past the armor interrupts the cast into
+    # the Moment of Opportunity, and neither the Root nor the Pull lands.
+    defp boss_cc(zone, guid), do: for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras) || %{}), s != nil, do: s)
+    # (where it is now, along any move it is making)
+    defp boss_at(zone, guid), do: BezgelorWorld.Zone.CreatureCombat.current_position(Instance.get_creature(zone, guid), System.monotonic_time(:millisecond))
+
+    # A Warrior come in 5 m east of the boss and facing it (the Grapple's telegraph, in front of the caster, takes
+    # it), and a Grapple on it.
+    defp grapple(zone, guid, id) do
+      {x, y, z} = at = boss_at(zone, guid)
+      from = {x + 5.0, y, z}
+      warrior = join(zone, id: id, position: from)
+      :ok = Instance.update_entity(zone, warrior, &%{&1 | rotation: {BezgelorCore.Telegraph.angle_to(from, at), 0.0, 0.0}})
+      Instance.cast_spell(zone, warrior, %{spell4_id: 32_132, target_id: guid, client_cast_id: 2})
+    end
+
+    # A boss pulled, and the cast that an interrupt breaks.
+    defp interruptible(:invulnotron) do
+      {zone, player, guid} = fight(@invulnotron, quick(spec(@invulnotron, abilities: [])), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, player, guid, 76_164}
+    end
+
+    defp interruptible(:gromka) do
+      {zone, player, guid} = fight(@gromka, quick(spec(@gromka, abilities: [])), @gromka_top, {-24_439.7, -974.09, -28_801.1}) |> pull()
+      {zone, player, guid, 76_201}
+    end
+
+    defp interruptible(:iruki) do
+      {zone, player, guid} = iruki_fight()
+      through_annihilate(zone, guid, player)
+      {zone, player, guid, 76_300}
+    end
+
+    defp interruptible(:seek) do
+      {zone, player, guid} = fight(@seek, spec(@seek, abilities: ["Barrage"], first: 150, every: 60_000), @seek_home, seek_at(4.0)) |> pull()
+      {zone, player, guid, 76_262}
+    end
+
+    for {name, key} <- [{"Invulnotron", :invulnotron}, {"Gromka the Flamewitch", :gromka}, {"Iruki Boldbeard", :iruki}, {"Seek-N-Slaughter", :seek}] do
+      test "#{name}: a Grapple past the armor interrupts the cast into the Moment of Opportunity, lands no state and does not move the boss" do
+        {zone, _player, guid, spell} = interruptible(unquote(key))
+        assert eventually(fn -> spell in casts(zone) end, 6_000), "no cast #{spell}: #{inspect(casts(zone))}"
+        assert eventually(fn -> (armor_of(zone, guid) || 0) > 0 end, 3_000), "no armor on the cast"
+        at = boss_at(zone, guid)
+        # Warriors Grapple it in turn: the armor takes the first, and the one after it is broken gets through.
+        moo? = fn -> 9 in boss_cc(zone, guid) end
+        Enum.reduce_while(2..9, nil, fn id, _ -> if(grapple(zone, guid, id) && eventually(moo?, 500), do: {:halt, id}, else: {:cont, nil}) end)
+        assert moo?.(), "no Moment of Opportunity after eight Grapples: #{inspect(boss_cc(zone, guid))}"
+        Process.sleep(700)
+        assert distance(boss_at(zone, guid), at) < 0.5, "the Grapple moved the boss from #{inspect(at)} to #{inspect(boss_at(zone, guid))}"
+        assert Enum.uniq(boss_cc(zone, guid)) == [9], "states on the boss: #{inspect(boss_cc(zone, guid))}"
+        assert script_errors(zone) == []
+      end
+    end
+
+    # Icebox Mk. 2 and Super-Invulnotron have no cast an interrupt can break (their armor cannot be broken; Super-
+    # Invulnotron's Moment of Opportunity comes when a pillar breaks his shield): a Grapple neither moves them nor lands.
+    for {name, key} <- [{"Icebox Mk. 2", :icebox}, {"Super-Invulnotron", :super}] do
+      test "#{name}: a Grapple lands no state and does not move him" do
+        {zone, _player, guid} = if unquote(key) == :icebox, do: icebox_fight(), else: super_fight()
+        before = boss_cc(zone, guid)
+        at = boss_at(zone, guid)
+        grapple(zone, guid, 2)
+        Process.sleep(1_000)
+        assert distance(boss_at(zone, guid), at) < 0.5, "the Grapple moved him from #{inspect(at)} to #{inspect(boss_at(zone, guid))}"
+        assert boss_cc(zone, guid) == before, "states on him: #{inspect(boss_cc(zone, guid))}"
+        assert script_errors(zone) == []
+      end
     end
   end
 
@@ -3587,6 +4350,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # (he may be on his way to a player by now: his home is what stays)
       assert eventually(fn -> match?([%{spawn_position: ^landed}], creatures_of(zone, @wrathbone, landed, 400.0)) end, 3_000),
              "he is not at home where the track ends: #{inspect(Enum.map(creatures_of(zone, @wrathbone, landed, 400.0), &{&1.spawn_position, &1.entity.position, &1.ai.state}))}"
+      # (in combat with the nearest player at once: nobody has to pull him)
+      assert eventually(fn -> match?([%{ai: %{state: :combat}}], creatures_of(zone, @wrathbone, landed, 400.0)) end, 3_000), "he waits for a pull when he has risen"
       assert script_errors(zone) == []
     end
 
@@ -3647,6 +4412,34 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> creatures_of(zone, 69_790, {-15_760.67, -901.98, -29_638.55}, 1.0) != [] end, 3_000)
       Process.sleep(300)
       assert match?([%{door_open: false}], creatures_of(zone, 68_396, at, 1.0)), "the gate opens after the end"
+      assert script_errors(zone) == []
+    end
+
+    # (a guess: the gate shuts the group in with the boss; after a wipe the dead wake outside the arena, so it opens)
+    test "the gate of Wrathbone's arena opens on a wipe and shuts again when the group stands in the ready circle" do
+      zone = dungeon_zone()
+      at = {-15_746.06, -904.84, -29_646.59}
+      circle = {-15_760.69, -904.84, -29_638.53}
+      player = join(zone, position: {-15_647.39, -885.17, -29_715.36})
+      assert eventually(fn -> match?([%{door_open: true}], creatures_of(zone, 68_396, at, 1.0)) end, 3_000)
+
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:gather, 6}, nil])
+      assert eventually(fn -> status_of(zone, 4345) == :active end, 2_000)
+      trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4345, :succeeded, 1])
+      assert eventually(fn -> match?([%{door_open: false}], creatures_of(zone, 68_396, at, 1.0)) end, 4_000), "the gate stays open for the fight"
+
+      # Wrathbone appears (the fight under way), then loses his targets: a wipe.
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:appear, 6}, nil])
+      assert eventually(fn -> creatures_of(zone, @wrathbone, circle, 400.0) != [] end, 3_000)
+      trigger(zone, "ProtogamesAcademy", :on_unit_evade, [%{creature_id: @wrathbone}])
+      assert eventually(fn -> match?([%{door_open: true}], creatures_of(zone, 68_396, at, 1.0)) end, 3_000), "the gate stays shut after a wipe"
+      assert eventually(fn -> creatures_of(zone, 70_003, circle, 9.0) != [] end, 2_000), "no ready circle after a wipe"
+
+      # The group stands in the circle again: it shuts.
+      Instance.player_moved(zone, player, circle, {0.0, 0.0, 0.0})
+      Process.sleep(100)
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:regather, 6}, nil])
+      assert eventually(fn -> match?([%{door_open: false}], creatures_of(zone, 68_396, at, 1.0)) end, 3_000), "the gate stays open for the next attempt"
       assert script_errors(zone) == []
     end
 

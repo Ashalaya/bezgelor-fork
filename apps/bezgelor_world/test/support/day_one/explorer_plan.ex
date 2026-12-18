@@ -13,7 +13,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
       (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
     * **Scavenger hunt** (13): activate the start creature, then solve every clue: an ActivateCreature clue by
       activating a unit of its creatures, a CreatureDrop clue by killing one, a Dig clue by searching within
-      its radius of its place. A clue that names no creature (a kill clue with creature and group 0), or a
+      its radius of its place. A clue that names no creature (creature and group 0), or a
       creature with no spawn in the world, cannot be solved, so the hunt cannot be finished.
   """
 
@@ -91,7 +91,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
           end
 
         cond do
-          # The zone keeps a hunt as started in memory only, so the start creature is always used first.
+          # The start creature is always used first (using it again in a started hunt changes nothing).
           start != 0 and not spawned?.(start) ->
             {:error, {:start_no_spawn, start}}
 
@@ -119,8 +119,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
               [] ->
                 {:error, {:clue_no_spawn, index, kind, ids}}
 
-              # A kill needs a creature that is a unit; most CreatureDrop clues name crates, mounds and
-              # lockboxes, placed as objects, which no attack reaches.
+              # A kill needs a creature that is a unit: no attack reaches one placed as an object.
               here when kind == :kill ->
                 case Enum.filter(here, unit?) do
                   [] -> {:error, {:clue_object, index, here}}
