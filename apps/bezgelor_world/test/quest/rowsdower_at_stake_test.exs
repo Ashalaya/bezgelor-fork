@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Zone.CreatureCombat
 
   @quest 7000
   @round_up 12_751
@@ -28,6 +29,8 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
   @monster_step 12_763
   # The quest's own Rowsdower, friendly to players: the three by the post the holdout defends
   @own_rowsdower 33_385
+  # Chief Chugach, whose call comes between the waves
+  @chugach 32_973
   @munchkin 33_069
   @chomper 33_070
   @rounded_up 46_151
@@ -43,6 +46,17 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
   @post_at {2215.8, -878.2, -1486.9}
   # CastResult SpellPreRequisites.
   @prerequisites 0x11
+
+  # The first start of world 51 in a run builds what its zones share and can take longer than the 10 s a test's setup
+  # waits for its zone: start one here, with time to spare.
+  setup_all do
+    instance = 899_000 + System.unique_integer([:positive])
+    zone = %{id: 51, name: "Warm-up", scripts: []}
+    {:ok, pid} = BezgelorWorld.Zone.InstanceSupervisor.start_instance(51, instance, zone)
+    _ = GenServer.call(pid, :info, 60_000)
+    BezgelorWorld.Zone.InstanceSupervisor.stop_instance(51, instance)
+    :ok
+  end
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
@@ -81,8 +95,12 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         reset: nil
       })
 
-      # The map scripts of world 51 as production binds them (the post starts the monster's holdout).
-      scripts = for {module, args} <- BezgelorWorld.Script.Registry.lookup(:map, 51), do: {:map, :all, module, args}
+      # The quest holdouts' map script as production binds it (the post starts the monster's holdout, and the rounded-up
+      # Rowsdowers follow the player); world 51's other map scripts are left out, so the zone starts in time.
+      scripts =
+        for {BezgelorWorld.Scripts.QuestHoldouts = module, args} <-
+              BezgelorWorld.Script.Registry.lookup(:map, 51),
+            do: {:map, :all, module, args}
 
       zone =
         start_zone(
@@ -109,12 +127,18 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
 
       collect_packets(200)
 
-      # Each cast at a Rowsdower (the client sends the targeted unit) rounds it up: one count.
+      # Each cast at a Rowsdower (the client sends the targeted unit) rounds it up: one count, and a Rowsdower that
+      # follows the player.
       for {at, count} <- [{@rowsdower_b, 1}, {@rowsdower_a, 2}, {@rowsdower_c, 3}] do
         {ux, uy, uz} = at
         Instance.player_moved(zone, guid, {ux - 3.0, uy, uz}, nil)
         cast_roundup(zone, guid, rowsdower(zone, at))
         assert objectives(id) == [count, 0, 0]
+        # (within 8 m of the player: the quest's own Rowsdower that stands at the step's marker 50240 is 11 m from A)
+        assert eventually(
+                 fn -> length(followers(zone, {ux - 3.0, uy, uz}, 8.0)) == count end,
+                 8_000
+               )
       end
 
       # Done: the ability leaves the tracker.
@@ -127,13 +151,41 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       # Secure the Rowsdowers to the post (ActivateEntity 12764: the Hitching Post's 1 s activation): it starts the
       # monster's step (12763, PathSoldierEvent 316) as a holdout, round three Rowsdowers to defend. Being at the post's
       # marker does not do it (report 1085).
-      scale_time(0.05)
+      # They come along to the post (left far behind, they are put beside the player), and the defence is theirs: they
+      # go to their places by the post and no other Rowsdower is spawned. (At a fifth of the time: 8 s between waves,
+      # longer than a kill takes on a loaded zone, so the clear brings the second wave.)
+      scale_time(0.2)
       {px, py, pz} = @post_at
       Instance.player_moved(zone, guid, {px + 2.0, py, pz}, nil)
+      assert eventually(fn -> length(followers(zone, @post_at)) == 3 end, 5_000)
+      brought = for f <- followers(zone, @post_at), do: f.entity.guid
       [post] = creatures_of(zone, @hitching_post, @post_at, 1.0)
       Instance.activate_unit(zone, guid, post.entity.guid, :cast, 21)
       assert eventually(fn -> Enum.at(objectives(id), 1) == 1 end, 3_000)
       Instance.player_moved(zone, guid, {px + 1.0, py, pz}, nil)
+
+      places =
+        for row_id <- [25_701, 25_702, 25_703] do
+          {:ok, row} = BezgelorData.Store.get_world_location(row_id)
+          {row.position0, row.position2}
+        end
+
+      assert eventually(
+               fn ->
+                 standing = followers(zone, @post_at)
+
+                 Enum.sort(for(f <- standing, do: f.entity.guid)) == Enum.sort(brought) and
+                   Enum.all?(places, fn {x, z} ->
+                     Enum.any?(standing, fn f ->
+                       {fx, _, fz} =
+                         CreatureCombat.current_position(f, System.monotonic_time(:millisecond))
+
+                       abs(fx - x) < 1.5 and abs(fz - z) < 1.5
+                     end)
+                   end)
+               end,
+               8_000
+             )
 
       for {wave, expected} <- [{0, %{@munchkin => 3}}, {1, %{@chomper => 1, @munchkin => 2}}] do
         assert next_wave(5_000) == {316, wave}
@@ -142,6 +194,9 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         assert Enum.at(objectives(id), 2) == 0
         assert length(creatures_of(zone, @own_rowsdower, @post_at, 15.0)) == 3
         kill(zone, units, guid)
+
+        # (Chief Chugach's call on the Datachron as the first wave falls, 300876 with his portrait)
+        if wave == 0, do: assert_action(zone, {:talking_head, ^guid, {:text, 300_876, @chugach}})
       end
 
       assert ending(5_000) == {316, @success}
@@ -202,14 +257,17 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
 
     # Retest r12 N6 (vm1, 2026-12-03): `/c why` on a Rowsdower told the Exile "Its people are at
     # peace with you, so you cannot attack it". That rule is about hurting it; the round-up is no
-    # attack. Every kind of Rowsdower the step names (TargetGroup 4015) near its markers: the
+    # attack. The kinds of Rowsdower the step names (TargetGroup 4015) besides the wild 32882: the
     # quest's own 33385 (at marker 50240, where `/c teleport location 50240` lands) and the scan
-    # rowsdowers 33411 and 45892 (Rowsdower Friendly), each at peace with the Exile and each
-    # rounded up by one cast. 32882 is the first test's.
-    test "the Exile rounds up every kind of Rowsdower, though each is at peace with them", %{
-      id: id,
-      zone: zone
-    } do
+    # rowsdowers 33411 and 45892 of the village (Rowsdower Friendly), each at peace with the Exile.
+    # A wild one turns friendly when it is rounded up (the recording, Kirsti part 8, 5:12 to 5:18),
+    # so a friendly one is rounded up already: the press at it is refused (target prerequisite
+    # 12467, "That rowsdower has already been rounded up!") and counts nothing.
+    test "a Rowsdower already friendly to the Exile counts as rounded up: the press at it is refused",
+         %{
+           id: id,
+           zone: zone
+         } do
       kinds = [
         {33_385, {2267.19, -899.613, -1651.44}},
         {33_411, {2310.152, -902.6175, -1661.638}},
@@ -244,13 +302,57 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
                )
 
         Instance.player_moved(zone, guid, {ux - 3.0, uy, uz}, nil)
-        cast_roundup(zone, guid, unit.entity.guid)
-        assert objectives(id) == [count, 0, 0], "a cast at creature #{creature_id} counts"
+        collect_packets(100)
+        press(zone, guid, unit.entity.guid, 8 + count)
+
+        assert {8 + count, @roundup, @prerequisites} in cast_results(collect_packets(300)),
+               "creature #{creature_id}"
+
+        Process.sleep(2_300)
+        assert objectives(id) == [0, 0, 0], "a cast at creature #{creature_id} counts nothing"
       end
     end
 
+    test "a rounded-up Rowsdower follows the player, for them alone", %{id: id, zone: zone} do
+      {x, y, z} = @rowsdower_b
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x - 3.0, y, z},
+          character: [level: 9, faction_id: @exile, race: 1]
+        )
+
+      collect_packets(200)
+      cast_roundup(zone, guid, rowsdower(zone, @rowsdower_b))
+      assert eventually(fn -> length(followers(zone, @rowsdower_b)) == 1 end, 3_000)
+      [follower] = followers(zone, @rowsdower_b)
+      assert follower.spawn_def.only_for == guid
+
+      away = {x - 23.0, y, z}
+      Instance.player_moved(zone, guid, away, nil)
+
+      assert eventually(
+               fn ->
+                 [f] =
+                   for c <- followers(zone, away, 60.0),
+                       c.entity.guid == follower.entity.guid,
+                       do: c
+
+                 distance(
+                   CreatureCombat.current_position(f, System.monotonic_time(:millisecond)),
+                   away
+                 ) < 6.0
+               end,
+               8_000
+             )
+    end
+
     # A player taken into another player's run before the round-up has no victory after it.
-    test "dropping the quest takes \"Rowsdower Rounded Up\" off", %{id: id, zone: zone} do
+    test "dropping the quest takes \"Rowsdower Rounded Up\" and the follower off", %{
+      id: id,
+      zone: zone
+    } do
       {x, y, z} = @rowsdower_b
 
       guid =
@@ -264,9 +366,28 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       cast_roundup(zone, guid, rowsdower(zone, @rowsdower_b))
       assert objectives(id) == [1, 0, 0]
       assert @rounded_up in auras(zone, guid)
+      assert [follower] =
+               eventually(
+                 fn ->
+                   with(
+                     [_] = found <- followers(zone, {x - 3.0, y, z}, 8.0),
+                     do: found,
+                     else: (_ -> nil)
+                   )
+                 end,
+                 3_000
+               )
+
+      here? = fn ->
+        Enum.any?(
+          followers(zone, {x - 3.0, y, z}, 60.0),
+          &(&1.entity.guid == follower.entity.guid)
+        )
+      end
 
       Instance.quest_abandon(zone, guid, @quest)
       assert eventually(fn -> @rounded_up not in auras(zone, guid) end, 3_000)
+      assert eventually(fn -> not here?.() end, 3_000)
     end
 
     test "a press with no Rowsdower within 15 m is refused and counts nothing", %{
@@ -330,6 +451,9 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
     assert BezgelorWorld.Path.Holdout.initial_delay_ms(Map.delete(h, :quest_id)) == 10_000
     assert BezgelorWorld.Path.Holdout.clear_pause_ms(h) == 9_000
   end
+
+  # The quest's own Rowsdowers near `at`: who follows a player, or stands where the holdout defends.
+  defp followers(zone, at, range \\ 15.0), do: creatures_of(zone, @own_rowsdower, at, range)
 
   defp scale_time(scale) do
     Application.put_env(:bezgelor_world, :holdout_time_scale, scale)

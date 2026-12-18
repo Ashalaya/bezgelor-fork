@@ -19,12 +19,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
-    * the plan's ring lies on the ground and its lines are said while it runs;
+    * the plan's ring lies on the ground and its lines are said while it runs (a `talking_head` line comes to its
+      players as a communicator pop-up);
     * its attackers can come from points of their own, and a while after their wave is announced;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
-    * who it defends stand at points of their own (`defend_from`), else beside the place;
+    * who it defends stand at points of their own (`defend_from`), else beside the place; units given to it
+      (`defenders`, the quest's followers) walk there, and it spawns the rest;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
@@ -51,6 +53,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   alias BezgelorWorld.Scripts.QuestHoldouts
 
   @area_check_ms 2_000
+  # How fast who followed a player there walks to where it is defended (designed).
+  @defender_speed 7.0
 
   @impl true
   def on_load(ctx) do
@@ -65,6 +69,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       wave: 0,
       killed: MapSet.new(),
       defend_dead: MapSet.new(),
+      # (units of the zone's it defends, not spawned for it: who followed its players there)
+      defenders:
+        if(Holdout.defend?(plan),
+          do: Enum.take(args(ctx)[:defenders] || [], length(plan.defend)),
+          else: []
+        ),
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
@@ -81,7 +91,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     defend =
       if Holdout.defend?(plan),
-        do: for({c, i} <- Enum.with_index(plan.defend), do: defender(c, Enum.at(defend_points(plan), i), position)),
+        do:
+          for(
+            {c, i} <- Enum.with_index(plan.defend),
+            do:
+              defender(c, Enum.at(defend_points(plan), i), position, Enum.at(state.defenders, i))
+          ),
         else: []
 
     limit =
@@ -103,14 +118,22 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # not near it), else beside the place.
   defp defend_points(plan), do: Map.get(plan, :defend_from) || []
 
-  defp defender(creature, {x, z}, {_, y, _}),
+  # One who followed a player there goes to the point; else one is spawned on it.
+  defp defender(_creature, point, position, unit) when is_integer(unit),
+    do: {:move_to, unit, defend_at(point, position), @defender_speed}
+
+  defp defender(creature, {x, z}, {_, y, _}, nil),
     do: {:spawn, creature, {x, y, z}, own_level(%{tag: :defend, ground: true}, creature)}
 
-  defp defender(creature, {_x, _y, _z} = point, _position),
-    do: {:spawn, creature, point, own_level(%{tag: :defend}, creature)}
+  defp defender(creature, point, position, nil),
+    do: {:spawn, creature, defend_at(point, position), own_level(%{tag: :defend}, creature)}
 
-  defp defender(creature, nil, position),
-    do: {:spawn, creature, offset(position, 4.0), own_level(%{tag: :defend}, creature)}
+  defp defend_at({x, z}, {_, y, _}), do: {x, y, z}
+  defp defend_at({_x, _y, _z} = point, _position), do: point
+  defp defend_at(nil, position), do: offset(position, 4.0)
+
+  # Who it defends: those it spawned and those it was given.
+  defp defend_units(s, ctx), do: Context.spawned(ctx, :defend) ++ Map.get(s, :defenders, [])
 
   # The units at its place a quest's holdout can be started with.
   defp starter(%{start: {_how, creature_id}}, position, ctx) do
@@ -169,9 +192,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp lines(_plan, _on), do: []
 
   # What is said as a wave's last attacker dies.
-  defp cleared_lines(%{plan: %{lines: lines}, wave: wave}) do
+  defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s) do
     cleared = {:cleared, wave - 1}
-    for %{on: ^cleared} = line <- lines, do: QuestHoldouts.say(line)
+    players = MapSet.to_list(s.participants)
+    for %{on: ^cleared} = line <- lines, action <- QuestHoldouts.say(line, players), do: action
   end
 
   defp cleared_lines(_s), do: []
@@ -211,7 +235,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     do: if(Holdout.quest?(s.plan), do: [{:engage, {:spawned, :wave}, MapSet.to_list(s.participants)}], else: [])
 
   @impl true
-  def on_timer({:line, _text_id}, line, _ctx), do: [QuestHoldouts.say(line)]
+  def on_timer({:line, _text_id}, line, ctx),
+    do: QuestHoldouts.say(line, MapSet.to_list(state(ctx).participants))
 
   def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
 
@@ -357,10 +382,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       s.done ->
         :ok
 
-      guid in Context.spawned(ctx, :defend) ->
+      guid in defend_units(s, ctx) ->
         s = %{s | defend_dead: MapSet.put(s.defend_dead, guid)}
 
-        if MapSet.size(s.defend_dead) >= length(Context.spawned(ctx, :defend)),
+        if MapSet.size(s.defend_dead) >= length(defend_units(s, ctx)),
           do: finish(s, :fail_defence_death, ctx),
           else: {[], s}
 
@@ -552,7 +577,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     %ServerPathSoldierHoldoutStatus{
       path_soldier_event_id: s.plan.event,
-      units: for(g <- Context.spawned(ctx, :defend), do: %{unit_id: g, value: 0}),
+      units: for(g <- defend_units(s, ctx), do: %{unit_id: g, value: 0}),
       unit_id: Map.get(args(ctx), :beacon) || 0,
       is_boss: if(Holdout.boss_wave?(s.plan, max(s.wave - 1, 0)) and s.wave > 0, do: 1, else: 0),
       mode: Holdout.mode(s.mode),

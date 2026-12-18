@@ -26,7 +26,8 @@ defmodule BezgelorData.QuestHoldouts do
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
-      wave comes (a timed holdout says none); `bubble` keeps it out of the chat;
+      wave comes (a timed holdout says none); `bubble` keeps it out of the chat; `talking_head` sends a line of the run
+      (at its start, a wave or a clear) to its players as a communicator pop-up with the creature's portrait instead;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
@@ -40,6 +41,9 @@ defmodule BezgelorData.QuestHoldouts do
     * `defend` lists who is to be kept alive, as a wave lists its attackers (`[creature, count]` or `[creature, count,
       point]`): a Defend kind is lost when they are all dead; `auras_off` lists the Spell4 auras the victory takes off
       each player of it;
+    * `followers` names the units (`of`) a player on the quest uses (rounds up) to bring along: each one used becomes a
+      unit of `as` that follows them, up to as many as it defends, and those of its players stand where it defends
+      when it starts;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -85,13 +89,15 @@ defmodule BezgelorData.QuestHoldouts do
           defend: [pos_integer()],
           defend_from: [{float(), float()} | {float(), float(), float()} | nil],
           auras_off: [pos_integer()],
+          followers: %{of: [pos_integer()], as: pos_integer()} | nil,
           lines: [
             %{
               on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
               creature_id: pos_integer(),
               text_id: pos_integer(),
               at_ms: non_neg_integer(),
-              bubble: boolean()
+              bubble: boolean(),
+              talking_head: boolean()
             }
           ],
           poses: [
@@ -219,6 +225,7 @@ defmodule BezgelorData.QuestHoldouts do
         defend_from:
           for([_creature, count | point] <- r["defend"] || [], _ <- 1..count//1, do: point(point, r["points"])),
         auras_off: r["auras_off"] || [],
+        followers: followers(r["followers"]),
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
@@ -281,6 +288,9 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
+  defp followers(%{"of" => of, "as" => as}), do: %{of: of, as: as}
+  defp followers(nil), do: nil
+
   defp look([idle, running]), do: %{idle: idle, running: running}
   defp look(nil), do: nil
 
@@ -293,7 +303,8 @@ defmodule BezgelorData.QuestHoldouts do
       creature_id: l["creature_id"],
       text_id: l["text_id"],
       at_ms: l["at_ms"],
-      bubble: l["bubble"] == true
+      bubble: l["bubble"] == true,
+      talking_head: l["talking_head"] == true
     }
   end
 

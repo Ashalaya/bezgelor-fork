@@ -5419,9 +5419,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the objective's own group). The cast's Activate effect uses the Rowsdower the
   player targeted (one count per Rowsdower; another cast at it counts nothing);
   only a cast that hit none of the objective's units uses the nearest within
-  15 m, so one cast never counts twice (`spell_cast_hooks/4`). The follower
-  (46151's script) is not modelled. Characters already holding the quest get the
-  ability at their next world entry. Status: designed, client check pending.
+  15 m, so one cast never counts twice (`spell_cast_hooks/4`). A Rowsdower
+  friendly to the player is refused as one already rounded up: 12467 asks that
+  the target is not under 46151, and a rounded-up Rowsdower is friendly in the
+  recording, so the quest's 33385 and the village's 33411 and 45892 (Faction2 368
+  "Rowsdower Friendly") count for nothing and only the wild 32882 (367
+  "Rowsdower Neutral") count (`ZoneAbilities.friendly_spent?/1`; designed). The
+  one rounded up follows the player (see the quest holdout "Rowsdower at Stake").
+  Characters already holding the quest get the ability at their next world
+  entry. Status: designed, checked in the client (2026-12-18).
 - **A spell whose sibling Proxy flies at an objective's units is its quest
   ability (Hearts To Grow 6594, "Kick Ball at ...").** QuestObjectives 10326,
   10259, 10547 and 10549 are ActivateEntity (data 0) on the TargetGroups of the
@@ -5879,12 +5885,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
     unit whose own step is not open yet starts nothing, though the holdout's own step is open from the accept (12763 is;
     the post's step waits for the three Rowsdowers).
-  - Not changed: the Amorous and Lost Rowsdowers of the village (33411, 45892, a Scientist's scan targets) can be rounded
-    up too: the ability's cast group, TargetGroup 4015, names them with the wild ones, and no recording shows the round-up
-    refused on them. The rounded-up Rowsdowers do not follow the player to the post, as they do in the recording.
-  Where: `designed_quest_holdouts.json` (`defend`, `auras_off`), `BezgelorData.QuestHoldouts`, `Path.Holdout`,
-  `Scripts.QuestHoldouts`, `Scripts.PathHoldout`. Status: designed (what the bullet marked Designed names), the rest from
-  the client and the recording.
+  - A rounded-up Rowsdower follows the player to the post (the recording, 5:18 to 6:46: reference), and the Rowsdowers
+    the run defends are the ones that followed. Designed: it is the quest's own 33385, put where the wild one stood and
+    seen by that player alone (the wild one leaves that player's view, as a used quest unit does, and stays for the
+    others); it is looked at every 0.5 s and walks, at 9 m/s, to 3 m from the player once 5 m away; left more than 40 m
+    behind (a teleport) it is put beside the player; "Secure" sends them, at 7 m/s, to the three points; they go at the
+    victory, the turn-in or a drop, and keep following after a defeat. A run with fewer of them than points (a player
+    taken into another's run) spawns the rest, as before. (`followers` in the record: derived from the factions above.)
+  - The village's Amorous and Lost Rowsdowers (33411, 45892, a Scientist's scan targets) and the quest's own 33385 are
+    friendly from the start, so the round-up is refused on them as on one already rounded up (see "A spell whose cast
+    group is an ActivateTargetGroup objective's own group is its quest ability"): designed.
+  - Chief Chugach's call on the Datachron, "That's not big monster. That's small monster. With teeth... lots and lots of
+    teeth. Kill monster!" (300876, which no table names), comes with his portrait as the first wave falls (6:55 in the
+    recording, the first wave's last kill a second or two before): reference for the text and the moment, derived for
+    the speaker (Creature2 32973 "Chief Chugach", the quest's giver). It is a line of the record (`talking_head`).
+  - Not modelled: the banner "Rowsdower Rounded Up / You've rounded up a Rowsdower." the recording shows at each round-up
+    (5:30; text 487218, which no table names): what sends it was not found.
+  Where: `designed_quest_holdouts.json` (`defend`, `auras_off`, `followers`, `lines`), `BezgelorData.QuestHoldouts`,
+  `Path.Holdout`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`, `Quest.ZoneAbilities`. Status: designed (what the
+  bullets marked Designed name), the rest from the client and the recording; checked in the client (2026-12-18).
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
