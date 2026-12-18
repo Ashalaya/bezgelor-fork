@@ -5334,6 +5334,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   uiFlags 0x80 and flags bit 0 (its row flags are 0x4011; a unit with bit 0 is refused by the client's cast check as
   "Invalid Target", as the snow mound was). Where: `BezgelorData.UnitFlags` `@designed`. Status: derived from the
   client code, needs a client check (an egg can be targeted and squashed).
+- **Tresayne's Late Arrival (7759): the Primal Capacitors are selectable units** (2026-12-18, #2484). "Charge the
+  Primal Capacitor" (18011, ActivateTargetGroupChecklist of TargetGroup 8911, count 3) stayed at 0/3: the Primal
+  Capacitor, Creature2 58867, has no activate spell and a row of the snow mound's kind (uiFlags 0xAF, no AnimState
+  prerequisite, no questAnimStateId, no activation), which the client's mouse pick skips (see the snow mound above),
+  so no press ever reached the server. The Primary Complex Charger of the same quest names its step
+  (questAnimStateId 7759) and is picked. The capacitor is sent with ServerUnitFlags, its own uiFlags less 0x80;
+  flags are unchanged, as the press is ClientActivateUnit, not a cast. Where: `BezgelorData.UnitFlags` `@designed`.
+  Status: derived from the client code, needs a client check (a capacitor offers the cursor and counts).
 - **Meeting with Metal Maw Prime (5827): the elevator step is done in Deepfreeze Containment** (2026-12-10, #1609,
   reports 2283, 2284). "Take the elevator to Deepfreeze Containment" (13147) has only WorldLocation2 27002, a 1 m
   point inside the dome ringed by the Metal Maw Restrictors, where no player stands; it is also done anywhere in
