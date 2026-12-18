@@ -22,7 +22,7 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
   alias BezgelorWorld.{GroupRun, Instances, TestClient}
   alias BezgelorWorld.Zone.Instance
 
-  import GroupRun, only: [damage: 3, move: 2, until: 2, wait_alive: 2, wait_alive: 3]
+  import GroupRun, only: [damage: 3, move: 2, until: 2, until: 3, wait_alive: 2, wait_alive: 3]
 
   @moduletag timeout: 900_000
 
