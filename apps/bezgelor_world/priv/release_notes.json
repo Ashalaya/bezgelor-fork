@@ -206,6 +206,11 @@
         "credit": "Reported by players"
       },
       {
+        "text": "1.2.5.1: Starting or ending an Ability challenge such as Hear Ye, Hear Ye no longer brings up add-on errors in the map, minimap, path tracker and floating text. For now these challenges do not show their ability on the challenge tracker.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Salvaging weapons, armor and other gear can now give power cores, with a better chance from higher-quality items.",
         "group": "Tradeskills",
         "credit": "Reported by players"

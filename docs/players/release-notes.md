@@ -80,6 +80,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Dig Site Security, Green Thumb, Hot Hand, Lowland Lavender Eggs, Capital Trash and Hot Feet now count each object you use. (Reported by players)
 - The jump pads up to the View of Thayd vista, the Airbooms of Explosive Ascent and the Jumpshrooms in Celestion now launch you into the air. (Reported by players)
 - Ability challenges such as Hear Ye, Hear Ye now give the challenge's ability on the challenge tracker, so it can be used and counted. (Reported by players)
+- 1.2.5.1: Starting or ending an Ability challenge such as Hear Ye, Hear Ye no longer brings up add-on errors in the map, minimap, path tracker and floating text. For now these challenges do not show their ability on the challenge tracker. (Reported by players)
 
 **Tradeskills**
 
