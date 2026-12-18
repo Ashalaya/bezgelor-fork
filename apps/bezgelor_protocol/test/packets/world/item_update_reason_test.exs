@@ -69,7 +69,10 @@ defmodule BezgelorProtocol.Packets.World.ItemUpdateReasonTest do
     assert NetworkItem.reason(:housing_upkeep) == @housing_upkeep
 
     {:ok, writer} =
-      ServerItemDelete.write(%ServerItemDelete{guid: 10, reason: :housing_contribution}, PacketWriter.new())
+      ServerItemDelete.write(
+        %ServerItemDelete{guid: 10, reason: :housing_contribution},
+        PacketWriter.new()
+      )
 
     <<10::little-64, reason_bits::8>> = PacketWriter.to_binary(writer)
     assert (reason_bits &&& 0x3F) == @housing_contribution
