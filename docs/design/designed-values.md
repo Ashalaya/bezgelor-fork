@@ -12286,11 +12286,23 @@ Nexus Survival Kit, had been salvaged into materials).
   owner's call (the random bag is fixed). They were refused and kept
   before (reports 1514, 1800). Where: `Crafting.LootBags`,
   `Crafting.Salvage`. Status: currency and size derived, amounts designed.
+- **The Plump Purse (84942) gives 125 x the opener's level squared copper, and
+  the Nexus Survival Kit (83615) five Instant Healing medishots of the opener's
+  tier and five Protostar Space Rations.** Both are Daily Rewards (DailyLoginReward
+  through AccountItem): the purse on login day 17 and every 30 days after, the
+  kit on day 1. The purse's tooltip ("A bag of money!") names no amount: 125 x
+  level^2 copper is a hundred kills at the opener's level (1.25 x level^2 kill
+  credits), 31 gold 25 silver at level 50. The kit's tooltip names no item: the
+  medishot is the highest the opener can use of Basic (level 1), Novice (5),
+  Apprentice (10), Journeyman (15), Artisan (25), Expert (35) and Adventus (50).
+  They were refused and kept before. Where: `Crafting.LootBags.level_bag/1` and
+  `for_level/2`, `Crafting.Salvage`. Status: designed guess; retail contents
+  unknown.
 - **Not designed, so refused:** the other loot bags of the login days
-  (Plump Purse, Crafting Vouchers, Elder Gem
+  (Crafting Vouchers, Elder Gem
   Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
   Runecrafting Bag, Crafting Material Bag, Housing Decor Bag, Phageform Mount
-  Customization, Nexus Survival Kit). Their tooltips name what they hold, but
+  Customization; the Plump Purse and the Nexus Survival Kit now open, below). Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
 

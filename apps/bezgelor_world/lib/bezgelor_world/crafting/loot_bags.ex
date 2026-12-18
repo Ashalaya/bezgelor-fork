@@ -30,6 +30,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
   the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
   before (reports 1514, 1800).
+
+  Listed: two Daily Rewards bags whose contents follow the opener's level (`level_bag/1`, `for_level/2`). The
+  Plump Purse (84942, "A bag of money!", from login day 17) gives 125 x level squared copper, a hundred kills
+  at the opener's level (1.25 x level^2 kill credits). The Nexus Survival Kit (83615, login day 1) gives five
+  Instant Healing medishots of the highest tier the opener can use and five Protostar Space Rations. The
+  client names no amount and no item, so both are designed guesses.
   """
 
   alias BezgelorCore.ChallengeBags
@@ -43,6 +49,25 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @token_sacks %{84_946 => 30, 84_949 => 140}
   @omnibit 6
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
+
+  # The Daily Rewards bags whose contents follow the opener's level (designed guesses).
+  @level_bags %{84_942 => :plump_purse, 83_615 => :survival_kit}
+  # The Plump Purse: a hundred kills at the opener's level, at 1.25 x level^2 copper a kill.
+  @purse_credits_per_level_squared 125
+  # The Nexus Survival Kit: five Instant Healing medishots, of the highest required level the opener meets
+  # (Basic 1, Novice 5, Apprentice 10, Journeyman 15, Artisan 25, Expert 35, Adventus 50), and five
+  # Protostar Space Rations.
+  @medishots [
+    {50, 49_372},
+    {35, 49_154},
+    {25, 49_152},
+    {15, 49_150},
+    {10, 49_148},
+    {5, 49_146},
+    {1, 14_838}
+  ]
+  @kit_medishots 5
+  @kit_rations {20_791, 5}
 
   # Each tier repeats eleven named bags in this Item2 slot order. The eight crates follow.
   @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
@@ -65,6 +90,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @type contents :: %{
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
+          optional(:by_level) => :plump_purse | :survival_kit,
           optional(:gear) => gear(),
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
@@ -120,7 +146,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        challenge_bag(item_id) || voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
+        challenge_bag(item_id) || level_bag(item_id) || voucher(item_id) || dye_bag(item_id) ||
+          dye_collection(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -151,6 +178,34 @@ defmodule BezgelorWorld.Crafting.LootBags do
     else
       _ -> nil
     end
+  end
+
+  @doc """
+  A Daily Rewards bag whose contents follow the opener's level (the Plump Purse, the Nexus Survival Kit), or
+  nil: `by_level` names it, and `for_level/2` gives its items and credits once the level is known.
+  """
+  @spec level_bag(non_neg_integer()) :: contents() | nil
+  def level_bag(item_id) do
+    case Map.get(@level_bags, item_id) do
+      nil -> nil
+      kind -> %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, by_level: kind}
+    end
+  end
+
+  @doc """
+  What a level bag gives an opener of `level`, as `{items, credits}`: the Plump Purse 125 x level^2 copper,
+  the Nexus Survival Kit five medishots of the opener's tier and five Protostar Space Rations.
+  """
+  @spec for_level(:plump_purse | :survival_kit, pos_integer()) ::
+          {[{pos_integer(), pos_integer()}], non_neg_integer()}
+  def for_level(:plump_purse, level),
+    do: {[], @purse_credits_per_level_squared * max(level, 1) ** 2}
+
+  def for_level(:survival_kit, level) do
+    {_, medishot} =
+      Enum.find(@medishots, List.last(@medishots), fn {required, _} -> level >= required end)
+
+    {[{medishot, @kit_medishots}, @kit_rations], 0}
   end
 
   @doc "Roll one Challenger's reward for the opener's class, or nil if none fits."

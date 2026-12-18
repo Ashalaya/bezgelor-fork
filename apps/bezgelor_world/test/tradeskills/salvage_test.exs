@@ -287,6 +287,40 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 25 * 9 + 25 * 50 * 50
     end
 
+    # Daily Rewards: the Plump Purse (84942, "A bag of money!", login day 17 and every 30 days) gives a hundred
+    # kills of credits at the opener's level, 125 x level^2 copper (Crafting.LootBags, a designed guess).
+    test "a Plump Purse gives 125 x level squared copper", %{c: c, cid: cid} do
+      gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      give(cid, 84_942, 2)
+      assert {:ok, _packets, []} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 84_942))
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 125 * 50 * 50
+
+      assert {:ok, _packets, []} = Salvage.salvage(Map.put(c, :level, 10), guid(cid, 84_942))
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 125 * 50 * 50 + 125 * 10 * 10
+      assert count(cid, 84_942) == 0
+    end
+
+    # Daily Rewards: the Nexus Survival Kit (83615, login day 1) gives five Instant Healing medishots of the
+    # highest tier the opener can use and five Protostar Space Rations (Crafting.LootBags, a designed guess).
+    test "a Nexus Survival Kit gives medishots of the opener's tier and rations", %{
+      c: c,
+      cid: cid
+    } do
+      for {level, medishot} <- [{1, 14_838}, {12, 49_148}, {50, 49_372}] do
+        give(cid, 83_615)
+
+        assert {:ok, _packets, yield} =
+                 Salvage.salvage(Map.put(c, :level, level), guid(cid, 83_615))
+
+        assert Enum.sort(yield) == Enum.sort([{medishot, 5}, {20_791, 5}]), "level #{level}"
+        assert count(cid, medishot) == 5
+      end
+
+      assert count(cid, 83_615) == 0
+      assert count(cid, 20_791) == 15
+    end
+
     # The log is the only record of how many requests opened how many rucksacks (vm1, 2026-11-30: five of
     # the chain in 75 seconds, which the player remembered as one).
     test "a loot bag open is logged with its credits and where the request pointed", %{c: c, cid: cid} do
@@ -508,10 +542,11 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      # The Daily Rewards' bags with no designed contents: 83615 Nexus Survival Kit (day 1) and 84942 Plump Purse
-      # (from day 17). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits bags open
-      # into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer refused.
-      for id <- [84_942, 83_615] do
+      # Daily Rewards bags with no designed contents: 83618 Elder Gem Voucher and 84943 Renown Certificate (their
+      # tooltips name no amount). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
+      # bags open into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer
+      # refused. 84942 Plump Purse and 83615 Nexus Survival Kit stood here too: they open now (contents by level).
+      for id <- [83_618, 84_943] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 
@@ -535,8 +570,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
     # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
-    # (83632, the Common Dye Bag, opens now: it is a dye box)
-    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
+    # (83632, the Common Dye Bag, opens now: it is a dye box; 83615 Nexus Survival Kit and 84942 Plump Purse open
+    # now too, into contents by the opener's level)
+    @daily_bags [83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do
