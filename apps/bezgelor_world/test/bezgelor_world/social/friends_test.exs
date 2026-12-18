@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Social.FriendsTest do
   import BezgelorWorld.SocialCase
 
   alias BezgelorDb.Friendships
+  alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.Friendship, as: F
   alias BezgelorWorld.Social.{Friends, Presence}
 
@@ -108,6 +109,46 @@ defmodule BezgelorWorld.Social.FriendsTest do
 
       assert login_packets.server_friendship_account_personal_status ==
                encode(%F.AccountPersonalStatus{public_note: "", nickname: "", presence: 0, block_stranger_requests: false})
+    end
+
+    test "login initializes offline status for listed friends", %{a: a} do
+      offline_friend = create_character("Delta")
+      {:ok, friendship} = Friendships.put(a.id, offline_friend.id, 0)
+      Friendships.touch_last_online(offline_friend.id)
+
+      logout(a, nil)
+      login(a, :a2)
+      settle()
+
+      assert expect(:a2, :server_friendship_list) ==
+               encode(%F.List{
+                 friends: [
+                   %{id: friendship.id, identity: identity(offline_friend), note: nil, type: 0}
+                 ]
+               })
+
+      # The client requests full details after loading the list. Its callback
+      # replaces the friend's timestamp even if an earlier update set it.
+      request = %BezgelorProtocol.Packets.World.ClientPlayerInfoRequest{
+        type: 2,
+        realm_id: 1,
+        id: offline_friend.id
+      }
+
+      response = BezgelorWorld.Social.Info.full(Presence.get(a.id), request)
+      reader = PacketReader.new(encode(response))
+      {:ok, 0, reader} = PacketReader.read_bits(reader, 3)
+      {:ok, 1, reader} = PacketReader.read_bits(reader, 14)
+      {:ok, id, reader} = PacketReader.read_uint64(reader)
+      assert id == offline_friend.id
+      {:ok, length, reader} = PacketReader.read_bits(reader, 16)
+      {:ok, _, reader} = PacketReader.read_bits(reader, length * 16)
+      # faction, class/path flag, path, class, level
+      {:ok, _, reader} = PacketReader.read_bits(reader, 14 + 1 + 3 + 14 + 32)
+      {:ok, 1, reader} = PacketReader.read_bits(reader, 1)
+      {:ok, days, _} = PacketReader.read_float32(reader)
+      assert days < 0.0
+      assert_in_delta days, -response.last_online_days, 1.0e-6
     end
 
     test "friends who are online hear it, with a last-online of 0", %{a: a, b: b} do
@@ -391,8 +432,12 @@ defmodule BezgelorWorld.Social.FriendsTest do
       logout(a, conns.a)
       data = expect(:b2, :server_friendship_last_online_update)
       assert data != encode(%F.LastOnlineUpdate{identity: identity(a), days: 0.0})
-      assert <<_::binary-size(10), days::little-float-32>> = binary_part(data, 0, 14) |> then(&<<&1::binary>>)
-      assert days > 0.0
+
+      {:ok, 1, reader} = PacketReader.read_bits(PacketReader.new(data), 14)
+      {:ok, id, reader} = PacketReader.read_uint64(reader)
+      assert id == a.id
+      {:ok, days, _} = PacketReader.read_float32(reader)
+      assert days < 0.0
     end
 
     test "a zone change sends no location, a friend asks for it", %{a: a} do
