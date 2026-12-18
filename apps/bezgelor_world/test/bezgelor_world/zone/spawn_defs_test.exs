@@ -35,6 +35,23 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
       end
     end
 
+    test "the stored list drops an overlapping capture and keeps separate spawns" do
+      world_id = 999_998
+      first = %{creature_id: 999_998, entity_type: 0, position: [10.0, 0.0, 10.0]}
+      overlap = %{first | position: [10.0, 0.0, 10.02]}
+      separate = %{first | position: [10.0, 0.0, 10.5]}
+
+      assert :ets.insert_new(
+               :bezgelor_data_creature_spawns,
+               {world_id, %{world_id: world_id, creature_spawns: [first, overlap, separate]}}
+             )
+
+      on_exit(fn -> :ets.delete(:bezgelor_data_creature_spawns, world_id) end)
+
+      assert {:ok, %{defs: defs}} = with_cache(fn -> SpawnDefs.fetch(world_id) end)
+      assert Enum.map(defs, & &1.position) == [first.position, separate.position]
+    end
+
     test "an instance of a world that leaves out defeated bosses (exclude:)" do
       {:ok, %{defs: defs}} = with_cache(fn -> SpawnDefs.fetch(51) end)
 
