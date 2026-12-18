@@ -7306,11 +7306,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   objective counted as covered and nobody ever completed it. When every member that stands lacks an activation spell
   and a member with one stands nowhere, the members with one are placed on the objective's markers by the usual
   rules (`usable`); nothing else changes (a version that filtered every objective's targets moved 17 existing
-  spawns, among them the Skeech units of 5959 and 5960, and was not used). Six spawns: 33385 on markers 25415, 25416
-  and 50240 (7000); Injured Radiant Guards 30616 and 30617 for "A Healing Hand" (6575), whose objective's `data` is
-  the guards' activation spell 34519, a number that is also a captured creature's (a Vigilant Treasure Digger), so
-  four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230 for "Intel Never Dies" (5378, a
-  collect whose kill targets drop the item too, so this one is a convenience). Where:
+  spawns, among them the Skeech units of 5959 and 5960, and was not used). A member the step's quest ability is
+  refused on is not one (`REFUSED_BY_ABILITY`): since 2026-12-18 (#1346) Rowsdower Roundup does 12751 on the wild
+  32882 and is refused on a Rowsdower already friendly, which 33385 is, so the three 33385 that stood on markers 25415,
+  25416 and 50240 are placed no more. Three spawns: Injured Radiant Guards 30616 and 30617 for "A Healing Hand"
+  (6575), whose objective's `data` is the guards' activation spell 34519, a number that is also a captured creature's
+  (a Vigilant Treasure Digger), so four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230
+  for "Intel Never Dies" (5378, a collect whose kill targets drop the item too, so this one is a convenience). Where:
   `tools/designed_spawns/generate.py` (`usable`), `test/quest/designed_spawns_test.exs`. Status: derived (the
   client's activation spells and markers), not yet seen in a client.
 - **A kill target with no marker stands at the holder the quest has the player open** (2026-11-30, production report

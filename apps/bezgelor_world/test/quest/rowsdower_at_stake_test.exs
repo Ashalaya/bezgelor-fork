@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
   that holds it in production is an Exile (Faction2 167), and its first step, "Round up some
   Rowsdowers" (QuestObjective 12751, ActivateTargetGroup on TargetGroup 4015, count 3), had no
   way to be done by one: the group's Rowsdower 32882 and the scan rowsdowers 33411 and 45892
-  have no activate spell, and the quest's own Rowsdower 33385 (spawned since the usable-member
-  fix) is pressable only under its prerequisiteIdAnimState 18, BaseFaction 166 Dominion.
+  have no activate spell, and the quest's own Rowsdower 33385 (captured nowhere, and placed by no
+  designed spawn) is pressable only under its prerequisiteIdAnimState 18, BaseFaction 166 Dominion.
 
   The quest's ability is Spell4 36312 "Q7000 - Rowsdower Roundup" ("Round up a rowsdower.", a
   2 s cast, 15 m): its Spell4Base's cast group is TargetGroup 4015 itself, and no table grants
