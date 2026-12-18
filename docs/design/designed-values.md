@@ -11987,6 +11987,30 @@ into crafting materials: it is refused and stays in the bags (Daily Rewards
 report: 13 login-day bags, such as 84949 Hefty Sack of Service Tokens and 83615
 Nexus Survival Kit, had been salvaged into materials).
 
+- **Challenge crafting bags, hoards and rune caches use their named tiers.**
+  `RewardTrackRewards` on tracks of type 3 offers 20 containers of Item2Type
+  212. Their Item2 tooltips describe the reward. The tier follows the name
+  because the Journeyman and Expert hoards have power levels 29 and 46.
+  Whitevale offers 83756 again at 1,200 points, so 84723 has no rule here.
+  `BezgelorCore.ChallengeBags` defines the following rolls. All count ranges
+  are inclusive and uniform. Repeated draws can give the same item.
+
+  | Container | Contents per opening |
+  |---|---|
+  | Crafter's Bag (84758–84762) | 3–5 independent draws. Each gives a good (70%), excellent (25%) or superb (5%) material. Ore, leather and cloth families have equal chances within a quality. |
+  | Crafter's Hoard (84698, 84722, 84726, 84734, 84738) | 1–2 units of one uniformly chosen superb material of the named tier. |
+  | Runecrafting Bag (83755–83760) | From Lesser to Superb, 1–3, 2–4, 3–5, 4–6, 5–7 or 6–8 matching fragments (78096–78101) and 2–4, 3–5, 4–6, 5–8, 6–10 or 8–12 signs. Each sign is equally likely among 78089–78094, with Fusion (78095) added from Greater. |
+  | Rune Cache (84699, 84727, 84735, 84739) | One uniformly chosen rune. Lesser has 16 elemental runes. Greater, Refined and High have 14, 24 and 33 named Fusion runes respectively. |
+
+  **Provenance: guess.** The materials follow the three qualities in
+  Item2 81821–81865 and TradeskillMaterial. The ordinary bags favour common
+  supplies and the hoards guarantee a rare one. Fragment and sign amounts
+  scale with the costs of basic runes in TradeskillSchematic2. The cache
+  pools use the matching Item2 names and levels. The tooltips specify one
+  rune. No openings of these 20 containers appear in the Jabbithole Reloaded
+  dump's `item_containers` or `item_salvages`. Recorded retail openings would
+  help establish the actual pools, quantities and odds.
+
 - **Challenger's Gear Bags (85149–85236) and Gear Crates (85237–85244)
   each give one item for the opener's class.** The tooltips specify the
   slot for named bags and the quality for both kinds. A named bag has a
@@ -12027,9 +12051,9 @@ Nexus Survival Kit, had been salvaged into materials).
   SalvageException names. Now a Salvage table type (gear), the cloth
   salvageables (Item2Type 453) and the containers the client itself lists as
   salvageable (Item2Types 212 supply bags, 199 scrap boxes, 400-403 carcasses;
-  267 named items) roll the generic materials yield by item family, as in
-  1.2.0. **No client table says what these hold: the yield is the designed
-  roll below, not their contents.** Any other item SalvageException names (PvP
+  267 named items) roll the generic materials yield by item family unless a
+  specific rule supplies contents, as for the challenge containers above.
+  Any other item SalvageException names (PvP
   and tradeskill kits 447/448, rune sacks 531/535,
   lockboxes and coffers 562/563) answers `not_openable` and stays in the bags.
   Where: `Crafting.Salvage.rolls_materials?/1`. Status: derived for the types
