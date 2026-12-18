@@ -11,6 +11,12 @@ defmodule BezgelorProtocol.Packets.World.ServerExperienceGained do
   reason              : uint32 - ExpReason (2 KillCreature, 3 Quest, ...)
   unit_target         : uint32
   ```
+
+  The client (0x1403c8760) adds total_xp_gained to its experience and takes rest_xp_amount off its
+  rest pool (32-bit, wrapping), redraws the experience bar, and stops there when total_xp_gained is
+  0: no number floats up. The only other place found that writes the pool (player +0x1688) is the
+  player create at world entry, so a pool that grew is sent as a negative rest_xp_amount
+  (`rest_gained/1`).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
@@ -38,6 +44,10 @@ defmodule BezgelorProtocol.Packets.World.ServerExperienceGained do
             signature_xp_amount: 0,
             reason: 0,
             unit_target: 0
+
+  @doc "The packet that tells the client its rest pool changed by `amount` (the moduledoc)."
+  @spec rest_gained(integer()) :: t()
+  def rest_gained(amount), do: %__MODULE__{rest_xp_amount: Bitwise.band(-amount, 0xFFFFFFFF)}
 
   @impl true
   def opcode, do: :server_experience_gained

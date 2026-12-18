@@ -835,7 +835,8 @@ defmodule BezgelorWorld.Guild.CoreTest do
       ops = for {:persist, {:achievement, _, id, %{data0: 1}}} <- e, do: id
       assert 3972 in ops
       assert [%BezgelorProtocol.Packets.World.ServerAchievementUpdate{achievements: entries}] = broadcast(e)
-      assert 3972 in Enum.map(entries, & &1.achievement_id)
+      # but the client is told the current one only (#2170)
+      assert [3972] == for(%{achievement_id: id} <- entries, id in 3972..3974, do: id)
       assert events(e) == []
     end
 

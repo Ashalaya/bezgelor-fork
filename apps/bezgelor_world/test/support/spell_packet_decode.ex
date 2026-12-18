@@ -214,7 +214,8 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
           combat_result: damage.combat_result
         })
 
-      additional = Enum.map(damage.additional_results, &go_amounts/1)
+      additional =
+        Enum.map(damage.additional_results, &Map.merge(go_amounts(&1), Map.take(&1, [:overheal, :glance])))
       {Map.merge(effect, %{damage: amounts, additional: additional}), r}
     else
       {:ok, _, r} = PacketReader.read_bits(r, 1)
@@ -231,7 +232,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
     {additional, r} =
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, reader ->
-        {amounts, reader} = damage_amounts(reader)
+        {amounts, reader} = additional_amounts(reader)
         {:ok, _result, reader} = PacketReader.read_bits(reader, 3)
         {amounts, reader}
       end)
@@ -252,6 +253,28 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       :adjusted_damage,
       :overkill_amount,
       :glance
+    ]
+
+    {values, r} =
+      Enum.map_reduce(fields, r, fn _, reader ->
+        {:ok, value, reader} = PacketReader.read_uint32(reader)
+        {value, reader}
+      end)
+
+    {Map.new(Enum.zip(fields, values)), r}
+  end
+
+  # A Multi-Hit's additional result (AdditionalEffectResult) has the client's own order: raw,
+  # amount (landed), overheal, absorption, shield, glance or absorb, overkill.
+  defp additional_amounts(r) do
+    fields = [
+      :raw_damage,
+      :adjusted_damage,
+      :overheal,
+      :absorbed_amount,
+      :shield_absorb_amount,
+      :glance,
+      :overkill_amount
     ]
 
     {values, r} =

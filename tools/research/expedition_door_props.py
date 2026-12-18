@@ -23,8 +23,9 @@ The bindings (the generators read them: expedition_phases.py, shiphand_infestati
   takes: the Blue Sparrow's door onto the X-82 (1070889, 13 m past objective 1005's anchor 33174 where reports 1746
   and 2200 were filed), the door between the medical supplies and the cargo bay (2209465, beside the Medical
   Supplies at (-64.7, -512.9, 138.8)) and the one between the medical supplies and the Medical Bay (1070904). Each
-  gets Creature2 22494, the mission's own door (CreationTypeEnum 4, display 24764, the prop's model), open from the
-  start (designed: no door locks a group in).
+  gets Creature2 22494, the mission's own door (CreationTypeEnum 4, display 24764, the prop's model), shut until
+  Scripts.InfestationDoors opens it: the airlock when the vents are closed, the cargo bay's when the hull breaches are
+  sealed, the Medical Bay's at its panel (shiphand_infestation.py writes them; this table gives their places).
 * Rage Logic (world 1627): no capture. Map/ShiphandRageLogic has seven door props: six on the Positron (the
   bridge's door 1351900, 2.8 m from report 1903, and the ones between the bridge and the speeder bay of objective
   781) and the Ragebot factory's on the asteroid (2617564, 10.8 m from the anchor 36417 of objective 786, the way
@@ -78,13 +79,6 @@ INFESTATION_DOORS = [
     (1070904, [-34.13, -522.84, 86.57], -180.0),
 ]
 INFESTATION_DOOR = 22494
-INFESTATION_DOOR_BASIS = ('The door of Map/ShiphandInfestation\'s area files placed as prop %d, PRP_Shiphand_Door_000 (position '
-                          'and rotation: derived), on the way the event takes (issue 1240). Creature2 22494 "Shiphand Door - '
-                          'W1232 - Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764: derived) is the mission\'s door; '
-                          'it is bound to the prop by ActivePropId (a map prop\'s own id), since the client keeps an unbound door '
-                          'prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the '
-                          'data)')
-
 RAGE_LOGIC_DOORS = [
     (1351900, [1129.9, 22.54, -1788.82], -90.0),
     (1350561, [1151.69, 6.24, -1788.78], -90.0),

@@ -48,6 +48,12 @@
     "events"
    ]
   },
+  "creature_rest_cycles.json": {
+   "area": "Open world and spawns: Resting creatures",
+   "sections": [
+    "creature_rest_cycles"
+   ]
+  },
   "creature_abilities.json": {
    "area": "Combat and classes: Creature abilities",
    "sections": [
@@ -85,6 +91,12 @@
    ]
   },
   "designed_challenge_durations.json": {
+   "area": "Open world and spawns: Challenges",
+   "sections": [
+    "challenges"
+   ]
+  },
+  "designed_challenge_kill_scales.json": {
    "area": "Open world and spawns: Challenges",
    "sections": [
     "challenges"
@@ -287,6 +299,16 @@
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
    "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
+  },
+  "burrowed_harvest_nodes.json": {
+   "area": "Open world and spawns: Burrowed harvest nodes",
+   "provenance": "derived",
+   "basis": "Creature2 ids of the harvest nodes whose every Creature2DisplayInfo model is an ore node (MiningNode_*.m3), a relic node (Relic_Critter_*.m3) or MiningHorde.m3. Those models share one skeleton, and its Default_Cast_Burrow_Loop (822) holds the crab under the ground with only the stone showing (read from the models' sequence tables). Also, per node, its stone stages still ahead (node_stages, [stage, Creature2DisplayInfo id]): a model's displays with stones, in id order, are its stages (ore: ever smaller stones, meshes 86-89; relic: one piece fewer each)."
+  },
+  "harvest_node_health_steps.json": {
+   "area": "Open world and spawns: Harvest node health steps",
+   "provenance": "derived",
+   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. Ids and steps only."
   },
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",

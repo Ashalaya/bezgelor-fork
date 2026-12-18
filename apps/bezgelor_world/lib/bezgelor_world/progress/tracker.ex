@@ -205,8 +205,7 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   defp list_once(%{connection: connection} = state) when is_pid(connection) do
     send_to(connection, %ServerAchievementList{
-      achievements:
-        for({id, row} <- Enum.sort(state.engine.achievements.rows), do: Achievements.client_entry(id, row))
+      achievements: Achievements.client_entries(state.engine.achievements)
     })
 
     %{state | listed_to: connection}

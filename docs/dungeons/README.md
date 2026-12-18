@@ -167,7 +167,7 @@ spawn_source  "world_spawns" when the creatures come from the world's capture
               (creature_spawns.json, NF world DB) instead of spawns[]
 entrances[]   kind (start | open_world_portal | exit_portal), label, world_id,
               position [x,y,z], yaw, world_location_id?, creature_id?,
-              instance_portal_id?, source, basis
+              instance_portal_id?, spawned_by?, source, basis
 spawns[]      id, label, creature_id {normal, veteran?}, position, yaw, role
               (boss | miniboss | add | helper | flavour | object | portal),
               pack?, encounter?, source, basis
@@ -175,6 +175,15 @@ encounters[]  id, name, order?, objective_id?, creature_id {normal, veteran?},
               creatures[]?, adds[]?, location?, phases?, interrupt_armor?,
               enrage?, abilities[] {..., source, basis}, reference?, script?
 ```
+
+An entrance's `spawned_by` names who puts the unit up: absent, the data's own
+`spawns[]` (a standing unit); `"script"`, the map script of that world, which
+the entrance's `basis` names (the Datascape's exit when Avatus dies, Fragment
+Zero's exit ship when the expedition ends). The instance exit tests
+(`apps/bezgelor_world/test/bezgelor_world/zone/instance_exits_test.exs`) assert
+a standing exit against the spawns and drive each script-owned exit's script to
+the point it spawns the unit, so a position that only a script uses is still
+checked.
 
 Raids keep their extra research (`world`, `public_event`, `minibosses`,
 `events`, `trash`, `trash_abilities`, `objectives`, `reference`); world bosses

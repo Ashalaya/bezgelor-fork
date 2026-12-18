@@ -100,7 +100,7 @@ def instance_zone_names():
     ours = scope.Ours()
     res = {}
     d = os.path.join(g.DATA, 'instances')
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         data = json.load(open(os.path.join(d, f)))
         slug = data.get('slug') or f[:-5]
         names = {norm_zone(data.get('name'))} | set(INSTANCE_ALIASES.get(slug, []))

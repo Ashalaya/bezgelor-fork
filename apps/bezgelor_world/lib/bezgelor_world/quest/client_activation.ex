@@ -35,8 +35,10 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   guides) can't be done by the client.
 
   "May take" is read here as: not in the log (or Mentioned, Botched or
-  Ignored; a flag-0x400 quest only so) and every prerequisite quest
-  completed. The client's own check (FUN_140552550) also reads level, faction,
+  Ignored; a flag-0x400 quest only so), every prerequisite quest completed, and
+  none of its exclusive alternatives in the log (`Info.exclusions/1`: Quest2
+  `questIdExclusionPreq0`-`2`, which `QuestLog.excluded?/2` refuses the accept
+  for). The client's own check (FUN_140552550) also reads level, faction,
   race and class; the NPE and the quest chains the tests use don't depend on
   those.
   """
@@ -49,6 +51,9 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   @completed 3
   # Botched, Mentioned, Ignored: the inactive quests the server keeps
   @inactive [4, 5, 7]
+  # The states of an exclusive alternative that shut a quest out (an abandoned one doesn't;
+  # `QuestLog.excluded?/2` reads the same three).
+  @excluded_states [@accepted, @achieved, @completed]
   # QuestObjectiveType
   @talk_to 3
   @activate_entity2 9
@@ -73,9 +78,13 @@ defmodule BezgelorWorld.Quest.ClientActivation do
           reason = give_reason(q, quests),
           do: {reason, q}
 
-    receives = for q <- received_by(creature_id), state(quests, q) in [@accepted, @achieved], do: {:receives, q}
+    receives =
+      for q <- received_by(creature_id),
+          state(quests, q) in [@accepted, @achieved],
+          do: {:receives, q}
 
-    gives ++ receives ++ objectives(creature_id, quests, [@talk_to, @talk_to_target_group], :talk_to)
+    gives ++
+      receives ++ objectives(creature_id, quests, [@talk_to, @talk_to_target_group], :talk_to)
   end
 
   @doc "Whether a right-click on the creature opens its dialog for this player."
@@ -87,7 +96,8 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   client's "Interact" activation, used with ClientActivateUnit.
   """
   @spec interact(non_neg_integer(), quests()) :: [{:activate, non_neg_integer()}]
-  def interact(creature_id, quests), do: objectives(creature_id, quests, [@activate_entity2], :activate)
+  def interact(creature_id, quests),
+    do: objectives(creature_id, quests, [@activate_entity2], :activate)
 
   defp give_reason(quest_id, quests) do
     case state(quests, quest_id) do
@@ -98,12 +108,15 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   end
 
   # A quest with Quest2 flag 0x400 needs a call's offer first (`Info.needs_mention?/1`): the client
-  # offers it only from its map of inactive quests (Botched, Mentioned, Ignored here).
+  # offers it only from its map of inactive quests (Botched, Mentioned, Ignored here). A quest one of
+  # whose exclusive alternatives the player has taken or done is not one to offer either
+  # (`Info.exclusions/1`, the columns `QuestLog.excluded?/2` refuses the accept for).
   defp may_take?(quest_id, state, quests) do
     case Info.get(quest_id) do
       {:ok, info} ->
         (state != nil or not Info.needs_mention?(info)) and
-          Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed))
+          Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed)) and
+          not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states))
 
       _ ->
         false
@@ -125,13 +138,18 @@ defmodule BezgelorWorld.Quest.ClientActivation do
         do: {tag, quest_id}
   end
 
-  defp names?(%{type: @talk_to_target_group, data: group}, _creature_id, groups), do: group in groups
+  defp names?(%{type: @talk_to_target_group, data: group}, _creature_id, groups),
+    do: group in groups
+
   defp names?(%{data: data}, creature_id, _groups), do: data == creature_id
 
   defp received_by(creature_id) do
     case Store.get_creature_full(creature_id) do
-      {:ok, creature} -> for key <- @receiver_keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
-      _ -> []
+      {:ok, creature} ->
+        for key <- @receiver_keys, (id = Map.get(creature, key)) not in [nil, 0], do: id
+
+      _ ->
+        []
     end
   end
 

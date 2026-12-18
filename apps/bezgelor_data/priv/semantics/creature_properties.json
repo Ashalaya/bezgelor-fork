@@ -97,7 +97,7 @@
   },
   "Creature2OverrideProperties": {
    "name": "Creature2OverrideProperties",
-   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
+   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
    "status": "probable",
    "hypotheses": [
     {
@@ -130,7 +130,8 @@
     }
    ],
    "consumers": [
-    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40)"
+    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40)",
+    "BezgelorWorld.CreatureProperties.own_value/2 (131, by BezgelorWorld.Zone.PlayerChallenges.kill_weight/2)"
    ],
    "tests": [
     "apps/bezgelor_world/test/creature_properties_test.exs"

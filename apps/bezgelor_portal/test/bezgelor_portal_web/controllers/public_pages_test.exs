@@ -369,7 +369,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 8, 2026."
+      assert text =~ "Draft of December 15, 2026."
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
@@ -398,6 +398,22 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
 
       assert text =~ "salted hashes, bug reports, ideas, memories, sanctions and the audit log: no fixed limit."
       assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
+    end
+
+    test "the privacy policy says what a Discord link records, who sees it and how long it is kept", %{conn: conn} do
+      {html, text} = page_text(conn, "/privacy")
+      refute text =~ "linking is not offered"
+      assert html =~ ~s(id="discord-link")
+
+      [_, section] = String.split(text, "Discord account linking (if you use it)", parts: 2)
+      [section | _] = String.split(section, "Characters, mail, friends and trade", parts: 2)
+
+      for phrase <- ["Discord user id", "username", "the date", "audit log", "no email address",
+                     "does not keep", "Linked role", "until you unlink", "72 hours", "also after the account is closed"] do
+        assert section =~ phrase, "the Discord link section does not mention #{phrase}"
+      end
+
+      assert text =~ "Discord, for the bug report feed, for account linking"
     end
 
     test "the privacy policy says who runs it, on what basis, where, and what people can ask for", %{conn: conn} do

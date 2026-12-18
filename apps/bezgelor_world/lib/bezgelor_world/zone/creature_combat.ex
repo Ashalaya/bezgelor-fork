@@ -249,6 +249,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
+  defp within_aggro_height?(creature_state, {_, y, _}, {_, py, _}) do
+    case Map.get(Map.get(creature_state, :spawn_def) || %{}, :aggro_height) do
+      h when is_number(h) -> abs(py - y) <= h
+      _ -> true
+    end
+  end
+
+  defp within_aggro_height?(_creature_state, _position, _player_position), do: true
+
   defp aggro_candidates(creature_state, players, position, flags) do
     # A script's own range keeps its meaning (plus both hit radii); the default is centre to centre.
     aggro_range = Map.get(flags, :aggro_range) || @notice_range
@@ -267,6 +276,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         not Map.get(player, :aggro_immune?, false),
         d = distance(position, player.position),
         d <= max(aggro_range, @aggro_range) + player.hit_radius + 2.0,
+        # A spawn's `aggro_height` (opt-in): no notice through a deck above or below (a ship's walkway over its bay,
+        # where the server has no line of sight to ask).
+        within_aggro_height?(creature_state, position, player.position),
         # Nor those a ReputationModify aura makes friendly or neutral with its faction
         # ("Settler Buff - Auroria Tract 1 - Canimid No Aggro", "q2164 - Friendly To Garr").
         # Asked after the range: it reads faction data.
@@ -609,7 +621,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def tick(%{ai: %{state: :combat}} = c, players, now) do
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate),
-        do: c |> freeze_facing(players, now) |> held_tick(players, now),
+        do: c |> stop_held(now) |> freeze_facing(players, now) |> held_tick(players, now),
         else: fight(c, players, now)
 
     {c |> sync_threat_list(players) |> sync_hostility(), casts}
@@ -806,6 +818,14 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       else: {c, []}
   end
 
+  # A creature that cannot act does not move: a move under way when the crowd control landed stops where it has got to.
+  # Without this the client went on walking it (Wrathbone, 2026-12-10: his Ground and Pound interrupted, he began to
+  # chase in the moment before his Moment of Opportunity held him, and walked in place through it). A script's motion
+  # (`script_pose/4`: a leap, a knockback) is left to end.
+  defp stop_held(c, now) do
+    if Map.get(c, :move) && not posed?(c, now), do: hold(c, current_position(c, now)), else: c
+  end
+
   # A creature that cannot act does not turn (designed: one rule for every incapacitating crowd control, a Moment of
   # Opportunity among them). Its viewers' clients keep turning it to the unit it was told to face
   # (SetRotationFaceUnit), so a stunned creature followed a player walking round it. On its first tick under such a
@@ -932,11 +952,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
 
         cond do
+          # A script carries it through a motion (`script_pose/4`: Wrathbone's leap home): nothing of its own,
+          # no stop, no swing, no chase, until it arrives.
+          posed?(c, now) ->
+            {touch(c, target_guid, now), []}
+
           # A script's cast in progress (a boss ability): stand, face the
           # target, no swings, no chase (NF: NPCs stand still to cast).
           # And a moment after it, holding the cast's facing (`cast_done/2`).
+          # A script's own move within the cast goes on (`script_moving?/2`); once it has arrived it is let go
+          # without a stop (a stop turns the unit to its target, which cut the next scripted turn short: the
+          # Cyclopean Parasite's spins, a client test).
           casting?(c, now) or Map.has_key?(c, :facing_held) ->
-            {c |> stop(position, target_guid) |> touch(target_guid, now), []}
+            cond do
+              script_moving?(c, now) -> {touch(c, target_guid, now), []}
+              script_moved?(c) -> {c |> arrived(position) |> touch(target_guid, now), []}
+              true -> {c |> stop(position, target_guid) |> touch(target_guid, now), []}
+            end
 
           # Nothing to hit with (no swing, no ability, no script): it stands where it is rather
           # than run after its target (`no_attack?/2`).
@@ -1417,6 +1449,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp attack_ready?(c, now), do: now >= (Map.get(c, :next_attack_at) || now)
 
+  # In the middle of a script's motion (`script_pose/4`).
+  defp posed?(c, now), do: match?(%{posed: true, arrives_at: at} when at > now, Map.get(c, :move))
+
   # Busy with a scripted cast (or held by a script) until `casting_until`.
   defp casting?(c, now) do
     case Map.get(c, :casting_until) do
@@ -1847,7 +1882,38 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   """
   @spec script_move(map(), {float(), float(), float()}, number() | nil, integer()) :: map()
   def script_move(c, to, speed, now) do
-    move(c, current_position(c, now), to, (speed || base_run_speed(c, profile(c))) / 1, now)
+    from = current_position(c, now)
+    speed = (speed || base_run_speed(c, profile(c))) / 1
+
+    c = move(c, from, to, speed, now)
+
+    c
+    |> Map.put(:script_move_until, now + round(distance(from, to) / max(speed, 0.1) * 1000))
+    |> Map.put(:script_move, Map.get(c, :move))
+  end
+
+  # A script's move still under way: a cast in progress does not stop it (the Cyclopean Parasite steps within
+  # its Splattering Slime, Scripts.InfestationCyclopean).
+  defp script_moving?(c, now), do: (Map.get(c, :script_move_until) || 0) > now and script_moved?(c)
+
+  # (the move under way is the one the script began, not a chase begun since)
+  defp script_moved?(c), do: Map.get(c, :move) != nil and Map.get(c, :move) == Map.get(c, :script_move)
+
+  defp arrived(c, position),
+    do: c |> Map.put(:move, nil) |> Map.put(:script_move_until, nil) |> Map.put(:script_move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
+
+  @doc "A script's `{:move_path, who, points, speed}`: along `points` from where it stands, at `speed` (m/s)."
+  @spec script_path(map(), [{float(), float(), float()}], number() | nil, integer()) :: map()
+  def script_path(c, points, speed, now) do
+    from = current_position(c, now)
+    speed = (speed || base_run_speed(c, profile(c))) / 1
+    path = [from | points]
+    finish = List.last(points)
+    send_commands(c, CreatureMovement.path_commands(path, speed))
+    duration = trunc(path_length(path) / speed * 1000)
+    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
+
+    c |> Map.put(:move, move) |> then(&%{&1 | entity: %{&1.entity | position: finish}})
   end
 
   # Movement mode Free (ServerEntityCommand SetMode: 0 Walk, 1 Swim, 2 Slide, 3 Free).
@@ -1998,7 +2064,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     c
     |> carried_mark(opts)
-    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms}))
+    # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
+    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true}))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
   end
 

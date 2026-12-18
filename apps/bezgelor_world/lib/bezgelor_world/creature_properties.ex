@@ -27,9 +27,10 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Only BaseHealth and Stamina take their override: the other override
-  properties (interrupt armor, move speed, recharge times, ...) are not yet
-  checked against retail and keep the default (#240).
+  Of these defaults only BaseHealth and Stamina take their override: the other
+  override properties (interrupt armor, move speed, recharge times, ...) are not
+  yet checked against retail and keep the default (#240). `own_value/2` gives
+  any override; a Combat challenge kill reads XpMultiplier (131) with it.
   """
 
   alias BezgelorData.{Derived, Store}
@@ -107,6 +108,13 @@ defmodule BezgelorWorld.CreatureProperties do
 
   def property(creature_id, level, property), do: raw_property(creature_id, level, property)
 
+  @doc """
+  The BaseHealth row of a Creature2 id at a level (CreatureLevel x archetype x difficulty x tier),
+  without its Stamina's health (`max_health/2` adds that).
+  """
+  @spec base_health_row(non_neg_integer(), non_neg_integer()) :: float()
+  def base_health_row(creature_id, level), do: raw_property(creature_id, level, @base_health)
+
   defp raw_property(creature_id, level, property) do
     case own(property, overrides(creature_id)) do
       nil ->
@@ -123,6 +131,14 @@ defmodule BezgelorWorld.CreatureProperties do
     do: base_health
 
   defp with_stamina(_creature_id, base_health, stamina), do: base_health + @health_per_stamina * stamina
+
+  @doc """
+  The creature's own value for a property as its Creature2OverrideProperties row has it, nil when it has
+  none. `property/3` takes only the verified ones (see the moduledoc); a caller with retail evidence for
+  another property asks here.
+  """
+  @spec own_value(non_neg_integer(), non_neg_integer()) :: float() | nil
+  def own_value(creature_id, property), do: Map.get(overrides(creature_id), property)
 
   # The creature's own value for a property (Creature2OverrideProperties), nil
   # when it has none or the property's override is not honoured yet.
