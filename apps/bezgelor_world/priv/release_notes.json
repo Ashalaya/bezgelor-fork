@@ -2,7 +2,7 @@
   {
     "version": "1.2.5",
     "date": "2026-12-18",
-    "title": "Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 40 quest, class and world fixes",
+    "title": "Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes",
     "new": [
       {
         "text": "Link your Discord account in account settings so staff can confirm that a request you make on Discord, such as a character rename, comes from you. You can unlink it at any time and choose whether the Linked role shows on the Discord server.",
@@ -175,11 +175,6 @@
       {
         "text": "Leaving Infestation, Outpost M-13, Fragment Zero, the Combat Training Room or the Protostar Supermall without a saved return point now takes you to your own faction's entrance.",
         "group": "Instances"
-      },
-      {
-        "text": "Infestation: Contaminated Shiphands can be healed again, and healing them counts for the optional objective.",
-        "group": "Instances",
-        "credit": "Reported by players"
       },
       {
         "text": "Protogames Academy: a player hit by Wrathbone's falling Magma Rock no longer keeps taking Magma Shard damage for the rest of the fight.",

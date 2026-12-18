@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 40 quest, class and world fixes
+## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes
 
 ### ✨ New Features
 
@@ -71,7 +71,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Instances**
 
 - Leaving Infestation, Outpost M-13, Fragment Zero, the Combat Training Room or the Protostar Supermall without a saved return point now takes you to your own faction's entrance.
-- Infestation: Contaminated Shiphands can be healed again, and healing them counts for the optional objective. (Reported by players)
 - Protogames Academy: a player hit by Wrathbone's falling Magma Rock no longer keeps taking Magma Shard damage for the rest of the fight. (Community contribution)
 - Protogames Academy: the bosses are immune to crowd control, so a Grapple used as an interrupt no longer pulls them.
 
