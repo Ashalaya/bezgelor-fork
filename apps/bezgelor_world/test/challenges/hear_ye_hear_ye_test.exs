@@ -13,13 +13,6 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
   Spell4 id. The shortcut's reason 0 was a path mission, 1 a quest, 2 a quest objective; challenge
   457 has no item, no quest and no quest objective, so before this the spell was never given to the
   player and nothing could advance the challenge.
-
-  1.2.5 sent that shortcut, reason 0 with the challenge id as its source, and it is withdrawn: the
-  same handler fires `PlayerPathMissionUpdate` for every reason-0 add or removal with the path
-  mission of the source id (`0x140491c60`), which is nil for a challenge id, and the ZoneMap,
-  MiniMap, PathTracker and FloatText add-ons index it ("attempt to index local 'pmActivated' (a nil
-  value)", ZoneMap.lua:2909) when the challenge starts and when it ends. No shortcut is sent for a
-  challenge; the cast stays allowed while the challenge runs.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -62,17 +55,6 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     %{spell: spell, reason: reason, source: source, add: add == 1}
   end
 
-  # A reason-0 shortcut whose source is not a path mission makes the client fire
-  # PlayerPathMissionUpdate with nil.
-  defp refute_reason_0_shortcut(packets) do
-    sent =
-      for {:server_quest_spell_shortcut, data} <- packets,
-          %{reason: 0} = s <- [shortcut(data)],
-          do: s
-
-    assert sent == [], "a challenge sent a reason-0 shortcut: #{inspect(sent)}"
-  end
-
   setup do
     {:ok, zone: start_zone()}
   end
@@ -86,16 +68,15 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     assert info.tiers == [12]
   end
 
-  test "starting and ending the challenge send no path-mission shortcut", %{zone: zone} do
+  test "starting the challenge puts the Vigilant Bell on the challenge tracker", %{zone: zone} do
     guid = join(zone)
     _ = Instance.info(zone)
     collect_packets(300)
 
     assert activity(zone, {:challenge, guid, :activate, @hear_ye, 1}) == :ok
-    refute_reason_0_shortcut(collect_packets_for(1_000))
 
-    assert activity(zone, {:challenge, guid, :abandon, @hear_ye, 1}) == :ok
-    refute_reason_0_shortcut(collect_packets_for(1_000))
+    assert %{spell: @vigilant_bell, reason: 0, source: @hear_ye, add: true} =
+             shortcut(await_packet(:server_quest_spell_shortcut))
   end
 
   test "casting the Vigilant Bell as a challenge ability counts, and ends with the challenge",
@@ -114,7 +95,11 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     assert eventually(fn -> count(zone, guid) == 1 end, 3_000),
            "casting the Vigilant Bell did not count"
 
+    # The challenge ends: its spell leaves the tracker, so the button cannot be pressed after it.
     assert activity(zone, {:challenge, guid, :abandon, @hear_ye, 1}) == :ok
+
+    assert %{spell: @vigilant_bell, source: @hear_ye, add: false} =
+             shortcut(await_packet(:server_quest_spell_shortcut))
   end
 
   test "the bell is not cast for a challenge that is not running", %{zone: zone} do

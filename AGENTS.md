@@ -151,11 +151,18 @@ so, or skip.
   sections of the milestone's merged pull requests with `python3 -I tools/release_notes_from_prs.py --milestone
   <version> --title "<headline>" --write`, so no pull request edits `apps/bezgelor_world/priv/release_notes.json`
   and a release of a hundred pull requests does not conflict on it. The file's format: entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
-  "improved": [...], "fixed": [...], "field_kit": { "version", "new", "improved", "fixed" } }`; `version`, any
-  section and `field_kit` are optional, and an item may be `{ "text", "credit" }` to say where it came from (name a
+  "improved": [...], "fixed": [...], "field_kit": { "version", "new", "improved", "fixed" },
+  "point_releases": [ { "version", "date", "fixed": [...] } ] }`; `version`, any
+  section, `field_kit` and `point_releases` are optional, and an item may be `{ "text", "credit" }` to say where it came from (name a
   reporter only if they agreed). Write what changed for the player, in
   plain sentences, one line per change; no issue ids, commit hashes, code names or markup (the checks in
-  `BezgelorWorld.BugReport.ReleaseNotes.Parser` refuse them). A Field Kit `version` in the newest entry that has one
+  `BezgelorWorld.BugReport.ReleaseNotes.Parser` refuse them). A **point release** is a hotfix to the entry's release (the file keeps one entry per date, so a hotfix
+  is not an entry of its own): its `version` is the entry's with one more number (`1.2.5.1` under `1.2.5`, so the entry
+  needs a `version`), its `date` is the entry's or later, and `fixed` holds at least one line (text, or `{ "text",
+  "credit" }`, no group); several are listed newest first. The release notes page draws each in a small box
+  under the release's title, `release_notes.py` as a block quote under its heading, and the News tab and
+  `/c news` list its lines after the entry's own ("Hotfix 1.2.5.1: ..."). The home page does not show it. A hotfix is written into the file by hand
+  (`release_notes_from_prs.py` neither creates nor changes point releases). A Field Kit `version` in the newest entry that has one
   must be the add-on's `toc.xml` version (a test checks it). Then run `python3 -I tools/release_notes.py`, which
   rewrites `docs/players/release-notes.md`; `--check` fails when it is stale. The website's page
   (`/community/release-notes`), the News tab and `/c news` read the same file.
