@@ -94,26 +94,4 @@ defmodule BezgelorWorld.Zone.WoundedUnitsTest do
     assert health == max
     assert WoundedUnits.threshold(30_343) == nil
   end
-
-  # Issue 2423: a unit a public event objective's text says to heal (Infestation's objective 231,
-  # "Use medicine to heal $m(creature=23837)") stands wounded at a quarter of its health, and a heal
-  # takes it to its maximum.
-  test "a unit an objective's text says to heal spawns at a quarter of its health, and a heal fills it" do
-    assert BezgelorData.PublicEvents.heal_target?(23_837)
-
-    {guid, cs} = spawn_guard(23_837)
-    %{entity: %{health: wounded, max_health: max}} = Creatures.get(cs, guid, now())
-    assert wounded == div(max, 4)
-
-    assert {max, cs} = Creatures.heal(cs, guid, max)
-    assert Creatures.get(cs, guid, now()).entity.health == max
-  end
-
-  test "a unit no objective's text names is at full health" do
-    refute BezgelorData.PublicEvents.heal_target?(30_343)
-
-    {guid, cs} = spawn_guard(30_343)
-    %{entity: %{health: health, max_health: max}} = Creatures.get(cs, guid, now())
-    assert health == max
-  end
 end

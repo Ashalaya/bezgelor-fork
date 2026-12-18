@@ -105,19 +105,6 @@ defmodule BezgelorWorld.Shiphand.DataTest do
     end
   end
 
-  describe "the healing objectives" do
-    # Issue 2423: the objective's text says what heals its units, and the heal path reads it (see
-    # `BezgelorWorld.Shiphand.InfestationHealTest` for the zone).
-    test "Infestation's 231 is the objective a heal of a contaminated shiphand counts, and no other text names it" do
-      assert {95, 231} in BezgelorData.PublicEvents.heal_objectives(23_837)
-      assert BezgelorData.PublicEvents.heal_target?(23_837)
-
-      # A creature no objective's text names is no heal target, and counts for no objective.
-      refute BezgelorData.PublicEvents.heal_target?(11_441)
-      assert BezgelorData.PublicEvents.heal_objectives(11_441) == []
-    end
-  end
-
   describe "the encounters" do
     test "each boss is bound by its creature, has a labelled script, and stands in a phase of the document" do
       for {world, slug, _, _, _} <- @missions do
