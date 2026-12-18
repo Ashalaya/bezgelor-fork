@@ -45,7 +45,9 @@ defmodule BezgelorWorld.Tradeskills.NodeHealthTest do
     assert packet.entity_type == 5
     assert {0, 0, 1540} in packet.stats
     assert Enum.any?(packet.stats, &match?({10, 0, level} when level == 10, &1))
-    assert Enum.count(packet.stats) == 2
+    # (and its dug-in StandState 7, BezgelorData.BurrowedNodes)
+    assert {12, 2, 7} in packet.stats
+    assert Enum.count(packet.stats) == 3
     assert packet.properties == [{7, 1540.0, 1540.0}]
   end
 

@@ -13,9 +13,12 @@ defmodule BezgelorWorld.Zone.QuestFoes do
       again), unless a player in the zone still needs it turned.
 
   When: the player's quest log changes (`quests_changed/4`, from the zone's `update_quests`), the
-  player enters the zone (`sync/2`), and a turned unit respawns (`respawned/2`). Every live unit of
-  the creature in the zone turns, not only those near the player: the designed spawns these quests
-  rely on are single units (Pyrius Octavian 51440). Designed (docs/design/designed-values.md, Quests).
+  player enters the zone (`sync/2`), and a turned unit respawns (`respawned/2`). An activation
+  changes the log like any other credit, so the units an earlier scan of the same creature held back
+  turn as soon as the scan is done (`Quest.Foes.awaits_activation?/5`, "Outing the Mole" 7658).
+  Every live unit of the creature in the zone turns, not only those near the player: the designed
+  spawns these quests rely on are single units (Pyrius Octavian 51440). Designed
+  (docs/design/designed-values.md, Quests).
   """
 
   alias BezgelorProtocol.PacketWriter

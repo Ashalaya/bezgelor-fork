@@ -1,6 +1,6 @@
 # Explorer scavenger hunts, doors and activate checklists: what the data cannot play (design note, server gaps)
 
-Status: **not changed**. The day-one bot plays Explorer vistas, areas, doors, scavenger hunts and cartography
+Status: the clue types were corrected on 2026-12-15 (hunts, below); the other gaps are **not changed**. The day-one bot plays Explorer vistas, areas, doors, scavenger hunts and cartography
 (`DayOne.ExplorerPlan`, `DayOne.SettlerPlan`) and reports the missions the server cannot credit as
 `path_mission_unsupported` with "server gap" in the detail. This note records what is missing. Evidence: the first
 path-interleave run of the Exile Medic Explorer lane, levels 15 to 22 (episodes 49 and 120), where 7 hunts and 5
@@ -8,22 +8,40 @@ doors came back unsupported and one activate checklist (3205) stuck; counts belo
 each mission in the world of its episode, from `ExplorerPlan` (tests in `explorer_plan_test.exs`). A hunt is counted
 under the first gap the plan meets (start creature, then clues in order), so its other gaps are not in the counts.
 
-## Scavenger hunts (13): 12 of 56 can be played
+## Scavenger hunts (13): 30 of 56 can be played
 
-The server starts a hunt on activating its start creature and solves a clue on an activation (ActivateCreature, type 0),
-a kill (CreatureDrop, type 1) or a search within the clue's radius (Dig, type 2) (`Zone.PathHooks.hunt_unit/7`, `search/4`).
-Activate and dig clues work over the wire (816, 843). The rest:
+The server starts a hunt on activating its start creature and solves a clue on a kill (CreatureDrop, type 0), an
+activation (ActivateCreature, type 1) or a search within the clue's radius (Dig, type 2) (`Zone.PathHooks.hunt_unit/7`,
+`search/4`). The numbers are the client's own: it registers `PathMission.ExplorerScavengerClueType_CreatureDrop` as 0,
+`_ActivateCreature` as 1 and `_Dig` as 2 (WildStar64.exe `0x14067b41b` to `0x14067b474`).
 
-* **Kill clues that name objects (20 hunts).** The creatures of a CreatureDrop clue are nearly all crates, lockboxes, mounds
-  and debris ("Eldan Lockbox", "Ammo Crate", "Disturbed Snow Mound"): of 51 creatures named by kill clues, 31 spawn only as
-  entity type 10 (Simple objects), 17 have no spawn in their episode's world, and 3 are units or type 32. An attack on one is
-  refused (cast result 0x33, no damage; seen over the wire on 23135 and 21211), so the server's kill credit never fires. What
-  would decide it: whether the client credits a CreatureDrop clue on opening the object (activation), which the server
-  credits for an ActivateCreature clue only. That is a guess; the client data does not say.
-* **Kill clues that name nothing (11 hunts).** 787, 815, 831, 880, 796 and others: creature 0 and target group 0, only a
-  minimap place and a radius. The server solves a clue by a creature, so these cannot be finished.
-* **Start creature without a spawn (11 hunts)**, and **clue creatures without a spawn (2)**: for example 831, whose start creature
-  21917 has no spawn in world 51.
+**Corrected (2026-12-15).** The server had types 0 and 1 the other way round, and an earlier version of this note asked why
+20 "kill" clues named crates, lockboxes and mounds: they are ActivateCreature clues. The data agrees in every case that can be
+checked. Clue texts of type 0 say "Slay the bird" and "Kill Gnarlfoot Razortails", and their units have no activate spell;
+no unit named by a type 1 clue and spawned is a fighting one, and many of their descriptions say "Scavenger Hunt - Activate
+Target". With the types swapped, 12 hunts could be credited, and only the two that are all digging (1309, 1956) without using a
+hostile unit that the client offers no use for. With them right, 30 can, the 12 among them, and no hunt lost its way to the end:
+311, 700, 792, 816, 843, 879, 881, 1132, 1140, 1156, 1189, 1309, 1325, 1338, 1385, 1689, 1701, 1716, 1746, 1843, 1853, 1949,
+1954, 1956, 2094, 3059, 3062, 3165, 3169 and 3234.
+
+**A started hunt stays started (2026-12-15).** The client reads a hunt as Started from state flag bit 30 of the mission
+(GetMissionState `0x14056b410`), fires PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`), and shows the
+clue list, the clues' proximity and the dig button only for a started hunt. The server sent no such bit and forgot the hunt when
+the player left the zone. It now saves and sends the bit and sends the open clues again on entry. A hunt begun before this
+change is started again at its start creature; its solved clues are kept.
+
+Two activate clues (792 clue 0, 881 clue 0) name objects without an activate spell ("Disturbed Snow Mound", "Submerged Locker"). The
+server credits a plain use of them (ClientActivateUnit); whether the client offers one has not been tested.
+
+The rest cannot be finished, each counted under its first gap:
+
+* **Start creature without a spawn (11 hunts):** 831, 868, 1583, 2234, 2268, 2274, 2310, 2356, 2959, 3090, 3092. 831 also has a
+  clue that names no creature.
+* **Clues that name no creature (10 hunts):** 713, 787, 796, 815, 880, 1483, 2082, 2311, 2536, 3135. Eight have an activate clue with
+  creature 0 and target group 0, only a minimap place and a radius. Several of these have a spawned unit whose description names the
+  mission ("Security Crate", m796; "Dominion Lockbox", m880; "Chompacabra Mound", m2082), which the clue row does not
+  link. 2536 and 3135 have a kill clue whose target group names a faction (type 3), which `target_group_creatures/1` does not read.
+* **Clue creatures without a spawn (5 hunts):** 2204, 2335, 2382, 3094, 3209.
 
 ## Doors (12): 19 of 36 can be played
 

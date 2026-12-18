@@ -171,7 +171,7 @@ defmodule BezgelorWorld.ServicesDbTest do
   end
 
   describe "durability" do
-    test "death costs every durable equipped item 10%", %{character: c} do
+    test "death costs every durable equipped item 5%", %{character: c} do
       chest = equip(c, @chest, 0)
       sword = equip(c, @sword, 16, 5)
       shield = equip(c, 8534, 15)
@@ -181,7 +181,7 @@ defmodule BezgelorWorld.ServicesDbTest do
       assert result.broken_changed?
 
       by_id = Map.new(Db.get_items(c.id, :equipped), &{&1.id, &1.durability})
-      assert by_id[chest.id] == 90
+      assert by_id[chest.id] == 95
       assert by_id[sword.id] == 0
       assert by_id[shield.id] == 100
 

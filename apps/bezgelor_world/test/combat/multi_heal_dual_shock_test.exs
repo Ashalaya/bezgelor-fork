@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Combat.MultiHealDualShockTest do
   @listener 141_665
   @direct_heal_group 248
   @regeneration_amp 860
+  @tactical_retreat 23_281
   @regeneration_heal 60_970
   @item_talent_proxy 8_076
   @item_talent_heal 16_085
@@ -123,6 +124,17 @@ defmodule BezgelorWorld.Combat.MultiHealDualShockTest do
            )
 
     assert {:ok, %{spell4IdAugment: augment}} = Amps.get(@regeneration_amp)
+
+    # The AMP's tick is a Proxy whose caster prerequisite (8127) is "the caster is stealthed", checked on every tick
+    # since PR 2285; Tactical Retreat takes the Stalker into stealth.
+    cast(zone, stalker, @tactical_retreat)
+
+    eventually(
+      fn -> Enum.any?(Map.values(auras(zone, stalker)), &Map.get(&1, :stealth, false)) end,
+      6_000,
+      "the Stalker never entered stealth"
+    )
+
     injure(zone, stalker)
     flush_sent()
 

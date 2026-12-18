@@ -15,7 +15,7 @@ defmodule BezgelorProtocol.CreatureView do
   @compile {:no_warn_undefined, [BezgelorWorld.CreatureManager, BezgelorWorld.CreatureViewers]}
 
   alias BezgelorProtocol.{Connection, CreatureMovement}
-  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityDestroy}
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityDestroy, ServerEntityStandState}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
 
@@ -111,6 +111,19 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> create
       end
 
+    # A mining or relic node hit down to a smaller stone (BezgelorWorld.Zone.Creatures, BezgelorData.BurrowedNodes):
+    # late viewers see that stone, not the spawn's. One with fewer health steps starts with a smaller one
+    # (BezgelorData.BurrowedNodes.start_stage/2).
+    create =
+      case node_display(creature_state) do
+        display when is_integer(display) -> %{create | display_info: display}
+        _ -> create
+      end
+
+    # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
+    scurried? = Map.get(creature_state, :scurried) == true
+    create = if scurried?, do: %{create | stats: List.keydelete(create.stats, 12, 0)}, else: create
+
     {:ok, writer} = ServerEntityCreate.write(create, PacketWriter.new())
     create_packet = {:server_entity_create, PacketWriter.to_binary(writer)}
     ai = creature_state.ai
@@ -142,8 +155,56 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: visual_effects_packet(create.guid, creature_id)
 
-    [create_packet | flags ++ effects ++ movement]
+    # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
+    # StandState; the emote that picks the looping animation comes with this packet.
+    rest_pose =
+      case Map.get(creature_state, :pose) do
+        {state, emote} when ai.state != :dead -> [pose_packet(create.guid, state, emote)]
+        _ -> []
+      end
+
+    # A mining or relic node (BezgelorData.BurrowedNodes): the create carries its StandState; this
+    # emote picks the dug-in loop, so only its stone shows above the ground.
+    node_pose =
+      if ai.state == :dead or scurried?,
+        do: [],
+        else: node_pose_packet(create)
+
+    [create_packet | flags ++ effects ++ rest_pose ++ node_pose ++ movement]
   end
+
+  defp pose_packet(guid, state, emote) do
+    packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
+    {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
+    {:server_entity_stand_state, PacketWriter.to_binary(writer)}
+  end
+
+  defp node_pose_packet(%ServerEntityCreate{entity_type: 5, guid: guid, creature_id: creature_id}) do
+    case BezgelorData.BurrowedNodes.pose(creature_id) do
+      {state, emote} ->
+        packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
+        {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
+        [{:server_entity_stand_state, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
+  end
+
+  defp node_pose_packet(_create), do: []
+
+  @doc """
+  The stone a dug-in node shows a late viewer in place of its spawn's display: the stage it was hit
+  down to, or the smaller one it started with for fewer health steps
+  (`BezgelorData.BurrowedNodes.start_stage/2`); nil for its own.
+  """
+  @spec node_display(map()) :: non_neg_integer() | nil
+  def node_display(creature_state), do: Map.get(creature_state, :node_display) || start_display(creature_state)
+
+  defp start_display(%{spawn_def: %{entity_type: 5}, entity: %{creature_id: id, max_health: max}}),
+    do: BezgelorData.BurrowedNodes.stage_display(id, max, max)
+
+  defp start_display(_creature_state), do: nil
 
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
   defp unit_flags_packet(guid, creature_id) do

@@ -210,6 +210,9 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert world_of(packets) == @house
     assert List.keyfind(packets, :server_housing_residences, 0)
     assert List.keyfind(packets, :server_housing_plots, 0)
+    # The Construction Yard plug entity comes right ahead of them (#1828): the player's own, then the plug's.
+    assert ahead = Enum.find_index(packets, &(elem(&1, 0) == :server_housing_residences))
+    assert {:server_entity_create, _} = Enum.at(packets, ahead - 1)
     assert List.keyfind(packets, :server_show_action_bar, 0)
     # No decor yet: no decor message (never an empty one).
     refute List.keyfind(packets, :server_housing_residence_decor, 0)
@@ -221,8 +224,6 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert [%{kind: :residence, owner: {:residence, ^rid}}] =
              Enum.filter(Instances.list(), &(&1.key == key))
     assert_receive {:"$gen_cast", {:send_packet, :server_housing_ownership, <<_::binary>>}}, 2_000
-    # The Construction Yard plug entity.
-    assert_receive {:"$gen_cast", {:send_packet, :server_entity_create, _}}, 2_000
 
     assert_receive {:event, :housing_entered,
                     %{character_id: ^owner_id, residence_id: ^rid, relation: :owner}},

@@ -13,7 +13,7 @@
     <div class="max-w-3xl mx-auto">
       <SiteComponents.draft_banner />
       <div class="card-gaming p-8 prose prose-invert max-w-none text-white/70">
-        <p class="text-white/70 text-sm mb-6">Draft of December 8, 2026.</p>
+        <p class="text-white/70 text-sm mb-6">Draft of December 15, 2026.</p>
 
         <p class="mb-4">
           This page says what the Bezgelor game server and this website record about you, why, how long it is kept,
@@ -45,8 +45,7 @@
           <li>
             <strong class="text-white">What:</strong> your email address and when it was verified; a salt and a
             verifier, which are numbers worked out from your email and password and used to check your password (the
-            method is called SRP6); your roles; suspensions and their reasons; whether the account is closed. The
-            record also has fields for a linked Discord name, which are empty because linking is not offered.
+            method is called SRP6); your roles; suspensions and their reasons; whether the account is closed.
           </li>
           <li>
             <strong class="text-white">Your password:</strong> when you sign up, sign in, change or reset it, or confirm a new email address, your browser
@@ -113,6 +112,35 @@
             7 days, but its entry stays stored until you next trust an address, or turn 2-Step Verification off.
           </li>
           <li><strong class="text-white">Seen by:</strong> staff according to their role; our hosting provider.</li>
+        </ul>
+
+        <h3 id="discord-link" class="text-lg font-bold text-white mt-6 mb-2">Discord account linking (if you use it)</h3>
+        <ul class="list-disc list-inside mb-4 space-y-2">
+          <li>
+            <strong class="text-white">What:</strong> your Discord user id, your Discord username when you linked, the
+            date of the link, and whether you hide the Linked role. The staff audit log also records each link and
+            unlink with the Discord user id and username, and the Discord user id when staff rename a character at
+            your request. We ask Discord for no email address, server list or messages, and Bezgelor does not keep the
+            access Discord gives it during the link.
+          </li>
+          <li>
+            <strong class="text-white">Why:</strong> so staff can confirm that a request made on Discord, such as a
+            character rename, comes from the account's owner. Linking is your choice.
+          </li>
+          <li>
+            <strong class="text-white">Basis:</strong> needed to provide the link you asked for; for the audit log,
+            legitimate interest in protecting accounts from false requests.
+          </li>
+          <li>
+            <strong class="text-white">Kept:</strong> until you unlink in Account Settings or staff remove the link,
+            also after the account is closed. The audit log entries have no fixed limit; for 72 hours after you unlink
+            they are also used to stop the link from being moved to someone else.
+          </li>
+          <li>
+            <strong class="text-white">Seen by:</strong> staff according to their role; our hosting provider; Discord.
+            The Bezgelor Discord server can show a Linked role next to your name, which its members can see; you can
+            hide it in Account Settings. The role does not show your account or your characters.
+          </li>
         </ul>
 
         <h3 class="text-lg font-bold text-white mt-6 mb-2">Characters, mail, friends and trade</h3>
@@ -346,7 +374,7 @@
           <li>our hosting provider, which runs the server;</li>
           <li>our mail delivery service;</li>
           <li>our backup storage provider;</li>
-          <li>Discord, for the bug report feed and for what you write there;</li>
+          <li>Discord, for the bug report feed, for account linking if you use it, and for what you write there;</li>
           <li>GitHub, which holds the public repository and issues;</li>
           <li>services we use to develop and troubleshoot the game;</li>
           <li>Google (YouTube), only if you load a video (section 11);</li>
