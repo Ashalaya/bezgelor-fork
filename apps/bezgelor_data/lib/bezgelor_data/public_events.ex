@@ -173,7 +173,12 @@ defmodule BezgelorData.PublicEvents do
   @doc "Forget cached templates (after reloading static data)."
   def reset do
     for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
-    :persistent_term.erase({__MODULE__, :depot_by_creature})
+
+    case :persistent_term.get({__MODULE__, :depot_by_creature}, nil) do
+      nil -> :ok
+      _ -> :persistent_term.erase({__MODULE__, :depot_by_creature})
+    end
+
     :ok
   end
 
@@ -268,6 +273,32 @@ defmodule BezgelorData.PublicEvents do
       depot -> for i <- 0..5, item = Map.get(depot, :"virtualItemId0#{i}", 0), item != 0, do: item
     end
   end
+
+  @doc """
+  The creatures a VirtualCollect (22) or VirtualItemDeposit (28) objective's item comes from, as the
+  client row says: a TargetGroup of the objective (`targetGroupIdRewardPane`, expanded to the creatures
+  that group lists) or, where the group names none, the creatures its text names (`$m(creature=N)`,
+  `$(creature=N)`). `[]` for any other objective.
+  """
+  @spec virtual_source_units(objective()) :: [non_neg_integer()]
+  def virtual_source_units(%{type: type, target_group: group} = objective) when type in [:virtual_collect, :virtual_item_deposit] do
+    case if(group in [nil, 0], do: [], else: BezgelorData.Paths.target_group_creatures(group)) do
+      [] -> text_creatures(objective)
+      creatures -> creatures
+    end
+  end
+
+  def virtual_source_units(_objective), do: []
+
+  # `$m(creature=67965)`, `$(creature=67965)`, `$creature=67965` in the objective's text.
+  defp text_creatures(%{text_id: id}) when is_integer(id) and id > 0 do
+    ~r/\$[mp]?\(?creature=(\d+)/
+    |> Regex.scan(text(id))
+    |> Enum.map(fn [_, creature_id] -> String.to_integer(creature_id) end)
+    |> Enum.uniq()
+  end
+
+  defp text_creatures(_objective), do: []
 
   @doc "The PublicEventVirtualItemDepot id of a depot creature (`creature2Id`), or nil."
   @spec virtual_item_depot_for_creature(non_neg_integer()) :: non_neg_integer() | nil

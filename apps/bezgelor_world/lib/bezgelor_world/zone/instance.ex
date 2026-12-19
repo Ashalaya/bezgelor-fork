@@ -9770,15 +9770,27 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The virtual items the used unit drops for the player to loot (PlayerQuests.virtual_drops/2,
-  # Zone.Loot.virtual_dropped/4): the Clothesline's Pantaloons of "So, Ye Wanna Be a Pirate".
+  # The virtual items the used unit drops for the player to loot: the quest's (PlayerQuests.virtual_drops/2:
+  # the Clothesline's Pantaloons of "So, Ye Wanna Be a Pirate") and the event's
+  # (Zone.PublicEvents.virtual_yields/3: a VirtualCollect or VirtualItemDeposit objective's unit); and,
+  # when the unit is a virtual item depot, the deposit of what the player holds. All through
+  # Zone.Loot.virtual_dropped/4 and Zone.PublicEvents.virtual_deposited/4.
   defp virtual_item_drops(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          %{} = info <- state.player_info[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
-         [_ | _] = virtual_ids <- PlayerQuests.virtual_drops(info, creature_id),
          %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      Loot.virtual_dropped(state, guid, unit, virtual_ids)
+      quest_ids = PlayerQuests.virtual_drops(info, creature_id)
+      event_ids = BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id)
+
+      state
+      |> then(fn state ->
+        case Enum.uniq(quest_ids ++ event_ids) do
+          [] -> state
+          ids -> Loot.virtual_dropped(state, guid, unit, ids)
+        end
+      end)
+      |> BezgelorWorld.Zone.PublicEvents.virtual_deposited(guid, creature_id, &script_effect/2)
     else
       _ -> state
     end

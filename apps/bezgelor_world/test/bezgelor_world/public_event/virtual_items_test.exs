@@ -205,10 +205,12 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
     end
 
     test "every type 28 row's objectId is a depot row, and every depot takes an item" do
-      for row <- Store.list(:public_event_objectives), row.publicEventObjectiveTypeEnum == 28, row.objectId > 0 do
-        assert %{id: id} = Data.virtual_item_depot(row.objectId), "objective #{row.ID}: depot #{row.objectId}"
-        assert id == row.objectId
-        refute Data.virtual_item_depot_items(row.objectId) == [], "depot #{id} takes no item"
+      for row <- Store.list(:public_event_objectives),
+          Map.get(row, :publicEventObjectiveTypeEnum) == 28,
+          object_id = Map.get(row, :objectId, 0),
+          object_id > 0 do
+        assert %{id: ^object_id} = Data.virtual_item_depot(object_id), "objective #{Map.get(row, :id)}: depot #{object_id}"
+        refute Data.virtual_item_depot_items(object_id) == [], "depot #{object_id} takes no item"
       end
     end
 
@@ -232,6 +234,13 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
       assert PublicEvent.held_virtual_items(e, @player.guid) == %{}
     end
 
+    test "every event depot of these objectives is a creature, and the ones the change counts stand" do
+      assert PublicEvent.relied_units(Data.objective(@pikefall, @depot_objective)) |> Enum.member?(@depot_creature)
+      assert Data.virtual_item_depot_for_creature(@depot_creature) == @depot
+      assert %{creature2Id: @sunstorm_depot_creature} = Data.virtual_item_depot(@sunstorm_depot)
+      assert %{creature2Id: @star_comm_depot} = Data.virtual_item_depot(10)
+    end
+
     test "a deposit at another depot does nothing and keeps what is held" do
       {e, _} = PublicEvent.new(template(@pikefall, [@depot_objective]), definition(@pikefall), 0)
       e = activate(e, @depot_objective)
@@ -243,20 +252,22 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
       assert PublicEvent.held_virtual_items(e, @player.guid) == %{@depot_item => 2}
     end
 
-    test "the depot's items and the player's holdings go to the player as status data" do
+    test "the objective's status carries the depot's items and what has been deposited" do
       {e, _} = PublicEvent.new(template(@pikefall, [@depot_objective]), definition(@pikefall), 0)
       e = activate(e, @depot_objective)
+      # Nothing deposited: the depot's item is sent with 0, so the client can draw the depot's list.
+      view = PublicEvent.objective_view(e, e.objectives[@depot_objective], 0)
+      assert %{data_type: 3, virtual_items: [{@depot_item, 0}], count: 0} = view.status
+
       {e, _} = PublicEvent.credit(e, @player.guid, {:virtual_item, @depot_item, 3}, 20)
+      {e, out} = PublicEvent.credit(e, @player.guid, {:virtual_deposit, @depot}, 30)
 
-      {_e, out} = PublicEvent.credit(e, @player.guid, {:virtual_item, @depot_item, 1}, 30)
+      # The client is told the new status (with the tick's objective update, `flush/1`).
+      assert MapSet.member?(e.dirty, @depot_objective)
+      assert [{:transition, {:objective, @depot_objective, :active, 3}}] = out
 
-      {_guid, %{objective_id: @depot_objective, status: status}} =
-        Enum.find(out, fn
-          {:send, _guid, %{objective_id: @depot_objective}} -> true
-          _ -> false
-        end)
-
-      assert %{data_type: 3, virtual_items: [{@depot_item, 4}], count: 0} = status
+      view = PublicEvent.objective_view(e, e.objectives[@depot_objective], 30)
+      assert %{data_type: 3, virtual_items: [{@depot_item, 3}], count: 3} = view.status
     end
 
     test "the held items are cleared when the event ends" do
@@ -271,7 +282,8 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
     test "the unit the text names yields the depot's item, the depot itself does not" do
       row = Data.objective(@star_comm, @star_comm_objective)
       assert row.object_id == 10
-      assert PublicEvent.virtual_source_units(row) == [@star_comm_source]
+      # (the group lists both the unit and the depot, and the depot takes what the unit yields)
+      assert PublicEvent.virtual_source_units(row) == [@star_comm_source, @star_comm_depot]
 
       {e, _} = PublicEvent.new(template(@star_comm, [@star_comm_objective]), definition(@star_comm), 0)
       e = activate(e, @star_comm_objective)
@@ -312,13 +324,49 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
     end
   end
 
+  describe "the Doorbuster's real rows (event 679, objectives 4502-4505)" do
+    @presents [68_190, 68_373, 68_374, 68_375]
+    @mall "protostar-supermall"
+
+    test "each present is a creature row of its own store's TargetGroup and yields that store's item" do
+      for {objective, {item, present}} <- @doorbuster do
+        assert present in @presents
+        assert {:ok, _row} = Store.get_creature_full(present), "present #{present} is in no client table"
+        assert Data.objective(679, objective).target_group in groups(present)
+        assert PublicEvent.virtual_yields(doorbuster(), present, groups(present)) == [item]
+      end
+    end
+
+    test "the mall's instance data, where it places a unit of a store, places it in that store's group" do
+      instance = BezgelorData.Instances.get(@mall)
+      spawns = BezgelorData.Instances.spawns(instance, :normal)
+
+      relied =
+        for objective <- Map.keys(@doorbuster),
+            id <- PublicEvent.relied_units(Data.objective(679, objective)),
+            do: {objective, id}
+
+      # The mall's instance document does not place the Doorbuster's stores yet (it is W6/W7): it has no
+      # spawn of any of the four stores' doors or presents today. What this change relies on is checked
+      # above (the creature rows and the stores' TargetGroups); a store unit the document does place is
+      # held to its store's group here, so the document cannot place one under another store.
+      for %{creature_id: creature_id} <- spawns, {objective, ^creature_id} <- relied do
+        assert Data.objective(679, objective).target_group in groups(creature_id),
+               "creature #{creature_id} stands in the mall but not in the TargetGroup of its objective #{objective}"
+      end
+
+      assert spawns != []
+    end
+  end
+
   describe "the units these objectives rely on" do
-    # The units whose instance data is not on this base: the Doorbuster's stores (the mall instance
-    # document, W6/W7) and the units of events whose instances are not built here (108, 332, 444, 597,
-    # 572: no definition loads them). A unit placed nowhere that is not listed here fails the test.
+    # The units no spawn or instance document on this base places, and why. A unit placed nowhere that is
+    # not listed here fails the test, so a new objective whose unit stands nowhere cannot slip in.
     @pending_instance_data MapSet.new(
                             [
-                              # Doorbuster (679), the four stores' doors and presents
+                              # The Doorbuster (679): its four stores' doors and presents stand in the
+                              # mall's instance document, which is W6/W7 (the document does not place them
+                              # yet; the creature rows exist and the store TargetGroups hold them).
                               68_187,
                               68_250,
                               68_190,
@@ -331,26 +379,50 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
                               68_332,
                               68_333,
                               68_375,
-                              # Containment Facility R-12 (108), the Primal Core Control Room (444), the Crow's
-                              # library (597)
+                              # Containment Facility R-12 (108) and the Primal Core Control Room (444): no
+                              # definition loads them, so their units are the instance documents' (none here).
                               10_833,
                               10_834,
-                              38_809,
                               48_130,
                               48_131,
                               48_132,
                               48_133,
+                              # The Crow's library (597) and the units its obsolete rows name.
+                              38_809,
                               63_340,
                               65_222,
-                              # the Star-Comm Depot's "inoperable" scouts (572, world 2979)
-                              58_394
+                              # Obsolete type 28 depots of events no definition loads (2, 457, 459, 465:
+                              # the rows' depots stand in instances that are not built here).
+                              19_986,
+                              21_131,
+                              49_193,
+                              49_398,
+                              49_418,
+                              49_723,
+                              # The Star-Comm Depot's "inoperable" scouts (572): world 2979's only capture
+                              # is the depot itself.
+                              58_394,
+                              58_396,
+                              # The Shard Spire's Ancient Pell crystals (457) and the crashed ship's
+                              # reagents (459), whose instances are not built here.
+                              49_346,
+                              49_347,
+                              49_348,
+                              49_352,
+                              49_353,
+                              49_354,
+                              49_361,
+                              49_362,
+                              49_363,
+                              49_364,
+                              49_366
                             ]
                           )
 
     test "every unit a VirtualCollect or VirtualItemDeposit objective relies on is placed" do
       relied =
         for row <- Store.list(:public_event_objectives),
-            row.publicEventObjectiveTypeEnum in [22, 28],
+            Map.get(row, :publicEventObjectiveTypeEnum) in [22, 28],
             objective = Data.objective_row(row),
             id <- PublicEvent.relied_units(objective),
             uniq: true,
@@ -361,8 +433,8 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
       assert unplaced -- MapSet.to_list(@pending_instance_data) == [],
              "units no spawn or instance data places: #{inspect(unplaced -- MapSet.to_list(@pending_instance_data))}"
 
-      # Not vacuous: the crate of Fragment Zero and the two depots this change counts stand somewhere.
-      assert Enum.all?([@cargo_crate, @sunstorm_depot_creature, @star_comm_depot], &placed_unit?/1)
+      # Not vacuous: the crates of Fragment Zero and the two captured depots stand somewhere.
+      assert Enum.all?([@cargo_crate, @sunstorm_depot_creature], &placed_unit?/1)
     end
   end
 

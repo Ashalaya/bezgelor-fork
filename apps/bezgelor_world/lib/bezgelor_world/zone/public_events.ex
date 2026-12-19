@@ -692,6 +692,56 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   @doc """
+  A creature died or was used: the virtual items of the running events that a unit of `creature_id`
+  yields (`PublicEvent.virtual_yields/3`). The zone drops them for the player as loot pinatas
+  (`Zone.Loot.virtual_dropped/4`); looting one is the pickup (`virtual_picked_up/5`).
+  """
+  def virtual_yields(state, creature_id) do
+    pe = get(state)
+    groups = Relations.target_groups(creature_id)
+
+    Enum.reduce(Map.keys(pe.events), [], fn id, acc ->
+      event = event_of(state, id)
+      Enum.reduce(PublicEvent.virtual_yields(event, creature_id, groups), acc, &[&1 | &2])
+    end)
+    |> Enum.uniq()
+  end
+
+  defp event_of(state, id), do: get(state).events[id]
+
+  @doc """
+  Player `guid` picked up `count` of a virtual item of a running event (`Zone.Loot.virtual_dropped/4`'s
+  pick-up): the VirtualCollect (22) objective whose item it is advances, and the item is the player's
+  for the event (`PublicEvent.held_virtual_items/2`).
+  """
+  def virtual_picked_up(state, guid, virtual_item_id, count, effect) do
+    pe = get(state)
+
+    Enum.reduce(Map.keys(pe.events), state, fn id, state ->
+      with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:virtual_item, virtual_item_id, count}, &2))
+    end)
+  end
+
+  @doc """
+  Player `guid` used a virtual item depot of `creature_id`
+  (`BezgelorData.PublicEvents.virtual_item_depot_for_creature/1`): the VirtualItemDeposit (28)
+  objective the depot belongs to advances by what the player held of its items
+  (`PublicEvent.credit/6`, `{:virtual_deposit, depot}`), and the deposited items leave the player's
+  hands.
+  """
+  def virtual_deposited(state, guid, creature_id, effect) do
+    case Data.virtual_item_depot_for_creature(creature_id) do
+      nil ->
+        state
+
+      depot ->
+        Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:virtual_deposit, depot}, &2))
+        end)
+    end
+  end
+
+  @doc """
   The objectives of the running events that using (`:activate`, `:interact`) a unit of
   `creature_id` would advance: ids of PublicEventObjective. (The depot credit is not
   among them: it counts each use.)
