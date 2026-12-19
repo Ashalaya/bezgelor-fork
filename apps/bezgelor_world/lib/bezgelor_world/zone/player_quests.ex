@@ -41,6 +41,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     PrimalLifeEnergy,
     QuestLog,
     Relations,
+    ResidenceSteps,
     ScanSteps,
     StarterItems,
     Store
@@ -705,6 +706,49 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def scanned(info, creature_id, unit_key, checklist_bit) do
     match? = fn quest_id, o -> ScanSteps.counts?(quest_id, o.id, creature_id) end
     credit_unit(info, :scan, creature_id, match?, unit_key, checklist_bit)
+  end
+
+  @doc """
+  The player did a home's quest action: used, at residence `residence` (`%{id, owner_id}`, nil when
+  unknown), the prop of creature `creature_id` (`BezgelorWorld.Quest.ResidenceSteps`: the caroling
+  microphone of Commercial Caroling 10459/10460, the candy bowl of Trick or Treat 9732/9772).
+
+  A home's step counts once per home and not at the player's own home ("around the properties of your
+  fellows"). The home is the unit the step counts: its residence id keys the record
+  (`QuestLog.objective_update_by_unit/5`), so singing at the same home again counts nothing, and its
+  bit in the step's mask is the home's own (`ResidenceSteps.bit/1`), which the client reads to retire
+  that home's prop. `residence` nil (a prop whose home the zone does not know) counts as a plain
+  unit, once per run of the server, as an activation without a unit does.
+
+  The step is not credited by `activated/5` (`ObjectiveRules.matches?/3` leaves a housing step out);
+  `BezgelorWorld.Zone.Instance` calls this after a successful activation of a placed prop.
+  """
+  @spec residence_acted(map(), non_neg_integer(), map() | nil) :: {map(), outbound()}
+  def residence_acted(info, creature_id, residence) do
+    player = character_id(info)
+
+    if is_integer(player) and is_integer(Map.get(residence || %{}, :owner_id)) and
+         Map.get(residence, :owner_id) == player do
+      {info, []}
+    else
+      groups = MapSet.new(Relations.target_groups(creature_id))
+      bit = ResidenceSteps.bit(Map.get(residence || %{}, :id))
+
+      # Three elements: a `{key, period_ms}` pair would read the home's id as a period
+      # (`QuestLog.ref_key/1`), so every home would be one unit and only the first would count.
+      unit_key =
+        case Map.get(residence || %{}, :id) do
+          id when is_integer(id) -> {:residence, id, :visited}
+          _ -> creature_id
+        end
+
+      match? = fn _quest_id, o ->
+        ResidenceSteps.housing_step?(o) and Map.get(o, :data, 0) in groups
+      end
+
+      result = QuestLog.objective_update_by_unit(log(info), match?, 1, unit_key, bit)
+      run(info, :activate, creature_id, result)
+    end
   end
 
   # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:

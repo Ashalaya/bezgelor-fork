@@ -251,6 +251,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           boolean()
   def matches?(objective, event, groups) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
       event_matches?(objective, event, groups)
   end
 
@@ -1111,7 +1112,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @counts_elsewhere 0x400
 
   defp other_rule?(o, units) do
-    Bitwise.band(o.flags, @counts_elsewhere) != 0 or tool_named?(o.id, units) or
+    Bitwise.band(o.flags, @counts_elsewhere) != 0 or
+      BezgelorWorld.Quest.ResidenceSteps.housing_group?(Map.get(o, :data, 0)) or
+      tool_named?(o.id, units) or
       pass_through_text?(o.id) or emote_objective?(o) or arrival_only?(o) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or designed_credit_objective?(o.id) or
       BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or

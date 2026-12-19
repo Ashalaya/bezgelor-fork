@@ -47,7 +47,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    Info,
+    KillCredit,
+    LiveEventGivers,
+    ObjectiveRules,
+    Relations,
+    StarterItems
+  }
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -324,6 +332,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_live_event(info, ctx),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_starter(info, ctx),
@@ -337,6 +346,23 @@ defmodule BezgelorWorld.Quest.QuestLog do
     do: {:error, :already_in_progress}
 
   defp check_not_in_progress(_), do: :ok
+
+  # A quest given by a live event's unit only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`):
+  # its giver stands only then (`BezgelorWorld.Zone.LiveEventHooks`), so a player cannot talk to it
+  # outside the event; a share or a command must not take the quest either.
+  defp check_live_event(info, ctx) do
+    case LiveEventGivers.event_of(info.id) do
+      nil -> :ok
+      event -> if live_event_on?(event, ctx), do: :ok, else: {:error, :event_closed}
+    end
+  end
+
+  defp live_event_on?(event, ctx) do
+    case Map.get(ctx, :live_event_on) do
+      fun when is_function(fun, 1) -> fun.(event)
+      _ -> BezgelorWorld.LiveEvents.active?(event)
+    end
+  end
 
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),

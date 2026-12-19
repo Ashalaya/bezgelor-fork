@@ -182,6 +182,18 @@ defmodule BezgelorWorld.LiveEvents do
         do: def
   end
 
+  @doc """
+  Every spawn definition of event `id`, whether the event is on or not, flattened over its worlds
+  (the units it puts up while it is on; `BezgelorWorld.Quest.LiveEventGivers`).
+  """
+  @spec event_spawn_defs(id()) :: [map()]
+  def event_spawn_defs(id) do
+    case Map.get(data().spawns, id) do
+      nil -> []
+      by_world -> for {_world_id, defs} <- by_world, definition <- defs, do: definition
+    end
+  end
+
   @doc "Say at boot what is on, and which scheduled ids no event has."
   @spec announce() :: :ok
   def announce do
