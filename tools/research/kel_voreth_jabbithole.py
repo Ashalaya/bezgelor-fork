@@ -201,9 +201,10 @@ def grond_gate(doc):
         if s['id'] == 'kv-grond':
             s['position'] = pos
             s['yaw'] = yaw
-            s['provenance'] = 'reference'
+            s['provenance'] = 'guess'
             s['basis'] = ('Grond the Corpsemaker (boss 1). A community tester\'s report of retail: he waits behind '
-                          'Grond\'s Gate (32778) from the start, about 30 m north-east of their /loc at the gate, '
+                          'Grond\'s Gate (32778) from the start, about 30 m north-east of their /loc at the gate (the place is '
+                          'that estimate, so the spawn is a guess; the facing is the /loc\'s), '
                           'facing the middle of the arena; when objective 445 is done '
                           '(three of the Blood Pit\'s gladiators and necromancers down) the gate opens and he walks '
                           'to the middle of the arena, Objective 444 anchor WorldLocation2 25145 (derived). The map '

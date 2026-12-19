@@ -94,7 +94,6 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @pit_back_speed 3.0
   @grond [32_534, 32_535]
   @grond_gate 32_778
-  @arena {195.41, -899.36, 225.65}
   @grond_walk_ms 10_000
 
   @blasters [33_090, 33_091]
