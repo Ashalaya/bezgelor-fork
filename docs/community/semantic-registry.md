@@ -861,9 +861,9 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | battleground_arena | 8 | 28 | 3 | 20 | 0 | 5 |
 | dungeon | 145 | 1159 | 470 | 143 | 0 | 546 |
 | expedition | 9 | 207 | 129 | 9 | 0 | 69 |
-| no_definition | 341 | 2028 | 537 | 18 | 0 | 1473 |
+| no_definition | 339 | 2022 | 533 | 18 | 0 | 1471 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
-| open_world | 70 | 188 | 162 | 0 | 0 | 26 |
+| open_world | 72 | 194 | 166 | 0 | 0 | 28 |
 
 | publicEventObjectiveTypeEnum | name | status | rows | handled | scripted | consumers |
 |---:|---|---|---:|---:|---:|---|
@@ -888,7 +888,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 18 | TalkToChecklist | established | 11 | 91% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
 | 19 | Turnstile | established | 67 | 31% | 3 | `BezgelorWorld.ClientObjectiveDisplay`, `BezgelorWorld.PublicEvent.tick/3` |
 | 20 | Exterminate | probable | 350 | 13% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
-| 21 | ResourcePool | probable | 73 | 0% | 16 |  |
+| 21 | ResourcePool | probable | 73 | 0% | 16 | `BezgelorWorld.PublicEvent.drain/4`, `BezgelorWorld.PublicEvent.with_pool_type/2` |
 | 22 | VirtualCollect | probable | 34 | 0% | 3 |  |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
 | 24 | State | probable | 1 | 0% | 0 |  |
