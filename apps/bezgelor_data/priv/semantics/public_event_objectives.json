@@ -3376,6 +3376,26 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@gather 4567",
+     "ids": [
+      4567
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4567 is the station's gather step; the script reads its success to open the station's own objectives. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@station [4566, 4488, 4489]",
+     "ids": [
+      4566,
+      4488,
+      4489
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
     }
    ],
    "next_experiment": "",
