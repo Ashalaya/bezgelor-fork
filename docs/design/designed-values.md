@@ -7726,8 +7726,8 @@ messages; everything below is ours.
 - **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
   player's target is scanned on the Scan key or button (the path action with the bot out,
   ClientPathScientistDismissScanbotPathAction 0x015F, sent by client function 0x140571200) when
-  it is a scan target within the profile's maxSeekDistance (30; a community tester measured
-  28.9 m in the client), taking scanTimeMS (3.2 s), then minCooldownTimeMs
+  it is a scan target within the profile's maxSeekDistance (30; 28.9 m measured in the client),
+  taking scanTimeMS (3.2 s), then minCooldownTimeMs
   (5 s) cooldown; each unit once per player per session; Scan missions +20%
   per scan (five scans), checklist kinds one bit per scan; the scan buff
   (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. While the
