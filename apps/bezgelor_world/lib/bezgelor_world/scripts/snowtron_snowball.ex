@@ -20,8 +20,8 @@ defmodule BezgelorWorld.Scripts.SnowtronSnowball do
   @snowtron_thayd 70_853
   @snowtrons [@snowtron, @snowtron_thayd]
 
-  # Ten metres: the spell's own reach, a little over for the throw to land on the unit it aims at.
-  @reach 12.0
+  # The spell's own reach (Spell4 80191 max_range 10): a cast counts no further than it lands.
+  @reach 10.0
 
   @doc "The spell a player throws at a Snowtron."
   def spell, do: 80_191
@@ -57,9 +57,10 @@ defmodule BezgelorWorld.Scripts.SnowtronSnowball do
       [] ->
         case Context.player(ctx, player) do
           %{position: at} ->
-            ctx
-            |> Context.creatures(@snowtron)
-            |> Enum.filter(&(&1.alive? and Context.distance(&1.position, at) <= @reach))
+            for snowtron <- @snowtrons,
+                unit <- Context.creatures(ctx, snowtron),
+                unit.alive? and Context.distance(unit.position, at) <= @reach,
+                do: unit
 
           _ ->
             []

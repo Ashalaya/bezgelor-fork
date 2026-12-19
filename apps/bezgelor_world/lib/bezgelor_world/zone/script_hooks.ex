@@ -2712,7 +2712,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               end
             )
 
-          fire_event_scripts(state, event_id, :on_public_event_status, [:active], effect)
+          state = fire_event_scripts(state, event_id, :on_public_event_status, [:active], effect)
+          fire_event_unit_scripts(state, event_id, :on_public_event_status, [:active], effect)
 
         {:objective, objective_id, status, count} ->
           state =
@@ -2737,6 +2738,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         {:finished, result} ->
           state = fire_event_scripts(state, event_id, :on_public_event_status, [result], effect)
+          state = fire_event_unit_scripts(state, event_id, :on_public_event_status, [result], effect)
           state = fire_type(state, :map, :on_public_event_finish, [event_id, result], effect)
 
           Enum.reduce(event_script_keys(state, event_id), state, &unload(&2, &1, effect))
@@ -2752,6 +2754,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp fire_event_scripts(state, event_id, hook, args, effect),
     do: Enum.reduce(event_script_keys(state, event_id), state, &fire(&2, &1, hook, args, effect))
+
+  # The event's units hear it too, through their own creature scripts: a Snowtron the festival stood in
+  # the ring before the event began is claimed, not spawned (`PublicEvent.twin/3`), so its script has to
+  # hear the start and the end of the run it belongs to (the Snowtron Smash's five minutes).
+  defp fire_event_unit_scripts(state, event_id, hook, args, effect) do
+    guids =
+      case BezgelorWorld.Zone.PublicEvents.get(state).events[event_id] do
+        nil -> []
+        event -> for {guid, _unit} <- event.units, do: guid
+      end
+
+
+    Enum.reduce(guids, state, fn guid, state ->
+      Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &fire(&2, &1, hook, args, effect))
+    end)
+  end
 
   @doc "Spawn a creature for another zone system (public events): `{state, guid | nil}`."
   def spawn_unit(state, creature_id, position, opts, effect) do

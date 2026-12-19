@@ -1,3 +1,19 @@
+defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest.Standing do
+  @moduledoc false
+  # The festival's Snowtron: `designed_live_event_spawns.json` stands it in the capital's ring while
+  # Winterfest is on, before any Snowtron Smash begins. A test zone has no live-event spawns, so this
+  # map script puts up the same unit when the player enters.
+  use BezgelorWorld.Script, map: :all
+
+  @impl true
+  def on_add_to_map(%{type: :player}, ctx) do
+    %{creature_id: creature_id, at: at} = ctx.args
+    [{:spawn, creature_id, at}]
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
   @moduledoc """
   Winterfest's Snowtron Smash (public events 733 in Illium and 776 in Thayd): the client rows, the
@@ -58,6 +74,13 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
     do: %{d | start: %{s | initial_delay_ms: 0, interval_ms: 3_600_000}}
 
   defp soon(d), do: d
+
+  # The real definition with the timer brought forward but not to zero: the festival's Snowtron has to
+  # be standing before the event begins, as it is in the capitals.
+  defp delayed(%{start: %{kind: :timer} = s} = d),
+    do: %{d | start: %{s | initial_delay_ms: 1_500, interval_ms: 3_600_000}}
+
+  defp delayed(d), do: d
 
   defp zone(events), do: start_zone(public_events: events)
 
@@ -473,6 +496,98 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
       assert %{health: {30, 40}, count: 30} = o
     end
+  end
+
+  describe "the Snowtron the festival stands in the ring" do
+    setup do
+      LiveEvents.override("winterfest", :on)
+      :ok
+    end
+
+    # In Illium and Thayd the Snowtron stands in the ring all Winterfest long
+    # (`designed_live_event_spawns.json`), and the event claims that unit instead of spawning its own
+    # (`PublicEvent.twin/3`). The unit's script has run its on_add_to_map long before the event begins,
+    # so the event's own start and end are what arm and disarm the Snowtron.
+    defp standing_zone(d) do
+      start_zone(
+        public_events: [delayed(d)],
+        scripts: [
+          {:map, :all, BezgelorWorld.PublicEvent.SnowtronSmashTest.Standing,
+           %{creature_id: @snowtron_illium, at: d.anchor}},
+          {:creature, [70_852, 70_853], BezgelorWorld.Scripts.SnowtronSmash, nil},
+          {:spell, [80_191], BezgelorWorld.Scripts.SnowtronSnowball, nil}
+        ]
+      )
+    end
+
+    test "the event claims the standing unit: its meter opens, and the unit stays after a lost run" do
+      d = Definitions.get(733) |> soon()
+      zone = standing_zone(d)
+      player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+
+      # the festival's unit stands there with no event running
+      [unit] = eventually(fn -> creatures_of(zone, @snowtron_illium, d.anchor, 10.0) end, 3_000)
+      assert public_events(zone) == %{}
+
+      await_packet(:server_public_event_start, 5_000)
+
+      # the event holds the standing unit (one unit, the one it did not spawn) and its meter opens full
+      assert %{733 => %{units: 1}} = public_events(zone)
+      assert eventually(fn -> meter(zone, 4868) == {60, 60} end, 5_000)
+      assert [held] = creatures_of(zone, @snowtron_illium, d.anchor, 10.0)
+      assert held.entity.guid == unit.entity.guid
+
+      # the event's own music, Spell4 83876, on the member while the run lasts
+      assert eventually(fn -> music_aura?(zone, player) != nil end, 5_000)
+
+      # a lost run hands the unit back to the festival instead of taking it away
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
+      await_packet(:server_public_event_end, 6_000)
+      assert %{733 => %{status: :failure}} = public_events(zone)
+      assert [%{entity: %{guid: kept}}] = creatures_of(zone, @snowtron_illium, d.anchor, 10.0)
+      assert kept == unit.entity.guid
+      assert eventually(fn -> music_aura?(zone, player) == nil end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "a run's hits and timers belong to that run, not to the next one" do
+      d = Definitions.get(733) |> soon()
+      zone = standing_zone(d)
+      enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+
+      [unit] = creatures_of(zone, @snowtron_illium, d.anchor, 10.0)
+      throw_snowball(zone, player_guid(), unit)
+      assert eventually(fn -> meter(zone, 4868) == {59, 60} end, 5_000)
+
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
+      await_packet(:server_public_event_end, 6_000)
+
+      # the next run opens a fresh meter at the Snowtron's health, and its first snowball takes one
+      # point off it (a carried-over count would leave it short of its maximum)
+      assert :ok = activity(zone, {:start, 733, :gm})
+      assert eventually(fn -> match?(%{status: :active}, public_events(zone)[733]) end, 5_000)
+      assert eventually(fn -> meter(zone, 4868) == {60, 60} end, 5_000)
+      throw_snowball(zone, player_guid(), unit)
+      assert eventually(fn -> meter(zone, 4868) == {59, 60} end, 5_000)
+      assert script_errors(zone) == []
+    end
+  end
+
+  # The zone's player info (the test player's auras are here).
+  defp zone_state(zone) do
+    {world_id, instance_id} = zone
+    :sys.get_state(BezgelorWorld.Zone.Instance.via_tuple(world_id, instance_id))
+  end
+
+  # The event's music (Spell4 83876) as an aura on the player, or nil.
+  defp music_aura?(zone, guid) do
+    zone_state(zone).player_info
+    |> get_in([guid, :auras])
+    |> Kernel.||(%{})
+    |> Enum.find_value(fn {_id, aura} ->
+      if aura.spell4_id == BezgelorWorld.Scripts.SnowtronSmash.music(), do: aura
+    end)
   end
 
   # An objective's meter as the zone holds it: `{left, required}` (a ResourcePool's count and maximum).

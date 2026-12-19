@@ -1337,8 +1337,10 @@ defmodule BezgelorWorld.PublicEvent do
 
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
 
-    {%{e | units: %{}},
-     out ++ List.flatten(ends) ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
+    # The units stay in the event until it is taken out of the zone (`Zone.PublicEvents.finished/3`):
+    # their own scripts hear the end through the event the end names, and a unit the event did not
+    # spawn (the festival's Snowtron) is left standing.
+    {e, out ++ List.flatten(ends) ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
   end
 
   defp finish_out({e, out}, _result, _now), do: {e, out}
@@ -1437,7 +1439,8 @@ defmodule BezgelorWorld.PublicEvent do
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
     leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
-    {%{e | status: :failure, finished_at: now, members: %{}, units: %{}}, leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
+    # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
+    {%{e | status: :failure, finished_at: now, members: %{}}, leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
   end
 
   # -- votes ---------------------------------------------------------------------------

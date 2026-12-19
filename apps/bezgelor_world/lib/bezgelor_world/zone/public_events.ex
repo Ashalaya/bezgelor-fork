@@ -929,7 +929,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     record_run(state, event, meta, result, now)
     cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
-    summary = PublicEvent.summary(event, now) |> Map.put(:finished_at, DateTime.utc_now())
+    # (a finished event holds no units: its own are despawned or were never the event's)
+    summary =
+      event
+      |> Map.put(:units, %{})
+      |> PublicEvent.summary(now)
+      |> Map.put(:finished_at, DateTime.utc_now())
 
     put(state, %{
       pe
