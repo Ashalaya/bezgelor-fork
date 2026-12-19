@@ -393,7 +393,7 @@
   "npc_vendors.json": {
    "area": "Economy: Vendors",
    "provenance": "guess",
-   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client."
+   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client. A creature the client's affiliation does not file as a vendor is one only where the design says so (tools/npc_vendors.py DESIGNED_VENDORS: the Winterfest ColdCash vendor)."
   },
   "dungeon_waypoints.json": {
    "area": "Instances and bosses: Dungeons",
