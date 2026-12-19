@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   quest day starts at the 10:00 UTC reset of `Quest.QuestLog.next_reset/2`, so a quest completed
   today is offered again on the day after that reset.
 
-  A day's draw is **designed** (`@designed`; docs/design/designed-values.md, Quests:
+  A day's draw is **designed** (docs/design/designed-values.md, Quests:
   "Winterfest's daily rotation"): no client table says which quests a group offers on a day. The
   draw is the group's quests in id order, turned by the day's number of days since the Gregorian
   epoch, and the first `offer` of them. It is the same for every player of the faction, a pure
@@ -35,7 +35,6 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
 
   # Designed (docs/design/designed-values.md, Quests: "Winterfest's daily rotation"): the
   # selection order out of a group, and that a group turns by one quest a day.
-  @designed true
 
   @type set :: %{
           set: non_neg_integer(),
@@ -120,7 +119,7 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
 
     Enum.flat_map(set.groups, fn group ->
       quests = Enum.sort(group.quests)
-      turn = rem(days, length(quests))
+      turn = if quests == [], do: 0, else: rem(days, length(quests))
       turned = Enum.drop(quests, turn) ++ Enum.take(quests, turn)
       Enum.take(turned, group.offer)
     end)
@@ -183,6 +182,4 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
     :ok
   end
 
-  @doc false
-  def designed?, do: @designed
 end

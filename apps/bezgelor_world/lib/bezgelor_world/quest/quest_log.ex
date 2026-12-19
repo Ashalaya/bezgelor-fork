@@ -363,8 +363,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_repeatable(_, _, _), do: :ok
 
   # A holiday daily the day's rotation does not offer (BezgelorWorld.Quest.HolidayDailies): one of
-  # another side, one of the set the day leaves out, or any of them while the event is off. Its
-  # giver is up only with the event, but a client could still ask.
+  # another side, one of the set the day leaves out, or any of them while the event is off. A client
+  # could ask for one whatever its giver shows.
   defp check_offered_today(log, info, ctx) do
     if HolidayDailies.available?(info.id, Map.get(ctx, :faction), now(ctx), log),
       do: :ok,
