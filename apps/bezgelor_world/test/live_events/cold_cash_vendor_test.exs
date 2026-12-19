@@ -28,7 +28,9 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   }
 
   # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
-  # 85109, 85293, 92114 and 85125 are the Winterfest goods with no client buy price; they are not sold.
+  # 85109 and 85293 are Winterfest goods with no client buy price; the shop sells them at our own
+  # price (`designed_vendor_stock.json`, "prices"), after the 67. 85125 (a sky nothing on the server
+  # unlocks) and 92114 (the second Orbitron, with the name of 85293) are not sold.
   @stock ~w(
     85114 50426 50430 50451 85108 50422 50424 50425 50427 50428 50429 50435 50437 50438 50439
     50445 50446 50447 50448 50449 50450 50457 83678 83680 83682 83683 83684 83685 83686 83691
@@ -36,6 +38,11 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
     84820 84821 85128 85113 50452 84812 84813 84818 84819 50634 84810 84811 84816 84817 85120
     85121 85122 85123 86392 86463 92787 92788
   ) |> Enum.map(&String.to_integer/1)
+
+  # Our own ColdCash prices: the Proto-Present Turret 5 (as the Proto-Bow, the same kind of item)
+  # and the Orbitron ground mount 100 (as the mount flair and the pets, the top client price).
+  @own_prices %{85_109 => 5, 85_293 => 100}
+  @own_stock [85_109, 85_293]
 
   # The client's ColdCash price of each item.
   @prices %{
@@ -131,17 +138,17 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   defp designed_path(file), do: Path.join(BezgelorData.DataDir.designed(), file)
 
   describe "the stock" do
-    test "the salesbot sells exactly the 67 items the client prices in ColdCash" do
+    test "the salesbot sells the 67 items the client prices in ColdCash and our two" do
       # The stock record is the designed list (`designed_vendor_stock.json`).
       assert {:ok, %{items: stock}} =
                BezgelorData.Store.get_vendor_inventory_for_creature(@vendor)
 
-      assert Enum.map(stock, & &1.item_id) == @stock
+      assert Enum.map(stock, & &1.item_id) == @stock ++ @own_stock
 
       # The shop the client is sent offers them in the same order, index 1..67.
       assert {:ok, %{items: items}} = Vendor.stock(@vendor)
-      assert Enum.map(items, & &1.item_id) == @stock
-      assert Enum.map(items, & &1.index) == Enum.to_list(1..67)
+      assert Enum.map(items, & &1.item_id) == @stock ++ @own_stock
+      assert Enum.map(items, & &1.index) == Enum.to_list(1..69)
       assert length(@stock) == 67
       assert map_size(@prices) == 67
 
@@ -156,7 +163,25 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       addition = Enum.find(additions, &(&1["creature_id"] == @vendor))
       assert addition["provenance"] == "derived"
       assert addition["basis"] =~ "ColdCash"
-      assert addition["item_ids"] == @stock
+      assert addition["item_ids"] == @stock ++ @own_stock
+    end
+
+    test "the two prices of our own are designed, and say so" do
+      prices =
+        "designed_vendor_stock.json"
+        |> designed_path()
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("prices")
+
+      assert Enum.sort(Enum.map(prices, & &1["item_id"])) == Enum.sort(@own_stock)
+
+      for price <- prices do
+        assert price["currency_type_id"] == @cold_cash
+        assert price["amount"] == Map.fetch!(@own_prices, price["item_id"])
+        assert price["provenance"] == "guess"
+        assert price["basis"] =~ "ColdCash"
+      end
     end
 
     test "every item it sells costs the client's ColdCash price" do
@@ -166,20 +191,24 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       end
     end
 
+    test "the two goods without a client price cost our price in ColdCash, never credits or nothing" do
+      for {item, amount} <- @own_prices do
+        assert Vendor.buy_price(item) == [{@cold_cash, amount}, {0, 0}], "item #{item}"
+      end
+    end
+
     test "every item id of the stock is an item of the data" do
-      for item <- @stock do
+      for item <- @stock ++ @own_stock do
         assert {:ok, _item} = BezgelorData.Store.get(:items, item), "item #{item}"
       end
     end
 
-    test "the goods the client gives no ColdCash price are not sold" do
+    test "the second Orbitron (92114) is not sold, and costs no ColdCash" do
       {:ok, %{items: items}} = Vendor.stock(@vendor)
       sold = MapSet.new(items, & &1.item_id)
 
-      for item <- [85_109, 85_293, 92_114, 85_125] do
-        refute MapSet.member?(sold, item)
-        assert Enum.all?(Vendor.buy_price(item), fn {currency, _} -> currency != @cold_cash end)
-      end
+      refute MapSet.member?(sold, 92_114)
+      assert Enum.all?(Vendor.buy_price(92_114), fn {currency, _} -> currency != @cold_cash end)
     end
   end
 
@@ -265,6 +294,49 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
       assert cold_cash(ctx.character.id) == 0
       assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+    end
+
+    for {item, price} <- @own_prices do
+      test "item #{item}, at our price of #{price} ColdCash, is bought for exactly that", ctx do
+        item = unquote(item)
+        price = unquote(price)
+        assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price)
+
+        index = Enum.find(ctx.items, &(&1.item_id == item)).index
+        payload = <<index::little-32, 1::little-32>>
+
+        state = ctx.state
+
+        assert {:reply_multi_world_encrypted, _packets, ^state} =
+                 VendorPurchaseHandler.handle(payload, state)
+
+        assert cold_cash(ctx.character.id) == 0
+        assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+      end
+
+      test "item #{item} is refused for one ColdCash less than #{price}, and takes nothing", ctx do
+        item = unquote(item)
+        price = unquote(price)
+        assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price - 1)
+
+        index = Enum.find(ctx.items, &(&1.item_id == item)).index
+        payload = <<index::little-32, 1::little-32>>
+
+        state = ctx.state
+        assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)
+        assert cold_cash(ctx.character.id) == price - 1
+        refute Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+      end
+
+      test "item #{item} is not given for nothing: no ColdCash, no item", ctx do
+        item = unquote(item)
+        index = Enum.find(ctx.items, &(&1.item_id == item)).index
+        payload = <<index::little-32, 1::little-32>>
+
+        state = ctx.state
+        assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)
+        refute Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+      end
     end
 
     test "with too little ColdCash it is refused and takes nothing", ctx do
