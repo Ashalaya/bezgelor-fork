@@ -12241,6 +12241,49 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   and buildings are not known to the server. Basis: a retail recording
   (youtu.be/3bTTZ3HxRVE at 6:06-6:16) shows such a crab standing and mined on; the chance,
   distance and direction are designed. Status: designed; client check.
+- **Active relic nodes** (`Zone.ActiveRelicNodes`). A gathered relic node of the open world
+  gives its yield and then, with a 7 % chance (`@chance`, not a setting; tests fix the draw
+  with `ActiveRelicNodes.put_roll/1`, none in other tests),
+  wakes up where it stood as its tier's active node (Creature2 "... - Epic Node": 26456,
+  27266, 27268, 31814, 31817, Frosted 73405), which calls LocalizedText 285587 "Initiating
+  security protocol!". With 15 % (`@probe_chance`, `put_probe_roll/1`) one Relic Security
+  Probe of the tier ("... - Epic Add": 32083, 32085-32088, Frosted 73406) comes out 3 m away
+  and goes for the gatherer. The active node stays 60 s and does not come back; gathered, it
+  gives 3 to 5 of its tier's Omni-Plasm and its Eldan part with 50 % (a plain node: 2 to 4,
+  25 %). A killed probe gives 1 to 2 Omni-Plasm; out of combat it goes 180 s after it came.
+  Basis: the client's creatures and line; the Jabbithole archive (Datacube) saw looted active
+  nodes at about 7 % of looted plain ones in Ellevar, Celestion, Algoroc and Deradune
+  (2,467 / 33,673, 2,974 / 38,741, 3,527 / 44,407, 2,361 / 32,461 Standard Omni-Plasm drops),
+  looted probes at 15 % of active nodes (Ellevar 379 / 2,467), the Eldan part in 28 % of
+  active nodes against 13 % of plain ones, and both on the plain nodes' spots; a retail
+  player's account (wildstaronline-archive wiki, "Active standard relic node") says the node
+  wakes once the gathering is done, sometimes with one weak drone, for up to 10 Omni-Plasm in
+  all. The laboratories' active nodes (TradeskillHarvestingInfo 84-88, as the open world's)
+  give the same active yield. A killed probe opens an Omni-Plasm Laboratory (below). The
+  lifetimes and the yields are designed. Status: derived (chances), designed (lifetimes,
+  yields); client check.
+- **Omni-Plasm Laboratories** (`Zone.RelicLabs`, `Scripts.RelicLab`, `relic_labs.json`). A
+  killed Relic Security Probe always opens the Omni-Plasm Laboratory Teleporter (Creature2
+  69320, activate spell 78355 "Relic Hunter Buff") on its active node's spot, for the player
+  who gathered the node (the killer when that player has left the zone), for 120 s or until
+  used. 7 % active nodes times 15 % probes makes about 1 % of gathered relic nodes, as about
+  1 % of mining nodes send up a wurm. It takes that player into a fresh solo instance of the
+  laboratory of the node's tier (World 3262 Standard, 3284 Accelerated, 3300 Advanced, 3301
+  Dynamic, 3302 Kinetic; the Frosted Kinetic node of Arcterra opens none), at its one start
+  (WorldLocation2 49314, 49438, 49456, 49464, 49479). The timer is Hazard 252 (119 s), sent as
+  the Wurm Tunnel's; when it runs out the nodes left go and, 5 s later (`@out_after_ms`), the
+  player is sent back to where they came in: the client has no exit unit or InstancePortal
+  for the laboratories. Leaving or logging out stops the timer. The nodes are the
+  laboratory's own (plain 68954, 69458, 69460, 69462, 69467; active 68975, 69459, 69461, 69463,
+  69469), on the Jabbithole archive's spots (30 to 49 plain, 7 to 10 active per laboratory),
+  and do not come back; a plain node's health is 2 to 5 times, in turn, the health step of
+  the open world's node of its tier (a guess: the laboratories were not captured), so it
+  drops its chunks while mined and starts at its size. Basis: the client's creatures, spell,
+  worlds, locations and hazard; the archive saw the teleporter in every relic zone, always on
+  an active node's spot and almost always beside a probe (Datacube creature 30255 and others);
+  a retail guide (Steam guide 701431567) says the destroyed defence system opens a portal to
+  an Eldan relic facility for about two minutes. The probe as the trigger, the send-off, the
+  5 s and the nodes' health are designed. Status: designed; client check.
 - **Pressing F on a node needs the tool of its tradeskill, of its tier** (1.2.2, the
   rule of the contributor's gathering change, owner decision of 2026-12-09). A node of
   Mining, Survivalist or Relic Hunter is gathered by a press only with a matching tool in

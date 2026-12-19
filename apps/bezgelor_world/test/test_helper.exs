@@ -51,6 +51,11 @@ BezgelorWorld.Zone.OreWurms.put_roll(1.0)
 # (BezgelorWorld.Zone.Creatures.scurry_draw/0, a 2 % roll).
 BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0)
 
+# No gathered relic node wakes up as an active node, and no active node sends out a probe, unless a
+# test asks (BezgelorWorld.Zone.ActiveRelicNodes, 7 % and 15 % rolls).
+BezgelorWorld.Zone.ActiveRelicNodes.put_roll(100.0)
+BezgelorWorld.Zone.ActiveRelicNodes.put_probe_roll(100.0)
+
 BezgelorDb.DataCase.start_exunit(
   exclude: client_exclude ++ oracle_exclude ++ [:soak, :encounter_sim],
   include: client_include,

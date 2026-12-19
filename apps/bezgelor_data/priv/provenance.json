@@ -85,6 +85,13 @@
     "spawns"
    ]
   },
+  "relic_labs.json": {
+   "area": "Open world and spawns: Omni-Plasm Laboratories",
+   "sections": [
+    "labs",
+    "spawns"
+   ]
+  },
   "designed_scenery.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [

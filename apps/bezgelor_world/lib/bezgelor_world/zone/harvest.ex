@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   alias BezgelorWorld.Harvest.{Tools, Yields}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.Rules
-  alias BezgelorWorld.Zone.{Creatures, HousingPlugs, Loot, OreWurms}
+  alias BezgelorWorld.Zone.{ActiveRelicNodes, Creatures, HousingPlugs, Loot, OreWurms, RelicLabs}
   alias Bezgelor.Events
 
   require Logger
@@ -145,9 +145,14 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     state = %{state | zone_creatures: zone_creatures}
 
-    # A wurm (`OreWurms`) does not come back, and the nodes of a Wurm Tunnel are there once: the
-    # tunnel's timer takes away the ones left (patch notes 2014-07-31).
-    unless OreWurms.wurm?(spawn_def) or OreWurms.tunnel_world?(state.zone_id), do: schedule_respawn(spawn_def)
+    # A wurm (`OreWurms`) and an active relic node (`ActiveRelicNodes`) do not come back (the plain
+    # node they came from does), and the nodes of a Wurm Tunnel or an Omniplasm Laboratory are there
+    # once: the timer takes away the ones left (patch notes 2014-07-31).
+    active? = ActiveRelicNodes.active?(spawn_def)
+
+    unless OreWurms.wurm?(spawn_def) or active? or OreWurms.tunnel_world?(state.zone_id) or
+             RelicLabs.lab_world?(state.zone_id),
+           do: schedule_respawn(spawn_def)
 
     # A mining node gives its ore or sends up a wurm instead, which gives it when killed (`OreWurms`).
     wurm_up? = wurm_decided == true or (mined == nil and OreWurms.wurm_instead?(state, spawn_def, info))
@@ -156,13 +161,27 @@ defmodule BezgelorWorld.Zone.Harvest do
     # (An ore or relic node's yield follows its health: `Yields.table/1`.)
     # (Chunks already dropped while it was mined, `damaged/4`, are not dropped again.)
     # (A node that sends up a wurm gives nothing itself: the wurm gives the ore, `OreWurms`.)
+    # (An active relic node, also one of a laboratory's, gives more: `ActiveRelicNodes.yield/1`.)
     drops =
-      if wurm_up?,
-        do: [],
-        else:
+      cond do
+        wurm_up? ->
+          []
+
+        mined == nil and ActiveRelicNodes.active_yield?(spawn_def, info) ->
+          ActiveRelicNodes.yield(info)
+
+        true ->
           state
           |> HousingPlugs.harvested(guid, spawn_def, mined || Yields.roll(info && Map.put(info, :max_health, node.max_health)))
+      end
+
     state = Loot.harvested(state, guid, node, drops)
+
+    # Now and then a gathered relic node wakes up where it stood ("Initiating security protocol!").
+    state =
+      if ActiveRelicNodes.activate?(spawn_def, info),
+        do: ActiveRelicNodes.wake(state, guid, node, spawn_def, info),
+        else: state
 
     {ts, tier} = if info, do: {info.tradeskill_id, info.tier}, else: {nil, nil}
     {xp, packets} = if ts, do: Tradeskills.award_xp(cid, ts, Rules.harvest_xp(ts, tier), :harvest), else: {0, []}

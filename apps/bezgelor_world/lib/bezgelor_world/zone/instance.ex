@@ -2748,6 +2748,7 @@ defmodule BezgelorWorld.Zone.Instance do
        |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
        |> portal_activated(guid, unit_id)
        |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
+       |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
        |> plain_exit_unit(guid, unit_id, quests)}
     end
   end
@@ -4131,6 +4132,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
+  # An active relic node's warning, or an active node's or a probe's time is up (Zone.ActiveRelicNodes).
+  def handle_info({:active_relic, msg}, state),
+    do: {:noreply, BezgelorWorld.Zone.ActiveRelicNodes.info(state, msg)}
+
   # A dug-in node that dug itself out starts running (Zone.Creatures.maybe_scurry/3).
   # It runs away from the nearest player (the one mining it, as a rule).
   def handle_info({:node_scurry_run, guid}, state) do
@@ -5114,6 +5119,11 @@ defmodule BezgelorWorld.Zone.Instance do
       %{spawn_def: %{wurm_tunnel: _}} ->
         state
 
+      # The same for an Omni-Plasm Laboratory Teleporter (Relic Hunter Buff 78355,
+      # `RelicLabs.teleporter_used/3`).
+      %{spawn_def: %{relic_lab: _}} ->
+        state
+
       %{} = creature when delay_ms > 0 ->
         Process.send_after(
           self(),
@@ -5458,6 +5468,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # A gathering node pays no monster loot or experience (Zone.Harvest.destroyed/3 yields it).
     node? = BezgelorWorld.Zone.Harvest.node?(state, creature.guid)
     state = if node?, do: state, else: Loot.killed(state, killer, guids, creature)
+    # A Relic Security Probe gives its Omni-Plasm (Zone.ActiveRelicNodes).
+    state = BezgelorWorld.Zone.ActiveRelicNodes.killed(state, killer, creature)
     state = ActivityHooks.killed(state, guids, creature, &script_effect/2)
 
     # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks).
@@ -9698,6 +9710,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> path_unit(guid, unit_id)
     |> portal_activated(guid, unit_id)
     |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
+    |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
     |> twin_vehicle_ride(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
