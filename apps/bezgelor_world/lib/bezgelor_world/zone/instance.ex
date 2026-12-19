@@ -1331,11 +1331,22 @@ defmodule BezgelorWorld.Zone.Instance do
   @doc """
   Relay a packet about player `guid` (its movement) to the players who have it, not to the player itself. With no
   view range (`Zone.PlayerViews`) that is everyone else in the zone, as `broadcast/2` with the player excluded.
+
+  An entity command goes out only for a unit `guid` moves now (`moves_unit?/3`): one from a player who has left the
+  zone, or for a mount that is gone, is dropped. The client reports an error for a command for a unit it does not have.
   """
   @spec relay_from_player({non_neg_integer(), instance_id()}, non_neg_integer(), atom(), binary()) ::
           :ok
   def relay_from_player({zone_id, instance_id}, guid, opcode, data),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:relay_from_player, guid, opcode, data})
+
+  @doc """
+  An entity command of `guid`'s taxi flight: as `relay_from_player/4`, and to the player itself too. The taxi is created
+  for the players who have its passenger, so its commands go to the same ones.
+  """
+  @spec relay_flight({non_neg_integer(), instance_id()}, non_neg_integer(), binary()) :: :ok
+  def relay_flight({zone_id, instance_id}, guid, data),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:relay_flight, guid, data})
 
   @doc """
   Bring which player has which up to date now (the zone does it once a second, and when a player enters or
@@ -1902,7 +1913,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:relay_from_player, guid, opcode, data}, state) do
-    send_near_player(state, guid, opcode, data, guid)
+    if opcode != :server_entity_command or moves_unit?(state, guid, data),
+      do: send_near_player(state, guid, opcode, data, guid)
+
+    {:noreply, state}
+  end
+
+  def handle_cast({:relay_flight, guid, data}, state) do
+    if moves_unit?(state, guid, data),
+      do: send_near_player(state, guid, :server_entity_command, data, nil)
+
     {:noreply, state}
   end
 
@@ -4324,14 +4344,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # zone (200 m, the default); with none (range 0) these are `send_to_players/4`. What is sent where:
   #
   #   about one player, to it and the players who see it (`send_near_player/5`):
-  #     the movement relay (`relay_from_player/4`: VisibilityBroadcaster, Teleport), a player's spell packets
+  #     the movement relay (`relay_from_player/4`: VisibilityBroadcaster, Teleport), a taxi flight's commands
+  #     (`relay_flight/3`), a player's spell packets
   #     (`perform_spell_action` to_all and to_others), the resource packets it sends (`deliver/3`), a periodic tick
   #     on it, its health, combat state, death state and faction (`send_packet_to_players/3`), its forced move,
   #     relocation and mount or taxi packets (`send_mount_outbound/3`), its destroy when it leaves.
   #   about one creature, to the connections that have it (`CreatureViewers`, `send_near_creature/4`):
   #     the actions of a creature's casts (`perform_creature_actions`), the casts it stops or has interrupted.
   #   everyone in the zone, as before: chat (its own range), zone, group and guild messages, emotes, titles,
-  #     public events and scoreboards, notices, world and zone-wide state, the ghost and taxi units, vanity pets,
+  #     public events and scoreboards, notices, world and zone-wide state, the ghost unit, vanity pets,
   #     and any packet a module sends itself to every player of `state.player_info`.
   defp player_views(state), do: Map.get(state, :player_views, %{})
 
@@ -4351,6 +4372,19 @@ defmodule BezgelorWorld.Zone.Instance do
       send_to_players(state, opcode, data, exclude_guid)
     end
   end
+
+  # Whether an entity command (its first field is the unit's guid) is for a unit player `guid` moves now: itself, its
+  # mount, its ghost or its taxi. The connection stamps the guid, and may still name a mount the zone has removed
+  # (`{:control_unit, nil}` is on its way to it).
+  defp moves_unit?(state, guid, <<unit::little-32, _::bitstring>>) do
+    case state.player_info[guid] do
+      nil -> false
+      _info when unit == guid -> true
+      info -> Enum.any?([info[:mount], info[:ghost], info[:taxi]], &match?(%{guid: ^unit}, &1))
+    end
+  end
+
+  defp moves_unit?(_state, _guid, _data), do: false
 
   # A creature's packets go to the connections that have it.
   defp send_near_creature(state, guid, opcode, data) do
