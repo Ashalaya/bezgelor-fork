@@ -533,7 +533,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc """
   ClientPathSettlerImprovementBuildTier: build `tier` of `group_id` at the
-  depot the player opened (it must be within reach): costs from the bags,
+  depot the player opened (it must be within reach): costs (`Settler.price/5`)
+  from the supply satchel and the bags,
   the improvement stands for a bundle, its spell is cast around the depot,
   the hub mission and civil service tasks advance.
   """
@@ -549,7 +550,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
          true <- group.creature2IdDepot == depot_creature,
          %{} = improvement <- Settler.tier(group, tier),
          %{} = hub <- PathData.row(:settler_hub, group.pathSettlerHubId) do
-      costs = Settler.costs(hub, improvement)
+      # The tier the client was told stands: it keeps it until `settler_tick/3` says it ended.
+      standing = with %{tier: t} <- hooks(state).settler.improvements[group.id], do: t
+      set = if PlayerPaths.hub_done?(info, hub.id), do: :again, else: :first
+      costs = Settler.price(hub, group, tier, standing, set)
 
       case PlayerPaths.take_items(info, costs) do
         {:ok, info, packets} ->

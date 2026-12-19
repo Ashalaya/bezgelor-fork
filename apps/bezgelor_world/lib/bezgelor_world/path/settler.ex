@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Path.Settler do
       when it has none; activating one gives one resource item (any path, as
       the items are ordinary items; only Settlers see the missions); it comes
       back after #{60} s;
-    * building a tier takes its resource costs from the supply satchel and the
+    * building a tier costs what the depot window shows (`price/5`): the tier
+      and the lower ones not standing yet, from the supply satchel and the
       bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
       (up to maxBundleCount); its spell4IdDisplay is cast on players near the
@@ -143,12 +144,46 @@ defmodule BezgelorWorld.Path.Settler do
 
   def tier(_group, _tier), do: nil
 
-  @doc "Resource costs `[{item_id, count}]` of building a tier in a hub."
-  def costs(hub, improvement) do
+  @typedoc "A tier's two prices: the first one, and the one after the hub's mission is done."
+  @type price_set :: :first | :again
+
+  @doc "Resource costs `[{item_id, count}]` of one tier in a hub, on its own (`price/5` is what a build costs)."
+  @spec costs(map(), map(), price_set()) :: [{non_neg_integer(), pos_integer()}]
+  def costs(hub, improvement, set \\ :first) do
     items = resource_items(hub)
 
     for {item, i} <- Enum.with_index(items),
-        count = Map.get(improvement, :"countResource0#{i}", 0),
+        count = Map.get(improvement, count_field(set, i), 0),
+        count > 0,
+        do: {item, count}
+  end
+
+  defp count_field(:first, i), do: :"countResource0#{i}"
+  defp count_field(:again, i), do: :"countRecontributionResource0#{i}"
+
+  @doc """
+  What building `tier` of a group costs while its tier `standing` stands (nil: none): the chosen
+  tier's costs plus those of every lower tier above the standing one, as the depot window adds them
+  up (SettlerImprovement:GetImprovements, WildStar64.exe 0x140681935, with the sum at 0x140684a40).
+
+  What stands counts per group (one building, not the whole depot) and for the zone, whoever built
+  it; after it has ended nothing stands and the full sum is due again. Building the standing tier
+  again, or a lower one, costs that tier alone. `set` picks the price of every tier in the sum
+  (`:again` once the player is done with the hub's mission, 0x1406848f0).
+  """
+  @spec price(map(), map(), non_neg_integer(), non_neg_integer() | nil, price_set()) ::
+          [{non_neg_integer(), pos_integer()}]
+  def price(hub, group, tier, standing, set \\ :first) do
+    lowest = if standing, do: standing + 1, else: 0
+
+    due =
+      for t <- Enum.concat(lowest..(tier - 1)//1, [tier]),
+          %{} = improvement <- [tier(group, t)],
+          cost <- costs(hub, improvement, set),
+          do: cost
+
+    for item <- resource_items(hub),
+        count = Enum.sum(for {^item, n} <- due, do: n),
         count > 0,
         do: {item, count}
   end

@@ -424,6 +424,22 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
+  Whether the player has completed every mission of a Settler hub that is for their faction: the
+  depot window then shows its tiers' second price (WildStar64.exe 0x1406848f0). Like the client's,
+  the answer is yes for a hub with no mission for them.
+  """
+  @spec hub_done?(map(), non_neg_integer()) :: boolean()
+  def hub_done?(info, hub_id) do
+    info = ensure_loaded(info)
+    allowed = [0 | List.wrap(PathData.faction_enum(Map.get(info.character, :faction_id)))]
+
+    hub_id
+    |> PathData.hub_missions()
+    |> Enum.filter(&(&1.pathMissionFactionEnum in allowed))
+    |> Enum.all?(&match?(%{completed: true}, Map.get(info.path.missions, &1.id)))
+  end
+
+  @doc """
   A step of a mission driven by its own system (`Missions.advance/3`:
   `{:add, n}`, `{:bit, index}`, `:complete`): only for a mission of the active
   path in the current episode; saved, sent and rewarded like any progress.

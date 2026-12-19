@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{Inventory, SupplySatchel}
-  alias BezgelorWorld.Path.MemoryStore
+  alias BezgelorWorld.Path.{MemoryStore, Missions}
   alias BezgelorWorld.Zone.PlayerPaths
 
   @moduletag :database
@@ -42,9 +42,15 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   @hub_mission 650
   @display_point {4253.0, -742.0, -5661.0}
 
-  defp start(path) do
+  defp start(path, done_missions \\ []) do
     {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
     MemoryStore.reset(character.id)
+
+    for id <- done_missions do
+      mission = Missions.new(BezgelorData.Paths.mission(id))
+      MemoryStore.save_mission(character.id, %{mission | completed: true})
+    end
+
     on_exit(fn -> MemoryStore.reset(character.id) end)
     world_id = 962_000 + System.unique_integer([:positive])
     zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Spawner, nil}])
@@ -229,6 +235,126 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
       assert told ==
                if(left_in_satchel == satchel, do: [], else: [{@parts_material, left_in_satchel}])
+    end
+  end
+
+  # GitHub #993, the price: the depot window shows a tier's own cost plus that of every lower tier
+  # that does not stand (`Settler.price/5`); the server took the chosen tier's alone. Tiers count
+  # from 0 here, as in the packet.
+
+  # The TradeskillMaterial row that holds each resource item in the supply satchel.
+  @materials %{
+    14_401 => 194,
+    14_402 => 193,
+    14_407 => 209,
+    14_409 => 197,
+    14_410 => 198,
+    14_411 => 199,
+    14_421 => 210,
+    14_423 => 211
+  }
+
+  # `parts`, the first of each item's in the satchel and the rest in the bags: 0 of either is fine.
+  defp stock_parts(character, parts) do
+    {model, satchel} =
+      Enum.reduce(parts, {Inventory.load(character.id), %{}}, fn {item, n}, {model, satchel} ->
+        in_satchel = div(n + 1, 2)
+        satchel = Map.put(satchel, @materials[item], in_satchel)
+
+        if n > in_satchel do
+          {:ok, model} = Inventory.create(model, item, n - in_satchel, :path_reward)
+          {model, satchel}
+        else
+          {model, satchel}
+        end
+      end)
+
+    {:ok, _} = Inventory.commit(model)
+    :ok = BezgelorDb.Tradeskills.put_satchel(character.id, satchel)
+  end
+
+  defp parts_left(character, items) do
+    bags = Inventory.load(character.id)
+    satchel = SupplySatchel.load(character.id)
+    for item <- items, do: Inventory.item_count(bags, item) + SupplySatchel.count(satchel, item)
+  end
+
+  defp open_depot(zone, guid, depot_creature) do
+    depot = spawn_at(zone, depot_creature, @resource_place)
+    Instance.activate_unit(zone, guid, depot)
+    _ = await_packet(:server_path_settler_build_invoke, 60_000)
+  end
+
+  defp build_tier(zone, guid, group, tier) do
+    Instance.path_mission(zone, guid, {:build_tier, group, tier})
+    {_packets, {result, ^group}} = until_build_result([])
+    result
+  end
+
+  # Gallow's Experience Booster (group 1440): 8 crystals and 3 rods, then 10 and 5.
+  @booster {35_951, 1440, [14_401, 14_402]}
+  # Three tiers (group 552): 8/6/0, 9/6/1, 10/6/2.
+  @three_tiers {26_528, 552, [14_411, 14_410, 14_409]}
+
+  # The parts held before, the tiers asked for in turn with each build's result, and the parts left.
+  for {name, depot, held, builds, left} <- [
+        {"nothing built, the second tier: both", @booster, [19, 8], [{1, 0}], [1, 0]},
+        {"the first tier standing, the second: its own", @booster, [18, 8], [{0, 0}, {1, 0}], [0, 0]},
+        {"the standing tier again: its own", @booster, [28, 13], [{1, 0}, {1, 0}], [0, 0]},
+        {"nothing built, the third tier: all three", @three_tiers, [27, 18, 4], [{2, 0}], [0, 0, 1]},
+        {"the first tier standing, the third: the upper two", @three_tiers, [27, 18, 3], [{0, 0}, {2, 0}], [0, 0, 0]},
+        {"one part short of the sum: refused, nothing taken", @booster, [17, 8], [{1, 1}], [17, 8]},
+        {"one part short of the sum over a standing tier", @three_tiers, [27, 18, 2], [{0, 0}, {2, 1}], [19, 12, 2]}
+      ] do
+    test "a depot build's price: #{name}" do
+      {depot, group, items} = unquote(Macro.escape(depot))
+      {zone, guid, character} = start(1)
+      stock_parts(character, Enum.zip(items, unquote(held)))
+      open_depot(zone, guid, depot)
+
+      for {tier, result} <- unquote(Macro.escape(builds)),
+          do: assert(build_tier(zone, guid, group, tier) == result, "tier #{tier}")
+
+      assert parts_left(character, items) == unquote(left)
+
+      stands = for {tier, 0} <- unquote(Macro.escape(builds)), do: tier
+      improvements = for i <- Instance.path_summary(zone).improvements, do: {i.group_id, i.tier}
+      assert improvements == for(tier <- Enum.take(stands, -1), do: {group, tier})
+    end
+  end
+
+  test "a depot build's price: after the first tier has ended, the second costs both again" do
+    {depot, group, items} = @booster
+    {zone, guid, character} = start(1)
+    stock_parts(character, Enum.zip(items, [26, 11]))
+    open_depot(zone, guid, depot)
+    assert build_tier(zone, guid, group, 0) == 0
+
+    # The improvement's time is up; the zone's next tick takes it down.
+    {world_id, instance_id} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      update_in(state.path_hooks.settler.improvements[group], &%{&1 | expires_at: 0})
+    end)
+
+    assert eventually(fn -> Instance.path_summary(zone).improvements == [] end, 10_000)
+    assert build_tier(zone, guid, group, 1) == 0
+    assert parts_left(character, items) == [0, 0]
+  end
+
+  # The client's second column (countRecontributionResource00-02) for a player who has done the
+  # hub's mission: group 2206 costs 24/4/0 and 26/4/3 at first, 24/4/0 and 26/4/0 after mission 3073.
+  for {name, done, result, left} <- [
+        {"before the hub's mission is done, its third resource is due", [], 1, [50, 8, 0]},
+        {"after the hub's mission is done, the second price", [3073], 0, [0, 0, 0]}
+      ] do
+    test "a depot build's price: #{name}" do
+      items = [14_407, 14_421, 14_423]
+      {zone, guid, character} = start(1, unquote(done))
+      stock_parts(character, Enum.zip(items, [50, 8, 0]))
+      open_depot(zone, guid, 48_386)
+      assert build_tier(zone, guid, 2206, 1) == unquote(result)
+      assert parts_left(character, items) == unquote(left)
     end
   end
 
