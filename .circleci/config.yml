@@ -98,6 +98,11 @@ jobs:
           command: |
             TEST_LOG_DIR="$PWD/_build/test_logs/events" \
               ./scripts/test_all.sh --db --no-oracle --no-client-data --only events
+      - run:
+          # A call into an app the caller does not depend on (scripts/layering_baseline.txt lists the known ones).
+          name: Check which app calls which
+          when: always
+          command: mix run --no-start scripts/layering.exs --check
       - store_artifacts:
           path: _build/test_logs
           destination: test-logs
