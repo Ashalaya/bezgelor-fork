@@ -122,9 +122,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # Neutralize's cost debuff (the Stalker's 58664) listens for Punish's cast (its tier 4, row 218741).
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910],
-    @spell_cast => [41_594],
+    @spell_cast => [41_594, 58_664],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
     @moved => [57_745],

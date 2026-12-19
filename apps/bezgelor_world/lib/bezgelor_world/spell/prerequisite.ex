@@ -381,8 +381,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
+  # Neutralize at that tier (Spell4 59530, rank 5).
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 38_941]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
