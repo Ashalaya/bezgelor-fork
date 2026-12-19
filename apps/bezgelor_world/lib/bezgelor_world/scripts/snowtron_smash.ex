@@ -94,13 +94,13 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   # A snowball thrown at it (`BezgelorWorld.Scripts.SnowtronSnowball`): one point off the meter the
   # pilot objective shows. The last one wins the event.
   @impl true
-  def on_signal(:snowball, _data, ctx) do
+  def on_signal(:snowball, data, ctx) do
     with {s, setup} <- current(ctx) do
       hits = s.hits + snowball_damage()
       left = max(s.max - hits, 0)
 
       hit =
-        [{:public_event, :drain, s.event, {s.pilot, snowball_damage()}}] ++
+        [{:public_event, :drain, s.event, {s.pilot, snowball_damage(), thrower(data)}}] ++
           if(left == 0,
             do: [
               {:public_event, :succeed, s.event, s.pilot},
@@ -192,6 +192,10 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
          ]}
     end
   end
+
+  # Who threw the snowball, when the signals says: the member the hit's contribution goes to.
+  defp thrower(data) when is_map(data), do: Map.get(data, :player) || Map.get(data, "player")
+  defp thrower(_data), do: nil
 
   defp started?(ctx), do: current(ctx) != nil
 

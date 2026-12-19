@@ -278,5 +278,6 @@ defmodule BezgelorWorld.Script.Actions do
   def verb(_), do: nil
 
   @doc "A short description for logs and the portal."
-  def describe(action), do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
+  def describe(action),
+    do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
 end

@@ -995,9 +995,13 @@ defmodule BezgelorWorld.PublicEvent do
   maximum sets how big it is (Winterfest's Snowtron Smash opens its pilot objective at the
   Snowtron's health, which grows with the players in the ring). A script drains it with
   `{:public_event, :drain, event_id, {objective_id, n}}`; `Zone.PublicEvents.script_op/5` reaches it.
+  `attacker` (a member's guid) is credited the contribution of the hit, as one objective credit.
   """
-  @spec drain(t(), non_neg_integer(), integer(), integer()) :: {t(), out()}
-  def drain(%__MODULE__{status: :active} = e, objective_id, amount, now) do
+  @spec drain(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) ::
+          {t(), out()}
+  def drain(event, objective_id, amount, now, attacker \\ nil)
+
+  def drain(%__MODULE__{status: :active} = e, objective_id, amount, now, attacker) do
     case e.objectives[objective_id] do
       %{status: :active, def: %{type: :resource_pool}} = o ->
         max = required(o)
@@ -1015,6 +1019,10 @@ defmodule BezgelorWorld.PublicEvent do
           end)
           |> mark(objective_id)
 
+        # The contribution of a hit goes to the member who threw it: the medal at the end is the share of
+        # the work, and a beaten pool is not a tier 0 reward for everyone in the ring.
+        e = if attacker, do: add_contribution(e, attacker, @credit_points), else: e
+
         if left == 0, do: then_status({e, []}, objective_id, :succeeded, now), else: {e, []}
 
       _ ->
@@ -1022,7 +1030,7 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  def drain(e, _objective_id, _amount, _now), do: {e, []}
+  def drain(e, _objective_id, _amount, _now, _attacker), do: {e, []}
 
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)

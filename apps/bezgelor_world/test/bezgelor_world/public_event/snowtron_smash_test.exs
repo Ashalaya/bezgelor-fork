@@ -342,6 +342,34 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "a snowball's hit is credited to the player who threw it" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      unit = snowtron(zone, d)
+
+      throw_snowball(zone, player, unit)
+
+      # the objective's credit, as a kill of an event unit's is: the medal at the end is the share of
+      # the work (PublicEvent.add_contribution/3)
+      assert eventually(
+               fn ->
+                 case public_events(zone) do
+                   %{733 => %{contributions: contributions}} ->
+                     map_size(contributions) == 1 and
+                       Enum.any?(contributions, fn {_, c} -> c > 0 end)
+
+                   _ ->
+                     false
+                 end
+               end,
+               5_000
+             )
+
+      assert script_errors(zone) == []
+    end
+
     test "the five minutes run out: the Snowtron leaves and the event is lost" do
       zone = event_zone()
       d = Definitions.get(733)
