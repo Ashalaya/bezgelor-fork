@@ -258,16 +258,17 @@
     {
       "id": 679,
       "name": "Protostar Winterfest SuperMall",
-      "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess",
+      "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess. The Main Event's second and third stages spawn their units when they open (objective_spawns, read from the stage data's own placements and measured from the showroom gather anchor), so each stage's units appear when the one before it is cleared",
       "start": {"kind": "zone", "zone_id": 4616},
       "scope": "instance",
+      "anchor": [319.97, -862.49, 272.65], "anchor_basis": "The showroom gather marker (WorldLocation2 49113), where the Main Event plays: the event is instance-wide (scope instance), so the anchor is where its finale spawns its stage units, not where members join. The contributed definition named none, and the anchor the server derives from the template is the greeter's marker 49197 at the Grand Entrance, another part of the mall",
       "cooldown_ms": 0,
       "idle_reset_ms": 600000,
       "sequence": [[4388], [4574], [4476], [4537], [4502], [4503], [4504], [4505], [4616], [4480], [4575], [4484], [4562], [4581], [4578], [4577]],
-      "alongside": {"4476": [4543], "4485": [4608, 4572], "4537": [4477], "4502": [4559], "4480": [4647], "4484": [4576, 4570], "4562": [4482], "4581": [4509], "4577": [5060]},
+      "alongside": {"4476": [4543], "4485": [4608, 4572], "4537": [4477], "4502": [4559], "4480": [4647], "4484": [4576, 4570], "4562": [4482], "4581": [4509], "4577": [5060], "5060": [4577]},
       "succeed_with": {"4476": [4543], "4485": [4608, 4572], "4505": [4477, 4559], "4484": [4576], "4581": [4482, 4509]},
       "may_fail": [4543, 4559, 4647, 4570, 4509, 4608],
-      "not_required": [4543, 4559, 4647, 4570, 4509, 4477, 4482, 4576, 5060, 4608, 4567, 4566],
+      "not_required": [4543, 4559, 4647, 4570, 4509, 4477, 4482, 4576, 5060, 4608, 4567, 4566, 5061, 5062],
       "bonus": [4567],
       "credit": {
         "4476": {"activate": [68238]},
@@ -279,14 +280,36 @@
         "4504": {"kill": [68374]},
         "4505": {"kill": [68375]},
         "4576": {"activate": [68408]},
-        "4577": {"kill": [68922]}
+        "5060": {"kill": [72396]},
+        "5061": {"kill": [68469, 68472]},
+        "5062": {"kill": [68468]}
       },
+      "counts": {"5060": 4, "5061": 2, "5062": 1},
+      "stages": [5060, 5061, 5062],
+      "early_kills": [5060],
+      "advance_with": {"4577": {"5060": 1, "5061": 1, "5062": 1}},
       "abilities": {
         "4480": {"spell4_id": 78051, "creatures": [68863]},
         "4647": {"spell4_id": 78051, "creatures": [68831]},
         "4581": {"spell4_id": 80344, "creatures": [68226]},
         "4489": {"spell4_id": 77191, "creatures": [68123]},
         "4566": {"spell4_id": 77191, "creatures": [68121, 72562]}
+      },
+      "run": {
+        "draw": 5,
+        "stations": [
+          [[4574], [4476]],
+          [[4537], [4502], [4503], [4504], [4505]],
+          [[4616], [4480]],
+          [[4575], [4484]],
+          [[4562], [4581]]
+        ],
+        "opening": [[4388]],
+        "main_event": [[4578], [4577], [5060], [5061], [5062]],
+        "main_event_objective": 4577,
+        "main_event_data": "designed_live_event_stages.json",
+        "redraw": true,
+        "reward": {"currency": 9, "station": 10, "main_event": 25, "period": "daily"}
       }
     },
     {

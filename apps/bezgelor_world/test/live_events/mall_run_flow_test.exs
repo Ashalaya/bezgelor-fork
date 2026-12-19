@@ -22,9 +22,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   # The greeter step of the run, and the marker at which it gathers.
   @greeter 4388
   @greeter_marker 49_197
-  # The step after the greeting: the first station of the mall.
-  @first_station 4574
-
   defp zone do
     start_zone(
       world_id: @mall,
@@ -53,6 +50,23 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
       e -> Enum.find(e.objective_states, &(&1.id == id))
     end
   end
+
+  # The run the zone plays: its seed, the stations it drew and the sequence they make (the event
+  # summary's `run`, `Zone.PublicEvents.list/1`).
+  defp run_view(zone) do
+    case running(zone) do
+      nil -> nil
+      e -> e[:run]
+    end
+  end
+
+  # The first step the drawn run plays after the opening (the greeter): the first station's first step.
+  defp drawn_first_step(%{sequence: [opening | [first | _]]}),
+    do: hd(first ++ opening) && hd(first)
+
+  # A station group's id: its first step (`PublicEvent.Run.station_id/2`).
+  defp station_ids(stations),
+    do: for(group <- stations, do: group |> List.flatten() |> List.first())
 
   defp lively_creatures(zone) do
     {:ok, pid} = {:ok, GenServer.whereis({:via, Registry, {BezgelorWorld.ZoneRegistry, zone}})}
@@ -84,8 +98,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
           Enum.flat_map(definition.abilities, fn {_o, a} -> a.creatures end)
       )
 
+    # The units a Main Event stage spawns are the event's own (objective_spawns): the zone places them
+    # when their stage opens, not standing from the start, so they are not in the map yet.
+    spawned =
+      for {_objective, specs} <- Map.get(definition, :objective_spawns, %{}),
+          %{creature_id: creature} <- specs,
+          into: MapSet.new(),
+          do: creature
+
     assert relied != []
-    for id <- relied, do: assert(id in ids, "creature #{id}")
+    for id <- relied, do: assert(id in ids or id in spawned, "creature #{id}")
   end
 
   test "arriving starts the run at the greeter and plays Phineas' welcome on the way in" do
@@ -139,13 +161,68 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
              flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
 
-    assert eventually(
-             fn -> match?(%{status: :active}, objective(zone, @first_station)) end,
-             5_000
-           ) ||
+    # The drawn run's first station opens: its first step is the step after the greeter.
+    first = run_view(zone) |> drawn_first_step()
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, first)) end, 5_000) ||
              flunk("the first station did not open: #{inspect(running(zone))}")
 
     assert script_errors(zone) == []
+  end
+
+  test "the zone plays a drawn run: five different stations, in the drawn order, then the Main Event" do
+    definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
+    run = definition.run
+
+    zone = zone()
+    conn = connection()
+    _player = enter(zone, conn, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    drawn = run_view(zone)
+    assert drawn, "the running event reports no run: #{inspect(running(zone))}"
+
+    # Five stations, none of them twice, each one of the pool's own groups.
+    assert length(drawn.stations) == run.draw
+    assert station_ids(drawn.stations) == Enum.uniq(station_ids(drawn.stations))
+
+    pool = BezgelorWorld.PublicEvent.Run.pool(definition)
+
+    for group <- drawn.stations,
+        do: assert(List.flatten(group) in pool, "station #{inspect(group)} is not in the pool")
+
+    # The sequence the zone plays is the opening, the drawn stations in drawn order, then the Main
+    # Event.
+    opening = Enum.map(run.opening, &List.flatten/1)
+    main_event = Enum.map(run.main_event, &List.flatten/1)
+    stations = Enum.map(drawn.stations, &List.flatten/1)
+
+    assert drawn.sequence == opening ++ stations ++ main_event
+
+    # The step after the greeter is the first drawn station's first step, not the file's 4574.
+    assert hd(hd(stations)) == hd(tl(List.flatten(drawn.sequence)))
+  end
+
+  test "a second entry draws its own run, not the one before it" do
+    zone = zone()
+    conn = connection()
+    player = enter(zone, conn, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    first = run_view(zone)
+    assert first
+
+    # Out, and in again: the run the zone starts is a fresh draw (`Run.draw_again/3`).
+    assert {:ok, _entity} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+    assert eventually(fn -> running(zone) == nil end, 5_000)
+
+    _player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> run_view(zone) != nil end, 5_000)
+
+    second = run_view(zone)
+    assert second.seed != first.seed, "the second run reused the first run's seed"
+    assert second.sequence != first.sequence, "the second entry played the same run again"
   end
 
   test "leaving through the Mall Exit Portal ends the run, and a second entry starts a fresh one" do
@@ -197,7 +274,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
            ) ||
              flunk("the second run did not start: #{inspect(running(zone))}")
 
-    assert %{status: :inactive} = objective(zone, @first_station)
+    assert %{status: :inactive} = objective(zone, run_view(zone) |> drawn_first_step())
     assert script_errors(zone) == []
   end
 

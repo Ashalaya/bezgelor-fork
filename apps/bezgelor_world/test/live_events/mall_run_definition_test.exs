@@ -86,9 +86,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
   end
 
   test "the units the credit rules name stand in the mall" do
+    spawned =
+      for {_objective, specs} <- Map.get(definition(), :objective_spawns, %{}),
+          %{creature_id: creature} <- specs,
+          do: creature
+
     placed =
       Instances.spawns(Instances.for_world(@mall), :normal)
       |> Enum.map(& &1.creature_id)
+      |> Kernel.++(spawned)
       |> MapSet.new()
 
     for {_objective, credit} <- definition().credit,
