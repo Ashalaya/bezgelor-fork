@@ -3376,6 +3376,24 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@plushies 4485",
+     "ids": [
+      4485
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4485 (type 5, count 40) counts the plushies gathered, and the station's script reads its status to know when the hop timer stops. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@gate 4608",
+     "ids": [
+      4608
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4608 (type 5, count 1, 240 s) is the station's gating goal; the script reads and closes it by id. The data gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
