@@ -80,8 +80,9 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
-# Request parameters left out of the logs: passwords, and sign-in and password reset codes.
-config :phoenix, :filter_parameters, ["password", "token", "secret"]
+# Request parameters left out of the logs: passwords, sign-in and password reset codes, and the
+# authorisation codes and PKCE verifiers of sign-ins to another site ("code" covers "code_verifier").
+config :phoenix, :filter_parameters, ["password", "token", "secret", "code"]
 
 
 config :bezgelor_db,
