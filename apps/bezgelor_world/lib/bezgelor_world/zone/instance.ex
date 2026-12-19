@@ -2759,6 +2759,7 @@ defmodule BezgelorWorld.Zone.Instance do
        |> path_unit(guid, unit_id)
        |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
        |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
+       |> virtual_item_deposited(guid, unit_id)
        |> portal_activated(guid, unit_id)
        |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
        |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
@@ -9801,18 +9802,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp virtual_item_pickups(state, guid, info, creature_id, unit_id) do
-    with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()),
-         ids =
-           Enum.uniq(
-             PlayerQuests.virtual_drops(info, creature_id) ++
-               BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id)
-           ),
-         [_ | _] <- ids do
-      Loot.virtual_dropped(state, guid, unit, ids)
+    with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
+      state
+      |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
+      |> virtual_pickups(guid, unit, BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id), :event)
     else
       _ -> state
     end
   end
+
+  defp virtual_pickups(state, _guid, _unit, [], _source), do: state
+
+  defp virtual_pickups(state, guid, unit, ids, source),
+    do: Loot.virtual_dropped(state, guid, unit, ids, source)
 
   # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a Discovery Stash for the player
   # to open, and path XP for an Explorer; once per indicator per player. `state.discovery_stashes`

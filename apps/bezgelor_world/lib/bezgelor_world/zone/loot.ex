@@ -180,7 +180,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
       items ->
         Enum.reduce(Enum.uniq(List.wrap(guids)), state, fn guid, state ->
-          virtual_dropped(state, guid, creature, items)
+          virtual_dropped(state, guid, creature, items, :event)
         end)
     end
   end
@@ -432,6 +432,17 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()]) :: map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids) do
+    virtual_dropped(state, guid, unit, virtual_ids, :quest)
+  end
+
+  @doc """
+  As `virtual_dropped/4`, with the drop's `source`: `:quest` for a quest unit's
+  (`PlayerQuests.virtual_drops/2`) and `:event` for a public event objective's
+  (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way;
+  `source` only names where it came from in the loot log.
+  """
+  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) :: map()
+  def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
           do: id
@@ -442,7 +453,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
       ids ->
         party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: :quest}
+        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
         profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
         place_drops(state, party, drops, unit, Config.get(), profile)
     end
