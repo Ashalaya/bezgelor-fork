@@ -116,7 +116,7 @@ belongs to the event: it is cleared when the event finishes or resets.
 **What is chosen, not derived.** Which unit yields a deposit's items, that a deposit takes the whole
 held amount (a surplus past the objective's count is lost), that the hold is not kept across a
 logout, and that a pickup sends the members nothing (it moves no count) are our readings; they,
-with their bases, are in `docs/design/designed-values.md` under Open-world public events. The
+with their bases, are in `docs/design/designed-values.md` under Public events. The
 registry's rows are `public_event_objectives.json` `values[2]`, `values[22]` and `values[28]`.
 
 ## Not Winterfest

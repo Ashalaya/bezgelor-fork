@@ -6828,7 +6828,7 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "No client row of the type is in an event with a definition on this base; which unit yields the items (the depot's TargetGroup, where it has one, or the creatures its text names) is the designed reading, recorded with its basis in docs/design/designed-values.md (Open-world public events) and docs/design/live-events.md.",
+   "next_experiment": "No client row of the type is in an event with a definition on this base; which unit yields the items (the depot's TargetGroup, where it has one, or the creatures its text names) is the designed reading, recorded with its basis in docs/design/designed-values.md (Public events) and docs/design/live-events.md.",
    "columns": {
     "objectId": {
      "name": "objectId",

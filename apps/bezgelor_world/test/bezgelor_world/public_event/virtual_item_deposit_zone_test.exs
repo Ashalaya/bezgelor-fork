@@ -126,12 +126,19 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemDepositZoneTest do
     pickup(zone, player, source)
     # A pickup fills the hold; it does not count until the depot takes it.
     assert count(zone, @objective) == 0
+    collect_packets(300)
 
     Instance.entity_interact(zone, player, depot.entity.guid)
 
     assert eventually(fn -> count(zone, @objective) == 1 end, 5_000),
            "the deposit did not count: #{inspect(count(zone, @objective))}"
 
+    # The deposit's presentation: the objective's status update carries the depot's items and how many
+    # were given (client data type 3, VirtualItemDepot), which the tracker draws.
+    status = await_status(@objective)
+    assert status.data_type == 3
+    assert status.items == [{@item, 1}]
+    assert status.count == 1
     assert script_errors(zone) == []
   end
 
@@ -148,6 +155,38 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemDepositZoneTest do
            "the deposit did not count: #{inspect(count(zone, @objective))}"
 
     assert script_errors(zone) == []
+  end
+
+  # The objective's status the client was sent (ServerPublicEventObjectiveUpdate: ObjectiveId 15, then
+  # the status: Status 32, Count 32, DynamicMax 32, Ratio f32, State 32, DataType 3, and for DataType 3
+  # the depot's items as Count 32, ItemId 14 / Count 32 each).
+  defp await_status(objective) do
+    payload = await_packet(:server_public_event_objective_update, 5_000)
+    {:ok, id, r} = PacketReader.read_bits(PacketReader.new(payload), 15)
+    {:ok, status, r} = PacketReader.read_bits(r, 32)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+    {:ok, max, r} = PacketReader.read_bits(r, 32)
+    {:ok, _ratio, r} = PacketReader.read_bits(r, 32)
+    {:ok, _state, r} = PacketReader.read_bits(r, 32)
+    {:ok, data_type, r} = PacketReader.read_bits(r, 3)
+    {:ok, item_count, r} = PacketReader.read_bits(r, 32)
+
+    {items, _r} =
+      Enum.reduce(1..max(item_count, 0)//1, {[], r}, fn _, {items, r} ->
+        {:ok, item, r} = PacketReader.read_bits(r, 14)
+        {:ok, n, r} = PacketReader.read_bits(r, 32)
+        {[{item, n} | items], r}
+      end)
+
+    assert id == objective, "the status is for objective #{id}, not #{objective}"
+
+    %{
+      status: status,
+      count: count,
+      dynamic_max: max,
+      data_type: data_type,
+      items: Enum.reverse(items)
+    }
   end
 
   # ServerLootNotify: OwnerUnitId 32, ParentUnitId 32, Explosion 1, LootItemsCount 32, then the
