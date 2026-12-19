@@ -115,6 +115,6 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerInfoFullResponse do
      |> PacketWriter.write_bits(p.class, 14)
      |> PacketWriter.write_uint32(p.level)
      |> PacketWriter.write_bits(if(p.last_online_days == nil, do: 0, else: 1), 1)
-     |> PacketWriter.write_float32((p.last_online_days || 0.0) * 1.0)}
+     |> PacketWriter.write_last_online_days(p.last_online_days || 0.0)}
   end
 end

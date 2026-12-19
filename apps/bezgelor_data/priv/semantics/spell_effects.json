@@ -12677,7 +12677,17 @@
       "tests": [
         "apps/bezgelor_world/test/spell/aura_effects_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@drops_combat_spells",
+          "ids": [
+            52608
+          ],
+          "issue": "#2509",
+          "reason": "\"Gadget - Vanish\" (Spell4 52608, the item \"Aileron's Veil\") causes the Stalker to instantly enter Stealth and drop combat (tooltip texts 473260 and 566301); the client's table has no ThreatModification row for it, so the stealth rule that no longer drops combat on its own lists it by id."
+        }
+      ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 68 spells.",
       "columns": {
         "dataBits00": {

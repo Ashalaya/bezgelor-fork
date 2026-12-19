@@ -18,6 +18,9 @@ defmodule BezgelorWorld.DesignedSpawns do
 
   @file_name "designed_spawns.json"
   @scenery_file "designed_scenery.json"
+  # The Wurm Tunnels' escape ropes and nodes (`BezgelorWorld.Zone.OreWurms`), loaded as designed spawns.
+  @wurm_tunnels_file "wurm_tunnels.json"
+  @relic_labs_file "relic_labs.json"
 
   # Switches a hand-written entry may name (`"switch"`): the entry is left out while
   # `config :bezgelor_world, <switch>: false`. On by default. docs/design/designed-values.md.
@@ -109,7 +112,8 @@ defmodule BezgelorWorld.DesignedSpawns do
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
       patrol_path_id: nil,
-      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ stand_state(e["stand_state"]),
+      stat_overrides:
+        [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
       label: e["basis"],
@@ -154,6 +158,11 @@ defmodule BezgelorWorld.DesignedSpawns do
   # entity stats do: a corpse lying on the ground (StandState 9).
   defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
   defp stand_state(_state), do: []
+
+  # An entry may give the unit's health (stat 0) as the captures of its creature carry it: a
+  # harvest node without one is drawn dead on the ground (a Wurm Tunnel's nodes, 24518 at 1540).
+  defp health(health) when is_number(health) and health > 0, do: [%{stat_id: 0, value: health * 1.0}]
+  defp health(_health), do: []
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the
@@ -264,7 +273,13 @@ defmodule BezgelorWorld.DesignedSpawns do
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      spawns = Map.merge(parse(json), load_scenery(), fn _world, a, b -> a ++ b end)
+      spawns =
+        json
+        |> parse()
+        |> Map.merge(load_hand_written(@scenery_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@wurm_tunnels_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@relic_labs_file), fn _world, a, b -> a ++ b end)
+
       Logger.info("[Spawns] #{Enum.sum(for {_, l} <- spawns, do: length(l))} designed spawns")
       spawns
     else
@@ -277,9 +292,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   # `designed_scenery.json`: units the client's world shows that neither the captures nor the
   # generator have, written by hand (the Dominion ships of Camp Icefury), in the generator's
   # entry shape. A separate file, so regenerating `designed_spawns.json` cannot drop them.
-  # Missing file: none.
-  defp load_scenery do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @scenery_file)
+  # `wurm_tunnels.json` and `relic_labs.json` are written by hand the same way. Missing file: none.
+  defp load_hand_written(file) do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do

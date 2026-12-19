@@ -2962,9 +2962,16 @@ def main():
     with open(DATA + 'designed_scenery.json') as f:
         scenery = {(s['world_id'], s['creature_id'], s.get('quest_id')) for s in json.load(f)['spawns'] if s['role'] == 'activate'}
     # The watch script spawns its own actor. A permanent activation stand-in made bystanders see a
-    # parked Crimson Siege Tank alongside the moving one (4762, This Little Land of Mines).
+    # parked Crimson Siege Tank alongside the moving one (4762, This Little Land of Mines). The same for
+    # a protect escort's walker and the units its walker digs up: they appear only while the escort runs,
+    # so a standing copy of one on the objective's marker would be a unit that "simply lies there"
+    # (Truffle Sniffer 5064, report 2869: the six Tundra Truffles 20356 and the walker 20357 stood on
+    # WorldLocation2 40901 while nothing dug anything up).
     scenery.update((r['world_id'], r['creature_id'], r['quest_id']) for r in escort_routes
-                   if r['kind'] == 'watch' and (r.get('spline_ids') or r.get('points')))
+                   if (r['kind'] == 'watch' and (r.get('spline_ids') or r.get('points')))
+                   or r.get('attackers') or r.get('truffles'))
+    scenery.update((r['world_id'], r['truffles']['creature_id'], r['quest_id']) for r in escort_routes
+                   if (r.get('truffles') or {}).get('creature_id'))
     out = [e for e in out if not (e['role'] == 'activate' and (e['world_id'], e['creature_id'], e['quest_id']) in scenery)]
 
     # A point unit that stands in a designed scenery unit of its quest takes that unit's hit radius (`hit_radius`, read

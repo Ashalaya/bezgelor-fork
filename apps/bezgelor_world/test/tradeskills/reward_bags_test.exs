@@ -72,6 +72,28 @@ defmodule BezgelorWorld.Crafting.RewardBagsTest do
     assert SupplySatchel.load(cid) == %{}
   end
 
+  test "the 1,200-point Lesser Rune Cache opens into a rune and can only be used once", %{
+    ctx: ctx,
+    c: c,
+    cid: cid
+  } do
+    track = TrackRules.get(17)
+    row = track |> TrackRules.select_rows(cid) |> List.last()
+    assert %{type: 0, id: 84_699} = Enum.at(row.choices, 1)
+
+    {:ok, _} = Tracks.add_points(ctx, track.id, 1_200, :challenge)
+    {_packets, effects} = Tracks.claim(ctx, row.id, 1)
+    assert :items_changed in effects
+    cache = item(cid, 84_699)
+
+    assert {:ok, _, [{rune, 1}]} = use_loot_bag(c, cache)
+    assert rune in 78_240..78_255
+    assert count(cid, 84_699) == 0
+    assert {:error, :no_item} = use_loot_bag(c, cache)
+    assert count(cid, rune) == 1
+    assert SupplySatchel.load(cid) == %{}
+  end
+
   test "a Satchel of OmniBits taken from the account inventory never vanishes when opened", %{
     ctx: ctx,
     c: c,
