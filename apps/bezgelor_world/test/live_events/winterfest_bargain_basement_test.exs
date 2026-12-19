@@ -102,12 +102,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     assert %{activate: [@plushie]} = d.credit[@plushies]
     assert %{activate: [@bobblehead]} = d.credit[@bobbleheads]
 
-    # The four-minute goal opens beside the count and is met with it; the bobbleheads close with
-    # the station too (they are credited for display and change no reward).
+    # The four-minute goal opens beside the count and is met with it. The bobbleheads open beside it
+    # too but are not met with it: each one is worth 100 medal points, which a player who finds none
+    # must not be given (corrected: they used to close with the station, scoring 100 for nothing).
     assert @timer in d.alongside[@plushies]
     assert @bobbleheads in d.alongside[@plushies]
     assert @timer in d.succeed_with[@plushies]
-    assert @bobbleheads in d.succeed_with[@plushies]
+    refute @bobbleheads in d.succeed_with[@plushies]
+    assert @bobbleheads in d.not_required
     # A station's gate may run out without failing the run, and it is not a step of the run.
     assert @timer in d.may_fail
     assert @timer in d.not_required
@@ -168,8 +170,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     assert e.objectives[@plushies].status == :succeeded
     assert e.objectives[@timer].status == :succeeded
 
-    # They close with the station (no reward of their own), having been gathered by nobody.
-    assert e.objectives[@bobbleheads].status == :succeeded
+    # They stay open, optional and uncounted (corrected: closing with the station gave their 100 medal
+    # points to a run that found none).
+    assert e.objectives[@bobbleheads].status == :active
     assert e.objectives[@bobbleheads].count == 0
     # Forty plushies at the count's own credit each: the bobbleheads' medal points never counted.
     assert PublicEvent.contribution(e, @player.character_id) == 400
