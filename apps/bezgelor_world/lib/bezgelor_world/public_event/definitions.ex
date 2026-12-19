@@ -106,6 +106,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
     * `thresholds` - bronze, silver, gold contribution (default 25, 50, 100).
+    * `offers` - `%{objective_id => [ids]}`: objectives a script opens when the objective does (the Ferris
+      Wheel's three goals, opened by its script beside the gather `bonus` names), which the medal counts as
+      reachable in the run that has the objective (`PublicEvent.run_thresholds/1`);
     * `threshold_shares` - `[bronze, silver, gold]` as percents, for a `medal: "points"` event whose
       reachable points depend on the run it draws (the SuperMall): the thresholds are then worked out
       for each run, from the points its objectives offer on top of the Main Event's own, and
@@ -257,6 +260,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],
       threshold_shares: e["threshold_shares"],
+      offers: int_map(e["offers"], & &1),
       points: int_map(e["points"], & &1),
       radii: int_map(e["radii"], &num/1),
       centers: int_map(e["centers"], &vec/1),

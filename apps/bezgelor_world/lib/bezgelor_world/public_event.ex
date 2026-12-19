@@ -1424,9 +1424,13 @@ defmodule BezgelorWorld.PublicEvent do
         steps = definition |> Map.get(:sequence, []) |> List.flatten()
         alongside = Map.get(definition, :alongside, %{})
 
+        offers = Map.get(definition, :offers, %{})
+
         ids =
           steps ++
             Enum.flat_map(steps, &Map.get(alongside, &1, [])) ++ Map.get(definition, :bonus, [])
+
+        ids = ids ++ Enum.flat_map(ids, &Map.get(offers, &1, []))
 
         main = get_in(definition, [:run, :main_event_objective])
 
