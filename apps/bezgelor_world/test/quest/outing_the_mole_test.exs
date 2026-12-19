@@ -10,6 +10,9 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
   eliminate that spy", and 13944 (index 0) comes before 13958 (index 1). The kill is hidden and not
   sequential, so the quest foes rule (`Quest.Foes`) would turn the specialists from the accept; the
   scan-first rule holds them at their own faction until 13944 is done, then turns them (player report 2677).
+
+  The link shipped behind a switch that was off outside the tests, so no player could scan, the specialists
+  never turned, and the quest could not be finished (GitHub #2146). It is always on now.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -39,18 +42,9 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
     assert Foes.wanted(log([1, 0])) == MapSet.new([@specialist])
   end
 
-  test "the link ships off: with no setting it is not there" do
-    Application.delete_env(:bezgelor_world, :mole_reading)
-    on_exit(fn -> Application.put_env(:bezgelor_world, :mole_reading, true) end)
-    off = ZoneAbilities.with_designed(ZoneAbilities.parse(nil))
-    refute Map.has_key?(off.links, @scan)
-  end
-
-  test "the switch takes the link out" do
-    Application.put_env(:bezgelor_world, :mole_reading, false)
-    on_exit(fn -> Application.put_env(:bezgelor_world, :mole_reading, true) end)
-    off = ZoneAbilities.with_designed(ZoneAbilities.parse(nil))
-    refute Map.has_key?(off.links, @scan)
+  test "the scan link is always there: no setting turns it on or off (#2146)" do
+    links = ZoneAbilities.with_designed(ZoneAbilities.parse(nil)).links
+    assert links[@scan] == @reading
   end
 
   test "a scanned specialist then turns, and the kill of it completes the quest" do
