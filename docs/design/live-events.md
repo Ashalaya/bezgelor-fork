@@ -117,10 +117,17 @@ contents either: what retail put on it is not in any table, so the list is the p
 two, 69 goods in all.
 
 The run: entering the mall starts public event 679, whose first step gathers the group at the greeter's
-marker (WorldLocation2 49197). The steps after it are the mall's stations, each with the units it counts and
+marker (WorldLocation2 49197). Each run draws its stations from the finished ones (`run.finished` in the 679
+entry: the Bargain Basement today), up to five, and then plays the Main Event in the showroom (a gather and
+three stages: the Proto-Turrets, the Hyper-Bots and the Proto-Probe). Each station has the units it counts and
 the optional bonus it opens (`public_event_definitions.json`); the instance document
-(`instances/protostar-supermall.json`) places every unit the run relies on. The stations' own abilities and
-scripts beyond what the events already hold are not built, and neither is the end-of-run reward.
+(`instances/protostar-supermall.json`) places the units the run relies on, and the Main Event's stage data
+(`designed_live_event_stages.json`) places the turrets again for every run and spawns the bots and the probe as
+their stages open. A completed run pays ColdCash at its end, on every run: 25 for the Main Event and 10 for each
+station won (a station whose time goal failed is not won), and its medal follows the points of the objectives
+won, against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
+finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
+what the events already hold are not built for the stations that are not yet finished.
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
 from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,
