@@ -47,7 +47,16 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    HolidayDailies,
+    Info,
+    KillCredit,
+    ObjectiveRules,
+    Relations,
+    StarterItems
+  }
+
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -326,6 +335,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       with :ok <- check_not_in_progress(quest),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
+           :ok <- check_offered_today(log, info, ctx),
            :ok <- check_starter(info, ctx),
            :ok <- check_prerequisites(log, info, ctx) do
         add(log, info)
@@ -351,6 +361,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp check_repeatable(_, _, _), do: :ok
+
+  # A holiday daily the day's rotation does not offer (BezgelorWorld.Quest.HolidayDailies): one of
+  # another side, one of the set the day leaves out, or any of them while the event is off. Its
+  # giver is up only with the event, but a client could still ask.
+  defp check_offered_today(log, info, ctx) do
+    if HolidayDailies.available?(info.id, Map.get(ctx, :faction), now(ctx), log),
+      do: :ok,
+      else: {:error, :not_offered_today}
+  end
 
   defp check_starter(info, %{item: %{} = item}) do
     if Map.get(item, :quest2_id_activation) == info.id,

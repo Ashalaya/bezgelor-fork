@@ -13,8 +13,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
   @dominion 166
   @exile 167
   # The dailies of the sets: Quest2 periodicQuestGroupId 88 to 91, category 69 (Holiday).
-  @dominion_rotation [9758, 9759, 10_034, 10_414, 10_416, 10_418, 10_447]
-  @exile_rotation [10_035, 10_415, 10_417, 10_432, 10_448]
+  @dominion_rotation [9759, 10_034, 10_414, 10_416, 10_418, 10_447]
+  @exile_rotation [9758, 10_035, 10_415, 10_417, 10_432, 10_448]
   # Not part of the rotation: "To the Lofty Outlet" (9829, 9830) and "Commercial Caroling" (10459, 10460).
   @outside [9829, 9830, 10_459, 10_460]
 
@@ -77,24 +77,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
     assert HolidayDailies.day(~U[2026-12-20 09:59:59Z]) == ~D[2026-12-19]
     assert HolidayDailies.day(~U[2026-12-20 10:00:00Z]) == ~D[2026-12-20]
 
-    assert HolidayDailies.offers(@dominion, ~U[2026-12-20 09:59:59Z]) ==
-             HolidayDailies.offers(@dominion, ~U[2026-12-19 12:00:00Z])
+    assert HolidayDailies.offers(@dominion, ~U[2026-12-20 09:59:59Z], log()) ==
+             HolidayDailies.offers(@dominion, ~U[2026-12-19 12:00:00Z], log())
   end
 
   test "a daily already completed today is not offered again that day" do
-    [first | _] = today = HolidayDailies.offers(@dominion, @day)
+    [first | _] = today = HolidayDailies.offers(@dominion, @day, log())
     assert length(today) == 3
 
     assert HolidayDailies.offers(@dominion, @day, log([first])) == today -- [first]
     refute HolidayDailies.available?(first, @dominion, @day, log([first]))
 
-    # Completed, it comes back once its daily reset has passed.
-    later = ~U[2026-12-21 10:00:01Z]
+    # Completed, it comes back once its daily reset has passed, on the next day the rotation
+    # draws it (the group of two turns by one a day, so within two days).
+    later =
+      Enum.find_value(1..4, fn offset ->
+        at = DateTime.add(@day, offset * 86_400)
+
+        if first in HolidayDailies.offers(@dominion, at, log()),
+          do: at,
+          else: nil
+      end)
+
+    assert later, "#{first} never comes up again"
     assert first in HolidayDailies.offers(@dominion, later, log([first]))
   end
 
   test "a daily of the set that today's selection leaves out is not offered" do
-    today = HolidayDailies.offers(@dominion, @day)
+    today = HolidayDailies.offers(@dominion, @day, log())
     left_out = @dominion_rotation -- today
     assert length(left_out) == 3
 
@@ -107,7 +117,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
     for quest_id <- @exile_rotation -- today,
         do: refute(HolidayDailies.available?(quest_id, @dominion, @day, log()))
 
-    for quest_id <- @exile_rotation -- HolidayDailies.offers(@exile, @day),
+    for quest_id <- @exile_rotation -- HolidayDailies.offers(@exile, @day, log()),
         do: refute(HolidayDailies.available?(quest_id, @exile, @day, log()))
   end
 
