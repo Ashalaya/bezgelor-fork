@@ -365,6 +365,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_objective_count 123
   @type_creature_within_range 31
 
+  # The map's type has a rule below, and is not in `@handled_types`: the casts whose prerequisite holds it (Air
+  # Brakes in a dungeon, the vendbot on a PvP map) are let through as before.
+  @type_map_type 240
+
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
   # the client's own function (vtable 0x350 -> 0x14049ecc0) reads the id at the start of the unit's creature
@@ -1789,6 +1793,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_world, comparison, world_id, _value}, %{world_id: current})
        when comparison in [@equal, @not_equal] and is_integer(current),
        do: compare_value(comparison, current, world_id)
+
+  # The type of the map the unit is in (named only, as Unknown240, in NexusForever): World.tbl `type` against
+  # `objectId` (client 0x14049e7e0: the current World row, global +0x7258, its fourth field +0x14, 0 without a
+  # row; Equal, NotEqual, any other comparison false). 3 is a PvP map, 6 an adventure, 7 and 8 a Warplot, 9 a
+  # raid, 11 a dungeon: the failure texts of 30684 ("Can't use in a dungeon, raid, or adventure.") and 30463
+  # ("Can't use in a Warplot.") name them, and so do the maps that carry each number.
+  defp condition_met?({@type_map_type, comparison, map_type, _value}, %{world_id: world})
+       when is_integer(world) do
+    current =
+      case Store.get_world(world) do
+        {:ok, row} -> Map.get(row, :type) || 0
+        :error -> 0
+      end
+
+    yes_no(comparison, current == map_type)
+  end
 
   # Unknown76 (NexusForever names it only; the client always fails it, so the server decides):
   # read here as a counter an encounter script keeps on the unit, `objectId` naming it and

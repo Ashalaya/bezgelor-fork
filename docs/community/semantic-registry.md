@@ -11,7 +11,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
-| Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
+| Prerequisites | 273 | 64 | 25 | 144 | 40 | 43039 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
@@ -159,13 +159,13 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 | | established | probable | hypothesis | unknown | total |
 |---|---:|---:|---:|---:|---:|
-| prerequisiteTypeId values | 63 | 25 | 144 | 41 | 273 |
+| prerequisiteTypeId values | 64 | 25 | 144 | 40 | 273 |
 | fields and flag values | 15 | 0 | 1 | 0 | 16 |
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **43008 of 49184** (87%);
-* conditions of established or probable values: **42245 of 42424** (100%);
+* all conditions: **43039 of 49184** (88%);
+* conditions of established or probable values: **42276 of 42455** (100%);
 * special cases: **4** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the condition; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -365,7 +365,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 235 | BonusAbilityTierPoints | hypothesis | 2 | 0% |  |
 | 237 | BonusPower | hypothesis | 2 | 0% |  |
 | 239 | ActionBar | hypothesis | 12 | 0% |  |
-| 240 | Unknown240 | unknown | 31 | 0% |  |
+| 240 | MapType | established | 31 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 241 | HasResidence | probable | 6 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 243 | Faction243 | hypothesis | 2 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 244 | Unknown244 | unknown | 1 | 0% |  |
@@ -419,8 +419,8 @@ Types in PrerequisiteType.tbl that no Prerequisite row uses (41) are in the regi
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:380` | id list attribute `@checked_is_creature` | 36_882 | #864 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:385` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:384` | id list attribute `@checked_is_creature` | 36_882 | #864 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:389` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
 
 Registered outside the linted files:
 
@@ -438,7 +438,6 @@ Recorded: 6000 cases over 1500 of the 7971 eligible rows (client 1.7.8.16042, se
 * **47 Unknown47** (1788 conditions): Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.
 * **24 InPhase** (97 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
 * **25 CanSeePhase** (48 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
-* **240 Unknown240** (31 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
 * **292 Unknown292** (24 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
 * **90 Unknown90** (9 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
 * **98 Unknown98** (9 conditions): Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.
@@ -460,7 +459,8 @@ Recorded: 6000 cases over 1500 of the 7971 eligible rows (client 1.7.8.16042, se
 * **271 Unknown271** (2 conditions): Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.
 * **285 Unknown285** (2 conditions): Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.
 * **286 Unknown286** (2 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
-* and 12 more with 12 conditions between them: 42 IsGroupLeader, 82 Unknown82, 97 Unknown97, 100 Unknown100, 244 Unknown244, 269 Unknown269, 277 Unknown277, 278 Unknown278, 291 Unknown291, 293 Unknown293, 294 Unknown294, 295 Unknown295.
+* **42 IsGroupLeader** (1 conditions): Decompile the client's per-type function named in the evidence to read what it compares.
+* and 11 more with 11 conditions between them: 82 Unknown82, 97 Unknown97, 100 Unknown100, 244 Unknown244, 269 Unknown269, 277 Unknown277, 278 Unknown278, 291 Unknown291, 293 Unknown293, 294 Unknown294, 295 Unknown295.
 
 ## Spell effects
 
