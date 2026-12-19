@@ -89,6 +89,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
   defp on(zone, id), do: objective(zone, id).count
 
+  # Is `guid` one of the run's members (the summary lists them with their character ids)?
+  defp member(members, guid), do: Enum.any?(members, &(&1.guid == guid))
+
   defp unit(zone, creature_id) do
     [unit | _] = creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
     unit
@@ -163,12 +166,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   test "capturing the slanks and the nests credits the station's objectives" do
     {zone, player} = at_the_ferris_wheel()
 
-    # A member who joins while the objectives are open finds the capture spell on the tracker,
-    # one line per objective that has an ability (reason 3, a public event objective).
+    # A second member joins while the objectives are open. The packets so far are the first
+    # member's; spent, so what follows is the late member's own.
+    collect_packets(300)
+
     late =
       enter(zone, connection(), position: wl(@gather_marker), id: 7_702, character: [level: 20])
 
     assert late != player
+
+    # The run goes on with both members: the late one did not reset it, and it finds the
+    # capture spell on the tracker, one line per objective that has an ability (reason 3, a
+    # public event objective).
+    assert eventually(
+             fn ->
+               r = running(zone)
+
+               r.status == :active and member(r.members_list, player) and
+                 member(r.members_list, late)
+             end,
+             5_000
+           ) ||
+             flunk("the run is #{inspect(running(zone).members_list)} with the late member in it")
+
+    assert %{status: :active} = objective(zone, @captures)
 
     shortcuts =
       for {:server_quest_spell_shortcut, data} <- collect_packets(500), do: shortcut(data)
