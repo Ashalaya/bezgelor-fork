@@ -1993,7 +1993,11 @@ defmodule BezgelorWorld.Spell.Caster do
         # Spells the tables don't link but the ability's tooltip does
         # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution.
         designed =
-          if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
+          if last?,
+            do:
+              Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}) ++
+                Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
+            else: []
 
         # Barrier's proc row 228564 calls this self-removal spell on the next Crisis Wave.
         # Dispatch it for the successful modified cast only, not for a refused press.

@@ -68,6 +68,16 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @assassinate_tier_8 49_058
   @assassinate_refill 54_652
 
+  # By one rank (Spell4), cast with the caster as its target: their rows aim at the primary target.
+  #   * Triage at its eighth tier (Spell4 60002, the Medic; GitHub #2588): its tier text is "Gain an
+  #     Efficiency for $(eff=204080.durationMS)s. $(spell=70662.cTooltip)", and 204080 is the one row of
+  #     "Triage - T8 Efficiency" (70662: UnitPropertyModifier 135, 4 s, aimed at the primary target).
+  #     60002's own rows (a heal and a 118) cast nothing; the only row that proxies 70662 belongs to
+  #     "[DEP] Medic - Triage - T4" (76734), which nothing casts.
+  @self_links %{
+    60_002 => [70_662]
+  }
+
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
@@ -76,6 +86,14 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   end
 
   def on_finish(_spell4), do: []
+
+  @doc """
+  Spell4 ids to cast at the caster itself (as the cast's target) when a rank's cast finishes
+  executing (`@self_links`).
+  """
+  @spec on_finish_self(map()) :: [non_neg_integer()]
+  def on_finish_self(%{id: id}), do: Map.get(@self_links, id, [])
+  def on_finish_self(_spell4), do: []
 
   # -- False Retreat's marker ---------------------------------------------------------------
 
