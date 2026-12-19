@@ -105,11 +105,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
       |> File.read!()
       |> Jason.decode!()
 
-    # (22 before the mall's; the mall adds one)
-    assert length(file["events"]) == 23
+    # main's 22, plus the mall's and the Snowtron Smash's two (733 and 776, which another Winterfest
+    # change adds to this file). Anything else in the file is a change to main's own set.
+    added = [@event, 733, 776]
+    kept = Enum.reject(file["events"], &(&1["id"] in added))
+    assert length(kept) == 22
     assert [%{"id" => 154} | _] = file["events"]
-
-    kept = Enum.reject(file["events"], &(&1["id"] == @event))
+    assert @event in Enum.map(file["events"], & &1["id"])
     assert Enum.map(kept, & &1["id"]) == Enum.uniq(Enum.map(kept, & &1["id"]))
 
     for event <- kept do
