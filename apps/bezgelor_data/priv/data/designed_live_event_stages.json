@@ -19,7 +19,76 @@
           "creatures": [
             72396
           ],
-          "spawns": [],
+          "spawns": [
+            {
+              "creature_id": 72396,
+              "position": [
+                312.786,
+                -862.363,
+                281.29
+              ],
+              "yaw": -45.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                312.789,
+                -862.367,
+                264.109
+              ],
+              "yaw": -135.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                327.597,
+                -862.367,
+                280.908
+              ],
+              "yaw": 45.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                327.628,
+                -862.367,
+                264.424
+              ],
+              "yaw": 135.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            }
+          ],
           "provenance": "derived",
           "basis": "The four Proto-Turrets stand in the instance document (PR #408, spawns u1354 to u1357, round the showroom gather marker WorldLocation2 49113 at 319.97 -862.49 272.65); the stage's objective is the client's [DEV] Kill first group (5060), and the completing objective 4577 counts one of its three for it"
         },

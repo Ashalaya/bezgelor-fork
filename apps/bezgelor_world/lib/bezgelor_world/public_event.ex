@@ -141,6 +141,8 @@ defmodule BezgelorWorld.PublicEvent do
       thresholds: Map.get(definition || %{}, :thresholds, @default_thresholds)
     }
 
+    event = %{event | thresholds: run_thresholds(event)}
+
     # The client's initial objectives, but not those a script opens itself (`script_activates`: Outpost
     # M-13's gold timer and shard defence open with the cargo hold, not on the bridge).
     held = Map.get(event.definition, :script_activates, [])
@@ -1407,6 +1409,43 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  @doc """
+  The medal thresholds of a run whose definition has `threshold_shares` (bronze, silver, gold, in
+  percent): the Main Event's own points (`run.main_event_objective`, earned by finishing) plus that
+  share of the bonus points the run offers on top of them, so finishing alone is no medal in a run
+  of one station or of five, and gold is every point the run can score. What a run offers is what its
+  steps, the objectives that open beside them and its bonuses are worth (designed, see
+  docs/design/designed-values.md). A definition without shares keeps its fixed `thresholds`.
+  """
+  @spec run_thresholds(t()) :: [non_neg_integer()]
+  def run_thresholds(%__MODULE__{definition: definition, objectives: objectives} = e) do
+    case Map.get(definition, :threshold_shares) do
+      [_, _, _] = shares ->
+        steps = definition |> Map.get(:sequence, []) |> List.flatten()
+        alongside = Map.get(definition, :alongside, %{})
+
+        ids =
+          steps ++
+            Enum.flat_map(steps, &Map.get(alongside, &1, [])) ++ Map.get(definition, :bonus, [])
+
+        main = get_in(definition, [:run, :main_event_objective])
+
+        points = fn id ->
+          case objectives[id] do
+            %{def: %{medal_points: n}} when is_integer(n) -> n
+            _ -> 0
+          end
+        end
+
+        base = points.(main)
+        bonus = ids |> Enum.uniq() |> Enum.reject(&(&1 == main)) |> Enum.map(points) |> Enum.sum()
+        for share <- shares, do: base + div(bonus * share + 99, 100)
+
+      _ ->
+        e.thresholds
+    end
+  end
+
   @doc "The reward tier for a contribution: 0 none, 1 bronze, 2 silver, 3 gold."
   def tier(%__MODULE__{thresholds: [b, s, g]}, contribution) do
     cond do
@@ -1770,8 +1809,20 @@ defmodule BezgelorWorld.PublicEvent do
       true ->
         case Run.station_won(e.definition, id) do
           nil -> {e, out}
-          station -> {record_station_won(e, station), out}
+          station ->
+            if station_timed_out?(e, station),
+              do: {e, out},
+              else: {record_station_won(e, station), out}
         end
+    end
+  end
+
+  # A station whose time goal failed moved the run on without being won (the Bargain Basement's
+  # script succeeds its count when the four minutes run out): it pays nothing.
+  defp station_timed_out?(e, station) do
+    case Run.time_goal(e.definition, station) do
+      nil -> false
+      goal -> match?(%{status: :failed}, e.objectives[goal])
     end
   end
 

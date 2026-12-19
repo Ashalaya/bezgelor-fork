@@ -84,7 +84,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       player. Designed (docs/design/designed-values.md, "Public events").
     * `run` - a run that draws among the event's stations on every entry (the SuperMall's run of five
       random stations and its Main Event): `%{draw, stations, finished, opening, main_event,
-      main_event_objective, main_event_data, redraw, reward}` (`BezgelorWorld.PublicEvent.Run`); `main_event_objective` is the
+      main_event_objective, main_event_data, time_goals, redraw, reward}` (`BezgelorWorld.PublicEvent.Run`); `main_event_objective` is the
       step whose success completes and pays for the Main Event. Additive: an event without it plays its
       `sequence` as the file gives it.
     * `advance_with` - `%{objective_id => %{other_id => n}}`: an objective counts `n` each time one it
@@ -106,6 +106,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
     * `thresholds` - bronze, silver, gold contribution (default 25, 50, 100).
+    * `threshold_shares` - `[bronze, silver, gold]` as percents, for a `medal: "points"` event whose
+      reachable points depend on the run it draws (the SuperMall): the thresholds are then worked out
+      for each run, from the points its objectives offer on top of the Main Event's own, and
+      `thresholds` is not used (see `PublicEvent.run_thresholds/1`).
     * `points` - `%{objective_id => medal points}`: the points of objectives whose client row has none
       (Ultimate Protogames scores every objective itself; designed, see `public_event_dungeons.json`).
     * `locations` - `%{objective_id => WorldLocation2 id}`: the area of an objective the client table leaves
@@ -252,6 +256,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],
+      threshold_shares: e["threshold_shares"],
       points: int_map(e["points"], & &1),
       radii: int_map(e["radii"], &num/1),
       centers: int_map(e["centers"], &vec/1),
@@ -345,6 +350,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       main_event: Enum.map(run["main_event"] || [], &List.wrap(&1)),
       main_event_objective: run["main_event_objective"],
       main_event_data: run["main_event_data"],
+      time_goals: int_map(run["time_goals"], & &1),
       redraw: run["redraw"] != false,
       reward: reward(run["reward"])
     }

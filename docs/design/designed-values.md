@@ -18206,7 +18206,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
   the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
   design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  its last step succeeds. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
+  its last step succeeds and the station's time goal (`run.time_goals`: 4608 for the Bargain Basement) has not failed: a
+  station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
   each station won while they were a member (counted in the event by character id, so a short disconnect does not
   lose it). Someone who arrives for the Main Event is paid 25 and nothing for the stations before them; someone
   who left before the end is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the
@@ -18226,14 +18227,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Event; a station that is not finished is never drawn, so it leaves no unit, prompt or objective in a run, and the
   run completes and pays without it. A station joins the draw with its id added to `run.finished` once it is done.
   The client does not say which stations a retail run drew; the order and the draw are ours. Status: designed.
-- **The medal of a run: points, with thresholds of our own** (2026-12-19): the 679 entry names `"medal": "points"`,
-  as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue` of each objective
-  that succeeded: 100 for a station's goal or a bonus, 200 for some bonuses, 300 for the Main Event) and not one
-  player's contribution, which gave gold for a single click. `thresholds` are `[400, 600, 800]` (bronze, silver,
-  gold) for the Bargain Basement and the Ferris Wheel Heights beside it: a run that wins the Bargain Basement and
-  the Main Event is bronze (500 points), and gold needs the Ferris Wheel Heights' slanks and both its bonuses (800). Our design; each station that
-  joins `run.finished` adds its points, so its thresholds are revisited with it
-  (`mall_run_pay_test.exs` fails if a run without bonuses reaches gold). Status: designed.
+- **The medal of a run: points, with thresholds worked out for each run** (2026-12-19): the 679 entry names
+  `"medal": "points"`, as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue`
+  of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
+  player's contribution, which gave gold for a single click. The number of stations a run has changes (as many as
+  are finished, up to five), so fixed thresholds do not fit it. The 679 entry gives `threshold_shares`
+  `[50, 75, 100]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
+  Event's own 300 points, which finishing earns, plus that percentage (rounded up) of the bonus points the drawn
+  run offers on top of them (its steps, the objectives that open beside them and its bonuses). Finishing alone is
+  no medal at any length; gold is every point the run offers. With the Bargain Basement alone the thresholds are
+  400, 450 and 500: the goal in time is bronze, the goal and the five bobbleheads gold. A Bargain Basement whose
+  four minutes ran out scores nothing (300 points, no medal): its count is closed for the run to go on, and
+  neither it nor the bobbleheads' 100 points are given for that. Each station that joins `run.finished` raises the
+  thresholds with its own points, and the Ferris Wheel Heights does so once it is in the run. Our design (shares
+  50, 75 and 100; the client has no thresholds for the mall). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,

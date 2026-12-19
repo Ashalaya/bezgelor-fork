@@ -296,6 +296,19 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The objective a station is timed by (`run.time_goals`: station id => objective id), or nil. A
+  station whose time goal failed (its minutes ran out and the run moved on without it) is not won.
+  """
+  @spec time_goal(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def time_goal(definition, station) do
+    definition
+    |> Map.get(:run, %{})
+    |> Kernel.||(%{})
+    |> Map.get(:time_goals, %{})
+    |> Map.get(station)
+  end
+
+  @doc """
   What a member of a completed run is paid, as `{:currency, currency_type, amount}`, or nil when the
   definition has no run or no reward: the Main Event's amount plus the station's for each of
   `stations_won` (the number of stations won while the member was in the event).
