@@ -49,6 +49,7 @@ defmodule BezgelorData.PublicEvents do
     25 => :script_without_max,
     26 => :gather_resource,
     27 => :capture_point_defend,
+    28 => :virtual_item_deposit,
     30 => :capture_point,
     31 => :bomb_deployment,
     32 => :victory_pool,
@@ -73,6 +74,7 @@ defmodule BezgelorData.PublicEvents do
           failure_ms: non_neg_integer(),
           location: non_neg_integer(),
           parent: non_neg_integer(),
+          target_group: non_neg_integer(),
           medal_points: non_neg_integer(),
           display_order: non_neg_integer(),
           text_id: non_neg_integer(),
@@ -171,6 +173,7 @@ defmodule BezgelorData.PublicEvents do
   @doc "Forget cached templates (after reloading static data)."
   def reset do
     for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
+    :persistent_term.erase({__MODULE__, :depot_by_creature})
     :ok
   end
 
@@ -212,7 +215,12 @@ defmodule BezgelorData.PublicEvents do
     end
   end
 
-  defp objective_row(o) do
+  @doc """
+  An objective of a template from its PublicEventObjective row (the reading of each column lives in
+  `apps/bezgelor_data/priv/semantics/public_event_objectives.json`).
+  """
+  @spec objective_row(map()) :: objective()
+  def objective_row(o) do
     flags = Map.get(o, :publicEventObjectiveFlags, 0)
     type_id = Map.get(o, :publicEventObjectiveTypeEnum, 0)
 
@@ -230,6 +238,7 @@ defmodule BezgelorData.PublicEvents do
       failure_ms: Map.get(o, :failureTimeMs, 0),
       location: Map.get(o, :worldLocation2Id, 0),
       parent: Map.get(o, :publicEventObjectiveIdParent, 0),
+      target_group: Map.get(o, :targetGroupIdRewardPane, 0),
       medal_points: Map.get(o, :medalPointValue, 0),
       display_order: Map.get(o, :displayOrder, 0),
       text_id: Map.get(o, :localizedTextId, 0),
@@ -238,5 +247,52 @@ defmodule BezgelorData.PublicEvents do
       initial?: Bitwise.band(flags, @flag_initial) != 0,
       dynamic_max?: Bitwise.band(flags, @flag_dynamic_max) != 0
     }
+  end
+
+  @doc """
+  A VirtualItem row: what an objective of type 22 collects (a name, an icon, a quality; the items live
+  on the event, not in the bags).
+  """
+  @spec virtual_item(non_neg_integer()) :: map() | nil
+  def virtual_item(id), do: row(:virtual_items, id)
+
+  @doc "A PublicEventVirtualItemDepot row: the depot creature and the virtual items it takes."
+  @spec virtual_item_depot(non_neg_integer()) :: map() | nil
+  def virtual_item_depot(id), do: row(:public_event_virtual_item_depots, id)
+
+  @doc "The VirtualItem ids a PublicEventVirtualItemDepot row takes."
+  @spec virtual_item_depot_items(non_neg_integer()) :: [non_neg_integer()]
+  def virtual_item_depot_items(id) do
+    case virtual_item_depot(id) do
+      nil -> []
+      depot -> for i <- 0..5, item = Map.get(depot, :"virtualItemId0#{i}", 0), item != 0, do: item
+    end
+  end
+
+  @doc "The PublicEventVirtualItemDepot id of a depot creature (`creature2Id`), or nil."
+  @spec virtual_item_depot_for_creature(non_neg_integer()) :: non_neg_integer() | nil
+  def virtual_item_depot_for_creature(creature_id) when is_integer(creature_id) do
+    by_creature() |> Map.get(creature_id)
+  end
+
+  def virtual_item_depot_for_creature(_creature_id), do: nil
+
+  defp by_creature do
+    case :persistent_term.get({__MODULE__, :depot_by_creature}, nil) do
+      nil ->
+        map = Map.new(Store.list(:public_event_virtual_item_depots), &{&1.creature2Id, &1.id})
+        :persistent_term.put({__MODULE__, :depot_by_creature}, map)
+        map
+
+      map ->
+        map
+    end
+  end
+
+  defp row(table, id) do
+    case Store.get(table, id) do
+      {:ok, row} -> row
+      :error -> nil
+    end
   end
 end
