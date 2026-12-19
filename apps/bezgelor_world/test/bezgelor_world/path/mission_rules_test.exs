@@ -376,8 +376,10 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
             # The standing tier again, and a lower one: that tier alone.
             {2, 2, [{14_411, 10}, {14_410, 6}, {14_409, 2}]},
             {0, 2, [{14_411, 8}, {14_410, 6}]}
-          ],
-          do: assert(Settler.price(hub, group, tier, standing) == cost, "#{tier} over #{inspect(standing)}")
+          ] do
+        assert Settler.price(hub, group, tier, standing) == cost,
+               "#{tier} over #{inspect(standing)}"
+      end
     end
 
     # countRecontributionResource00-02 holds for every tier of the sum: 17/4/3 for 14/3/2 in group
