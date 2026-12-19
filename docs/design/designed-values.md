@@ -18119,6 +18119,47 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `tools/designed_spawns/live_event_top_ups.py`, `test/live_event_spawns_test.exs` (`--check`).
   Status: designed (the rule and the ring; the markers and the sibling's place are the client's).
 
+### The Ferris Wheel station's units (SuperMall, 2026-12-19)
+
+- **Where the Ferris Wheel's units stand.** The client names the units the station counts (TargetGroups 12343,
+  12344 and 12400) but no table or capture records where they stood. They are placed in
+  `instances/protostar-supermall.json` inside the objectives' area, WorldLocation2 48814 (centre
+  `[172.5, -863.6, 257.8]`, radius 120 m), at the height of the gather point WorldLocation2 49035: the gather marker
+  (creature 68397) on that point, 14 Festive Slank Nests (68124, 68140, 68141: five, five and four, the count of
+  objective 4488), 14 Festive Slanks (68121) and 10 Nest Slanks (72562) on rings 15 to 95 m from the centre (24
+  capturable units for the 20 that objective 4566 counts), and the unique Mall Slank (68123) by the centre. The ring
+  order is our choice. Provenance `guess`. Status: designed. A retail recording of the Ferris Wheel Heights would
+  settle it.
+
+- **The station's gather step opens its three objectives** (2026-12-19). The client's rows do not say which objective
+  opens which: 4567 ("Everyone gather outside at the Ferris Wheel Heights", type 6) counts the group at
+  WorldLocation2 49035, and 4488, 4489 and 4566 are the work done there. The 679 definition lists 4567 in `bonus`, so
+  it is active from the run's start beside the steps instead of holding one up, and
+  `BezgelorWorld.Scripts.Winterfest.FerrisWheel` activates the three objectives when the gather step succeeds
+  (`on_public_event_objective/5`). A group that spends its time at the mall's other stores therefore gets the whole
+  station window rather than finding its 140 s and 60 s timers already run down. `4567` and `4566` are also in
+  `not_required`: both are Main in the client's rows, and neither should end the mall run on its own (4567 is a gather
+  step, 4566 a bonus count beside the mall's own steps). Provenance `guess`. Status: designed.
+- **The capture abilities** (2026-12-19). The Festive Catcher is not a table-granted spell, so the definition's
+  `abilities` names the client's own rows: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the
+  Festive Slank 68121 and Nest Slank 72562 of 4566, and again for the unique Mall Slank 68123 of 4489. The Festive
+  Slank's throw is the only player cast the station has; the nests are not an ability at all: creature 68124, 68140 and
+  68141 carry Spell4 83573 ("WF14 - PE679 W3094 - Slank Nests - Activate") in their own activate slot, so pressing a
+  nest casts it and 4488 (an ActivateTargetGroup row on TargetGroup 12343) credits the unit through the zone's normal
+  activation. An `abilities` line for 4488 would have credited the nest as well as the press, twice for one nest.
+  Provenance `derived`. Status: designed.
+- **A nest is destroyed once; a slank is caught again** (2026-12-19, from the client's effect rows). Turning the
+  question the other way — should a capture or an activation be one-shot, when `PublicEvent.ability_cast` only counts
+  the cast? — the client settles it for the nests and not for the slanks. Spell4 83573 carries a DespawnUnit row
+  (effectType 0x61, `delayTime` 250 ms) on its target, so the nest leaves the world after the press and cannot count
+  twice; the 14 nests placed against the 14 that 4488 counts are therefore 14 distinct units. Spell4 77191 proxies
+  77192, whose rows are a RavelSignal (effect 81), a CCStateSet (4), a SetBusy (107, 0x6B) and a Fluff (17), and none
+  of them is a DespawnUnit: the slank stays where it is and a further throw at it counts again, as the client's own
+  row says. The throw also carries the client's 4 s cooldown, which paces a player's captures. Its proxy marks the
+  slank busy for the default 5 s of a SetBusy row without a duration (`Spell.UnitEffects`); the station's captures are
+  ability casts, which the busy mark does not gate, so it changes nothing here. Provenance `derived`. Status:
+  designed.
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
