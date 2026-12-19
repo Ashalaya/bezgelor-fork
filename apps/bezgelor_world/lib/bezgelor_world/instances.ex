@@ -549,7 +549,7 @@ defmodule BezgelorWorld.Instances do
            dialog: Map.get(known, :dialog, true),
            direction: :enter,
            world_id: known.world_id,
-           levels: Rules.portal_levels(portal_id || known.instance_portal_id)
+           levels: Rules.entrance_levels(portal_id || known.instance_portal_id, creature_id)
          }}
 
       ship = BezgelorWorld.TransportShips.get(creature_id) ->
@@ -570,6 +570,15 @@ defmodule BezgelorWorld.Instances do
         case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
           %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
           _ -> refused
+        end
+
+      # A door the client offers no press for, walked into (Zone.PortalPads, "Doors without a press").
+      {:error, :not_a_portal} = refused ->
+        if BezgelorWorld.Zone.PortalPads.walk_in_door?(creature_id) do
+          %{to: to} = BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil)
+          {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+        else
+          refused
         end
 
       result ->

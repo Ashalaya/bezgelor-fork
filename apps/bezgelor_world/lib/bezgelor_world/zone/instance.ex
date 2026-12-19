@@ -11368,7 +11368,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # and `interaction_reads_checklist_bit?/1`, the lit Signal Flare of "Lighting the Way"); a
   # unit whose gate does not read the bit goes (a freed Trapped Scanbot of 5697, #1324). Nor is a door: a unit that still moves the
   # player (`ObjectiveTeleports.exit_unit/2`) is the way back in after they left before the
-  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits). Nor are
+  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits), and so is
+  # one whose own activate spell moves the player (`ObjectiveTeleports.teleport_spell?/1`: the Hull Door
+  # of Fortune's Fool, 24438, of 5578; report 2757). Nor are
   # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
   # again and they open it.
   # A unit counted for a public event objective is used as one a quest recorded
@@ -11402,7 +11404,8 @@ defmodule BezgelorWorld.Zone.Instance do
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
-        ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil
+        ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil and
+        not ObjectiveTeleports.teleport_spell?(creature_id)
     else
       _ -> false
     end

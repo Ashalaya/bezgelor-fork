@@ -4079,6 +4079,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the spell's visuals are sounds, so the tables give no length to wait for; the 2 s are ours.
   Where: `zone/instance.ex`
   `hide_spent_unit/4`, `show_gate_changes/5`, `protocol/creature_view.ex`. Status: designed.
+- **A door is never spent: a unit whose own activate spell moves the player stays in view** (2026-12-15, report 2757
+  on 1.2.3, "Portside of Starboard" 5578, Whitevale). The Hull Door of Fortune's Fool (24438, Spell4 38645: Activate and
+  Teleport to WorldLocation2 17979) credits "Enter the Fortune's Fool through the hull door" (8232) and was then hidden
+  as a spent unit, so a player who came back out before the captain was dead and Young Migisi free could not go in again
+  while it counted as spent. Any unit with a Teleport effect (Spell4Effects effectType 65) in one of its
+  activate spells is a door; those that move the player by `objective_teleports.json` already were. Where:
+  `ObjectiveTeleports.teleport_spell?/1`, `Zone.Instance` `used_unit_done?/4`,
+  `test/bezgelor_world/zone/teleport_spell_doors_test.exs`. Status: derived (the spell is the client's own).
 - **Passing through a unit an objective says to move through uses it** (bez-6t8,
   bez-ie6, player report 60): a player whose movement enters the column of a unit with
   no activate spell, no activation prompt and no auto attack
@@ -7455,9 +7463,13 @@ script.
   2.6, 3.4 and 3.6 m from the centre and never used it (the reporter twice at 3.6 m, two minutes before the
   report). 4.0 m takes every logged pass. The drawn size is still not decoded (display 23695,
   Instance_Vortex_BLU.m3): 4.0 m is a guess sized to the players' own steps. The arrival in the lair (28399) is 48 m away; nothing else stands
-  within 20 m. The way in (14032) keeps 1.5 m: its players all got through on a later step. A pass is now logged
+  within 20 m. The way in (14032) kept 1.5 m until report 2690 (next entry). A pass is now logged
   up to 2 m outside a trigger wider than 4 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
   Status: designed (guess, from production steps).
+- **Morek Throg's Lair In (14032) takes the way out's 4.0 m trigger** (2026-12-15, report 2690 on 1.2.3, "The Final
+  Showdown" 3930: the portal does nothing). The reporter stood 2.8 m from its centre, outside the 1.5 m above; the portal
+  is the way out's model (display 26282). Arriving players are not caught: the way out lands 17 m away (13038). Where: transport_ships.json `wide_trigger_radius`, `morek_lair_out_test.exs`.
+  Status: designed (guess, from one report and the way out's).
 - **Stormtalon's Lair In (23700) is used from where players stand, 2.5 m round (5592.87, -1005.37, -1783.6),
   as well as within 1.5 m of its unit's centre** (2026-12-06, reports 418 and 837: "You cannot walk into
   Stormtalon's Lair from the portal"). The unit stands at the retail capture's place (5597.3, -997.7, -1787.3);
@@ -8150,6 +8162,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
+- **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
+  lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
+  Spire Teleport", no activate spell) credited "Use the Eldan teleport platform to enter the Conduit" (15346) and moved
+  nobody. QuestDirection 887 and 892 to 895 (places in the Conduit, WorldZone 2956) end with the platforms' markers 34949
+  and 40998. Inside, the client's map has the same pod as outside (prp_floor_pod_teleport_001) at the Conduit's exit
+  marker, WorldLocation2 40996, and at its twin 34947. Gamma's platform is paired with 40996 and Beta's with 34947, by the
+  markers' numbers (40996 to 40998, 34947 to 34949): either way a player lands in the Conduit. The unit of the way back
+  (43097 "Phagelab Spire to Surface Teleport") was not captured, so the pods themselves are the trigger. Where:
+  `eldan_teleporters.json` (`conduit-beta:in`, `:out`, `conduit-gamma:in`, `:out`, rule designed),
+  `test/bezgelor_world/zone/conduit_teleport_pads_test.exs`. Status: derived (the pods, the zone) / guess (which pod is
+  whose).
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from
@@ -8614,6 +8637,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   quest gate: a player without the quest passes both ways. Provenance derived (units, markers and text are the
   client's and the capture's; no table names the trip). Where: `objective_teleports.json` (hand-written entries),
   `Zone.TransferPodsTest`. Status: designed.
+- **Objective teleports: the XAS Warp Pipe in the Rockridge Hollow pond leads back to the XAS camp** (2026-12-15, report
+  2693 on 1.2.3). The cannon of "Small But Effective" (7618) fires the player into the pond, where the pipe (37651 "xas
+  warp pipe pond - q7618") did nothing: its spell 40734 "q7618 - entering pipe" has an Activate effect and a signal for a
+  server script. Its twin 37650 "xas warp pipe camp - q7618" stands by the cannon and the quest's receiver, with
+  WorldLocation2 29687 on it. A player lands on the open ground 5.6 m before the camp pipe (3733.4, -933.6, -3330.0), not
+  inside its model. For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
+  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / designed (the landing spot).
 - **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
   the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
   nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
@@ -8881,9 +8911,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   ClientActivateUnit, and `Zone.Instance.plain_exit_unit/4` runs its exit, as for the Prosperity Caverns 'Tunnel'
   (45987), which has the same shape. The rule now writes those pairs too; a unit with neither an activate spell nor
   a prompt is still not written (the Reinforced Chua Tunnel 57037, row 52, has no prompt text, so report 1612 on
-  Galeras stays open). Basis: the client's own table, and the precedent above; the client's prompt for 26655 has
-  not been seen in play. Status: derived. Where: `tools/objective_teleports/generate.py`,
+  Galeras stays open). Basis: the client's own table, and the precedent above. The client turned out to offer no press
+  for most of them (next entry). Status: derived. Where: `tools/objective_teleports/generate.py`,
   `objective_teleports.json`, `Zone.ExplorerPromptDoorsTest`.
+- **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
+  and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
+  unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest
+  objective asks for it (0x140479560); the 'Tunnel' (45987) has prerequisite 1050, the Necrohive Entrance 0, so no press
+  was ever sent. Thirteen doors are in that position, all of rule `explorer_door`: 19149 to 19152, 21134, 24980, 25042,
+  26655, 26672, 33529, 33546, 35319 and 52937. They take a player under the walk-in portals' rule (`Zone.PortalPads`):
+  never one who has just arrived there, armed again once they have left, and only to where their entry already led,
+  each with a door back beside its landing. The radius is the Eldan Teleporters' 4.0 m; the two reporters stood 1.0 m and
+  4.2 m from the unit. Where: `PortalPads.walk_in_door?/1`, `Instances.portal_interact/2`,
+  `test/bezgelor_world/zone/walk_in_doors_test.exs`. Status: derived (which doors) / designed (walking in, the radius).
 - **Objective teleports: Explorer doors, one rule from the client's own pairs** (2026-12-02, generator rule
   `explorer_door`). The client's PathExplorerDoorEntrance table (53 rows) pairs a door's surface entrance
   (creature2IdSurface) with the unit inside it (creature2IdMicro), and names the inside zone (its PathExplorerDoor's
@@ -10864,6 +10904,14 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   (InstanceWrongLevel); above maxLevel is allowed (rallied down).** Basis: the
   client tooltip's level range and the dialog's rally option. Where:
   `Instances.Rules.level_ok?/2`. Status: designed.
+- **An entrance's lowest level is the lower of its InstancePortal's and its unit's own "Level >= n"** (2026-12-15,
+  report 2759 on 1.2.3: the Transport to the Positron in South Whitevale refused a level 25 player). InstancePortal 24
+  says 26 to 32; the unit's (32244) `prerequisiteIdAnimState` 19337 says Level >= 25, the condition the client lights
+  the entrance by, and "Expedition: Help Request" (6836), which sends the player there, is offered from 25. The same
+  holds for the Steady Traveler (23765, 36642, 51752, 51805: portal 12, unit 10), the Gauntlet (49827: 40 and 39) and
+  Space Madness (46003, 51705: 30 and 29); every other entrance's two levels agree or its unit names none. "Level >= 1"
+  is no minimum. Where: `Instances.Rules.entrance_levels/2`, `test/bezgelor_world/entrance_levels_test.exs`.
+  Status: derived.
 - **Game mode dialog: Normal and Veteran offered (Veteran only for raids);
   prime levels 0..World.primeLevelMax for everyone (prime unlocks aren't
   tracked); ScalingLevel is the instance data's normal creature level.** Basis:
