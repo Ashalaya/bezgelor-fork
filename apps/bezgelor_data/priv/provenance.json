@@ -262,6 +262,12 @@
    "sections": [
     "drops"
    ]
+  },
+  "designed_live_event_stages.json": {
+   "area": "Open world and spawns: Public events",
+   "sections": [
+    "events"
+   ]
   }
  },
  "files": {
