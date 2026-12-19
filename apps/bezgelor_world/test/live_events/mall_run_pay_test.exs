@@ -21,6 +21,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   @main 4577
   @stages [5060, 5061, 5062]
 
+  # The two stations a run draws: the Bargain Basement (its gather 4609, then the plushies 4485)
+  # and the Ferris Wheel Heights (its gather 4567, then the captures 4566).
+  @bargain 4609
+  @ferris 4567
+
   @a %{guid: 0x2000_0021, character_id: 9_001, name: "Ann", class: 1, path: 0, level: 20}
   @b %{guid: 0x2000_0022, character_id: 9_002, name: "Bo", class: 2, path: 0, level: 20}
   @c %{guid: 0x2000_0023, character_id: 9_003, name: "Cy", class: 3, path: 0, level: 20}
@@ -86,11 +91,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     stations = length(Run.draw(definition(), 424_242).stations)
-    assert stations == 1
+    assert stations == 2
 
     assert e.status == :success, "the run did not complete: #{e.status}"
     assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 25 + stations * 10}}]
-    assert 25 + stations * 10 == 35
+    assert 25 + stations * 10 == 45
   end
 
   test "a group of three is paid each, once" do
@@ -100,7 +105,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort(
-               for p <- [@a, @b, @c], do: {p.guid, p.character_id, {:currency, @cold_cash, 35}}
+               for p <- [@a, @b, @c], do: {p.guid, p.character_id, {:currency, @cold_cash, 45}}
              )
   end
 
@@ -136,7 +141,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort([
-               {@a.guid, @a.character_id, {:currency, @cold_cash, 35}},
+               {@a.guid, @a.character_id, {:currency, @cold_cash, 45}},
                {@b.guid, @b.character_id, {:currency, @cold_cash, 25}}
              ])
   end
@@ -157,7 +162,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
+    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
   end
 
   test "a lost run pays nothing, and neither does one that is ended without finishing" do
@@ -191,11 +196,51 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     second = Run.draw_again(definition(), first)
 
     {e1, out1} = start(100, [@a]) |> stations_only() |> finale(@a.guid)
-    assert pays(out1) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
+    assert pays(out1) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
 
     {e2, out2} = start(second.seed, [@a]) |> stations_only() |> finale(@a.guid)
     assert e1.status == :success and e2.status == :success
-    assert pays(out2) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
+    assert pays(out2) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+  end
+
+  test "a run with both stations finished draws both, in either order, and pays 10 for each" do
+    finished = definition().run.finished
+    assert Enum.sort(finished) == Enum.sort([@bargain, @ferris])
+
+    orders =
+      for seed <- 1..40 do
+        drawn = Run.draw(definition(), seed)
+        ids = for group <- drawn.stations, do: Run.station_id(definition(), group)
+
+        assert Enum.sort(ids) == Enum.sort(finished)
+        assert length(ids) == 2
+
+        # Each station is drawn whole, and the run plays the opening, then their steps in the drawn
+        # order, then the Main Event.
+        steps = Enum.flat_map(drawn.stations, fn group -> Enum.map(group, &List.flatten/1) end)
+
+        assert drawn.sequence ==
+                 Enum.map(definition().run.opening, &List.flatten/1) ++
+                   steps ++ Enum.map(definition().run.main_event, &List.flatten/1)
+
+        ids
+      end
+
+    assert orders |> Enum.uniq() |> length() == 2,
+           "the draw never puts the two stations in both orders: #{inspect(Enum.uniq(orders))}"
+
+    # Both won, and nothing is paid until the run is completed: then each station's 10 and the Main
+    # Event's 25, so 45.
+    {e, out} = start(1, [@a]) |> stations_only()
+
+    assert e.status == :active
+    assert pays(out) == []
+    assert e.run_wins[@a.character_id] |> Enum.sort() == Enum.sort([@bargain, @ferris])
+
+    {e, out} = finale({e, out}, @a.guid)
+
+    assert e.status == :success, "the run did not complete: #{e.status}"
+    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
   end
 
   test "the amounts are the data's: a completed run's pay follows the number of stations won" do
@@ -218,19 +263,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     test "a run without any bonus is not gold, and a run with every bonus is" do
       {e, _} = start(424_242, [@a]) |> stations_only() |> finale(@a.guid)
       assert e.status == :success
-      least = PublicEvent.medal_points(e)
-      assert PublicEvent.tier(e, least) < 3, "gold for the least run (#{least} points)"
-      assert PublicEvent.medal_tier(e, 0) < 3
 
-      # Every bonus there is: the Bargain Basement's goal and bobbleheads, and the Ferris Wheel
-      # Heights, which stands beside the run (its gather is open from the start) with its slanks, nests
-      # and unique slank.
+      # The two stations' steps and the Main Event: the Ferris Wheel's capture step and the
+      # Bargain Basement's goal and bobbleheads (which come with its plushies, `succeed_with`).
+      least = PublicEvent.medal_points(e)
+      assert least == 600, "the least run's points: #{least}"
+      assert PublicEvent.medal_tier(e, 0) == 2, "the least run is silver (#{least} points)"
+
+      # Every bonus there is: the Ferris Wheel Heights' nests and its unique Mall Slank, the
+      # station's optional objectives.
       {e, _} = start(424_242, [@a]) |> stations_only()
-      {e, out} = Enum.reduce([4608, 4572, 4566, 4488, 4489], {e, []}, &step(&2, &1))
+      {e, out} = Enum.reduce([4488, 4489], {e, []}, &step(&2, &1))
       {e, _out} = finale({e, out}, @a.guid)
 
       full = PublicEvent.medal_points(e)
-      assert full > least
+      assert full == 800, "every bonus's points: #{full}"
       assert PublicEvent.medal_tier(e, 0) == 3, "no gold with every bonus (#{full} points)"
     end
 
