@@ -113,24 +113,27 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   end
 
   # The run from the entry to the Main Event's last kill, as one player plays it.
-  defp play_run(zone, player) do
-    play_until_showroom(zone, player)
-    play_main_event(zone, player)
+  defp play_run(zone, player, others \\ []) do
+    play_until_showroom(zone, player, others)
+    play_main_event(zone, player, others)
   end
 
+  # A gather counts the members standing in its area: all of the group go to the marker.
+  defp gather(zone, players, position), do: for(p <- players, do: move(zone, p, position))
+
   # The greeting and the Bargain Basement, then up to the showroom's gather (not yet done).
-  defp play_until_showroom(zone, player) do
+  defp play_until_showroom(zone, player, others \\ []) do
     move(zone, player, wl(@entry))
     await_status(zone, @greeter, :active)
 
     # The greeting: the greeter's marker.
-    move(zone, player, wl(@greeter_marker))
+    gather(zone, [player | others], wl(@greeter_marker))
     await_status(zone, @greeter, :succeeded)
 
     # The Bargain Basement: the gather in front of the store, then forty plushies, each used where
     # it stands. A plushie shies away from a shopper, so the player goes to each one in turn.
     await_status(zone, @bargain_gather, :active)
-    move(zone, player, wl(@bargain_marker))
+    gather(zone, [player | others], wl(@bargain_marker))
     await_status(zone, @bargain_gather, :succeeded)
     await_status(zone, @plushies, :active)
 
@@ -151,8 +154,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   end
 
   # The showroom's gather, then the stages one after the other, to the probe's death.
-  defp play_main_event(zone, player) do
-    move(zone, player, wl(@showroom))
+  defp play_main_event(zone, player, others \\ []) do
+    gather(zone, [player | others], wl(@showroom))
     await_status(zone, @showroom_gather, :succeeded)
     await_status(zone, @main, :active)
 
@@ -241,11 +244,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   test "a group of three is paid 35 each, once", %{id: id} do
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
-    {id_b, _b} = another_player(zone, 1)
-    {id_c, _c} = another_player(zone, 2)
+    {id_b, b} = another_player(zone, 1)
+    {id_c, c} = another_player(zone, 2)
 
     # One of the three plays the run; the others stand in the mall, members of it.
-    play_run(zone, a)
+    play_run(zone, a, [b, c])
 
     for who <- [id, id_b, id_c] do
       assert eventually(fn -> cold_cash(who) == 35 end, 5_000) ||
@@ -263,13 +266,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     {id_leaver, leaver} = another_player(zone, 1)
 
-    play_until_showroom(zone, a)
+    play_until_showroom(zone, a, [leaver])
 
     # One leaves after the Bargain Basement, another arrives for the showroom.
     leave_only(zone, leaver)
-    {id_late, _late} = another_player(zone, 2)
+    {id_late, late} = another_player(zone, 2)
 
-    play_main_event(zone, a)
+    play_main_event(zone, a, [late])
 
     assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
              flunk("the player who played it was paid #{cold_cash(id)}, not 35")
