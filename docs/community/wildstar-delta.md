@@ -13,7 +13,7 @@ Of the **26,835** pieces of generated data on this page, **4,281** (16.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,625 | 50.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,929 | 33.3% |
 
-Besides the data, 2,532 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 635 of them are guesses or still to be tuned.
+Besides the data, 2,532 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 634 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -116,7 +116,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 335 |
+| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 48 / 335 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 306 | 237 | 28.6% | 42 / 300 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 576 | 2,314 | 251 | 8.0% | 43 / 234 |
@@ -127,7 +127,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 41 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 380 / 907 |
-| **All** | 4,281 | 13,625 | 8,929 | 33.3% | 635 / 2,532 |
+| **All** | 4,281 | 13,625 | 8,929 | 33.3% | 634 / 2,532 |
 
 ## Combat and classes
 
@@ -150,11 +150,11 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-335 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 56 taken from the client.
+335 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 57 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Abilities: action sets, tiers, AMPs, stance | 18 | 3 | 10 | 2 | 3 |
+| Abilities: action sets, tiers, AMPs, stance | 18 | 2 | 10 | 2 | 4 |
 | Classes and resources | 16 | 4 | 11 | 0 | 1 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
 | Combat: player | 58 | 2 | 34 | 8 | 14 |
@@ -171,7 +171,6 @@ The guesses and the values still to tune:
 | Register area | Entry | Status |
 |---|---|---|
 | Abilities: action sets, tiers, AMPs, stance | The second action set opens at level 10; the third and fourth open only through an UnlockActionBar effect (the "Class - Action Set N Unlock" spells) or the p... | designed, to tune (NF deviation) |
-| Abilities: action sets, tiers, AMPs, stance | Switching action sets has a 5 s cooldown | designed, to tune |
 | Abilities: action sets, tiers, AMPs, stance | A ClientCommitAmpSpec list replaces the active set's AMPs; AMPs left out are respecced at the Full price for the power removed | designed, to tune |
 | Classes and resources | Spell Power | designed, to tune |
 | Classes and resources | Actuators (Medic) start full and regenerate while out of combat | designed, to tune |
