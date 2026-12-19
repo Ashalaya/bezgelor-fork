@@ -9795,7 +9795,12 @@ defmodule BezgelorWorld.Zone.Instance do
   defp virtual_item_deposited(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
-      BezgelorWorld.Zone.PublicEvents.virtual_deposited(state, guid, creature_id, &script_effect/2)
+      BezgelorWorld.Zone.PublicEvents.virtual_deposited(
+        state,
+        guid,
+        creature_id,
+        &script_effect/2
+      )
     else
       _ -> state
     end
@@ -9805,7 +9810,12 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
       state
       |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
-      |> virtual_pickups(guid, unit, BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id), :event)
+      |> virtual_pickups(
+        guid,
+        unit,
+        BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id),
+        :event
+      )
     else
       _ -> state
     end

@@ -723,7 +723,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     pe = get(state)
 
     Enum.reduce(Map.keys(pe.events), state, fn id, state ->
-      with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:virtual_item, virtual_item_id, count}, &2))
+      with_event(
+        state,
+        id,
+        effect,
+        &PublicEvent.credit(&1, guid, {:virtual_item, virtual_item_id, count}, &2)
+      )
     end)
   end
 
@@ -741,7 +746,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       depot ->
         Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
-          with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:virtual_deposit, depot}, &2))
+          with_event(
+            state,
+            id,
+            effect,
+            &PublicEvent.credit(&1, guid, {:virtual_deposit, depot}, &2)
+          )
         end)
     end
   end

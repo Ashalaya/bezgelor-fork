@@ -281,7 +281,8 @@ defmodule BezgelorData.PublicEvents do
   `$(creature=N)`). `[]` for any other objective.
   """
   @spec virtual_source_units(objective()) :: [non_neg_integer()]
-  def virtual_source_units(%{type: type, target_group: group} = objective) when type in [:virtual_collect, :virtual_item_deposit] do
+  def virtual_source_units(%{type: type, target_group: group} = objective)
+      when type in [:virtual_collect, :virtual_item_deposit] do
     case if(group in [nil, 0], do: [], else: BezgelorData.Paths.target_group_creatures(group)) do
       [] -> text_creatures(objective)
       creatures -> creatures

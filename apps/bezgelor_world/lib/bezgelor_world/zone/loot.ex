@@ -441,7 +441,8 @@ defmodule BezgelorWorld.Zone.Loot do
   (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way;
   `source` only names where it came from in the loot log.
   """
-  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) :: map()
+  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) ::
+          map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
@@ -925,7 +926,12 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
   # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
-  defp deliver(state, %{drop: %{kind: :virtual, item_id: virtual_id, count: count}}, recipient, how) do
+  defp deliver(
+         state,
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         recipient,
+         how
+       ) do
     case state.player_info[recipient] do
       %{character: character} ->
         Logger.info("[Loot] #{character.name} looted virtual item #{virtual_id} (#{how})",
@@ -934,7 +940,16 @@ defmodule BezgelorWorld.Zone.Loot do
         )
 
         GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
-        state = BezgelorWorld.Zone.PublicEvents.virtual_picked_up(state, recipient, virtual_id, count || 1, nil)
+
+        state =
+          BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
+            state,
+            recipient,
+            virtual_id,
+            count || 1,
+            nil
+          )
+
         {:ok, state}
 
       _ ->
