@@ -33,6 +33,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Everyone**
 
+- Fixed a cause of sudden disconnects and short freezes in busy areas such as Thayd.
 - Housing remodel options are kept once bought: switching back to one is free, owned skies, music, grounds and wallpapers show no price, and the house door can be used after changing it. (Community contribution)
 - Interior wallpaper now costs its own price: "Chua Gears", for example, costs 1,250 renown instead of the 22,500 credits of an unrelated roof. (Community contribution)
 - A house bought as the Granok House no longer holds you on the loading screen: it is now the Cozy Granok House, and the plug vendor no longer sells the broken one. (Community contribution)

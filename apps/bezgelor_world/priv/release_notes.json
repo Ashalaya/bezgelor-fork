@@ -38,6 +38,10 @@
     ],
     "fixed": [
       {
+        "text": "Fixed a cause of sudden disconnects and short freezes in busy areas such as Thayd.",
+        "group": "Everyone"
+      },
+      {
         "text": "Housing remodel options are kept once bought: switching back to one is free, owned skies, music, grounds and wallpapers show no price, and the house door can be used after changing it.",
         "group": "Everyone",
         "credit": "Community contribution"
