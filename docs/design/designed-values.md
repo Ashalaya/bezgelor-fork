@@ -7443,6 +7443,43 @@ is the instance (kind micro).
   that the quest's summary tells. A player whose "Enter the Eldan Tower" was
   already done walks onto the pad the same way. Status: not done.
 
+## Truthbound Exo-Lab (quest 5398, "The Ascendant Champion")
+
+The Dominion quest "The Ascendant Champion" (Whitevale, level 23) sends the player through the Eldan Teleporter
+of the Truthbound Encampment to confront Vindicator Cyros and the Truthbound Harbinger. The fight has a map of its
+own, World 1318 (`Map/TruthboundAscendancy`, WorldZone 1288). The portal outside (Creature2 59861, "Q5398 - PE105 -
+W1318 - Instance Portal", InstancePortal 136) is captured on the marker of step 8051, "Use the Eldan Teleporter",
+whose credit is entering zone 1288. It led nowhere, so every player on the quest was held at that step, while the
+Harbinger was placed beside the portal, at the step's outer marker. No capture of the map exists.
+`apps/bezgelor_data/priv/data/instances/truthbound-exo-lab.json` is the room (kind micro).
+
+- **The portal outside (59861) takes a player in, the portal inside (59862) takes them out, to where they came in.**
+  Basis: both creatures' names, the InstancePortal rows (136 type 0, 137 type 2, an exit); the client offers no click
+  for either type, so both are walked into (`Zone.PortalPads`). Anyone of the portal's level (6) may use them, with or
+  without the quest: no row of the client ties either to the quest. Status: derived.
+- **Both portals take a player within 4 m** (`trigger_radius`), as the Eldan Teleporters do. Basis: the rule for portals
+  is half of the unit's hit radius, and the model of these two (Creature2DisplayInfo 23180) has a hit radius of 0. The
+  landing is 6.1 m from the way out, outside its trigger. Status: guess.
+- **The landing is WorldLocation2 17279; the way out stands on 16868, 6.1 m behind it.** Basis: 17279's number follows
+  the outer portal's marker (17278), no quest or event names it, and it lies on the top of the map's own teleporter pad,
+  facing the fight; 16868 is the middle of that pad and the quest's second receiver location, which points a player
+  inside at the way back to the receiver. No table names the arrival. Status: derived.
+- **The Harbinger (23419, level 24) stands on WorldLocation2 16955.** Basis: the marker of the kill step 7969 in zone
+  1288, and of PublicEvent 105's one objective. Status: derived.
+- **Vindicator Cyros (22461, level 24) stands 12.8 m in front of the Harbinger, and one group of three Truthbound
+  (Initiate 23381, Vindicator 23383, Evocator 23384, level 23) nearer the landing.** Basis: the archived Jabbithole page
+  of the quest lists exactly these units; their places and number are ours. One of each, because the client's
+  `clusterContributionValueDifficulty` of their ranks (0.2, 0.3 and 0.5) adds up to one cluster. The groups stand farther
+  apart than a creature notices a player (12 m), so one player fights them one after the other; the nearest enemy is 18.0 m
+  from the landing (17.8 m along the floor). Status: guess.
+- **Only the Harbinger's defeat is asked for.** Basis: step 7969 counts 23419 alone; PublicEvent 105 has that one
+  objective and names no number of units and no number of players. The quest is individual (Quest2 `groupSize` 0).
+  Status: derived.
+- **The Harbinger is no longer placed outside.** Rule (`tools/designed_spawns/generate.py`, `target_markers`): when an
+  instance spawns a step's target and the step has a marker in an instance's map too, its marker in the open world is
+  the way in, and nothing is placed there. 5398 is the one quest of this shape. Status: derived.
+- **Not modelled:** PublicEvent 105 itself (its panel and its timing) and anything Cyros says. Status: not done.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking
