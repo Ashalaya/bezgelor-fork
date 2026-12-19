@@ -2987,6 +2987,41 @@ def main():
         if sizes and max(sizes) > 0.0:
             e['hit_radius'] = max(sizes)
 
+    # Scenery of the client's own map that counts as its quest's target: objective -> (creature, hit radius, what it is,
+    # [(map prop id, position)]). The huts players see in Mudraker Roost (Storm the Gates 4670, objective 6540 "Use the
+    # rockets to destroy murgh huts in Mudraker Roost", GitHub #1735) are props of the map, PRP_Hut_MurgHutSmall_000, the
+    # model of the quest's own hut 17332: ten stand inside the objective's area (WorldLocation2 12818, radius 170), 69 m
+    # and more from its marker, where the four script units 17333 stand, and a rocket at one counted nothing. Each gets a
+    # script unit 17333 with the hut's hit radius (Creature2DisplayInfo 23634, 8 m). No 17332 goes with it: the map draws
+    # the hut, and 17333 is drawn with Art/NPC/InvisibleMan. Any four of the fourteen do the objective. That the map's
+    # huts count is our choice; which huts counted in retail is not in the data. The positions are the PROp records of
+    # Map/Eastern's area files (tools/research/npe/prop_bindings.py, area_records). A hut's origin is up to 4.6 m under
+    # the slope it is sunk into, so its unit stands on the terrain there, where a rocket lands.
+    MAP_PROP_TARGETS = {
+        6540: (17333, 8.0, 'a Murgh hut of the map (PRP_Hut_MurgHutSmall_000)', [
+            (44678, (6353.160, -917.618, -2599.077)),
+            (44679, (6372.202, -921.135, -2601.104)),
+            (44641, (6352.072, -923.257, -2587.075)),
+            (49123, (6439.105, -890.580, -2725.419)),
+            (45474, (6365.981, -891.679, -2804.773)),
+            (44911, (6318.499, -927.186, -2521.316)),
+            (49971, (6426.744, -891.125, -2785.640)),
+            (44987, (6378.763, -891.164, -2816.269)),
+            (44914, (6320.055, -924.935, -2509.365)),
+            (44889, (6423.756, -928.320, -2527.521)),
+        ]),
+    }
+    for oid, (cid, radius, what, props_of) in sorted(MAP_PROP_TARGETS.items()):
+        qid, o = next((qid, o) for qid, q in quests.items() for o in quest_objectives(q) if o['ID'] == oid)
+        m = objective_markers(o)[0]
+        for prop, pos in props_of:
+            ground = ground_height(m['worldId'], pos[0], pos[2])
+            pos = pos if ground is None else (pos[0], ground, pos[2])
+            if place(m['worldId'], cid, pos, m.get('worldZoneId', 0), qid, 'activate',
+                     'objective %d: on map prop %d, %s inside the area of WorldLocation2 %d; that it counts is our choice, '
+                     'not retail data: guess' % (oid, prop, what, m['ID']), RESPAWN_MS, repeat=True):
+                out[-1]['hit_radius'] = radius
+
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate
     # (prerequisiteIdVisibility, a quest state, applied by the server to designed spawns: Zone.VisibilityGates.gate/1), but

@@ -9318,6 +9318,17 @@ stated.
   Murgh Hut", have no spawn in the captures, NexusForever or the client tables: four are placed on the
   four script units of WorldLocation2 12818 (`designed_scenery.json`, provenance guess; retail's
   positions are unknown). Status: guess.
+- **Storm the Gates (4670): the huts of the map count too** (2026-12-19, GitHub #1735). The client's map draws ten
+  Murgh huts (PRP_Hut_MurgHutSmall_000, the model of 17332) inside the area of objective 6540 (WorldLocation2 12818,
+  radius 170), 69 to 164 m from the marker, round which our four stand. A rocket at one of the ten counted nothing,
+  and three of four player reports were filed 170 m and more from our four. Each of the ten now has a script unit
+  17333 with the hut's hit radius of 8 m, so any four of the fourteen do the objective, each once for a player. No
+  hut 17332 goes with them: the map draws the hut, and 17333 is drawn with InvisibleMan. Positions: derived (the
+  PROp records of Map/Eastern's area files), on the terrain there: a hut's origin is up to 4.6 m under its slope. A
+  rocket counts within 9 m of the middle, whatever its height (the 5 m circle and half the hit radius); the hut's
+  walls go 8.8 m out, and a few posts under 3 m high go 10.2 m. That they count is our choice, not retail data; which
+  huts counted in retail is not known. Two pairs of the ten stand 12 m apart, so one rocket can hit both and count
+  both. Where: `tools/designed_spawns/generate.py` `MAP_PROP_TARGETS`. Status: guess.
 - **Storm the Gates (4670): the pilot stays aboard the rocket bike when hit** (2026-12-12). Before, a creature's hit
   dismounted every rider, so the bike vanished on the first hit and the quest could not be finished
   (reports 2123, 2470). Basis: the bar's abilities are the pilot's only actions and the

@@ -19317,6 +19317,58 @@
    "creature_id": 17333,
    "entity_type": 0,
    "position": [
+    6318.499,
+    -926.184,
+    -2521.316
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44911, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6320.055,
+    -923.667,
+    -2509.365
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44914, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
     6323.719,
     -905.182,
     -2666.344
@@ -19414,6 +19466,214 @@
    "role": "activate",
    "basis": "objective 6540 marker WorldLocation2 12818 (activate of 4)",
    "provenance": "derived",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6352.072,
+    -920.467,
+    -2587.075
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44641, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6353.16,
+    -916.47,
+    -2599.077
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44678, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6365.981,
+    -887.432,
+    -2804.773
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 45474, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6372.202,
+    -919.519,
+    -2601.104
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44679, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6378.763,
+    -886.605,
+    -2816.269
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44987, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6423.756,
+    -926.354,
+    -2527.521
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 44889, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6426.744,
+    -888.691,
+    -2785.64
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 49971, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
+   "hit_radius": 8.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17333,
+   "entity_type": 0,
+   "position": [
+    6439.105,
+    -889.257,
+    -2725.419
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 21780,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "activate",
+   "basis": "objective 6540: on map prop 49123, a Murgh hut of the map (PRP_Hut_MurgHutSmall_000) inside the area of WorldLocation2 12818; that it counts is our choice, not retail data: guess",
+   "provenance": "guess",
    "hit_radius": 8.0
   },
   {
