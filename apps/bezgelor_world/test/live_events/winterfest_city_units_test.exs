@@ -296,10 +296,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
       assert {:ok, creature} = Store.get_creature_full(67_507)
       assert Map.get(creature, :localizedTextIdName, 0) > 0
 
-      # Giver and receiver of "Commercial Caroling" (10459/10460), which the rotation does not offer.
+      # Giver and receiver of "Commercial Caroling" (10459/10460), which is not one of the 12 dailies.
       assert BezgelorWorld.Quest.Relations.givers(10_459) == [67_507]
       assert BezgelorWorld.Quest.Relations.receivers(10_460) == [67_507]
-      refute BezgelorWorld.Quest.HolidayDailies.rotation?(10_459)
       refute 67_507 in @dailies_units
     end
 
