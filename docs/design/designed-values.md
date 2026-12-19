@@ -1395,6 +1395,17 @@ Within each area the most gameplay-relevant entries come first.
   Spell4Effects 77273, 77289, 77290; prerequisites 12683-12685; QuestObjectives 12826-12828.
   Where: `spell/summons.ex` `goal_creature_id/1`, `zone/summons.ex` `send_off/4`. Status: guess,
   needs confirmation from footage of the original game.
+- **"Create Portal - Capital City" puts the usable portal to the caster's capital** (GitHub #2589,
+  #2574): the Scientist ability (Spell4Base 38229; tiers 58860, 60703, 60704) has two SummonCreature
+  rows, "Scientist - Invis Unit - Portal to Illium" (68264, caster prerequisite 18: Dominion) and
+  "Scientist -Invis unit - Portal to Thayd" (68259, prerequisite 19: Exile). Neither unit has an
+  activate spell, so the portal could not be used. The server puts in their place the portals of the
+  same capitals that the zones' portal abilities put: "Scientist - Portal to Illium" (53899, activate
+  "Portal CSI Teleport - Illium" 58846, to WorldLocation2 25447) and "Scientist - Portal to Thayd"
+  (53902, 58851, to 4545). A SummonCreature row whose caster prerequisite the caster is known not to
+  meet puts nothing (one the server cannot decide is still put), so a caster gets their own side's.
+  How retail made the invisible units usable is not in the data. Where: `spell/summons.ex`
+  `@usable_portals`, `spell/caster.ex`. Status: designed.
 - **SpellEffectImmunity (79) does not stop the holder's own effects**: rows
   from other casters of the type in dataBits00 leave it out, a Damage row with
   CombatLogImmune; its own spells still land on it (a boss's "Immune to
