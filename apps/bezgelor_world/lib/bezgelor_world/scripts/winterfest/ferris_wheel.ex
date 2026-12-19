@@ -1,0 +1,33 @@
+defmodule BezgelorWorld.Scripts.Winterfest.FerrisWheel do
+  @moduledoc """
+  The Ferris Wheel Heights: the outdoor slank station of the SuperMall in the Sky (public event
+  679, world 3094).
+
+  The station's gather step, "Everyone gather outside at the Ferris Wheel Heights" (`4567`), is
+  active from the run's start (`bonus` in the event's definition, so it waits beside the run's
+  steps rather than opening one). When the group has gathered at its marker, the station opens its
+  three objectives: the Festive Slank Nests (`4488`, optional, 140 s), the unique Mall Slank
+  (`4489`, optional, 60 s) and the Festive and Nest Slanks (`4566`, count 20). They are opened
+  here, at the marker, rather than with the run, so a group that spends its time at the mall's other
+  stores gets the whole of the station's window: the two timers are the client's own.
+
+  The captures are the run's `abilities`: the Festive Catcher (Spell4 77191, the client's
+  "Festive Slank PO4478 - Throw") credits the capture step on a Festive Slank or a Nest Slank, and
+  the Mall Slank's own objective on the unique Mall Slank. A nest is destroyed by activating it
+  (its own activate spell, Spell4 83573): the nests' objective is the client's
+  ActivateTargetGroup row on TargetGroup 12343, so using a nest counts it.
+  """
+  use BezgelorWorld.Script, map: 3094
+
+  @event 679
+  # The station's gather step, and the objectives it opens once the group is there.
+  @gather 4567
+  @station [4566, 4488, 4489]
+
+  @impl true
+  def on_public_event_objective(@event, @gather, :succeeded, _count, _ctx) do
+    for id <- @station, do: {:public_event, :activate, @event, id}
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+end
