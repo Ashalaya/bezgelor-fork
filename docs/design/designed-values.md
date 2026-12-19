@@ -9636,9 +9636,17 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   is sent at login and on every zone change so the client names them. Whether
   retail scoped them by zone is unknown. Where: `Social.Chat`. Status:
   NF-default, open question.
-- **Offline time is positive days, never exactly 0** (one second for "just
-  logged out"); NF sends negative days, which the FriendsList addon shows as
-  "1 minute". Where: `Friends.Core.days_offline/2`. Status: NF deviation.
+- **Stored character friendships use their database ID plus 2^48 on the wire.**
+  Client build 16042 sets `bTemporary` below that threshold (0x1405dac0d),
+  and FriendsList.lua uses it to label temporary entries. The offset keeps
+  stored IDs distinct without changing character or invite IDs.
+  Where: `Friendship.write_friendship_id/2`. Status: derived threshold, designed mapping.
+- **Offline ages have a one-second minimum for friends.** Zero means online.
+  As in NexusForever, the wire value is a negative offset from now. Client
+  build 16042 adds it to the current time (0x1401e82f0). Full player info
+  treats nonnegative values as online (0x140400f22). Guild members use the
+  same conversion (0x140580fba). Where: `Friends.Core.days_offline/2` and
+  `PacketWriter.write_last_online_days/2`. Status: designed minimum, derived sign.
 - **A teleport is a presence move, not a logout and login** (same
   connection), so friends do not flap between offline and online. Where:
   `Social.Presence`. Status: designed.
