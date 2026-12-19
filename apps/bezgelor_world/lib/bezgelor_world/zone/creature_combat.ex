@@ -914,6 +914,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     flags = Map.get(c, :script_flags, %{})
     # An AI turret (EntityType 13) is fixed where it stands (designed).
     flags = if get_in(c, [Access.key(:spawn_def, %{}), :entity_type]) == 13, do: Map.put(flags, :stationary, true), else: flags
+    # So is an ore wurm (Zone.OreWurms): it fights from the hole it came up from (a community tester).
+    flags = if Map.has_key?(Map.get(c, :spawn_def) || %{}, :ore_wurm), do: Map.put(flags, :stationary, true), else: flags
 
     threat = Map.filter(c.ai.threat_table, fn {guid, _} -> MapSet.member?(live, guid) end)
     # A creature that never moves gives up a target beyond what it can cast at.
@@ -972,6 +974,18 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           no_attack?(c, profile) ->
             {stop(c, position, target_guid), []}
 
+          # An ore wurm stands where it came up, but reaches a player beyond its Slam with an
+          # ability that does (Undermine, 50 m: it burrows to them; Zone.OreWurms).
+          not in_reach? and ore_wurm?(c) and not under?(cc, @cc_no_attack) and
+              Sight.clear?(Map.get(target, :world_id), position, target.position) ->
+            c = stop(c, position, target_guid)
+            edge = distance(position, target.position) - bodies(profile, target)
+
+            case use_ability(c, target_guid, target, edge, profile, now) do
+              {c, []} -> {c, []}
+              cast -> cast
+            end
+
           not in_reach? ->
             if under?(cc, @cc_root) or Map.get(flags, :stationary, false),
               do: {stop(c, position, target_guid), []},
@@ -1011,7 +1025,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             edge = distance(position, target.position) - bodies(profile, target)
 
             case use_ability(c, target_guid, target, edge, profile, now) do
-              {c, []} -> attack(c, target_guid, profile, now)
+              # (A wurm still under the ground swings at nobody: it comes up with its Undermine.)
+              {c, []} -> if ore_wurm?(c) and BezgelorWorld.Zone.OreWurms.burrowed?(c), do: {c, []}, else: attack(c, target_guid, profile, now)
               cast -> cast
             end
         end
@@ -1027,7 +1042,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     abilities = Map.get(profile, :abilities, [])
 
     if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
-      ready = Map.get(c, :ability_ready) || CreatureAbilityRotation.start(abilities, now)
+      ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now), now)
       c = Map.put(c, :ability_ready, ready)
 
       case CreatureAbilityRotation.pick(abilities, ready, Map.get(c, :ability_last_at), edge, now) do
@@ -2191,6 +2206,29 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # -- the creature's combat profile ------------------------------------------------
 
   # Auto-attack spell, its reach and pace, run speed and hit radius; cached.
+  defp ore_wurm?(c), do: Map.has_key?(Map.get(c, :spawn_def) || %{}, :ore_wurm)
+
+  # An ore wurm opens its fight with its opener (Zone.OreWurms.opener/1: Undermine, Epicenter for the
+  # Iron Wurm), ready #{@opener_ms} ms after it came up: cast at once, 0.2 s after it spawned, the
+  # player's client had not shown the wurm yet and saw no Undermine (a community tester,
+  # 2026-12-15). Its other abilities keep their first wait.
+  @opener_ms 1_500
+  defp opener(c, ready, now) do
+    with true <- ore_wurm?(c),
+         id when is_integer(id) <- BezgelorWorld.Zone.OreWurms.opener(c.entity.creature_id),
+         true <- Map.has_key?(ready, id) do
+      Map.put(ready, id, now + @opener_ms)
+    else
+      _ -> ready
+    end
+  end
+
+  defp ore_wurm_range(c, range) do
+    if ore_wurm?(c),
+      do: max(range - Unit.hit_radius(c.entity.creature_id) - 1.0, 5.0),
+      else: range
+  end
+
   defp profile(%{profile: profile}), do: profile
 
   defp profile(c) do
@@ -2228,7 +2266,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       attacks: attacks(spell4_id),
       object?: auto_attack == 0,
       flyer?: CorpseFall.flyer?(c.entity.creature_id),
-      range: range,
+      # An ore wurm's Slam (30015) reaches 35 m in the client's tables: 35 m from where it stands to the
+      # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
+      # community tester saw it hit from 60 m, and ranged players must still be hit).
+      range: ore_wurm_range(c, range),
       interval: max(interval, @min_attack_interval),
       run_speed: (model_info && Store.get_model_run_speed(model_info)) || @default_run_speed,
       # What Unit.from_creature/1 gives it, without building the whole unit.

@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3167, WorldZone 4215, WorldLocation2 48320, 48321, 48322, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-malgrave",
+ "name": "Wurm Tunnel (Malgrave)",
+ "kind": "micro",
+ "world_id": 3167,
+ "zone_ids": [
+  4215
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3167,
+   "world_location_id": 48320,
+   "position": [
+    -94.604,
+    -1227.893,
+    161.697
+   ],
+   "yaw": -96.15,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48320, one of world 3167's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3167,
+   "world_location_id": 48321,
+   "position": [
+    36.568,
+    -1210.591,
+    -0.863
+   ],
+   "yaw": 167.13,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48321, one of world 3167's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3167,
+   "world_location_id": 48322,
+   "position": [
+    3.497,
+    -1210.128,
+    -139.042
+   ],
+   "yaw": -156.01,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48322, one of world 3167's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Malgrave (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

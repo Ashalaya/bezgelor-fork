@@ -1812,10 +1812,16 @@ defmodule BezgelorWorld.Spell.Caster do
         # now: Wrathbone's Flame Breath follows the tank who moves during the cast.
         # A player's cast at another unit (`aimed_at/2`) places its target rows on that unit.
         aim = aim_point(cast, world)
-        placement = Map.get(cast, :ground_position) || aim
+        # A creature that follows its target (`follows_target`, an ore wurm): its target rows are
+        # placed where the target is now, as the client draws them on the target, moving with it.
+        followed = follow_point(cast, unit, world)
+        placement = Map.get(cast, :ground_position) || aim || followed
 
         telegraphs =
           cond do
+            followed != nil ->
+              telegraphs(spell4, placed_unit(unit, cast), followed)
+
             repeats?(cast) ->
               telegraphs(spell4, placed_unit(unit, cast), placement)
 
@@ -1874,6 +1880,9 @@ defmodule BezgelorWorld.Spell.Caster do
           aura_duration_ms: Map.get(cast, :aura_duration_ms),
           ground_position: Map.get(cast, :ground_position),
           skip_proxies: Map.get(cast, :skip_proxies, []),
+          # Where a creature's cast was aimed when it started (its target-placed telegraphs): a move
+          # to the target goes there when the target has left them (`SupportEffects`, ForcedMove).
+          target_position: if(Map.get(unit, :type) == :creature, do: followed || Map.get(cast, :target_position)),
           # (a held cast: `held_area_proxy/3`)
           held: repeats?(cast)
         }
@@ -2036,7 +2045,9 @@ defmodule BezgelorWorld.Spell.Caster do
                 root_spell4_id: root_spell4_id(cast, spell4),
                 activate_root: params.cast_root
               })
-              |> Map.merge(parent)
+              # A point cast by a helper unit (`proxy_helpers`) is not this cast's child: the helper's
+              # cast never reports back to this caster.
+              |> Map.merge(if(helper_point?(unit, proxied), do: %{}, else: parent))
               |> Map.put(:restore_cooldown_auras, carried)
               # The units a script's cast spares, its proxies spare too (Iruki's Meteor Fire field: 76271 proxies 76278,
               # whose periodic 76532 would otherwise go with whoever stood in it).
@@ -2057,12 +2068,19 @@ defmodule BezgelorWorld.Spell.Caster do
               |> Map.put(:lethal_crit_group, params.lethal_crit_group)
               |> then(&if(engaged?, do: Map.put(&1, :engaged, true), else: &1))
 
-            if delay > 0 do
-              {caster, acc ++ [{:delayed_cast, delay, request}], children + 1}
-            else
-              {caster, actions} = cast(caster, request, unit, now)
-              started = if Enum.any?(actions, &match?({:schedule, _, _}, &1)), do: 1, else: 0
-              {caster, acc ++ actions, children + started}
+            cond do
+              # A ProxyLinearAE point of a creature with `proxy_helpers` (an ore wurm): the zone casts it
+              # from a helper unit standing at the point (Zone.OreWurms.spew_helper/3), whatever its delay.
+              helper_point?(unit, proxied) ->
+                {caster, acc ++ [{:delayed_cast, delay, request}], children}
+
+              delay > 0 ->
+                {caster, acc ++ [{:delayed_cast, delay, request}], children + 1}
+
+              true ->
+                {caster, actions} = cast(caster, request, unit, now)
+                started = if Enum.any?(actions, &match?({:schedule, _, _}, &1)), do: 1, else: 0
+                {caster, acc ++ actions, children + started}
             end
           end)
 
@@ -4829,7 +4847,8 @@ defmodule BezgelorWorld.Spell.Caster do
         periodic_origin: Map.get(params, :periodic_origin, false),
         lethal_stealth_crit: lethal_stealth_crit?(params, spell4)
       ] ++
-        if(random, do: [random: random], else: [])
+        if(random, do: [random: random], else: []) ++
+        if(Map.get(params, :target_position), do: [target_position: params.target_position], else: [])
 
     support_effects = SupportEffects.types()
     flags = Map.get(effect, :targetFlags, 0)
@@ -5974,6 +5993,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp delays_proxies?(%{type: :player}), do: true
   defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false)
+
+  # A point of a ProxyLinearAE line that the zone casts from a helper unit at the point: the client
+  # draws such a spell's caster rows on its caster, wherever the server says it lands (Spew
+  # Titanium Ore 40577's 15 circles all under the wurm; a community tester, 2026-12-15).
+  defp helper_point?(unit, proxied),
+    do: Map.get(unit, :proxy_helpers, false) == true and Map.has_key?(proxied, :proxy_point)
 
   # Personal Defense Unit's caster-targeted proxy delivers mitigation whose effect rows
   # target the child's primary unit, not its caster. All of its ranks use this layout.
@@ -7413,6 +7438,16 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp aim_point(_cast, _world), do: nil
+
+  # Where the target of a creature with `follows_target` (an ore wurm) is now, or nil: Undermine's
+  # circle is drawn on the player and moves with them, so it hits, and the wurm comes up, where they
+  # are when it goes off (a community tester, 2026-12-15: the wurm came up where the circle had been).
+  defp follow_point(%{target_id: target} = cast, %{follows_target: true} = unit, world)
+       when is_integer(target) and target > 0 do
+    if target == unit.guid, do: nil, else: aim_point(Map.put(cast, :aimed_at, target), world)
+  end
+
+  defp follow_point(_cast, _unit, _world), do: nil
 
   defp aimed_initial_positions(unit, _target, nil),
     do: [Map.put(initial_position(unit), :target_flags, @initial_caster)]

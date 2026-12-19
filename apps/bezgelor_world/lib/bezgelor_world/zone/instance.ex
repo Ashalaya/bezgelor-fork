@@ -2747,6 +2747,7 @@ defmodule BezgelorWorld.Zone.Instance do
        |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
        |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
        |> portal_activated(guid, unit_id)
+       |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
        |> plain_exit_unit(guid, unit_id, quests)}
     end
   end
@@ -3996,7 +3997,28 @@ defmodule BezgelorWorld.Zone.Instance do
          BezgelorWorld.Zone.SpellFinish.due(state, caster, guid, cast_id)
        end)}
 
-  # ... and its delay elapsed: the proxied spell is cast (if the creature is still there).
+  # ... and its delay elapsed: the proxied spell is cast (if the creature is still there). An ore
+  # wurm's ProxyLinearAE point is cast by a helper standing at the point, shown to the players
+  # first, so the client draws its circle there (Zone.OreWurms.spew_helper/3).
+  def handle_info({:creature_delayed_cast, guid, %{proxy_point: _} = request}, state) do
+    now = now()
+
+    case BezgelorWorld.Zone.OreWurms.spew_helper(state, guid, request) do
+      {state, helper, point} ->
+        introduce_creature(state, helper)
+
+        request =
+          request
+          |> Map.drop([:proxy_point, :parent_cast_id, :holds_channel])
+          |> Map.put(:ground_position, point)
+
+        {:noreply, update_creature_caster(state, helper, &Caster.cast(&1, request, &2, now))}
+
+      nil ->
+        {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
+    end
+  end
+
   def handle_info({:creature_delayed_cast, guid, request}, state) do
     now = now()
     {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
@@ -4130,6 +4152,17 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
+  end
+
+  # An ore wurm's or a Wurm Tunnel's time is up (Zone.OreWurms).
+  def handle_info({:ore_wurm, msg}, state),
+    do: {:noreply, BezgelorWorld.Zone.OreWurms.info(state, msg)}
+
+  # A unit Zone.OreWurms spawned (the wurm, its tunnel): shown to the players in view now, not at
+  # their next view sync, so the wurm comes up as the node goes.
+  def handle_info({:introduce_creature, guid}, state) do
+    introduce_creature(state, guid)
+    {:noreply, state}
   end
 
   # The death dialog's auto-release timer (Zone.DeathHooks).
@@ -5075,6 +5108,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:despawn_unit, unit_id, delay_ms}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
+      # A Wurm Tunnel's activate spell (Spelunker 39229) despawns it before its Activate effect,
+      # which would find no unit and take nobody in: the tunnel goes when it takes its owner in
+      # (`OreWurms.tunnel_used/3`).
+      %{spawn_def: %{wurm_tunnel: _}} ->
+        state
+
       %{} = creature when delay_ms > 0 ->
         Process.send_after(
           self(),
@@ -5149,8 +5188,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_multi_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_multi_heal, target, source)
 
+  # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2.)
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
-    do: forced_move(state, target, position)
+    do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
 
   # The launch of a player held by its own spell (the XAS cannon, `Spell.SupportEffects`): the zone
   # carries it, its client included, as it does a script's push. A player who left or died
@@ -9673,6 +9713,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> BezgelorWorld.Zone.HousingDoors.used(guid, unit_id)
     |> path_unit(guid, unit_id)
     |> portal_activated(guid, unit_id)
+    |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
     |> twin_vehicle_ride(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)

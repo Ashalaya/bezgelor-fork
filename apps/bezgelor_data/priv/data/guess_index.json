@@ -2104,7 +2104,22 @@
   "gargantua": {"name":{"text_id":537696},"kind":"world_boss","world_id":1061,"level":"2"},
   "scorchwing": {"name":{"text_id":508848},"kind":"world_boss","world_id":1061,"level":"2"},
   "tower-engineer-renhakul": {"name":{"text_id":682480},"kind":"world_boss","world_id":3335,"level":"2"},
-  "sulak": {"name":{"text_id":411950},"kind":"world_boss","world_id":1068,"level":"2"}
+  "sulak": {"name":{"text_id":411950},"kind":"world_boss","world_id":1068,"level":"2"},
+  "wurm-tunnel-algoroc": {"name":{"text_id":316094,"note_text_id":3958},"kind":"micro","world_id":3158},
+  "wurm-tunnel-arcterra": {"name":{"text_id":316094,"note_text_id":626998},"kind":"micro","world_id":3457},
+  "wurm-tunnel-auroria": {"name":{"text_id":316094,"note_text_id":7768},"kind":"micro","world_id":3163},
+  "wurm-tunnel-celestion": {"name":{"text_id":316094,"note_text_id":42339},"kind":"micro","world_id":3159},
+  "wurm-tunnel-crimson-badlands": {"name":{"text_id":316094,"note_text_id":323818},"kind":"micro","world_id":3169},
+  "wurm-tunnel-deradune": {"name":{"text_id":316094,"note_text_id":88815},"kind":"micro","world_id":3161},
+  "wurm-tunnel-ellevar": {"name":{"text_id":316094,"note_text_id":8085},"kind":"micro","world_id":3160},
+  "wurm-tunnel-farside": {"name":{"text_id":316094,"note_text_id":150135},"kind":"micro","world_id":3165},
+  "wurm-tunnel-galeras": {"name":{"text_id":316094,"note_text_id":5331},"kind":"micro","world_id":3162},
+  "wurm-tunnel-grimvault": {"name":{"text_id":316094,"note_text_id":300887},"kind":"micro","world_id":3168},
+  "wurm-tunnel-halon-ring": {"name":{"text_id":316094,"note_text_id":146579},"kind":"micro","world_id":3187},
+  "wurm-tunnel-malgrave": {"name":{"text_id":316094,"note_text_id":28306},"kind":"micro","world_id":3167},
+  "wurm-tunnel-northern-wastes": {"name":{"text_id":316094,"note_text_id":303786},"kind":"micro","world_id":3170},
+  "wurm-tunnel-whitevale": {"name":{"text_id":316094,"note_text_id":24478},"kind":"micro","world_id":3164},
+  "wurm-tunnel-wilderrun": {"name":{"text_id":316094,"note_text_id":238596},"kind":"micro","world_id":3166}
  },
  "creatures": {
   "312": {"guesses":[{"what":"drops"}]},

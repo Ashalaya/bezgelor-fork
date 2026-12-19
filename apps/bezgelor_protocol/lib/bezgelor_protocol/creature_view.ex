@@ -129,10 +129,15 @@ defmodule BezgelorProtocol.CreatureView do
     ai = creature_state.ai
 
     # Not for a corpse: bit 0x100 of the second word is the client's corpse state.
+    # An ore wurm still under the ground (BezgelorWorld.Zone.OreWurms) shows no nameplate.
+    creature_id = Map.get(creature_state.entity, :creature_id)
+
     flags =
-      if ai.state == :dead,
-        do: [],
-        else: unit_flags_packet(create.guid, Map.get(creature_state.entity, :creature_id))
+      cond do
+        ai.state == :dead -> []
+        Map.has_key?(creature_state, :burrowed_display) -> hidden_nameplate_packet(create.guid, creature_id)
+        true -> unit_flags_packet(create.guid, creature_id)
+      end
 
     movement =
       cond do
@@ -209,6 +214,18 @@ defmodule BezgelorProtocol.CreatureView do
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
   defp unit_flags_packet(guid, creature_id) do
     case BezgelorData.UnitFlags.get(creature_id) do
+      {flags, ui_flags} ->
+        packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())
+        [{:server_unit_flags, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
+  end
+
+  defp hidden_nameplate_packet(guid, creature_id) do
+    case BezgelorData.UnitFlags.shown(creature_id, nameplate: false) do
       {flags, ui_flags} ->
         packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
         {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())

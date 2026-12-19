@@ -116,6 +116,14 @@ defmodule BezgelorWorld.Instances.Rules do
   @spec tutorial?(non_neg_integer() | nil) :: boolean()
   def tutorial?(world_id), do: kind(world_id) == :tutorial
 
+  @doc """
+  Is `world_id` entered alone, whatever the player's group: a tutorial, or an instance of one
+  player at most (`max_players/1` 1: the arkships, the Wurm Tunnels, "Entering a Wurm Tunnel will
+  now take players to a solo instance", patch notes 2014-07-31).
+  """
+  @spec solo?(non_neg_integer() | nil) :: boolean()
+  def solo?(world_id), do: instanced?(world_id) and (tutorial?(world_id) or max_players(world_id) == 1)
+
   @doc "Is `world_id` an instanced world (one zone instance per group or player)?"
   @spec instanced?(non_neg_integer() | nil) :: boolean()
   def instanced?(world_id), do: kind(world_id) != :open

@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3163, WorldZone 2143, WorldLocation2 48298, 48299, 48300, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-auroria",
+ "name": "Wurm Tunnel (Auroria)",
+ "kind": "micro",
+ "world_id": 3163,
+ "zone_ids": [
+  2143
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3163,
+   "world_location_id": 48298,
+   "position": [
+    17.662,
+    -1207.378,
+    -125.39
+   ],
+   "yaw": 172.02,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48298, one of world 3163's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3163,
+   "world_location_id": 48299,
+   "position": [
+    55.421,
+    -1205.609,
+    13.357
+   ],
+   "yaw": 129.45,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48299, one of world 3163's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3163,
+   "world_location_id": 48300,
+   "position": [
+    -21.575,
+    -1222.04,
+    155.697
+   ],
+   "yaw": -172.62,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48300, one of world 3163's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Auroria (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}
