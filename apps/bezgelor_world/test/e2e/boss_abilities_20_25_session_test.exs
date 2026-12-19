@@ -115,12 +115,21 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     # when its 10.1 s cast is done and go for a player). Bellow (17 s) is the veteran mode's only and is not cast here.
     [grond] = wait_alive(zone, [@grond])
     g = grond.entity.guid
+    # (he walks in from behind his gate, passive, for 10 s once 445 is done: the group meets him where he settles;
+    # pulled on the way, he walked on and left the group behind)
+    until(fn -> get_in(Instance.get_creature(zone, g), [Access.key(:script_flags, %{}), :passive]) != true end, "Grond in the arena", 200)
+    grond = Instance.get_creature(zone, g)
     kit = [40_118, 37_315, 40_117, 58_769]
 
     {clients, seen} =
       BossWire.pull_and_watch(clients, g, grond.entity.position, 45_000, distance: 5.0, for: kit)
 
     BossWire.assert_cast(seen, g, kit, "Grond phase 1")
+    # (the watch ends when Scratch Itch begins: the fleas come when its 10.1 s cast is done)
+    {clients, more} =
+      BossWire.watch(clients, 15_000, fn per -> Enum.all?(per, &(@flea in BossWire.created(&1))) end)
+
+    seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_created(seen, [@flea], "Scratch Itch's fleas")
     BossWire.assert_hurt(seen, g, group, "Grond phase 1", BossWire.autos(@grond))
     refute 37_585 in BossWire.cast_ids(hd(seen), g), "Bellow is the veteran mode's"
@@ -142,8 +151,8 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
 
     clients = [leader | members]
 
-    # -- Darkwitch Gurka: Deadly Defilement (7 s: a circle under every player, cast by a unit on each), Blinding
-    # Dark (15 s), Afflicted Soil (18 s).
+    # -- Darkwitch Gurka: Deadly Defilement (14 s: a circle under every player, cast by a unit on each), Afflicted
+    # Soil (30 s), Blinding Dark (60 s).
     clients = Enum.map(clients, &GroupRun.move(&1, @gurka_at))
     [gu] = wait_alive(zone, [@gurka])
     gu_guid = gu.entity.guid
@@ -159,7 +168,8 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     clients = BossWire.gather(clients, gu.entity.position, 5.0)
     [leader | members] = clients
     leader = damage(leader, gu_guid, 1)
-    {clients, seen} = BossWire.watch([leader | members], 30_000, done?)
+    # (normal's retail timings: Deadly Defilement 14 s, Afflicted Soil 30 s, Blinding Dark only at 60 s)
+    {clients, seen} = BossWire.watch([leader | members], 75_000, done?)
     {clients, more} = BossWire.watch(clients, 3_000)
     seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_cast(seen, gu_guid, [44_315, 44_303], "Gurka")
@@ -170,9 +180,11 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     until(fn -> GroupRun.alive(zone, @gurka) == [] end, "Gurka down")
     clients = [leader | members]
 
-    # -- Slavemaster Drokk, phase 1: Homing Barrage (8 s, a unit on a random player). At 80% he vanishes
-    # (invulnerable) and three Bombshells (35538) are placed; 14 s later he is back (phase 3) with Enslave (10 s:
-    # the tethers, 35418) and Suppression Wave (22 s). At 40% Reorient: the chasers (35424) and its cast (63237).
+    # -- Slavemaster Drokk, phase 1: Homing Barrage (5 s, a unit on a random player). At 80% he walks to his gate
+    # and is gone (invulnerable); Bombshells (35538) fly out of it to a grid over his floor, and when the last has
+    # blown up (some 22 s on; retail 24 s) he is back (phase 3) with Enslave (12 s: the tethers, 35418) and
+    # Suppression Wave (13 s). At 50% he is gone again and the Destructo Constructs (35424) come out one by one,
+    # one every 5 s, each calling a player (63237); he is back after 50 s (phase 5).
     clients = Enum.map(clients, &GroupRun.move(&1, @drokk_at))
     [dr] = wait_alive(zone, [@drokk])
     d = dr.entity.guid
@@ -190,19 +202,20 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     [leader | members] = clients
     leader = damage(leader, d, 21)
     until(fn -> phase(zone, d, "Drokk") == "2" end, "Drokk's Bombshells")
-    {clients, seen} = BossWire.watch([leader | members], 2_000)
+    {clients, seen} = BossWire.watch([leader | members], 8_000)
     BossWire.assert_created(seen, [35_538], "the Bombshells")
-    until(fn -> phase(zone, d, "Drokk") == "3" end, "Drokk back", 200)
+    # (the farthest Bombshell's flight and cast)
+    until(fn -> phase(zone, d, "Drokk") == "3" end, "Drokk back", 900)
     {clients, seen} = BossWire.watch_for(clients, d, [39_201, 59_041], 30_000)
     BossWire.assert_cast(seen, d, [39_201, 59_041], "Drokk phase 3")
     BossWire.assert_created(seen, [35_418], "Enslave's tethers")
 
     [leader | members] = clients
-    leader = damage(leader, d, 41)
-    until(fn -> phase(zone, d, "Drokk") == "4" end, "Reorient")
-    {clients, seen} = BossWire.watch_for([leader | members], d, [63_237, 74_965], 22_000)
-    BossWire.assert_cast(seen, d, [63_237, 74_965], "Drokk phase 4")
-    BossWire.assert_created(seen, [35_424], "the chasers")
+    leader = damage(leader, d, 31)
+    until(fn -> phase(zone, d, "Drokk") == "4" end, "the constructs' stage")
+    {clients, seen} = BossWire.watch_for([leader | members], :any, [63_237], 22_000)
+    BossWire.assert_cast(seen, :any, [63_237], "a construct calls a player")
+    BossWire.assert_created(seen, [35_424], "the constructs")
 
     # He stays out of reach until the interlude ends by itself (50 s), then he can be killed.
     {clients, _} = BossWire.watch(clients, 60_000, fn _ -> phase(zone, d, "Drokk") == "5" end)
@@ -212,31 +225,35 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     until(fn -> GroupRun.alive(zone, @drokk) == [] end, "Drokk down", 300)
     clients = [leader | members]
 
-    # -- Forgemaster Trogun: the opening (Exanite Weapon 38802, invulnerable 17.6 s), then Volcanic Strike (8 s),
-    # Inferno (14 s), Forgemaster's Call (20 s: six spheres, 53854). At 60% the forge again (38802), then Molten
-    # Breath; from 4 on, Exanite Shards (12 s).
+    # -- Forgemaster Trogun: the opening (Exanite Weapon 38802, invulnerable 17.6 s), then Volcanic Strike (12 s) and
+    # Forgemaster's Call (22 s: spheres, 53854), so the Call begins some 40 s after the pull. At 50% he walks back to
+    # the forge (about 5 s) and casts it again (17.6 s). (His Fissures, their Infernos and the serpent heads' Molten
+    # Breath are the map script's units, not his casts.)
     clients = Enum.map(clients, &GroupRun.move(&1, @trogun_at))
     [tr] = wait_alive(zone, [@trogun])
     t = tr.entity.guid
 
     {clients, seen} =
-      BossWire.pull_and_watch(clients, t, tr.entity.position, 60_000,
+      BossWire.pull_and_watch(clients, t, tr.entity.position, 75_000,
         distance: 6.0,
-        for: [38_802, 51_970, 51_991, 52_512]
+        for: [38_802, 51_970, 52_512]
       )
 
-    BossWire.assert_cast(seen, t, [38_802, 51_970, 51_991, 52_512], "Trogun")
+    BossWire.assert_cast(seen, t, [38_802, 51_970, 52_512], "Trogun")
+    # (the watch ends as the Call begins: a little longer for its spheres)
+    {clients, more} =
+      BossWire.watch(clients, 10_000, fn per -> Enum.all?(per, &(53_854 in BossWire.created(&1))) end)
+
+    seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_created(seen, [53_854], "Forgemaster's Call's spheres")
     BossWire.assert_hurt(seen, t, group, "Trogun", BossWire.autos(@trogun))
 
     [leader | members] = clients
-    leader = damage(leader, t, 41)
+    leader = damage(leader, t, 51)
     until(fn -> phase(zone, t, "Trogun") == 3 end, "Trogun's second forge")
-    {clients, seen} = BossWire.watch_for([leader | members], t, [38_802, 53_077], 12_000)
-    BossWire.assert_cast(seen, t, [38_802, 53_077], "Trogun phase 3")
-    until(fn -> phase(zone, t, "Trogun") == 4 end, "Trogun's last phase", 300)
-    {clients, seen} = BossWire.watch_for(clients, t, [51_860], 20_000)
-    BossWire.assert_cast(seen, t, [51_860], "Exanite Shards")
+    {clients, seen} = BossWire.watch_for([leader | members], t, [38_802], 20_000)
+    BossWire.assert_cast(seen, t, [38_802], "Trogun phase 3")
+    until(fn -> phase(zone, t, "Trogun") == 4 end, "Trogun's last phase", 400)
 
     [leader | members] = clients
     leader = damage(leader, t, 100)

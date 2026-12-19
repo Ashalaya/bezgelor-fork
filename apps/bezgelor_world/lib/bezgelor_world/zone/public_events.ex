@@ -190,6 +190,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def script_op(state, :phase, id, phase, effect),
     do: with_event(state, id, effect, fn e, _now -> PublicEvent.set_phase(e, phase) end)
 
+  # The medal thresholds of this run (opt-in, a script's choice): a dungeon whose difficulties offer different
+  # objectives (the Ruins of Kel Voreth: two optional objectives are veteran's) sets its own on normal.
+  def script_op(state, :thresholds, id, [_, _, _] = thresholds, effect),
+    do: with_event(state, id, effect, fn e, _now -> {%{e | thresholds: thresholds}, []} end)
+
   def script_op(state, :fail, id, objective_id, effect),
     do: with_event(state, id, effect, &PublicEvent.fail(&1, objective_id, &2))
 

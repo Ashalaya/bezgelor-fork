@@ -1297,6 +1297,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :draw_telegraphs,
           :keep_aura_open,
           :track,
+          :follow_target,
+          :max_height,
           :around,
           :around_players,
           :all_players,
@@ -1430,6 +1432,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
     Enum.reduce(guids, state, &aggro_spawn(&2, key, &1))
   end
+
+  # (`:idle`: the same, without the attack: it starts a fight only by the usual rules, `CreatureCombat.aggro_target/3`)
+  defp apply_action(state, key, {:settle, who, :idle}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.script_settle(&1, now()))
 
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
@@ -1570,6 +1576,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           units(state, key, who),
           &Map.put(&1, :fixate, {target_guid, now() + ms})
         )
+    end
+  end
+
+  # `{:engage, who, target}`: each idle live creature of `who` enters combat with `target`.
+  defp apply_action(state, key, {:engage, who, target}, _e) do
+    case one(state, key, target) do
+      nil ->
+        state
+
+      target_guid ->
+        Enum.reduce(units(state, key, who), state, fn guid, state ->
+          case state.zone_creatures.creatures[guid] do
+            %{ai: %{state: ai_state}} when ai_state not in [:combat, :dead, :evade] ->
+              %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target_guid, now())}
+
+            _ ->
+              state
+          end
+        end)
     end
   end
 
@@ -2322,7 +2347,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
@@ -2376,6 +2401,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # 900 a tick at level 10, retail footage), not the invisible unit's (241). Opt-in: only a boss
   # whose encounter data sets `helpers_inherit` (script flag, Protogames Academy) lends them;
   # every other unit's helpers keep their own stats, as before.
+  # A spawn's `stats_of: guid` names the creature whose offensive stats it casts with, whoever spawned it: a map
+  # script's unit thrown for a boss (the Ruins of Kel Voreth's Exanite Shards hit for Trogun's numbers, 1.4k on
+  # normal, a community tester's retail log). Opt-in: only a spawn that names one.
+  defp inherit_offense(state, _key, guid, _creature_id, %{stats_of: source}) when is_integer(source) do
+    case creature(state, source) do
+      %{entity: %{creature_id: cid} = source_entity} when is_integer(cid) ->
+        own = Map.get(source_entity, :properties) || %{}
+        base = BezgelorWorld.CreatureProperties.properties(cid, source_entity.level || 1)
+        copied = Map.new(@offensive_properties, fn p -> {p, Map.get(own, p) || base[p] || 0.0} end)
+
+        update_creatures(state, [guid], fn c ->
+          %{c | entity: Map.put(c.entity, :properties, Map.merge(Map.get(c.entity, :properties) || %{}, copied))}
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   defp inherit_offense(state, key, guid, creature_id, opts) do
     with true <- opts[:inherit_stats] == true or rankless?(creature_id),
          owner when is_integer(owner) <- owner_of(state, key),

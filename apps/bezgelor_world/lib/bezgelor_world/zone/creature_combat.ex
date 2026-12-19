@@ -874,11 +874,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # The players a creature can fight: alive, not stealthed, in a plane it sees, and shown it.
   # One that leaves for another plane (Void Slip: "drops the caster from any creature threat
   # lists") is dropped as one that stealths is.
+  # (A script that hides a creature it keeps in the fight sets its `vanished` flag: Drokk gone through his gate in
+  # the Ruins of Kel Voreth. Its players stay live while they no longer see it.)
   defp live_players(c, players, position) do
+    vanished? = Map.get(Map.get(c, :script_flags, %{}), :vanished, false) == true
+
     for {guid, %{alive?: true} = p} <- players,
         not Map.get(p, :stealthed?, false),
         in_plane?(c, p),
-        Sight.in_view?(p, guid(c), position),
+        vanished? or Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
         do: guid
   end

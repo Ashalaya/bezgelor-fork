@@ -59,6 +59,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
+      `hidden_challenges` - challenges the group never sees: they stay Inactive (the tracker draws only
+      Active objectives) while a script may fail them, and succeed at the end unless failed (opt-in);
     * `counts` - `%{objective_id => n}`: how many a count-less objective needs
       (its dynamic maximum: "kill the marauders" with the number we spawn);
     * `enter` - script objectives completed by a member being in their
@@ -200,6 +202,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
+      hidden_challenges: e["hidden_challenges"] || [],
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],

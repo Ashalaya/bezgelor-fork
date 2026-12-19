@@ -112,10 +112,10 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     measure(@drokk, "Homing Barrage", ["Homing Barrage"], false, 12_000)
   end
 
-  test "Forgemaster Trogun: auto attack, Volcanic Strike, Molten Breath" do
+  # (Molten Breath is the serpent heads' now, the map script's, not his)
+  test "Forgemaster Trogun: auto attack, Volcanic Strike" do
     measure(@trogun, "auto attack", [], true, 8_000)
     measure(@trogun, "Volcanic Strike", ["Volcanic Strike"], false, 12_000)
-    measure(@trogun, "Molten Breath", ["Molten Breath"], false, 12_000)
   end
 
   # -- helpers ---------------------------------------------------------------------------------------------

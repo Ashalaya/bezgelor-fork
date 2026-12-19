@@ -117,8 +117,8 @@ TROGUN = [-24.77, -736.46, 990.32]         # WL25325
 DROKK_BOMB_POINTS = [[601.6, -882.8, 943.4], [628.8, -882.8, 943.9], [578.4, -882.8, 946.0],
                      [612.2, -882.8, 917.7], [586.3, -882.8, 917.3], [637.0, -882.8, 918.3]]
 DROKK_CHASE_POINTS = [[538.4, -882.3, 932.1], [657.4, -882.8, 930.2], [544.3, -876.9, 906.5]]
-DROKK_EDGE = [648.3, -882.5, 901.3]        # WL27958: where the Enslave drops the group (guess)
-DROKK_TETHER_POINTS = [[651.0, -882.8, 954.7], [648.3, -882.5, 901.3], [657.4, -882.8, 930.2]]
+DROKK_EDGE = [637.0, -882.8, 918.3]        # the east floor inside the walls (guess; WL27958 lay outside them)
+DROKK_TETHER_POINTS = [[628.8, -882.8, 943.9], [637.0, -882.8, 918.3], [612.2, -882.8, 917.7]]
 
 # Trogun's floor grid (derived positions): sphere lanes start on six of them (guess).
 TROGUN_LANES = [[-1.5, -741.5, 921.5], [49.0, -741.5, 973.6], [33.3, -741.5, 940.2],
@@ -296,7 +296,7 @@ def drokk_script():
                    phases=['1', '3', '5', 'v1', 'v3', 'v5', 'v6', 'v8'], jitter=2000,
                    hazard={'creature': 56572, 'linger_ms': 1500, 'level': LEVEL, 'faction': 691}, burst={'count': 4, 'every_ms': 1500}),
                 ab('Enslave', 39201, 10000, 70000, 'self', 'derived (spell: 2 s cast, tether 45 s via 39274) / reference (everyone to the edge and tethered to Enslavement Units about 10 s in) / guess (the edge point, 3 units, cadence)',
-                   'Spell4 39201 + proxy 39274; units 35418/35535 (' + KVW + '). The tether (hold at the unit for 45 s) is the spell\'s own aura; killing a unit frees the players (script)',
+                   'Spell4 39201 + proxy 39274; units 35418/35535 (' + KVW + '). The tether (hold at the unit for 45 s) is the spell\'s own aura; killing a unit frees only the players it holds (script; a community tester, retail: you free only yourself)',
                    phases=['3'], jitter=0,
                    actions=[{'push': 'players', 'to': DROKK_EDGE}, {'spawn': nv(35418, 35419), 'at': DROKK_TETHER_POINTS, 'tag': 'tethers', 'faction': 691, 'level': LEVEL}]),
                 ab('Suppression Wave', 59041, 22000, 28000, 'self', 'derived (spell 59041 -> 51563: 3 s cast, rings from 10 m to 45 m; interrupt armor 2) / reference (for the rest of the fight) / guess (cadence)',
@@ -405,8 +405,8 @@ TRASH = [
           [('Mighty Swing', 49913, 5000, 14000, 'target'), ('Hammer Down', 49915, 10000, 20000, 'target'),
            ('Stomp', 49943, 14000, 20000, 'target')]),
     trash('enslaved-augmentor', 'Enslaved Augmentor', nv(37113, 37114),
-          [('Rejuvenate', 40740, 6000, 22000, 'self'), ('Dual Saw', 44468, 9000, 18000, 'target')], armor=2,
-          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal target is a guess (herself); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast'),
+          [('Rejuvenate', 40740, 6000, 22000, 'wounded_ally'), ('Dual Saw', 44468, 9000, 18000, 'target')], armor=2,
+          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal goes to the most wounded of its side within 40 m (the spell's range), herself when no one is hurt (a community tester: it healed no one); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast'),
     trash('enslaved-protector', 'Enslaved Protector', nv(37110, 37111),
           [('Exterminate', 40727, 8000, 24000, 'target'), ('Lockdown', 40712, 7000, 24000, 'target'),
            ('Resupply', 40713, 14000, 42000, 'self', {'actions': [{'spawn': nv(37791, 37792), 'count': 2, 'radius': 3.0, 'tag': 'probes', 'attack': True, 'faction': 691, 'level': LEVEL}]})],
@@ -619,7 +619,12 @@ def main():
             d['name'] = 'Drokk Door'
             d['basis'] = 'Creature2 34155 "[KV] e446 - Drokk - Door"; open until the fight: it closes behind the group when Drokk is engaged (no retreat) and opens when he is down or the fight resets (guess)'
         if d['creature_id'] == 54221:
-            d['basis'] = 'Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down (guess); it stands between his room and the forges'
+            d['position'] = [475.13, -859.40, 836.90]
+            d['yaw'] = 43.36
+            d['active_prop_id'] = 4709293
+            d['provenance'] = 'reference'
+            d['basis'] = 'Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down; at a community tester\'s in-game /loc in retail (x, y, z, yaw), the barrier on the way to the Exanite Forge, which opens after Drokk (the tester); it stands between two Eldan antennas (props 3648864 and 3648865 of osundungeon.4140.area, derived)'
+            d['basis'] += '; it is drawn through the map prop 4709293, PRP_Door_Generic_Forcefield_001 of osundungeon.4140.area (at 474.48 / 836.79, derived), as its ActivePropId: the blue wall the tester saw shut the way.'
         if d['creature_id'] == 32779:
             d.update(ACT2_GATE)
         if d['creature_id'] == 32777 and 'Not spawned' not in d['basis']:

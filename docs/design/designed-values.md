@@ -14369,8 +14369,11 @@ its own label and basis.
   (three kills of Blood Pit Gladiators or Necromancers) succeeds the gate
   opens and he walks to the middle of the arena (WL25145) in 10 s, where he
   is an ordinary boss (his home) and goes for the nearest player. The rest of
-  the ring that is not fighting runs to the top of the stairs (264.21,
-  -887.47, 292.66) at 7 m/s and is gone when it gets there.** Basis: a
+  the ring that is not fighting runs over the arena's floor to the foot of the
+  stairs (252.75, -897.75, 281.5: 16 m short of the top towards the ring's
+  middle, at the terrain's height; guess) and up to their top (264.21,
+  -887.47, 292.66) at 7 m/s and is gone when it gets there (straight to the
+  top they rose through the air, the tester).** Basis: a
   community tester's report of retail (Grond comes through his gate; after
   three groups the rest leave the arena over the stairs and despawn or go
   elsewhere) and /loc of Grond's place and of the stairs; derived (the door
@@ -14440,7 +14443,7 @@ its own label and basis.
   chase phases at 40% / 63% / 25% are 50 s interludes (invulnerable) with three
   Destructo Constructs fixating a random player, re-targeted every 15 s by
   Reorient; Enslave drops everyone at the room's edge (WL27958) with three
-  Enslavement Units, killing one frees the group.** Basis: reference phases,
+  Enslavement Units, killing one frees the players it holds.** Basis: reference phases,
   derived spells, guess durations, points (unassigned anchors of his room) and
   the interludes. The veteran's room-wide shockwave (phase 6) has no spell in
   the tables and is not built. Where: JSON drokk, `RuinsOfKelVoreth.*Construct`.
@@ -14462,6 +14465,139 @@ its own label and basis.
   Gladiators, Augmentor, Beastmaster and Blinded Slaver; 3 Necromancer and
   Darkwitch; 4 Protector).** Basis: derived spells, reference armor, guess
   cadence. A trash script emits no `encounter.*` events (`events: false`).
+- **Act 2 after a community tester's retail runs (reference: the tester's report and /loc; guess where
+  noted):** the optional objectives open as the dungeon goes: with the event only the challenges, the timer
+  and the hidden exo-lab objectives; when Grond is down the slaves (450), data storages (456), Gurka (453) and
+  Dodging Defense (847), on veteran also 448 and 447; when Drokk is down the war supplies (451) and forges
+  (461); the Osun elimination (846, 15 in 10 minutes) when a player comes within 30 m (guess) of the forges'
+  first group (guess: where the forges begin). 846 counts the forges' Osun (gladiators, necromancers,
+  blinded slavers, darkwitches, battlesworn, beastmasters; guess from its text). The Mechano Slavers, the
+  Eldan constructs, the Battlesworn and the Darkwitches stand on both difficulties (the tester: only their
+  objectives are veteran's), with each difficulty's creature ids. The packs the tester placed
+  stand at their /loc (`TESTER_PACKS` in `tools/research/kel_voreth_jabbithole.py`; drones, hounds and
+  partners without a /loc 2 m to the leader's sides, guess); the others stay at the archive's places. Six
+  packs patrol (back and forth, one round of four points) at 2 m/s (guess). On both difficulties, when a player
+  comes within 120 m (guess; at 80 m they came too late, a community tester) of Drokk, two Protectors with a drone at each side come out of his room and walk
+  at 8 m/s (guess; twice the 4 m/s before, the tester) to the tester's in-game /loc of each Protector (573.55 / 929.48,
+  yaw 3.01; 618.63 / 933.54, yaw -1.73), drones 2 m to the sides (guess); level 25 on normal, 50 on veteran. There
+  they are ordinary creatures (the tester: they fight by the usual rules, when attacked or a player comes in reach; the script settles them with `{:settle, who, :idle}`, as a plain `{:settle, who}` attacks the nearest player at any distance). The two
+  Protector packs at the tester's /loc on the way to him (kv-drokk-p1, kv-drokk-p2) stand there.
+- **Units seen from afar (`far_view`, opt-in spawn option; designed):** a unit spawned with it is in a player's
+  view up to 500 m (the view range is 200 m): Kel Voreth's door units bound to map props (Drokk's and Trogun's
+  walls, the doors). Beyond the view range the client knew no unit for the prop and drew it as the map has it, a
+  wall standing (a community tester saw Drokk's walls from 210 m and more, in game). 500 m: guess.
+- **Drokk's walls (reference: a community tester saw them rise when Drokk is pulled, retail; derived: the five
+  PRP_Walls_Generic_BossIndicator_Hexagon_001 props round his floor, ids and places from the area files):** each
+  wall is a door unit (Creature2 34155, no model) bound to its prop: open (down) until the pull, shut while he
+  fights, open again when he dies or resets. Guess: that the prop's open state is the lowered wall. Trogun's three
+  (props 2697115, 2697119, 2697123) the same way, round his fight: unbound, one stood in the way for good (a
+  community tester, in game).
+- **Drokk's Destructo Constructs' leash (designed):** 200 m, as Drokk's own: out of his gate, far from the floor,
+  they went back after their player had led them past the default 40 m (a community tester, in game).
+- **Kel Voreth's forges in their frames (derived / guess):** each of the six Kel Voreth Forges (33302) stands on the
+  middle of its frame, a map prop PRP_Vent_Osun_HeatVent_000 (osundungeon.4140.area), turned as the frame; drawn at
+  the frame's scale (1.295 or 1.896; a community tester saw them too small at the frame's over 1.295; guess: that
+  forge and frame are drawn to one size). Instance spawns take a `scale` (ServerEntityCreate SetScale; opt-in).
+- **The Tracking Beacon warning (Drokk's constructs; reference: a retail screenshot, a community tester):** "A tracking
+  beacon has been attached to <name>!" (LocalizedText 318681) in the urgent story panel as each construct is called
+  on a player, the name as the player actor of the token Beacon_Target. To every player, 5 s (guesses); no client
+  table names the text.
+- **Drokk's Destructo Constructs swing at no one and die of their Self-Destruct (designed, after a community tester's
+  report in game: one hit its player once and went back, one stood on after going off):** auto-attack off; the
+  Self-Destruct (39202) goes off when a player is within its 7 m circle (TelegraphDamage 2096), and 0.7 s later the
+  script kills the construct, without loot.
+- **The Voreth Warhounds follow their patrolling Beastmaster about 10 m behind (reference: a community tester, retail
+  and in game):** every 0.5 s he walks a straight leg to the next point of his way (sent again from where the server has him) and each hound walks to the point 10 m behind him on that line, 2.5 m to either side (about 5 m apart, a community tester)
+  of his track, aiming where that place will be at the next look and walking there in that time (at most 5 m/s); not while either fights or goes home. A
+  delay on his path (15 m, before) had them meet him at each end of a back-and-forth walk. The pack at 435 / 754 is
+  gone (the tester: not there).
+- **Linked Augmentors and Slavers (reference: a community tester, retail: each Augmentor and its Mechano Slaver are
+  linked):** when one of a pair fights, the other, idle, enters combat with the same target (script action `engage`,
+  opt-in), polled every 0.5 s (guess). The pairs are the tester's: the Augmentor at 647.55 / 612.79 with the Slaver
+  at 609.72 / 611.53, 658.32 / 761.10 with 679.38 / 784.87, and the two patrolling pairs.
+- **The Enslaved Augmentor's Rejuvenate (reference: the guides, "heals the Slaver"; a community tester: it healed
+  no one when it targeted herself):** the 7 s channel (40740, 5 % health a pulse) goes to the most wounded live
+  creature of her faction within 40 m (the spell's range), herself when no one is hurt (encounter target
+  `wounded_ally`, opt-in; which ally: guess). A creature's direct heal now lands (`Zone.Instance` dropped a creature caster's `{:heal, ...}` action: the channel ran and its icon showed, and no health came back; the tester, in game).
+- **Drokk's Enslave (reference: a community tester's report of retail, 2026-12-19: every player is put out of the
+  Suppression Wave's reach but inside the walls, each with an Enslavement Unit of their own that tethers them for
+  as long as it lives, never two players within 9 m of one unit; derived: the unit places):** the map script puts
+  each player 3 m beyond a unit of their own (away from Drokk; guess), the units at the five places the Jabbithole
+  archive saw them at (597/911, 582/913, 614/917, 567/923, 627/927: 39 to 46 m from where he mostly stood, 15 to
+  18 m apart), the middle one first, when Drokk's 2 s cast of Enslave (39201) is done (`after_cast`; at its start
+  the push came before the cast showed, the tester). 0.3 s after it appears (guess) each unit places an Enslave
+  Invis Unit (35535 / 35536) where Drokk stands (at itself without him), so that 39274's missile, a harpoon trailing a blue chain (Spell4ClientMissile 5229, Chain_Nuke_01_BLU), flies from him to the player (the chain the tester missed, retail video), which casts Enslave's tether (39274) on its player, anchored on the unit
+  (`origin`), so the tether (CCStateAdditionalData 86 / 87: the unit 35418 / 35419, 9 m) holds to it: 39274's
+  last phase despawns its caster (DespawnUnit, row 158467, on the caster), so a unit that cast it itself was gone
+  2 s later and left its player tethered (the tester, in game). The 45 s are renewed every 40 s while the unit
+  lives, by a new invisible caster, for the players still tethered: one who broke free with a CC break stays free (designed). The unit stands where it was placed (stationary, passive: a held player dragged it along and through the floor, the tester). Killing a unit frees its player. Before, the whole
+  group was dropped on one point, so one unit held everyone and a player left outside its 9 m circle could not
+  move (the tester, in game).
+- **The exo-lab platforms (reference: a community tester's account of retail: the antenna is used, the platforms
+  rise, the panel up top turns the laser off; derived: the fourteen PRP_PlayerPaths_Explorer_EldanPlatform_004
+  props of the area files in four groups, the Eldan Energy Platform unit 33763, the prop model's
+  AP_State0_State1 rise to AP_State1_Idle):** each platform is a door unit 33763 bound to its prop, open
+  (State1, not drawn: a community tester saw opened platforms vanish in game) until a Monitoring Station
+  (33764) is used, then shut (drawn); a station raises the group nearest to it (guess). Using a Phase Monitor (33768) despawns the Phase Blaster within 16 m of it (guess: the blaster hangs
+  10 to 13 m over its monitor), so the blasts stop there before all five are done.
+- **The Phase Blasts and Dodging Defense (reference: a community tester, retail: the blasts do not always fall on a
+  player; the hits count until the Exanite Forge's entrance):** each blast falls at a random point within 8 m
+  (guess) of a player near a blaster; Dodging Defense (847) is won when a player reaches the forges' entrance
+  (the place where the Osun elimination opens) with no blast hit taken, and a later hit no longer loses it.
+  The beams come and go (a community tester's retail video https://youtu.be/VCM6cmoxlXg?t=435): 20 s on (the
+  20 s cast), then 7 to 15 s off; every blaster with a player within 60 m fires one; while on, a beam moves
+  toward the nearest player within 20 m of it at 3 m/s; with none, it wanders at random to points up to 60 m from its blaster (a community tester; speed: guess). A beam after a player is at the player's own height (on a platform the terrain lies under the floor: a beam went into it, the tester's screenshot). A wandering beam is on the ground: the height of the client's terrain at its point (`BezgelorData.Terrain`; it matched the tester's /locs on the ruins' floor within 0.3 m), not at the height of the player it follows (it ended in the air, the tester); the blasters hang 25 to 35 m over that ground, so the 10 m under the blaster used before left the beam in the air and its pulses missed (the tester, in game); without a terrain file, 10 m under the blaster. A beam wanders only to points whose ground is within 3 m (guess) of the ground under its blaster: not up a wall or a cliff (the tester saw beams on the walls). Its pulses take only units within 5 m of the circle's height (cast option `max_height`, opt-in; a community tester was hit 20 m above it, inside the beam; 5 m a guess), and a Phase Monitor turns its blaster off only while the beam is on (the tester, retail). Each blaster keeps its own rhythm,
+  players near or not (a community tester: all active, each on its own): one first seen starts after a pause of
+  its own (7 to 15 s), then fires whenever it is out of its cycle (beam plus pause), checked every second; with
+  no player within 60 m the beam falls under it, 10 m down on its monitor's floor (the data hangs each blaster
+  about 10 m up). Phase Blast's telegraph goes with the beam at each pulse (cast option `follow_target`, opt-in:
+  a creature's telegraphs were placed once at its cast's start, so the pulses after the beam moved struck its
+  first spot and a player took one hit; the tester, in game). Its blaster casts the 20 s
+  Phase Blast on the beam (a creature on the ground): the telegraph (TelegraphDamage 1395, targetTypeFlags 0x2)
+  lies on the primary target, and the spell's caster and target visuals (13323/13324) join the orb to it. The blaster
+  carries the instance's difficulty (script flag), which the damage rows' caster prerequisite (14409 / 14893,
+  type 143) asks for.
+- **Kel Voreth's hidden challenges (reference: a community tester, retail: of the medal objectives only Deathless
+  and the timer bonus are drawn):** Bone-Dancing With Grond (975), The Sky Is Falling (976) and Trogun Man! (977)
+  stay Inactive (the tracker draws only Active objectives; their table flags lack the hidden bit 0x200), the
+  map script still fails them, and they succeed with the event unless failed (`hidden_challenges`, opt-in).
+  Kill Enemies (5344, an initial objective of the table) is not built (`omit`).
+- **Drokk on normal (reference: a community tester's retail videos, two normal kills; guess where noted):**
+  Homing Barrage 5 s after the pull and every 5 s while he can be attacked (phases 1, 3 and 5; a community tester, in game: in phase 3 it comes as in phase 1, the waves between; was: until 80 % only); the Bombshell stage 24 s; Enslave
+  12 s after he is back (the videos: 12 s and 23 s); a Suppression Wave a second later and every 25 s; at
+  50 % (was 40 %) the construct stage with 10 Destructo Constructs (the videos: 9 and 10; on a ring of 40 m
+  round the room, guess); below 50 % (after the constructs) a wave at once, then waves as in phase 3: the first is cast through, then one after another (3.5 s) until he takes damage, from then on one every 25 s (a community tester, retail, and their videos: chains 17:38 to 18:09 and 25:27 to 25:49, then 18:36, 25:57; phase 5 20:01, 20:25, 27:40, 28:04); a begun wave is finished, and none begins while he casts something else (a wave over his Enslave cut it off and no chain was thrown, the tester, in game), the first Bombshells 37 s in (the
+  videos: 35 and 40 s), then every 12 s, each blowing up 12 s after it appears. Veteran unchanged.
+  The stages as the tester then described them (2026-12-19), run by the map script (Scripts.RuinsOfKelVoreth):
+  at 80 % and at 50 % he walks to his gate (the tester's /loc 596.75 / -882.83 / 986.50; 7 m/s, guess) and is
+  gone (hidden from the players, held, invulnerable; the new script flag `vanished` keeps his fight while
+  hidden, opt-in, `Zone.CreatureCombat`); a stage starts only then. At 80 % Bombshells fly out of the gate
+  (12 m/s, guess), each to its place of a staggered grid that leaves no free spot once their 16 m circles are
+  out: rows 25 m apart from the tester's first one (596.40 / 973.97), the step derived from the three
+  Bombshell places the data had (23.3 m and 27.2 m apart), every place within 58 m of the floor's middle, so
+  nothing within 50 m is left uncovered (derived); each casts Detonate when it is there, so they blow up one
+  after another, and he comes back (phase 3) a second after the last (it replaces the 24 s). At 50 % the 10
+  constructs come out of the gate one by one, 5 s apart (guess), each casting the Tracking Beacon on a random
+  player (the warning) and chasing them for up to 120 s (guess); Reorient is no longer cast on normal; he
+  comes back after 50 s as before. Below 50 % each Bombshell call sends three out of the gate, each to a
+  player, blowing up there after its cast. Phase 3's first Suppression Wave goes on, a wave every 3.5 s (the
+  spell's cast plus a moment, guess) while no player is within 6 m of him (melee, guess), none while one is: always so, not only the first time (a community tester, in game; before, one every 25 s after the first melee contact).
+- **Gurka on normal (reference: a community tester's retail videos, two kills):** Afflicted Soil 30 s after
+  the pull (the videos: 28 and 33 s), then every 17.5 s (20 and 15 s); Deadly Defilement first at 14 s (8 and
+  21 s), then on the same 17.5 s beat, so it falls due while the Soil is cast and follows it (as in the
+  videos); Blinding Dark at 60 s (74 and 56 s; the repeat every 60 s is a guess). Open: Deadly Defilement in
+  retail struck under two players and one random one, here under every player.
+- **Kel Voreth medal thresholds on normal (reference: a community tester, retail: gold can always be had):**
+  447 and 448 open on veteran only, so on normal each threshold is the event's less their 750 points (3500,
+  6000, 7600; the map script sets them with the opt-in script operation `{:public_event, :thresholds, id,
+  [bronze, silver, gold]}`). Veteran keeps 4250, 6750, 8350.
+- **Trogun on normal (reference: a community tester's retail videos, two kills; guess where noted):** he
+  stands for the opening at the tester's /loc of his 17 s cast (-16.28, -737.08, 998.57, yaw 119.48); Volcanic
+  Strike 12 s after the opening (13 and 9 s), then every 17 s (14 to 21 s); Forgemaster's Call 22 s after
+  the opening (21 and 23 s), then every 33 s; 10 spheres (see his floor below);
+  the forge stage at 50 % (was 60 %), 17.6 s, and the map script walks him back to the forge for it (10 m/s,
+  guess); after it Volcanic Strike at 10 s and the Call at 23 s, every 17 and 32 s. Veteran keeps its
+  cadences.
 - **Doors: the Act 2 gate (32779) is closed until Grond is down; the Drokk door
   (34155) stands open and closes behind the group while Drokk is engaged; the
   forcefield (54221) opens when he is down. The Blood Pit gate (32777) is not
@@ -18052,3 +18188,44 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   `BezgelorDb.BotTokens`. Status: designed.
 - **A bot's name is a given name in the manner of its race and a surname, from our own lists.** Where:
   `BezgelorBots.Names`. Status: designed.
+- **Kel Voreth trash packs pull together (reference: a community tester, retail):** each pack of the instance data
+  (spawns sharing a `pack`, not the Blood Pit's show) and each linked Augmentor/Slaver pair: when one member fights,
+  the map script engages the idle rest on its target (polled every 0.5 s, designed).
+- **Darkwitch or Battlesworn by lot (reference: a community tester, retail):** their places are fixed, which of the two
+  stands on one is chance; the map script draws each place once, 1 s after the start (even odds: guess).
+- **Trogun's floor (reference: a community tester's retail notes and /loc; derived spells; guess where noted):** each
+  Exanite Weapon breaks Fissures (51431, veteran 67360: no model of their own) open at the tester's places, wave 1
+  at 3.0 s (4), wave 2 at 7.4 s (4), wave 3 at 11.5 s (2), each with Inferno 51991 at itself (its 1.5 s cast ends
+  on the wave's time); the four inner ones go when the cast ends (17.6 s), the others stay. His second Exanite
+  Weapon (the forge stage) clears every Fissure and breaks only wave 1 open again. While he fights, every Fissure
+  throws Fireball 51976 at a spot within 10 m (the tester: about every second, about 10 m), from one of two unseen units on
+  it in turn (a throw stays open until its missile lands, so each unit throws every 2 s) at an unseen mark (the mark
+  goes 3 s on: guess). The two serpent heads are Flame Monuments (52572, veteran
+  67362) at the tester's places that cast Molten Breath 53077 through each Exanite Weapon (spawned for it, gone at
+  its end: guess). Each Volcanic Strike leaves a Fissure where its circle lay (7 m ahead of him, telegraph 7198),
+  burning (Inferno's channel 52014, cast as a field: it strikes whoever stands in it every 0.5 s, its damage rows' tickTime; cast plainly it struck twice and stopped). Forgemaster's Call: 7 spheres at the tester's places and 3 out of the Fissures
+  farthest from him (they go). Where: map script (`trogun_weapon`, `:trogun_wave`, `:fissure_fire`,
+  `:trogun_volcanic`, `trogun_call`), the encounter's `trogun_opening` / `trogun_volcanic` / `trogun_call` signals.
+- **Trogun's Rock Show and his reach at the forge (derived spell; designed):** Exanite Weapon's knockback is its
+  proxy 52521 (32.1 m circle, a hit and knockback every 0.5 s for 14 s, 1.5 s safe after each knockback), cast 700 ms
+  in by an unseen unit at the forge (the engine does not cast a proxy of a cast still in its cast bar). While he stands
+  there (opening, forge stage) his `cast_range` flag is 90 m (his arena; 45 m let a knocked-back player go in game), so the players the knockback throws out stay in his fight
+  (a stationary boss otherwise lets go of a player beyond its abilities' reach, and with none left it resets).
+- **Trogun resets only on a wipe (reference: a community tester, retail: the barrier closes his room when the fight
+  begins):** his first phase sets the flag `vanished`, so every live player stays in his fight wherever they are in his
+  room (out of sight included); the 90 m `cast_range` at the forge keeps them while he stands there.
+- **Trogun's Exanite Shards (reference: a community tester, retail footage timed and /loc; derived; guess where
+  noted):** through his second Exanite Weapon, 31 waves of 10 blades (Creature2 51370, invisible; the saw is the visual
+  of 51860 on it), one wave every 0.45 s (timed), from his place at the forge (derived; the one blade timed passes 7 m
+  beside it: unclear). Each blade flies a straight lane (footage: no sway) at 20.7 m/s (75.5 m in 3.65 s, timed) out
+  to 85 m (the barriers 79 to 90 m away, derived from the map props). The ten lanes are evenly spaced over 180 degrees
+  around 148 degrees (derived from the footage), and the whole wave is turned by its own random amount, up to half a
+  lane gap (9 degrees) either way (the tester: random, no safe lines). Shown at 1.5 times (guess: the footage's blades
+  look 5-6 m across beside a player). Each blade casts 51860 at itself every 100 ms (designed: at 20.7 m/s a blade moves
+  2 m a pulse, less than its 4 m ellipsoid) with Trogun's offensive stats (spawn option `stats_of`; the tester's retail
+  1.4k). Where: map script (`:shard_wave`, `@shard_*`), `RuinsOfKelVoreth.ExaniteShard`.
+- **Trogun's Rock Show throw (reference: a community tester, retail /loc; derived):** Knockback 36217 (20 m, 750 ms,
+  4 m up: client) moves no player in the engine, so the map script throws each player in the 32.1 m circle 20 m
+  straight away from the forge (retail /loc: 21.6 m), every 0.5 s with 1.5 s safe after a throw (52521's prerequisite
+  22227), as a flight of 750 ms and 4 m up. No knockdown: the flight's animation is the fall (the tester). Where: map
+  script (`{:rock_knock, n}`, `rock_landing/2`, `@rock_*`).

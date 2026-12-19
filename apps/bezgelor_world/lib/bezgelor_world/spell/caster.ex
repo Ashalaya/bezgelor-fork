@@ -200,8 +200,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # Pillar - Damage 77139 (up to 20 in 200 m), which hit nobody without it (Protogames Academy, 2026-12-09);
   # and Protogames Academy's "IA Cycle - Reset Cooldowns" 76329 (each Shield and Destroy of the first
   # room's bosses proxies it on the boss: AoE constraints 517, 360 degrees, 200 m, 5 targets, so the
-  # group's cooldowns reset as the cast begins).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329]
+  # group's cooldowns reset as the cast begins). Ruins of Kel Voreth: Trogun's Surge of Primal Fire 58767 (proxied
+  # by his Clobber / Smash / Volcanic Strike while he carries Essence of Primal Fire: AoE constraints 566, 360
+  # degrees, 0-200 m, 40 targets; a community tester saw it hit for about 2k next to his swing).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767]
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -1785,6 +1787,30 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  # A cast with `max_height:` (a script's) takes only units within that many metres above or below its telegraph: the
+  # Ruins of Kel Voreth's Phase Blast struck a player 20 m over its circle on the ground, inside the beam (a community
+  # tester, in game; the telegraph test itself is flat). Without it every height counts, as before.
+  defp within_height?(cast, %{position: {_, ty, _}}, %{position: {_, y, _}}) do
+    case Map.get(cast, :max_height) do
+      h when is_number(h) -> abs(y - ty) <= h
+      _ -> true
+    end
+  end
+
+  defp within_height?(_cast, _telegraph, _candidate), do: true
+
+  # Where the cast's target stands now (a cast that follows it, `follow_target: true`); nil without one.
+  defp target_point(cast, unit, world) do
+    with id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
+         false <- id == unit.guid,
+         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{position: {_, _, _} = at} <- lookup.(id) do
+      at
+    else
+      _ -> nil
+    end
+  end
+
   # The unit the cast was aimed at is no longer in the world (it despawned, left or was removed
   # while the cast went off): the cast fails with TargetUnknown and none of its effects run, not
   # even those aimed at the caster (a quest item's QuestAdvanceObjective on the player counted a
@@ -1873,6 +1899,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
             Map.get(cast, :track, false) ->
               telegraphs(spell4, toward_target(unit, cast, world), Map.get(cast, :ground_position))
+
+            Map.get(cast, :follow_target, false) ->
+              telegraphs(spell4, placed_unit(unit, cast), target_point(cast, unit, world))
 
             origin = Map.get(cast, :pre_move_origin) ->
               pre_move_telegraphs(spell4, unit, origin, placement)
@@ -2082,7 +2111,7 @@ defmodule BezgelorWorld.Spell.Caster do
             # A player's early Go (`go_shift`): the proxy still goes off when it did. The later
             # points of a ProxyLinearAE line (`spread_ms`) wait for any caster.
             own = Map.get(proxied, :proxy_delay_ms, 0) + Map.get(cast, :go_shift, 0)
-            delay = if(delays_proxies?(unit), do: own, else: 0) + Map.get(proxied, :spread_ms, 0)
+            delay = if(delays_proxy?(unit, proxied), do: own, else: 0) + Map.get(proxied, :spread_ms, 0)
 
             request =
               proxied
@@ -3659,6 +3688,12 @@ defmodule BezgelorWorld.Spell.Caster do
       # It follows its target: the caster does not hold its facing and its telegraphs are placed again at execution,
       # toward where the target then stands (a script's: Wrathbone's Flame Breath on the tank).
       track: Map.get(request, :track, false),
+      # Its target-placed telegraphs (targetTypeFlags 0x2) go where its target stands at each execution, as the client
+      # draws them on the moving target (a script's: the Ruins of Kel Voreth's Phase Blast on a beam that follows a
+      # player; placed once at the cast's start, its later pulses struck the beam's first spot).
+      follow_target: Map.get(request, :follow_target, false),
+      # Only units within this many metres of its telegraphs' height (`within_height?/3`), or nil for any.
+      max_height: Map.get(request, :max_height),
       # (a script's: the foes within this radius of the caster are its "telegraph" targets when it has no telegraph)
       around: Map.get(request, :around),
       # (with `around`: only players, and no creature near is built to find them: Wrathbone's two hundred bombs each
@@ -4266,6 +4301,7 @@ defmodule BezgelorWorld.Spell.Caster do
               fn candidate ->
                 candidate.guid != unit.guid and not FieldUnit.field_unit?(candidate) and
                   candidate.guid not in Map.get(cast, :spared, []) and
+                  within_height?(cast, t, candidate) and
                   Telegraph.inside?(
                     t,
                     flat_position(cast, t, candidate.position),
@@ -6065,7 +6101,13 @@ defmodule BezgelorWorld.Spell.Caster do
   defp scripted_proxy_spell?(_proxied, _unit), do: false
 
   defp delays_proxies?(%{type: :player}), do: true
-  defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false)
+  defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false) == true
+
+  # `delay_proxies` may also name the proxied Spell4 ids that wait for their row's delay, the creature's other proxies
+  # going off at once as before: Trogun's Surge of Primal Fire 58767 lands with his swing (Clobber's row 866 ms, Smash's
+  # 700 ms), while his Exanite Weapon's proxies keep their timing (Ruins of Kel Voreth).
+  defp delays_proxy?(%{delay_proxies: [_ | _] = ids}, proxied), do: Map.get(proxied, :spell4_id) in ids
+  defp delays_proxy?(unit, _proxied), do: delays_proxies?(unit)
 
   # Personal Defense Unit's caster-targeted proxy delivers mitigation whose effect rows
   # target the child's primary unit, not its caster. All of its ranks use this layout.
@@ -7388,10 +7430,13 @@ defmodule BezgelorWorld.Spell.Caster do
       end
 
     hit = Enum.uniq(for %{unit: %{guid: g}} <- targets, g != unit.guid, do: g)
+    # (a creature it is cast at is no hit worth a line: Kel Voreth's Phase Blasters cast at their beams, five channels
+    # firing every 0.5 s)
+    struck = if target != nil and Map.get(target, :type) != :player, do: hit -- [target_id], else: hit
 
     # A fire that takes nobody is logged at debug: a held cast fires every few hundred ms (Fragment Zero's defence beams).
     Logger.log(
-      if(hit == [], do: :debug, else: :info),
+      if(struck == [], do: :debug, else: :info),
       "[Telegraph] fire creature #{unit.guid} cast #{cast_id} spell4 #{cast.spell4.id} at #{tfmt(unit.position)}: " <>
         "targets #{inspect(hit)}; target #{target_id} at #{tfmt(target && target.position)} #{Enum.join(frames, "; ")}"
     )

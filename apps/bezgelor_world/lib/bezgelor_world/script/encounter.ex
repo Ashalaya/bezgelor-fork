@@ -167,6 +167,8 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(Map.get(spec, :helpers_inherit), do: Map.put(&1, :helpers_inherit, true), else: &1))
     |> then(&if(Map.get(spec, :interrupt_armor_recharge) == false, do: Map.put(&1, :armor_recharge, false), else: &1))
     |> then(&if(Map.get(spec, :cc_immune), do: Map.put(&1, :cc_immune, true), else: &1))
+    # (`combat_prerequisites`: its spells' InCombat prerequisites see that it fights, Spell.Unit)
+    |> then(&if(Map.get(spec, :combat_prerequisites), do: Map.put(&1, :combat_prerequisites, true), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
   end
@@ -750,6 +752,22 @@ defmodule BezgelorWorld.Script.Encounter do
 
       nil ->
         []
+    end
+  end
+
+  # The most wounded live creature of its own faction within `range`, itself included (by health
+  # share); itself when no one is hurt.
+  def resolve_target(:wounded_ally, ctx, range) do
+    case owner(ctx) do
+      %{position: position, faction: faction} = me ->
+        ctx
+        |> Context.creatures_in_range(position, range)
+        |> Enum.filter(&(&1.alive? and &1.faction == faction and &1.health_pct < 100))
+        |> Enum.min_by(& &1.health_pct, fn -> me end)
+        |> then(&if(&1.guid == me.guid, do: :self, else: &1.guid))
+
+      _ ->
+        :self
     end
   end
 

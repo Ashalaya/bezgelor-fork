@@ -170,20 +170,34 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
   defp alive(zone, id), do: GroupRun.alive(zone, id)
 
   # The medal by points: bosses, every optional objective the sweep reached, the 40-minute timer bonus (3202) and the
-  # challenges still held at the end. Silver at least (6750); gold (8350) when no challenge was failed on the way.
+  # challenges still held at the end. Silver at least (6750); the tier is the points against the thresholds.
   # (Before the map script advanced the bonus ahead of Trogun's objective, which ends the event by itself, the bonus
   # was lost: bronze.)
   defp assert_medal(zone) do
     assert GroupRun.objective_status(zone, @event, 3202) == :succeeded, "the timer bonus"
     assert GroupRun.objective_status(zone, @event, 449) == :succeeded
 
-    for id <- [447, 448, 450, 451, 453, 456, 461],
+    # (on normal: 447 and 448 are veteran's objectives, though their creatures stand; a community tester's report of retail)
+    for id <- [450, 451, 453, 456, 461],
         do: assert(GroupRun.objective_status(zone, @event, id) == :succeeded, "optional objective #{id}")
 
-    challenges = Enum.all?([847, 975, 976, 977], &(GroupRun.objective_status(zone, @event, &1) == :succeeded))
-    expected = if challenges, do: 3, else: 2
+    for id <- [447, 448], do: assert(GroupRun.objective_status(zone, @event, id) == :inactive, "veteran objective #{id}")
 
-    assert Enum.all?(Map.values(GroupRun.public_event(zone, @event).medals), &(&1 == expected)),
+    event = GroupRun.public_event(zone, @event)
+    points = event.medal_points
+    [_bronze, silver, gold] = event.thresholds
+    expected =
+      cond do
+        points >= gold -> 3
+        points >= silver -> 2
+        true -> 1
+      end
+
+    # (gold can always be had: a community tester, retail; on normal the thresholds leave out 447 and 448)
+    assert event.thresholds == [3500, 6000, 7600]
+    assert expected >= 2, "silver at least: #{points} points"
+
+    assert Enum.all?(Map.values(event.medals), &(&1 == expected)),
            "medal #{expected} for all five: #{inspect(GroupRun.public_event(zone, @event).medals)}"
   end
 

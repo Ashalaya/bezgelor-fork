@@ -286,8 +286,12 @@ defmodule BezgelorWorld.Spell.Unit do
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
       aura_caster_stacks: caster_stacks,
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
+      # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
       delay_proxies:
-        get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
+        (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
+           [_ | _] = ids -> ids
+           flag -> flag == true
+         end),
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
       # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
       # Wrathbone's shard circles).
@@ -305,6 +309,11 @@ defmodule BezgelorWorld.Spell.Unit do
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
       # read by Prerequisite type 76.
       script_counters: get_in(creature_state, [Access.key(:script_flags, %{}), :counters]) || %{},
+      # A script's `combat_prerequisites` flag (Script.EncounterSpec): InCombat (Prerequisite type 28) reads whether it
+      # fights. Without the flag a creature never counts as in combat, as before (Trogun's 60501 needs it, Kel Voreth).
+      in_combat?:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
+          BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,

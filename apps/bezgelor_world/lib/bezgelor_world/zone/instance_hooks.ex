@@ -149,6 +149,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
     |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
+    |> then(&if(is_number(Map.get(s, :scale)), do: Map.put(&1, :scale, s.scale / 1), else: &1))
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes
     # is spawned open (Fragment Zero's iris doors).

@@ -115,7 +115,7 @@ PACKS = [
     ('kv-forge-7', 143, 828, 'Voreth Battlesworn', []),
     ('kv-forge-8', 67, 885, 'Voreth Battlesworn', [('Voreth Darkwitch', 1)]),
     ('kv-forge-9', 91, 908, 'Voreth Battlesworn', [('Voreth Darkwitch', 1)]),
-    ('kv-forge-10', 435, 754, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
+    # (kv-forge-10 at 435/754, a Beastmaster and two Warhounds: not there, a community tester in game)
     ('kv-forge-11', 413, 676, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
     ('kv-forge-12', 272, 733, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
     ('kv-forge-13', 227, 850, 'Voreth Beastmaster', [('Voreth Warhound', 2)]),
@@ -212,7 +212,8 @@ def grond_gate(doc):
     doc['doors'] = [d for d in doc['doors'] if d['creature_id'] != 32778] + [dict(GROND_GATE)]
 
 
-MOVES = {'kv-blood-pit-announcer': 'Blood Pit Announcer', 'kv-exit': 'Leave the Ruins of Kel Voreth'}
+# (the exit portal is no spawn any more: the map script puts it up when Trogun is down, at the tester's /loc)
+MOVES = {'kv-blood-pit-announcer': 'Blood Pit Announcer'}
 
 
 def sightings(extract):
@@ -375,6 +376,179 @@ def main():
     print('patched ruins-of-kel-voreth.json: %d spawns, %d bone cages'
           % (len(doc['spawns']), len(doc['encounters'][0].get('bone_cages', {}).get('positions', []))))
 
+
+
+# -- Act 2 after a community tester's retail runs (2026-12-18): in-game /loc (x, y, z, yaw in degrees) ------------------
+TESTER = ('a community tester\'s in-game /loc in retail after free-to-play (x, y, z, yaw)')
+# Only on veteran (the tester, retail): the Mechano Slavers and the Eldan constructs they control (objective 448),
+# the Battlesworn and the Darkwitches (447). Their spawns have no normal Creature2.
+# (the tester: only the objectives of these, 447 and 448, are veteran's; the creatures stand on both difficulties)
+VETERAN_ONLY = set()
+SIDE = 2.0  # guess: metres to each side of a leader for its drones, hounds or partner
+
+
+def _side(pos, yaw_deg, metres):
+    """A point `metres` to the left (positive) of a unit at `pos` facing `yaw_deg` (forward = -sin, -cos)."""
+    a = math.radians(yaw_deg)
+    return [round(pos[0] - metres * math.cos(a), 2), pos[1], round(pos[2] + metres * math.sin(a), 2)]
+
+
+def _trio(leader, member, x, y, z, yaw):
+    pos = [x, y, z]
+    return [(leader, pos, yaw), (member, _side(pos, yaw, SIDE), yaw), (member, _side(pos, yaw, -SIDE), yaw)]
+
+
+# Packs the tester placed (pack id -> [(name, position, yaw)]): an existing pack id takes these places (its slaves
+# keep their Creature2 ids), a new id is a new pack. Packs the archive placed that the tester did not name stay.
+TESTER_PACKS = {
+    # The Eldan ruins before Drokk. The first group (a Protector and its drones) walks from the first point to the
+    # second and back (TESTER_PATROLS); the second Protector pack beside it is gone (the tester).
+    'kv-ruins-7': _trio('Enslaved Protector', 'Enslaved Probe', 465.62, -844.59, 423.31, 77.39),
+    'kv-drokk-1': [('Enslaved Augmentor', [575.70, -875.63, 528.74], -167.94),
+                   ('Voreth Mechano Slaver', _side([575.70, -875.63, 528.74], -167.94, SIDE), -167.94)],
+    'kv-ruins-3': [('Enslaved Augmentor', [647.55, -863.08, 612.79], -26.65),
+                   ('Voreth Mechano Slaver', [609.72, -863.09, 611.53], 36.02)],
+    'kv-ruins-4': [('Enslaved Augmentor', [658.32, -873.59, 761.10], 138.92),
+                   ('Voreth Mechano Slaver', [679.38, -873.50, 784.87], 140.71)],
+    'kv-ruins-5': [('Enslaved Augmentor', [621.48, -872.84, 746.91], 2.25),
+                   ('Voreth Mechano Slaver', [631.98, -873.45, 742.76], 3.18)],
+    # The two Protector packs that stand on the way to Drokk (the tester's /loc; the second one's drones to its
+    # right and left). Two more come out of his room when the group draws near (the map script).
+    'kv-drokk-p1': [('Enslaved Protector', [588.80, -873.58, 756.43], -143.64),
+                    ('Enslaved Probe', [592.91, -873.59, 753.27], -142.53),
+                    ('Enslaved Probe', [584.08, -873.59, 761.34], -138.27)],
+    'kv-drokk-p2': _trio('Enslaved Protector', 'Enslaved Probe', 546.93, -873.46, 793.15, -142.78),
+    # The Exanite Forges.
+    'kv-ruins-2': [('Voreth Gladiator', [457.15, -858.95, 815.21], -141.10),
+                   ('Kel Voreth Slave', [454.06, -858.96, 830.65], -130.80),
+                   ('Kel Voreth Slave', [439.24, -857.91, 812.45], -135.73),
+                   ('Kel Voreth Slave', [465.38, -857.48, 796.31], -166.39),
+                   ('Kel Voreth Slave', [472.18, -858.96, 816.78], -159.31)],
+    'kv-forge-11': _trio('Voreth Beastmaster', 'Voreth Warhound', 320.30, -814.95, 606.43, -65.83),
+    'kv-forge-12': _trio('Voreth Beastmaster', 'Voreth Warhound', 280.69, -814.96, 729.08, 32.51),
+    'kv-forge-1': [('Voreth Necromancer', [309.74, -813.84, 666.18], -16.56)],
+    'kv-forge-5': [('Voreth Darkwitch', [223.70, -799.23, 747.69], -48.23)],
+    'kv-forge-14': [('Voreth Darkwitch', [116.31, -785.54, 706.82], 174.45)],
+    'kv-forge-3': [('Voreth Blinded Slaver', [128.65, -787.21, 770.69], 112.03),
+                   ('Kel Voreth Slave', [119.43, -787.21, 789.60], 113.82),
+                   ('Kel Voreth Slave', [115.74, -787.20, 782.18], 100.61),
+                   ('Kel Voreth Slave', [112.97, -787.20, 773.75], 108.67),
+                   ('Kel Voreth Slave', [109.78, -787.21, 766.84], 116.50)],
+    'kv-forge-7': [('Voreth Battlesworn', [137.59, -787.21, 834.63], -45.20)],
+    'kv-forge-13': _trio('Voreth Beastmaster', 'Voreth Warhound', 180.83, -787.20, 830.72, 45.11),
+    'kv-forge-6': [('Voreth Darkwitch', [38.48, -772.20, 812.51], -51.74)],
+    'kv-forge-15': [('Voreth Battlesworn', [259.24, -785.54, 858.38], 89.06)],
+    'kv-forge-8': [('Voreth Battlesworn', [75.24, -757.33, 888.64], -17.11)],
+    'kv-forge-9': [('Voreth Battlesworn', [93.21, -757.33, 904.12], -85.06)],
+    'kv-forge-16': [('Voreth Blinded Slaver', [309.20, -811.98, 795.90], -88.49),
+                    ('Kel Voreth Slave', [319.38, -810.90, 788.97], -43.05),
+                    ('Kel Voreth Slave', [327.18, -810.86, 795.52], -51.11),
+                    ('Kel Voreth Slave', [333.80, -810.71, 799.48], -46.19),
+                    ('Kel Voreth Slave', [340.17, -809.75, 804.29], -63.87)],
+}
+# Gone (the tester): the second Protector pack of the first group, the second Mechano Slaver pair of the joint
+# patrol, and the two Protector packs by Drokk, which come out of his room when the group draws near and walk to
+# these packs' places (the map script).
+TESTER_REMOVED = ['kv-ruins-8', 'kv-ruins-6', 'kv-ruins-9', 'kv-ruins-10']
+
+
+def tester_packs(doc):
+    """Put the tester's packs into the document, and mark the veteran-only creatures."""
+    spawns = doc['spawns']
+    by_pack = {}
+    for s in spawns:
+        if s.get('pack'):
+            by_pack.setdefault(s['pack'], []).append(s)
+    out = []
+    done = set()
+    for s in spawns:
+        pack = s.get('pack')
+        if pack in TESTER_REMOVED:
+            continue
+        if pack in TESTER_PACKS:
+            if pack not in done:
+                out.extend(_tester_pack(pack, by_pack.get(pack, [])))
+                done.add(pack)
+            continue
+        out.append(s)
+    for pack in TESTER_PACKS:
+        if pack not in done:
+            out.extend(_tester_pack(pack, []))
+    for s in out:
+        if s.get('name') in VETERAN_ONLY and isinstance(s['creature_id'], dict) and s['creature_id'].get(N):
+            s['creature_id'] = {N: None, V: s['creature_id'][V]}
+            s['basis'] += ' Veteran only (a community tester, retail after free-to-play).'
+    doc['spawns'] = out
+    return doc
+
+
+def _tester_pack(pack, old):
+    olds = {}
+    for s in old:
+        olds.setdefault(s['name'], []).append(s['creature_id'])
+    out = []
+    for i, (name, pos, yaw) in enumerate(TESTER_PACKS[pack], 1):
+        ids = olds.get(name, [])
+        cid = ids.pop(0) if ids else {N: TRASH[name][0][0], V: TRASH[name][0][1]}
+        out.append({'id': '%s-%d' % (pack, i), 'creature_id': cid, 'name': name,
+                    'position': [float(pos[0]), float(pos[1]), float(pos[2])], 'yaw': yaw, 'pack': pack,
+                    'faction1': 691, 'faction2': 691, 'provenance': 'reference',
+                    'basis': '%s of pack %s at %s; the members to its sides are %.0f m off (guess) where the tester '
+                             'gave no /loc of their own' % (name, pack, TESTER, SIDE)})
+    return out
+
+
+# The exo-lab objects the tester placed (/loc, retail): the Eldan Phase Monitors ("Tafel") stand up on their
+# platforms, the Monitoring Stations ("Satellit") beside them. Each takes the nearest spawn of its kind (within 20 m).
+TESTER_OBJECTS = [
+    ('Eldan Phase Monitor', [657.48, -845.83, 719.41], -107.91),
+    ('Eldan Phase Monitor', [634.20, -855.02, 593.26], -108.62),
+    ('Eldan Phase Monitor', [520.04, -859.45, 541.40], 70.76),
+    ('Eldan Phase Monitor', [559.47, -856.21, 406.20], -179.57),
+    ('Eldan Phase Monitor', [567.51, -858.36, 781.56], -94.55),
+    ('Kel Voreth Monitoring Station', [664.21, -859.39, 723.27], -99.41),
+    ('Kel Voreth Monitoring Station', [620.76, -863.07, 606.18], -169.01),
+    # the tester turned these data storages in game until they faced the right way (/loc, retail)
+    ('Eldan Schematic Data Storage', [462.15, -871.52, 860.99], -116.10),
+    ('Eldan Schematic Data Storage', [541.09, -873.52, 792.02], -96.60),
+    ('Eldan Schematic Data Storage', [541.32, -872.75, 774.88], -144.83),
+    ('Eldan Schematic Data Storage', [571.84, -860.66, 705.64], -71.09),
+    ('Eldan Schematic Data Storage', [686.33, -872.35, 589.94], 79.09),
+    ('Eldan Schematic Data Storage', [531.79, -873.31, 560.12], -79.30),
+]
+
+
+# The tester checked the monitors in game: each stands 2 m higher and 0.8 m further back than its /loc (the /loc was
+# taken in front of it, on the platform's floor; first 0.3 m, then another 0.5 m).
+MONITOR_UP = 2.0
+MONITOR_BACK = 0.8
+
+
+def _monitor_place(pos, yaw):
+    a = math.radians(yaw)
+    # forward is (-sin, -cos) in x/z (the map script's beside_forward); back is the opposite
+    return [round(pos[0] + MONITOR_BACK * math.sin(a), 2), round(pos[1] + MONITOR_UP, 2),
+            round(pos[2] + MONITOR_BACK * math.cos(a), 2)]
+
+
+def tester_objects(doc):
+    for name, pos, yaw in TESTER_OBJECTS:
+        near = [s for s in doc['spawns'] if s.get('name') == name and flat(s['position'], pos) <= 20.0]
+        near.sort(key=lambda s: flat(s['position'], pos))
+        if not near:
+            sys.exit('no %s near %s' % (name, pos))
+        s = near[0]
+        monitor = name == 'Eldan Phase Monitor'
+        # a data storage keeps what it is (its objective) in front of the tester's place
+        what = s['basis'].split('; the place is')[0] + '; ' if name == 'Eldan Schematic Data Storage' else ''
+        s['position'] = _monitor_place(pos, yaw) if monitor else [float(v) for v in pos]
+        s['yaw'] = yaw
+        s['keep_height'] = True
+        s['provenance'] = 'reference'
+        s['basis'] = what + '%s at %s (kept at that height%s)%s' % (
+            name, TESTER, ': the monitors stand up on their platforms' if monitor else '',
+            '; the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there' if monitor else '')
+    return doc
 
 if __name__ == '__main__':
     main()

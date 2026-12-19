@@ -5063,6 +5063,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:despawn_unit, unit_id, delay_ms}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
+      # A script's `no_despawn_unit` flag: the script removes the unit itself, when it is done with it (Kel Voreth's
+      # fireball marks: Fireball 51976 despawns its target 1 s on, and the fireball still in the air vanished with it).
+      %{script_flags: %{no_despawn_unit: true}} ->
+        state
+
       %{} = creature when delay_ms > 0 ->
         Process.send_after(
           self(),
@@ -6152,6 +6157,12 @@ defmodule BezgelorWorld.Zone.Instance do
       # A cooldown change its cast puts on another unit (CooldownReset, ModifySpellCooldown on a target: the
       # Academy's first bosses reset the group's cooldowns as each Shield and Destroy begins).
       {:modify_cooldown_of, _, _, _, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
+      # A creature's heal (an Enslaved Augmentor's Rejuvenate on its Slaver): it was dropped here, so the channel ran,
+      # the icon showed and no health came back (a community tester, in game). The heal lands as a player's does
+      # (`apply_state_action/3`: a player's health, or the friendly creature's).
+      {:heal, _target, _amount} = action, state ->
         apply_state_action(state, guid, action)
 
       _other, state ->
