@@ -122,8 +122,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # So does the Medic's On Start (52081): its one trigger-27 row, 210174, is Collider's eighth tier
+  # (GitHub #2588). On a hit of the Medic's abilities (group 82, Gamma Rays and Quantum Cascade among them)
+  # on a foe holding Collider's Ionized stacks (target condition 37342), it casts "Collider - T8 - Ionized
+  # - Stacks/Damage" (69440: 25% to 100% of Assault Power by the stack count, then the stacks' removal)
+  # at that foe, while Collider is at that tier (holder condition 31689).
   @only_spells %{
-    @spell_landed => [51_963, 56_992, 58_910],
+    @spell_landed => [51_963, 56_992, 58_910, 52_081],
     @spell_cast => [41_594],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
@@ -142,7 +147,7 @@ defmodule BezgelorWorld.Spell.Procs do
   # The Medic's Dual Shock and Stalker's Decimate rows are gated separately by effect.
   @only_triggers %{
     58_450 => [@dealt_multi_hit, @glanced],
-    @medic_start => [@dealt_multi_hit],
+    @medic_start => [@dealt_multi_hit, @spell_landed],
     69_704 => [@dealt_crit]
   }
 
