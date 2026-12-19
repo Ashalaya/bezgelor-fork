@@ -176,6 +176,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.{Decontamination, Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Zone.Creatures
 
   @accepted 1
   @achieved 2
@@ -577,16 +578,33 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   (its spawn's, 0 when it has none; none from 32 up), or a follower's with its unit's index.
   """
   @spec checklist_hidden(map(), map(), struct()) :: MapSet.t()
-  def checklist_hidden(%{creatures: creatures}, gates, %QuestLog{} = log)
+  def checklist_hidden(%{creatures: creatures} = zone, gates, %QuestLog{} = log)
       when map_size(gates) > 0 do
-    for {unit_id, creature} <- creatures,
-        {gate, idx} <- [unit_gate(gates, unit_id, creature)],
-        not Prerequisite.met?(gate, %{quests: log, checklist_idx: idx}),
-        into: MapSet.new(),
-        do: unit_id
+    units = Creatures.units_by_creature(zone)
+
+    # Only the units a gate names, not the whole zone; units of one gate and index share the answer.
+    for({key, _gate} <- gates, do: gated_units(key, units))
+    |> Enum.concat()
+    |> Enum.reduce({MapSet.new(), %{}}, fn unit_id, {hidden, met} ->
+      with %{} = creature <- Map.get(creatures, unit_id),
+           {gate, idx} = key <- unit_gate(gates, unit_id, creature) do
+        met =
+          Map.put_new_lazy(met, key, fn ->
+            Prerequisite.met?(gate, %{quests: log, checklist_idx: idx})
+          end)
+
+        {if(met[key], do: hidden, else: MapSet.put(hidden, unit_id)), met}
+      else
+        _ -> {hidden, met}
+      end
+    end)
+    |> elem(0)
   end
 
   def checklist_hidden(_zone_creatures, _gates, _log), do: MapSet.new()
+
+  defp gated_units({:unit, unit_id}, _units), do: [unit_id]
+  defp gated_units(creature_id, units), do: Map.keys(Map.get(units, creature_id, %{}))
 
   defp unit_gate(gates, unit_id, creature) do
     case Map.get(gates, creature_id(creature)) do
@@ -680,7 +698,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     if show_unchecked? and is_nil(objective) do
       hidden
     else
-      for {unit_id, %{entity: %{creature_id: @canister_spray}} = creature} <- creatures,
+      for {unit_id, _} <- Map.get(Creatures.units_by_creature(zone), @canister_spray, %{}),
+          creature = creatures[unit_id],
           bit = get_in(creature, [:spawn_def, :quest_checklist_idx]),
           not show_unchecked? or QuestLog.checklist_bit?(quest, objective, index, bit),
           into: hidden,
@@ -703,7 +722,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         _ -> nil
       end
 
-    for {unit_id, %{entity: %{creature_id: @hut_flame}} = creature} <- creatures,
+    for {unit_id, _} <- Map.get(Creatures.units_by_creature(zone), @hut_flame, %{}),
+        creature = creatures[unit_id],
         bit = get_in(creature, [:spawn_def, :quest_checklist_idx]),
         is_nil(objective) or
           not QuestLog.checklist_bit?(log.quests[quest_id], objective, index, bit),
@@ -711,30 +731,25 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         do: unit_id
   end
 
-  def hidden(%{creatures: creatures}, gates, log) do
-    gated_out =
-      for {id, prerequisite} <- gates, not shown?(prerequisite, log), into: MapSet.new(), do: id
+  def hidden(%{creatures: _} = zone, gates, log) do
+    # (Many creatures share a gate: each is read once.)
+    met = gates |> Map.values() |> Enum.uniq() |> Map.new(&{&1, shown?(&1, log)})
+    gated_out = for {id, gate} <- gates, not met[gate], into: MapSet.new(), do: id
 
     if MapSet.size(gated_out) == 0 do
       MapSet.new()
     else
-      present =
-        for {_unit_id, creature} <- creatures,
-            id = creature_id(creature),
-            id != nil,
-            into: MapSet.new(),
-            do: id
+      units = Creatures.units_by_creature(zone)
+      shown = for {id, _} <- units, not MapSet.member?(gated_out, id), into: MapSet.new(), do: id
 
-      out =
-        MapSet.difference(
-          gated_out,
-          gated_out
-          |> MapSet.reject(&is_map_key(@step_gates, &1))
-          |> stand_ins(MapSet.difference(present, gated_out), log)
-        )
+      stay =
+        gated_out
+        |> MapSet.reject(&is_map_key(@step_gates, &1))
+        |> stand_ins(shown, log)
 
-      for {unit_id, creature} <- creatures,
-          MapSet.member?(out, creature_id(creature)),
+      for id <- gated_out,
+          not MapSet.member?(stay, id),
+          {unit_id, _} <- Map.get(units, id, %{}),
           into: MapSet.new(),
           do: unit_id
     end
