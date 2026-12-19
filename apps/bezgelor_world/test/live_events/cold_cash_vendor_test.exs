@@ -1,0 +1,290 @@
+defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
+  @moduledoc """
+  The ColdCash vendor of Winterfest: the Holiday Merchandise Salesbot (Creature2 72585) sells the
+  holiday goods the client prices in ColdCash (Item2VendorPrice, currencyTypeId0 9) at those
+  prices, a purchase takes ColdCash and gives the item, and the unit stands beside Papa Phineas in
+  both capitals only while Winterfest is on (docs/design/live-events.md).
+
+  The stock is a designed list (`designed_vendor_stock.json`: the client has the prices, no source
+  has the shop's contents), the position beside Papa Phineas a designed one.
+  """
+  use BezgelorDb.DataCase
+
+  alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorDb.{Characters, Inventory}
+  alias BezgelorWorld.{LiveEvents, Vendor}
+  alias BezgelorWorld.Handler.VendorPurchaseHandler
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+
+  @vendor 72_585
+  @cold_cash 9
+  @illium 22
+  @thayd 51
+
+  # Papa Phineas in each capital (world 22 and 51) and the salesbot's designed spot beside him.
+  @phineas %{
+    @illium => {68_648, {-3485.07, -884.964, -991.752}, -1.58},
+    @thayd => {68_652, {3717.6, -837.912, -1638.79}, 2.4673}
+  }
+
+  # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
+  # 85109, 85293, 92114 and 85125 are the Winterfest goods with no client buy price; they are not sold.
+  @stock ~w(
+    85114 50426 50430 50451 85108 50422 50424 50425 50427 50428 50429 50435 50437 50438 50439
+    50445 50446 50447 50448 50449 50450 50457 83678 83680 83682 83683 83684 83685 83686 83691
+    83692 83694 85112 85111 50423 50431 50432 50433 50434 50436 50453 83679 83687 84814 84815
+    84820 84821 85128 85113 50452 84812 84813 84818 84819 50634 84810 84811 84816 84817 85120
+    85121 85122 85123 86392 86463 92787 92788
+  ) |> Enum.map(&String.to_integer/1)
+
+  # The client's ColdCash price of each item.
+  @prices %{
+    85_114 => 1,
+    50_426 => 5,
+    50_430 => 5,
+    50_451 => 5,
+    85_108 => 5,
+    50_422 => 10,
+    50_424 => 10,
+    50_425 => 10,
+    50_427 => 10,
+    50_428 => 10,
+    50_429 => 10,
+    50_435 => 10,
+    50_437 => 10,
+    50_438 => 10,
+    50_439 => 10,
+    50_445 => 10,
+    50_446 => 10,
+    50_447 => 10,
+    50_448 => 10,
+    50_449 => 10,
+    50_450 => 10,
+    50_457 => 10,
+    83_678 => 10,
+    83_680 => 10,
+    83_682 => 10,
+    83_683 => 10,
+    83_684 => 10,
+    83_685 => 10,
+    83_686 => 10,
+    83_691 => 10,
+    83_692 => 10,
+    83_694 => 10,
+    85_112 => 10,
+    85_111 => 20,
+    50_423 => 25,
+    50_431 => 25,
+    50_432 => 25,
+    50_433 => 25,
+    50_434 => 25,
+    50_436 => 25,
+    50_453 => 25,
+    83_679 => 25,
+    83_687 => 25,
+    84_814 => 25,
+    84_815 => 25,
+    84_820 => 25,
+    84_821 => 25,
+    85_128 => 25,
+    85_113 => 30,
+    50_452 => 50,
+    84_812 => 50,
+    84_813 => 50,
+    84_818 => 50,
+    84_819 => 50,
+    50_634 => 75,
+    84_810 => 75,
+    84_811 => 75,
+    84_816 => 75,
+    84_817 => 75,
+    85_120 => 100,
+    85_121 => 100,
+    85_122 => 100,
+    85_123 => 100,
+    86_392 => 100,
+    86_463 => 100,
+    92_787 => 100,
+    92_788 => 100
+  }
+
+  setup do
+    before = {LiveEvents.scheduled(), LiveEvents.overrides()}
+    Application.put_env(:bezgelor_world, :live_events, [])
+    Application.put_env(:bezgelor_world, :live_event_overrides, %{})
+    Application.delete_env(:bezgelor_world, :live_event_calendar_on)
+
+    on_exit(fn ->
+      Application.delete_env(:bezgelor_world, :live_event_calendar_on)
+      {scheduled, overrides} = before
+      Application.put_env(:bezgelor_world, :live_events, scheduled)
+      Application.put_env(:bezgelor_world, :live_event_overrides, overrides)
+    end)
+
+    :ok
+  end
+
+  defp cold_cash(character_id), do: Map.get(Inventory.money(character_id), @cold_cash, 0)
+
+  describe "the stock" do
+    test "the salesbot sells exactly the 67 items the client prices in ColdCash" do
+      assert {:ok, %{items: items, provenance: "derived"}} = Vendor.stock(@vendor)
+      assert Enum.map(items, & &1.item_id) == @stock
+      assert Enum.map(items, & &1.index) == Enum.to_list(1..67)
+      assert length(@stock) == 67
+      assert map_size(@prices) == 67
+    end
+
+    test "every item it sells costs the client's ColdCash price" do
+      for item <- @stock do
+        price = Enum.filter(Vendor.buy_price(item), fn {currency, _} -> currency != 0 end)
+        assert price == [{@cold_cash, Map.fetch!(@prices, item)}], "item #{item}"
+      end
+    end
+
+    test "every item id of the stock is an item of the data" do
+      for item <- @stock do
+        assert {:ok, _item} = BezgelorData.Store.get(:items, item), "item #{item}"
+      end
+    end
+
+    test "the goods the client gives no ColdCash price are not sold" do
+      {:ok, %{items: items}} = Vendor.stock(@vendor)
+      sold = MapSet.new(items, & &1.item_id)
+
+      for item <- [85_109, 85_293, 92_114, 85_125] do
+        refute MapSet.member?(sold, item)
+        assert Enum.all?(Vendor.buy_price(item), fn {currency, _} -> currency != @cold_cash end)
+      end
+    end
+  end
+
+  describe "a purchase at the salesbot" do
+    setup do
+      {_account, character} = account_with_character(%{level: 50})
+      world = 960_000 + System.unique_integer([:positive])
+      zone = {world, 1}
+      guid = EntityId.player(character.id)
+
+      {:ok, _} = InstanceSupervisor.start_instance(world, 1, %{id: world, name: "Vendor test"})
+
+      on_exit(fn -> InstanceSupervisor.stop_instance(world, 1) end)
+
+      player = %Entity{
+        guid: guid,
+        type: :player,
+        name: character.name,
+        level: 50,
+        position: {0.0, 0.0, 0.0}
+      }
+
+      assert :ok = Instance.enter(zone, player, Map.put(character, :appearance, nil), self())
+      assert {:ok, vendor_unit} = Instance.spawn_creature(zone, 1, {0.0, 0.0, 0.0})
+
+      assert :ok =
+               Instance.update_creature(zone, vendor_unit, &put_in(&1.entity.creature_id, @vendor))
+
+      assert {:ok, %{items: items}} = Vendor.open(@vendor, vendor_unit)
+
+      %{
+        character: character,
+        guid: guid,
+        vendor_unit: vendor_unit,
+        state: %{
+          session_data: %{
+            character_id: character.id,
+            world_id: world,
+            instance_id: 1,
+            entity_guid: guid
+          }
+        },
+        items: items
+      }
+    end
+
+    test "takes the price in ColdCash and gives the item", ctx do
+      # Winterfest Cider: 1 ColdCash
+      item = 85_114
+      price = Map.fetch!(@prices, item)
+      assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price + 4)
+      assert cold_cash(ctx.character.id) == price + 4
+
+      index = Enum.find(ctx.items, &(&1.item_id == item)).index
+      payload = <<index::little-32, 1::little-32>>
+
+      state = ctx.state
+
+      assert {:reply_multi_world_encrypted, _packets, ^state} =
+               VendorPurchaseHandler.handle(payload, state)
+
+      assert cold_cash(ctx.character.id) == 4
+      assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+    end
+
+    test "a purchase of a dearer item takes its own price", ctx do
+      item = 85_120
+      price = Map.fetch!(@prices, item)
+      assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price)
+      assert cold_cash(ctx.character.id) == price
+
+      index = Enum.find(ctx.items, &(&1.item_id == item)).index
+      payload = <<index::little-32, 1::little-32>>
+
+      state = ctx.state
+
+      assert {:reply_multi_world_encrypted, _packets, ^state} =
+               VendorPurchaseHandler.handle(payload, state)
+
+      assert cold_cash(ctx.character.id) == 0
+      assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+    end
+
+    test "with too little ColdCash it is refused and takes nothing", ctx do
+      item = 85_120
+      price = Map.fetch!(@prices, item)
+      assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price - 1)
+
+      index = Enum.find(ctx.items, &(&1.item_id == item)).index
+      payload = <<index::little-32, 1::little-32>>
+
+      state = ctx.state
+      assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)
+      assert cold_cash(ctx.character.id) == price - 1
+      refute Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+    end
+  end
+
+  describe "where it stands" do
+    test "only while Winterfest is on, beside Papa Phineas in both capitals" do
+      for {world, {phineas, phineas_position, yaw}} <- @phineas do
+        refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
+
+        LiveEvents.override("winterfest", :on)
+        defs = LiveEvents.spawn_defs(world)
+        phineas_def = Enum.find(defs, &(&1.creature_id == phineas))
+        vendor_def = Enum.find(defs, &(&1.creature_id == @vendor))
+
+        assert phineas_def, "Papa Phineas #{phineas} is not placed in world #{world}"
+        assert vendor_def, "the ColdCash vendor is not placed in world #{world}"
+
+        assert phineas_def.position == Enum.map(Tuple.to_list(phineas_position), &(&1 * 1.0))
+
+        # 3 metres to the side, at the same height, facing the same way.
+        assert vendor_def.position |> Enum.at(1) == phineas_def.position |> Enum.at(1)
+
+        assert distance(vendor_def.position, phineas_def.position) |> Float.round(2) == 3.0,
+               "world #{world}: #{inspect(vendor_def.position)}"
+
+        assert vendor_def.rotation == [yaw, 0.0, 0.0]
+        assert vendor_def.rotation == phineas_def.rotation
+
+        LiveEvents.override("winterfest", :off)
+        refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
+      end
+    end
+  end
+
+  defp distance([x1, y1, z1], [x2, y2, z2]) do
+    :math.sqrt(:math.pow(x1 - x2, 2) + :math.pow(y1 - y2, 2) + :math.pow(z1 - z2, 2))
+  end
+end
