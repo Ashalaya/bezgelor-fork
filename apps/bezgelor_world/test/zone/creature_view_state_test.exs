@@ -63,7 +63,9 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"passengers", vehicle,
        Map.put(vehicle, :passengers, [%{seat_type: 0, seat_position: 0, unit_id: EntityId.player(7)}])},
       {"creature_row", plain, Map.put(plain, :creature_row, %{flags: 0x1000, creature2ArcheTypeId: 0})},
-      {"spawn_def pet owner", plain, put_spawn(plain, :pet, %{owner: EntityId.player(7), level: 3})},
+      # (A spawn's pet owner is written for a pet's entity type only, 24.)
+      {"spawn_def pet owner", put_spawn(plain, :entity_type, 24),
+       plain |> put_spawn(:entity_type, 24) |> put_spawn(:pet, %{owner: EntityId.player(7), level: 3})},
       {"spawn_def birth", plain, put_spawn(plain, :birth, true)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
       {"a patrol spline", plain, spline_patrol(plain)},
@@ -85,16 +87,26 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
   end
 
   test "each key a creature gets in play changes its packets, and its view state sends the same" do
-    for {name, without, with} <- cases() do
-      {before, full, slim} =
-        same_millisecond(fn ->
-          {CreatureView.packets_for(without), CreatureView.packets_for(with),
-           CreatureView.packets_for(Creatures.view_state(with))}
-        end)
+    failures =
+      for {name, without, with} <- cases(),
+          problem =
+            (
+              {before, full, slim} =
+                same_millisecond(fn ->
+                  {CreatureView.packets_for(without), CreatureView.packets_for(with),
+                   CreatureView.packets_for(Creatures.view_state(with))}
+                end)
 
-      assert full != before, "#{name}: the key does not change the packets, so the case proves nothing"
-      assert slim == full, "#{name}: the view state sends other packets than the creature"
-    end
+              cond do
+                full == before -> "the key does not change the packets, so the case proves nothing"
+                slim != full -> "the view state sends other packets than the creature"
+                true -> nil
+              end
+            ),
+          problem != nil,
+          do: "#{name}: #{problem}"
+
+    assert failures == []
   end
 
   test "a unit kept for one player stays kept from the others through its view state" do
