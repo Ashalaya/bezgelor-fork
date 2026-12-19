@@ -359,6 +359,76 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, @decor) == 2
     end
 
+    test "challenge caches give one rune in the bags, never salvage materials", %{c: c, cid: cid} do
+      for {cache, rune} <- [
+            {84_699, 78_255},
+            {84_727, 81_208},
+            {84_735, 81_213},
+            {84_739, 81_219}
+          ] do
+        give(cid, cache)
+        assert {:ok, _, [{^rune, 1}]} = Salvage.salvage(c, guid(cid, cache), rand: fn -> 1.0 end)
+        assert count(cid, cache) == 0
+        assert count(cid, rune) == 1
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "challenge crafting and runecrafting rewards go to the satchel by tier", %{
+      c: c,
+      cid: cid
+    } do
+      # First family and lowest counts. A hoard uses its named tier even at power 29 or 46.
+      hoards = [84_698, 84_722, 84_726, 84_734, 84_738]
+
+      for {hoard, i} <- Enum.with_index(hoards) do
+        for {bag, material, amount} <- [
+              {84_758 + i, 81_821 + 9 * i, 3},
+              {hoard, 81_823 + 9 * i, 1}
+            ] do
+          give(cid, bag)
+
+          assert {:ok, _, [{^material, ^amount}]} =
+                   Salvage.salvage(c, guid(cid, bag), rand: fn -> 0.0 end)
+
+          assert count(cid, bag) == 0
+          assert SupplySatchel.count(SupplySatchel.load(cid), material) == amount
+        end
+      end
+
+      for {signs, i} <- Enum.with_index([2, 3, 4, 5, 6, 8]) do
+        bag = 83_755 + i
+        fragment = 78_096 + i
+        before = SupplySatchel.load(cid)
+        give(cid, bag)
+        assert {:ok, _, items} = Salvage.salvage(c, guid(cid, bag), rand: fn -> 0.0 end)
+        assert Enum.sort(items) == [{78_089, signs}, {fragment, i + 1}]
+        assert count(cid, bag) == 0
+        after_open = SupplySatchel.load(cid)
+
+        for {id, n} <- items do
+          assert SupplySatchel.count(after_open, id) - SupplySatchel.count(before, id) == n
+        end
+      end
+    end
+
+    test "a runecrafting bag is kept if only part of its contents fits", %{c: c, cid: cid} do
+      give(cid, 83_755)
+      for _ <- 1..15, do: give(cid, 1)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 78_089, SupplySatchel.limit())
+      {satchel, _, 0} = SupplySatchel.add(satchel, 78_096, SupplySatchel.limit())
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+
+      assert {:error, :item_inventory_full} =
+               Salvage.salvage(c, guid(cid, 83_755), rand: fn -> 0.0 end)
+
+      assert count(cid, 83_755) == 1
+      assert count(cid, 78_089) == 0
+      assert count(cid, 78_096) == 0
+      assert SupplySatchel.load(cid) == satchel
+    end
+
     test "every Challenger's bag and crate gives the promised slot, class and tier" do
       # Equipped inventory indices in the order of the eleven named bags in each tier.
       slots = [15, 7, 8, 10, 4, 5, 3, 2, 1, 0, 16]
