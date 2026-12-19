@@ -11504,10 +11504,25 @@ are not listed.
   the same transaction as the decor is created** (NF has the charge commented
   out); too little: Decor_CannotAfford (21). The UseServiceToken bit is
   ignored. Where: `Zone.HousingHooks.pay/3`. Status: designed.
-- **Remodelling charges each changed option's table cost** (HousingDecorInfo
-  for roof, entryway, door; HousingWallpaperInfo for wallpaper, sky, music,
-  ground; the interior wallpaper slots their HousingDecorInfo cost); NF
-  charges nothing. Where: `Housing.Rules.remodel/2`. Status: designed.
+- **Remodelling charges each changed option's table cost once; a bought option is kept by the residence**
+  (HousingDecorInfo for roof, entryway, door; HousingWallpaperInfo for wallpaper, sky, music, ground and the
+  interior wallpaper slots); NF charges nothing. Switching back to an option bought before, or to the one a
+  change replaced, is free. Basis: Carbine described remodel purchases as unlocks that are not charged again
+  after launch (Engadget, 2014-08-20, on a forum post by the Social Systems Lead), with no scope stated; the
+  residence keeps them here (columns `unlocked_wallpapers`, `unlocked_decor`), and its residence message carries
+  them: the 64 bytes after the two splits of a ServerHousingResidences entry are one bit per
+  HousingWallpaperInfo `unlockIndex` (byte index >>> 3, bit index &&& 7), and the client's sky, music, ground,
+  exterior and interior wallpaper lists show a row whose bit is set at cost 0. Rows sharing an index are one unlock, as the client shows them. Index 0 is no unlock index: eight
+  unrelated rows have it (HousingWallpaperInfo 1, 5, 53, 54, 55, 131, 188, 189: walls from 35 to 20,000 credits, an
+  unused row, and the Shade's Eve sky and 250,000-credit music), so a row with it is owned by its id only and bit 0
+  is never sent; the client lists those rows at their table cost even when bought. HousingDecorInfo rows have no index: the
+  client's decor list always shows their cost, and only the server knows they are owned.
+  Interior wallpaper ids are HousingWallpaperInfo rows with an interior flag (0x1, 0x4, 0x8, 0x10, 0x20, 0x80:
+  the masks `HousingLib.GetRemodelWallpaperInteriorList` lists by slot), so they are priced from that table,
+  not from the HousingDecorInfo row that has the same id. Where: `Housing.Rules.remodel/2`, `owned?/3`,
+  `unlock_bits/1`, `Housing.Residence.set_wallpaper/3`, `Zone.HousingHooks`. Status: designed (the per-residence
+  scope); the bits: client function read; tested in the client (sky, music, ground, exterior walls and the interior lists
+  at cost 0 once bought, 2026-12-18).
 - **A house plug's HousingResidenceInfo row is the one whose inside/outside
   WorldLocation2 lies in one of the plug's worlds (`worldIdPlug00..03`)**; the
   client tables have no direct link (no table has a residence-info column).
@@ -11745,7 +11760,10 @@ are not listed.
   (same instance, the map entry repeats). ClientHousingDoorInteraction (0x052F) does the
   same if a client sends it. Only the residence's current door decor within 250 m of the plot
   origin counts, one place a side, the latest report (houses may share a door decor, with their
-  interiors at different heights); a remodelled door replaces the units. A report sent while the
+  interiors at different heights); a remodelled door replaces the units. A report with decor id 0
+  is the Remodel panel's preview and is ignored: its places are the preview's, three to six metres
+  beside the door, and moving the unit there left the player without an F at the door (a dev
+  session, 2026-12-18; the real door's place did not change with the door or the entryway). A report sent while the
   client is still loading counts. Arriving inside
   faces as the door, arriving outside turns half a circle (HousingResidenceInfo 22's rows).
   **Deviation:** retail's door unit is the decor's active prop, Creature2 72338, attached to
