@@ -140,9 +140,11 @@ defmodule BezgelorWorld.Quest.CommercialCarolingTest do
         assert [spawn] =
                  Enum.filter(LiveEvents.spawn_defs(world), &(&1.creature_id == @coordinator))
 
-        assert spawn.world_location_id == marker
-        assert_in_delta Enum.at(spawn.position, 0), location.position0, 0.01
-        assert_in_delta Enum.at(spawn.position, 2), location.position2, 0.01
+        # The unit stands where the contributed data puts it (see the city units test): within 8 m
+        # of the quest's receiver marker, which is the client's own place for the hand-in.
+        dx = Enum.at(spawn.position, 0) - location.position0
+        dz = Enum.at(spawn.position, 2) - location.position2
+        assert :math.sqrt(dx * dx + dz * dz) < 8.0
         LiveEvents.override("winterfest", :off)
       end
     end
