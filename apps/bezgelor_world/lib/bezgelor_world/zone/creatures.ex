@@ -704,6 +704,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # must be added to the list (`BoundedZoneRepliesTest` builds creatures with state of every kind and
   # compares the packets).
   @view_keys [
+    :burrowed_display,
     :entity,
     :template,
     :ai,

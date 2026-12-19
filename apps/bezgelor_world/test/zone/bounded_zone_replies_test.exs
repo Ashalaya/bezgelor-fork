@@ -193,6 +193,39 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     end
   end
 
+  describe "Thayd (world 51)" do
+    test "its creatures' packets are those of their view states, and a template is small", ctx do
+      started =
+        if is_nil(GenServer.whereis(Instance.via_tuple(51, 1))) do
+          {:ok, zone} = InstanceSupervisor.start_instance(51, 1)
+          :sys.get_state(zone, 120_000)
+          true
+        end
+
+      try do
+        thayd = Instance.creatures_in_range({51, 1}, {0.0, 0.0, 0.0}, 100_000.0, true)
+        assert length(thayd) > 1_000
+
+        for creature <- Enum.take_every(thayd, 7) do
+          {slim, plain} =
+            same_millisecond(fn ->
+              {CreatureView.packets_for(Creatures.view_state(creature)),
+               CreatureView.packets_for(creature)}
+            end)
+
+          assert slim == plain
+        end
+
+        # (`view_state/1` keeps the template whole: a few dozen words.)
+        largest = Enum.max(Enum.map(thayd ++ ctx.all, &:erts_debug.flat_size(&1.template)))
+        IO.puts("largest template, worlds 22 and 51: #{largest} words")
+        assert largest < 200
+      after
+        if started, do: InstanceSupervisor.stop_instance(51, 1)
+      end
+    end
+  end
+
   describe "a unit looked up by a handler" do
     test "get_unit/2 is small, with what the handlers read", ctx do
       guid = ctx.heaviest.entity.guid

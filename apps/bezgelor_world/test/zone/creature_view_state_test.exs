@@ -1,0 +1,108 @@
+defmodule BezgelorWorld.Zone.CreatureViewStateTest do
+  @moduledoc """
+  `Creatures.view_state/1` keeps only what a connection's view reads (#2551). A key it left out would fail
+  without a crash: the creature would show without its pose, its tag, its door state, its movement. Each
+  case sets one key that a creature only gets in play, checks that the key changes what the view sends
+  (otherwise the case proves nothing), and requires the view state to send the same.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorCore.{AI, Entity, EntityId, Spline}
+  alias BezgelorProtocol.CreatureView
+  alias BezgelorWorld.Zone.Creatures
+
+  @viewer EntityId.player(4_242)
+
+  defp base do
+    %{
+      entity: %Entity{
+        guid: 9_001,
+        type: :creature,
+        name: "Test",
+        creature_id: 1,
+        position: {10.0, 0.0, 10.0},
+        rotation: {0.0, 0.0, 0.0},
+        level: 10,
+        health: 500,
+        max_health: 500
+      },
+      template: %{id: 1, display_info: 0, max_health: 500, level: 10},
+      ai: AI.new({10.0, 0.0, 10.0}, wander_enabled: false),
+      spawn_def: %{entity_type: 0}
+    }
+  end
+
+  defp spline do
+    nodes = for x <- [-10.0, 0.0, 30.0, 60.0, 70.0], do: %{position: {x, 0.0, 0.0}, delay: 0.0}
+    {:ok, spline} = Spline.new(2903, nodes, 0, 2, 3.0)
+    spline
+  end
+
+  defp spline_patrol(creature) do
+    ai = AI.new({0.0, 0.0, 0.0}, patrol_spline: spline(), patrol_spline_elapsed: 5_000)
+    {:start_spline_patrol, ai, _position} = AI.tick(ai, %{})
+    %{creature | ai: ai}
+  end
+
+  defp put_spawn(creature, key, value), do: put_in(creature, [:spawn_def, key], value)
+
+  # {name, the creature without the key, the creature with it}
+  defp cases do
+    plain = base()
+    standing = put_spawn(plain, :stat_overrides, [%{stat_id: 12, value: 3}])
+    vehicle = plain |> put_spawn(:entity_type, 9) |> put_spawn(:unit_vehicle_id, 288)
+
+    [
+      {"tag", plain, Map.put(plain, :tag, {EntityId.player(7), 0})},
+      {"node_display", plain, Map.put(plain, :node_display, 12_345)},
+      {"scurried", standing, Map.put(standing, :scurried, true)},
+      {"pose", plain, Map.put(plain, :pose, {8, 0})},
+      {"still", plain, Map.put(plain, :still, true)},
+      {"door_open", plain, Map.put(plain, :door_open, true)},
+      {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},
+      {"passengers", vehicle,
+       Map.put(vehicle, :passengers, [%{seat_type: 0, seat_position: 0, unit_id: EntityId.player(7)}])},
+      {"creature_row", plain, Map.put(plain, :creature_row, %{flags: 0x1000, creature2ArcheTypeId: 0})},
+      {"spawn_def pet owner", plain, put_spawn(plain, :pet, %{owner: EntityId.player(7), level: 3})},
+      {"spawn_def birth", plain, put_spawn(plain, :birth, true)},
+      {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
+      {"a patrol spline", plain, spline_patrol(plain)},
+      {"a corpse", plain, %{plain | ai: %{plain.ai | state: :dead}}}
+    ] ++
+      if Code.ensure_loaded?(BezgelorWorld.Zone.OreWurms),
+        do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 12_345)}],
+        else: []
+  end
+
+  # The packets carry the entity clock (`BezgelorCore.EntityClock`, milliseconds): all within one.
+  defp same_millisecond(fun, tries \\ 50) do
+    before = BezgelorCore.EntityClock.now()
+    result = fun.()
+
+    if BezgelorCore.EntityClock.now() == before or tries == 0,
+      do: result,
+      else: same_millisecond(fun, tries - 1)
+  end
+
+  test "each key a creature gets in play changes its packets, and its view state sends the same" do
+    for {name, without, with} <- cases() do
+      {before, full, slim} =
+        same_millisecond(fn ->
+          {CreatureView.packets_for(without), CreatureView.packets_for(with),
+           CreatureView.packets_for(Creatures.view_state(with))}
+        end)
+
+      assert full != before, "#{name}: the key does not change the packets, so the case proves nothing"
+      assert slim == full, "#{name}: the view state sends other packets than the creature"
+    end
+  end
+
+  test "a unit kept for one player stays kept from the others through its view state" do
+    owned = put_spawn(base(), :only_for, EntityId.player(7))
+
+    refute CreatureView.shown_to?(owned, @viewer)
+    refute CreatureView.shown_to?(Creatures.view_state(owned), @viewer)
+    assert CreatureView.shown_to?(Creatures.view_state(owned), EntityId.player(7))
+    assert CreatureView.shown_to?(Creatures.view_state(base()), @viewer)
+  end
+end
