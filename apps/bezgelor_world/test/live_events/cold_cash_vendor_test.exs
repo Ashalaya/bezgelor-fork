@@ -14,7 +14,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorWorld.{LiveEvents, Vendor}
   alias BezgelorWorld.Handler.VendorPurchaseHandler
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, LiveEventHooks}
 
   @vendor 72_585
   @cold_cash 9
@@ -128,12 +128,36 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   describe "the stock" do
     test "the salesbot sells exactly the 67 items the client prices in ColdCash" do
-      assert {:ok, %{items: items, provenance: "derived"}} = Vendor.stock(@vendor)
+      # The stock record is the designed list (`designed_vendor_stock.json`).
+      assert {:ok, %{items: stock}} =
+               BezgelorData.Store.get_vendor_inventory_for_creature(@vendor)
+
+      assert Enum.map(stock, & &1.item_id) == @stock
+
+      # The shop the client is sent offers them in the same order, index 1..67.
+      assert {:ok, %{items: items}} = Vendor.stock(@vendor)
       assert Enum.map(items, & &1.item_id) == @stock
       assert Enum.map(items, & &1.index) == Enum.to_list(1..67)
       assert length(@stock) == 67
       assert map_size(@prices) == 67
+
+      # The list is our design, and says so.
+      additions =
+        "designed_vendor_stock.json"
+        |> designed_path()
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("additions")
+
+      addition = Enum.find(additions, &(&1["creature_id"] == @vendor))
+      assert addition["provenance"] == "derived"
+      assert addition["basis"] =~ "ColdCash"
+      assert addition["item_ids"] == @stock
     end
+
+    # priv/data, the file's home (BezgelorData.DataDir.designed/0). Read as data, not resolved
+    # through the extracted directory: no client table has this name.
+    defp designed_path(file), do: Path.join(BezgelorData.DataDir.designed(), file)
 
     test "every item it sells costs the client's ColdCash price" do
       for item <- @stock do
@@ -182,7 +206,11 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       assert {:ok, vendor_unit} = Instance.spawn_creature(zone, 1, {0.0, 0.0, 0.0})
 
       assert :ok =
-               Instance.update_creature(zone, vendor_unit, &put_in(&1.entity.creature_id, @vendor))
+               Instance.update_creature(
+                 zone,
+                 vendor_unit,
+                 &put_in(&1.entity.creature_id, @vendor)
+               )
 
       assert {:ok, %{items: items}} = Vendor.open(@vendor, vendor_unit)
 
@@ -280,6 +308,35 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
         LiveEvents.override("winterfest", :off)
         refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
+      end
+    end
+
+    test "the placed units really spawn: the salesbot stands beside Papa Phineas, facing his way" do
+      LiveEvents.override("winterfest", :on)
+
+      for {world, {phineas, _position, yaw}} <- @phineas do
+        # The units of an open world's zone, spawned as the event's hooks spawn them.
+        state = %{
+          zone_id: world,
+          instance_id: 1,
+          zone_creatures: %Creatures{world_id: world}
+        }
+
+        {state, _added} = LiveEventHooks.sync(state)
+        units = state.zone_creatures.creatures |> Map.values()
+
+        vendor = Enum.find(units, &(&1.entity.creature_id == @vendor))
+        giver = Enum.find(units, &(&1.entity.creature_id == phineas))
+
+        assert vendor, "the ColdCash vendor is not spawned in world #{world}"
+        assert giver, "Papa Phineas is not spawned in world #{world}"
+
+        # It is a vendor to the client: the create packet's HasInteractionPrereq.
+        assert vendor.spawn_def[:vendor]
+
+        assert elem(vendor.entity.position, 1) == elem(giver.entity.position, 1)
+        assert vendor.entity.rotation == {yaw, 0.0, 0.0}
+        assert vendor.entity.rotation == giver.entity.rotation
       end
     end
   end

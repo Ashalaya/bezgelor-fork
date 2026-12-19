@@ -9260,6 +9260,40 @@ stated.
   creature may have several entries; `BezgelorData.Store` joins them). Status:
   designed (which vendors sell them; the price and the category rule are the
   client's).
+- **The Winterfest ColdCash vendor sells the 67 goods the client prices in
+  ColdCash**, the Holiday Merchandise Salesbot (Creature2 72585, "Holiday WF14 -
+  Vendor - Winterfest Items") in Illium and Thayd beside Papa Phineas. The stock
+  is every Item2 row whose Item2VendorPrice names CurrencyType 9 in
+  `currencyTypeId0` (the 67 ids of the Winterfest goods below): the client has
+  both the goods and their prices, and no source lists the shop, so the shop is
+  what the client prices in the holiday currency. The prices are the client's,
+  not ours: 1 ColdCash (Winterfest Cider 85114), 5 (85108, 50426, 50430, 50451),
+  10 (50422, 50424, 50425, 50427-50429, 50435, 50437-50439, 50445-50450, 50457,
+  83678, 83680, 83682-83686, 83691, 83692, 83694, 85112), 20 (85111), 25 (50423,
+  50431-50434, 50436, 50453, 83679, 83687, 84814, 84815, 84820, 84821, 85128),
+  30 (85113), 50 (50452, 84812, 84813, 84818, 84819), 75 (50634, 84810, 84811,
+  84816, 84817) and 100 (85120-85123, 86392, 86463, 92787, 92788). Four
+  Winterfest goods have no client buy price at all (85109, 85293, 92114, 85125:
+  `Item2VendorPrice` gives them no currency, so their price would fall back to
+  credits) and are not sold. Where: `priv/data/designed_vendor_stock.json` (an
+  addition for creature 72585), added by `BezgelorData.Store` on top of
+  `vendor_stock.json`; the unit's vendor row is in `npc_vendors.json`
+  (`tools/npc_vendors.py` `DESIGNED_VENDORS`, vendor type `cold_cash`, whose
+  generated stock is empty). Status: designed (the shop; the goods, the prices
+  and the currency are the client's).
+- **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
+  at the same height and facing the same way: Illium (world 22) at
+  `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
+  `[3719.9434, -837.912, -1636.917]`, beside his `[-3485.07, -884.964,
+  -991.752]` and `[3717.6, -837.912, -1638.79]` (WorldLocation2 49200 and
+  49202). The offset is 3 m to his side in the x/z plane, perpendicular to his
+  facing (`(-cos yaw, sin yaw)`, his facing being `(-sin yaw, -cos yaw)`); which
+  side is the owner's choice, as no source records where the retail vendor stood,
+  and it keeps the shop beside the quest giver of "To the Lofty Outlet". Where:
+  `priv/data/designed_live_event_spawns.json`, under
+  `events.winterfest.spawns`, so the shop comes and goes with the event
+  (`BezgelorWorld.LiveEvents.spawn_defs/1`). Status: designed (the place; the
+  creature, its model and its level are the client's).
 - **Vendors never sell a retired item** (#1264): an item whose Item2 `flags` has
   the 0x4000 bit (the client's `Item:IsDeprecated()`) is dropped from every
   vendor's stock when it is served, whatever `vendor_stock.json` lists (the

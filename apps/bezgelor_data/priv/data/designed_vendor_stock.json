@@ -113,6 +113,12 @@
       "item_ids": [84106, 84107, 84108, 84109, 84110],
       "provenance": "derived",
       "basis": "Our choice of vendor: the Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Cores (Item2Category 143) carry a vendor price in the client (Item2VendorPrice) and are the only cores the crafting window lists (CraftingLib.GetAvailablePowerCores, native 0x14059c630, accepts category 143 alone); this vendor's archived list sells the Weak Quartz to Weak Starshard cores (31461-31465, category 109), which Item2 flags deprecated and the window never lists. No source lists which vendors sold the new cores."
+    },
+    {
+      "creature_id": 72585,
+      "item_ids": [85114, 50426, 50430, 50451, 85108, 50422, 50424, 50425, 50427, 50428, 50429, 50435, 50437, 50438, 50439, 50445, 50446, 50447, 50448, 50449, 50450, 50457, 83678, 83680, 83682, 83683, 83684, 83685, 83686, 83691, 83692, 83694, 85112, 85111, 50423, 50431, 50432, 50433, 50434, 50436, 50453, 83679, 83687, 84814, 84815, 84820, 84821, 85128, 85113, 50452, 84812, 84813, 84818, 84819, 50634, 84810, 84811, 84816, 84817, 85120, 85121, 85122, 85123, 86392, 86463, 92787, 92788],
+      "provenance": "derived",
+      "basis": "Our choice of vendor: the Holiday Merchandise Salesbot (Creature2 72585, \"Holiday WF14 - Vendor - Winterfest Items\") sells the 67 Winterfest goods the client prices in ColdCash (Item2VendorPrice currencyTypeId0 9) at those prices: 1, 5, 10, 20, 25, 30, 50, 75 and 100 ColdCash. The client has the prices and the unit's name; no source lists the shop's contents, so the stock is the priced goods whose Item2 row and name are Winterfest's (85109, 85293, 92114 and 85125 carry no client buy price and are not sold)."
     }
   ]
 }
