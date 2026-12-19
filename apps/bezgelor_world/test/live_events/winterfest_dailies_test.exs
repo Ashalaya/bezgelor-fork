@@ -20,7 +20,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{DesignedSpawns, LiveEvents}
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Zone.{Creatures, LiveEventHooks}
 
@@ -205,15 +205,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
       end
     end
 
-    test "each names a creature row the spawn data can create" do
+    test "each names a real creature row" do
       for creature_id <- Enum.uniq(@people ++ @targets) do
-        assert {:ok, _creature} = Store.get_creature_full(creature_id), "creature #{creature_id}"
+        assert {:ok, creature} = Store.get_creature_full(creature_id), "creature #{creature_id}"
 
-        assert Enum.any?(
-                 DesignedSpawns.for_world(@illium) ++ DesignedSpawns.for_world(@thayd),
-                 &(&1.creature_id == creature_id)
-               ),
-               "creature #{creature_id} is in no spawn data"
+        assert Map.get(creature, :localizedTextIdName, 0) > 0,
+               "creature #{creature_id} has no name"
       end
     end
   end

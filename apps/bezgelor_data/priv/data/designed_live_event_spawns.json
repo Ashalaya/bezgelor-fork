@@ -82,6 +82,1032 @@
      "world_location_id": 49203,
      "provenance": "derived",
      "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800)"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67511,
+     "entity_type": 0,
+     "position": [
+      3745.33,
+      -837.962,
+      -1654.21
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 48356, quest 9758's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67652,
+     "entity_type": 0,
+     "position": [
+      3745.74,
+      -840.391,
+      -1650.84
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21177 marker WorldLocation2 51197 (1 of 1). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67660,
+     "entity_type": 0,
+     "position": [
+      3730.117,
+      -843.01,
+      -1705.956
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 marker WorldLocation2 47386 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67671,
+     "entity_type": 0,
+     "position": [
+      3656.913,
+      -828.728,
+      -1882.381
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 marker WorldLocation2 47387 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67674,
+     "entity_type": 0,
+     "position": [
+      3727.035,
+      -840.023,
+      -1964.539
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 marker WorldLocation2 47388 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67676,
+     "entity_type": 0,
+     "position": [
+      3531.745,
+      -821.889,
+      -1932.417
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 marker WorldLocation2 47389 (4 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67511,
+     "entity_type": 0,
+     "position": [
+      -3501.77,
+      -884.964,
+      -953.068
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 48492, quest 9759's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67866,
+     "entity_type": 0,
+     "position": [
+      -3500.78,
+      -884.964,
+      -958.333
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21178 marker WorldLocation2 51183 (1 of 1). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67677,
+     "entity_type": 0,
+     "position": [
+      -3471.55,
+      -890.625,
+      -723.855
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18728 marker WorldLocation2 48630 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67867,
+     "entity_type": 0,
+     "position": [
+      -3475.065,
+      -890.625,
+      -715.37
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 marker WorldLocation2 48630 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67868,
+     "entity_type": 0,
+     "position": [
+      -3483.55,
+      -890.625,
+      -711.855
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 marker WorldLocation2 48630 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67869,
+     "entity_type": 0,
+     "position": [
+      -3492.035,
+      -890.625,
+      -715.37
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 marker WorldLocation2 48630 (4 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70909,
+     "entity_type": 0,
+     "position": [
+      -3469.05,
+      -884.964,
+      -964.174
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 50229, quest 10034's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70902,
+     "entity_type": 0,
+     "position": [
+      -3467.82,
+      -883.451,
+      -966.545
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 19131 marker WorldLocation2 50228 (1 of 1). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2943.93,
+      -905.25,
+      -876.538
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2873.31,
+      -896.625,
+      -755.652
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2895.2,
+      -896.594,
+      -639.652
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70909,
+     "entity_type": 0,
+     "position": [
+      3739.52,
+      -835.906,
+      -1632.87
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51195, quest 10035's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70902,
+     "entity_type": 0,
+     "position": [
+      3738.8,
+      -836.456,
+      -1630.93
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 21153 marker WorldLocation2 51196 (1 of 2). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72523,
+     "entity_type": 0,
+     "position": [
+      3732.8,
+      -836.456,
+      -1630.93
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 21153 marker WorldLocation2 51196 (2 of 2). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3903.64,
+      -858.625,
+      -1634.15
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3912.52,
+      -842.875,
+      -1807.96
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72417,
+     "entity_type": 0,
+     "position": [
+      -3486.67,
+      -884.964,
+      -952.91
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51161, quest 10414's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72197,
+     "entity_type": 0,
+     "position": [
+      -2932.48,
+      -905.25,
+      -526.366
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72198,
+     "entity_type": 0,
+     "position": [
+      -2935.995,
+      -905.25,
+      -517.881
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72231,
+     "entity_type": 0,
+     "position": [
+      -2944.48,
+      -905.25,
+      -514.366
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72232,
+     "entity_type": 0,
+     "position": [
+      -2952.965,
+      -905.25,
+      -517.881
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (4 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72233,
+     "entity_type": 0,
+     "position": [
+      -2956.48,
+      -905.25,
+      -526.366
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (5 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72234,
+     "entity_type": 0,
+     "position": [
+      -2952.965,
+      -905.25,
+      -534.851
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21083 marker WorldLocation2 50987 (6 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72417,
+     "entity_type": 0,
+     "position": [
+      3727.24,
+      -835.623,
+      -1631.52
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51198, quest 10415's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72197,
+     "entity_type": 0,
+     "position": [
+      4244.292,
+      -800.75,
+      -1891.879
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72198,
+     "entity_type": 0,
+     "position": [
+      4240.778,
+      -800.75,
+      -1883.394
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72231,
+     "entity_type": 0,
+     "position": [
+      4232.292,
+      -800.75,
+      -1879.879
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72232,
+     "entity_type": 0,
+     "position": [
+      4223.807,
+      -800.75,
+      -1883.394
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (4 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72233,
+     "entity_type": 0,
+     "position": [
+      4220.292,
+      -800.75,
+      -1891.879
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (5 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72234,
+     "entity_type": 0,
+     "position": [
+      4223.807,
+      -800.75,
+      -1900.364
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2547,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21094 marker WorldLocation2 51192 (6 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72263,
+     "entity_type": 0,
+     "position": [
+      -3497.05,
+      -884.964,
+      -974.939
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51031, quest 10416's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72248,
+     "entity_type": 0,
+     "position": [
+      -3120.15,
+      -891.875,
+      -1162.61
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2192,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21095 marker WorldLocation2 51030 (1 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72248,
+     "entity_type": 0,
+     "position": [
+      -2991.81,
+      -896.25,
+      -1030.5
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2192,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21095 marker WorldLocation2 51256 (2 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72248,
+     "entity_type": 0,
+     "position": [
+      -3174.76,
+      -896.25,
+      -997.945
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2192,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21095 marker WorldLocation2 51257 (3 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72264,
+     "entity_type": 0,
+     "position": [
+      3710.53,
+      -834.616,
+      -1637.32
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51199, quest 10417's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72257,
+     "entity_type": 0,
+     "position": [
+      3648.03,
+      -831.464,
+      -1893.15
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21096 marker WorldLocation2 51189 (1 of 6). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72334,
+     "entity_type": 0,
+     "position": [
+      -3491.34,
+      -884.964,
+      -1009.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51032, quest 10418's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72269,
+     "entity_type": 0,
+     "position": [
+      -3315.03,
+      -900.5,
+      -1034.36
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2192,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21097 marker WorldLocation2 51029 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72335,
+     "entity_type": 0,
+     "position": [
+      3695.3,
+      -838.48,
+      -1658.77
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51202, quest 10432's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72283,
+     "entity_type": 0,
+     "position": [
+      3928.95,
+      -842.875,
+      -1819.83
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 21115 marker WorldLocation2 51190 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72416,
+     "entity_type": 0,
+     "position": [
+      -3474.95,
+      -884.964,
+      -953.969
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51160, quest 10447's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72379,
+     "entity_type": 0,
+     "position": [
+      -3172.44,
+      -913.0,
+      -728.006
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2195,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21135 marker WorldLocation2 51159 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72388,
+     "entity_type": 0,
+     "position": [
+      -3192.02,
+      -905.25,
+      -567.997
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2191,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21135 marker WorldLocation2 51263 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72389,
+     "entity_type": 0,
+     "position": [
+      -3100.06,
+      -912.876,
+      -481.893
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2195,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21135 marker WorldLocation2 51264 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72518,
+     "entity_type": 0,
+     "position": [
+      3700.11,
+      -834.357,
+      -1643.55
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "WorldLocation2 51200, quest 10448's giver and receiver. PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72519,
+     "entity_type": 0,
+     "position": [
+      4258.75,
+      -802.138,
+      -2355.04
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2546,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21136 marker WorldLocation2 51191 (1 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72520,
+     "entity_type": 0,
+     "position": [
+      4255.235,
+      -803.396,
+      -2346.555
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2546,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21136 marker WorldLocation2 51191 (2 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72521,
+     "entity_type": 0,
+     "position": [
+      4246.75,
+      -803.5,
+      -2343.04
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2546,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "objective 21136 marker WorldLocation2 51191 (3 of 8). PR #408's unit list is not in this clone (the commit object is absent), so the position is derived from this client row by the same rule as the units above"
     }
    ]
   }
