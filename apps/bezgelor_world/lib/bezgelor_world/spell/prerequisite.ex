@@ -78,8 +78,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 94 QuestObjective6 (a checklist unit) - the non-player unit's QuestChecklistIdx bit is
       set in objective `value` of quest `objectId` of the player's log (client 0x14049f5b0 ->
       0x140611680; see `Quest.Info.checklist?/1`). Reads the player's `:quests` and the other
-      unit's `:quest_checklist_idx` (`met?/3` passes it); with the unit's own `:checklist_idx`,
-      as QuestChecklistBit below.
+      unit's `:quest_checklist_idx` (`met?/3` passes it).
     * 54, 67, 91, 155 (path) - the client's path manager: mission `value` under way (54),
       complete (67), the active path's level (91), mission `objectId`'s GetMissionState
       (155). Only the current episode's missions are known to the client. Reads
