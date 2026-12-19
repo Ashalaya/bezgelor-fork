@@ -159,9 +159,28 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
     assert %{status: :active} = running(zone)
 
-    # The exit unit is the way out (the connection's `BezgelorWorld.Instances.exit_instance/2` is a
-    # teleport; the player leaving the zone is what the zone sees).
+    # The Mall Exit Portal is the way out: using it asks the connection to go through it, and the
+    # connection teleports the player out (`BezgelorWorld.Instances.exit_instance/2`), which takes
+    # the player out of the zone. The test stands in for that last step.
     assert {:ok, %{direction: :exit}} = BezgelorWorld.Instances.portal(68_926)
+
+    exit_unit =
+      Enum.find(
+        Instance.creatures_in_range(zone, {0.0, 0.0, 0.0}, 100_000.0, true),
+        &(&1.entity.creature_id == 68_926)
+      )
+
+    exit_position = exit_unit.entity.position
+    move(zone, player, exit_position)
+    collect_packets(200)
+    Instance.activate_unit(zone, player, exit_unit.entity.guid, :cast, 7)
+    assert_receive {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _}, 3_000
+    Instance.client_side_interaction(zone, player, cast_id, 3)
+    Instance.client_side_interaction(zone, player, cast_id, 1)
+    assert_receive {:connection_message, {:use_portal, unit}}, 3_000
+    assert unit == exit_unit.entity.guid
+
+    # Out: the zone sees the player leave, and the run ends with them.
     assert {:ok, _entity} = Instance.leave(zone, player)
     _ = Instance.info(zone)
 
