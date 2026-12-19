@@ -38,8 +38,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   @nests 4488
   @mall_slank 4489
 
-  # The capture abilities the client's rows give: the slanks' throw and the Mall Slank's.
+  # The capture abilities the client's rows give: the slanks' throw and the Mall Slank's, and the
+  # nests' own activate spell.
   @throw 77_191
+  @nest_activate 83_573
   # Creature 68121 Festive Slank and 72562 Nest Slank for 4566, 68123 the Mall Slank for 4489,
   # and the nests of 4488 (a nest's own activate spell is 83573).
   @slanks [68_121, 72_562]
@@ -147,6 +149,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     # A nest carries no ability line: its own activate spell counts it (below).
     refute Map.has_key?(abilities, to_string(@nests))
+
+    # The nest's own activate spell is what the client asks the player to press.
+    for nest <- @nests_units do
+      assert {:ok, creature} = BezgelorData.Store.get(:creatures_full, nest)
+      assert Map.get(creature, :spell4IdActivate00) == @nest_activate
+    end
 
     # The ability is the client's own row, and the objectives' timers are the client's.
     assert {:ok, spell4} = BezgelorData.Store.get(:spells, @throw)
