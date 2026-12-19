@@ -52,12 +52,18 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
     Data.template(@event).objectives |> Enum.map(& &1.id) |> MapSet.new()
   end
 
-  # The units the main event counts, by the instance document or the stage data.
+  # The units the main event counts, by the instance document or the stage data. A unit a stage
+  # spawns is placed too, so the run can count it when its stage opens.
   defp placed do
     instance =
       Instances.spawns(Instances.for_world(@mall), :normal) |> Enum.map(& &1.creature_id)
 
-    MapSet.new(instance ++ LiveEventStages.creature_ids(@event))
+    spawned =
+      for {objective, specs} <- definition().objective_spawns,
+          %{creature_id: creature} <- specs,
+          do: creature
+
+    MapSet.new(instance ++ spawned)
   end
 
   defp event do
@@ -139,6 +145,35 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
     assert e.objectives[@main].count == 2
   end
 
+  test "each stage's units appear when the stage opens, not before" do
+    # The run does not stand the whole finale in the showroom from the start: the bots' stage spawns
+    # its two units as 5061 opens, and the probe as 5062 opens (the definition's `objective_spawns`),
+    # so the shopper meets the turrets, then the bots, then the probe, as the run goes.
+    definition = definition()
+
+    for {objective, creature} <- [{5061, hd(@bots)}, {5061, List.last(@bots)}, {5062, @probe}] do
+      specs = Map.get(definition.objective_spawns, objective, [])
+
+      assert Enum.any?(specs, &(&1.creature_id == creature)),
+             "objective #{objective} does not spawn creature #{creature}"
+
+      # Each spec is where the unit stands in the instance data's own place.
+      assert Enum.all?(specs, &match?(%{creature_id: c, count: 1} when is_integer(c), &1))
+    end
+
+    # And the instance document does not also place them: the document places them one way, the
+    # episode's spawns, not two.
+    placed = Instances.spawns(Instances.for_world(@mall), :normal) |> Enum.map(& &1.creature_id)
+
+    for creature <- @bots ++ [@probe] do
+      refute creature in placed,
+             "creature #{creature} is both placed by the instance and spawned by its stage"
+    end
+
+    # The turrets stay placed: the first stage's units are the mall's own (PR #408).
+    assert @turrets in placed
+  end
+
   test "the Proto-Probe's death ends the run" do
     e = event() |> to_main_event()
     {e, _out} = PublicEvent.succeed(e, @gather, 20)
@@ -166,6 +201,40 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
 
     # (the stage data names the units and what each stage counts; the instance document places them)
     assert LiveEventStages.creature_ids(@event) != []
+  end
+
+  test "the Main Event's units are drawn as themselves, not as the turrets' display" do
+    # A spawn's `display_info` wins over the creature's own display group
+    # (`Zone.Creatures.get_creature_template/2`), so a spawn that names one has to name one of its
+    # creature's own: the bots and the probe drawn with the turrets' display made the finale four
+    # turrets and three more, with no bots and no probe in it.
+    instance = Instances.for_world(@mall)
+
+    for creature <- [@turrets | @bots] ++ [@probe] do
+      {:ok, row} = BezgelorData.Store.get(:creatures, creature)
+      own = BezgelorData.Store.display_info_for_group(row.display_group_id, 0.0)
+      assert own != 0, "creature #{creature} has no display of its own"
+
+      # The instance document's placement, or the stage data's (a unit its stage spawns).
+      placed = Enum.filter(instance["spawns"], &(&1["creature_id"] == creature))
+
+      placed =
+        placed ++
+          for stage <- LiveEventStages.stages(@event),
+              spawn <- stage.spawns,
+              spawn.creature_id == creature,
+              do: %{"id" => "stage #{stage.objective}", "display_info" => spawn.display_info}
+
+      assert placed != [], "creature #{creature} stands nowhere in the mall"
+
+      for spawn <- placed do
+        shown = spawn["display_info"]
+
+        assert shown in [nil, 0, own],
+               "spawn #{spawn["id"]} (creature #{creature}) is sent display #{inspect(shown)}, " <>
+                 "not its own #{own}: the client draws another creature's body"
+      end
+    end
   end
 
   test "every objective the main event names is the event's own" do
@@ -213,6 +282,65 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
 
     for line <- [637_567, 637_566], do: assert({:ok, _} = BezgelorData.get_text(line))
     assert LiveEventStages.text(637_566) =~ "Proto-Probes"
+  end
+
+  test "the showroom gather is announced with the client's own line for it" do
+    # The client has the announcement the showroom gather makes (637565): the mall's caller tells the
+    # shoppers the main event is about to begin. The run sends it as the gather step opens, with the
+    # stage data's line (LiveEventStages.gather_line/1), so the step is not silent.
+    assert LiveEventStages.gather_line(@event) == 637_565
+    assert LiveEventStages.text(637_565) =~ "main event extravaganza"
+
+    # A drawn run with every station done, so the gather is the next step to open.
+    drawn = Run.draw(definition(), 20_261_219)
+    main = Run.main_steps(run())
+    steps = Enum.take(drawn.sequence, length(drawn.sequence) - length(main))
+    assert List.last(steps) != List.first(main)
+
+    {e, _out} = PublicEvent.new(Data.template(@event), drawn, 0)
+    {e, _out} = PublicEvent.join(e, @player, 1)
+
+    {_e, out} =
+      Enum.reduce(steps, {e, []}, fn step, {e, out} ->
+        Enum.reduce(step, {e, out}, fn oid, {e, out} ->
+          {e, more} = PublicEvent.succeed(e, oid, 20)
+          {e, out ++ more}
+        end)
+      end)
+
+    announced =
+      Enum.any?(out, fn
+        {:members, %BezgelorProtocol.Packets.World.ServerStoryTextUnit{text_id: 637_565}} -> true
+        _ -> false
+      end)
+
+    assert announced, "the showroom gather was not announced: #{inspect(out, limit: 12)}"
+  end
+
+  test "the presentation the client data does not give the Main Event's units" do
+    # What the client tables hold for the finale's units, read from Creature2: none of them has an
+    # action set, an action text, a voice, an aggro or aware sound, or an animation priority, so the
+    # server has no sound or animation of theirs to send. What they do have is their display (their
+    # own, see the display test) and their name text, which the client draws itself.
+    for creature <- [@turrets | @bots] ++ [@probe] do
+      {:ok, row} = BezgelorData.Store.get(:creatures, creature)
+
+      assert row.display_group_id > 0, "creature #{creature} has no display group"
+      assert BezgelorData.Store.display_info_for_group(row.display_group_id, 0.0) > 0
+
+      # (the Creature2 row's own id, not the full row: the store's simplified table has these fields)
+      assert BezgelorData.CreatureVisualEffects.get(creature) == [],
+             "creature #{creature} has a creation visual the finale does not send"
+    end
+
+    # The three stages' lines are the client's, and each stage has one; the gather's announcement too.
+    for objective <- @stages do
+      line = LiveEventStages.line(@event, objective)
+      assert is_integer(line)
+      assert LiveEventStages.text(line) not in [nil, ""]
+    end
+
+    assert LiveEventStages.text(LiveEventStages.gather_line(@event)) not in [nil, ""]
   end
 
   test "the run's payment is data: ColdCash, 10 a station and 25 for the Main Event, a day" do

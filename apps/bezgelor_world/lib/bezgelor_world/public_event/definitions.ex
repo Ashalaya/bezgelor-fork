@@ -119,6 +119,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   require Logger
 
+  alias BezgelorData.LiveEventStages
+
   @file_name "public_event_definitions.json"
   # The open-world events generated from the client tables (tools/research/open_world_events.py).
   @open_world_file "public_event_open_world.json"
@@ -244,7 +246,20 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()
+    |> with_stage_spawns()
   end
+
+  # A run whose `main_event_data` places its stages' units (`BezgelorData.LiveEventStages`): the stage
+  # spawns become the definition's `objective_spawns`, measured from its anchor, so each stage's units
+  # appear when its objective opens. A definition that writes its own `objective_spawns` keeps them.
+  defp with_stage_spawns(%{run: %{main_event_data: nil}} = definition), do: definition
+
+  defp with_stage_spawns(%{run: %{main_event_data: _}} = definition) do
+    stages = LiveEventStages.objective_spawns(definition.id, Map.get(definition, :anchor))
+    Map.update(definition, :objective_spawns, stages, &Map.merge(stages, &1))
+  end
+
+  defp with_stage_spawns(definition), do: definition
 
   # %{"phase" => 2, "on" => "start" | "active:4908" | "succeeded:4908"}
   defp phase_on(%{"phase" => phase, "on" => on}) do

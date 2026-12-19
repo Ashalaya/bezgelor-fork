@@ -29,9 +29,17 @@ defmodule BezgelorData.LiveEventStages do
           basis: String.t()
         }
 
+  @type gather :: %{
+          objective: non_neg_integer(),
+          line: non_neg_integer() | nil,
+          provenance: String.t() | nil,
+          basis: String.t() | nil
+        }
+
   @type event :: %{
           world_id: non_neg_integer(),
           stages: [stage()],
+          gather: gather() | nil,
           provenance: String.t() | nil,
           basis: String.t() | nil
         }
@@ -86,9 +94,49 @@ defmodule BezgelorData.LiveEventStages do
   @spec units(non_neg_integer()) :: [map()]
   def units(id), do: id |> stages() |> Enum.flat_map(& &1.spawns)
 
+  @doc """
+  Each stage's spawns as the public event's `objective_spawns`: `%{objective id => [spec]}`, where a
+  spec is `%{creature_id, count, radius, offset, aggro}` and `offset` is the spawn's place measured
+  from the event's anchor (the showroom gather). The stage's units appear when its objective opens,
+  so a stage's units are not in the showroom before the one before it is cleared.
+  """
+  @spec objective_spawns(non_neg_integer(), {float(), float(), float()} | nil) ::
+          %{non_neg_integer() => [map()]}
+  def objective_spawns(id, anchor) do
+    for stage <- stages(id), stage.spawns != [], into: %{} do
+      {stage.objective, Enum.map(stage.spawns, &spec(&1, anchor))}
+    end
+  end
+
+  # A stage spawn as the public event spawns it: its place measured from the anchor.
+  defp spec(spawn, anchor) do
+    {x, y, z} = spawn.position
+    offset = if anchor, do: {x - elem(anchor, 0), y - elem(anchor, 1), z - elem(anchor, 2)}, else: {0.0, 0.0, 0.0}
+
+    %{
+      creature_id: spawn.creature_id,
+      count: 1,
+      radius: 10.0,
+      offset: offset,
+      aggro: true,
+      if_missing: false
+    }
+  end
+
   @doc "The line the announcer says as the stage counting `objective_id` opens, or nil."
   @spec line(non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
   def line(id, objective_id), do: with(%{line: line} <- stage(id, objective_id), do: line)
+
+  @doc """
+  The event's gather, the step whose opening it announces (`gather`): `%{objective, line}`, or nil
+  when the event's finale names no gather.
+  """
+  @spec gather(non_neg_integer()) :: gather() | nil
+  def gather(id), do: (get(id) || %{})[:gather]
+
+  @doc "The line the announcer says as the event's gather opens, or nil."
+  @spec gather_line(non_neg_integer()) :: non_neg_integer() | nil
+  def gather_line(id), do: with(%{line: line} <- gather(id), do: line)
 
   @doc "The line's English text (the client's LocalizedText), or nil."
   @spec text(non_neg_integer()) :: String.t() | nil
@@ -129,7 +177,19 @@ defmodule BezgelorData.LiveEventStages do
       world_id: event["world_id"],
       provenance: event["provenance"],
       basis: event["basis"],
+      gather: parse_gather(event["gather"]),
       stages: Enum.map(event["stages"] || [], &parse_stage/1)
+    }
+  end
+
+  defp parse_gather(nil), do: nil
+
+  defp parse_gather(gather) do
+    %{
+      objective: gather["objective"],
+      line: gather["line"],
+      provenance: gather["provenance"],
+      basis: gather["basis"]
     }
   end
 

@@ -24,23 +24,25 @@ defmodule BezgelorWorld.PublicEvent.Run do
   its sub-step, the Doorbuster and the four presents). A run draws `draw` different stations with a
   generator started from its seed, so the same seed gives the same run (tests, a replay) and every
   station of the pool can come up. The `sequence` a drawn run plays is `opening`, then the stations
-  in their drawn order, then `main_event`.
+  in their drawn order, then `main_event`. A drawn run's `run.stations` are the stations it drew (the
+  whole pool is kept in `run.pool`), so the run pays for, and counts, what it plays.
 
   ## The pay
 
   `reward/5` says what a completed step pays (`run.reward` holds the amounts and the period): the
-  station's amount for a step that is one of the drawn run's stations, the Main Event's for its
-  completing step, and nothing else (a station's optional objectives pay nothing, and so does a
-  failed one). A step is paid at most once a day per character and per step, the day turning over
-  with the dailies (10:00 UTC, `BezgelorWorld.Quest.QuestLog.next_reset/2`). What was paid today is
-  kept by the character (`BezgelorDb.RunRewards`), so a relog does not pay twice. The amounts go
-  through the ordinary character-currency path, the player seeing the usual currency-gain feedback.
+  station's amount when a station's last step succeeds, the Main Event's for its completing step, and
+  nothing else (a station's optional objectives pay nothing, and so does a failed one). What is kept
+  is the station's id, so a station of many steps pays once. A station is paid at most once a day per
+  character and per station, the day turning over with the dailies (10:00 UTC,
+  `BezgelorWorld.Quest.QuestLog.next_reset/2`). What was paid today is kept by the character
+  (`BezgelorDb.RunRewards`), so a relog does not pay twice. The amounts go through the ordinary
+  character-currency path, the player seeing the usual currency-gain feedback.
   """
 
   alias BezgelorData.LiveEventStages
-  alias BezgelorWorld.Quest.QuestLog
 
-  @daily_period 1
+  # The period the paid-today store keeps (`BezgelorDb.RunRewards`): the daily quest day.
+  @period "daily"
   @random_key 0x5_7A_12
 
   @type drawn :: %{
@@ -55,24 +57,40 @@ defmodule BezgelorWorld.PublicEvent.Run do
   Draw a run of `definition`'s stations with seed `seed`: `%{seed, stations, sequence}`, where
   `stations` are the station groups drawn (each a list of steps), in the order the run plays them,
   and `sequence` is the sequence the event plays (opening, the stations, the Main Event).
+
+  The drawn definition's `run.stations` are the drawn stations, so what the run counts and pays for
+  is what it drew; the whole pool stays in `run.pool` (drawing it again draws from there).
   """
   @spec draw(map(), non_neg_integer()) :: drawn()
   def draw(definition, seed) when is_integer(seed) do
     run = Map.get(definition, :run) || %{}
-    pool = Map.get(run, :stations, [])
-    count = Map.get(run, :draw) || length(pool)
+    count = Map.get(run, :draw) || length(pool(definition)) || 0
 
     stations =
-      pool
+      definition
+      |> pool()
       |> pick(count, seed)
       |> Enum.map(fn group -> Enum.map(group, &List.wrap/1) end)
 
     definition
+    |> put_in([Access.key(:run, %{}), :stations], stations)
     |> Map.merge(%{
       seed: seed,
       stations: stations,
       sequence: opening(run) ++ Enum.map(stations, &List.flatten/1) ++ main_event(run)
     })
+  end
+
+  @doc """
+  The station groups a run draws among: the whole pool of the definition's `run.stations`
+  (`run.pool` once a run has been drawn from it), each a list of steps.
+  """
+  @spec pool(map()) :: [[non_neg_integer()]]
+  def pool(definition) do
+    run = Map.get(definition, :run) || %{}
+
+    (Map.get(run, :pool) || Map.get(run, :stations) || [])
+    |> Enum.map(&List.flatten/1)
   end
 
   @doc """
@@ -141,15 +159,48 @@ defmodule BezgelorWorld.PublicEvent.Run do
   def station_steps(definition),
     do:
       definition
-      |> Map.get(:run)
-      |> then(&Map.get(&1 || %{}, :stations, []))
+      |> stations()
       |> Enum.flat_map(&List.flatten/1)
+
+  @doc """
+  The station groups the definition plays, each a list of steps (`run.stations`: the whole pool, or
+  the stations a drawn run picked).
+  """
+  @spec stations(map()) :: [[non_neg_integer()]]
+  def stations(definition) do
+    definition
+    |> Map.get(:run)
+    |> then(&Map.get(&1 || %{}, :stations, []))
+    |> Enum.map(&List.flatten/1)
+  end
 
   @doc """
   The id a drawn station is known by: its first step (a station group's id in messages and tests).
   """
   @spec station_id(map(), [non_neg_integer()]) :: non_neg_integer() | nil
   def station_id(_definition, group), do: group |> List.flatten() |> List.first()
+
+  @doc """
+  The station group of the definition's pool that `step` belongs to, or nil. Its steps are in the
+  order the run plays them, so the last of them is the step whose success completes the station.
+  """
+  @spec station_of(map(), non_neg_integer()) :: [non_neg_integer()] | nil
+  def station_of(definition, step) do
+    Enum.find(stations(definition), &(step in &1))
+  end
+
+  @doc """
+  Whether `step` completing is the completion of a station (it is a station's last step) or of the
+  Main Event (it is `run.main_event_objective`): the moments a run pays for. A step in the middle of
+  a station is not one, so a station of many steps pays once, when it is done.
+  """
+  @spec completes?(map(), non_neg_integer()) :: boolean()
+  def completes?(definition, step) do
+    case station_of(definition, step) do
+      nil -> step == main_objective(Map.get(definition, :run))
+      group -> List.last(group) == step
+    end
+  end
 
   @doc """
   The steps `run.main_event` names as its stages, read from the event's stage data
@@ -176,6 +227,18 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The line the announcer says as the run's showroom gather opens (a LocalizedText id,
+  `LiveEventStages.gather_line/1`), or nil.
+  """
+  @spec gather_line(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def gather_line(definition, event_id) do
+    case get_in(definition, [:run, :main_event_data]) do
+      nil -> nil
+      _file -> LiveEventStages.gather_line(event_id)
+    end
+  end
+
+  @doc """
   The run's Main Event as `%{steps, gather, objective, stages}`: the sequence steps it plays, the
   showroom gather before it and its completing objective, and the stages (the stage data's, when the
   definition names a `main_event_data`).
@@ -197,11 +260,17 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
-  The reward a completed step of the run pays a character at `now`, as `PlayerQuests.reward/2`
-  actions: `{:currency, currency_type, amount}` once, `{:ok, []}` when it has been paid today or the
-  step is not one the run pays, `:none` when the step is not part of the run.
+  The reward a step of the run pays a character at `now`, as `PlayerQuests.reward/2` actions:
+  `{:currency, currency_type, amount}` once, `{:ok, []}` when it pays nothing, `:none` when the
+  definition has no run or no reward.
 
-  `opts`: `:result` (`:failure` pays nothing), `:paid` (the character's paid steps today, default
+  It pays for a **station**, not for a step: the amount is the station's, it is paid when the
+  station's last step succeeds, and what is kept is the station's id (`station_id/2`), so a station
+  of many steps pays its 10 once. The Main Event pays its own amount when `main_event_objective`
+  succeeds. Nothing else pays: a step in the middle of a station, a station's optional objectives and
+  a failed station (`:result` `:failure`) pay nothing, and neither does a station already paid today.
+
+  `opts`: `:result` (`:failure` pays nothing), `:paid` (the character's paid stations today, default
   read from `:store`), `:store` (the module keeping them, default `BezgelorDb.RunRewards`).
   """
   @spec reward(map(), non_neg_integer(), non_neg_integer(), DateTime.t(), keyword()) ::
@@ -217,43 +286,45 @@ defmodule BezgelorWorld.PublicEvent.Run do
       Keyword.get(opts, :result) == :failure ->
         {:ok, []}
 
-      step in station_steps(definition) ->
-        pay(step, reward["station"], reward["currency"], character_id, now, opts)
+      reward["period"] != @period ->
+        # (the store keeps the daily quest day; a period it does not know pays nothing)
+        {:ok, []}
 
       step == main_objective(run) ->
         pay(step, reward["main_event"], reward["currency"], character_id, now, opts)
 
-      true ->
+      not completes?(definition, step) ->
         {:ok, []}
+
+      true ->
+        [group] = [station_of(definition, step)]
+
+        pay(
+          station_id(definition, group),
+          reward["station"],
+          reward["currency"],
+          character_id,
+          now,
+          opts
+        )
     end
   end
 
-  defp pay(_step, nil, _currency, _character_id, _now, _opts), do: {:ok, []}
-  defp pay(_step, _amount, nil, _character_id, _now, _opts), do: {:ok, []}
+  defp pay(_station, nil, _currency, _character_id, _now, _opts), do: {:ok, []}
+  defp pay(_station, _amount, nil, _character_id, _now, _opts), do: {:ok, []}
+  defp pay(nil, _amount, _currency, _character_id, _now, _opts), do: {:ok, []}
 
-  defp pay(step, amount, currency, character_id, now, opts) do
+  defp pay(station, amount, currency, character_id, now, opts) do
     store = Keyword.get(opts, :store, BezgelorDb.RunRewards)
     paid = Keyword.get_lazy(opts, :paid, fn -> store.paid_today(character_id, now) end)
 
-    if MapSet.member?(paid, step) do
+    if MapSet.member?(paid, station) do
       {:ok, []}
     else
-      {:ok, _total} = store.mark_paid(character_id, [step], now)
+      {:ok, _total} = store.mark_paid(character_id, [station], now)
       {:ok, [{:currency, currency, amount}]}
     end
   end
-
-  @doc """
-  The character's paid steps for `now` (`[]` when nothing is stored): what a run pays for and what
-  the next completion checks. A character no store knows has paid nothing today.
-  """
-  @spec paid_today(non_neg_integer(), DateTime.t(), module()) :: MapSet.t()
-  def paid_today(character_id, now, store \\ BezgelorDb.RunRewards),
-    do: store.paid_today(character_id, now)
-
-  @doc "The end of the run's day for the daily period the reward gives (`QuestLog.next_reset/2`)."
-  @spec next_reset(DateTime.t()) :: DateTime.t()
-  def next_reset(now), do: QuestLog.next_reset(@daily_period, now)
 
   @doc false
   def hash(seed, key) when is_integer(seed), do: :erlang.phash2(key, 0x3FFF_FFFF) * 2 + seed

@@ -591,7 +591,7 @@ defmodule BezgelorWorld.PublicEvent do
     {e, out} =
       Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
 
-    {e, out} = run_pay(e, out, matches, killer, now, :success)
+    {e, out} = run_pay(e, out, matches, killer, :success)
 
     # A defend objective loses a unit.
     {e, out} =
@@ -1288,15 +1288,28 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   # A Main Event stage that opens is announced with the line the client's data gives it
-  # (`run.main_event_data`, `BezgelorData.LiveEventStages.line/2`): ServerStoryTextUnit carries the
-  # LocalizedText id, whose voice-over and visual the client plays itself.
+  # (`run.main_event_data`, `BezgelorData.LiveEventStages.line/2`), and so is the showroom gather the
+  # finale opens with (`LiveEventStages.gather_line/1`): ServerStoryTextUnit carries the LocalizedText
+  # id, whose voice-over and visual the client plays itself.
   defp stage_line(e, id) do
-    case Run.stage_line(e.definition, e.id, id) do
+    line =
+      Run.stage_line(e.definition, e.id, id) ||
+        if(id == gather_objective(e.definition), do: Run.gather_line(e.definition, e.id))
+
+    case line do
       nil ->
         []
 
       line ->
         [{:members, %World.ServerStoryTextUnit{text_id: line, unit_id: 0, text_bubble: false}}]
+    end
+  end
+
+  # The step a run's showroom gather is, its finale's first step (`Run.main_event_section/2`), or nil.
+  defp gather_objective(definition) do
+    case Map.get(definition, :run) do
+      nil -> nil
+      _run -> definition |> Run.main_event_section() |> Map.get(:gather)
     end
   end
 
@@ -1393,7 +1406,7 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :succeeded, now) do
-    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, now, :success)
+    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, :success)
     {e, out} = event_phases(e, out, {:succeeded, o.id})
 
     cond do
@@ -1410,11 +1423,21 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  defp after_status({e, out}, o, :failed, now) do
+    # (a step of the run that failed: the run's pay pays nothing for it)
+    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, :failure)
+
+    if e.status == :active and o.def.category == :main and
+         o.id not in Map.get(e.definition, :may_fail, []),
+       do: finish_out({e, out}, :failure, now),
+       else: {e, out}
+  end
+
   # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that was just completed or
   # failed, for the members who did it, as `{:run_step, guid, character_id, objective_id, result}`. What it
   # pays is the zone's business (`PublicEvent.Run.reward/5`, the database's paid-today set): this module stays
   # pure. An event without a `run` reports nothing.
-  defp run_pay(e, out, steps, guid, now, result) do
+  defp run_pay(e, out, steps, guid, result) do
     run = Map.get(e.definition, :run)
 
     if run == nil or Map.get(run, :reward) == nil do
@@ -1431,7 +1454,7 @@ defmodule BezgelorWorld.PublicEvent do
             cid = Map.get(e.members, g),
             is_integer(cid),
             {id, _count} <- steps,
-            id in (Run.station_steps(e.definition) ++ [Run.main_objective(run)]) do
+            Run.completes?(e.definition, id) do
           {:run_step, g, cid, id, result}
         end
 
@@ -1451,16 +1474,6 @@ defmodule BezgelorWorld.PublicEvent do
         _ -> {e, out}
       end
     end)
-  end
-
-  defp after_status({e, out}, o, :failed, now) do
-    # (a step of the run that failed: the run's pay pays nothing for it)
-    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, now, :failure)
-
-    if e.status == :active and o.def.category == :main and
-         o.id not in Map.get(e.definition, :may_fail, []),
-       do: finish_out({e, out}, :failure, now),
-       else: {e, out}
   end
 
   # The definition's sequence: when every objective of a step has succeeded,
@@ -1938,6 +1951,7 @@ defmodule BezgelorWorld.PublicEvent do
       id: e.id,
       status: e.status,
       phase: e.phase,
+      run: run_view(e),
       elapsed_ms: elapsed(e, now),
       members: map_size(e.members),
       participants: map_size(e.participants),
@@ -1979,5 +1993,17 @@ defmodule BezgelorWorld.PublicEvent do
         |> Map.new(&{&1.id, &1.status}),
       vote: e.vote && %{id: e.vote.id, votes: map_size(e.vote.choices)}
     }
+  end
+
+  # The run the event plays (`BezgelorWorld.PublicEvent.Run.draw/2`): its seed, the stations it drew
+  # (each a list of steps) and the sequence they make. Nil for an event without a run.
+  defp run_view(e) do
+    case Map.get(e.definition, :seed) do
+      seed when is_integer(seed) ->
+        %{seed: seed, stations: Run.stations(e.definition), sequence: e.definition.sequence}
+
+      _ ->
+        nil
+    end
   end
 end

@@ -41,6 +41,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             next_timer: %{},
             last: %{},
             meta: %{},
+            runs: %{},
             zones: %{},
             empty_since: %{}
 
@@ -99,6 +100,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   Start event `id` (`by`: :proximity, :timer, :zone, :script, :gm, :portal):
   `{state, :ok | {:error, reason}}`. An event the client tables don't have
   only starts from a script (a stand-in template).
+
+  An event whose definition has a `run` (`BezgelorWorld.PublicEvent.Run`) draws one here, so every
+  entry plays its own: the stations drawn from the pool, in the drawn order, then the Main Event. The
+  seed is fresh for the first entry and worked forward from the run before it for the next ones
+  (`Run.draw_again/3`), so a second entry does not play the same set again.
   """
   def start(state, id, by, effect) do
     pe = get(state)
@@ -118,6 +124,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       true ->
         template = template || PublicEvent.synthetic_template(id)
         definition = Map.get(pe.definitions, id) || Definitions.get(id)
+        {definition, seed} = drawn(pe, id, definition)
         now = now()
         {event, out} = PublicEvent.new(template, definition, now)
 
@@ -128,6 +135,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
               Map.put(pe.meta, id, %{
                 started_by: by,
                 started_at: DateTime.utc_now(),
+                run_seed: seed,
                 anchor: anchor(template, definition)
               }),
             empty_since: Map.put(pe.empty_since, id, now)
@@ -150,6 +158,30 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         {state, :ok}
     end
   end
+
+  # The definition an entry plays and the seed it drew with (`PublicEvent.Run`): the definition as
+  # the file gives it, with one run drawn from it. The first entry of a zone draws from a fresh seed;
+  # a later one draws again from the run that ended (`Run.draw_again/3`), so the mall does not play
+  # the same five stations twice running. An event without a `run` keeps its definition unchanged.
+  defp drawn(pe, id, definition) do
+    case Map.get(definition, :run) do
+      nil ->
+        {definition, nil}
+
+      _run ->
+        seed =
+          case Map.get(pe.runs, id) do
+            %{seed: seed, plays: plays} -> Run.hash(seed, {plays, :next_run})
+            _ -> fresh_seed()
+          end
+
+        {Run.draw(definition, seed), seed}
+    end
+  end
+
+  # The seed the first run of an event in a zone is drawn from: the process's own generator, so two
+  # zones (and two days of a zone) draw different sets.
+  defp fresh_seed, do: :rand.uniform(0x3FFF_FFFF)
 
   @doc "Stop event `id`: `:failure` ends it as failed (End packets), `:reset` quietly (Leave packets)."
   def stop(state, id, how, effect) do
@@ -1055,10 +1087,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
     summary = PublicEvent.summary(event, now) |> Map.put(:finished_at, DateTime.utc_now())
 
+    runs =
+      case {Map.get(pe.runs, id), event.definition |> Map.get(:seed)} do
+        {%{seed: _} = r, _} -> Map.put(pe.runs, id, %{r | plays: Map.get(r, :plays, 1) + 1})
+        {nil, seed} when is_integer(seed) -> Map.put(pe.runs, id, %{seed: seed, plays: 1})
+        _ -> pe.runs
+      end
+
     put(state, %{
       pe
       | events: Map.delete(pe.events, id),
         meta: Map.delete(pe.meta, id),
+        runs: runs,
         empty_since: Map.delete(pe.empty_since, id),
         cooldowns: Map.put(pe.cooldowns, id, now + cooldown),
         last: pe.last |> Map.put(id, summary) |> trim_last()
