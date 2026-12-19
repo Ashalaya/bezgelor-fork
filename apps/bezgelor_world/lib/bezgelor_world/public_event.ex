@@ -39,6 +39,7 @@ defmodule BezgelorWorld.PublicEvent do
 
   import Bitwise
 
+  alias BezgelorData.PublicEvents, as: Data
   alias BezgelorProtocol.Packets.World
 
   # PublicEventRemoveReason
@@ -87,6 +88,7 @@ defmodule BezgelorWorld.PublicEvent do
             members: %{},
             participants: %{},
             units: %{},
+            virtual_items: %{},
             vote: nil,
             thresholds: @default_thresholds,
             reward_type: @reward_type_individual,
@@ -529,10 +531,18 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   A member did something that may count: `{:activate, creature_id, groups}`
   (activated a unit), `{:interact, creature_id, groups}` (talked to or
-  interacted with it), `{:collect, item_id, count}` (looted an item),
-  `{:depot, creature_id}` (used a depot). The objectives in `except` are left
-  alone (a unit that already counted for them, `Zone.Instance`). `entry`: the used unit's own
-  checklist entry (0 to 31, its QuestChecklistIdx), or nil.
+  interacted with it), `{:loot, item_id, creature_id, groups, count}` (looted
+  an item off a creature), `{:depot, creature_id}` (used a depot),
+  `{:virtual_item, virtual_item_id, count}` (picked up a virtual item the event
+  yields) and `{:virtual_deposit, depot_id}` (used a virtual item depot). The
+  objectives in `except` are left alone (a unit that already counted for them,
+  `Zone.Instance`). `entry`: the used unit's own checklist entry (0 to 31, its
+  QuestChecklistIdx), or nil.
+
+  A virtual item (`{:virtual_item, ...}`) is held by the player for the event
+  (`held_virtual_items/2`) and counts for the VirtualCollect (22) objectives
+  whose item it is, and for a VirtualItemDeposit (28) objective only when the
+  player deposits it (`{:virtual_deposit, ...}`).
 
   A checklist objective (types 4 and 18) is a bitmask on the client, one bit per entry, and a unit
   whose Creature2 asks about its own entry (PrerequisiteType 119, `Quest.ChecklistIndex`) is drawn by
@@ -545,18 +555,27 @@ defmodule BezgelorWorld.PublicEvent do
   def credit(e, guid, what, now, except \\ [], entry \\ nil)
 
   def credit(%__MODULE__{status: :active} = e, guid, what, now, except, entry) do
+    # A virtual item picked up is the player's for the event before it counts, and a deposit takes it
+    # out of their hands: both are read from the state before the objective moves.
+    {e, what, held_out} = hold(e, guid, what)
+    deposits = deposit_amounts(e, what, guid)
+
     matches =
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
           not entry_done?(o, entry),
-          n = credit_amount(e, o.def, what),
+          n = credit_amount_for(e, o.def, what, guid),
           n > 0,
           do: {id, n}
 
-    Enum.reduce(matches, {e, []}, fn {id, n}, {e, out} ->
-      then_progress({mark_entry(e, id, entry), out}, id, n, guid, now)
-    end)
+    {e, out} =
+      Enum.reduce(matches, {e, []}, fn {id, n}, {e, out} ->
+        then_progress({mark_entry(e, id, entry), out}, id, n, guid, now)
+      end)
+
+    e = record_deposit(e, what, deposits)
+    {release(e, guid, what, out), held_out ++ out}
   end
 
   def credit(e, _guid, _what, _now, _except, _entry), do: {e, []}
@@ -602,11 +621,218 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  defp credit_amount(_e, %{type: :collect_item, object_id: item}, {:collect, item, count}), do: count
-  defp credit_amount(e, d, {:collect, item, count}), do: if(item in definition_credit(e, d.id, :collect), do: count, else: 0)
+  # CollectItem (2): `objectId` is a TargetGroup of the creatures that yield the pickups (all three
+  # non-zero rows of the client table; the semantic registry's `values[2]`), so an item looted off a
+  # creature of that group counts. The definition's `collect` list adds item ids.
+  defp credit_amount(
+         _e,
+         %{type: :collect_item, object_id: group},
+         {:loot, _item, _creature_id, groups, count}
+       )
+       when group not in [0, nil] do
+    if group in groups, do: count, else: 0
+  end
+
+  defp credit_amount(e, %{type: :collect_item} = d, {:loot, item, _creature_id, _groups, count}),
+    do: if(item in definition_credit(e, d.id, :collect), do: count, else: 0)
+
+  # VirtualCollect (22): `objectId` is the VirtualItem the objective collects.
+  defp credit_amount(
+         _e,
+         %{type: :virtual_collect, object_id: item},
+         {:virtual_item, item, count}
+       ),
+       do: count
+
+  # VirtualItemDeposit (28): `objectId` is a PublicEventVirtualItemDepot row. Depositing is what counts,
+  # and a deposit is the amount the player held of the depot's items (see `held/3`).
+  defp credit_amount(
+         _e,
+         %{type: :virtual_item_deposit, object_id: depot},
+         {:virtual_deposit, depot}
+       ),
+       do: 1
 
   defp credit_amount(_e, %{type: :interact_depot} = d, {:depot, depot_id}) when depot_id == d.object_id, do: 1
   defp credit_amount(_e, _d, _what), do: 0
+
+  # -- virtual items (types 22 and 28) -----------------------------------------------
+
+  @doc """
+  The units an objective's virtual items come from: the creatures of a VirtualCollect (22) or
+  VirtualItemDeposit (28) objective's TargetGroup, or the creatures its text names where the group
+  names none, and for a deposit the depot creature itself. `[]` for any other objective.
+  """
+  @spec relied_units(map()) :: [non_neg_integer()]
+  def relied_units(%{type: :virtual_item_deposit} = d) do
+    depot = if d.object_id > 0, do: Data.virtual_item_depot(d.object_id), else: nil
+    creature = if depot, do: Map.get(depot, :creature2Id, 0), else: 0
+
+    Enum.uniq(Data.virtual_source_units(d) ++ if(creature > 0, do: [creature], else: []))
+  end
+
+  def relied_units(%{type: :virtual_collect} = d), do: Data.virtual_source_units(d)
+
+  def relied_units(%{type: :collect_item, object_id: group}) when group > 0,
+    do: BezgelorData.Paths.target_group_creatures(group)
+
+  def relied_units(_objective), do: []
+
+  @doc "The units a virtual objective's item comes from (`relied_units/1`); `[]` for any other objective."
+  @spec virtual_source_units(map()) :: [non_neg_integer()]
+  def virtual_source_units(objective), do: Data.virtual_source_units(objective)
+
+  @doc """
+  The virtual items a unit of `creature_id` yields to the event when it is killed or used: the items
+  of the active objectives whose units it is (`relied_units/1`), or one of whose TargetGroups it is a
+  member of (`groups`, `BezgelorWorld.Quest.Relations`). The pick-up is the progress; the item itself
+  is only a name and an icon (`BezgelorData.PublicEvents.virtual_item/1`).
+  """
+  @spec virtual_yields(t(), non_neg_integer(), [non_neg_integer()]) :: [non_neg_integer()]
+  def virtual_yields(%__MODULE__{status: :active} = e, creature_id, groups) do
+    group_set = MapSet.new(List.wrap(groups))
+
+    for {_id, o} <- Enum.sort(e.objectives),
+        o.status == :active,
+        o.def.type in [:virtual_collect, :virtual_item_deposit],
+        yields?(o.def, creature_id, group_set),
+        item <- yield_items(o.def),
+        item > 0,
+        uniq: true,
+        do: item
+  end
+
+  def virtual_yields(_e, _creature_id, _groups), do: []
+
+  # The depot of a VirtualItemDeposit takes the items, it does not yield them (the Star-Comm Depot is a
+  # member of its objective's TargetGroup beside the scouts the codes come off). Any other unit of the
+  # group yields what its depot takes: the two are the same for a one-item depot, and a depot's other
+  # items are still the event's.
+  defp yields?(%{type: :virtual_item_deposit, object_id: depot} = d, creature_id, groups) do
+    depot > 0 and creature_id != depot_creature(depot) and yield_from_group?(d, groups)
+  end
+
+  defp yields?(d, creature_id, groups) do
+    creature_id in reliant_units(d) or
+      (d.target_group not in [0, nil] and MapSet.member?(groups, d.target_group))
+  end
+
+  defp yield_from_group?(d, groups),
+    do: d.target_group not in [0, nil] and MapSet.member?(groups, d.target_group)
+
+  defp depot_creature(depot) do
+    case Data.virtual_item_depot(depot) do
+      nil -> nil
+      row -> Map.get(row, :creature2Id)
+    end
+  end
+
+  defp reliant_units(d), do: relied_units(d)
+
+  # The items a unit of a virtual objective yields: the objective's own item (22), or the items its depot
+  # takes (28).
+  defp yield_items(%{type: :virtual_collect, object_id: item}), do: [item]
+
+  defp yield_items(%{type: :virtual_item_deposit, object_id: depot}),
+    do: Data.virtual_item_depot_items(depot)
+
+  defp yield_items(_d), do: []
+
+  @doc "The virtual items a player holds for the event (`guid`), by VirtualItem id."
+  @spec held_virtual_items(t(), non_neg_integer()) :: %{non_neg_integer() => non_neg_integer()}
+  def held_virtual_items(%__MODULE__{virtual_items: held}, guid), do: Map.get(held, guid, %{})
+  def held_virtual_items(_e, _guid), do: %{}
+
+  # A picked-up virtual item goes into the player's hands for the event; a deposit takes it out. Only
+  # items the event collects are held (an objective's item, or one a depot it has takes). A pickup sends
+  # nothing to the members: it moves no objective's count (only a deposit does), and the player's hold is
+  # not part of the status (`status_view/1`).
+  defp hold(e, guid, {:virtual_item, item, count})
+       when is_integer(guid) and is_integer(count) and count > 0 do
+    if collectable?(e, item) do
+      held = Map.update(held_virtual_items(e, guid), item, count, &(&1 + count))
+
+      {%{e | virtual_items: Map.put(e.virtual_items, guid, held)}, {:virtual_item, item, count},
+       []}
+    else
+      {e, {:virtual_item, item, count}, []}
+    end
+  end
+
+  defp hold(e, _guid, what), do: {e, what, []}
+
+  defp collectable?(e, item) do
+    Enum.any?(e.objectives, fn {_id, o} ->
+      o.status == :active and o.def.type in [:virtual_collect, :virtual_item_deposit] and
+        item in yield_items(o.def)
+    end)
+  end
+
+  # A deposit takes what the player held of the depot's items, and the objective's amount is that many.
+  defp credit_amount_for(e, d, {:virtual_deposit, depot}, guid)
+       when d.type == :virtual_item_deposit do
+    if d.object_id == depot, do: deposit_amount(e, d, guid), else: 0
+  end
+
+  defp credit_amount_for(e, d, what, _guid), do: credit_amount(e, d, what)
+
+  defp deposit_amount(e, d, guid),
+    do: e |> deposit_amounts({:virtual_deposit, d.object_id}, guid) |> Map.values() |> Enum.sum()
+
+  defp deposit_amounts(e, {:virtual_deposit, depot}, guid) do
+    held = held_virtual_items(e, guid)
+
+    for item <- Data.virtual_item_depot_items(depot),
+        n = Map.get(held, item, 0),
+        n > 0,
+        into: %{},
+        do: {item, n}
+  end
+
+  defp deposit_amounts(_e, _what, _guid), do: %{}
+
+  # What the player deposited counts on the objective's own status (`status_view/1`, data type 3).
+  defp record_deposit(e, {:virtual_deposit, depot}, deposits) do
+    Enum.reduce(e.objectives, e, fn
+      {id, %{def: %{type: :virtual_item_deposit, object_id: ^depot}} = o}, e ->
+        totals =
+          Enum.reduce(deposits, Map.get(o, :deposited, %{}), fn {item, n}, acc ->
+            Map.put(acc, item, Map.get(acc, item, 0) + n)
+          end)
+
+        %{e | objectives: Map.put(e.objectives, id, Map.put(o, :deposited, totals))}
+
+      _, e ->
+        e
+    end)
+  end
+
+  defp record_deposit(e, _what, _deposits), do: e
+
+  # The deposited items leave the player's hands.
+  defp release(e, guid, {:virtual_deposit, depot}, _out) do
+    items = Data.virtual_item_depot_items(depot)
+
+    case held_virtual_items(e, guid) do
+      %{} = held when map_size(held) > 0 ->
+        held = Map.drop(held, items)
+        held = if map_size(held) == 0, do: nil, else: held
+
+        %{
+          e
+          | virtual_items:
+              if(held,
+                do: Map.put(e.virtual_items, guid, held),
+                else: Map.delete(e.virtual_items, guid)
+              )
+        }
+
+      _ ->
+        e
+    end
+  end
+
+  defp release(e, _guid, _what, _out), do: e
 
   @doc "A script, GM or the portal advances an objective (NF `UpdateObjective(id, count)`)."
   @spec advance(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) :: {t(), out()}
@@ -1234,7 +1460,8 @@ defmodule BezgelorWorld.PublicEvent do
 
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
 
-    {%{e | units: %{}},
+    # A player's virtual items belong to the event: they go when it ends.
+    {%{e | units: %{}, virtual_items: %{}},
      out ++ List.flatten(ends) ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
   end
 
@@ -1334,7 +1561,8 @@ defmodule BezgelorWorld.PublicEvent do
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
     leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
-    {%{e | status: :failure, finished_at: now, members: %{}, units: %{}}, leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
+    {%{e | status: :failure, finished_at: now, members: %{}, units: %{}, virtual_items: %{}},
+     leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
   end
 
   # -- votes ---------------------------------------------------------------------------
@@ -1485,7 +1713,29 @@ defmodule BezgelorWorld.PublicEvent do
   defp status_view(%{def: %{type: type}} = o) when type in [:activate_target_group_checklist, :talk_to_checklist],
     do: %{status: o.status, count: entries_mask(o), dynamic_max: o.dynamic_max, ratio: o.ratio}
 
+  # A VirtualItemDeposit objective carries the depot's virtual items and how many of each the event has
+  # been given (client data type 3 VirtualItemDepot: `count u32` then `ItemId 14, Count u32` per entry),
+  # which the client's PublicEventObjective:GetVirtualDepotItems draws (`hold` on the objective, below).
+  defp status_view(%{def: %{type: :virtual_item_deposit} = d} = o) do
+    deposited = Map.get(o, :deposited, %{})
+
+    %{
+      status: o.status,
+      count: o.count,
+      dynamic_max: o.dynamic_max,
+      ratio: o.ratio,
+      data_type: 3,
+      # (the event's copy of each item, not the player's: nothing of the hold is sent here)
+      virtual_items: for(item <- deposit_items(d), do: {item, Map.get(deposited, item, 0)})
+    }
+  end
+
   defp status_view(o), do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
+
+  defp deposit_items(%{type: :virtual_item_deposit, object_id: depot}),
+    do: Data.virtual_item_depot_items(depot)
+
+  defp deposit_items(_d), do: []
 
   # `n` entries done as a bitmask (at most 32 bits: the status field is a u32).
   @doc false
