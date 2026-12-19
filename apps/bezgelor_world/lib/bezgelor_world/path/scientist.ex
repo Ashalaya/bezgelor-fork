@@ -98,7 +98,7 @@ defmodule BezgelorWorld.Path.Scientist do
   unit's and the player's height: a unit whose origin lies in the ground (a crystal, a plant) would
   otherwise put the bot under the terrain (seen in the client test of #1297).
   """
-  def scan_spot({tx, ty, tz} = target, {px, py, pz}) do
+  def scan_spot({tx, ty, tz}, {px, py, pz}) do
     dx = px - tx
     dz = pz - tz
     len = :math.sqrt(dx * dx + dz * dz)
