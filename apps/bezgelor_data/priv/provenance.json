@@ -152,6 +152,12 @@
     "drops"
    ]
   },
+  "designed_counts_again.json": {
+   "area": "Quests: Objectives",
+   "sections": [
+    "objectives"
+   ]
+  },
   "quest_zone_abilities.json": {
    "area": "Quests: Quest abilities",
    "sections": [

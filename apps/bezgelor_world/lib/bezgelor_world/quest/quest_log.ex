@@ -672,7 +672,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   `objective_update_matching/3` for an activation of the unit `unit_key`: an
   objective that this unit already advanced for the player (`quest.used_units`)
-  is skipped, and every objective that moves records the unit, so pressing one
+  is skipped, unless the step counts its unit again (`Info.counts_again?/1`,
+  QuestObjective flag 0x4), and every objective that moves records the unit, so pressing one
   unit N times credits an N-count objective once while a later objective of the
   same quest (Veggie Cannon, quest 2716: four steps on one unit) can still use
   it. The record is part of the quest map, so it is saved with the progress and
@@ -696,7 +697,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
       quest_objective_update(
         quest,
         info,
-        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
+        fn o ->
+          match?.(quest.id, o) and
+            (Info.counts_again?(o) or not unit_used?(quest, o.id, unit_key))
+        end,
         &apply_progress(&1, &2, progress),
         unit_key,
         checklist_bit
