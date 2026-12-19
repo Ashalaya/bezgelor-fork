@@ -404,7 +404,8 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
+     "respawn_time_ms": 30000
     },
     {
      "world_id": 22,
@@ -423,7 +424,8 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
+     "respawn_time_ms": 30000
     },
     {
      "world_id": 22,
@@ -442,7 +444,28 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
+     "respawn_time_ms": 30000
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2910.08,
+      -905.125,
+      -547.508
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "respawn_time_ms": 30000,
+     "provenance": "derived",
+     "basis": "objective 19132 marker WorldLocation2 50227 (4 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
     },
     {
      "world_id": 51,
@@ -518,7 +541,8 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
+     "respawn_time_ms": 30000
     },
     {
      "world_id": 51,
@@ -537,7 +561,8 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
+     "respawn_time_ms": 30000
     },
     {
      "world_id": 22,
