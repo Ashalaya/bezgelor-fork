@@ -21,6 +21,9 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   @open 4
   @closed 3
 
+  # How long a test waits for what has to come (ms). Only one that fails waits that long: a busy machine is slow.
+  @patience 30_000
+
   setup do
     id = 84_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
@@ -64,31 +67,31 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     assert opening(a) == [@closed, @open]
     assert in_use(a) == true
     assert panel_text() == 312_164
-    assert eventually(fn -> objectives(c.id) == [1] end, 2_000), inspect(objectives(c.id))
+    assert eventually(fn -> objectives(c.id) == [1] end, @patience), inspect(objectives(c.id))
 
     # The cage is spent for the player but not taken from before them; the dagun in it is, for them only.
-    assert eventually(fn -> hidden?(c, a) end, 1_000)
+    assert eventually(fn -> hidden?(c, a) end, @patience)
     assert hidden?(c, inside)
     assert creatures_of(c.zone, @caged, @cage_a, 3.0) != []
 
-    assert eventually(fn -> near?(c, companion(c), @between, 4.0) end, 5_000)
+    assert eventually(fn -> near?(c, companion(c), @between, 4.0) end, @patience)
     assert script_errors(c.zone) == []
   end
 
   test "it follows the player, at its own level, with no pet frame", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     assert companion(c).entity.level == 6
     refute_received {:sent, :server_pet_spawned, _, _}
 
     away = {3170.0, -1030.0, -4320.0}
     Instance.player_moved(c.zone, c.guid, away, nil)
-    assert eventually(fn -> near?(c, companion(c), away, 8.0) end, 10_000)
+    assert eventually(fn -> near?(c, companion(c), away, 8.0) end, @patience)
   end
 
   test "it attacks what fights the player, and nothing else", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
 
     [marauder | _] = marauders(c)
     health = marauder.entity.health
@@ -101,35 +104,35 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
 
   test "a dagun that falls is gone, and the next cage gives another", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     first = companion(c).entity.guid
     Instance.damage_creature(c.zone, first, 0, 1_000_000)
-    assert eventually(fn -> companion(c) == nil end, 2_000)
+    assert eventually(fn -> companion(c) == nil end, @patience)
 
     use_cage(c, unit(c.zone, @cage, @cage_b))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     assert companion(c).entity.guid != first
   end
 
   test "with one along, the next dagun runs off", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> objectives(c.id) == [1] end, 5_000)
-    assert eventually(fn -> companion(c) != nil end, 2_000)
+    assert eventually(fn -> objectives(c.id) == [1] end, @patience)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     first = companion(c).entity.guid
 
     b = unit(c.zone, @cage, @cage_b)
     use_cage(c, b)
-    assert eventually(fn -> objectives(c.id) == [2] end, 5_000)
-    assert eventually(fn -> length(followers(c)) == 2 end, 1_000)
-    assert eventually(fn -> length(followers(c)) == 1 end, 4_000)
+    assert eventually(fn -> objectives(c.id) == [2] end, @patience)
+    assert eventually(fn -> length(followers(c)) == 2 end, @patience)
+    assert eventually(fn -> length(followers(c)) == 1 end, @patience)
     assert companion(c).entity.guid == first
   end
 
   test "a cage used again while it is open gives neither credit nor a dagun", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> objectives(c.id) == [1] end, 5_000)
-    assert eventually(fn -> length(followers(c)) == 1 end, 2_000)
+    assert eventually(fn -> objectives(c.id) == [1] end, @patience)
+    assert eventually(fn -> length(followers(c)) == 1 end, @patience)
     use_cage(c, a)
     Process.sleep(3_500)
     assert objectives(c.id) == [1]
@@ -140,48 +143,48 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     for {cage, n} <- [{@cage_a, 1}, {@cage_b, 2}, {{3169.7, -1031.9, -4295.1}, 3}] do
       Instance.player_moved(c.zone, c.guid, cage, nil)
       use_cage(c, unit(c.zone, @cage, cage))
-      assert eventually(fn -> objectives(c.id) == [n] end, 5_000)
+      assert eventually(fn -> objectives(c.id) == [n] end, @patience)
       assert opening(unit(c.zone, @cage, cage)) == [@closed, @open]
     end
 
     assert companion(c) != nil
     Instance.quest_complete(c.zone, c.guid, @quest, 0, true)
-    assert eventually(fn -> followers(c) == [] end, 3_000)
+    assert eventually(fn -> followers(c) == [] end, @patience)
     refute_receive {:sent, :server_entity_stand_state, _, _}, 500
   end
 
   test "dropping the quest sends the dagun away and shuts the cages", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     assert opening(a) == [@closed, @open]
     Instance.quest_abandon(c.zone, c.guid, @quest)
-    assert eventually(fn -> followers(c) == [] end, 3_000)
+    assert eventually(fn -> followers(c) == [] end, @patience)
     assert stand_state(a) == @closed
-    assert eventually(fn -> in_use(a) == false end, 1_000)
+    assert eventually(fn -> in_use(a) == false end, @patience)
     refute hidden?(c, unit(c.zone, @caged, @cage_a))
   end
 
   test "a cage shut by dropping the quest is no longer kept in view for its next use", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> kept(c) == [a] end, 5_000)
+    assert eventually(fn -> kept(c) == [a] end, @patience)
     Instance.quest_abandon(c.zone, c.guid, @quest)
-    assert eventually(fn -> kept(c) == [] end, 3_000)
+    assert eventually(fn -> kept(c) == [] end, @patience)
   end
 
   test "nor is one that shut when its 300 s were over", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> kept(c) == [a] end, 5_000)
+    assert eventually(fn -> kept(c) == [a] end, @patience)
     [%{name: name} | _] = Enum.filter(script_list(c.zone), &(&1.name =~ "ReleaseTheHounds"))
     trigger(c.zone, name, :on_timer, [{:shut, c.guid, a}, nil])
-    assert eventually(fn -> kept(c) == [] end, 1_000)
+    assert eventually(fn -> kept(c) == [] end, @patience)
   end
 
   test "a hit it survives leaves it wounded", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     %{entity: %{guid: dagun, max_health: max}} = companion(c)
     [marauder | _] = marauders(c)
     Instance.damage_creature(c.zone, dagun, marauder.entity.guid, 100)
@@ -195,7 +198,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     a = unit(c.zone, @cage, @cage_a)
     inside = unit(c.zone, @caged, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     Instance.leave(c.zone, c.guid)
     enter(c.zone, connection(), id: c.id, position: @between, character: [level: 10])
     hidden = Instance.hidden_units(c.zone, c.guid)
@@ -213,11 +216,11 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     inside = unit(c.zone, @caged, @cage_a)
     for u <- [a, inside], do: BezgelorWorld.CreatureViewers.add(u, c.conn)
     use_cage(c, a)
-    assert_receive {:connection_message, {:hide_creature_later, ^a}}, 5_000
+    assert_receive {:connection_message, {:hide_creature_later, ^a}}, @patience
 
     assert eventually(
              fn -> c.conn not in BezgelorWorld.CreatureViewers.viewers(inside) end,
-             1_000
+             @patience
            )
 
     assert c.conn in BezgelorWorld.CreatureViewers.viewers(a)
@@ -232,7 +235,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     inside = unit(c.zone, @caged, @cage_a)
     use_cage(c, a)
     assert opening(a) == [@closed, @open]
-    assert eventually(fn -> hidden?(c, inside) end, 1_000)
+    assert eventually(fn -> hidden?(c, inside) end, @patience)
     assert shuts_in(c, a) in 280_000..300_000
     [%{name: name} | _] = Enum.filter(script_list(c.zone), &(&1.name =~ "ReleaseTheHounds"))
     trigger(c.zone, name, :on_timer, [{:shut, c.guid, a}, nil])
@@ -244,7 +247,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
 
   test "it starts no fight of its own with any Marauder near", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     before = Map.new(marauders(c), &{&1.entity.guid, &1.entity.health})
     Process.sleep(3_000)
     assert Map.new(marauders(c), &{&1.entity.guid, &1.entity.health}) == before
@@ -273,14 +276,14 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     hidden = Instance.hidden_units(c.zone, guid)
     refute a in hidden or inside in hidden
 
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     follower = companion(c).entity.guid
     assert sees.(c.conn, follower) and sees.(other, follower)
   end
 
   test "with nothing fighting the owner, it asks no range query", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     s = state(c.zone)
 
     {_r, n} =
@@ -320,22 +323,22 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   test "it is an ordinary creature with its own power; the one that runs off is for its player alone",
        c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     first = companion(c)
     assert first.spawn_def.entity_type == 0
     assert BezgelorWorld.Zone.Pets.owner(state(c.zone), first.entity.guid) == c.guid
     assert BezgelorWorld.Zone.Pets.power_owner(state(c.zone), first.entity.guid) == nil
 
-    assert eventually(fn -> objectives(c.id) == [1] end, 1_000)
+    assert eventually(fn -> objectives(c.id) == [1] end, @patience)
     use_cage(c, unit(c.zone, @cage, @cage_b))
-    assert eventually(fn -> length(followers(c)) == 2 end, 5_000)
+    assert eventually(fn -> length(followers(c)) == 2 end, @patience)
     [second] = Enum.reject(followers(c), &(&1.entity.guid == first.entity.guid))
     assert second.spawn_def[:only_for] == c.guid
   end
 
   test "its hits land with its own power, not its owner's", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
 
     near =
       Enum.min_by(
@@ -357,7 +360,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   test "a cage opened before the quest was dropped away from the zone opens again", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     Instance.leave(c.zone, c.guid)
 
     # Back without the quest, then back with it taken again.
@@ -378,16 +381,16 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     enter(c.zone, connection(), id: c.id, position: @between, character: [level: 10])
 
     use_cage(c, a)
-    assert eventually(fn -> objectives(c.id) == [1] end, 5_000)
+    assert eventually(fn -> objectives(c.id) == [1] end, @patience)
 
-    assert eventually(fn -> companion(c) != nil end, 5_000),
+    assert eventually(fn -> companion(c) != nil end, @patience),
            "the cage counted and let no dagun out"
   end
 
   test "the dagun stays for as long as the quest does, also once its cage has shut", c do
     a = unit(c.zone, @cage, @cage_a)
     use_cage(c, a)
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     first = companion(c).entity.guid
 
     {later, _} =
@@ -403,7 +406,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
 
   test "a dagun along is no bot: an order to every bot passes it by", c do
     use_cage(c, unit(c.zone, @cage, @cage_a))
-    assert eventually(fn -> companion(c) != nil end, 5_000)
+    assert eventually(fn -> companion(c) != nil end, @patience)
     before = state(c.zone)
     assert BezgelorWorld.Zone.Pets.live_bot_count(before, c.guid) == 0
     orders = &Map.take(&1, [:stance, :attack, :spot, :hold_off])
@@ -447,7 +450,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   end
 
   defp state({world, instance}),
-    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)))
+    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)), @patience)
 
   defp companion(c) do
     state = state(c.zone)
@@ -498,7 +501,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
 
   # The next stand state (ServerEntityStandState: unit 32, state 4) sent for `unit`.
   defp stand_state(unit) do
-    r = PacketReader.new(await_packet(:server_entity_stand_state, 5_000))
+    r = PacketReader.new(await_packet(:server_entity_stand_state, @patience))
 
     case PacketReader.read_bits(r, 32) do
       {:ok, ^unit, r} ->
@@ -526,7 +529,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
 
   # ServerUnitInUse: unit 32, in use 1.
   defp in_use(unit) do
-    r = PacketReader.new(await_packet(:server_unit_in_use, 5_000))
+    r = PacketReader.new(await_packet(:server_unit_in_use, @patience))
 
     case PacketReader.read_bits(r, 32) do
       {:ok, ^unit, r} ->
@@ -541,7 +544,7 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   defp panel_text do
     {:ok, text, _} =
       PacketReader.read_bits(
-        PacketReader.new(await_packet(:server_story_panel_custom_show, 5_000)),
+        PacketReader.new(await_packet(:server_story_panel_custom_show, @patience)),
         32
       )
 

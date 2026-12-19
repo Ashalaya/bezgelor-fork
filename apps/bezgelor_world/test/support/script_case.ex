@@ -66,8 +66,9 @@ defmodule BezgelorWorld.ScriptCase do
     {:ok, pid} = InstanceSupervisor.start_instance(world_id, instance_id, zone_data)
     ExUnit.Callbacks.on_exit(fn -> InstanceSupervisor.stop_instance(world_id, instance_id) end)
     allow_database(pid)
-    # Wait for the spawns and scripts to load (handle_continue).
-    _ = Instance.info({world_id, instance_id})
+    # Wait for the spawns and scripts to load (handle_continue). World 51 has 28,000 creatures: a busy machine needs
+    # more than the 10 s a call waits for it.
+    _ = GenServer.call(pid, :info, 60_000)
     {world_id, instance_id}
   end
 
