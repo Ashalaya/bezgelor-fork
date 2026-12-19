@@ -58,6 +58,28 @@ defmodule BezgelorCore.ChallengeBags do
   @spec rule(non_neg_integer()) :: rule() | nil
   def rule(id), do: Map.get(@rules, id)
 
+  @doc """
+  Every Item2 ID this module names: the bags and all they can give. The IDs are
+  written here by hand, so a test checks each against the client's Item2 table.
+  """
+  @spec item_ids() :: [pos_integer()]
+  def item_ids do
+    contents =
+      Enum.flat_map(@rules, fn
+        {_bag, {kind, tier}} when kind in [:crafter, :hoard] ->
+          {good, excellent, superb} = Map.fetch!(@materials, tier)
+          if kind == :hoard, do: superb, else: good ++ excellent ++ superb
+
+        {_bag, {:runecrafting, fragment, _, _, pool}} ->
+          [fragment | Enum.to_list(pool)]
+
+        {_bag, {:cache, runes}} ->
+          runes
+      end)
+
+    Enum.uniq(Map.keys(@rules) ++ contents)
+  end
+
   @doc "Roll once per opening and combine repeated draws into one stack per item."
   @spec roll(rule(), (-> float())) :: [{pos_integer(), pos_integer()}]
   def roll({:crafter, tier}, rand) do
