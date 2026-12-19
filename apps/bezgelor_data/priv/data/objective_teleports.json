@@ -672,28 +672,6 @@
    "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
   },
   {
-   "objective": 15771,
-   "quest": 8793,
-   "label": "Expedition: The Starchaser: 'Use the transport ship in Sovereign's Landing to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 15773,
-   "quest": 8794,
-   "label": "Expedition: The Starchaser: 'Use the transport ship at Touchdown Site Bravo to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
    "objective": 16347,
    "quest": 9068,
    "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
@@ -1379,6 +1357,22 @@
    "by": "unit",
    "creatures": [
     42433
+   ]
+  },
+  {
+   "objective": 15771,
+   "quest": 8793,
+   "by": "unit",
+   "creatures": [
+    51705
+   ]
+  },
+  {
+   "objective": 15773,
+   "quest": 8794,
+   "by": "unit",
+   "creatures": [
+    46003
    ]
   },
   {

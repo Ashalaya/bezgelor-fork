@@ -8867,20 +8867,31 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     (`Teleporters.step/4`), as at every other pad. The respawn of a player who dies before the escape starts there
     too. Provenance guess (no table names the portal's arrival). Status: designed.
   Where: `eldan_teleporters.json`, `instances/`, `designed_spawns.json`. Status: designed.
+- **The transports to Space Station Venture and the way back** (2026-12-19). "Expedition: The Starchaser" (Exile 8794,
+  Dominion 8793, level 29 and up) sends the player to Space Madness (world 2149) with a transport ship in Farside, which
+  the captured world data lacks. Creature2 46003 (Exile, Touchdown Site Bravo) and 51705 (Dominion, Sovereign's Landing),
+  both InstancePortal 60, stand on the markers of the two steps (WorldLocation2 37726 and 41069), where the archived
+  Jabbithole page has its users' sightings, (4424, -5587) and (3968, -5125). The way back is the client's own exit of that
+  world, Creature2 46014 "Leave Space Station Venture" (InstancePortal 62, type 3), at (-10, 352) aboard the shuttle,
+  where the archived page saw it. It returns a player to where they came in, and a player with no stored place to their
+  own faction's transport. Our choices: the way out's height (5.1, the shuttle floor at the client's locations round it),
+  the facing of all three, and the place of Captain Tero (46027), who gives 8794 and stood on the Exile marker by rule: now
+  2 m beside where the archive saw the captain, 10 m from the transport. Where:
+  `tools/research/shiphand_space_madness.py`, `tools/designed_spawns/generate.py`. Status: reference (the places), guess
+  (height and facing).
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
   without a way back is not written. Closed on 2026-12-02: Psychic Rescue in Progress (9063, 9122), "Solid Gold
   Gangster" 8173, "The Sunken Temple" 6794 (below) and The Megadroids (7768 / 14382, an Eldan pad pair into Primal
   Kinesis Lab 9's entry hall). Besides the thirteen steps whose claimed mover moves nobody (above: the Drusera steps,
-  8051, 21196 and 21198), the 13 still open, and what would close each (units to capture in a client):
+  8051, 21196 and 21198), the 11 still open, and what would close each (units to capture in a client):
   * no captured units in the step's world, so neither a unit to key a move on nor a way back: Deadman's Landing
     (6273 / 9621, 6483 / 10025; Halon Ring 1068: the High Stakes teleporter at WorldLocation2 21262 and where it
     lands); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
     player at all); Infiltrator's and Intruder's Demise (7438 / 13526, 7440 / 13533; world 2997: the Exo-Lab 22
     Teleport Pads 36209 and 36210 and the landing inside); Glimmers of Life and Measuring Life (7856 / 14210, 7857 /
     14381; Farside 1421: the landings are known, the forest ends 32457 and 32462, but the pads back up and the
-    step's targets are not captured); Expedition: The Starchaser (8793 / 15771, 8794 / 15773: the transport ships at
-    Sovereign's Landing and Touchdown Site Bravo, and the expedition Space Station Venture, WorldZone 2411); The
+    step's targets are not captured); The
     Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
     62121, the arrival and the way back);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
