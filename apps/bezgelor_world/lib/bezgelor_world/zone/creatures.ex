@@ -699,30 +699,163 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # What `BezgelorProtocol.CreatureView` reads of a creature (`packets_for/1`, `shown_to?/2`, and the guid of
+  # `enter_world/3`), listed here so that nothing else goes to a connection. A field the view starts to read
+  # must be added to the list (`BoundedZoneRepliesTest` builds creatures with state of every kind and
+  # compares the packets).
+  @view_keys [
+    :burrowed_display,
+    :entity,
+    :template,
+    :ai,
+    :spawn_def,
+    :tag,
+    :node_display,
+    :scurried,
+    :pose,
+    :still,
+    :door_open,
+    :platform,
+    :passengers,
+    :creature_row
+  ]
+  @view_entity_keys [
+    :guid,
+    :name,
+    :account_id,
+    :creature_id,
+    :display_info,
+    :outfit_info,
+    :faction,
+    :level,
+    :health,
+    :max_health,
+    :position,
+    :rotation
+  ]
+  @view_ai_keys [
+    :state,
+    :movement_path,
+    :movement_start_time,
+    :movement_duration,
+    :patrol_speed,
+    :wander_speed,
+    :patrol_spline
+  ]
+  @view_spawn_keys [
+    :active_prop_id,
+    :birth,
+    :display_info,
+    :entity_type,
+    :faction1,
+    :faction2,
+    :health,
+    :interrupt_armor_max,
+    :keep_height,
+    :mode,
+    :only_for,
+    :pet,
+    :outfit_info,
+    :owner,
+    :quest_checklist_idx,
+    :scale,
+    :socket_id,
+    :stat_overrides,
+    :unit_vehicle_id,
+    :vendor,
+    :visible_items
+  ]
+
   @doc """
   A creature's state as a player's connection needs it to create the creature
-  (`BezgelorProtocol.CreatureView.packets_for/1`): the state without its patrol's waypoint list, in
-  its AI and in its spawn definition. A reply leaves the zone by copy, and the copy does not share:
-  a long patrol's waypoints are tens of thousands of words, held twice, which a view of a populated
-  zone multiplied past a connection's heap limit (#2490). The packets are the same: they read the
-  path the creature is on now (`movement_path`), not the patrol's list.
+  (`BezgelorProtocol.CreatureView.packets_for/1`): only what the view reads, and of the entity, the AI and
+  the spawn definition only the fields it reads. A reply leaves the zone by copy, and the copy does not
+  share: whatever a creature's state points at (auras, a script's context, a caster, a patrol's waypoint
+  list) arrives whole, once for every place that holds it. A view of a populated zone multiplied past a
+  connection's heap limit (134,217,728 words, 1 GiB) in #2490 and again in #2551. The packets are the same:
+  `BoundedZoneRepliesTest` compares them byte for byte.
   """
   @spec view_state(creature_state()) :: creature_state()
   def view_state(%{} = creature_state) do
-    creature_state
-    |> drop_waypoints(:ai)
-    |> drop_waypoints(:spawn_def)
+    view = Map.take(creature_state, @view_keys)
+
+    view
+    |> project(:entity, @view_entity_keys)
+    |> project(:ai, @view_ai_keys)
+    |> project(:spawn_def, @view_spawn_keys)
+    |> project_pet()
   end
 
-  defp drop_waypoints(creature_state, key) do
-    case Map.get(creature_state, key) do
-      %{patrol_waypoints: [_ | _]} = part ->
-        Map.put(creature_state, key, %{part | patrol_waypoints: []})
+  @unit_entity_keys [
+    :guid,
+    :type,
+    :name,
+    :creature_id,
+    :level,
+    :health,
+    :max_health,
+    :is_dead,
+    :faction,
+    :position
+  ]
+
+  @doc """
+  A creature's state as the connection-side callers of `Zone.Instance.get_unit/2` read it: its position,
+  its creature id, its health, its AI state and the three it has most threat against, whether it is
+  despawned or holds a leash point, and the entity type of its spawn. A unit the whole state of which
+  would be copied to a connection is a unit whose state a player's long play has grown (#2551).
+  """
+  @spec unit_state(creature_state() | nil) :: map() | nil
+  def unit_state(nil), do: nil
+
+  def unit_state(%{} = creature_state) do
+    ai = Map.get(creature_state, :ai)
+
+    top_threat =
+      case ai do
+        %{threat_table: %{} = table} ->
+          table |> Enum.sort_by(fn {_guid, threat} -> -threat end) |> Enum.take(3) |> Map.new()
+
+        _ ->
+          %{}
+      end
+
+    %{
+      entity: project_part(Map.get(creature_state, :entity), @unit_entity_keys),
+      ai: project_part(ai, [:state, :target_guid]) |> put_threat(top_threat),
+      spawn_def: Map.take(Map.get(creature_state, :spawn_def) || %{}, [:entity_type]),
+      despawned: Map.get(creature_state, :despawned, false),
+      leash_position: Map.get(creature_state, :leash_position)
+    }
+  end
+
+  defp put_threat(%{} = ai, top), do: Map.put(ai, :threat_table, top)
+  defp put_threat(ai, _top), do: ai
+
+  defp project_part(%{__struct__: module} = part, keys),
+    do: Map.merge(struct(module), Map.take(part, keys))
+  defp project_part(%{} = part, keys), do: Map.take(part, keys)
+  defp project_part(other, _keys), do: other
+
+  # A struct keeps its type (the view matches on `%AI{}`); the fields left out take their defaults.
+  defp project(view, key, keys) do
+    case Map.get(view, key) do
+      %{__struct__: module} = part ->
+        Map.put(view, key, Map.merge(struct(module), Map.take(part, keys)))
+
+      %{} = part ->
+        Map.put(view, key, Map.take(part, keys))
 
       _ ->
-        creature_state
+        view
     end
   end
+
+  # The spawn's `:pet` is read for its owner only (`get_in(spawn_def, [:pet, :owner])`).
+  defp project_pet(%{spawn_def: %{pet: %{} = pet} = spawn_def} = view),
+    do: %{view | spawn_def: %{spawn_def | pet: Map.take(pet, [:owner])}}
+
+  defp project_pet(view), do: view
 
   @doc """
   What changes in a player's view at `position`: `{entering, leaving}`. `entering` holds `{guid, creature}` (where

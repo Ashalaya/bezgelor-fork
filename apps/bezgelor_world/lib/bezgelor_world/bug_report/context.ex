@@ -647,7 +647,7 @@ defmodule BezgelorWorld.BugReport.Context do
         fn
           guid when is_integer(guid) ->
             try do
-              Instance.get_creature(zone, guid)
+              Instance.get_unit(zone, guid)
             catch
               :exit, _ -> nil
             end
