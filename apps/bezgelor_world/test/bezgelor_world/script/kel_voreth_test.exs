@@ -812,8 +812,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
       guid = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 5.0), do: c.entity.guid end, 3_000)
       {:ok, :damaged, _} = damage(zone, guid, player, 1)
-      # (on his other side, out of the player's reach: it reaches him at once)
-      Instance.scripts(zone, {:signal_maps, :spawn, {53_854, {fx, fy, fz + 1.0}, 25}})
+      # (on his other side, within its 3 m of him at once and 5.4 m from the player, beyond its 2.5 m catch: closer, the
+      # player caught it as it rolled in)
+      Instance.scripts(zone, {:signal_maps, :spawn, {53_854, {fx, fy, fz + 2.9}, 25}})
 
       # (the sphere puts 60501 on him; his next swing's Surge 58767 takes it off again (its effect 80), so with the
       # player at his feet it may be gone before a look at his auras: the action and the burst are what count)
@@ -1566,8 +1567,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "the Rock Show throws a player in its circle 20 m away from the forge, once in 1.5 s, without a knockdown" do
       zone = dungeon_zone()
       forge = {-16.28, -737.08, 998.57}
-      inside = join(zone, position: {-9.77, -739.11, 993.05})
-      outside = join(zone, position: {-60.0, -739.11, 1_045.0})
+      # (two players need two ids: a join without one is the same player again)
+      inside = join(zone, id: 7_801, position: {-9.77, -739.11, 993.05})
+      outside = join(zone, id: 7_802, position: {-60.0, -739.11, 1_045.0})
       # (the opening spawns the Rock Show's unseen unit and starts his fight)
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
       assert_action(zone, {:timer, :rock_show, 700}, 2_000)
@@ -1598,13 +1600,15 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     # (in game nothing of the Fissures was seen or felt: a player standing on one must see its Inferno and be hit)
     test "a Fissure of the opening erupts: Inferno at itself, and a player standing on it is hit" do
       zone = dungeon_zone()
-      player = join(zone, position: {4.0, -741.5, 990.0})
+      # (the wave-1 Fissure at (49, 973), outside the Rock Show's 32 m circle: at (4, 990) the opening's knockback threw
+      # the player off it)
+      player = join(zone, position: {49.0, -741.5, 973.0})
       flush()
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
       assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, nil])
-      assert eventually(fn -> length(creatures_of(zone, 51_431, {4.0, -741.5, 990.0}, 3.0)) == 1 end, 2_000),
-             "no Fissure at (4, 990): #{inspect(script_errors(zone), limit: 4)}"
+      assert eventually(fn -> length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0)) == 1 end, 2_000),
+             "no Fissure at (49, 973): #{inspect(script_errors(zone), limit: 4)}"
 
       await_spell_start(51_991)
       assert eventually(fn -> player_health(zone, player) < @sturdy end, 5_000),
