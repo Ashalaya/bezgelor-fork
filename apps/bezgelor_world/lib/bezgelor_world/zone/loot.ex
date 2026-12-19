@@ -163,8 +163,13 @@ defmodule BezgelorWorld.Zone.Loot do
   `killer` and `guids` are the killer and the creature's threat list.
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
-  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
-    state = if no_loot?(state, creature.guid), do: forget(state, creature.guid), else: roll(state, killer, guids, creature)
+  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature)
+      when is_integer(creature_id) do
+    state =
+      if no_loot?(state, creature.guid),
+        do: forget(state, creature.guid),
+        else: roll(state, killer, guids, creature)
+
     event_virtual_dropped(state, guids, creature)
   end
 
