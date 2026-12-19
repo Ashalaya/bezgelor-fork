@@ -154,8 +154,11 @@ defmodule BezgelorWorld.Spell.Procs do
   # Only its Telekinetic Storm row listens to critical periodic ticks.
   @storm_crit_proc_row 208_461
 
-  # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event.
-  @multi_heal_rows [141_665, 141_551]
+  # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event. So does
+  # Empowering Probes' eighth tier (GitHub #2588): its "T4/T8 Buff" (83178) holds a Multi-Hit row
+  # (219620, the extra damage, 83180) and a Multi-Heal row (219621: "When your direct heal Multi-Hits,
+  # restore an additional ... health to the targeted ally", 83181 at the healed unit, group 248).
+  @multi_heal_rows [141_665, 141_551, 219_621]
 
   # Only verified automatic shutoffs listen for this event.
   @vital_changed_rows [210_339, 210_455, 210_642]
