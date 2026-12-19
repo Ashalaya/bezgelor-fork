@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
+| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 209 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -116,27 +116,6 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:89` | id list attribute `@scripted_dummies` | 70_966, 70_967, 70_968, 70_975, 71_382, 71_386 | #220 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:100` | id list attribute `@event_success_keeps_marker` | 19_346 | bez-ftow |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:244` | id list attribute `@mapjabbit_steps` | 12_893, 12_863, 12_894, 12_895 | #1707 |
-<<<<<<< HEAD
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:264` | function head with a literal id `defp event_matches?(%{id: 10_304}, {kind, _}, _groups)` | 10_304 | #949 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:783` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:847` | id list attribute `@follow_on_kills` | 17_957, 17_953 | #2104 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:848` | id list attribute `@follow_on_units` | 28_167 | #2104 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:907` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:913` | id list attribute `@designed_credit_switches` | 12_905, 14_398, 14_588 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1253` | id list attribute `@listed_approach_units` | 6_159, 16_595, 9_737, 28_198, 14_639, 28_198, 7_655, 21_678 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1265` | id list attribute `@designed_approach_units` | 8_204, 24_218 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1278` | id list attribute `@watch_units` | 7_315, 20_499 | #1960 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1295` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1300` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1533` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2247` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2260` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2330` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2344` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2357` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2373` | id list attribute `@communique_steps` | 9_998 | #972 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2387` | id list attribute `@shard_charges` | 18_011 | #2484 |
-=======
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:265` | function head with a literal id `defp event_matches?(%{id: 10_304}, {kind, _}, _groups)` | 10_304 | #949 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:784` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:848` | id list attribute `@follow_on_kills` | 17_957, 17_953 | #2104 |
@@ -155,12 +134,12 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2347` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2360` | id list attribute `@scouting_tallies` | 8_565 | #959 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2376` | id list attribute `@communique_steps` | 9_998 | #972 |
->>>>>>> origin/feat/winterfest-caroling
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:99` | id list attribute `@designed` | 6_342, 26_541 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:114` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:118` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:120` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:128` | id list attribute `@counted_by_unit` | 6629, 9588, 9589 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2390` | id list attribute `@shard_charges` | 18_011 | #2484 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:121` | id list attribute `@designed` | 21_095, 83_225 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:140` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:144` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:146` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:154` | id list attribute `@counted_by_unit` | 6629, 9588, 9589, 10_416, 10_417, 10_418, 10_432 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:804` | map keyed by ids `%{18_341 =>` | 18_341 | #1775 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:956` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:956` | comparison with an id `id == 12_905` | 12_905 | #1778 |
@@ -871,7 +850,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1301 of 3703** (35%);
 * rows of established or probable values: **1251 of 3581** (35%);
-* special cases: **209** registered; the lint finds 207 per-id code paths in the implementation (0 unlisted).
+* special cases: **211** registered; the lint finds 209 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1224,6 +1203,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:42` | event objective id in a content script `@prepare 1392` | 1392 | #809 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:43` | event objective id in a content script `@fight 1383` | 1383 | #809 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:45` | event objective id in a content script `@objective %{0 => 775, 1 => 776}` | 775, 776 | #243 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:32` | event objective id in a content script `@plushies 4485` | 4485 | bez-29nn |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:33` | event objective id in a content script `@gate 4608` | 4608 | bez-29nn |
 
 ### Client differential
 
