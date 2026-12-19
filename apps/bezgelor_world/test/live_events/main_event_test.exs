@@ -174,6 +174,19 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
     assert @turrets in placed
   end
 
+  test "the turrets are the first stage's own units, placed again for every run" do
+    # The instance's own units do not come back once killed (its spawns have no respawn time), so a
+    # second run in the same mall would find no turret to kill and could not finish: the stage places
+    # its four itself, where the instance document does, and takes over any that still stand.
+    specs = Map.get(definition().objective_spawns, 5060, [])
+    assert length(specs) == 4
+    assert Enum.all?(specs, &(&1.creature_id == @turrets and &1.count == 1))
+    assert Enum.uniq_by(specs, & &1.offset) |> length() == 4
+
+    # And a turret killed before the stage opens is not kept for it: it is spawned anew when it opens.
+    refute 5060 in Map.get(definition(), :early_kills, [])
+  end
+
   test "the Proto-Probe's death ends the run" do
     e = event() |> to_main_event()
     {e, _out} = PublicEvent.succeed(e, @gather, 20)

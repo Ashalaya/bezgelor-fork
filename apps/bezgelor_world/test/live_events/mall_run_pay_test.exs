@@ -214,6 +214,43 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     refute Code.ensure_loaded?(BezgelorDb.RunRewards)
   end
 
+  # The Bargain Basement run out of time as the game plays it: the gather is done, the four minutes
+  # (4608) fail, and the station's script then succeeds the count (4485) so the run can go on.
+  defp lost_on_time({e, out}) do
+    steps = e.definition.sequence |> List.flatten() |> Enum.take_while(&(&1 != @main))
+    {opening, rest} = Enum.split_while(steps, &(&1 != 4609))
+    {e, out} = Enum.reduce(opening ++ [4609], {e, out}, &step(&2, &1))
+    {e, o} = PublicEvent.fail(e, 4608, 15)
+    {e, out} = {e, out ++ o}
+
+    step({e, out}, 4485)
+    |> then(fn acc -> Enum.reduce(rest -- [4609, 4485], acc, &step(&2, &1)) end)
+  end
+
+  test "a station that ran out of time is not won: the run pays the Main Event only" do
+    {e, out} = start(424_242, [@a]) |> lost_on_time()
+    assert e.objectives[4608].status == :failed
+    assert e.objectives[4485].status == :succeeded, "the run did not move on"
+    assert e.run_wins == %{}, "a lost station was counted as won"
+
+    {e, out} = finale({e, out}, @a.guid)
+
+    assert e.status == :success
+    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 25}}]
+  end
+
+  test "running out of time does not hand over the bobbleheads' medal points" do
+    {e, _out} = start(424_242, [@a]) |> lost_on_time() |> finale(@a.guid)
+
+    refute e.objectives[4572].status == :succeeded,
+           "4572 (five bobbleheads) succeeded with none found"
+
+    assert PublicEvent.medal_points(e) == 300
+
+    assert PublicEvent.medal_tier(e, 0) == 0,
+           "a medal for a run that won nothing but the Main Event"
+  end
+
   describe "the medal" do
     test "a run without any bonus is not gold, and a run with every bonus is" do
       {e, _} = start(424_242, [@a]) |> stations_only() |> finale(@a.guid)
@@ -234,9 +271,50 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert PublicEvent.medal_tier(e, 0) == 3, "no gold with every bonus (#{full} points)"
     end
 
-    test "the thresholds are the definition's own, and the client's default is not what is used" do
+    test "the thresholds are a share of the points this run can reach" do
       assert definition().medal == :points
-      assert definition().thresholds == [400, 600, 800]
+      assert definition().threshold_shares == [50, 75, 100]
+
+      # The Main Event's own points (300) are earned by finishing, so they earn no medal: bronze,
+      # silver and gold are shares of the bonus points the drawn run offers on top of them.
+      {e, _} = start(424_242, [@a])
+      base = e.objectives[@main].def.medal_points
+      assert base == 300
+      [bronze, silver, gold] = e.thresholds
+      assert bronze > base, "finishing alone is a medal"
+      assert bronze < silver and silver < gold
+
+      reachable =
+        e.objectives
+        |> Map.values()
+        |> Enum.filter(&(&1.id in reachable_ids(e)))
+        |> Enum.map(& &1.def.medal_points)
+        |> Enum.sum()
+
+      assert gold == reachable, "gold is not everything the run offers (#{gold} of #{reachable})"
+    end
+
+    test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
+      one = definition()
+      five = put_in(one, [:run, :finished], nil)
+
+      thresholds = fn definition ->
+        drawn = Run.draw(definition, 1)
+        {e, _} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+        {length(drawn.stations), e.thresholds}
+      end
+
+      assert {1, [b1, _, g1]} = thresholds.(one)
+      assert {5, [b5, _, g5]} = thresholds.(five)
+      assert g5 > g1 and b5 > b1
+      assert b1 > 300 and b5 > 300, "the Main Event's 300 points alone are a medal"
+    end
+
+    # The objectives a run can score on: its steps, what opens beside them, and its bonuses.
+    defp reachable_ids(e) do
+      steps = List.flatten(e.definition.sequence)
+      beside = Enum.flat_map(steps, &Map.get(e.definition.alongside, &1, []))
+      Enum.uniq(steps ++ beside ++ e.definition.bonus)
     end
   end
 end
