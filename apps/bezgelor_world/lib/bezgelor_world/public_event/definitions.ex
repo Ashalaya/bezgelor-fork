@@ -33,6 +33,19 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       which the client's own objective enum lacks and nothing here could advance).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
+    * `alongside` - `%{objective_id => [ids]}`: objectives that become active
+      together with the objective that names them, outside the sequence, and
+      are done on their own (a goal beside a step); the sequence does not move
+      on for them.
+    * `succeed_with` - `%{objective_id => [ids]}`: objectives that succeed with
+      the objective that names them while they are still active (a goal that
+      is met when the step it watches is); an inactive one is left alone.
+    * `abilities` - `%{objective_id => %{spell4_id, creatures: [creature ids]}}`:
+      an objective's ability. While the objective is active its members are sent
+      ServerQuestSpellShortcut with reason 3 (a public event objective) and the
+      objective's id as its source, the zone accepts a cast of the spell with the
+      quest ability key, and a cast that reached one of the listed creatures
+      credits the objective once per such creature.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -181,6 +194,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       omit: e["omit"] || [],
       sequence: e["sequence"] || [],
+      alongside: int_map(e["alongside"], & &1),
+      succeed_with: int_map(e["succeed_with"], & &1),
+      abilities: int_map(e["abilities"], &ability/1),
       credit:
         int_map(e["credit"], fn c ->
           %{
@@ -251,6 +267,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       if_missing: s["if_missing"] || false
     }
   end
+
+  defp ability(a), do: %{spell4_id: a["spell4_id"], creatures: a["creatures"] || []}
 
   defp int_map(nil, _fun), do: %{}
   defp int_map(map, fun), do: Map.new(map, fn {k, v} -> {String.to_integer(k), fun.(v)} end)

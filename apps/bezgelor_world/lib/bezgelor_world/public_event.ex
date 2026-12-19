@@ -299,8 +299,86 @@ defmodule BezgelorWorld.PublicEvent do
         }
 
         {e, rookie_out} = guide_the_rookie({e, []}, now)
-        {e, [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++ rookie_out}
+
+        {e,
+         [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++
+           ability_shortcuts(e, player.guid, true) ++ rookie_out}
     end
+  end
+
+  # The objectives' abilities (`abilities`: objective id => %{spell4_id, creatures}): a member is sent
+  # ServerQuestSpellShortcut with reason 3 (a public event objective) and the objective's id as its source while the
+  # objective is active, and the shortcut leaves with it. The client keys its shortcuts by (spell, reason, source).
+  defp ability_shortcut(id, %{spell4_id: spell4_id}, add),
+    do: %World.ServerQuestSpellShortcut{
+      spell4_id: spell4_id,
+      reason: World.ServerQuestSpellShortcut.reason_public_event_objective(),
+      source_id: id,
+      add: add
+    }
+
+  # Every active objective's ability, for a member who joins (its own packets).
+  defp ability_shortcuts(e, guid, add) do
+    for {id, ability} <- Map.get(e.definition, :abilities, %{}),
+        match?(%{status: :active}, e.objectives[id]),
+        do: {:send, guid, ability_shortcut(id, ability, add)}
+  end
+
+  # One objective's ability, added or removed, for every member (nil: the objective has no ability).
+  defp ability_shortcut_change(e, id, add?) do
+    case Map.get(e.definition, :abilities, %{}) |> Map.get(id) do
+      nil -> []
+      ability -> [{:members, ability_shortcut(id, ability, add?)}]
+    end
+  end
+
+  @doc """
+  A member's cast of `spell4_id` executed, on the creatures it hit (`creature_ids`: the Creature2 ids of the units
+  it reached, `Zone.Creatures.creature_ids/2`): an objective's ability (`abilities`) credits the objective when the
+  cast was the ability's own spell and reached one of the creatures it lists, once per such creature. Only an
+  active objective counts, and only for a member.
+  """
+  @spec ability_cast(
+          t(),
+          non_neg_integer() | nil,
+          non_neg_integer(),
+          [non_neg_integer()],
+          integer()
+        ) :: {t(), out()}
+  def ability_cast(%__MODULE__{status: :active} = e, guid, spell4_id, creature_ids, now) do
+    if is_integer(guid) and member?(e, guid) do
+      abilities =
+        for {id, %{spell4_id: ^spell4_id} = ability} <- Map.get(e.definition, :abilities, %{}),
+            match?(%{status: :active, busy: false}, e.objectives[id]),
+            do: {id, ability}
+
+      Enum.reduce(abilities, {e, []}, fn {id, ability}, acc ->
+        case Enum.count(creature_ids, &(&1 in ability.creatures)) do
+          n when n > 0 ->
+            Enum.reduce(1..n, acc, fn _, acc -> then_progress(acc, id, 1, guid, now) end)
+
+          _ ->
+            acc
+        end
+      end)
+    else
+      {e, []}
+    end
+  end
+
+  def ability_cast(e, _guid, _spell4_id, _creature_ids, _now), do: {e, []}
+
+  @doc """
+  Is an objective of this event whose ability (`abilities`) is Spell4 `spell4_id` active, so that the cast of that
+  spell may be made with the quest ability key while the objective is on the tracker? Every active objective with
+  the spell counts: one spell may be given to two objectives that are active together, and each is credited.
+  """
+  @spec ability_cast?(t(), non_neg_integer()) :: boolean()
+  def ability_cast?(%__MODULE__{} = e, spell4_id) do
+    Enum.any?(Map.get(e.definition, :abilities, %{}), fn
+      {id, %{spell4_id: ^spell4_id}} -> match?(%{status: :active}, e.objectives[id])
+      _ -> false
+    end)
   end
 
   @doc "A member leaves (NF `LeaveEvent`): ServerPublicEventLeave with the reason (`:left_area`, `:logout`)."
@@ -695,9 +773,13 @@ defmodule BezgelorWorld.PublicEvent do
 
         {e,
          [
-           {:members, %World.ServerPublicEventObjectiveStatusUpdate{objective_id: objective_id, status: status_view(o)}},
-           {:transition, {:objective, objective_id, :inactive, o.count}}
-         ]}
+           {:members,
+            %World.ServerPublicEventObjectiveStatusUpdate{
+              objective_id: objective_id,
+              status: status_view(o)
+            }}
+           | ability_shortcut_change(e, objective_id, false)
+         ] ++ [{:transition, {:objective, objective_id, :inactive, o.count}}]}
 
       _ ->
         {e, []}
@@ -1029,10 +1111,30 @@ defmodule BezgelorWorld.PublicEvent do
           {:active, id}
         )
         |> apply_early(id, now)
+        |> then_alongside(id, now)
+        |> then_ability_shortcut(id)
 
       _ ->
         {e, out}
     end
+  end
+
+  # An objective that opens sends its ability to the members (`abilities`).
+  defp then_ability_shortcut({e, out}, id), do: {e, out ++ ability_shortcut_change(e, id, true)}
+
+  # The definition's `alongside` (`objective id => [ids]`): objectives that open with another one, outside the
+  # sequence, and are done on their own (a goal beside a step). An objective it names that has already opened, or
+  # has succeeded, is left alone; one that opens may name further ones.
+  defp then_alongside({e, out}, id, now) do
+    e.definition
+    |> Map.get(:alongside, %{})
+    |> Map.get(id, [])
+    |> Enum.reduce({e, out}, fn other, {e, out} ->
+      case e.objectives[other] do
+        %{status: :inactive} -> then_activate({e, out}, other, now)
+        _ -> {e, out}
+      end
+    end)
   end
 
   defp then_progress({e, out}, id, amount, guid, now) do
@@ -1079,7 +1181,25 @@ defmodule BezgelorWorld.PublicEvent do
           {:transition, {:objective, id, status, o.count}}
         ]
 
+    {e, out} = if status == :succeeded, do: then_succeed_with({e, out}, id, now), else: {e, out}
+    out = out ++ ability_shortcut_change(e, id, false)
+
     after_status({e, out}, o, status, now)
+  end
+
+  # The definition's `succeed_with` (`objective id => [ids]`): the objectives it names succeed with it while they
+  # are still active, and are left alone otherwise (an objective that already succeeded is not sent a second
+  # time, and an inactive one is not opened).
+  defp then_succeed_with({e, out}, id, now) do
+    e.definition
+    |> Map.get(:succeed_with, %{})
+    |> Map.get(id, [])
+    |> Enum.reduce({e, out}, fn other, {e, out} ->
+      case e.objectives[other] do
+        %{status: :active} -> then_status({e, out}, other, :succeeded, now)
+        _ -> {e, out}
+      end
+    end)
   end
 
   defp after_status({e, out}, o, :succeeded, now) do
@@ -1174,6 +1294,17 @@ defmodule BezgelorWorld.PublicEvent do
   def finish(e, _result, _now), do: {e, []}
 
   defp finish_out({%__MODULE__{status: :active} = e, out}, result, now) do
+    # An objective still active keeps its ability on the tracker only while the event runs: the shortcut goes with
+    # the end, as the scripted `{:event_ability, ...}` ones are taken off on `on_public_event_finish`.
+    out =
+      out ++
+        for(
+          {id, o} <- Enum.sort(e.objectives),
+          o.status == :active,
+          change <- ability_shortcut_change(e, id, false),
+          do: change
+        )
+
     # Bonus "complete within N minutes" objectives succeed with the event.
     {e, out} =
       if result == :success do

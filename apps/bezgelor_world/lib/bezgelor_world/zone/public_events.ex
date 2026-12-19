@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
   alias BezgelorWorld.Quest.{ObjectiveRules, QuestLog, Relations}
-  alias BezgelorWorld.Zone.ScriptHooks
+  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -588,6 +588,41 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     else
       _ -> nil
     end
+  end
+
+  @doc """
+  A player's spell executed, on the units it hit. The zone's creatures turn the hit units into Creature2 ids
+  (`Zone.Creatures.creature_ids/2`): an objective's ability (`ability_spell?/3`).
+  """
+  def spell_cast(state, guid, spell4_id, hit, effect) do
+    pe = get(state)
+
+    if map_size(pe.events) == 0 do
+      state
+    else
+      creature_ids = Creatures.creature_ids(state.zone_creatures, hit)
+
+      Enum.reduce(Map.keys(pe.events), state, fn id, state ->
+        with_event(
+          state,
+          id,
+          effect,
+          &PublicEvent.ability_cast(&1, guid, spell4_id, creature_ids, &2)
+        )
+      end)
+    end
+  end
+
+  @doc """
+  Is `guid` a member of a running event that has an active objective whose ability is Spell4 `spell4_id`
+  (`abilities`)? If so the cast may be made with the quest ability key besides quest and path abilities.
+  """
+  @spec ability_cast?(map(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def ability_cast?(state, guid, spell4_id) do
+    Enum.any?(Map.values(get(state).events), fn e ->
+      PublicEvent.active?(e) and PublicEvent.member?(e, guid) and
+        PublicEvent.ability_cast?(e, spell4_id)
+    end)
   end
 
   @doc "A player is leaving the zone (any reason; NF `OnRemoveFromMap`): it leaves every event."

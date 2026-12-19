@@ -598,6 +598,18 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc """
+  The Creature2 ids of the units among `guids` that stand in this zone (`nil` for a unit that is not a
+  creature of it): a spell's hit list as Creature2 ids, for rules that name creatures rather than units.
+  """
+  @spec creature_ids(t(), [non_neg_integer()]) :: [non_neg_integer()]
+  def creature_ids(%__MODULE__{} = cs, guids) do
+    for guid <- guids,
+        id = creature_id(Map.get(cs.creatures, guid)),
+        is_integer(id) and id > 0,
+        do: id
+  end
+
   @doc "Every creature (as stored)."
   @spec list(t()) :: [creature_state()]
   def list(%__MODULE__{} = cs), do: Map.values(cs.creatures)
