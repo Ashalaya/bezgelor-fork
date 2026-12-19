@@ -64,6 +64,10 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     trade: 0x17,
     # HousingCrate: decor from the bags put in the residence's crate (`Housing.add_item_to_crate/2`)
     housing: 0x18,
+    # HousingContribution and HousingUpkeep: items a plug's price (its placement) or its
+    # repair takes from the bags, such as a FABkit (`Housing.PlugPayment`)
+    housing_contribution: 0x1F,
+    housing_upkeep: 0x20,
     player_requested: 0x15,
     # An account inventory item taken into the bags (the player asked for it); a reward
     # track claim (RewardTrack) and a reward rotation payout.

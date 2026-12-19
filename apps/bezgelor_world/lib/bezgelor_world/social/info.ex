@@ -13,9 +13,8 @@ defmodule BezgelorWorld.Social.Info do
 
   Designed: a character that made itself invisible (`Social.Friends`, account
   presence) is answered as offline unless the asker is on the same account or
-  a friend of it. The last-online time is days since, positive and never 0
-  (NexusForever sends the negative number; the addon's formatter shows
-  anything negative as "1 minute").
+  a friend of it. Offline ages are positive in the world service. The packet
+  writer converts them to negative offsets from the client's current time.
   """
 
   alias BezgelorDb.Friendships

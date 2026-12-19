@@ -321,9 +321,9 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     portal = unit(zone, @lair_in, @lair_in_at)
 
     Instance.player_moved(zone, guid, {x, y, z + 6.0}, nil)
-    Instance.player_moved(zone, guid, {x + 0.2, y, z + 1.5}, nil)
+    Instance.player_moved(zone, guid, {x + 0.2, y, z + 4.5}, nil)
     refute_receive {:connection_message, {:use_portal, _}}, 300
-    Instance.player_moved(zone, guid, {x - 0.2, y, z - 1.5}, nil)
+    Instance.player_moved(zone, guid, {x - 0.2, y, z - 4.5}, nil)
     assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
   end
 
@@ -365,9 +365,9 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
   end
 
-  # The way out is 4.0 m since report 1809 (morek_lair_out_test).
-  test "the lair portals' triggers: the way in 1.5 m round its centre, the way out 4.0 m" do
-    assert PortalPads.radius_of(@lair_in) == 1.5
+  # The way out is 4.0 m since report 1809 (morek_lair_out_test), the way in as well since report 2690.
+  test "the lair portals' triggers: both ways 4.0 m round their centres" do
+    assert PortalPads.radius_of(@lair_in) == 4.0
     assert PortalPads.radius_of(@lair_out) == 4.0
   end
 
@@ -395,11 +395,11 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
   test "walking past the way in, outside its trigger, does nothing", %{id: id} do
     accepted(id, [1, 1, 0, 0])
     {x, y, z} = @lair_in_at
-    {zone, guid} = mine(id, {x + 2.0, y, z + 12.0})
+    {zone, guid} = mine(id, {x + 5.0, y, z + 12.0})
 
-    Instance.player_moved(zone, guid, {x + 2.0, y, z + 6.0}, nil)
-    Instance.player_moved(zone, guid, {x + 2.0, y, z + 1.5}, nil)
-    Instance.player_moved(zone, guid, {x + 2.0, y, z - 1.5}, nil)
+    Instance.player_moved(zone, guid, {x + 5.0, y, z + 6.0}, nil)
+    Instance.player_moved(zone, guid, {x + 5.0, y, z + 1.5}, nil)
+    Instance.player_moved(zone, guid, {x + 5.0, y, z - 1.5}, nil)
     refute_receive {:connection_message, {:use_portal, _}}, 500
   end
 

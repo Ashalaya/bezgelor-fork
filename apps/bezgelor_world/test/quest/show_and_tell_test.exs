@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   end
 
   # Recording 0:21.75 to 0:43: a wrong threat, then the buzzbing; the phantoms, the answers 3 s and 7 s on.
-  test "a girrok is laughed at; the buzzbing makes him cower and does the step with Radu's line",
+  test "a girrok is laughed at; the buzzbing makes him cry and does the step with Radu's line",
        %{id: id, zone: zone} do
     conn = connection()
     guid = at(zone, id, [1, 0, 0, 0, 0], @at_airman, conn)
@@ -100,13 +100,14 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     Instance.cast_spell(zone, guid, %{spell4_id: 26_720, target_id: guid, client_cast_id: 3})
     assert eventually(fn -> length(creatures_of(zone, 17_648, @at_airman, 15.0)) == 5 end, 2_000)
     assert line(4_000) == 158_176
+    # He cries (Emotes 31) as he says it, without a line in the chat: ServerEmote's silent bit.
+    assert eventually(fn -> emotes() == [{29, true}, {31, true}] end, 500), inspect(emotes())
     Process.sleep(2_000)
     assert objectives(id) == [1, 0, 0, 0, 0], "the step came before Radu's line"
     assert line(4_000) == 158_185
     assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 2_000), inspect(objectives(id))
-    # He cowers (Emotes 239) without a line in the chat: ServerEmote's silent bit.
-    assert {29, true} in emotes(), "the girrok is laughed at"
-    assert {239, true} in emotes()
+    # Nothing more: the emote plays once and ends with him standing. A cower (239) holds its pose.
+    assert emotes() == [{29, true}, {31, true}]
   end
 
   # Recording 0:54 to 0:59: the caught buzzbing gives way to the captive, which follows on its leash.
@@ -147,7 +148,10 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     id: id,
     zone: zone
   } do
-    guid = at(zone, id, [1, 1, 1, 0, 0], @road)
+    conn = connection()
+    guid = at(zone, id, [1, 1, 1, 0, 0], @road, conn)
+    [airman] = creatures_of(zone, @airman, @at_airman, 20.0)
+    BezgelorWorld.CreatureViewers.add(airman.entity.guid, conn)
     Instance.zone_entered(zone, guid, 1)
     assert eventually(fn -> creatures_of(zone, @captive, @road, 15.0) != [] end, 3_000)
     Process.sleep(1_000)
@@ -155,13 +159,16 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
     Instance.player_moved(zone, guid, @near_airman, nil)
     assert eventually(fn -> objectives(id) == [1, 1, 1, 1, 0] end, 2_000), inspect(objectives(id))
+    assert emotes() == []
     assert line(4_000) == 158_431
+    assert eventually(fn -> emotes() == [{31, true}] end, 500), inspect(emotes())
     assert line(6_000) == 158_432
     assert eventually(fn -> creatures_of(zone, @captive, @near_airman, 30.0) == [] end, 1_000)
     assert line(5_000) == 177_403
     Process.sleep(1_500)
     assert objectives(id) == [1, 1, 1, 1, 0]
     assert eventually(fn -> objectives(id) == [1, 1, 1, 1, 1] end, 2_000), inspect(objectives(id))
+    assert emotes() == [{31, true}]
   end
 
   # A zone change (a subzone on the way, a teleport) while the lines run: the last step still waits for them.

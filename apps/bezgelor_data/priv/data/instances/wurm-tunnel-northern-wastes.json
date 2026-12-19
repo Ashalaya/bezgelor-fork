@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3170, WorldZone 4483, WorldLocation2 48334, 48335, 48336, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-northern-wastes",
+ "name": "Wurm Tunnel (Northern Wastes)",
+ "kind": "micro",
+ "world_id": 3170,
+ "zone_ids": [
+  4483
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3170,
+   "world_location_id": 48334,
+   "position": [
+    136.928,
+    -1258.605,
+    23.988
+   ],
+   "yaw": -41.52,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48334, one of world 3170's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3170,
+   "world_location_id": 48335,
+   "position": [
+    -6.108,
+    -1214.693,
+    -76.656
+   ],
+   "yaw": 163.4,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48335, one of world 3170's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3170,
+   "world_location_id": 48336,
+   "position": [
+    -96.639,
+    -1216.929,
+    39.079
+   ],
+   "yaw": 148.99,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48336, one of world 3170's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Northern Wastes (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

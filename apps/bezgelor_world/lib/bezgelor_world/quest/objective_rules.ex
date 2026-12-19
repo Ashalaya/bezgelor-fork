@@ -2378,6 +2378,20 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def communique_step?(_objective), do: false
 
+  # "Tresayne's Late Arrival" (7759): 18016 "Jump through the Eldan Energy Shards to charge the Primal Capacitor" is
+  # followed by 18011, hidden and required: an ActivateTargetGroupChecklist of TargetGroup 8911 (the Primal Capacitor
+  # 58867, 3 of them). The capacitor has no activate spell, and the client offers the plain press for a quest only on a
+  # unit an ActivateEntity2 objective names (0x140553230), so no player could do it (GitHub #2484; production: the
+  # three characters with the shards done stood at 18011 0/3, none ever finished). The visible step says the jumps
+  # charge the capacitors: done with them. Designed (docs/design/designed-values.md, Quests).
+  @shard_charges [18_011]
+
+  @doc "A hidden step that completes with the shards jumped through before it (see `@shard_charges`)."
+  @spec shard_charge?(map()) :: boolean()
+  def shard_charge?(%{id: id}), do: id in @shard_charges
+
+  def shard_charge?(_objective), do: false
+
   @doc """
   A designed stand-in of class `store`: an objective with nothing to use whose text sends the player to the
   In-Game Store for an item it names in quotes (`Purchase "Title: Smart Shopper" ... from the Beginner

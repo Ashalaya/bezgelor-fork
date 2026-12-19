@@ -12,8 +12,9 @@ website's release notes page, the Field Kit's News tab and `/c news`
 Standard library only. The page is Markdown: one level-2 heading per release, then a level-3 heading
 for each section that has items (New Features, Improvements, Fixes, Known Issues), each with its
 icon. The Field
-Kit's lines say so. The HTML comment at the top is stripped by the portal's renderer and marks the
-page as generated.
+Kit's lines say so. A point release (a hotfix to the release, `point_releases` in the file) is a block
+quote under the release's heading with a wrench, its version and date, and its lines. The HTML
+comment at the top is stripped by the portal's renderer and marks the page as generated.
 """
 import argparse
 import json
@@ -40,6 +41,9 @@ SECTIONS = [
     ("known_issues", "⚠️ Known Issues"),
 ]
 
+
+# What a point release is called (BezgelorWorld.BugReport.ReleaseNotes.Parser.point_release_term/0).
+POINT_RELEASE_TERM = "Hotfix"
 
 # The server refuses to build with a longer line (BezgelorWorld.BugReport.ReleaseNotes.Parser).
 MAX_TEXT = 240
@@ -80,7 +84,21 @@ def load(path):
                 text = item if isinstance(item, str) else item["text"]
                 if len(text) > MAX_TEXT:
                     raise SystemExit(f"{path}: entry {i}: text longer than {MAX_TEXT} characters in {key}: {text[:60]}...")
+        for release in e.get("point_releases", []):
+            if not release.get("version") or not release.get("fixed"):
+                raise SystemExit(f"{path}: entry {i}: a point release needs a version and at least one line in fixed")
+            for item in release["fixed"]:
+                text = item if isinstance(item, str) else item["text"]
+                if len(text) > MAX_TEXT:
+                    raise SystemExit(f"{path}: entry {i}: text longer than {MAX_TEXT} characters in {release['version']}: {text[:60]}...")
     return entries
+
+
+def point_release(release):
+    """A point release as a block quote: its term, version and date, then its lines as bullets."""
+    head = f"> \U0001f527 **{POINT_RELEASE_TERM} {release['version']}** ({release['date']})"
+    lines = [f"> - {line(item)}" for item in release.get("fixed", [])]
+    return "\n".join([head, ">", *lines]) + "\n"
 
 
 def render(entries):
@@ -88,6 +106,8 @@ def render(entries):
     for e in entries:
         version = f"{e['version']}: " if e.get("version") else ""
         out.append(f"## {e['date']}: {version}{e['title']}\n")
+        for release in e.get("point_releases", []):
+            out.append(point_release(release))
         for key, label in SECTIONS:
             items = bullets(e, key)
             if items:

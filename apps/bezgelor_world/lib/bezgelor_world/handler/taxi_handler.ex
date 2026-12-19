@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Handler.TaxiHandler do
     with guid when is_integer(guid) <- session[:taxi_vendor],
          world_id when not is_nil(world_id) <- session[:world_id],
          %{entity: %{position: position, creature_id: creature_id}} <-
-           ZoneInstance.get_creature({world_id, session[:instance_id] || 1}, guid),
+           ZoneInstance.get_unit({world_id, session[:instance_id] || 1}, guid),
          node when is_integer(node) <- Taxi.vendor_node(creature_id) do
       {:ok, %{guid: guid, node: node, position: position}}
     else

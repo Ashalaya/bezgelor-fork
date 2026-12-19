@@ -128,6 +128,27 @@ defmodule BezgelorWorld.BugReport.ContextTest do
     assert first["id"] == hd(info.objectives).id
   end
 
+  # A completed quest is loaded from quest history with no objective progress (Quest.DbStore), so a
+  # report listed each of its objectives at 0, as if the quest had been completed without them.
+  test "a completed quest is reported completed, without objective progress the store does not keep",
+       %{session: session, character: character} do
+    {quest_id, title, info} = quest()
+    assert info.objectives != []
+
+    BezgelorWorld.Quest.MemoryStore.save_quest(character.id, %{
+      id: quest_id,
+      state: 3,
+      flags: 0,
+      objectives: [],
+      reset: nil
+    })
+
+    quest = Context.capture(session, quest_id: quest_id, entity_lookup: lookup(%{}))["quest"]
+    assert quest["title"] == title
+    assert quest["state"] == "completed"
+    assert quest["objectives"] == []
+  end
+
   test "a quest the character does not have is reported as such, with its title", %{
     session: session
   } do

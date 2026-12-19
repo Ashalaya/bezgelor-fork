@@ -147,21 +147,6 @@ defmodule BezgelorWorld.Zone.QuestCommands do
     end
   end
 
-  defp reopen_past(info, id, index) do
-    log = PlayerQuests.quest_log(info)
-
-    with %{state: state, objectives: progress} when state in [@accepted, @achieved] <-
-           Map.get(log.quests, id),
-         {:ok, quest_info} <- Info.get(id),
-         true <- index <= length(quest_info.objectives),
-         true <- state == @achieved or Enum.any?(Enum.drop(progress, index), &(&1 > 0)),
-         {:ok, _log, _events} = result <- QuestLog.forget(log, id) do
-      PlayerQuests.command(info, :gm_reset, id, result)
-    else
-      _ -> {info, []}
-    end
-  end
-
   def run({:finish, id}, _snap, info) do
     log = PlayerQuests.quest_log(info)
 
@@ -219,6 +204,21 @@ defmodule BezgelorWorld.Zone.QuestCommands do
   end
 
   # -- helpers -----------------------------------------------------------------------------
+
+  defp reopen_past(info, id, index) do
+    log = PlayerQuests.quest_log(info)
+
+    with %{state: state, objectives: progress} when state in [@accepted, @achieved] <-
+           Map.get(log.quests, id),
+         {:ok, quest_info} <- Info.get(id),
+         true <- index <= length(quest_info.objectives),
+         true <- state == @achieved or Enum.any?(Enum.drop(progress, index), &(&1 > 0)),
+         {:ok, _log, _events} = result <- QuestLog.forget(log, id) do
+      PlayerQuests.command(info, :gm_reset, id, result)
+    else
+      _ -> {info, []}
+    end
+  end
 
   # What a normal accept would have refused, in words (`Why.Quest`), except where the quest stands.
   defp skipped(id, snap) do
