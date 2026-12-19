@@ -17586,9 +17586,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the cast? — the client settles it for the nests and not for the slanks. Spell4 83573 carries a DespawnUnit row
   (effectType 0x61, `delayTime` 250 ms) on its target, so the nest leaves the world after the press and cannot count
   twice; the 14 nests placed against the 14 that 4488 counts are therefore 14 distinct units. Spell4 77191 proxies
-  77192, whose rows are a RavelSignal, a CCStateSet, type 107 and a Fluff, and none of them is a DespawnUnit: the slank
-  stays where it is and a further throw at it counts again, as the client's own row says. The throw also carries the
-  client's 4 s cooldown, which paces a player's captures. Provenance `derived`. Status: designed.
+  77192, whose rows are a RavelSignal (effect 81), a CCStateSet (4), a SetBusy (107, 0x6B) and a Fluff (17), and none
+  of them is a DespawnUnit: the slank stays where it is and a further throw at it counts again, as the client's own
+  row says. The throw also carries the client's 4 s cooldown, which paces a player's captures. Its proxy marks the
+  slank busy for the default 5 s of a SetBusy row without a duration (`Spell.UnitEffects`); the station's captures are
+  ability casts, which the busy mark does not gate, so it changes nothing here. Provenance `derived`. Status:
+  designed.
 
 ## Default way back of the one-way ships (2026-12-05)
 
