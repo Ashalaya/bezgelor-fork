@@ -18220,7 +18220,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ordinary reward path). Status: designed.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
   stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement)
-  and 4567 (Ferris Wheel Heights). A run has as many stations as are finished, up to `run.draw` (5), then the Main
+  only: the Ferris Wheel Heights (4567) stands beside the run, its gather open from the start (`bonus` in the 679
+  entry, `Scripts.Winterfest.FerrisWheel`), so it is not a step a run draws and pays nothing as a station; making
+  it one means taking its gather out of `bonus` and adding its steps to `run.stations`. A run has as many stations as are finished, up to `run.draw` (5), then the Main
   Event; a station that is not finished is never drawn, so it leaves no unit, prompt or objective in a run, and the
   run completes and pays without it. A station joins the draw with its id added to `run.finished` once it is done.
   The client does not say which stations a retail run drew; the order and the draw are ours. Status: designed.
@@ -18228,8 +18230,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue` of each objective
   that succeeded: 100 for a station's goal or a bonus, 200 for some bonuses, 300 for the Main Event) and not one
   player's contribution, which gave gold for a single click. `thresholds` are `[400, 600, 800]` (bronze, silver,
-  gold) for the two finished stations: a run that wins them and the Main Event but earns no bonus beyond what
-  winning them carries is silver, and gold needs every bonus of the two stations. Our design; each station that
+  gold) for the Bargain Basement and the Ferris Wheel Heights beside it: a run that wins the Bargain Basement and
+  the Main Event is bronze (500 points), and gold needs the Ferris Wheel Heights' slanks and both its bonuses (800). Our design; each station that
   joins `run.finished` adds its points, so its thresholds are revisited with it
   (`mall_run_pay_test.exs` fails if a run without bonuses reaches gold). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own

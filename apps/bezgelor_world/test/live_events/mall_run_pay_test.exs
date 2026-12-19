@@ -86,11 +86,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     stations = length(Run.draw(definition(), 424_242).stations)
-    assert stations == 2
+    assert stations == 1
 
     assert e.status == :success, "the run did not complete: #{e.status}"
     assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 25 + stations * 10}}]
-    assert 25 + stations * 10 == 45
+    assert 25 + stations * 10 == 35
   end
 
   test "a group of three is paid each, once" do
@@ -100,7 +100,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort(
-               for p <- [@a, @b, @c], do: {p.guid, p.character_id, {:currency, @cold_cash, 45}}
+               for p <- [@a, @b, @c], do: {p.guid, p.character_id, {:currency, @cold_cash, 35}}
              )
   end
 
@@ -136,7 +136,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort([
-               {@a.guid, @a.character_id, {:currency, @cold_cash, 45}},
+               {@a.guid, @a.character_id, {:currency, @cold_cash, 35}},
                {@b.guid, @b.character_id, {:currency, @cold_cash, 25}}
              ])
   end
@@ -157,7 +157,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
   end
 
   test "a lost run pays nothing, and neither does one that is ended without finishing" do
@@ -191,16 +191,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     second = Run.draw_again(definition(), first)
 
     {e1, out1} = start(100, [@a]) |> stations_only() |> finale(@a.guid)
-    assert pays(out1) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out1) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
 
     {e2, out2} = start(second.seed, [@a]) |> stations_only() |> finale(@a.guid)
     assert e1.status == :success and e2.status == :success
-    assert pays(out2) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out2) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
   end
 
   test "the amounts are the data's: a completed run's pay follows the number of stations won" do
     assert Run.payout(definition(), 0) == {:currency, @cold_cash, 25}
-    assert Run.payout(definition(), 2) == {:currency, @cold_cash, 45}
+    assert Run.payout(definition(), 2) == {:currency, @cold_cash, 35}
     assert Run.payout(definition(), 5) == {:currency, @cold_cash, 75}
 
     reward = definition().run.reward
@@ -221,10 +221,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert PublicEvent.tier(e, least) < 3, "gold for the least run (#{least} points)"
       assert PublicEvent.medal_tier(e, 0) < 3
 
-      # Every bonus of the two stations: the Bargain Basement's goal and bobbleheads, the Ferris Wheel
-      # Heights' nests and unique slank.
+      # Every bonus there is: the Bargain Basement's goal and bobbleheads, and the Ferris Wheel
+      # Heights, which stands beside the run (its gather is open from the start) with its slanks, nests
+      # and unique slank.
       {e, _} = start(424_242, [@a]) |> stations_only()
-      {e, out} = Enum.reduce([4608, 4572, 4488, 4489], {e, []}, &step(&2, &1))
+      {e, out} = Enum.reduce([4608, 4572, 4566, 4488, 4489], {e, []}, &step(&2, &1))
       {e, _out} = finale({e, out}, @a.guid)
 
       full = PublicEvent.medal_points(e)

@@ -11,8 +11,8 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
       "run": {
         "draw": 5,
-        "stations": [[[4609], [4485]], [[4567], [4566]], [[4574], [4476]], ...],
-        "finished": [4609, 4567],
+        "stations": [[[4609], [4485]], [[4574], [4476]], ...],
+        "finished": [4609],
         "opening": [[4388]],
         "main_event": [[4578], [4577], [5060], [5061], [5062]],
         "main_event_objective": 4577,
