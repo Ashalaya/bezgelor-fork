@@ -72,6 +72,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
+    * `run` - a run that draws among the event's stations on every entry (the SuperMall's run of five
+      random stations and its Main Event): `%{draw, stations, opening, main_event, main_event_data,
+      redraw, reward}` (`BezgelorWorld.PublicEvent.Run`). Additive: an event without it plays its
+      `sequence` as the file gives it.
+    * `advance_with` - `%{objective_id => %{other_id => n}}`: an objective counts `n` each time one it
+      names succeeds (the SuperMall's completing objective counts one for each of the Main Event's
+      three stages).
     * `counts` - `%{objective_id => n}`: how many a count-less objective needs
       (its dynamic maximum: "kill the marauders" with the number we spawn);
     * `enter` - script objectives completed by a member being in their
@@ -228,6 +235,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
+      advance_with:
+        int_map(e["advance_with"], fn counts -> Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end) end),
+      run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
       idle_reset_ms: e["idle_reset_ms"] || 180_000
     }
@@ -278,4 +288,34 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   defp num(nil), do: nil
   defp num(n), do: n / 1
+
+  # The `run` section of a definition that draws among its stations on every entry
+  # (`BezgelorWorld.PublicEvent.Run`). Nil for an event without one.
+  defp parse_run(nil), do: nil
+
+  defp parse_run(run) do
+    %{
+      draw: run["draw"],
+      stations: Enum.map(run["stations"] || [], &List.wrap(&1)),
+      opening: Enum.map(run["opening"] || [], &List.wrap(&1)),
+      main_event: Enum.map(run["main_event"] || [], &List.wrap(&1)),
+      main_event_data: run["main_event_data"],
+      redraw: run["redraw"] != false,
+      reward: reward(run["reward"])
+    }
+  end
+
+  # The amounts a run pays and how often, as data (`ColdCash` is CurrencyType 9).
+  defp reward(nil), do: nil
+
+  defp reward(reward) do
+    %{
+      "currency" => reward["currency"],
+      "station" => reward["station"],
+      "main_event" => reward["main_event"],
+      "period" => reward["period"]
+    }
+    |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+    |> Map.new()
+  end
 end
