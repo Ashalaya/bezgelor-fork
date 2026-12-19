@@ -2213,8 +2213,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
       # The day the accept is judged on: the caller's (a test picks the day the holiday rotation
-      # offers the quest, `Quest.HolidayDailies`), else now.
-      now: Map.get(ctx, :now) || DateTime.utc_now()
+      # offers the quest, `Quest.HolidayDailies`), else the wall clock (the real time outside a test build).
+      now: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
     }
   end
 

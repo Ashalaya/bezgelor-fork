@@ -1229,7 +1229,159 @@
     {"world_id": 22, "creature_id": 70816, "entity_type": 0, "position": [-3049.234375, -907.90625, -704.574219], "rotation": [1.58, 0.0, 0.0], "area_id": 2195, "level": 50, "world_location_id": 50116, "provenance": "guess", "basis": "the Snowtron Smash's ring, at the event's WorldLocation2 50116: the client row 70816 'Snowtron Ice Field - Winterfest Public Event' has no captured spawn, so the field stands on the event's own anchor (guess, docs/design/designed-values.md, Public events)"},
     {"world_id": 51, "creature_id": 70816, "entity_type": 0, "position": [3741.75, -842.463257, -1951.880005], "rotation": [1.58, 0.0, 0.0], "area_id": 2545, "level": 50, "world_location_id": 50190, "provenance": "guess", "basis": "the Snowtron Smash's ring, at the event's WorldLocation2 50190: the client row 70816 'Snowtron Ice Field - Winterfest Public Event' has no captured spawn, so the field stands on the event's own anchor (guess, docs/design/designed-values.md, Public events)"},
     {"world_id": 22, "creature_id": 70852, "entity_type": 0, "position": [-3049.234375, -907.90625, -704.574219], "rotation": [1.58, 0.0, 0.0], "area_id": 2195, "level": 50, "world_location_id": 50116, "provenance": "guess", "basis": "the Snowtron of Illium's Snowtron Smash (event 733), at the middle of the event's ring WorldLocation2 50116: the client row 70852 'Winterfest Public Event - Protostar Snowtron 9000 - Illium' has no captured spawn (guess); the event spawns its own copy from public_event_definitions.json when it starts, and this one stands there while Winterfest is on and no event runs"},
-    {"world_id": 51, "creature_id": 70853, "entity_type": 0, "position": [3741.75, -842.463257, -1951.880005], "rotation": [1.58, 0.0, 0.0], "area_id": 2545, "level": 50, "world_location_id": 50190, "provenance": "guess", "basis": "the Snowtron of Thayd's Snowtron Smash (event 776), at the middle of the event's ring WorldLocation2 50190: the client row 70853 'Winterfest Public Event - Protostar Snowtron 9000 - Thayd' has no captured spawn (guess); the event spawns its own copy from public_event_definitions.json when it starts, and this one stands there while Winterfest is on and no event runs"}
+    {"world_id": 51, "creature_id": 70853, "entity_type": 0, "position": [3741.75, -842.463257, -1951.880005], "rotation": [1.58, 0.0, 0.0], "area_id": 2545, "level": 50, "world_location_id": 50190, "provenance": "guess", "basis": "the Snowtron of Thayd's Snowtron Smash (event 776), at the middle of the event's ring WorldLocation2 50190: the client row 70853 'Winterfest Public Event - Protostar Snowtron 9000 - Thayd' has no captured spawn (guess); the event spawns its own copy from public_event_definitions.json when it starts, and this one stands there while Winterfest is on and no event runs"},
+    {
+     "world_id": 51,
+     "creature_id": 67660,
+     "entity_type": 0,
+     "position": [
+      3706.117,
+      -843.01,
+      -1705.956
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 5 of 8 on marker WorldLocation2 47386. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67671,
+     "entity_type": 0,
+     "position": [
+      3632.913,
+      -828.728,
+      -1882.381
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 6 of 8 on marker WorldLocation2 47387. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67674,
+     "entity_type": 0,
+     "position": [
+      3703.035,
+      -840.023,
+      -1964.539
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 7 of 8 on marker WorldLocation2 47388. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67676,
+     "entity_type": 0,
+     "position": [
+      3507.745,
+      -821.889,
+      -1932.417
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2545,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18688 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 8 of 8 on marker WorldLocation2 47389. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67677,
+     "entity_type": 0,
+     "position": [
+      -3495.55,
+      -890.625,
+      -723.855
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 10,
+     "provenance": "derived",
+     "basis": "objective 18728 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 5 of 8 on marker WorldLocation2 48630. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67867,
+     "entity_type": 0,
+     "position": [
+      -3492.035,
+      -890.625,
+      -732.34
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 6 of 8 on marker WorldLocation2 48630. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67868,
+     "entity_type": 0,
+     "position": [
+      -3483.55,
+      -890.625,
+      -735.855
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 7 of 8 on marker WorldLocation2 48630. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67869,
+     "entity_type": 0,
+     "position": [
+      -3475.065,
+      -890.625,
+      -732.34
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "area_id": 2193,
+     "level": 1,
+     "provenance": "derived",
+     "basis": "objective 18728 counts 8 and its units stand on its markers, a used one counting once until it respawns: top-up slot 8 of 8 on marker WorldLocation2 48630. derived from this client row by the rule designed_spawns.json uses (an activation step needs its count in distinct live units, topped up on its own markers); no recording of retail placement"
+    }
    ]
   }
  }

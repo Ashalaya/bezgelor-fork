@@ -1631,7 +1631,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp put_quest(log, quest), do: %{log | quests: Map.put(log.quests, quest.id, quest)}
 
-  defp now(ctx), do: Map.get(ctx, :now) || DateTime.utc_now()
+  defp now(ctx), do: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
 
   defp state_change(quest),
     do: {:send, %ServerQuestStateChange{quest_id: quest.id, state: quest.state}}
