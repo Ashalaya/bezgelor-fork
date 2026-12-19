@@ -17552,6 +17552,47 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
   Status: designed.
 
+### The SuperMall's Main Event and run order (2026-12-19)
+
+- **The Main Event's three stages** (2026-12-19). The run's finale is the showroom gather (4578), then the
+  completing objective (4577) with three stages beside it: the Proto-Turrets (5060, four kills), the two Holiday
+  Hyper-Bots (5061, 68469 and 68472) and the Patent Pending Proto-Probe (5062, 68468). Each stage's units open
+  when the one before is cleared, the completing objective counts one per stage (`advance_with`), and the
+  Proto-Probe's death ends the run. Where: definition 679 `main_event`, `counts`, `credit`, `advance_with`,
+  `stages`, `early_kills`; `designed_live_event_stages.json`; `PublicEvent.Run.main_event_section/2`. Basis: the client's
+  objective rows (5060, 5061 and 5062 are "[DEV] Kill first/second/third group", all Main, one kill each in the
+  table, and 4577 is a kill cluster of three); the three stages' units, their order and the turrets-then-bots-then-
+  probe sequence are the contributor's and retail's account of the event, not checked by us (the turrets,
+  `72396`, are the contributed data's own four units). Status: derived (the objectives and the counts),
+  reference (the staged units, Contributor #408 [retail]).
+- **Where the Hyper-Bots and the Proto-Probe stand** (2026-12-19): the two Holiday Hyper-Bots at (312.5,
+  -862.49, 272.65) and (327.5, -862.49, 272.65), facing each other across the showroom gather marker
+  (WorldLocation2 49113, 319.97 -862.49 272.65), and the Proto-Probe on that marker, all level 50, faction 218
+  (Hates Player), as the four Proto-Turrets the contributed data places round it. The client has their Creature2
+  rows and no capture of the mall places them, so the spots are ours, inside the showroom the Main Event is shown
+  in. Where: `instances/protostar-supermall.json` (spawns u2000 to u2002). Status: guess. A retail recording of
+  the showroom would settle it.
+- **The run order: five of the event's stations, drawn** (2026-12-19): a run plays the greeter, then five of the
+  station groups the 679 entry's `run.stations` lists, in a random order drawn from the run's seed, then the Main
+  Event. The pool is data, so a station another contributor adds joins it without code. Retail played five
+  different random mini-events; which five a given run played is not in the client tables, and the contributed
+  definition's sixteen-step `sequence` was a fixed order. Where: definition 679 `run` (`draw`, `stations`,
+  `opening`, `main_event`, `main_event_objective`, `redraw`); `PublicEvent.Run.draw/2`, `Run.draw_again/3`. Status:
+  derived (that a run is five stations and a finale is the contributor's and retail's account), designed (the
+  draw and the seed).
+- **A run redraws when it ends** (2026-12-19): leaving the mall resets the event and the next entry draws a
+  different set of stations, its seed worked forward from the run that ended (`Run.draw_again/3`). Status:
+  designed; the resetting itself is the contributed script's.
+- **The pay: 10 ColdCash a completed station and 25 for the Main Event, each once a day per character** (owner's
+  decision, 2026-12-19): a station pays when its step succeeds, the Main Event when 4577 succeeds, and nothing
+  else pays (a failed step, a station's optional objectives, a Main Event stage on its own). The day turns over
+  with the dailies at 10:00 UTC (`QuestLog.next_reset/2`); what a character was paid today is kept in
+  `run_rewards` (the quest day's date and the step ids), so a relog or a second run the same day pays nothing
+  again. The amounts, the currency (ColdCash, CurrencyType 9, capped at 5,000) and the period are data in the 679
+  entry's `run.reward`. Where: `PublicEvent.Run.reward/5`, `BezgelorDb.RunRewards`, `Zone.PublicEvents`
+  (`{:run_step, ...}` to the player's ordinary reward path). Status: designed (an owner decision, no retail
+  source).
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
