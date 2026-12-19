@@ -11559,9 +11559,9 @@ are not listed.
 - **Interior wallpaper is kept as wallpaper decor (DecorType 3) with its slot
   in a hook_index column NF doesn't have.** Where: `residence_decor.hook_index`,
   `Housing.Residence.set_wallpaper/3`. Status: designed.
-- **Plugs: house plugs (HousingPlotType 42-45) only on plot 0 (type 42), any
+- **Plugs: house plugs (HousingPlotType 43-45) only on plot 0 (type 42), any
   other plug only on a plot of its own type; offered on the plug vendor unless
-  flagged 0x2; built in HousingBuild's pre-delay plus build times
+  flagged 0x2 or of type 42; built in HousingBuild's pre-delay plus build times
   (InProgress, then Complete; `config :bezgelor_world, :housing_build_ms` shortens it for tests); a build interrupted by an unload is complete on
   reload; removing plot 0's plug brings the Construction Yard back and crates
   the plot's decor (ServerHousingCrateAllDecorOnPlot). Prices, upkeep, harvest
@@ -11569,6 +11569,17 @@ are not listed.
   are still stubs.** NF's SetPlug is a TODO and its plug handler empty. Where:
   `Housing.Rules.plug_fits?/2`, `build_ms/1`, `vendor_plug?/1`,
   `Zone.HousingHooks.plug_request/5`. Status: designed.
+- **A plug of HousingPlotType 42 (the house plot's own type) is no house: it is
+  not sold and not placed, and a residence stored with one on plot 0 loads with
+  the house on offer that has the same HousingResidenceInfo, else the
+  Construction Yard** (the "Granok House", 125, becomes the Cozy Granok House,
+  80: the same four worlds and the same interior; 125 cost nothing). Type 42
+  has maxPlacedDecor 0, five of its six plugs are flagged internal, and the
+  sixth, 125, has no HousingContributionInfo and no HousingBuild, unlike every
+  house; with it on plot 0 the client never leaves the loading screen, while
+  80 loads. Where: `Housing.Rules.plug_fits?/2`, `vendor_plug?/1`,
+  `settled_house_plug/2`, `Zone.HousingHooks.zone_loaded/1`. Status: derived
+  (the type), designed (the replacement); tested in the client.
 - **A plug entity's world is the plug's `worldIdPlug0n` for its facing
   (n = 0..3)**; NF always uses 00. The house (plot 0) always has its property's
   facing (HousingPropertyInfo `housingFacingEnum`), whatever the plot's row

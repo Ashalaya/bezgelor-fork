@@ -76,7 +76,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             state
 
           row ->
-            residence = Residence.from_db(row)
+            residence = row |> Residence.from_db() |> settle_house_plug()
             {residence, builds} = finish_builds(residence)
 
             Logger.info(
@@ -98,6 +98,26 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             |> BezgelorWorld.Zone.HousingExit.spawn()
         end
     end
+  end
+
+  # A house that doesn't fit the house plot (the "Granok House", 125, which the
+  # vendor once offered) holds the client on the loading screen for good: it
+  # becomes the house it stands for (`Rules.settled_house_plug/2`).
+  defp settle_house_plug(residence) do
+    Enum.reduce(residence.plots, residence, fn {index, plot}, r ->
+      case Rules.settled_house_plug(plot, plot.plug_item_id) do
+        same when same == plot.plug_item_id ->
+          r
+
+        plug ->
+          Logger.warning(
+            "[Housing] residence #{r.id} plot #{index}: plug #{plot.plug_item_id} doesn't fit the house plot, now #{plug}"
+          )
+
+          safe_db(fn -> Db.put_plot(r.id, index, %{plug_item_id: plug}) end)
+          Residence.put_plot(r, index, %{plug_item_id: plug})
+      end
+    end)
   end
 
   # A plug still building when the residence was saved is done by now, and a
