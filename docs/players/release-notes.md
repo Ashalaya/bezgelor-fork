@@ -5,6 +5,67 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-19: 1.2.6: Ore wurms and Wurm Tunnels, housing remodels and plug nodes, doors and teleporters, and 20 combat, quest, world and housing fixes
+
+### ✨ New Features
+
+**World**
+
+- Gathered relic nodes now and then wake up as active nodes that may send out a security probe; destroying it opens a teleporter to a timed Omni-Plasm Laboratory full of relic nodes. (Community contribution)
+- Mining can now dig up an ore wurm that fights back and drops chunks; killing it opens a Wurm Tunnel, a two-minute solo cave full of ore nodes with Escape Ropes out. (Community contribution)
+
+### ⬆️ Improvements
+
+**Quests**
+
+- Challenge reward bags now open to give crafting materials, runecrafting supplies, or a rune that matches the reward's tier. (Community contribution)
+
+**World**
+
+- Area abilities and other multi-target spells find their targets faster. (Community contribution)
+- Working out where moving creatures are now takes less of the server's time. (Community contribution)
+
+**Website**
+
+- The release notes page shows hotfixes in a small box under the release they fix.
+
+### 🔧 Fixes
+
+**Everyone**
+
+- Housing remodel options are kept once bought: switching back to one is free, owned skies, music, grounds and wallpapers show no price, and the house door can be used after changing it. (Community contribution)
+- Interior wallpaper now costs its own price: "Chua Gears", for example, costs 1,250 renown instead of the 22,500 credits of an unrelated roof. (Community contribution)
+- A house bought as the Granok House no longer holds you on the loading screen: it is now the Cozy Granok House, and the plug vendor no longer sells the broken one. (Community contribution)
+- The mineral, relic and thicket nodes of housing plots, and grown garden plants, now stand up and can be gathered with the matching gathering tool. (Community contribution)
+- Placing a plug paid for with a FABkit no longer says in chat that you destroyed the FABkit. (Community contribution)
+- Offline friends and guild members now show the correct last-seen time. Saved friends no longer appear as temporary. (Community contribution)
+- An account whisper to an account friend arrives instead of failing with a message that the player may be offline.
+- A learned Illium or Thayd teleport now shows in the Recall menu on every action set, not only the first.
+
+**World**
+
+- Ore wurms, wurm tunnels, active relic nodes and security probes no longer stand around Farside, the Northern Wastes, Star-Comm Basin and the Crimson Badlands at all times. (Community contribution)
+- Several doors and teleporters work again, among them the Hull Door of Fortune's Fool, the Transport to the Positron, the Necrohive Entrance, the Eldan platforms of Grimvault and the XAS Warp Pipe in Rockridge Hollow. (Reported by players)
+
+**Combat**
+
+- A Stalker who enters stealth in a fight stays engaged: the enemy no longer resets, and the innate stealth keeps its cooldown in combat. Tactical Retreat and the Vanish gadget now really drop you from combat.
+
+**Quests**
+
+- Outing the Mole can be finished: scan the communications specialists to expose them, then defeat them.
+- Show and Tell: the captured airman reacts to the buzzbing with the same animation as in the original game, and stands up again afterwards. (Community contribution)
+- Truffle Sniffer: Mr. Wiggles now walks out to dig up truffles while Frost-striped Hunter Pumera attack, and the truffles no longer lie on the ground before the escort starts.
+- A Loftite Crystal gives one Pure Loftite Fragment, however often the player crosses it.
+- In Tresayne's Late Arrival, the Primal Capacitors can be charged again, and the quest can be finished.
+- In Housing of the Future, the Protostar Trams carry you to the exhibit again.
+
+**Instances**
+
+- In a dungeon, a party member who is dead or far from the boss when it falls still gets the quest credit for the kill, such as Academy Award in Protogames Academy.
+- The bridge door in the Outpost M-13 expedition opens.
+- In Fragment Zero, Prototype Alpha and Delta stand on the floor of the Incubation Complex again instead of under it or inside a wall.
+
 ## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes
 
 > 🔧 **Hotfix 1.2.5.1** (2026-12-18)
