@@ -7816,8 +7816,11 @@ messages; everything below is ours.
   the Maximum Health Booster); of several, the one whose description names the
   tier ("Tier2"), then the builder's faction, then the lowest id. Status:
   derived. Where the client names none, `settler_structures.json` does, each
-  group with its basis and provenance (the bank box, the Exile Mortar Strike
-  Team, the Militia Outpost, the Aurin War Council). It stands at the group's
+  entry with its basis and provenance: by group the Exile Mortar Strike Team,
+  the Militia Outpost and the Aurin War Council; by display spell the bank box
+  (2026-12-19: Spell4 40755 "Bank Box - Settler Improvement" is the display
+  spell of every bank improvement, so each puts up Creature2 18838, "Settler
+  Template - Improvement - Digital Bank Box", a banker). It stands at the group's
   display point when that is more than 3 units from the depot, else on a
   7-unit ring round the depot, each group at its own angle, on the terrain;
   each unit faces the depot. Status: designed. `Path.SettlerStructures`.
