@@ -8,7 +8,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.{HolidayDailies, QuestLog}
+  alias BezgelorWorld.Quest.{ClientActivation, HolidayDailies, QuestLog, Relations}
 
   @dominion 166
   @exile 167
@@ -140,6 +140,37 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
     end
 
     assert HolidayDailies.available?(10_459, @dominion, @day, log())
+  end
+
+  describe "the quest giver's dialog" do
+    test "offers the day's dailies and none of the sets' others, and none at all while Winterfest is off" do
+      now = DateTime.utc_now()
+
+      for {faction, rotation} <- [{@dominion, @dominion_rotation}, {@exile, @exile_rotation}] do
+        today = HolidayDailies.offers(faction, now, log())
+
+        for quest_id <- rotation do
+          dialogs =
+            for giver <- Relations.givers(quest_id), do: ClientActivation.dialog(giver, %{})
+
+          offered = Enum.any?(dialogs, &({:new, quest_id} in &1))
+
+          assert offered == quest_id in today,
+                 "#{quest_id} offered at its giver: #{offered}, drawn today: #{quest_id in today}"
+        end
+      end
+
+      # Papa Phineas' "To the Lofty Outlet" is no set's daily: it is offered through the event.
+      assert ClientActivation.dialog(68_648, %{}) == [{:new, 9829}]
+
+      LiveEvents.override("winterfest", :off)
+
+      for quest_id <- @dominion_rotation ++ @exile_rotation,
+          giver <- Relations.givers(quest_id) do
+        refute {:new, quest_id} in ClientActivation.dialog(giver, %{}),
+               "#{quest_id} is offered with Winterfest off"
+      end
+    end
   end
 
   describe "taking a daily the rotation does not offer today" do

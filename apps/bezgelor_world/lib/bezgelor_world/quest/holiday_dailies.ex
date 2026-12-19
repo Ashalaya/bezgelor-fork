@@ -76,6 +76,20 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   end
 
   @doc """
+  Whether the rotation offers `quest_id` on the day of `now`, for the set's own side: its event is
+  on and the day's draw includes it. A quest of no set is not the rotation's business (`true`).
+  Without `log`, a quest the player has completed today counts as offered (the giver's offer reads
+  the log's states itself).
+  """
+  @spec offered?(non_neg_integer(), DateTime.t(), QuestLog.t() | nil) :: boolean()
+  def offered?(quest_id, %DateTime{} = now, log \\ nil) do
+    case set_of(quest_id) do
+      nil -> true
+      set -> on?(set) and offered_now?(set, quest_id, now, log)
+    end
+  end
+
+  @doc """
   Whether the rotation lets this player take `quest_id` now: false for a quest of a set while its
   event is off, for one of the day's selection the player has completed today, and for one of a
   set of the other faction. A quest of no set is not the rotation's business (`true`).
@@ -85,7 +99,7 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   def available?(quest_id, faction, %DateTime{} = now, %QuestLog{} = log) do
     case set_of(quest_id) do
       nil -> true
-      set -> set.faction == faction and on?(set) and offered?(set, quest_id, now, log)
+      set -> set.faction == faction and on?(set) and offered_now?(set, quest_id, now, log)
     end
   end
 
@@ -93,8 +107,10 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   @spec rotation?(non_neg_integer()) :: boolean()
   def rotation?(quest_id), do: set_of(quest_id) != nil
 
-  defp offered?(set, quest_id, now, log),
-    do: quest_id in draw(set, day(now)) and not completed?(log, quest_id, now)
+  defp offered_now?(set, quest_id, now, log) do
+    quest_id in draw(set, day(now)) and
+      (log == nil or not completed?(log, quest_id, now))
+  end
 
   defp on?(set), do: LiveEvents.active?(set.event)
 
