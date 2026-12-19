@@ -2589,6 +2589,7 @@ defmodule BezgelorWorld.Zone.Instance do
      |> activity_used(guid, :interact, unit_id)
      |> ScriptHooks.unit_used(guid, :interact, unit_id, &script_effect/2)
      |> path_unit(guid, unit_id)
+     |> virtual_item_deposited(guid, unit_id)
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)}
   end
 
@@ -9772,25 +9773,42 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The virtual items the used unit drops for the player to loot: the quest's (PlayerQuests.virtual_drops/2:
   # the Clothesline's Pantaloons of "So, Ye Wanna Be a Pirate") and the event's
-  # (Zone.PublicEvents.virtual_yields/3: a VirtualCollect or VirtualItemDeposit objective's unit); and,
-  # when the unit is a virtual item depot, the deposit of what the player holds. All through
-  # Zone.Loot.virtual_dropped/4 and Zone.PublicEvents.virtual_deposited/4.
+  # (Zone.PublicEvents.virtual_yields/3: a VirtualCollect or VirtualItemDeposit objective's unit), and,
+  # when the unit is a virtual item depot, the deposit of what the player holds
+  # (Zone.PublicEvents.virtual_deposited/4). The pickups go through Zone.Loot.virtual_dropped/4, the
+  # deposit does not depend on them (a depot that drops nothing still takes a deposit).
   defp virtual_item_drops(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          %{} = info <- state.player_info[guid],
-         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
-         %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      quest_ids = PlayerQuests.virtual_drops(info, creature_id)
-      event_ids = BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id)
-
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
       state
-      |> then(fn state ->
-        case Enum.uniq(quest_ids ++ event_ids) do
-          [] -> state
-          ids -> Loot.virtual_dropped(state, guid, unit, ids)
-        end
-      end)
+      |> virtual_item_pickups(guid, info, creature_id, unit_id)
       |> BezgelorWorld.Zone.PublicEvents.virtual_deposited(guid, creature_id, &script_effect/2)
+    else
+      _ -> state
+    end
+  end
+
+  # The deposit of a depot creature the player interacts with (`ClientEntityInteraction`), not only one
+  # they activate: either use of the depot takes what the player holds.
+  defp virtual_item_deposited(state, guid, unit_id) do
+    with %Entity{} = entity <- state.entities[guid],
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
+      BezgelorWorld.Zone.PublicEvents.virtual_deposited(state, guid, creature_id, &script_effect/2)
+    else
+      _ -> state
+    end
+  end
+
+  defp virtual_item_pickups(state, guid, info, creature_id, unit_id) do
+    with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()),
+         ids =
+           Enum.uniq(
+             PlayerQuests.virtual_drops(info, creature_id) ++
+               BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id)
+           ),
+         [_ | _] <- ids do
+      Loot.virtual_dropped(state, guid, unit, ids)
     else
       _ -> state
     end

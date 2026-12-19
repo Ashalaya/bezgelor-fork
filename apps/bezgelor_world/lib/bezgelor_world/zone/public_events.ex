@@ -698,13 +698,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   """
   def virtual_yields(state, creature_id) do
     pe = get(state)
-    groups = Relations.target_groups(creature_id)
 
-    Enum.reduce(Map.keys(pe.events), [], fn id, acc ->
-      event = event_of(state, id)
-      Enum.reduce(PublicEvent.virtual_yields(event, creature_id, groups), acc, &[&1 | &2])
-    end)
-    |> Enum.uniq()
+    if map_size(pe.events) == 0 do
+      []
+    else
+      groups = Relations.target_groups(creature_id)
+
+      Enum.reduce(Map.keys(pe.events), [], fn id, acc ->
+        event = event_of(state, id)
+        Enum.reduce(PublicEvent.virtual_yields(event, creature_id, groups), acc, &[&1 | &2])
+      end)
+      |> Enum.uniq()
+    end
   end
 
   defp event_of(state, id), do: get(state).events[id]

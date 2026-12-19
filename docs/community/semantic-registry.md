@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 52 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1301 of 3703 (35%) | 207 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1315 of 3703 (36%) | 207 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -848,8 +848,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/public_event_objectives.json`](../
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **1301 of 3703** (35%);
-* rows of established or probable values: **1251 of 3587** (35%);
+* all rows: **1315 of 3703** (36%);
+* rows of established or probable values: **1265 of 3587** (35%);
 * special cases: **209** registered; the lint finds 207 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -860,8 +860,8 @@ Coverage by kind of event (an event belongs to the first definition file that na
 |---|---:|---:|---:|---:|---:|---:|
 | battleground_arena | 8 | 28 | 3 | 20 | 0 | 5 |
 | dungeon | 145 | 1159 | 470 | 143 | 0 | 546 |
-| expedition | 9 | 207 | 129 | 9 | 0 | 69 |
-| no_definition | 341 | 2028 | 537 | 18 | 0 | 1473 |
+| expedition | 9 | 207 | 132 | 9 | 0 | 66 |
+| no_definition | 341 | 2028 | 548 | 17 | 0 | 1463 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
 | open_world | 70 | 188 | 162 | 0 | 0 | 26 |
 
@@ -889,13 +889,13 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 19 | Turnstile | established | 67 | 31% | 3 | `BezgelorWorld.ClientObjectiveDisplay`, `BezgelorWorld.PublicEvent.tick/3` |
 | 20 | Exterminate | probable | 350 | 13% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 21 | ResourcePool | probable | 73 | 0% | 16 |  |
-| 22 | VirtualCollect | probable | 34 | 0% | 3 | `BezgelorWorld.PublicEvent.virtual_yields/3`, `BezgelorWorld.PublicEvent.credit/6` +3 |
+| 22 | VirtualCollect | probable | 34 | 32% | 2 | `BezgelorWorld.PublicEvent.virtual_yields/3`, `BezgelorWorld.PublicEvent.credit/6` +3 |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
 | 24 | State | probable | 1 | 0% | 0 |  |
 | 25 | ScriptWithoutMax | established | 136 | 1% | 12 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.PublicEvent.set_count/4` |
 | 26 | GatherResource | probable | 4 | 0% | 2 | `BezgelorWorld.PublicEvent.advance/5` |
 | 27 | CapturePointDefend | probable | 17 | 0% | 0 | `BezgelorWorld.PublicEvent.status_view/1`, `BezgelorWorld.PublicEvent.set_owner/4` +1 |
-| 28 | VirtualItemDeposit | probable | 10 | 0% | 0 | `BezgelorData.PublicEvents.virtual_item_depot/1`, `BezgelorData.PublicEvents.virtual_item_depot_items/1` +5 |
+| 28 | VirtualItemDeposit | probable | 10 | 30% | 0 | `BezgelorData.PublicEvents.virtual_item_depot/1`, `BezgelorData.PublicEvents.virtual_item_depot_items/1` +5 |
 | 30 | CapturePoint | probable | 14 | 0% | 3 | `BezgelorWorld.PublicEvent.set_owner/4`, `BezgelorWorld.PublicEvent.status_view/1` |
 | 31 | BombDeployment | probable | 6 | 0% | 0 |  |
 | 32 | VictoryPool | probable | 8 | 0% | 2 | `BezgelorWorld.PublicEvent.set_count/4`, `BezgelorWorld.PublicEvent.status_view/1` |
@@ -983,12 +983,12 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 19 | Turnstile | 42 of 67 | 0 | 517, 520, 522, 524, 579, 581, 590, 594 |
 | 20 | Exterminate | 303 of 350 | 0 | 50, 63, 64, 65, 67, 68, 75, 77 |
 | 21 | ResourcePool | 55 of 73 | 0 | 311, 408, 762, 763, 797, 798, 1027, 1492 |
-| 22 | VirtualCollect | 29 of 34 | 0 | 656, 952, 953, 1265, 1584, 1645, 1803, 1974 |
+| 22 | VirtualCollect | 19 of 34 | 0 | 952, 953, 1584, 1645, 1803, 1974, 2076, 2103 |
 | 23 | ContestedArea | 1 of 1 | 0 | 760 |
 | 25 | ScriptWithoutMax | 121 of 136 | 0 | 877, 972, 1123, 1126, 1152, 1153, 1154, 1155 |
 | 26 | GatherResource | 2 of 4 | 0 | 881, 882 |
 | 27 | CapturePointDefend | 17 of 17 | 0 | 971, 973, 974, 1002, 1003, 1312, 1313, 1401 |
-| 28 | VirtualItemDeposit | 8 of 10 | 0 | 59, 1726, 1734, 1933, 1936, 1937, 1997, 2544 |
+| 28 | VirtualItemDeposit | 5 of 10 | 0 | 59, 1726, 1734, 1936, 1997 |
 | 30 | CapturePoint | 11 of 14 | 0 | 1357, 1358, 1359, 1415, 1416, 1417, 1605, 1606 |
 | 31 | BombDeployment | 5 of 6 | 0 | 1447, 1530, 1725, 1839, 1840 |
 | 32 | VictoryPool | 5 of 8 | 0 | 1168, 1393, 1403, 2663, 2664 |
