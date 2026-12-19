@@ -5,7 +5,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps do
   use BezgelorWorld.Script
 
   @impl true
-  def on_signal({:succeed, event, objective}, _data, _ctx),
+  def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -84,7 +84,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
       |> Enum.take_while(&(@gather not in &1))
 
     for step <- steps, id <- step do
-      assert :ok = trigger(zone, "Steps", :on_signal, [{:succeed, @event, id}])
+      assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, id}])
 
       assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, id)) end, 5_000) ||
                flunk("step #{id} before the gather is #{inspect(objective(zone, id))}")
@@ -165,10 +165,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
              flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
 
-    # The gather does not open with the run: it waits its turn in the drawn order.
-    assert %{status: :inactive} = objective(zone, @gather)
+    # The greeting done, the run plays its stations in the drawn order: the first drawn station's
+    # first step opens, and the other station's waits. The Ferris Wheel Heights is a station like
+    # the Bargain Basement, so its gather is open now only if this run drew it first.
+    stations = run_view(zone).stations
+    assert length(stations) == 2
+    [first | rest] = stations
+    first_step = first |> List.flatten() |> List.first()
 
-    play_steps_before_gather(zone)
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, first_step)) end, 5_000) ||
+             flunk("the first station did not open: #{inspect(objective(zone, first_step))}")
+
+    for group <- rest do
+      waiting = group |> List.flatten() |> List.first()
+
+      assert %{status: :inactive} = objective(zone, waiting),
+             "station #{waiting} opened before its turn: #{inspect(objective(zone, waiting))}"
+    end
+
+    # (the gather does not open with the run: it waits its turn in the drawn order, and a group
+    # plays what was drawn before it)
+    if first_step != @gather do
+      assert %{status: :inactive} = objective(zone, @gather)
+      play_steps_before_gather(zone)
+    end
 
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @gather)) end, 5_000) ||
              flunk("the Ferris Wheel gather step is #{inspect(objective(zone, @gather))}")
