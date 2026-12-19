@@ -9792,6 +9792,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The deposit of a depot creature the player interacts with (`ClientEntityInteraction`), not only one
   # they activate: either use of the depot takes what the player holds.
+  #
+  # A depot is used by one path and one only, so it cannot be deposited twice: an activation with an
+  # activate spell arrives through `virtual_item_drops/3` (`apply_activation/4`), a plain activation
+  # and an interaction through this function (`:use_unit, :plain` and `:entity_interact`).
   defp virtual_item_deposited(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
