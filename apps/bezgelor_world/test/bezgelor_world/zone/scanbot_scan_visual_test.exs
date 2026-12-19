@@ -65,6 +65,8 @@ defmodule BezgelorWorld.Zone.ScanbotScanVisualTest do
     assert bot != 0, "no scanbot was summoned"
 
     Instance.set_target(zone, guid, fuel.entity.guid)
+    # The Scan key (ClientPathScientistDismissScanbotPathAction, 0x015F).
+    Instance.path_mission(zone, guid, :scan_with_scanbot)
     {fuel.entity.guid, bot}
   end
 

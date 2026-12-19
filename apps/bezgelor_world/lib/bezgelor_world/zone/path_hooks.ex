@@ -1081,7 +1081,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       )
   end
 
-  # A scanbot's tick: start a scan of the target, or finish one.
+  # A scanbot's tick: mark scannables, start a running scan's beam, finish a scan.
   defp scanbot_tick(state, now, effect) do
     Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
       state = mark_scannables(state, guid, :new)
@@ -1090,7 +1090,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       cond do
         bot.scan && bot.scan.done_at <= now -> finish_scan(state, guid, bot, now, effect)
         bot.scan && bot.scan.beam == nil -> maybe_start_beam(state, guid, bot, now)
-        bot.scan == nil and due?(bot.ready_at, now) -> maybe_start_scan(state, guid, bot, now)
+        # A scan starts only on the Scan key or button (`scan_with_scanbot/2`, 0x015F), as live.
         true -> state
       end
     end)
