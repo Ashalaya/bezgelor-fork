@@ -72,6 +72,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
     assert placed[@bobblehead] == 5,
            "the mall places #{placed[@bobblehead] || 0} golden bobbleheads"
+
+    # The bobbleheads are collectable units (the client's Collect activation), and the plushies are
+    # plain units a shopper presses: that is how each is gathered.
+    spawns = Instances.spawns(Instances.for_world(@mall), :normal)
+    assert Enum.all?(spawns, &(&1.creature_id != @bobblehead or &1.entity_type == 8))
+    assert Enum.all?(spawns, &(&1.creature_id != @plushie or &1.entity_type == 0))
   end
 
   test "the units the station counts are the ones the mall stands in the store" do
