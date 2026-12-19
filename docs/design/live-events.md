@@ -60,6 +60,7 @@ What an operator needs to know:
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
 | Standing cast | greeter, Papa Phineas' hologram, shoppers, two gather markers: designed positions |
+| The vendor | the Holiday Merchandise Salesbot (72585) beside Papa Phineas in both capitals, selling 69 holiday goods for ColdCash |
 
 Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own worlds. A server needs
 `ProtostarWinterfest.bzt` and `.bzz` beside its other terrain files. Upper floors of the mall are partly props, which
@@ -73,7 +74,24 @@ Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is gi
 the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
 Phineas' hologram in the mall (designed). It pays 50 ColdCash.
 
-Not built: the mall's events, its vendor, holiday dailies in the cities, city decoration.
+### The vendor
+
+The Holiday Merchandise Salesbot (Creature2 72585) is Winterfest's shop for ColdCash. It stands 3 metres to the side
+of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height and facing the same way, and it is in
+`designed_live_event_spawns.json` under `events.winterfest.spawns`, so it comes and goes with the event like the
+quest givers and the mall teleporters. The place is designed: no source records where the retail vendor stood.
+
+It sells the 67 holiday goods whose Item2VendorPrice names ColdCash (CurrencyType 9) as their buy currency, at the
+client's prices: 1 ColdCash for the Winterfest Cider (85114), 5 to 100 for the rest, in steps of 5, 10, 20, 25, 30,
+50, 75 and 100. The stock and the prices are in the vendor's `designed_vendor_stock.json` addition, and the prices
+are the client's, so a purchase charges ColdCash through the ordinary vendor path and a character without enough is
+refused. Two more Winterfest goods carry no client buy price and are sold at our own prices, after the 67: the
+Proto-Present Turret (85109) for 5 ColdCash and the Orbitron (Snow-Sphere) ground mount (85293) for 100 (`prices` in
+the same file). The Sky Remodel (85125) and the second Orbitron (92114) are not sold. The shop has no source for its
+contents either: what retail put on it is not in any table, so the list is the priced goods of the holiday and those
+two, 69 goods in all.
+
+Not built: the mall's events, holiday dailies in the cities, city decoration.
 
 ## Not Winterfest
 

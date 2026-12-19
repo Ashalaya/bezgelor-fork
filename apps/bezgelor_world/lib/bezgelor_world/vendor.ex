@@ -76,12 +76,20 @@ defmodule BezgelorWorld.Vendor do
     explicit = explicit_price(item_id, :buy)
     {:ok, item} = Store.get(:items, item_id)
 
-    if Enum.any?(explicit, fn {type, _} -> type != 0 end) do
-      [{t0, a0}, second] = explicit
-      t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
-      [{t0, a0}, second]
-    else
-      [{@credits, calculated_amount(item)}, {0, 0}]
+    cond do
+      Enum.any?(explicit, fn {type, _} -> type != 0 end) ->
+        [{t0, a0}, second] = explicit
+        t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
+        [{t0, a0}, second]
+
+      # A good the client gives no buy price but we sell anyway (`designed_vendor_stock.json`,
+      # "prices"): our own price, never the credits of its value (a ColdCash good must not be free).
+      match?({:ok, _}, Store.designed_vendor_price(item_id)) ->
+        {:ok, {type, amount}} = Store.designed_vendor_price(item_id)
+        [{type, amount}, {0, 0}]
+
+      true ->
+        [{@credits, calculated_amount(item)}, {0, 0}]
     end
   end
 

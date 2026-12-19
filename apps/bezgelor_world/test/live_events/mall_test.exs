@@ -82,14 +82,17 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   end
 
   describe "the capital cities" do
-    test "the teleporter and Papa Phineas stand only while the event is on" do
-      for {world, expected} <- [{@illium, [68_648, 68_653]}, {@thayd, [68_652, 68_654]}] do
+    test "the teleporter, Papa Phineas and the ColdCash vendor stand only while the event is on" do
+      for {world, expected} <- [
+            {@illium, [68_648, 68_653, 72_585]},
+            {@thayd, [68_652, 68_654, 72_585]}
+          ] do
         {state, []} = LiveEventHooks.sync(empty(world))
         assert event_units(state) == []
 
         LiveEvents.override("winterfest", :on)
         {state, added} = LiveEventHooks.sync(state)
-        assert length(added) == 2
+        assert length(added) == 3
         assert event_units(state) == expected
         # Asked again, nothing is doubled.
         {state, []} = LiveEventHooks.sync(state)

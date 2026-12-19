@@ -82,6 +82,44 @@
      "world_location_id": 49203,
      "provenance": "derived",
      "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800)"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72585,
+     "entity_type": 0,
+     "position": [
+      -3485.0424,
+      -884.964,
+      -994.7519
+     ],
+     "rotation": [
+      -1.58,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "designed position beside Papa Phineas (owner's choice); no source records where the retail vendor stood"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72585,
+     "entity_type": 0,
+     "position": [
+      3719.9434,
+      -837.912,
+      -1636.917
+     ],
+     "rotation": [
+      2.4673,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 50,
+     "provenance": "derived",
+     "basis": "designed position beside Papa Phineas (owner's choice); no source records where the retail vendor stood"
     }
    ]
   }
