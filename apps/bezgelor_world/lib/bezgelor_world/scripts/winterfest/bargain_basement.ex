@@ -29,8 +29,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   alias BezgelorWorld.Zone.PublicEvents
 
   @event 679
-  @count 4485
-  @timer 4608
+  @plushies 4485
+  @gate 4608
   @plushie 68_341
   @bobblehead 68_415
 
@@ -43,10 +43,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   @tick_ms 1_000
 
   @doc "The station's gating objective, the forty plushies."
-  def count_objective, do: @count
+  def count_objective, do: @plushies
 
   @doc "The station's goal, the four minutes the plushies must be gathered in."
-  def timer_objective, do: @timer
+  def gate_objective, do: @gate
 
   @doc "Creature2 id of a Golden Plushie."
   def plushie, do: @plushie
@@ -73,7 +73,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   # The gate's own transitions (it fails when its four minutes run out) close the station.
   @impl true
-  def on_objective_status(objective_id, _count, ctx) when objective_id in [@timer, @count] do
+  def on_objective_status(objective_id, _count, ctx) when objective_id in [@gate, @plushies] do
     case closing(statuses(ctx)) do
       [] -> :ok
       ops -> ops
@@ -106,8 +106,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   """
   @spec closing(map()) :: [tuple()]
   def closing(statuses) do
-    case {Map.get(statuses, @count), Map.get(statuses, @timer)} do
-      {:active, :failed} -> [{:public_event, :succeed, @event, @count}]
+    case {Map.get(statuses, @plushies), Map.get(statuses, @gate)} do
+      {:active, :failed} -> [{:public_event, :succeed, @event, @plushies}]
       _ -> []
     end
   end
@@ -115,7 +115,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   @doc "Is the station over (its count done, or its gate run out)?"
   @spec station_over?(map()) :: boolean()
   def station_over?(statuses) do
-    Map.get(statuses, @count) in [:succeeded, :failed] or Map.get(statuses, @timer) == :failed
+    Map.get(statuses, @plushies) in [:succeeded, :failed] or Map.get(statuses, @gate) == :failed
   end
 
   @doc """
