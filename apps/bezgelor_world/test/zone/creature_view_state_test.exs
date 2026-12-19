@@ -69,7 +69,9 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"spawn_def birth", plain, put_spawn(plain, :birth, true)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
       {"a patrol spline", plain, spline_patrol(plain)},
-      {"a corpse", plain, %{plain | ai: %{plain.ai | state: :dead}}}
+      # (A corpse is sent without its rest pose: the case shows that the AI's state goes along.)
+      {"a corpse", Map.put(plain, :pose, {8, 0}),
+       %{Map.put(plain, :pose, {8, 0}) | ai: %{plain.ai | state: :dead}}}
     ] ++
       if Code.ensure_loaded?(BezgelorWorld.Zone.OreWurms),
         do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 12_345)}],
