@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Handler.HousingHandler do
     residence the player is in: decor, crate all, remodel, interior wallpaper,
     flags, plugs, edit mode, rename;
   - `BezgelorWorld.Housing` for what happens in the player's connection:
-    privacy, visits, take me home, the random residence and community lists, the plug vendor list, an
-    item put in the crate;
+    privacy, visits, take me home, the random residence and community
+    lists, the plug vendor list, an item put in the crate;
   - `BezgelorWorld.Housing.Neighbours` for neighbours and roommates.
   """
 
