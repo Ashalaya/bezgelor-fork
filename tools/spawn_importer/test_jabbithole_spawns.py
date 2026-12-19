@@ -84,6 +84,15 @@ class Build(unittest.TestCase):
         self.assertEqual(zone["creature_spawns"], [])
         self.assertEqual(skipped[0]["reason"], "public event unit")
 
+    def test_a_gathering_event_unit_is_left_out(self):
+        # A Wurm Tunnel (35379) seen where a wurm was killed: the server opens it, it is no spawn.
+        ex = self.extract(name="Wurm Tunnel")
+        ex["creature2"][0]["candidates"] = [candidate(35379)]
+        zone, skipped = js.build(ex)
+        self.assertEqual(zone["creature_spawns"], [])
+        self.assertEqual(skipped[0]["creature_id"], 35379)
+        self.assertTrue(skipped[0]["reason"].startswith("gathering event unit"))
+
     def test_a_gathering_node_is_an_object_spawn(self):
         ex = self.extract(creature_type="Harvest")
         ex["creature2"][0]["candidates"] = [candidate(600, creationTypeEnum=5)]
