@@ -18232,15 +18232,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
   player's contribution, which gave gold for a single click. The number of stations a run has changes (as many as
   are finished, up to five), so fixed thresholds do not fit it. The 679 entry gives `threshold_shares`
-  `[50, 75, 100]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
+  `[20, 60, 100]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
   Event's own 300 points, which finishing earns, plus that percentage (rounded up) of the bonus points the drawn
-  run offers on top of them (its steps, the objectives that open beside them and its bonuses). Finishing alone is
-  no medal at any length; gold is every point the run offers. With the Bargain Basement alone the thresholds are
-  400, 450 and 500: the goal in time is bronze, the goal and the five bobbleheads gold. A Bargain Basement whose
-  four minutes ran out scores nothing (300 points, no medal): its count is closed for the run to go on, and
-  neither it nor the bobbleheads' 100 points are given for that. Each station that joins `run.finished` raises the
-  thresholds with its own points, and the Ferris Wheel Heights does so once it is in the run. Our design (shares
-  50, 75 and 100; the client has no thresholds for the mall). Status: designed.
+  run offers on top of them: its steps, the objectives that open beside them (`alongside`), its bonuses, and the
+  objectives a script opens with one of those (`offers`: the Ferris Wheel's three goals 4566, 4488 and 4489,
+  100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
+  the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the Bargain
+  Basement (goal 4608 and bobbleheads 4572, 100 each) and the Ferris Wheel the run offers 500 points above the
+  300, so the thresholds are 400, 600 and 800: the Basement in time is bronze (400), two more goals are silver
+  (600), everything is gold (800). A Bargain Basement whose four minutes ran out scores nothing (300 points, no
+  medal): its count is closed for the run to go on, and neither it nor the bobbleheads' 100 points are given for
+  that (the bobbleheads stay open and score only when found). Each station that joins `run.finished` raises the
+  thresholds with its own points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall).
+  Also our design: the run starts when a player enters the mall, so a player who stays after a finished run has no
+  next one until they leave and enter again (the retail behaviour is not known). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,
