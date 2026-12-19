@@ -116,6 +116,9 @@ defmodule BezgelorWorld.DesignedSpawns do
         [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
+      # The WorldLocation2 row the entry's place came from, when it says (a live event's unit is
+      # placed at the marker of the quest data that names it; `BezgelorWorld.LiveEvents`).
+      world_location_id: e["world_location_id"],
       label: e["basis"],
       # A kill target placed by a guess (its objective has no marker: beside the quest giver, or
       # in this world in place of one the world data lacks) holds its fire until it is hit

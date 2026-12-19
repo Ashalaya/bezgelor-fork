@@ -9698,6 +9698,10 @@ defmodule BezgelorWorld.Zone.Instance do
       end),
       &release_tremor_ridge_captive(&1, guid, unit_id, bit, &2, &3)
     )
+    # A home's quest step (Commercial Caroling, Trick or Treat): the home the prop stands in counts it
+    # (`PlayerQuests.residence_acted/3`), not the prop's use, which `PlayerQuests.activated/5` leaves
+    # out for such a step (`ObjectiveRules.matches?/3`).
+    |> credit_residence_step(guid, unit_id)
     # Paths: Demolition / Rescue / ActivateChecklist missions. This is the credit for
     # units with an activate spell; spell-less units get it in plain_activation_credit.
     |> update_quests(
@@ -9723,6 +9727,36 @@ defmodule BezgelorWorld.Zone.Instance do
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
     |> discovery_stash_opened(guid, unit_id)
+  end
+
+  # The home whose placed prop the player used (BezgelorWorld.Quest.ResidenceSteps): a residence's
+  # active prop carries `spawn_def.housing` (`Zone.HousingProps`), and the house it stands in is the
+  # residence the zone instance runs. A prop outside a residence instance (a GM's test spawn) credits
+  # the home it names, or, with none, the unit itself as a plain one.
+  defp credit_residence_step(state, guid, unit_id) do
+    with %Entity{} = entity <- state.entities[guid],
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         true <- BezgelorWorld.Quest.ResidenceSteps.prop?(creature_id),
+         residence when is_map(residence) or is_nil(residence) <- residence_of(state, unit_id) do
+      update_quests(state, guid, fn info, _entity ->
+        PlayerQuests.residence_acted(info, creature_id, residence)
+      end)
+    else
+      _ -> state
+    end
+  end
+
+  defp residence_of(state, unit_id) do
+    case get_in(state, [:housing, :residence]) do
+      %{id: _} = residence ->
+        residence
+
+      _ ->
+        case get_in(state, [:zone_creatures, :creatures, unit_id, :spawn_def, :housing]) do
+          %{residence_id: id} when is_integer(id) -> %{id: id}
+          _ -> nil
+        end
+    end
   end
 
   # A panel that moves a lift (Zone.Lifts, a record's `controls`): the Elder Vault's Platform Control Panel.

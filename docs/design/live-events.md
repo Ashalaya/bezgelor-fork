@@ -123,6 +123,13 @@ provenance derived, source unconfirmed). Its two units are the whole of that dat
 the contributor's other 41 creature ids are the 12 dailies' givers, receivers and targets, which stand here from
 the client's own rows, and they are not copied.
 
+"Commercial Caroling" (10459 Dominion, 10460 Exile; level 15, daily) is given and received by the Protostar Cheer
+Coordinator (67507), who stands in both capitals while the event is on (see City flavour above). Its one step sends the player to sing at the Protostar Caroling Microphone (item 85112,
+HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
+[designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
+
+A quest given or received by a unit of an event is offered only while the event is on
+(`BezgelorWorld.Quest.LiveEventGivers`).
 Not built: the stations' own events beyond the run's steps; the rest of the contributor's city population (the extra units of the 41 ids we
 already place are not taken from their data, and client-side decoration — props, effects and emote loops the
 client draws without a unit — is still unknown to us).

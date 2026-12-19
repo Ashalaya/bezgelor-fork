@@ -5944,6 +5944,43 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   on a wrong station, and whether it brought out the combat vignette 33158, is not in the client data (guess, not
   done). Only 12587 states its order this way. Where: `quest/objective_rules.ex` (`activation_order/1`),
   `zone/player_quests.ex` (`ordered_activation/2`). Status: designed.
+- **Winterfest's Commercial Caroling: a step done at other players' homes** (2026-12-19, W14, Dominion 10459,
+  Exile 10460). "Moisten Those Vocal Chords": one step each, QuestObjective 21151 and 21152, type 14
+  ActivateTargetGroupChecklist, count 6, `data` TargetGroup 14236 = Creature2 72513, the Protostar Caroling
+  Microphone (HousingDecorInfo 2464, item 85112, 10 ColdCash from the Winterfest vendor; its Creature2
+  `spell4IdActivate00` 83519 "WF14 - Q10459 - Singing Jingles - Tier 1", `prerequisiteIdAnimState` 40285). The
+  step is read as a housing step (`BezgelorWorld.Quest.ResidenceSteps`): every unit of its TargetGroup is usable
+  decor of a residence (`creature2IdActiveProp`), so the step counts the home the prop stands in, once per home,
+  and not the player's own home ("around the properties of your fellows"). Its count of 6 is six different
+  homes, the only reading the data allows (one microphone creature, one decor, and a checklist bitmask of a
+  home's own). Basis: the client's objective, target group, decor and prerequisite rows (reference); that the
+  step counts homes rather than presses, and the six (guess, derived from the count). Status: designed
+  (the reading), guess (the six, which no client row states).
+  - **A home's bit in the step's mask is the home's residence id modulo 32** (designed). The step's progress
+    is a checklist bitmask the client reads; its prop carries one bit as its QuestChecklistIdx
+    (`Zone.HousingProps`), and the microphone's prerequisite 40285 is a QuestChecklistBit (type 94, NotEqual) on
+    objective 0 of both quests: the client retires the microphone of a home the player has sung at. Two homes
+    32 apart share a bit, which a player who visits six homes never meets. Any distinct numbering would behave
+    the same. Status: designed.
+  - **A home's record in a quest is written with the home's own key** (designed). The step records the home it
+    counted in the quest's used units, `{:residence, id, :visited}`; a relog reads the quest back from the
+    database, so the key has a form of its own in the saved row (`"r"` is the residence id, beside the
+    spawn-life `"c"`/`"p"` and the plain unit `"u"`). Every part matters: a key that JSON cannot hold loses the
+    whole save (the write-behind writer drops it), and a key of two elements reads as a unit with a respawn
+    period (`QuestLog.ref_key/1`), which makes every home one unit. Status: designed.
+  - **The givers stand at the quests' receiver markers** (designed; `designed_live_event_spawns.json`,
+    Winterfest). Protostar Cheer Coordinator (Creature2 67507) gives and receives both quests
+    (`questIdGiven00` 10459, 01 10460, and the same receives) and no spawn file places it. It stands at
+    WorldLocation2 51203 (Illium, Parade Grounds; world 22) and 48353 (Thayd, Shindig Hollow; world 51), the
+    receiver markers of 10459 and 10460 in Quest2, only while Winterfest is on, as the 12 city dailies' units
+    are placed from their markers. Basis: the quests' `WorldLocation2IdReceiver` rows (reference); positions and
+    the level 15 from the markers and the quests (derived). Status: derived (positions), designed (the unit).
+  - **Not verified:** whether the client plays the microphone's song for the caster, the other units of the
+    spell, or a sound at all. The server casts 83519 on the unit when the player presses it (the client's own
+    cast object is answered with ServerSpellConfirmCast, which starts it), and the step counts at the cast's
+    success; nothing in the client tables says what the spell's PlayVisual row (Spell4Effects 83519, effectType
+    4, `spellId` 38676) looks like to the client, so it is not sent separately.
+
 - **VirtualCollect steps that name no unit count the units Jabbithole recorded for their quest**
   (2026-12-07). A VirtualCollect objective with no TargetGroup and no creature in its text gives no
   way to earn its virtual item. For 18 of them (13 quests: Lucido's Last Nap, Refrigerator Raiders,
