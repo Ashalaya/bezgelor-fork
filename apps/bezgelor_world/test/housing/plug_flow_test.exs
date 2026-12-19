@@ -241,6 +241,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert_receive {:event, :item_removed, %{character_id: ^owner_id, item_id: ^item, sink: :housing}}
     assert BezgelorDb.Inventory.count_item(owner.id, item) == 2
     assert %{plug_item_id: ^well} = plot(rid)
+
+    # The item taken (three stacks of one) goes as a housing contribution (ItemUpdateReason 0x1F),
+    # as a FABkit spent on its plug does; PlayerRequested made the client say "You destroy" it.
+    assert_receive {:"$gen_cast", {:send_packet, :server_item_delete, data}}, 2_000
+    {:ok, _guid, reader} = BezgelorProtocol.PacketReader.read_uint64(BezgelorProtocol.PacketReader.new(data))
+    assert {:ok, 0x1F, _} = BezgelorProtocol.PacketReader.read_bits(reader, 6)
   end
 
   test "the owner gathers a node; a visitor may not; a neighbour does and the owner is mailed its share", %{owner: owner, visitor: visitor, state: state} do

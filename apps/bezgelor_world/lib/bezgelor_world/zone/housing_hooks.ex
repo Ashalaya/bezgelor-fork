@@ -1051,7 +1051,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp write_plot(r, index, attrs, {ctx, charges, what}) do
     write = fn -> Db.put_plot(r.id, index, attrs) end
 
-    case PlugPayment.charge(ctx.character.id, charges, write) do
+    case PlugPayment.charge(ctx.character.id, charges, write, what) do
       {:ok, _value, packets} ->
         send_to(ctx.connection, packets)
         plug_id = Map.get(attrs, :plug_item_id) || r.plots[index].plug_item_id
