@@ -381,8 +381,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # 37363 holds Atomize's tier 4 cooldown cut (row 210247 of its Fluff, 54913, cast on each Multi-Hit) to
+  # Atomize at that tier (Spell4 59809, rank 5).
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 37_363]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
