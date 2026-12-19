@@ -42,6 +42,12 @@
     "rules"
    ]
   },
+  "designed_holiday_dailies.json": {
+   "area": "Quests: Holiday dailies",
+   "sections": [
+    "dailies"
+   ]
+  },
   "designed_live_events.json": {
    "area": "Open world and spawns: Live events",
    "sections": [

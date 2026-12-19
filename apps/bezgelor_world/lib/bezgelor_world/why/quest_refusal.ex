@@ -41,6 +41,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :already_completed, _quest_id, _snap),
     do: "You have already finished this quest."
 
+  def text(:accept, :not_offered_today, _quest_id, _snap),
+    do: "This quest is not offered today. The holiday's dailies change every day."
+
   def text(:accept, :not_reset, quest_id, snap) do
     case snap.log.quests |> Map.get(quest_id, %{}) |> Map.get(:reset) do
       %DateTime{} = reset -> "You can take this quest again after #{when_text(reset)} UTC."
@@ -101,6 +104,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :not_reset,
              :invalid_item,
              :no_quest_giver,
+             :not_offered_today,
              :prerequisites
            ],
       do: text(:accept, reason, quest_id, snap)

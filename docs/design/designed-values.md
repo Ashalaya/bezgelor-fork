@@ -3551,6 +3551,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 ## Quests
 
+- **Winterfest's daily rotation: the day's three come from the client's sets, turned by the day** (2026-12-18, task W3
+  of the 1.2.7 Winterfest work). The client says which holiday dailies are offered together but not which ones a day
+  draws. `PeriodicQuestSet` 71 (Exile) and 72 (Dominion) take their quests from `PeriodicQuestGroup` 88 to 91; a set
+  offers `periodicGroupsOffered` 2 of its groups, and a group offers `periodicQuestsOffered` of its quests a day: 88 and
+  90 hold two quests and offer one, 89 and 91 hold four and offer two. That is three a day a side, and the quests are the
+  Quest2 rows whose `periodicQuestGroupId` is the group, all of them category 69 (Holiday) and of one side's
+  `questPlayerFactionEnum` (0 Exile, 1 Dominion). `designed_holiday_dailies.json` holds the sets; the day is the quest
+  day of the other dailies (the 10:00 UTC reset, `Quest.QuestLog.next_reset/2` `CalculateResetTimes`).
+  The choice of **which quests** of a group a day offers is ours (no client table states it): the group's quests in
+  **id order**, turned by **one quest a day** — the day's number of days since the Gregorian epoch (`Date.to_gregorian_days/1`)
+  modulo the group's size — and the first `offer` of them. So every player of a faction gets the same quests on a day, a
+  restart changes nothing, every day is another draw, and every quest of a group comes up within as many days as the
+  group has. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
+  `BezgelorWorld.Quest.HolidayDailies` (`@designed`), `QuestLog.accept/3` (refusal `:not_offered_today`),
+  `apps/bezgelor_data/priv/data/designed_holiday_dailies.json` (derived). Status: derived for the sets, groups, counts and
+  quests; guess for the selection order and the one-a-day turn (ours, not from the data). The sets are offered only
+  while Winterfest is on (`BezgelorWorld.LiveEvents.active?/1`). "Commercial Caroling" (10459, 10460) is Quest2 category
+  52 and no group, and "To the Lofty Outlet" (9829, 9830) has no group either: neither is in the rotation.
+
 - **Catch and Release: a Saved critter appears at the player on each release** (2026-12-14, issue 1101, quest 6674,
   owner decision "option B"). Spell4 34448 "Q6674 Releasing Critters" (SpellSuccess 10349) has only client signals; retail
   gave the release its Saved critter in a server script, which the data does not carry. Ours: each successful release
