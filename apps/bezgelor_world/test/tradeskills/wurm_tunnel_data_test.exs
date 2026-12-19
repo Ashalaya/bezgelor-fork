@@ -175,6 +175,7 @@ defmodule BezgelorWorld.Tradeskills.WurmTunnelDataTest do
   end
 
   test "anyone may fight an ore wurm; a mining node stays a miner's" do
+    node_rows(@underground_iron_node)
     pet = %{type: :creature}
     assert BezgelorWorld.Zone.Harvest.refusal(%{entity_type: 5, creature_id: 22_763}, pet) == nil
     assert BezgelorWorld.Zone.Harvest.refusal(%{entity_type: 5, creature_id: 34_008}, pet) == nil
@@ -193,6 +194,24 @@ defmodule BezgelorWorld.Tradeskills.WurmTunnelDataTest do
     assert OreWurms.rope_in_reach?(session, %{creature_id: @escape_rope, position: {0.0, 10.0, 0.0}})
     refute OreWurms.rope_in_reach?(session, %{creature_id: @escape_rope, position: {0.0, 31.0, 0.0}})
     refute OreWurms.rope_in_reach?(session, %{creature_id: 1, position: {0.0, 10.0, 0.0}})
+  end
+
+  # What makes `creature_id` a mining node is in the client's tradeskill tables. With them, the node's own
+  # rows are used (`insert_new` leaves them alone); without them, these stand in for the test.
+  defp node_rows(creature_id) do
+    row_id = 990_000_001
+
+    for {table, id, row} <- [
+          {:tradeskill_creatures, creature_id,
+           %{tradeskillHarvestingInfoId: row_id, minLevel: 1}},
+          {:tradeskill_harvesting_infos, row_id, %{tradeSkillTierId: row_id, prerequisiteId: 0}},
+          {:tradeskill_tiers, row_id, %{tradeSkillId: 13, tier: 1}}
+        ] do
+      name = :"bezgelor_data_#{table}"
+
+      if :ets.insert_new(name, {id, Map.put(row, :id, id)}),
+        do: on_exit(fn -> :ets.delete(name, id) end)
+    end
   end
 
   defp flat_distance([x1, _, z1], [x2, _, z2]), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
