@@ -2460,11 +2460,17 @@ defmodule BezgelorWorld.Zone.Instance do
     challenge? =
       info != nil and BezgelorWorld.Zone.PlayerChallenges.ability_cast?(state, guid, spell4_id)
 
-    # ... or a public event objective's ability a script put on the tracker (`{:event_ability, ...}`)
+    # ... or a public event objective's ability: one a script put on the tracker (`{:event_ability, ...}`), or
+    # one the engine put there for the definition's `abilities` (`Zone.PublicEvents.ability_objective/3`)
+    event_ability? =
+      info != nil and
+        (MapSet.member?(Map.get(info, :event_abilities, MapSet.new()), spell4_id) or
+           BezgelorWorld.Zone.PublicEvents.ability_objective(state, guid, spell4_id) != nil)
+
     allowed =
       info != nil and
         (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or challenge? or
-           MapSet.member?(Map.get(info, :event_abilities, MapSet.new()), spell4_id))
+           event_ability?)
 
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
@@ -4800,7 +4806,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> release_saved_critter(guid, spell4_id)
     |> credit_spell_success(guid, spell4_id, hit)
     |> spell_cast_hooks(guid, spell4_id, hit)
-    |> ActivityHooks.cast(guid, spell4_id, &script_effect/2)
+    |> ActivityHooks.cast(guid, spell4_id, hit, &script_effect/2)
     |> cast_procs(guid, spell4_id)
   end
 
