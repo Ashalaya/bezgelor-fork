@@ -93,6 +93,12 @@ defmodule BezgelorProtocol.AbilityPackets do
   # Ability slot of each taught teleport's item, fixed per Spell4Base (not by learn order), after the
   # recall spells and before the bag's 512. Designed.
   @transmat_slots %{47768 => 503, 47769 => 504}
+  # The client keeps one ability-book entry per action set for every spell whose Spell4 lacks the
+  # tag DoesNotUseSpecIndex (6): 4 entries (0x1403ba550), and reads the current set's (bIsActive
+  # of AbilityBook.GetAbilitiesList, 0x1403bc9a0). The transmat teleports (Spell4 70864 / 70865,
+  # tags Misc and NotAutoActivated) lack it, so their book entry is sent for every set, as a
+  # class ability's is; with set 0's alone, a player on set B, C or D has no active teleport and
+  # RecallFrame lists neither Thayd nor Illium.
 
   @type learned_slot :: non_neg_integer() | {:vacant, non_neg_integer()} | nil
 
@@ -382,8 +388,9 @@ defmodule BezgelorProtocol.AbilityPackets do
     do: Enum.find_value(@transmat_slots, fn {base, at} -> if at == slot, do: base end)
 
   @doc """
-  Packets for a transmat teleport a Transmat Coordinates item just taught: its ability item and
-  a ServerSpellUpdate, as a mount unlock sends them. `[]` for a spell that is not a transmat teleport.
+  Packets for a transmat teleport a Transmat Coordinates item just taught: its ability item, a
+  ServerSpellUpdate (as a mount unlock sends them) and its ability-book entry for every action set
+  (the update names set 0 only). `[]` for a spell that is not a transmat teleport.
   """
   @spec transmat_unlock_packets(map(), non_neg_integer()) :: [{atom(), binary()}]
   def transmat_unlock_packets(character, spell4_id) do
@@ -391,7 +398,8 @@ defmodule BezgelorProtocol.AbilityPackets do
          base when is_integer(base) <- spell4_base_id(spell4_id) do
       [
         encode(transmat_item(character, base)),
-        encode(%ServerSpellUpdate{spell4_base_id: base, tier_index: 1, activated: true})
+        encode(%ServerSpellUpdate{spell4_base_id: base, tier_index: 1, activated: true}),
+        encode(ability_book([base], %{}))
       ]
     else
       _ -> []
@@ -890,7 +898,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec book_packet(map(), [non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
   def book_packet(character, abilities, state) do
     ability_book(
-      abilities ++ mount_abilities(character) ++ pet_abilities(character) ++ system_abilities(),
+      abilities ++
+        mount_abilities(character) ++
+        pet_abilities(character) ++ system_abilities() ++ transmat_abilities(character),
       state,
       locked_abilities(character, abilities)
     )
@@ -953,8 +963,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec spell4_base(non_neg_integer()) :: non_neg_integer() | nil
   def spell4_base(spell4_id), do: spell4_base_id(spell4_id)
 
-  # Class abilities appear once per spec, everything else once; `tier` (0 for a locked
-  # ability) stands for the tier the set holds.
+  # Class abilities and the transmat teleports appear once per spec, everything else once; `tier`
+  # (0 for a locked ability) stands for the tier the set holds.
   defp book_entries(base, state, tier \\ nil) do
     specs =
       case Store.get_spell4_base(base) do
@@ -962,7 +972,7 @@ defmodule BezgelorProtocol.AbilityPackets do
           0..(@max_action_sets - 1)
 
         _ ->
-          0..0
+          if Map.has_key?(@transmat_slots, base), do: 0..(@max_action_sets - 1), else: 0..0
       end
 
     for spec <- specs do

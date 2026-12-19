@@ -14,9 +14,21 @@ defmodule BezgelorWorld.Escorts do
   Nothing else credits them (`on_arrival?/1`, `BezgelorWorld.Quest.ObjectiveRules`): talking to
   Calidor, killing the siege tank or using one of a tour's sights no longer counts.
 
+  A **protect** escort (a quest's "Protect <unit> as he digs ...", 5064) has more: its `attackers`, the
+  quest's own rows that stand for none of its steps, come at its walker in small groups at points
+  along the route (`attacker_group/1`, `attacker_nodes/1`), and its `truffles`, the collect step's
+  units, are dug up by the walker at points along the route for the escorting player alone
+  (`truffles/1`). Both come from `tools/escort_routes/generate.py`: the creatures derived, the counts
+  and the points designed. A group enters the fight on the escorting player (a fixate on them; the
+  nearest player is only how it first joins) and takes a share of its walker's health a second while
+  any of it stands: a creature's own AI fights players only, so the escort deals the group's attacks
+  on the walker itself (`attacker_maul/0`). A group left standing can therefore bring the walker down,
+  and its death fails the escort as any other unit's does.
+
   The designed choices are in docs/design/designed-values.md ("Escorts and tours"): when an escort starts
   (`start_range/0`), how far behind the player may fall before it waits (`wait_range/0`) and before it
-  fails (`fail_range/0`), how long the unit stays at the end (`park_ms/0`), one unit per player.
+  fails (`fail_range/0`), how long the unit stays at the end (`park_ms/0`), one unit per player, and a
+  protect escort's groups, waves, fixate, health shares and dug-up truffles.
   """
 
   alias BezgelorData.Store
@@ -36,6 +48,11 @@ defmodule BezgelorWorld.Escorts do
           speed: float(),
           events: %{non_neg_integer() => map()},
           jumps: %{nodes: [non_neg_integer()], spells: [non_neg_integer()]} | nil,
+          attackers: [non_neg_integer()],
+          attacker_group: pos_integer(),
+          attacker_nodes: [{non_neg_integer(), tuple()}],
+          truffles: [{non_neg_integer(), tuple()}],
+          truffle_creature_id: non_neg_integer() | nil,
           provenance: String.t()
         }
 
@@ -48,6 +65,13 @@ defmodule BezgelorWorld.Escorts do
   @park_ms 3_000
   @jump_range 15.0
   @jump_again_ms 5_000
+  @attacker_offset 6.0
+  @attacker_leash 120.0
+  @attacker_fixate_ms 60_000
+  @attacker_maul 0.02
+  @attacker_maul_cap 0.10
+  @attacker_maul_range 12.0
+  @truffle_offset 2.5
 
   @doc "An escort starts when its player is this close to the route's start (sideways)."
   def start_range, do: Application.get_env(:bezgelor_world, :escort_start_range, @start_range)
@@ -63,6 +87,62 @@ defmodule BezgelorWorld.Escorts do
 
   @doc "A node event uses the nearest unit of its creature this close to where the data saw it."
   def event_range, do: @event_range
+
+  @doc "How many of a protect escort's attackers come at its walker at each wave point (designed)."
+  def attacker_group(route), do: route.attacker_group
+
+  @doc """
+  How close (sideways) a protect escort's attackers appear from its walker, and how close its walker
+  digs up a truffle for its player. Designed.
+  """
+  def attacker_offset, do: @attacker_offset
+  def truffle_offset, do: @truffle_offset
+
+  @doc """
+  How far a protect escort's attackers may get from where they came in before they give the fight up
+  and go home, at least: longer than `fail_range/0`, so they stay with the walk along the route.
+  """
+  def attacker_leash, do: @attacker_leash
+
+  @doc """
+  How long a group of a protect escort's attackers stays on the escorting player, whichever player is
+  nearest (a bystander passing the walk must not take the group off it). Designed.
+  """
+  def attacker_fixate_ms, do: @attacker_fixate_ms
+
+  @doc """
+  What each of a protect escort's attackers still standing beside its walker takes from it a second,
+  as a share of the walker's maximum health, and the most the whole group takes a second: a creature's
+  own AI fights players only (`Zone.CreatureCombat.aggro_target/3`), so the escort itself deals the
+  group's attacks on the walker. Designed.
+  """
+  def attacker_maul, do: @attacker_maul
+  def attacker_maul_cap, do: @attacker_maul_cap
+
+  @doc "A protect escort's attacker counts against its walker this close (sideways) to it."
+  def attacker_maul_range, do: @attacker_maul_range
+
+  @doc """
+  The creature ids a protect escort's attackers are: the quest's own Creature2 rows that stand for
+  none of its steps (5064's Frost-striped Hunter Pumera 20914). Empty for every other escort.
+  """
+  def attackers(%{attackers: attackers}), do: attackers
+  def attackers(_route), do: []
+
+  @doc """
+  The points of `route` its protect escort's attackers come in at, `{point_index, position}`, one per
+  `attackers.nodes` entry of the route's data. Empty for a route with no attackers.
+  """
+  def attacker_nodes(%{attacker_nodes: nodes}), do: nodes
+  def attacker_nodes(_route), do: []
+
+  @doc """
+  The truffles a protect escort's walker digs up, as `{point_index, position}`, or `[]` for a quest
+  with no collect step the walker digs up. Only the escorting player can use them, and they appear
+  only while the escort runs.
+  """
+  def truffles(%{truffles: truffles}), do: truffles
+  def truffles(_route), do: []
 
   @doc "How long the unit stays where it arrived before it goes."
   def park_ms, do: Application.get_env(:bezgelor_world, :escort_park_ms, @park_ms)
@@ -170,12 +250,40 @@ defmodule BezgelorWorld.Escorts do
          speed: (record[:speed] || 3.0) / 1,
          events: Map.new(record[:events] || [], &{&1.node, &1}),
          jumps: record[:jumps],
+         attackers: route_attackers(record),
+         attacker_group: route_attacker_group(record),
+         attacker_nodes: nodes_of(get_in(record, [:attackers, :nodes]), points),
+         truffles: nodes_of(get_in(record, [:truffles, :nodes]), points),
+         truffle_creature_id: get_in(record, [:truffles, :creature_id]),
          provenance: record[:provenance]
        }}
     else
       _ -> :error
     end
   end
+
+  # `attackers`: the creature ids a protect escort spawns on its walker, and the points on the route
+  # it spawns them at (`Escorts.attacker_nodes/1`).
+  defp route_attackers(record) do
+    case get_in(record, [:attackers, :creature_ids]) do
+      [_ | _] = ids -> ids
+      _ -> []
+    end
+  end
+
+  defp route_attacker_group(record) do
+    case get_in(record, [:attackers, :group]) do
+      group when is_integer(group) and group > 0 -> group
+      _ -> 1
+    end
+  end
+
+  # The route's points at the travelled node indexes it names: `{point_index, position}`.
+  defp nodes_of([_ | _] = nodes, points) do
+    for node <- nodes, is_integer(node), point = Enum.at(points, node), do: {node, point}
+  end
+
+  defp nodes_of(_nodes, _points), do: []
 
   # A spline route: the travelled nodes (all but the first and the last, the client's control points).
   defp points(%{spline_ids: [_ | _] = ids}) do

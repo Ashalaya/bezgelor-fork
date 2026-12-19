@@ -118,6 +118,7 @@ defmodule BezgelorWorld.Housing.DoorTest do
       r = BezgelorWorld.Housing.Residence.from_db(Db.load(rid))
       assert Doors.validate(r, request(rid, @outside)) |> elem(0) == :ok
       assert {:error, :not_the_door} = Doors.validate(r, request(rid, @outside, info: 634))
+      assert {:error, :preview} = Doors.validate(r, request(rid, @outside, decor_id: 0))
       assert {:error, :out_of_plot} = Doors.validate(r, request(rid, {0.0, -711.0, 0.0}))
       assert {:error, :out_of_plot} = Doors.validate(r, request(rid, {1487.0, 5.0, 1440.0}))
       assert {:error, :other_residence} = Doors.validate(r, request(rid + 1, @outside))
@@ -195,6 +196,33 @@ defmodule BezgelorWorld.Housing.DoorTest do
       assert_in_delta abs(yaw_out - yaw_in), :math.pi(), 0.01
     end
 
+    test "the Remodel panel's preview of a door does not move the door's unit",
+         %{character: character, state: state} do
+      {rid, state} = home(state, character)
+      key = state.session_data.zone_key
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(character.id, :gold, 100_000)
+      report(state, request(rid, @outside))
+      report(state, request(rid, @inside))
+
+      # Picking a door in the panel: the client reports the shown door and the picked one with
+      # decor id 0, a few metres off the door (a real session: 4 to 6 m along, 3.4 m lower), and
+      # nothing with the real id after the remodel.
+      {x, y, z} = @outside
+      preview = {x - 5.5, y - 3.4, z - 1.8}
+      report(state, request(rid, preview, decor_id: 0))
+      report(state, request(rid, preview, decor_id: 0, info: 655))
+      remodel(state, rid, 655)
+      report(state, request(rid, preview, decor_id: 0, info: 655))
+      assert %{door_decor_info_id: 655} = Db.get(rid)
+
+      places = zone_state(key).housing.doors |> Enum.map(& &1.position) |> Enum.sort()
+      assert places == Enum.sort([@outside, @inside]), "the preview moved the door's unit"
+
+      flush()
+      Housing.zone_request(state.session_data, {:door, %{residence: {1, rid}}})
+      assert_receive {:teleport_to, %{position: @inside, world_id: @house}}, 2_000
+    end
+
     test "a door not reported yet is refused", %{character: character, state: state} do
       {rid, state} = home(state, character)
       flush()
@@ -217,6 +245,24 @@ defmodule BezgelorWorld.Housing.DoorTest do
       assert {:error, :no_doors} = Doors.destination([], {0.0, 0.0, 0.0})
       assert {:error, :one_door} = Doors.destination([hd(doors)], {0.0, 0.0, 0.0})
     end
+  end
+
+  defp remodel(state, rid, door) do
+    request = %{
+      residence: {1, rid},
+      wallpaper: 0,
+      roof: 0,
+      entryway: 0,
+      door: door,
+      sky: 0,
+      music: 0,
+      ground: 0,
+      operation: 1
+    }
+
+    Housing.zone_request(state.session_data, {:remodel, request})
+    _ = zone_state(state.session_data.zone_key)
+    :ok
   end
 
   defp flush do

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Housing.Rules do
   designed values (docs/design/designed-values.md, "Housing").
   """
 
-  import Bitwise, only: [band: 2]
+  import Bitwise, only: [band: 2, bor: 2, bsl: 2]
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.Exterior
@@ -51,8 +51,13 @@ defmodule BezgelorWorld.Housing.Rules do
 
   # The plot every house plug goes on is HousingPlotType 42; house plugs are
   # HousingPlotType 43 (Cozy, 300 decor), 44 (Spacious, 400) and 45 (Large, 500).
+  # A plug of type 42 itself is not a house: the type has maxPlacedDecor 0, five
+  # of its six plugs are internal (flag 0x2), and the sixth, "Granok House"
+  # (125), has no HousingContributionInfo (no price) and no HousingBuild, unlike
+  # every house. With it on the house plot the client never leaves the loading
+  # screen, while the Cozy Granok House (80), with the same worlds, loads.
   @house_plot_type 42
-  @house_plug_types [42, 43, 44, 45]
+  @house_plug_types [43, 44, 45]
 
   # NexusForever Residence.Initialise(IPlayer): plot 0 gets the "Construction
   # Yard" plug (531) until a house is placed.
@@ -417,6 +422,11 @@ defmodule BezgelorWorld.Housing.Rules do
   field (0 = keep, as the client sends an untouched slot) equal to what the house
   shows now (`Exterior.current/2`, the default part included) changes nothing;
   a roof, entryway or door must fit the house's hooks (`Exterior.fits?/3`).
+  An option the residence has bought before (`unlocked/2`) is free: a purchase
+  unlocks the option for good, as Carbine described the remodel after launch
+  (Engadget, 2014-08-20). A change adds the new option and the one it replaces
+  to the residence's unlocks (`attrs` then carries `:unlocked_wallpapers` or
+  `:unlocked_decor`), so a residence keeps what it showed before unlocks were kept.
   `{:ok, attrs, prices}` or `{:error, :invalid_option}`.
   """
   @spec remodel(map(), map()) ::
@@ -437,7 +447,11 @@ defmodule BezgelorWorld.Housing.Rules do
               {:halt, {:error, :invalid_option}}
 
             row = remodel_row(kind, id) ->
-              {:cont, {:ok, Map.put(attrs, column, id), price(row, prices)}}
+              key = unlock_key(kind)
+              owned = Map.get(attrs, key) || unlocked(residence, key)
+              prices = if owned?(owned, kind, id), do: prices, else: price(row, prices)
+              owned = unlock(owned, [Exterior.current(residence, column), id])
+              {:cont, {:ok, attrs |> Map.put(column, id) |> Map.put(key, owned), prices}}
 
             true ->
               {:halt, {:error, :invalid_option}}
@@ -445,6 +459,66 @@ defmodule BezgelorWorld.Housing.Rules do
       end
     end)
   end
+
+  @doc """
+  The remodel options residence `r` has bought: `:unlocked_wallpapers`
+  (HousingWallpaperInfo ids: exterior walls, sky, music, ground, interior wallpaper) or
+  `:unlocked_decor` (HousingDecorInfo ids: roof, entryway, door).
+  """
+  @spec unlocked(map(), :unlocked_wallpapers | :unlocked_decor) :: [non_neg_integer()]
+  def unlocked(r, key), do: Map.get(r, key) || []
+
+  @doc "`owned` with `ids` added (0, no option, is never kept)."
+  @spec unlock([non_neg_integer()], [non_neg_integer()]) :: [non_neg_integer()]
+  def unlock(owned, ids), do: Enum.uniq(owned ++ Enum.reject(ids, &(&1 in [0, nil])))
+
+  @doc """
+  Has a residence that owns `owned` (`unlocked/2`) bought remodel option `id` of `kind`?
+  A HousingDecorInfo row (roof, entryway, door) by its id; a HousingWallpaperInfo row
+  also when an owned row shares its `unlockIndex`, since the client keeps one unlock bit
+  per index (`unlock_bits/1`) and shows every row of that index as bought. Index 0 is no
+  unlock index: eight unrelated rows have it (HousingWallpaperInfo 1, 5, 53, 54, 55, 131,
+  188 and 189: walls, a sky and a music, from 35 to 250,000 credits), so a row with it is
+  owned by its id only.
+  """
+  @spec owned?([non_neg_integer()], atom(), non_neg_integer()) :: boolean()
+  def owned?(owned, :decor, id), do: id in owned
+
+  def owned?(owned, _kind, id) do
+    index = unlock_index(id)
+    id in owned or (index != nil and Enum.any?(owned, &(unlock_index(&1) == index)))
+  end
+
+  @doc """
+  The 64 bytes of a residence's ServerHousingResidences entry: one bit per
+  HousingWallpaperInfo `unlockIndex` it owns (byte `index >>> 3`, bit `index &&& 7`).
+  With a row's bit set, the client's remodel lists (`HousingLib.GetRemodelSkyExteriorList`
+  and the music, ground and exterior wallpaper lists) show that row at cost 0. Bit 0 is never
+  set: index 0 is no unlock index (`owned?/3`), and with its bit set the client would show all
+  eight rows that have it as bought, the 250,000-credit music among them, after a 35-credit wall.
+  """
+  @spec unlock_bits(map()) :: binary()
+  def unlock_bits(r) do
+    bits =
+      r
+      |> unlocked(:unlocked_wallpapers)
+      |> Enum.map(&unlock_index/1)
+      |> Enum.filter(&(&1 in 0..511))
+      |> Enum.reduce(0, &bor(&2, bsl(1, &1)))
+
+    <<bits::little-size(512)>>
+  end
+
+  defp unlock_index(id) do
+    case Data.wallpaper(id) do
+      # 0 is no unlock index (`owned?/3`).
+      %{unlockIndex: index} when is_integer(index) and index > 0 -> index
+      _ -> nil
+    end
+  end
+
+  defp unlock_key(:decor), do: :unlocked_decor
+  defp unlock_key(_kind), do: :unlocked_wallpapers
 
   defp remodel_row(:decor, id), do: Data.decor(id)
   defp remodel_row(kind, id), do: if(Data.wallpaper_kind?(id, kind), do: Data.wallpaper(id))
@@ -461,8 +535,9 @@ defmodule BezgelorWorld.Housing.Rules do
 
   @doc """
   Can `plug` (a HousingPlugItem row) go on `plot` (`%{plot_info_id}`)? A house
-  plug (plot types 42-45) only on the house plot (HousingPlotType 42); any
-  other plug on a plot of its own HousingPlotType. `:ok` or `{:error, result}`
+  plug (plot types 43-45) only on the house plot (HousingPlotType 42); any
+  other plug on a plot of its own HousingPlotType. Nothing of type 42 goes on
+  the house plot (see `@house_plug_types`). `:ok` or `{:error, result}`
   (Plug_InvalidPlug 33).
   """
   @spec plug_fits?(map(), map()) :: :ok | {:error, non_neg_integer()}
@@ -519,11 +594,51 @@ defmodule BezgelorWorld.Housing.Rules do
 
   defp computed_build_ms(_), do: 0
 
-  @doc "Is the plug offered on the plug vendor? (HousingPlugItem flag 0x2 marks internal plugs: not offered.)"
+  @doc """
+  Is the plug offered on the plug vendor? Not a plug flagged internal
+  (HousingPlugItem flag 0x2), and not a plug of the house plot's own type (42),
+  which no plot takes (see `plug_fits?/2`).
+  """
   def vendor_plug?(%{flags: flags, housingPlotTypeId: type}),
-    do: band(flags || 0, 0x2) == 0 and type > 0
+    do: band(flags || 0, 0x2) == 0 and type > 0 and type != @house_plot_type
 
   def vendor_plug?(_), do: false
+
+  @doc """
+  The plug a stored house plot should hold: `plug_id` when it fits the plot (or
+  the plot holds none or isn't the house plot). A stored house that doesn't fit
+  (the "Granok House", 125, sold before `plug_fits?/2` refused it) becomes the
+  house on offer with the same HousingResidenceInfo (125 -> the Cozy Granok
+  House, 80: the same four worlds and the same interior), else the Construction
+  Yard. Without this the owner could never load the residence again.
+  """
+  @spec settled_house_plug(map(), non_neg_integer()) :: non_neg_integer()
+  def settled_house_plug(plot, plug_id) do
+    with true <- plug_id > 0,
+         %{plotType: @house_plot_type} <- Data.plot_info(plot.plot_info_id),
+         %{} = plug <- Data.plug(plug_id),
+         {:error, _} <- plug_fits?(plot, plug) do
+      same_house(plot, plug_id) || @construction_yard
+    else
+      _ -> plug_id
+    end
+  end
+
+  defp same_house(plot, plug_id) do
+    case Data.plug_residence_info(plug_id) do
+      nil ->
+        nil
+
+      info ->
+        Data.plugs()
+        |> Enum.filter(
+          &(Data.plug_residence_info(&1.id) == info and vendor_plug?(&1) and
+              plug_fits?(plot, &1) == :ok)
+        )
+        |> Enum.map(& &1.id)
+        |> Enum.min(fn -> nil end)
+    end
+  end
 
   @doc "A HousingPlugFacing value (0..3; 4 Default becomes east)."
   def facing(f) when f in 0..3, do: f

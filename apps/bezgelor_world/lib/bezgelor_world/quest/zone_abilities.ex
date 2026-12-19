@@ -222,12 +222,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc false
   def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
-    # A link that is not recorded retail behaviour ships off: `mole_reading` is in only when set to `true`.
     off =
-      for {key, ids, default} <- [
-            {:fire_extinguisher, [6_619], true},
-            {:mole_reading, [13_944], false}
-          ],
+      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id

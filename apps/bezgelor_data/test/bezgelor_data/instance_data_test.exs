@@ -269,19 +269,50 @@ defmodule BezgelorData.InstancesTest do
     # where it was measured in the client (the Jabbithole archive's one retail sighting agrees).
     assert [%{"phase" => 0, "position" => [9687.39, -926.88, 5035.08], "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
 
-    # The bridge door (issue #965, reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013,
-    # open (a client test drew it open).
+    # The bridge door (issue #965, reports 1575, 1810): a door, faction 219, on map prop 1057013, open, and open by
+    # Creature2 22494 (Infestation's door: the prop's model, display 24764, with no animation prerequisite, unlike the
+    # mission's own 23591, whose 4106 never holds, so the client kept the door drawn shut).
     # In the zone: outpost_m13_bridge_door_test.
     # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
     # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
     assert [
-             %{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0},
-             %{"creature_id" => 41_224, "faction1" => 219, "active_prop_id" => 2_502_137, "phase" => 0} = gate
+             %{
+               "creature_id" => 22_494,
+               "faction1" => 219,
+               "active_prop_id" => 1_057_013,
+               "open" => true,
+               "phase" => 0
+             } = door,
+             %{
+               "creature_id" => 41_224,
+               "faction1" => 219,
+               "active_prop_id" => 2_502_137,
+               "phase" => 0
+             } = gate
            ] = Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
 
     refute Map.has_key?(gate, "open")
-    assert [%{creature_id: 23_591, open: true}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
-    assert [%{creature_id: 23_591}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :veteran), &(&1.entity_type == 4))
+    refute Map.has_key?(door, "switch")
+
+    # The unit the change relies on is placed by the spawn data, on both difficulties, where the map's prop is;
+    # 23591 stands nowhere.
+    for difficulty <- [:normal, :veteran] do
+      assert [
+               %{
+                 id: "p0-5",
+                 creature_id: 22_494,
+                 open: true,
+                 position: {9782.28, -929.38, 5224.59}
+               }
+             ] =
+               Enum.filter(Instances.spawns(m13, difficulty), &(&1.entity_type == 4 and &1.open))
+
+      assert [%{creature_id: 22_494}, %{creature_id: 41_224}] =
+               Enum.filter(Instances.spawns(m13, difficulty), &(&1.entity_type == 4))
+
+      refute Enum.any?(Instances.spawns(m13, difficulty), &(&1.creature_id == 23_591))
+    end
+
     assert [%{"phase" => 8, "position" => [-335.64, -501.54, 152.41], "yaw" => -47.69, "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
 
     # The three Lonely Lost Larvae (achievement 1922 "Love of the Larva": activate Creature2 29718), friendly, where they

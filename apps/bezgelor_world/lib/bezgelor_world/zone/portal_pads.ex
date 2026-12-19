@@ -33,6 +33,18 @@ defmodule BezgelorWorld.Zone.PortalPads do
   teleporter 71103 shows only with 10037 or 10069 accepted) never fires, and one that appears
   under the player waits until it steps off and on again.
 
+  ## Doors without a press
+
+  A door of `objective_teleports.json` that anyone may use (`quest` null) is walked into as well when
+  the client offers no press for its unit (`walk_in_door?/1`). For a unit with no activate spell the
+  client offers "Interact" only when `prerequisiteIdAnimState` names a prerequisite that holds, or a
+  quest objective asks for the unit (0x140479560): the Prosperity Caverns 'Tunnel' (45987, 1050) has one,
+  the Necrohive Entrance (26655, "Top Tier Taste") and the other Explorer doors with no activate spell
+  have none, so a player saw a door and no way to use it (reports 1732, 1967, 2491, 2640).
+  (An Explorer may get the path's own ExplorerDoor click, 0x140722830.) The
+  trigger is the Eldan Teleporters' (`Teleporters.radius/0`). A press, should a client send one, still
+  works (`Zone.Instance.plain_exit_unit/4`).
+
   ## Lit and dim
 
   A pad whose look depends on the player's quests is used only while the client shows it lit.
@@ -63,7 +75,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
   require Logger
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{Instances, Interaction, Teleporters}
+  alias BezgelorWorld.{Instances, Interaction, ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Zone.{Creatures, VisibilityGates}
@@ -95,10 +107,14 @@ defmodule BezgelorWorld.Zone.PortalPads do
   `trigger_radius` takes that instead: a portal drawn wider than its unit's hit radius (Morek
   Throg's Lair In and Out, 14032 and 17855: retest F1 round 2, walked through and not used); so does
   an instance portal whose entrance in the instance data names one (Stormtalon's Lair In, 23700, the
-  same portal model). A `wide_trigger_radius` is taken before both: Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
+  same portal model). A `wide_trigger_radius` is taken before both: Morek Throg's Lair Out (17855), report 1809,
+  walked through 2.6-3.6 m from its centre, and In (14032), report 2690, used from 2.8 m.
   """
   @spec radius_of(non_neg_integer()) :: float()
-  def radius_of(creature_id) do
+  def radius_of(creature_id),
+    do: if(walk_in_door?(creature_id), do: Teleporters.radius(), else: portal_radius(creature_id))
+
+  defp portal_radius(creature_id) do
     entry =
       BezgelorWorld.TransportShips.walk_in(creature_id) ||
         BezgelorData.Instances.portals()[creature_id]
@@ -145,6 +161,30 @@ defmodule BezgelorWorld.Zone.PortalPads do
     else
       _ -> false
     end
+  end
+
+  @doc """
+  Is Creature2 `creature_id` a door a player uses by walking into it: no portal, an exit unit of
+  `objective_teleports.json` for anyone, with no activate spell and no `prerequisiteIdAnimState`, so
+  that the client offers no press for it (see "Doors without a press").
+  """
+  @spec walk_in_door?(non_neg_integer()) :: boolean()
+  def walk_in_door?(creature_id) do
+    with %{quest: nil} <- ObjectiveTeleports.exit_unit(creature_id, nil),
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      (Map.get(creature, :prerequisiteIdAnimState) || 0) == 0 and
+        (Map.get(creature, :instancePortalId) || 0) == 0 and no_activate_spell?(creature)
+    else
+      _ -> false
+    end
+  end
+
+  # The doors without a press among a zone's creatures (`walk_in_door?/1`); they have no dim look.
+  defp doors(creatures) do
+    for id <- creatures |> Creatures.list() |> Enum.map(& &1.entity.creature_id) |> Enum.uniq(),
+        walk_in_door?(id),
+        into: %{},
+        do: {id, nil}
   end
 
   defp no_activate_spell?(creature),
@@ -217,7 +257,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
          %{connection: connection} = info when is_pid(connection) <- state.player_info[guid],
          # A portal row with an exit unit of objective_teleports.json moves the player through the exit
          # unit, not "instance not found".
-         nil <- BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
+         nil <- ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
       name = Map.get(Map.get(info, :character) || %{}, :name) || guid
 
       Logger.info(
@@ -231,7 +271,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  @doc "The walk-in portals among a zone's creatures."
+  @doc "The walk-in portals and doors among a zone's creatures."
   @spec index(Creatures.t() | term()) :: [pad()]
   def index(%Creatures{} = creatures) do
     walk_in =
@@ -241,6 +281,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
       |> Enum.uniq()
       |> Enum.filter(&(walk_in?(&1) and leads_out?(&1, creatures.world_id)))
       |> Map.new(&{&1, lit_rule(&1)})
+
+    walk_in = Map.merge(walk_in, doors(creatures))
 
     # A portal with further triggers (`triggers_of/1`) is a pad at each; they share the unit's id, so
     # using one disarms all of them.
