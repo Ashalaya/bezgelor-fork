@@ -299,12 +299,17 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   # The parts held before, the tiers asked for in turn with each build's result, and the parts left.
   for {name, depot, held, builds, left} <- [
         {"nothing built, the second tier: both", @booster, [19, 8], [{1, 0}], [1, 0]},
-        {"the first tier standing, the second: its own", @booster, [18, 8], [{0, 0}, {1, 0}], [0, 0]},
+        {"the first tier standing, the second: its own", @booster, [18, 8], [{0, 0}, {1, 0}],
+         [0, 0]},
         {"the standing tier again: its own", @booster, [28, 13], [{1, 0}, {1, 0}], [0, 0]},
-        {"nothing built, the third tier: all three", @three_tiers, [27, 18, 4], [{2, 0}], [0, 0, 1]},
-        {"the first tier standing, the third: the upper two", @three_tiers, [27, 18, 3], [{0, 0}, {2, 0}], [0, 0, 0]},
-        {"one part short of the sum: refused, nothing taken", @booster, [17, 8], [{1, 1}], [17, 8]},
-        {"one part short of the sum over a standing tier", @three_tiers, [27, 18, 2], [{0, 0}, {2, 1}], [19, 12, 2]}
+        {"nothing built, the third tier: all three", @three_tiers, [27, 18, 4], [{2, 0}],
+         [0, 0, 1]},
+        {"the first tier standing, the third: the upper two", @three_tiers, [27, 18, 3],
+         [{0, 0}, {2, 0}], [0, 0, 0]},
+        {"one part short of the sum: refused, nothing taken", @booster, [17, 8], [{1, 1}],
+         [17, 8]},
+        {"one part short of the sum over a standing tier", @three_tiers, [27, 18, 2],
+         [{0, 0}, {2, 1}], [19, 12, 2]}
       ] do
     test "a depot build's price: #{name}" do
       {depot, group, items} = unquote(Macro.escape(depot))
@@ -333,8 +338,10 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     # The improvement's time is up; the zone's next tick takes it down.
     {world_id, instance_id} = zone
 
+    over = System.monotonic_time(:millisecond) - 1
+
     :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
-      update_in(state.path_hooks.settler.improvements[group], &%{&1 | expires_at: 0})
+      update_in(state.path_hooks.settler.improvements[group], &%{&1 | expires_at: over})
     end)
 
     assert eventually(fn -> Instance.path_summary(zone).improvements == [] end, 10_000)
