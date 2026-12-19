@@ -13,7 +13,7 @@ Of the **26,837** pieces of generated data on this page, **4,281** (16.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,627 | 50.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 8,929 | 33.3% |
 
-Besides the data, 2,530 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 635 of them are guesses or still to be tuned.
+Besides the data, 2,531 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 636 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -118,7 +118,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 335 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 308 | 237 | 28.6% | 42 / 300 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 308 | 237 | 28.6% | 43 / 301 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 576 | 2,314 | 251 | 8.0% | 43 / 234 |
 | [Instances and bosses](#instances-and-bosses) | 697 | 10,440 | 6,721 | 37.6% | 40 / 232 |
@@ -128,7 +128,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 41 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 380 / 905 |
-| **All** | 4,281 | 13,627 | 8,929 | 33.3% | 635 / 2,530 |
+| **All** | 4,281 | 13,627 | 8,929 | 33.3% | 636 / 2,531 |
 
 ## Combat and classes
 
@@ -431,7 +431,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-300 entries in the [designed-values register](../design/designed-values.md): 42 guess or to tune, 196 designed with a stated basis, 12 deviations from NexusForever, 50 taken from the client.
+301 entries in the [designed-values register](../design/designed-values.md): 43 guess or to tune, 196 designed with a stated basis, 12 deviations from NexusForever, 50 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -440,7 +440,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 38 | 10 | 22 | 0 | 6 |
-| Quests | 185 | 25 | 125 | 4 | 31 |
+| Quests | 186 | 26 | 125 | 4 | 31 |
 
 The guesses and the values still to tune:
 
@@ -464,6 +464,7 @@ The guesses and the values still to tune:
 | Paths | A SWAT mission's tool spell | derived (one candidate), guess (picked among several; 45 of 181 rows) |
 | Paths | The tool goes on the path tracker while the mission is started and not complete | derived / guess |
 | Paths | Settler repairs: a Settler repairs a broken or unbuilt object | guess (the pairs), designed (the duration and the Settler-only rule) |
+| Quests | Winterfest's daily rotation: the day's three come from the client's sets, turned by the day | derived for the sets, groups, counts and quests; guess for the selection order and the one-a-day turn (ours, not... |
 | Quests | Catch and Release: a Saved critter appears at the player on each release | guess; the look and the timing are our design, not seen in a client |
 | Quests | A walking player's used-up units are looked at again at most once a second | designed, to tune |
 | Quests | Server-started calls are checked when a quest's state changes, not on every quest update | guess, to test on vm1 and in a live zone |
