@@ -139,6 +139,50 @@ Not built: the stations' own events beyond the run's steps; the rest of the cont
 already place are not taken from their data, and client-side decoration — props, effects and emote loops the
 client draws without a unit — is still unknown to us).
 
+## Virtual item objectives (types 22, 28 and 2)
+
+A public event objective can count items that are not in a player's bags. The client table names
+three such types and, until now, nothing on the server counted any of them:
+
+| Type | Engine name | `objectId` is | What counts |
+|---|---|---|---|
+| 22 | `:virtual_collect` | a VirtualItem id (`virtual_items.json`; the objective texts print it as `$(vitem=N)`) | a pickup of that item |
+| 28 | `:virtual_item_deposit` | a PublicEventVirtualItemDepot id (`public_event_virtual_item_depots.json`) | a deposit at that depot, of the depot's items the player held |
+| 2 | `:collect_item` | a TargetGroup id (all three non-zero rows of the client table; none is an Item2 id) | an item looted off a creature of that group |
+
+**Where an item comes from.** No client table links a creature to a VirtualItem: the objective's
+`targetGroupIdRewardPane` (expanded to the creatures of the group) is the only place the designers
+recorded it, and where the group names none the creatures the objective's text names
+(`$m(creature=N)`, `$(creature=N)`) are taken. A deposit's depot creature does not yield its own
+items; it takes them. `BezgelorData.PublicEvents.virtual_source_units/1` and
+`BezgelorWorld.PublicEvent.relied_units/1` are that reading, and a test holds every unit they rely
+on to the spawn and instance data (a unit the world places nowhere makes the objective
+unfinishable; the ones no document here places are listed in the test with the document that will).
+
+**How the pickup reaches the client.** There is no packet of its own: the client's message table has
+no virtual item message beside the loot ones, and the item arrives as a loot pinata
+(LootItemType VirtualItem, the default pinata creature) which the corpse "explodes"; looting it
+(`ClientLootItem`/`ClientLootVacuum`) is the progress and the only message that carries the item's
+id. The pinata's flight and burst are the client's own loot animation; the tables give the virtual
+item a name, an icon and a quality, and no sound, animation or effect of its own was found for
+either a pickup or a deposit — nothing to send beyond the loot grant that is already sent.
+
+**The flow.** `Zone.Loot.killed/4` and `Zone.Instance.virtual_item_drops/3` ask the running events
+what a unit yields (`Zone.PublicEvents.virtual_yields/3`), drop it as the player's own pinata, and
+`Zone.Loot`'s `deliver/4` on the pickup credits `{:virtual_item, item, count}` for every running
+event (`Zone.PublicEvents.virtual_picked_up/5`). A depot creature, used either way —
+`ClientActivateUnit` or `ClientEntityInteraction` — credits `{:virtual_deposit, depot}`
+(`Zone.PublicEvents.virtual_deposited/4`). `PublicEvent.credit/6` holds the pickup in the event's
+`virtual_items` (per player, per item) and takes a deposit out of it; the objective's status carries
+the depot's items and what the event has been given (client data type 3, VirtualItemDepot). The hold
+belongs to the event: it is cleared when the event finishes or resets.
+
+**What is chosen, not derived.** Which unit yields a deposit's items, that a deposit takes the whole
+held amount (a surplus past the objective's count is lost), that the hold is not kept across a
+logout, and that a pickup sends the members nothing (it moves no count) are our readings; they,
+with their bases, are in `docs/design/designed-values.md` under Public events. The
+registry's rows are `public_event_objectives.json` `values[2]`, `values[22]` and `values[28]`.
+
 ## Not Winterfest
 
 The Galactic Shoppers and Galactic Browsers of Thayd (Creature2 47757 to 47770 and 47784 to 47787) are the targets of

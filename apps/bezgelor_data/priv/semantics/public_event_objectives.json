@@ -34,7 +34,7 @@
   },
   "publicEventObjectiveTypeEnum": {
    "name": "publicEventObjectiveTypeEnum",
-   "meaning": "The objective type: the client's PublicEventObjectiveType enum (0-27, 30-32 and 34; the data also uses 28, which the enum lacks). Each value has an entry under `values`; 0 is also what a missing column means (269 rows).",
+   "meaning": "The objective type: the client's PublicEventObjectiveType enum (0-27, 30-32 and 34; the data also uses 28, which the enum lacks: it is the virtual item deposit, see `values[28]`). Each value has an entry under `values`; 0 is also what a missing column means (269 rows).",
    "status": "established",
    "hypotheses": [],
    "evidence": [
@@ -1795,28 +1795,16 @@
   },
   "2": {
    "name": "CollectItem",
-   "meaning": "Collect `count` of something. The engine reads `objectId` as an Item2 id, but none of the three non-zero ids is an item; all three are TargetGroup ids.",
-   "status": "hypothesis",
+   "meaning": "Collect `count` of something. `objectId` is a TargetGroup of the creatures that yield the pickups: all three non-zero ids of the client table are TargetGroup ids (12835, 12930 twice), and none is an Item2 id.",
+   "status": "probable",
    "hypotheses": [
     {
      "statement": "objectId is a TargetGroup of the containers or creatures that yield the pickups (like quest objective type 4)",
-     "confidence": "medium",
+     "confidence": "high",
      "evidence": [
       "all 3 non-zero ids are TargetGroup ids"
      ],
-     "counter_evidence": [
-      "3 rows: too few to rule out chance (a random id resolves in about two thirds of cases)"
-     ]
-    },
-    {
-     "statement": "objectId is an Item2 id (the engine's credit rule `{:collect, item, count}`)",
-     "confidence": "low",
-     "evidence": [
-      "NexusForever name"
-     ],
-     "counter_evidence": [
-      "no non-zero objectId is an Item2 id"
-     ]
+     "counter_evidence": []
     }
    ],
    "evidence": [
@@ -1835,10 +1823,15 @@
      "kind": "data-correlation",
      "source": "PublicEventObjective.tbl (public_event_objectives.json), 6 rows of this type",
      "note": "6 rows; 3 have an objectId (12930 and two more): all resolve as TargetGroup ids, none as an Item2 id"
+    },
+    {
+     "kind": "observation",
+     "source": "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs",
+     "note": "public_event_virtual_items_test: an item looted off a creature of the group counts, one off another creature does not"
     }
    ],
    "consumers": [
-    "BezgelorWorld.PublicEvent.credit/4"
+    "BezgelorWorld.PublicEvent.credit/6 (a {:loot, item, creature_id, groups, count} of a creature in the group)"
    ],
    "tests": [
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs",
@@ -1846,12 +1839,12 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Find where the client counts pickups for the objective (the loot message that updates the status); nothing sends {:collect, ...} on the server (#244).",
+   "next_experiment": "No client row uses type 2 in an event with a definition; which item a pickup is (the text is the only name) is not settled by the data.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "TargetGroup or item (see the type).",
-     "status": "hypothesis",
+     "meaning": "A TargetGroup of the creatures that yield the pickups (3 of 3 non-zero rows).",
+     "status": "probable",
      "hypotheses": [],
      "evidence": [
       {
@@ -1860,7 +1853,9 @@
        "note": "3 non-zero (2 distinct); most common 12930 (2), 12835 (1); resolves as: TargetGroup 3, WorldLocation2 3"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorWorld.PublicEvent.credit_amount/3"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""
@@ -5989,7 +5984,7 @@
   },
   "22": {
    "name": "VirtualCollect",
-   "meaning": "Collect `count` virtual items (PublicEventVirtualItem; they live on the event, not in the bags): `objectId` is the virtual item id. Texts print it as $(vitem=N).",
+   "meaning": "Collect `count` virtual items (PublicEventVirtualItem rows: a name, an icon and a quality; they live on the event, not in the bags): `objectId` is the VirtualItem id (texts print it as $(vitem=N)). A unit of the objective's `targetGroupIdRewardPane`, or the creature its text names where the group names none, yields the item: it is dropped as a VirtualItem loot pinata and looting it is the progress.",
    "status": "probable",
    "hypotheses": [],
    "evidence": [
@@ -6015,8 +6010,16 @@
      "note": "GetVirtualDepotItems exists on the objective"
     }
    ],
-   "consumers": [],
-   "tests": [],
+   "consumers": [
+    "BezgelorWorld.PublicEvent.virtual_yields/3",
+    "BezgelorWorld.PublicEvent.credit/6",
+    "BezgelorWorld.Zone.PublicEvents.virtual_yields/2",
+    "BezgelorWorld.Zone.PublicEvents.virtual_picked_up/5",
+    "BezgelorWorld.Zone.Loot.killed/4"
+   ],
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs"
+   ],
    "special_cases": [
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
@@ -6046,12 +6049,12 @@
      "reason": "The player collects seven Fire cores. Earth cores count toward a separate objective."
     }
    ],
-   "next_experiment": "The PublicEventVirtualItem table (1,046 rows) is not extracted; extract it and the pickup rules (#244).",
+   "next_experiment": "The client message that signals a virtual-item pickup: none is in the message table beside the loot messages (ClientLootItem/LootVacuum carry the pinata's LootUnitId), and no separate virtual item packet is registered, so the pickup is the loot grant and that is what the server counts. A capture showing the retail server crediting a pickup without loot would reopen it.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "PublicEventVirtualItem id.",
-     "status": "probable",
+     "meaning": "A PublicEventVirtualItem (VirtualItem.tbl) id: 28 of 28 non-zero rows resolve as one, and the 10 texts that print a $(vitem=N) print the same N.",
+     "status": "established",
      "hypotheses": [],
      "evidence": [
       {
@@ -6063,9 +6066,17 @@
        "kind": "observation",
        "source": "apps/bezgelor_world/test/semantics/generalisation_test.exs",
        "note": "the engine's reading of this column is exercised on every row of the type"
+      },
+      {
+       "kind": "data-correlation",
+       "source": "VirtualItem.tbl (virtual_items.json, 1,046 rows)",
+       "note": "every non-zero type 22 objectId is a VirtualItem id (24 distinct)"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorData.PublicEvents.virtual_item/1",
+      "BezgelorWorld.PublicEvent.virtual_yields/3"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""
@@ -6810,7 +6821,7 @@
   },
   "28": {
    "name": "VirtualItemDeposit",
-   "meaning": "Collect virtual items and deposit them in a depot: `objectId` is the PublicEventVirtualItemDepot row. The client's Lua enum has no name for the type (its value 28 is skipped).",
+   "meaning": "Collect virtual items and deposit them in a depot: `objectId` is the PublicEventVirtualItemDepot row (the depot creature and the virtual items it takes). The items are collected like VirtualCollect (22)'s and held by the player for the event; using the depot creature deposits them. The objective's status carries the depot's items (client data type 3 VirtualItemDepot). The client's Lua enum has no name for the type (its value 28 is skipped); NexusForever has no model for it either.",
    "status": "probable",
    "hypotheses": [
     {
@@ -6845,17 +6856,25 @@
      "note": "no display method has a case for type 28: it behaves as a plain counting type (percent with flag 0x80, required = dynamic max or table count)"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorData.PublicEvents.virtual_item_depot/1",
+    "BezgelorData.PublicEvents.virtual_item_depot_items/1",
+    "BezgelorData.PublicEvents.virtual_item_depot_for_creature/1",
+    "BezgelorWorld.PublicEvent.virtual_yields/3",
+    "BezgelorWorld.PublicEvent.credit/6",
+    "BezgelorWorld.PublicEvent.status_view/1",
+    "BezgelorWorld.Zone.PublicEvents.virtual_deposited/4"
+   ],
    "tests": [
-    "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
+    "apps/bezgelor_world/test/bezgelor_world/public_event/virtual_items_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Find the message the client sends on a deposit; the depot unit uses the virtual item table (#244).",
+   "next_experiment": "No client row of the type is in an event with a definition on this base; which unit yields the items (the depot's TargetGroup, where it has one, or the creatures its text names) is the designed reading, recorded with its basis in docs/design/designed-values.md (Public events) and docs/design/live-events.md.",
    "columns": {
     "objectId": {
      "name": "objectId",
-     "meaning": "PublicEventVirtualItemDepot id.",
-     "status": "probable",
+     "meaning": "A PublicEventVirtualItemDepot id: all 9 non-zero objectIds of the type are depot rows, and the depot creatures match the texts.",
+     "status": "established",
      "hypotheses": [],
      "evidence": [
       {
@@ -6869,7 +6888,9 @@
        "note": "the engine's reading of this column is exercised on every row of the type"
       }
      ],
-     "consumers": [],
+     "consumers": [
+      "BezgelorData.PublicEvents.virtual_item_depot/1"
+     ],
      "tests": [],
      "special_cases": [],
      "next_experiment": ""
