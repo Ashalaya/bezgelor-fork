@@ -17,7 +17,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
   Not these: "To the Lofty Outlet" 9829/9830 (already placed: its receiver and its teleporter)
   and Commercial Caroling 10459/10460.
   """
-  use ExUnit.Case, async: false
+  use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Store
   alias BezgelorWorld.LiveEvents
@@ -211,6 +211,62 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
 
         assert Map.get(creature, :localizedTextIdName, 0) > 0,
                "creature #{creature_id} has no name"
+      end
+    end
+  end
+
+  describe "the units in a real zone" do
+    @describetag :database
+
+    # The unit ids standing in a zone, by creature.
+    defp standing({world_id, instance_id}) do
+      case BezgelorWorld.ProcessLookup.whereis(
+             BezgelorWorld.ZoneRegistry,
+             {world_id, instance_id}
+           ) do
+        nil ->
+          %{}
+
+        pid ->
+          for {_guid, c} <- :sys.get_state(pid).zone_creatures.creatures,
+              reduce: %{} do
+            acc -> Map.update(acc, c.entity.creature_id, 1, &(&1 + 1))
+          end
+      end
+    end
+
+    test "the zone spawns every unit the dailies rely on, and none of them is reached while it is off" do
+      LiveEvents.override("winterfest", :on)
+
+      wanted =
+        for world <- [@illium, @thayd], into: %{} do
+          ids = LiveEvents.spawn_defs(world) |> Enum.map(& &1.creature_id) |> Enum.uniq()
+          {world, Enum.filter(@people ++ @targets, &(&1 in ids))}
+        end
+
+      for {world, needed} <- wanted do
+        assert needed != [], "world #{world} places none of the dailies' units"
+
+        key = start_zone(world_id: world, instance_id: 1)
+        LiveEvents.override("winterfest", :off)
+        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) == 0)) end, 30_000)
+
+        for id <- needed,
+            do:
+              assert(
+                Map.get(standing(key), id, 0) == 0,
+                "creature #{id} stands with the event off"
+              )
+
+        LiveEvents.override("winterfest", :on)
+        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) > 0)) end, 30_000)
+
+        for id <- needed do
+          assert Map.get(standing(key), id, 0) > 0,
+                 "creature #{id} is in world #{world}'s spawn data and the zone spawned none of it"
+        end
+
+        LiveEvents.override("winterfest", :off)
       end
     end
   end
