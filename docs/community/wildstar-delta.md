@@ -150,12 +150,12 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-335 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 56 taken from the client.
+335 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 212 designed with a stated basis, 17 deviations from NexusForever, 57 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 3 | 10 | 2 | 3 |
-| Classes and resources | 16 | 4 | 11 | 0 | 1 |
+| Classes and resources | 16 | 4 | 10 | 0 | 2 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
 | Combat: player | 58 | 2 | 34 | 8 | 14 |
 | Death, corpses, respawn | 22 | 5 | 9 | 3 | 5 |
@@ -7474,7 +7474,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-907 entries in the [designed-values register](../design/designed-values.md): 380 guess or to tune, 459 designed with a stated basis, 5 deviations from NexusForever, 63 taken from the client.
+907 entries in the [designed-values register](../design/designed-values.md): 380 guess or to tune, 458 designed with a stated basis, 5 deviations from NexusForever, 64 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7517,14 +7517,14 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 5 | 0 | 5 | 0 | 0 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 7 | 0 | 6 | 0 | 1 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
 | Research Station Tideborn (quest 6734, "Knock Knock", #996) | 5 | 2 | 2 | 0 | 1 |
 | Roles and permissions | 9 | 0 | 9 | 0 | 0 |
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
-| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 32 | 21 | 10 | 0 | 1 |
+| Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 31 | 21 | 9 | 0 | 1 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
 | Speed pads | 16 | 2 | 8 | 0 | 6 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
@@ -7543,7 +7543,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | 24 | 15 | 1 | 0 | 8 |
 | World bosses: Level 2 (King Plush, Zoetic, Tower-Engineer Renhakul, Sulak the Xenophage) | 23 | 17 | 2 | 0 | 4 |
 | World bosses: Level 2 (Metal Maw, Metal Maw Prime, Scorchwing, Dreamspore) | 27 | 18 | 5 | 0 | 4 |
-| Wounded quest units | 2 | 0 | 2 | 0 | 0 |
+| Wounded quest units | 1 | 0 | 1 | 0 | 0 |
 | Zone lag (2026-12-10) | 4 | 1 | 3 | 0 | 0 |
 
 The guesses and the values still to tune:

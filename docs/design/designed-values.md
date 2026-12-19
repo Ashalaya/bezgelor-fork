@@ -17546,6 +17546,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `designed_event_calendar.json`; the calendar checks every 60 s. A chosen date: the 2015 retail run
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
   Status: designed.
+- **The 12 city dailies' units** (2026-12-19). The givers, receivers and the creature and object targets of
+  Dicey Deliveries 9758/9759, Snowblower Stoppage 10034/10035, Plushie Panic 10414/10415, Consumerism Converts
+  10416/10417, Rising Returns 10418/10432 and Skinflint Savings 10447/10448 stand in Illium (world 22) and Thayd
+  (world 51) while Winterfest is on. Who they are comes from the client: each giver and receiver from Creature2
+  `questIdGiven00-24` / `questIdReceive00-24`, and each target from its step's `data` and reward-pane TargetGroup.
+  Where each stands is derived from the client's own rows by the rule `designed_spawns.json` uses: a giver at its
+  quest's WorldLocation2IdReceiver, an objective's units on its QuestObjective `worldLocationsIdIndicator00-03`
+  markers, a ring of up to 12 m where one marker needs several, a unit on the terrain where its marker stands more
+  than 5 m over or under the ground its own captured units show is the floor. The order the units take their
+  markers is the row order of the TargetGroup, so it is our choice. The task had these positions come from an
+  unmerged contributor commit (PR #408, Quantica); its object is not in this repository, so the positions here are
+  the client's rule applied directly and the entries' `basis` say so. Where: `designed_live_event_spawns.json`,
+  `events.winterfest.spawns`. Status: derived; a retail recording of a city in Winterfest would settle it.
+- **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
+  quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
+  in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
+  Status: designed.
 
 ## Default way back of the one-way ships (2026-12-05)
 

@@ -73,7 +73,21 @@ Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is gi
 the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
 Phineas' hologram in the mall (designed). It pays 50 ColdCash.
 
-Not built: the mall's events, its vendor, holiday dailies in the cities, city decoration.
+The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
+Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
+`designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
+while the event is on. Each pair is Dominion/Exile:
+
+| Quest | | What the player does |
+|---|---|---|
+| Dicey Deliveries | 9759 / 9758 | Outfits in the Delivery Worker's Uniform, then delivers packages to the package recipients |
+| Snowblower Stoppage | 10034 / 10035 | Equips the Snowblower Power Suit and jumpstarts the stalled Snowblowers |
+| Plushie Panic | 10414 / 10415 | Catches the Runaway Plushies |
+| Consumerism Converts | 10416 / 10417 | Converts the Vigilant Proselytizer / the Concerned Wood Watcher |
+| Rising Returns | 10418 / 10432 | Gathers the Failed Deliveries |
+| Skinflint Savings | 10447 / 10448 | Performs `/makeitrain` on the Hesitant Customers |
+
+Not built: the mall's events, its vendor, city decoration.
 
 ## Not Winterfest
 

@@ -89,11 +89,12 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
 
         LiveEvents.override("winterfest", :on)
         {state, added} = LiveEventHooks.sync(state)
-        assert length(added) == 2
-        assert event_units(state) == expected
+        assert length(added) == length(event_units(state))
+        # The event's own units (the city's Winterfest dailies) stand beside these two.
+        assert Enum.sort(expected -- event_units(state)) == []
         # Asked again, nothing is doubled.
         {state, []} = LiveEventHooks.sync(state)
-        assert event_units(state) == expected
+        assert Enum.sort(expected -- event_units(state)) == []
 
         LiveEvents.override("winterfest", :off)
         {state, []} = LiveEventHooks.sync(state)
