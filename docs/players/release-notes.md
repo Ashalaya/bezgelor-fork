@@ -66,6 +66,12 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - The bridge door in the Outpost M-13 expedition opens.
 - In Fragment Zero, Prototype Alpha and Delta stand on the floor of the Incubation Complex again instead of under it or inside a wall.
 
+### ⚠️ Known Issues
+
+- In the Wurm Tunnels, the Escape Rope where you land is mostly sunk into the ground, and at some landing points you cannot see it at all. If you cannot use it, type /c leave to go back to where you came in.
+- In the Omni-Plasm Laboratories, the Standard Relic Bot and the beam hazard are missing, because it is not yet known where they stood.
+- The Wurm Tunnel in Arcterra has no ore nodes yet.
+
 ## 2026-12-18: 1.2.5: Infestation fully playable, mining and relic nodes, slower gear wear, Discord account linking, and 39 quest, class and world fixes
 
 > 🔧 **Hotfix 1.2.5.1** (2026-12-18)
