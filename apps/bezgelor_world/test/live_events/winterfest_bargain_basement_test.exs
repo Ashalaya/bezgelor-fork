@@ -69,7 +69,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
       |> Enum.frequencies_by(& &1.creature_id)
 
     assert placed[@plushie] == 40, "the mall places #{placed[@plushie] || 0} golden plushies"
-    assert placed[@bobblehead] == 5, "the mall places #{placed[@bobblehead] || 0} golden bobbleheads"
+
+    assert placed[@bobblehead] == 5,
+           "the mall places #{placed[@bobblehead] || 0} golden bobbleheads"
   end
 
   test "the units the station counts are the ones the mall stands in the store" do
@@ -106,8 +108,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
   end
 
   test "the station's script is bound to the event" do
-    assert {BezgelorWorld.Scripts.Winterfest.BargainBasement, nil} in
-             BezgelorWorld.Script.Registry.lookup(:public_event, @event)
+    assert {BezgelorWorld.Scripts.Winterfest.BargainBasement, nil} in BezgelorWorld.Script.Registry.lookup(
+             :public_event,
+             @event
+           )
   end
 
   # -- the station at the engine -------------------------------------------------------------
@@ -176,5 +180,46 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     # A goal that may fail does not fail the event by itself: the station's script ends it.
     assert e.status == :active
     assert e.objectives[@plushies].status == :active
+  end
+
+  # -- the station's script ------------------------------------------------------------------
+
+  test "a gate that runs out closes the station: the count succeeds, so the run moves on" do
+    script = BezgelorWorld.Scripts.Winterfest.BargainBasement
+
+    assert script.closing(%{@plushies => :active, @timer => :failed}) ==
+             [{:public_event, :succeed, @event, @plushies}]
+
+    # Nothing to do while the station runs, and nothing once its count is done in time.
+    assert script.closing(%{@plushies => :active, @timer => :active}) == []
+    assert script.closing(%{@plushies => :succeeded, @timer => :succeeded}) == []
+    assert script.closing(%{}) == []
+
+    assert script.station_over?(%{@plushies => :succeeded})
+    assert script.station_over?(%{@plushies => :active, @timer => :failed})
+    refute script.station_over?(%{@plushies => :active, @timer => :active})
+  end
+
+  test "a shopper startles a plushie, which hops away and stays in the store" do
+    script = BezgelorWorld.Scripts.Winterfest.BargainBasement
+    {cx, _, cz} = script.centre()
+    at = {cx, -907.3, cz}
+
+    # Alone, a plushie stays put.
+    assert script.hop(at, []) == nil
+    assert script.hop(at, [{cx + 20.0, -907.3, cz}]) == nil
+
+    # A shopper within reach: it hops the hop's length straight away from them.
+    {x, _, z} = script.hop(at, [{cx + 5.0, -907.3, cz}])
+    assert_in_delta x, cx - script.hop_distance(), 0.01
+    assert_in_delta z, cz, 0.01
+    assert_in_delta :math.sqrt((x - (cx + 5.0)) ** 2 + (z - cz) ** 2), 7.0, 0.01
+
+    # At the store's edge it cannot be chased out of it: the hop comes back in by its own length.
+    edge = {cx + script.store_radius() - 1.0, -907.3, cz}
+    {ex, _, ez} = script.hop(edge, [{cx + script.store_radius() - 3.0, -907.3, cz}])
+
+    assert :math.sqrt((ex - cx) ** 2 + (ez - cz) ** 2) <= script.store_radius()
+    assert ex > cx
   end
 end
