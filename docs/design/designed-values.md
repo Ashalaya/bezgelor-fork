@@ -5877,11 +5877,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     before). The wave number sent for a repeated wave is its row's; which number retail sent is not known. A Timed event's
     window draws its clock and no count of waves (the client's PathSoldierMissions.lua, `DrawMissionTimed`), so nothing
     it draws depends on the number.
-  - Not done here: the Exile Battle Standards (17867, 21790, 21791, 21827, 21952) have no spawn, so none stands where a
-    red one was; using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
+  - The blue standards: no capture has the Exile Battle Standards (17867, 21790, 21791, 21827, 21952). One stands on the
+    spot and facing of each of the nine red ones (`designed_scenery.json`). The recording shows it for the flag; for the
+    eight of the four steps before, it is read from that: derived. Who sees them is the client's: the one at the flag
+    once the quest is achieved; each of the others once the player has swapped the red one there or its step is done
+    (gates 7103, 7104, 7105, 7113), which the zone reads per unit (`Zone.VisibilityGates`, `@whole_gates`), so each has
+    its red one's checklist index: reference.
+  - Not done here: using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
     once, where the recording's tracker shows it until the victory.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`. Status: designed (the designed points),
-  the rest from the client and the recording.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `designed_scenery.json`. Status: designed
+  (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

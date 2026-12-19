@@ -33,6 +33,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @ensign 21_810
   @cavalier 22_235
   @heavy_ensign 22_236
+  # its red standards and the blue ones that take their places: the four swapped first, two of each, then the flag
+  @standards [{17_866, 17_867}, {21_759, 21_790}, {21_760, 21_791}, {21_825, 21_827}]
+  @blue_flag 21_952
   @charge 32_826
   @memorial 4023
   @memorial_step 5281
@@ -763,6 +766,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert Enum.at(objectives(id, @morale), 5) == 0
 
       [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
+      [blue] = creatures_of(zone, @blue_flag, flag.spawn_position, 0.1)
+      assert blue.entity.guid in Instance.hidden_units(zone, guid)
       Instance.activate_unit(zone, guid, flag.entity.guid)
       stop_clock(zone, 3_000)
       assert %{event: 107} = status(await_packet(:server_path_soldier_holdout_status, @patience))
@@ -793,9 +798,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
       assert ending() == {107, @success}
       assert eventually(fn -> Enum.at(objectives(id, @morale), 5) == 1 end, @patience)
-      # (the red flag goes from view as the quest is achieved, Creature2 21829's gate 12610)
+
+      # (the blue standard takes the red flag's place as the quest is achieved, Creature2 21952's gate 7122 and 21829's
+      # 12610; in the recording at 22:28.5)
       assert eventually(
-               fn -> flag.entity.guid in Instance.hidden_units(zone, guid) end,
+               fn ->
+                 hidden = Instance.hidden_units(zone, guid)
+                 flag.entity.guid in hidden and blue.entity.guid not in hidden
+               end,
                @patience
              )
 
@@ -870,6 +880,55 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
               Enum.any?(spawned, fn {x, _, z} -> abs(x - px) < 0.1 and abs(z - pz) < 0.1 end),
               inspect(spawned)
             )
+    end
+
+    # (Creature2 17867, 21790, 21791 and 21827: their gates 7103, 7104, 7105 and 7113 ask for the unit's own bit in its
+    # step, or for the step done)
+    test "a blue standard stands where a red one was, for who has swapped that one", %{
+      id: id,
+      zone: zone
+    } do
+      pairs = standards(zone)
+      assert length(pairs) == 8
+      save(id, @morale, 1, [0, 0, 0, 0, 0, 0])
+      [{first, _} | _] = pairs
+
+      guid =
+        enter(zone, connection(), id: id, position: first.spawn_position, character: [level: 18])
+
+      Enum.reduce(pairs, pairs, fn {red, blue}, [_ | left] ->
+        assert_shown(zone, guid, red: [{red, blue} | left])
+        Instance.player_moved(zone, guid, red.spawn_position, nil)
+        Instance.activate_unit(zone, guid, red.entity.guid)
+        assert_shown(zone, guid, red: left, blue: pairs -- left)
+        left
+      end)
+
+      assert Enum.take(objectives(id, @morale), 4) == [2, 2, 2, 2]
+    end
+
+    test "who has handed it in sees the blue standards, and who has not taken it the red ones",
+         %{id: id, zone: zone} do
+      pairs = standards(zone)
+      [{first, _} | _] = pairs
+
+      new =
+        enter(zone, connection(), id: id, position: first.spawn_position, character: [level: 18])
+
+      assert_shown(zone, new, red: pairs)
+
+      MemoryStore.reset(id + 1)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      save(id + 1, @morale, 3, [])
+
+      done =
+        enter(zone, connection(),
+          id: id + 1,
+          position: first.spawn_position,
+          character: [level: 18]
+        )
+
+      assert_shown(zone, done, blue: pairs)
     end
 
     test "a lost one starts again at the flag for who has used it", %{id: id, zone: zone} do
@@ -1918,6 +1977,34 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   defp pool, do: QuestHoldouts.get(@pool_step).position
 
   defp flag_place, do: QuestHoldouts.get(@morale_step).position
+
+  # Each red standard of the four steps before the flag, with the blue one on its spot.
+  defp standards(zone) do
+    for {red_id, blue_id} <- @standards,
+        red <- zone |> creatures_of(red_id, flag_place()) |> Enum.sort_by(& &1.entity.guid) do
+      assert [blue] = creatures_of(zone, blue_id, red.spawn_position, 0.1)
+      {red, blue}
+    end
+  end
+
+  # Of these pairs the player sees the red one alone, or the blue one alone.
+  defp assert_shown(zone, guid, shown) do
+    red = for {red, blue} <- Keyword.get(shown, :red, []), do: {red.entity.guid, blue.entity.guid}
+
+    blue =
+      for {red, blue} <- Keyword.get(shown, :blue, []), do: {blue.entity.guid, red.entity.guid}
+
+    assert eventually(
+             fn ->
+               hidden = Instance.hidden_units(zone, guid)
+
+               Enum.all?(red ++ blue, fn {seen, not_seen} ->
+                 seen not in hidden and not_seen in hidden
+               end)
+             end,
+             @patience
+           )
+  end
 
   # A player of "Striking Morale" whose four banners are swapped.
   defp at_the_flag(zone, id, position) do
