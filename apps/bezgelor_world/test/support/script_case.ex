@@ -70,13 +70,25 @@ defmodule BezgelorWorld.ScriptCase do
     {:ok, pid} = InstanceSupervisor.start_instance(world_id, instance_id, zone_data)
     ExUnit.Callbacks.on_exit(fn -> InstanceSupervisor.stop_instance(world_id, instance_id) end)
     allow_database(pid)
-
-    # Wait for the spawns and scripts to load (handle_continue); a city's load passes the
-    # default call timeout, so a caller that names its own waits that long first.
+    # Wait for the spawns and scripts to load (handle_continue); a caller that names its own
+    # `load_timeout` waits that long first (a city's load passes the default call timeout), then
+    # `await_loaded/1` asks again if the machine is slow.
     if timeout = Keyword.get(opts, :load_timeout), do: :sys.get_state(pid, timeout)
 
-    _ = Instance.info({world_id, instance_id})
+    await_loaded({world_id, instance_id})
     {world_id, instance_id}
+  end
+
+  # `Instance.info/1` waits 10 s for the instance's `handle_continue`, which loads a world's spawns:
+  # a capital carries 20,000 captured units, and a loaded machine reaches that limit, so ask again
+  # (the instance is up; the call returns as soon as the load is done).
+  defp await_loaded(key, attempts \\ 3)
+  defp await_loaded(key, 1), do: Instance.info(key)
+
+  defp await_loaded(key, attempts) do
+    Instance.info(key)
+  catch
+    :exit, _reason -> await_loaded(key, attempts - 1)
   end
 
   defp allow_database(pid) do

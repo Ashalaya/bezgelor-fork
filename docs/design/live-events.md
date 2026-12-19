@@ -117,7 +117,15 @@ the optional bonus it opens (`public_event_definitions.json`); the instance docu
 (`instances/protostar-supermall.json`) places every unit the run relies on. The stations' own abilities and
 scripts beyond what the events already hold are not built, and neither is the end-of-run reward.
 
-Not built: the stations' own events beyond the run's steps, city decoration.
+City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
+from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,
+provenance derived, source unconfirmed). Its two units are the whole of that data our file did not already place:
+the contributor's other 41 creature ids are the 12 dailies' givers, receivers and targets, which stand here from
+the client's own rows, and they are not copied.
+
+Not built: the stations' own events beyond the run's steps; the rest of the contributor's city population (the extra units of the 41 ids we
+already place are not taken from their data, and client-side decoration — props, effects and emote loops the
+client draws without a unit — is still unknown to us).
 
 ## Not Winterfest
 
