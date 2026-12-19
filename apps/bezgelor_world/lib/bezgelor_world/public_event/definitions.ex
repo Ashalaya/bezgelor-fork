@@ -42,6 +42,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
       whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
+    * `live_event` - the live event (docs/design/live-events.md) the event runs with
+      (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`. The
+      client tables carry the link for a holiday's event only as `liveEventIdLifetime`, which is 0 on
+      every open-world event the server runs, so a holiday event names its live event here by hand
+      (Winterfest's Snowtron Smash, 733 and 776).
     * `not_required` - Main objectives that do not hold up an event with no completes-flag objective (the engine ends
       it when every Main objective without the table's NotRequired flag succeeded): a countdown that runs beside the
       steps, the failure branch of a scripted chain.
@@ -193,6 +198,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
           }
         end),
       may_fail: e["may_fail"] || [],
+      live_event: e["live_event"],
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],
       script_activates: e["script_activates"] || [],

@@ -84,12 +84,14 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   describe "the capital cities" do
     test "the teleporter and Papa Phineas stand only while the event is on" do
       for {world, expected} <- [{@illium, [68_648, 68_653]}, {@thayd, [68_652, 68_654]}] do
+        # (and the Snowtron Smash's ring: the ice field and the city's Snowtron)
+        expected = Enum.sort(expected ++ [70_816, if(world == @illium, do: 70_852, else: 70_853)])
         {state, []} = LiveEventHooks.sync(empty(world))
         assert event_units(state) == []
 
         LiveEvents.override("winterfest", :on)
         {state, added} = LiveEventHooks.sync(state)
-        assert length(added) == 2
+        assert length(added) == 4
         assert event_units(state) == expected
         # Asked again, nothing is doubled.
         {state, []} = LiveEventHooks.sync(state)

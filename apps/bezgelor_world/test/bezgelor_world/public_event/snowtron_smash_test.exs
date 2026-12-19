@@ -53,7 +53,9 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
   end
 
   # The real definition with the timer brought forward, so a test does not sit out its delay.
-  defp soon(%{start: %{kind: :timer} = s} = d), do: %{d | start: %{s | initial_delay_ms: 0, interval_ms: 3_600_000}}
+  defp soon(%{start: %{kind: :timer} = s} = d),
+    do: %{d | start: %{s | initial_delay_ms: 0, interval_ms: 3_600_000}}
+
   defp soon(d), do: d
 
   defp zone(events), do: start_zone(public_events: events)
@@ -70,7 +72,10 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
         assert template.location == location
 
         d = Definitions.get(id)
-        assert d.name == "Snowtron Smash"
+
+        assert d.name ==
+                 "Snowtron Smash (" <> if(world == @illium, do: "Illium", else: "Thayd") <> ")"
+
         # the anchor is the event's own WorldLocation2 (derived from the client row)
         assert {x, y, z} = d.anchor
         assert {x, y, z} == wl_position(location)
@@ -115,38 +120,53 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
   end
 
   describe "starting in the capital" do
-    test "the event starts while Winterfest is on and not while it is off" do
+    test "with Winterfest off nobody starts it, however long a player stands in the ring" do
       d = Definitions.get(733) |> soon()
-
-      # off: nobody starts it, however long the player stands in the ring
       zone = zone([d])
       enter(zone, connection(), position: near(d.anchor))
+
       refute_receive {:sent, :server_public_event_start, _, _}, 2_500
       assert public_events(zone) == %{}
       assert script_errors(zone) == []
+    end
 
-      # on: the timer event starts for the player in the ring
+    test "with Winterfest on the timer starts it, and the Snowtron stands as the pilot objective's unit" do
       LiveEvents.override("winterfest", :on)
+      d = Definitions.get(733) |> soon()
       zone = zone([d])
       enter(zone, connection(), position: near(d.anchor))
+
       await_packet(:server_public_event_start, 5_000)
       assert %{733 => %{status: :active}} = public_events(zone)
 
       # the Snowtron stands where the definition puts it, and is the pilot objective's unit
-      snowtron = eventually(fn -> match?([_], creatures_of(zone, @snowtron_illium, d.anchor, 40.0)) and creatures_of(zone, @snowtron_illium, d.anchor, 40.0) end, 5_000)
+      snowtron =
+        eventually(
+          fn ->
+            match?([_], creatures_of(zone, @snowtron_illium, d.anchor, 40.0)) and
+              creatures_of(zone, @snowtron_illium, d.anchor, 40.0)
+          end,
+          5_000
+        )
+
       assert [unit] = snowtron
       assert_in_delta elem(unit.entity.position, 0), elem(d.anchor, 0), 1.0
+      assert %{733 => %{units: 1}} = public_events(zone)
       assert script_errors(zone) == []
     end
   end
 
   describe "the data places every unit the event relies on" do
     test "the Snowtron and the ice field stand somewhere the world spawns them" do
+      LiveEvents.override("winterfest", :on)
+
       for {id, snowtron, world} <- [
             {733, @snowtron_illium, @illium},
             {776, @snowtron_thayd, @thayd}
           ] do
         d = Definitions.get(id)
+        # the event's own copy, and the one the festival places while no event runs
+        assert Enum.any?(d.spawns, &(&1.creature_id == snowtron))
 
         # the Snowtron: the event's own spawn at the anchor
         assert Enum.any?(d.spawns, &(&1.creature_id == snowtron)),
@@ -154,17 +174,104 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
         # the ice field: the Winterfest units (designed_live_event_spawns.json)
         defs = LiveEvents.spawn_defs(world)
+
         assert Enum.any?(defs, &(&1.creature_id == @ice_field)),
                "world #{world}: Creature2 #{@ice_field} is placed nowhere"
 
-        {:ok, wl} = BezgelorData.get_world_location(if(world == @illium, do: @location_illium, else: @location_thayd))
+        {:ok, wl} =
+          BezgelorData.get_world_location(
+            if(world == @illium, do: @location_illium, else: @location_thayd)
+          )
+
         anchor = {wl.position0 / 1, wl.position1 / 1, wl.position2 / 1}
 
         for def <- defs, def.creature_id == @ice_field do
           [x, y, z] = Enum.map(def.position, &(&1 / 1))
-          assert distance({x, y, z}, anchor) <= 40.0, "world #{world}: the ice field stands in the event ring"
+
+          assert distance({x, y, z}, anchor) <= 40.0,
+                 "world #{world}: the ice field stands in the event ring"
         end
       end
+    end
+  end
+
+  describe "the Snowtron's script" do
+    setup do
+      LiveEvents.override("winterfest", :on)
+      :ok
+    end
+
+    # The event with its timer brought forward, so a test does not sit out its delay; the
+    # Snowtron's script bound to its creature (a test zone loads no registry bindings).
+    defp event_zone do
+      d = Definitions.get(733) |> soon()
+
+      start_zone(
+        public_events: [d],
+        scripts: [{:creature, [70_852, 70_853], BezgelorWorld.Scripts.SnowtronSmash, nil}]
+      )
+    end
+
+    defp snowtron(zone, d) do
+      eventually(
+        fn ->
+          case creatures_of(zone, @snowtron_illium, d.anchor, 40.0) do
+            [unit | _] -> unit
+            _ -> false
+          end
+        end,
+        5_000
+      )
+    end
+
+    test "five minutes of snowballs defeat it: the pilot objective succeeds and the event is won" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+
+      unit = snowtron(zone, d)
+      max = BezgelorWorld.Scripts.SnowtronSmash.health(1)
+
+      # every hit takes one off the meter the pilot objective shows
+      for _ <- 1..3 do
+        damage(zone, unit.entity.guid, player, 1_000)
+      end
+
+      eventually(
+        fn ->
+          case public_events(zone) do
+            %{733 => %{objectives: %{4868 => left}}} -> left == max - 3
+            _ -> false
+          end
+        end,
+        5_000
+      )
+
+      # finish the rest of its health
+      for _ <- 1..(max - 3) do
+        damage(zone, unit.entity.guid, player, 1_000)
+      end
+
+      await_packet(:server_public_event_end, 6_000)
+      assert %{733 => %{status: :success}} = public_events(zone)
+      assert script_errors(zone) == []
+    end
+
+    test "it leaves when the five minutes run out: the event is lost and its units go" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      _unit = snowtron(zone, d)
+
+      # the countdown's 300 s run out, without a hit (the zone's own tick does it; here its last second)
+      :ok = trigger(zone, "SnowtronSmash", :on_public_event_objective, [733, 4809, :succeeded, 0])
+
+      await_packet(:server_public_event_end, 6_000)
+      assert %{733 => %{status: :failure}} = public_events(zone)
+      assert creatures_of(zone, @snowtron_illium, d.anchor, 40.0) == []
+      assert script_errors(zone) == []
     end
   end
 
