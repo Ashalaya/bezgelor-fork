@@ -9275,12 +9275,28 @@ stated.
   84816, 84817) and 100 (85120-85123, 86392, 86463, 92787, 92788). Four
   Winterfest goods have no client buy price at all (85109, 85293, 92114, 85125:
   `Item2VendorPrice` gives them no currency, so their price would fall back to
-  credits) and are not sold. Where: `priv/data/designed_vendor_stock.json` (an
+  credits); two of them are sold at our own price (below), and 85125 (a sky no server code unlocks) and 92114 are not.
+  Where: `priv/data/designed_vendor_stock.json` (an
   addition for creature 72585), added by `BezgelorData.Store` on top of
   `vendor_stock.json`; the unit's vendor row is in `npc_vendors.json`
   (`tools/npc_vendors.py` `DESIGNED_VENDORS`, vendor type `cold_cash`, whose
   generated stock is empty). Status: designed (the shop; the goods, the prices
   and the currency are the client's).
+- **Two Winterfest goods are sold at prices of our own**, because the client
+  gives them no buy price (`Item2VendorPrice` rows with no currency) and retail
+  sold them for ColdCash in 2016 (the "New for 2016" goods): the Proto-Present
+  Turret (85109, a consumable) for 5 ColdCash, as the Proto-Bow Collection
+  (85108), the same kind of item; and the Orbitron (Snow-Sphere) ground mount
+  (85293) for 100, the top price the client sets for a Winterfest good (the mount
+  flair and the pets). The second Orbitron (92114, the same name) is not sold.
+  The price is read where the client's row names no currency, never in place of
+  a client price (`BezgelorWorld.Vendor.buy_price/1`,
+  `BezgelorData.Store.designed_vendor_price/1`), so neither is free. Where:
+  `priv/data/designed_vendor_stock.json`, `prices`. Status: designed (owner's
+  decision, 2026-12-19; guess for the amounts). Using the mount: 85293 casts
+  Spell4 83704, whose effect is UnlockMount (the server adds the mount spell
+  83705), gated by prerequisite 40050 (SpellBaseId 58960, "not known": "You have
+  already unlocked this mount"), which a character without the mount meets.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at

@@ -4021,6 +4021,51 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  Our own buy price of a good the client gives no price (`designed_vendor_stock.json`, "prices"):
+  `{:ok, {currency_type_id, amount}}`, or `:error` when the file names none. The client's own price
+  (Item2VendorPrice) always wins; this is read only where the client's row names no currency.
+  """
+  @spec designed_vendor_price(non_neg_integer()) :: {:ok, {non_neg_integer(), pos_integer()}} | :error
+  def designed_vendor_price(item_id) do
+    key = {__MODULE__, :designed_vendor_prices}
+
+    prices =
+      case :persistent_term.get(key, nil) do
+        nil ->
+          loaded = load_designed_vendor_prices()
+          :persistent_term.put(key, loaded)
+          loaded
+
+        loaded ->
+          loaded
+      end
+
+    case Map.fetch(prices, item_id) do
+      {:ok, price} -> {:ok, price}
+      :error -> :error
+    end
+  end
+
+  defp load_designed_vendor_prices do
+    path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
+
+    with true <- File.exists?(path),
+         {:ok, data} <- load_json_raw(path) do
+      for %{item_id: item_id, currency_type_id: type, amount: amount} <- Map.get(data, :prices) || [],
+          amount > 0,
+          into: %{},
+          do: {item_id, {type, amount}}
+    else
+      false ->
+        %{}
+
+      {:error, reason} ->
+        Logger.warning("Failed to load vendor prices from #{path}: #{inspect(reason)}")
+        %{}
+    end
+  end
+
+  @doc """
   Load the vendor stock table from the file `vendor_inventory_source/0` names. Used at start-up and by
   the tests that point the Store elsewhere; the table is cleared first, so it is safe to call again.
   """
