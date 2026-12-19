@@ -37,6 +37,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @fail_death 6
   @fail_leave 5
 
+  # How long a test waits for what has to come (ms). Only one that fails waits that long: a busy machine is slow.
+  @patience 30_000
+
   describe "the data" do
     test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
       assert Enum.map(QuestHoldouts.all(), & &1.objective_id) |> Enum.sort() == [
@@ -125,17 +128,18 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       conn = connection()
       guid = enter(zone, conn, id: id, position: @kit, character: [level: 14], health: 5_000_000)
       accept(zone, guid, @gate)
+      stop_clock(zone, 3_000)
 
       # The window opens at once: initial delay, no wave yet (wave index -1: the client shows the whole 3:00).
       assert %{event: 85, mode: 2, wave: 0xFFFFFFFF} =
-               status(await_packet(:server_path_soldier_holdout_status, 5_000))
+               status(await_packet(:server_path_soldier_holdout_status, @patience))
 
       for wave <- 0..2 do
-        assert next_wave(5_000) == {85, wave}
+        assert next_wave() == {85, wave}
         units = wave_units(zone, [@soldier, @cadet], 4)
 
         assert Enum.frequencies_by(units, & &1.entity.creature_id) == %{
@@ -152,9 +156,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         kill(zone, units, guid)
       end
 
-      assert ending(5_000) == {85, @success}
+      assert ending() == {85, @success}
 
-      assert eventually(fn -> objectives(id, @gate) == [1] end, 3_000),
+      assert eventually(fn -> objectives(id, @gate) == [1] end, @patience),
              inspect(objectives(id, @gate))
 
       assert script_errors(zone) == []
@@ -164,6 +168,32 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
+      scale_time(0.5)
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @kit,
+          character: [level: 14],
+          health: 5_000_000
+        )
+
+      accept(zone, guid, @gate)
+      stop_clock(zone, 10_000)
+
+      # Killed as soon as the zone has it: the pause is the plan's only while the clock's next wave is
+      # further off than that.
+      kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
+      assert next_wave() == {85, 0}
+      # (5 s here; the clock's 15 s are held, so nothing else brings it, and the kill has 10 s before the clock's
+      # next wave would shorten the pause)
+      assert_action(zone, {:timer, :wave, 5_000}, @patience)
+      assert next_wave() == {85, 1}
+    end
+
+    # Each event shows its own words in the window, the last one staying: "Holdout starting!" for a status,
+    # "Incoming!" for a wave, which the recording shows at every wave.
+    test "a wave is announced after the status that goes with it", %{id: id, zone: zone} do
       scale_time(0.1)
 
       guid =
@@ -175,39 +205,27 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      assert next_wave(5_000) == {85, 0}
-      kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
-      dead = System.monotonic_time(:millisecond)
-      assert next_wave(5_000) == {85, 1}
-      assert_in_delta System.monotonic_time(:millisecond) - dead, 1_000, 400
-    end
+      _ = await_packet(:server_path_soldier_holdout_status, @patience)
 
-    # Each event shows its own words in the window, the last one staying: "Holdout starting!" for a status,
-    # "Incoming!" for a wave, which the recording shows at every wave.
-    test "a wave is announced after the status that goes with it", %{id: id, zone: zone} do
-      scale_time(0.05)
+      # Nobody kills the first wave, so the second comes by the clock.
+      order =
+        for _ <- 1..4 do
+          assert_receive {:sent, opcode, _, _}
+                         when opcode in [
+                                :server_path_soldier_holdout_status,
+                                :server_path_soldier_hold_out_next_wave
+                              ],
+                         @patience
 
-      guid =
-        enter(zone, connection(),
-          id: id,
-          position: @kit,
-          character: [level: 14],
-          health: 5_000_000
-        )
+          opcode
+        end
 
-      accept(zone, guid, @gate)
-      _ = await_packet(:server_path_soldier_holdout_status, 5_000)
-
-      assert_receive {:sent, opcode, _, _}
-                     when opcode in [
-                            :server_path_soldier_holdout_status,
-                            :server_path_soldier_hold_out_next_wave
-                          ],
-                     5_000
-
-      assert opcode == :server_path_soldier_holdout_status
-      assert next_wave(1_000) == {85, 0}
-      refute_receive {:sent, :server_path_soldier_holdout_status, _, _}, 200
+      assert order == [
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave,
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave
+             ]
     end
 
     test "standing at the marker without the quest, or with it done, starts nothing", %{
@@ -239,7 +257,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         health: 5_000_000
       )
 
-      _ = await_packet(:server_path_soldier_holdout_status, 9_000)
+      _ = await_packet(:server_path_soldier_holdout_status, @patience)
       assert System.monotonic_time(:millisecond) - before >= 5_000
     end
 
@@ -247,7 +265,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       marker = QuestHoldouts.get(@gate_step).position
       save(id, @gate, 1, [0])
 
@@ -259,18 +277,19 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           health: 5_000_000
         )
 
-      assert next_wave(8_000) == {85, 0}
+      stop_clock(zone, 3_000)
+      assert next_wave() == {85, 0}
 
       _ = wave_units(zone, [@soldier, @cadet], 4)
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
-      assert ending(5_000) == {85, @fail_death}
+      assert ending() == {85, @fail_death}
 
-      assert eventually(fn -> alive(zone, [@soldier, @cadet], marker) == [] end, 3_000),
+      assert eventually(fn -> alive(zone, [@soldier, @cadet], marker) == [] end, @patience),
              "the wave left the field"
 
       assert objectives(id, @gate) == [0]
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
-      assert next_wave(20_000) == {85, 0}
+      assert next_wave() == {85, 0}
     end
 
     test "the attackers follow a player who backs away inside the holdout", %{id: id, zone: zone} do
@@ -285,7 +304,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      assert next_wave(5_000) == {85, 0}
+      stop_clock(zone, 3_000)
+      assert next_wave() == {85, 0}
       first = MapSet.new(wave_units(zone, [@soldier, @cadet], 4), & &1.entity.guid)
       Process.sleep(4_000)
 
@@ -330,9 +350,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      _ = await_packet(:server_path_soldier_holdout_status, 5_000)
+      _ = await_packet(:server_path_soldier_holdout_status, @patience)
       Instance.player_moved(zone, guid, @far_away, nil)
-      assert ending(6_000) == {85, @fail_leave}
+      assert ending() == {85, @fail_leave}
       assert objectives(id, @gate) == [0]
     end
 
@@ -351,29 +371,30 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         health: 5_000_000
       )
 
-      assert next_wave(8_000) == {334, 0}
-      _ = wave_units(zone, [@ghoul], 4)
+      assert next_wave() == {334, 0}
+      # (a wave runs; how many of it are there by now depends on the machine)
+      assert eventually(fn -> alive(zone, [@ghoul], marker) != [] end, @patience)
       assert [%{spawn_def: %{entity_type: 10}}] = creatures_of(zone, @ring, marker, 1.0)
 
       send(GenServer.whereis(Instance.via_tuple(world, instance)), :scripts_reloaded)
-      assert ending(3_000) == {334, 8}
+      assert ending() == {334, 8}
 
       assert eventually(
                fn ->
                  creatures_of(zone, @ring, marker, 10.0) == [] and
                    alive(zone, [@ghoul], marker) == []
                end,
-               1_500
+               @patience
              )
 
-      assert next_wave(8_000) == {334, 0}
+      assert next_wave() == {334, 0}
     end
 
     test "a second player on the step joins the running holdout and shares it", %{
       id: id,
       zone: zone
     } do
-      scale_time(0.1)
+      scale_time(0.2)
 
       first =
         enter(zone, connection(),
@@ -384,7 +405,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, first, @gate)
-      assert next_wave(5_000) == {85, 0}
+      # (not the check every 2 s, which takes the second in)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {85, 0}
 
       other = id + 1
       on_exit(fn -> MemoryStore.reset(other) end)
@@ -400,7 +423,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         health: 5_000_000
       )
 
-      assert_receive {:other, {:sent, :server_path_soldier_holdout_status, _, _}}, 5_000
+      assert_receive {:other, {:sent, :server_path_soldier_holdout_status, _, _}}, @patience
 
       for _ <- 0..2 do
         kill(zone, wave_units(zone, [@soldier, @cadet], 4), first)
@@ -408,7 +431,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       assert eventually(
                fn -> objectives(id, @gate) == [1] and objectives(other, @gate) == [1] end,
-               5_000
+               @patience
              )
     end
   end
@@ -428,8 +451,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      assert ending(8_000) == {85, @fail_time}
-      assert eventually(fn -> script(zone, "PathHoldout") == nil end, 1_000)
+      assert ending() == {85, @fail_time}
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
       assert objectives(id, @gate) == [0]
     end
 
@@ -438,7 +461,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.1)
+      scale_time(0.2)
       marker = QuestHoldouts.get(@gate_step).position
 
       guid =
@@ -450,6 +473,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
+      stop_clock(zone, 3_000)
       assert [_defender] = creatures_of(zone, 19_819, marker, 10.0)
 
       assert eventually(
@@ -459,11 +483,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                    creatures_of(zone, @ring, marker, 1.0)
                  )
                end,
-               2_000
+               @patience
              ),
              "the ring lies at the marker while the holdout runs"
 
-      assert_action(zone, {:say, {:creature_id, 19_819}, {:text_id, 171_106}})
+      assert_action(zone, {:say, {:creature_id, 19_819}, {:text_id, 171_106}}, @patience)
 
       for _ <- 0..2 do
         units = wave_units(zone, [@soldier, @cadet], 4)
@@ -471,8 +495,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         kill(zone, units, guid)
       end
 
-      assert ending(5_000) == {85, @success}
-      assert eventually(fn -> creatures_of(zone, @ring, marker, 10.0) == [] end, 2_000)
+      assert ending() == {85, @success}
+      assert eventually(fn -> creatures_of(zone, @ring, marker, 10.0) == [] end, @patience)
 
       assert Enum.sum(
                for c <- [@soldier, @cadet], do: length(creatures_of(zone, c, marker, 70.0))
@@ -505,20 +529,24 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      assert next_wave(12_000) == {85, 0}
+      assert next_wave() == {85, 0}
       assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid]
     end
 
     test "attackers whose player died come for another who takes part", %{id: id, zone: zone} do
       scale_time(0.5)
       {guid, second} = two_on_the_step(zone, id)
-      assert next_wave(12_000) == {85, 0}
+      assert next_wave() == {85, 0}
       assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [second]
       assert {:ok, :killed} = Instance.death_admin(zone, second, :kill)
 
+      # (the next wave's attackers would send these too)
+      stop_clock(zone, 3_000)
+      marker = QuestHoldouts.get(@gate_step).position
+
       assert eventually(
-               fn -> targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid] end,
-               12_000
+               fn -> targets(alive(zone, [@soldier, @cadet], marker)) == [guid] end,
+               @patience
              )
     end
 
@@ -531,8 +559,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         user_initiated: false
       })
 
-      _ = await_packet(:server_unit_stealth, 5_000)
-      assert next_wave(12_000) == {85, 0}
+      _ = await_packet(:server_unit_stealth, @patience)
+      assert next_wave() == {85, 0}
       assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid]
     end
 
@@ -548,9 +576,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       accept(zone, guid, @gate)
-      assert next_wave(5_000) == {85, 0}
+      assert next_wave() == {85, 0}
       Instance.quest_abandon(zone, guid, @gate)
-      assert ending(4_000) == {85, @fail_leave}
+      assert ending() == {85, @fail_leave}
     end
 
     test "with nobody alive at the place a lost one does not start again", %{id: id, zone: zone} do
@@ -566,9 +594,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           health: 5_000_000
         )
 
-      assert next_wave(8_000) == {85, 0}
+      stop_clock(zone)
+      assert next_wave() == {85, 0}
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
-      assert ending(5_000) == {85, @fail_death}
+      assert ending() == {85, @fail_death}
       Process.sleep(3_000)
       assert script(zone, "PathHoldout") == nil
     end
@@ -589,7 +618,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       Process.sleep(3_000)
       assert script(zone, "PathHoldout") == nil
       Instance.player_moved(zone, guid, {x + 18.0, y, z}, nil)
-      assert next_wave(8_000) == {85, 0}
+      assert next_wave() == {85, 0}
     end
 
     test "a lost Ravenous Dusk starts again without using the charge again", %{id: id, zone: zone} do
@@ -605,11 +634,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           health: 5_000_000
         )
 
-      assert next_wave(8_000) == {334, 0}
+      assert next_wave() == {334, 0}
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
-      assert ending(5_000) == {334, @fail_death}
+      assert ending() == {334, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
-      assert next_wave(8_000) == {334, 0}
+      assert next_wave() == {334, 0}
     end
   end
 
@@ -618,7 +647,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     test "arming the charge starts it: four ghouls, two ghouls and a wight, then the malignant",
          %{id: id, zone: zone} do
-      scale_time(0.05)
+      scale_time(0.2)
       save(id, @dusk, 1, [0, 0, 0])
 
       guid =
@@ -637,13 +666,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       [charge] = creatures_of(zone, @charge, @at_charge, 15.0)
       Instance.activate_unit(zone, guid, charge.entity.guid)
+      stop_clock(zone, 3_000)
 
       for {wave, expected} <- [
             {0, %{@ghoul => 4}},
             {1, %{@ghoul => 2, @wight => 1}},
             {2, %{@malignant => 1}}
           ] do
-        assert next_wave(10_000) == {334, wave}
+        assert next_wave() == {334, wave}
 
         units =
           wave_units(zone, [@ghoul, @wight, @malignant], expected |> Map.values() |> Enum.sum())
@@ -657,9 +687,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         kill(zone, units, guid)
       end
 
-      assert ending(5_000) == {334, @success}
+      assert ending() == {334, @success}
 
-      assert eventually(fn -> match?([1, 1 | _], objectives(id, @dusk)) end, 3_000),
+      assert eventually(fn -> match?([1, 1 | _], objectives(id, @dusk)) end, @patience),
              inspect(objectives(id, @dusk))
 
       assert script_errors(zone) == []
@@ -708,6 +738,18 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
   end
 
+  # A holdout at a twentieth of its time sends the next wave 1.5 s after the last and is over in 9 s, sooner than a busy
+  # machine gets to kill a wave. From here on the run starts no timer of `min_ms` or more. The hold cancels the running
+  # ones that still have `min_ms` left and keeps the others, so it has to come before the clock's timer runs below
+  # `min_ms`: the tests that kill waves run at a fifth of the time and hold the timers of 3 s or more, which gives it
+  # about 4.6 s after the run starts (the clock's next wave comes 6 s after the first, 7 s in Ravenous Dusk). The test of
+  # the pause after a cleared wave runs at a half and holds those of 10 s or more (9.25 s).
+  defp stop_clock(zone, min_ms \\ 1_000) do
+    run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+    assert run, "no holdout runs"
+    hold_timers(zone, run.id, min_ms)
+  end
+
   defp save(id, quest, state, progress),
     do:
       MemoryStore.save_quest(id, %{
@@ -737,7 +779,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         do: QuestHoldouts.get(@dusk_step).position,
         else: QuestHoldouts.get(@gate_step).position
 
-    assert eventually(fn -> length(alive(zone, ids, at)) == count end, 6_000),
+    assert eventually(fn -> length(alive(zone, ids, at)) == count end, @patience),
            "#{length(alive(zone, ids, at))} of #{count}"
 
     alive(zone, ids, at)
@@ -746,14 +788,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   defp kill(zone, units, guid),
     do: for(c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000))
 
-  defp next_wave(timeout) do
+  defp next_wave(timeout \\ @patience) do
     r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, timeout))
     {:ok, event, r} = PacketReader.read_bits(r, 14)
     {:ok, wave, _} = PacketReader.read_bits(r, 32)
     {event, wave}
   end
 
-  defp ending(timeout) do
+  defp ending(timeout \\ @patience) do
     r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, timeout))
     {:ok, event, r} = PacketReader.read_bits(r, 14)
     {:ok, reason, _} = PacketReader.read_bits(r, 32)

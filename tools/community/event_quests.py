@@ -7,7 +7,7 @@ Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_event
             quest's map markers and receiver;
   stand-in  the server runs no event for it and the objective has a map marker: being in the marker completes it
             (designed stand-in, docs/design/designed-values.md, Quests). A step whose fight a script runs
-            (BezgelorData.QuestHoldouts, Scripts.ExoLab14Defence, Scripts.HostileNegotiations) counts here too;
+            (BezgelorData.QuestHoldouts and the scripts ObjectiveRules.event_stand_in?/1 names) counts here too;
   paired    no event and no marker: the objective completes with the one before it;
   instance  the event is defined but belongs to an adventure, dungeon or arena map that the quest is not done in,
             and the objective has a marker: only a run of that instance completes it;

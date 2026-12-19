@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   # (one whose client can still be on the loading screen does not start it yet: `BezgelorWorld.Zone.Arrival`)
-  defp past_loading?(ctx, guid), do: not Context.player(ctx, guid).arriving?
+  defp past_loading?(ctx, guid), do: match?(%{arriving?: false}, Context.player(ctx, guid))
 
   defp progress(ctx, guid, h),
     do: Enum.at(Context.quest_objectives(ctx, guid, h.quest_id) || [], step(h) || 0)
