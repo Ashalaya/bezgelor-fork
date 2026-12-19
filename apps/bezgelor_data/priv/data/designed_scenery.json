@@ -4705,6 +4705,239 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17867,
+   "entity_type": 10,
+   "position": [
+    5116.637,
+    -865.3556,
+    -3390.424
+   ],
+   "rotation": [
+    1.67144,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 0,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 17867 'Q4805 - Exile Battle Standard A' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7103: the unit's own bit in objective 6707, or the objective done), so it has the red one's checklist index, 0. No capture places it; the capture has the red one, 17866, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17867,
+   "entity_type": 10,
+   "position": [
+    5102.329,
+    -865.329,
+    -3408.002
+   ],
+   "rotation": [
+    2.725805,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 1,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 17867 'Q4805 - Exile Battle Standard A' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7103: the unit's own bit in objective 6707, or the objective done), so it has the red one's checklist index, 1. No capture places it; the capture has the red one, 17866, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21790,
+   "entity_type": 10,
+   "position": [
+    5120.488,
+    -865.6099,
+    -3508.228
+   ],
+   "rotation": [
+    2.820538,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 0,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21790 'Q4805 - Exile Battle Standard B' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7104: the unit's own bit in objective 7719, or the objective done), so it has the red one's checklist index, 0. No capture places it; the capture has the red one, 21759, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21790,
+   "entity_type": 10,
+   "position": [
+    5135.434,
+    -865.6099,
+    -3490.336
+   ],
+   "rotation": [
+    1.767333,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 1,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21790 'Q4805 - Exile Battle Standard B' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7104: the unit's own bit in objective 7719, or the objective done), so it has the red one's checklist index, 1. No capture places it; the capture has the red one, 21759, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21791,
+   "entity_type": 10,
+   "position": [
+    5147.612,
+    -859.6486,
+    -3536.842
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 0,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21791 'Q4805 - Exile Battle Standard C' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7105: the unit's own bit in objective 7720, or the objective done), so it has the red one's checklist index, 0. No capture places it; the capture has the red one, 21760, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21791,
+   "entity_type": 10,
+   "position": [
+    5165.057,
+    -859.6481,
+    -3520.063
+   ],
+   "rotation": [
+    1.635971,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 1,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21791 'Q4805 - Exile Battle Standard C' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7105: the unit's own bit in objective 7720, or the objective done), so it has the red one's checklist index, 1. No capture places it; the capture has the red one, 21760, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21827,
+   "entity_type": 10,
+   "position": [
+    5189.955,
+    -836.6432,
+    -3580.502
+   ],
+   "rotation": [
+    2.631535,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 0,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21827 'Q4805 - Exile Battle Standard D' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7113: the unit's own bit in objective 7741, or the objective done), so it has the red one's checklist index, 0. No capture places it; the capture has the red one, 21825, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21827,
+   "entity_type": 10,
+   "position": [
+    5207.524,
+    -836.6431,
+    -3561.493
+   ],
+   "rotation": [
+    2.276233,
+    0.0,
+    0.0
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "quest_checklist_idx": 1,
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21827 'Q4805 - Exile Battle Standard D' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown to who has swapped that red one (visibility prerequisite 7113: the unit's own bit in objective 7741, or the objective done), so it has the red one's checklist index, 1. No capture places it; the capture has the red one, 21825, at this spot and facing. That it stands on the red one's spot and facing is read from the fifth, which a recording shows (21952).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21952,
+   "entity_type": 10,
+   "position": [
+    5281.864,
+    -834.2375,
+    -3491.849
+   ],
+   "rotation": [
+    1.570796,
+    -0.0813811,
+    -0.06841639
+   ],
+   "area_id": 1034,
+   "display_info": 23722,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4805,
+   "role": "scenery",
+   "basis": "The blue standard that takes the place of the red one in Striking Morale (4805, Galeras): Creature2 21952 'Q4805 - Exile Battle Standard E' (display group 26309 -> Creature2DisplayInfo 23722, faction 171), shown once the quest is achieved (visibility prerequisite 7122), as the red flag goes (12610). No capture places it; the capture has the red one, 21829, at this spot and facing. A recording (Kirsti, Let's Play WildStar part 39, 2014, 22:28.5) shows the blue standard where the red flag stood.",
+   "provenance": "derived"
   }
  ]
 }
