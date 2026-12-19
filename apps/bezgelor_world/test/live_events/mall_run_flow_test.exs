@@ -170,7 +170,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert script_errors(zone) == []
   end
 
-  test "the zone plays a drawn run: five different stations, in the drawn order, then the Main Event" do
+  test "the zone plays a drawn run: the finished stations, in the drawn order, then the Main Event" do
     definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
     run = definition.run
 
@@ -182,8 +182,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     drawn = run_view(zone)
     assert drawn, "the running event reports no run: #{inspect(running(zone))}"
 
-    # Five stations, none of them twice, each one of the pool's own groups.
-    assert length(drawn.stations) == run.draw
+    # The finished stations (as many as are finished, up to the draw), none of them twice, each one of
+    # the pool's own groups.
+    assert length(drawn.stations) == min(run.draw, length(run.finished))
+    assert Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished)
     assert station_ids(drawn.stations) == Enum.uniq(station_ids(drawn.stations))
 
     pool = BezgelorWorld.PublicEvent.Run.pool(definition)
@@ -191,16 +193,23 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     for group <- drawn.stations,
         do: assert(List.flatten(group) in pool, "station #{inspect(group)} is not in the pool")
 
+    # (a station that is not finished is not in the pool a run draws from)
+    unfinished_steps =
+      for g <- run.stations, hd(List.flatten(g)) not in run.finished, s <- List.flatten(g), do: s
+
+    assert unfinished_steps != []
+    assert Enum.all?(unfinished_steps, &(&1 not in List.flatten(drawn.sequence)))
+
     # The sequence the zone plays is the opening, the drawn stations in drawn order, then the Main
     # Event.
     opening = Enum.map(run.opening, &List.flatten/1)
     main_event = Enum.map(run.main_event, &List.flatten/1)
-    stations = Enum.map(drawn.stations, &List.flatten/1)
+    steps = Enum.flat_map(drawn.stations, fn group -> Enum.map(group, &List.flatten/1) end)
 
-    assert drawn.sequence == opening ++ stations ++ main_event
+    assert drawn.sequence == opening ++ steps ++ main_event
 
     # The step after the greeter is the first drawn station's first step, not the file's 4574.
-    assert hd(hd(stations)) == hd(tl(List.flatten(drawn.sequence)))
+    assert hd(hd(steps)) == hd(tl(List.flatten(drawn.sequence)))
   end
 
   test "a second entry draws its own run, not the one before it" do
@@ -222,7 +231,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     second = run_view(zone)
     assert second.seed != first.seed, "the second run reused the first run's seed"
-    assert second.sequence != first.sequence, "the second entry played the same run again"
+    # (with two finished stations the drawn order can come out the same: the draw is the seed's)
   end
 
   test "leaving through the Mall Exit Portal ends the run, and a second entry starts a fresh one" do

@@ -3,8 +3,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSixteenStepsTest do
   A solo player plays public event 679's sixteen steps, in the order the definition's `sequence`
   gives them, to the end, without touching a station of AutoMania, Bargain Basement or Last One in
   Stock (objectives 4527, 4608 and 4481/4645, none of which a step of the sequence names): the event
-  completes, the Main Event pays its 25 ColdCash once for the day, no station the player did not
-  play pays, and a second run the same day pays nothing more.
+  completes. What a completed run pays is in `mall_run_pay_test.exs`.
 
   The run the mall's zone plays draws five of the event's stations (`PublicEvent.Run`); this test
   plays the file's own sixteen steps instead (`Definitions.get/1`), with none of the stations left
@@ -16,7 +15,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunSixteenStepsTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.RunRewards
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
@@ -30,7 +28,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunSixteenStepsTest do
   @main 4577
   @main_event_landing 4578
   @stages [5060, 5061, 5062]
-  @cold_cash 9
 
   @player %{guid: 0x2000_0011, character_id: 0, name: "Solo", class: 1, path: 0, level: 20}
 
@@ -149,64 +146,5 @@ defmodule BezgelorWorld.LiveEvents.MallRunSixteenStepsTest do
     assert e.status == :success, "the run did not complete: #{e.status}"
     assert e.objectives[@main].status == :succeeded
     for id <- @stages, do: assert(e.objectives[id].status == :succeeded)
-  end
-
-  test "the Main Event pays 25 once a day; no station the player did not play pays, and a second run pays nothing more",
-       %{character: character} do
-    now = ~U[2026-12-19 12:00:00Z]
-
-    e = event(character) |> play()
-
-    assert e.status == :success, "the run did not complete: #{e.status}"
-
-    # The 25 ColdCash, once for the day.
-    assert {:ok, [{:currency, @cold_cash, 25}]} =
-             Run.reward(definition(), character.id, @main, now)
-
-    assert {:ok, []} = Run.reward(definition(), character.id, @main, now)
-    assert MapSet.member?(RunRewards.paid_today(character.id, now), @main)
-
-    # The stations the player did play paid, each once, and only theirs.
-    played = Enum.flat_map(definition().run.stations, &List.flatten/1)
-
-    for step <- played, Run.completes?(definition(), step) do
-      assert {:ok, _} = Run.reward(definition(), character.id, step, now)
-      assert {:ok, []} = Run.reward(definition(), character.id, step, now)
-    end
-
-    # The other mini-events' stations pay nothing: the player never played them.
-    for id <- @untouched do
-      assert {:ok, []} = Run.reward(definition(), character.id, id, now),
-             "objective #{id} pays though the player never played it"
-    end
-
-    # So do the steps in the middle of a station and the Main Event's stages on their own.
-    for step <- played, not Run.completes?(definition(), step) do
-      assert {:ok, []} = Run.reward(definition(), character.id, step, now)
-    end
-
-    for stage <- @stages do
-      assert {:ok, []} = Run.reward(definition(), character.id, stage, now)
-    end
-
-    # A second run the same day pays nothing more.
-    assert event(character) |> play() |> Map.get(:status) == :success
-
-    assert {:ok, []} = Run.reward(definition(), character.id, @main, now)
-
-    for step <- played, Run.completes?(definition(), step) do
-      assert {:ok, []} = Run.reward(definition(), character.id, step, now)
-    end
-  end
-
-  test "the gather the run opens with is not itself a station's pay", %{character: character} do
-    now = ~U[2026-12-19 12:00:00Z]
-
-    # The showroom gather and the Main Event's landing are steps, not stations: they pay nothing.
-    for step <- [@gather, @main_event_landing] do
-      assert {:ok, []} = Run.reward(definition(), character.id, step, now)
-    end
-
-    assert {:ok, _} = Run.reward(definition(), character.id, @main, now)
   end
 end

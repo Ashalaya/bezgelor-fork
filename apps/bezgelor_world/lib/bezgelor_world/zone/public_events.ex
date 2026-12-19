@@ -371,7 +371,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # An event of a live event (a holiday's, `live_event` in its definition) runs only while that event is on
   # (`BezgelorWorld.LiveEvents`): none of its starts applies, and a GM's or the portal's is refused the same way.
   @doc "May the definition's event run now (the live event it names, when it names one, is on)?"
-  def live_event_on?(%{live_event: id}) when is_binary(id), do: BezgelorWorld.LiveEvents.active?(id)
+  def live_event_on?(%{live_event: id}) when is_binary(id),
+    do: BezgelorWorld.LiveEvents.active?(id)
+
   def live_event_on?(_d), do: true
 
   # An event resting after a run starts again for a player whose quest waits for it and who stands in its area (or its
@@ -1043,18 +1045,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
   end
 
-  # A step of a run completed (`PublicEvent.Run.reward/5`, the event's own `run`): what it pays, if
-  # anything (the step at most once a day per character, a failed one paying nothing), through the
-  # ordinary currency path, so the player sees the usual gain.
-  defp apply_item(state, id, {:run_step, guid, character_id, step, result}, ts, effect) do
-    definition = get(state).events[id] && get(state).events[id].definition
-
-    case definition &&
-           Run.reward(definition, character_id, step, DateTime.utc_now(), result: result) do
-      {:ok, [_ | _] = actions} -> {effect.(state, {:reward, guid, actions}), ts}
-      _ -> {state, ts}
-    end
-  end
+  # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member, the
+  # Main Event's amount and the station's for each station won while they were in the event, through the
+  # ordinary currency path, so the player sees the usual gain. The event pays it once, when it completes.
+  defp apply_item(
+         state,
+         _id,
+         {:run_pay, guid, _character_id, {:currency, _, _} = pay},
+         ts,
+         effect
+       ),
+       do: {effect.(state, {:reward, guid, [pay]}), ts}
 
   defp apply_item(state, _id, {:vote_finished, vote_id, winner}, ts, _effect),
     do: {state, [{:vote, vote_id, winner} | ts]}

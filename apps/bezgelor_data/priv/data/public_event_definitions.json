@@ -270,6 +270,8 @@
       "may_fail": [4543, 4559, 4647, 4570, 4509, 4608],
       "not_required": [4543, 4559, 4647, 4570, 4509, 4477, 4482, 4576, 5060, 4608, 4567, 4566, 5061, 5062],
       "bonus": [4567],
+      "medal": "points",
+      "thresholds": [400, 600, 800],
       "credit": {
         "4476": {"activate": [68238]},
         "4485": {"activate": [68341]},
@@ -298,18 +300,21 @@
       "run": {
         "draw": 5,
         "stations": [
+          [[4609], [4485]],
+          [[4567], [4566]],
           [[4574], [4476]],
           [[4537], [4502], [4503], [4504], [4505]],
           [[4616], [4480]],
           [[4575], [4484]],
           [[4562], [4581]]
         ],
+        "finished": [4609, 4567],
         "opening": [[4388]],
         "main_event": [[4578], [4577], [5060], [5061], [5062]],
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "station": 10, "main_event": 25, "period": "daily"}
+        "reward": {"currency": 9, "station": 10, "main_event": 25}
       }
     },
     {

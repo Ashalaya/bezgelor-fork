@@ -88,6 +88,8 @@ defmodule BezgelorWorld.PublicEvent do
             objectives: %{},
             members: %{},
             participants: %{},
+            run_wins: %{},
+            run_paid: false,
             units: %{},
             virtual_items: %{},
             vote: nil,
@@ -613,8 +615,6 @@ defmodule BezgelorWorld.PublicEvent do
 
     {e, out} =
       Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
-
-    {e, out} = run_pay(e, out, matches, killer, :success)
 
     # A defend objective loses a unit.
     {e, out} =
@@ -1725,7 +1725,7 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :succeeded, now) do
-    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, :success)
+    {e, out} = run_step_won({e, out}, o.id)
     {e, out} = event_phases(e, out, {:succeeded, o.id})
 
     cond do
@@ -1743,42 +1743,58 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :failed, now) do
-    # (a step of the run that failed: the run's pay pays nothing for it)
-    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, :failure)
-
     if e.status == :active and o.def.category == :main and
          o.id not in Map.get(e.definition, :may_fail, []),
        do: finish_out({e, out}, :failure, now),
        else: {e, out}
   end
 
-  # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that was just completed or
-  # failed, for the members who did it, as `{:run_step, guid, character_id, objective_id, result}`. What it
-  # pays is the zone's business (`PublicEvent.Run.reward/5`, the database's paid-today set): this module stays
-  # pure. An event without a `run` reports nothing.
-  defp run_pay(e, out, steps, guid, result) do
+  # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that succeeded. The last step of
+  # a station is a station won: it is counted for every character that is a member of the event now
+  # (`run_wins`, by character id, so a short disconnect does not lose it). The step that completes the Main
+  # Event completes the run, and the run pays then, once (`run_paid`): `{:run_pay, guid, character_id,
+  # {:currency, type, amount}}` for each member, the Main Event's amount plus the station's for each station
+  # won while they were a member (`Run.payout/2`). A step in the middle of a station, a station's optional
+  # objective and a failed step pay nothing, and neither does a run that is lost or abandoned. What the zone
+  # does with the pay is its business: this module stays pure. An event without a `run` reports nothing.
+  defp run_step_won({e, out}, id) do
     run = Map.get(e.definition, :run)
 
-    if run == nil or Map.get(run, :reward) == nil do
-      {e, out}
-    else
-      recipients =
-        case guid do
-          nil -> Map.keys(e.members)
-          g -> if member?(e, g), do: [g], else: []
-        end
+    cond do
+      run == nil or Map.get(run, :reward) == nil ->
+        {e, out}
 
-      added =
-        for g <- recipients,
-            cid = Map.get(e.members, g),
-            is_integer(cid),
-            {id, _count} <- steps,
-            Run.completes?(e.definition, id) do
-          {:run_step, g, cid, id, result}
-        end
+      id == Run.main_objective(run) ->
+        run_completed({e, out})
 
-      {e, out ++ added}
+      true ->
+        case Run.station_won(e.definition, id) do
+          nil -> {e, out}
+          station -> {record_station_won(e, station), out}
+        end
     end
+  end
+
+  defp record_station_won(e, station) do
+    wins =
+      for {_guid, cid} <- e.members, is_integer(cid), reduce: e.run_wins do
+        acc -> Map.update(acc, cid, MapSet.new([station]), &MapSet.put(&1, station))
+      end
+
+    %{e | run_wins: wins}
+  end
+
+  defp run_completed({%{run_paid: true} = e, out}), do: {e, out}
+
+  defp run_completed({e, out}) do
+    pays =
+      for {guid, cid} <- e.members,
+          is_integer(cid),
+          won = e.run_wins |> Map.get(cid, MapSet.new()) |> MapSet.size(),
+          pay = Run.payout(e.definition, won),
+          do: {:run_pay, guid, cid, pay}
+
+    {%{e | run_paid: true}, out ++ pays}
   end
 
   # The definition's `advance_with` (`objective id => %{other id => n}`): objectives that count `n` each time

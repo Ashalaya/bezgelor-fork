@@ -83,8 +83,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (`PublicEvent.drain/5`). The Snowtron Smash's pilot objective (4868 / 4870) is the Snowtron's health to the
       player. Designed (docs/design/designed-values.md, "Public events").
     * `run` - a run that draws among the event's stations on every entry (the SuperMall's run of five
-      random stations and its Main Event): `%{draw, stations, opening, main_event, main_event_objective,
-      main_event_data, redraw, reward}` (`BezgelorWorld.PublicEvent.Run`); `main_event_objective` is the
+      random stations and its Main Event): `%{draw, stations, finished, opening, main_event,
+      main_event_objective, main_event_data, redraw, reward}` (`BezgelorWorld.PublicEvent.Run`); `main_event_objective` is the
       step whose success completes and pays for the Main Event. Additive: an event without it plays its
       `sequence` as the file gives it.
     * `advance_with` - `%{objective_id => %{other_id => n}}`: an objective counts `n` each time one it
@@ -186,18 +186,22 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
   def parse(%{"events" => events}), do: Map.new(events, &{&1["id"], parse_event(&1)})
 
   defp load do
-    Enum.reduce([@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file], %{}, fn file, acc ->
-      path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+    Enum.reduce(
+      [@file_name, @open_world_file, @expeditions_file, @pvp_file, @dungeons_file],
+      %{},
+      fn file, acc ->
+        path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
-      with {:ok, body} <- File.read(path),
-           {:ok, json} <- Jason.decode(body) do
-        Map.merge(acc, parse(json))
-      else
-        error ->
-          Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
-          acc
+        with {:ok, body} <- File.read(path),
+             {:ok, json} <- Jason.decode(body) do
+          Map.merge(acc, parse(json))
+        else
+          error ->
+            Logger.warning("[PublicEvent] No event definitions (#{path}): #{inspect(error)}")
+            acc
+        end
       end
-    end)
+    )
   end
 
   defp parse_event(e) do
@@ -208,7 +212,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       start: parse_start(e["start"] || %{"kind" => "script"}),
       anchor: vec(e["anchor"]),
       radius: num(e["radius"]),
-      units: Enum.map(e["units"] || [], &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}),
+      units:
+        Enum.map(
+          e["units"] || [],
+          &%{objective: &1["objective"], creature_ids: &1["creature_ids"] || []}
+        ),
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
@@ -251,7 +259,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
       advance_with:
-        int_map(e["advance_with"], fn counts -> Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end) end),
+        int_map(e["advance_with"], fn counts ->
+          Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end)
+        end),
       run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
       idle_reset_ms: e["idle_reset_ms"] || 180_000
@@ -287,7 +297,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
 
   defp parse_start(s) do
     %{
-      kind: Map.get(%{"proximity" => :proximity, "timer" => :timer, "zone" => :zone}, s["kind"], :script),
+      kind:
+        Map.get(
+          %{"proximity" => :proximity, "timer" => :timer, "zone" => :zone},
+          s["kind"],
+          :script
+        ),
       interval_ms: s["interval_ms"] || 1_800_000,
       jitter_ms: s["jitter_ms"] || 0,
       initial_delay_ms: s["initial_delay_ms"] || 300_000,
@@ -325,6 +340,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     %{
       draw: run["draw"],
       stations: Enum.map(run["stations"] || [], &List.wrap(&1)),
+      finished: run["finished"],
       opening: Enum.map(run["opening"] || [], &List.wrap(&1)),
       main_event: Enum.map(run["main_event"] || [], &List.wrap(&1)),
       main_event_objective: run["main_event_objective"],
@@ -334,15 +350,14 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     }
   end
 
-  # The amounts a run pays and how often, as data (`ColdCash` is CurrencyType 9).
+  # The amounts a run pays when it is completed, as data (`ColdCash` is CurrencyType 9).
   defp reward(nil), do: nil
 
   defp reward(reward) do
     %{
       "currency" => reward["currency"],
       "station" => reward["station"],
-      "main_event" => reward["main_event"],
-      "period" => reward["period"]
+      "main_event" => reward["main_event"]
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()

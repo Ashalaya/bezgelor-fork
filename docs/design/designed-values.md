@@ -18202,18 +18202,36 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   from the run that ended (`Run.draw_again/3`), so leaving the mall and coming back does not play the same five
   stations again. The zone keeps each event's seed and its play count across the reset, because a finish drops
   the event's meta. Status: designed; the resetting itself is the contributed script's.
-- **The pay: 10 ColdCash a completed station and 25 for the Main Event, each once a day per character** (owner's
-  decision, 2026-12-19): a **station** is a group of steps, not a step (the 679 entry's `run.stations` are
-  `[4574, 4476]`, `[4537, 4502, 4503, 4504, 4505]`, `[4616, 4480]`, `[4575, 4484]`, `[4562, 4581]`), and it pays
-  when its **last** step succeeds, so completing the Doorbuster pays 10 once and not 50. The Main Event pays when
-  4577 succeeds. Nothing else pays: a step in the middle of a station, a failed station, a station's optional
-  objectives and a Main Event stage on its own. The day turns over with the dailies at 10:00 UTC
-  (`QuestLog.next_reset/2`); what a character was paid today is kept in `run_rewards` (the quest day's date and
-  the paid **station ids**, a station's first step), so a relog or a second run the same day pays nothing again.
-  The amounts, the currency (ColdCash, CurrencyType 9, capped at 5,000) and the period are data in the 679 entry's
-  `run.reward`. Where: `PublicEvent.Run.reward/5`, `Run.completes?/2`, `Run.station_id/2`, `BezgelorDb.RunRewards`,
-  `Zone.PublicEvents` (`{:run_step, ...}` to the player's ordinary reward path). Status: designed (an owner
-  decision, no retail source).
+- **The pay: 10 ColdCash for each station won and 25 for the Main Event, paid when the run is completed, on every
+  completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
+  the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
+  design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
+  its last step succeeds. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
+  each station won while they were a member (counted in the event by character id, so a short disconnect does not
+  lose it). Someone who arrives for the Main Event is paid 25 and nothing for the stations before them; someone
+  who left before the end is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the
+  middle of a station, a station's optional objectives and a Main Event stage on their own pay nothing, and a kill
+  is progress, never a win. There is no daily limit and nothing is stored: a second completed run pays again, and
+  a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one quick station, leaving
+  and starting over for 10 each time. The amounts and the currency (ColdCash, CurrencyType 9, capped at 5,000)
+  are data in the 679 entry's `run.reward`. The event's own end-of-event reward (the medal tier's loot and the
+  achievement of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`,
+  `Run.station_won/2`, `PublicEvent.run_step_won/2` and `Zone.PublicEvents` (`{:run_pay, ...}` to the player's
+  ordinary reward path). Status: designed.
+- **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement)
+  and 4567 (Ferris Wheel Heights). A run has as many stations as are finished, up to `run.draw` (5), then the Main
+  Event; a station that is not finished is never drawn, so it leaves no unit, prompt or objective in a run, and the
+  run completes and pays without it. A station joins the draw with its id added to `run.finished` once it is done.
+  The client does not say which stations a retail run drew; the order and the draw are ours. Status: designed.
+- **The medal of a run: points, with thresholds of our own** (2026-12-19): the 679 entry names `"medal": "points"`,
+  as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue` of each objective
+  that succeeded: 100 for a station's goal or a bonus, 200 for some bonuses, 300 for the Main Event) and not one
+  player's contribution, which gave gold for a single click. `thresholds` are `[400, 600, 800]` (bronze, silver,
+  gold) for the two finished stations: a run that wins them and the Main Event but earns no bonus beyond what
+  winning them carries is silver, and gold needs every bonus of the two stations. Our design; each station that
+  joins `run.finished` adds its points, so its thresholds are revisited with it
+  (`mall_run_pay_test.exs` fails if a run without bonuses reaches gold). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,
