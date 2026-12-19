@@ -17555,9 +17555,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   quest's WorldLocation2IdReceiver, an objective's units on its QuestObjective `worldLocationsIdIndicator00-03`
   markers, a ring of up to 12 m where one marker needs several, a unit on the terrain where its marker stands more
   than 5 m over or under the ground its own captured units show is the floor. The order the units take their
-  markers is the row order of the TargetGroup, so it is our choice. The task had these positions come from an
-  unmerged contributor commit (PR #408, Quantica); its object is not in this repository, so the positions here are
-  the client's rule applied directly and the entries' `basis` say so. Where: `designed_live_event_spawns.json`,
+  markers is the row order of the TargetGroup, so it is our choice. The contributor data of PR #408 (Quantica) is a possible second source for these positions; it is not used here, so the positions are the client's rule applied directly and the entries' `basis` say so. Where: `designed_live_event_spawns.json`,
   `events.winterfest.spawns`. Status: derived; a retail recording of a city in Winterfest would settle it.
 - **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
