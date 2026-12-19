@@ -381,8 +381,6 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
                               68_375,
                               # Containment Facility R-12 (108) and the Primal Core Control Room (444): no
                               # definition loads them, so their units are the instance documents' (none here).
-                              10_833,
-                              10_834,
                               48_130,
                               48_131,
                               48_132,
