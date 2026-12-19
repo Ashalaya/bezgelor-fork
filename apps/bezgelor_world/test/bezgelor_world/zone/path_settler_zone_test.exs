@@ -11,8 +11,9 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   import BezgelorDb.DataCase, only: [account_with_character: 1]
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, SupplySatchel}
   alias BezgelorWorld.Path.MemoryStore
+  alias BezgelorWorld.Zone.PlayerPaths
 
   @moduletag :database
 
@@ -85,7 +86,10 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   end
 
   defp build_result do
-    data = await_packet(:server_path_settler_build_result, 60_000)
+    decode_build_result(await_packet(:server_path_settler_build_result, 60_000))
+  end
+
+  defp decode_build_result(data) do
     r = PacketReader.new(data)
     {:ok, result, r} = PacketReader.read_bits(r, 32)
     {:ok, _, r} = PacketReader.read_bits(r, 15)
@@ -147,6 +151,97 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
     assert %{improvements: improvements} = Instance.path_summary(zone)
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
+  end
+
+  # GitHub #993, "the build button does nothing": looted Settler resources go to the supply satchel
+  # (`Zone.Loot`), gathered ones to the bags. The client counts both and offers the build; the server
+  # counted the bags alone and refused it.
+  @parts_material 192
+
+  defp stock(character, bags, satchel) do
+    if bags > 0 do
+      {:ok, model} =
+        Inventory.create(Inventory.load(character.id), @salvaged_parts, bags, :path_reward)
+
+      {:ok, _} = Inventory.commit(model)
+    end
+
+    if satchel > 0,
+      do: :ok = BezgelorDb.Tradeskills.put_satchel(character.id, %{@parts_material => satchel})
+  end
+
+  defp held(character) do
+    {Inventory.item_count(Inventory.load(character.id), @salvaged_parts),
+     SupplySatchel.count(SupplySatchel.load(character.id), @salvaged_parts)}
+  end
+
+  # The packets up to the build's result, and the result.
+  defp until_build_result(packets) do
+    receive do
+      {:sent, :server_path_settler_build_result, data, verdict} ->
+        assert verdict == :ok
+        {Enum.reverse(packets), decode_build_result(data)}
+
+      {:sent, opcode, data, verdict} ->
+        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+        until_build_result([{opcode, data} | packets])
+    after
+      60_000 -> flunk("no build result")
+    end
+  end
+
+  defp satchel_update(data) do
+    r = PacketReader.new(data)
+    {:ok, material, r} = PacketReader.read_bits(r, 14)
+    {:ok, count, _} = PacketReader.read_bits(r, 16)
+    {material, count}
+  end
+
+  # The Medical Station (group 11) costs 5 parts. `{bags, satchel}` before and after.
+  for {name, before, result, left} <- [
+        {"split between the bags and the satchel", {3, 4}, 0, {2, 0}},
+        {"all in the satchel", {0, 7}, 0, {0, 2}},
+        {"all in the bags", {7, 0}, 0, {2, 0}},
+        {"one short over both: refused, nothing taken", {2, 2}, 1, {2, 2}}
+      ] do
+    test "a build's parts are #{name}" do
+      {bags, satchel} = unquote(before)
+      {zone, guid, character} = start(1)
+      stock(character, bags, satchel)
+      assert held(character) == unquote(before)
+
+      depot = spawn_at(zone, @depot, @resource_place)
+      Instance.activate_unit(zone, guid, depot)
+      _ = await_packet(:server_path_settler_build_invoke, 60_000)
+
+      Instance.path_mission(zone, guid, {:build_tier, 11, 0})
+      {packets, build} = until_build_result([])
+      assert build == {unquote(result), 11}
+      assert held(character) == unquote(left)
+
+      built = for i <- Instance.path_summary(zone).improvements, do: i.group_id
+      assert built == if(unquote(result) == 0, do: [11], else: [])
+
+      # The client is told the satchel's new count, or it would offer the next build on the old one.
+      {_, left_in_satchel} = unquote(left)
+
+      told = for {:server_supply_satchel_update, data} <- packets, do: satchel_update(data)
+
+      assert told ==
+               if(left_in_satchel == satchel, do: [], else: [{@parts_material, left_in_satchel}])
+    end
+  end
+
+  test "a payment of two items of which one is missing takes nothing" do
+    {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
+    stock(character, 3, 4)
+    crystals = 14_401
+    info = %{character: %{id: character.id}}
+
+    assert PlayerPaths.take_items(info, [{@salvaged_parts, 5}, {crystals, 1}]) ==
+             {:error, :not_enough_resources}
+
+    assert held(character) == {3, 4}
   end
 
   # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier

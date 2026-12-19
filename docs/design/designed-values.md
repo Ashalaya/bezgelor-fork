@@ -7800,7 +7800,10 @@ messages; everything below is ours.
   `path/settler.ex`, `zone/path_hooks.ex`. Status: designed. Still the only
   source for the 16 hub resource items no world-data spawn drops (see Loot,
   "Settler hub resource drops"); redundant for the 11 the archive places.
-- **Settler builds:** a tier's resource costs taken from the bags; it stands
+- **Settler builds:** a tier's resource costs taken from the supply satchel and
+  the bags together, satchel first (the client counts both, WildStar64.exe
+  0x1403ac840; looted resources go to the satchel, gathered ones to the bags;
+  `Crafting.Payment`, GitHub #993); it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
   the depot when built and every 30 s while it stands; the build credits the

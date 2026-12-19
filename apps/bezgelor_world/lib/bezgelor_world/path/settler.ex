@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Path.Settler do
       when it has none; activating one gives one resource item (any path, as
       the items are ordinary items; only Settlers see the missions); it comes
       back after #{60} s;
-    * building a tier takes its resource costs from the bags; it lasts
+    * building a tier takes its resource costs from the supply satchel and the
+      bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
       (up to maxBundleCount); its spell4IdDisplay is cast on players near the
       depot (within #{30} units) when built and every #{30} s while it stands
