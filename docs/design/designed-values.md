@@ -8976,6 +8976,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   each with a door back beside its landing. The radius is the Eldan Teleporters' 4.0 m; the two reporters stood 1.0 m and
   4.2 m from the unit. Where: `PortalPads.walk_in_door?/1`, `Instances.portal_interact/2`,
   `test/bezgelor_world/zone/walk_in_doors_test.exs`. Status: derived (which doors) / designed (walking in, the radius).
+- **A quest's portal the client offers no press for is walked into: the Harmonious Portal, "Power Uncorrupts" (9068)**
+  (2026-12-19, issue 933). The entry "Quest portals of the Simple kind" below placed Creature2 59643 and moved a player on
+  its press. The client almost certainly never sends that press: the unit has no activate spell and no
+  `prerequisiteIdAnimState`, and the step, objective 16347, is a place (type 5, `data` 0, no TargetGroup) that names no
+  unit, so the rule of the entry above (0x140479560) gives it no "Interact". On the live server every player on the quest
+  stood at step 2 with step 1 credited, and the log had no use of the portal (2026-12-19). Not yet seen in a client. So an
+  exit unit of one quest is a walk-in door too when the client offers no press for it and no objective of the quest names
+  it (`PortalPads.walk_in_quest_door?/1`); of the quest exit units in `objective_teleports.json` that is 59643 alone.
+  It takes only a player who holds the quest (accepted, or achieved and not handed in), under the walk-in portals' rule
+  (never one who has just arrived in it, armed again once they have left), and not while the player is still arriving
+  (`Zone.Arrival`: 5 s, or 3 m walked). The radius is the Eldan Teleporters' 4.0 m. Where:
+  `test/bezgelor_world/zone/harmonious_portal_test.exs`. Status: derived (which unit, the destination) / designed
+  (walking in, the radius).
 - **Objective teleports: Explorer doors, one rule from the client's own pairs** (2026-12-02, generator rule
   `explorer_door`). The client's PathExplorerDoorEntrance table (53 rows) pairs a door's surface entrance
   (creature2IdSurface) with the unit inside it (creature2IdMicro), and names the inside zone (its PathExplorerDoor's
