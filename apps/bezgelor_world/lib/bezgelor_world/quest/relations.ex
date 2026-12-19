@@ -83,6 +83,15 @@ defmodule BezgelorWorld.Quest.Relations do
     :ok
   end
 
+  @doc """
+  Build the faction group caches (`faction_groups/1`, `faction_group_creatures/1`). Not part of
+  `warm/0`: they read the whole creature table once more, and only kill objectives use them.
+  """
+  def warm_faction_groups do
+    faction_group_creature_index()
+    :ok
+  end
+
   @doc "Drop the caches (after reloading static data)."
   def reset do
     :persistent_term.erase({__MODULE__, :quests})
