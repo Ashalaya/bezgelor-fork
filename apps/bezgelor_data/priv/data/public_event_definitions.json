@@ -300,6 +300,7 @@
         ],
         "opening": [[4388]],
         "main_event": [[4578], [4577], [5060], [5061], [5062]],
+        "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
         "reward": {"currency": 9, "station": 10, "main_event": 25, "period": "daily"}

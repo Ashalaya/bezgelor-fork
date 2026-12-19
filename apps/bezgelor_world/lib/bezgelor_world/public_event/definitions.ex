@@ -73,8 +73,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
     * `run` - a run that draws among the event's stations on every entry (the SuperMall's run of five
-      random stations and its Main Event): `%{draw, stations, opening, main_event, main_event_data,
-      redraw, reward}` (`BezgelorWorld.PublicEvent.Run`). Additive: an event without it plays its
+      random stations and its Main Event): `%{draw, stations, opening, main_event, main_event_objective,
+      main_event_data, redraw, reward}` (`BezgelorWorld.PublicEvent.Run`); `main_event_objective` is the
+      step whose success completes and pays for the Main Event. Additive: an event without it plays its
       `sequence` as the file gives it.
     * `advance_with` - `%{objective_id => %{other_id => n}}`: an objective counts `n` each time one it
       names succeeds (the SuperMall's completing objective counts one for each of the Main Event's
@@ -299,6 +300,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       stations: Enum.map(run["stations"] || [], &List.wrap(&1)),
       opening: Enum.map(run["opening"] || [], &List.wrap(&1)),
       main_event: Enum.map(run["main_event"] || [], &List.wrap(&1)),
+      main_event_objective: run["main_event_objective"],
       main_event_data: run["main_event_data"],
       redraw: run["redraw"] != false,
       reward: reward(run["reward"])

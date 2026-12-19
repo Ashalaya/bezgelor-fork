@@ -17,7 +17,7 @@ defmodule BezgelorData.LiveEventStages do
 
   alias BezgelorData.{DataDir, Store}
 
-  @file "designed_live_event_stages.json"
+  @file_name "designed_live_event_stages.json"
 
   @type stage :: %{
           objective: non_neg_integer(),
@@ -76,7 +76,11 @@ defmodule BezgelorData.LiveEventStages do
   @doc "The Creature2 ids of the units this file places for event `id`."
   @spec placed_creature_ids(non_neg_integer()) :: [non_neg_integer()]
   def placed_creature_ids(id),
-    do: id |> stages() |> Enum.flat_map(fn stage -> Enum.map(stage.spawns, & &1.creature_id) end) |> Enum.uniq()
+    do:
+      id
+      |> stages()
+      |> Enum.flat_map(fn stage -> Enum.map(stage.spawns, & &1.creature_id) end)
+      |> Enum.uniq()
 
   @doc "The units event `id` places itself: its stages' spawns, in the instance document's shape."
   @spec units(non_neg_integer()) :: [map()]
@@ -106,7 +110,7 @@ defmodule BezgelorData.LiveEventStages do
   # -- loading ---------------------------------------------------------------------
 
   defp load do
-    path = DataDir.resolve(@file)
+    path = DataDir.resolve(@file_name)
 
     with {:ok, body} <- File.read(path),
          {:ok, %{"events" => events}} <- Jason.decode(body) do
@@ -115,7 +119,7 @@ defmodule BezgelorData.LiveEventStages do
       error ->
         require Logger
 
-        Logger.warning("[LiveEventStages] #{@file} not read: #{inspect(error)}")
+        Logger.warning("[LiveEventStages] #{@file_name} not read: #{inspect(error)}")
         %{}
     end
   end

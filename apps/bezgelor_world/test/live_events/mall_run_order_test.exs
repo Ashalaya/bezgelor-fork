@@ -23,8 +23,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
 
   defp definition, do: Definitions.get(@event)
 
-  # The station groups the 679 entry lists, in order.
-  defp stations, do: Map.fetch!(definition().run.stations)
+  # The station groups the 679 entry lists, by the id each is known by (`Run.station_id/2`).
+  defp stations, do: Enum.map(definition().run.stations, &Run.station_id(definition(), &1))
 
   # The station groups a drawn run picked, by their id (`Run.station_id/2`).
   defp picked(drawn) do
@@ -66,11 +66,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
     run = definition().run
     sequence = drawn.sequence
 
-    assert Enum.take(sequence, length(run.opening)) == Enum.map(run.opening, &List.flatten/1)
-    assert List.last(sequence) == List.last(run.main_event)
+    opening = Enum.map(run.opening, &List.flatten/1)
+    main_event = Enum.map(run.main_event, &List.flatten/1)
+    steps = Enum.map(drawn.stations, &List.flatten/1)
 
-    middle = Enum.slice(sequence, length(run.opening), length(sequence) - length(run.opening) - 1)
-    assert middle == Enum.map(drawn.stations, &List.flatten/1)
+    assert Enum.take(sequence, length(opening)) == opening
+    assert Enum.take(sequence, -length(main_event)) == main_event
+    assert List.last(sequence) == List.last(main_event)
+
+    # The middle is the five stations, in the drawn order and nothing else.
+    middle = Enum.slice(sequence, length(opening), length(steps))
+    assert middle == steps
   end
 
   test "the same seed draws the same run, and two seeds usually draw different ones" do

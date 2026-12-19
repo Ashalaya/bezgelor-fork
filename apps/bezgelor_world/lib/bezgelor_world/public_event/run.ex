@@ -14,6 +14,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
         "stations": [[[4574], [4476]], [[4537]], ...],
         "opening": [[4388]],
         "main_event": [[4578], [4577]],
+        "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
         "reward": {"currency": 9, "station": 10, "main_event": 25, "period": "daily"}
@@ -64,14 +65,14 @@ defmodule BezgelorWorld.PublicEvent.Run do
     stations =
       pool
       |> pick(count, seed)
-      |> Enum.map(&List.wrap/1)
+      |> Enum.map(fn group -> Enum.map(group, &List.wrap/1) end)
 
-    %{
+    definition
+    |> Map.merge(%{
       seed: seed,
       stations: stations,
-      sequence:
-        opening(run) ++ Enum.map(stations, & &1) ++ main_event(run)
-    }
+      sequence: opening(run) ++ Enum.map(stations, &List.flatten/1) ++ main_event(run)
+    })
   end
 
   @doc """
@@ -98,7 +99,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
     state = :rand.seed_s(:exsss, {seed, @random_key, 0})
 
     {shuffled, _state} = shuffle(list, state, [])
-    {shuffled, []}
+    shuffled
   end
 
   defp shuffle([], state, acc), do: {acc, state}
@@ -113,6 +114,24 @@ defmodule BezgelorWorld.PublicEvent.Run do
   @spec opening(map()) :: [[non_neg_integer()]]
   def opening(run), do: Enum.map(Map.get(run || %{}, :opening, []), &List.wrap/1)
 
+  @doc """
+  The objective whose success completes a run's Main Event and pays for it (`run.main_event_objective`),
+  or nil when the run names none.
+  """
+  @spec main_objective(map() | nil) :: non_neg_integer() | nil
+  def main_objective(run), do: Map.get(run || %{}, :main_event_objective)
+
+  @doc """
+  The steps a run's Main Event plays, each a list of objective ids (the definition's `run.main_event`,
+  flattened step by step).
+  """
+  @spec main_steps(map() | nil) :: [[non_neg_integer()]]
+  def main_steps(run) do
+    run
+    |> Map.get(:main_event, [])
+    |> Enum.map(&List.flatten/1)
+  end
+
   @doc "The steps a run's Main Event plays, as the definition gives them."
   @spec main_event(map()) :: [[non_neg_integer()]]
   def main_event(run), do: Enum.map(Map.get(run || %{}, :main_event, []), &List.wrap/1)
@@ -120,7 +139,11 @@ defmodule BezgelorWorld.PublicEvent.Run do
   @doc "The steps of every station in the definition's pool."
   @spec station_steps(map()) :: [non_neg_integer()]
   def station_steps(definition),
-    do: definition |> Map.get(:run) |> then(&Map.get(&1 || %{}, :stations, [])) |> Enum.flat_map(&List.flatten/1)
+    do:
+      definition
+      |> Map.get(:run)
+      |> then(&Map.get(&1 || %{}, :stations, []))
+      |> Enum.flat_map(&List.flatten/1)
 
   @doc """
   The id a drawn station is known by: its first step (a station group's id in messages and tests).
@@ -147,14 +170,15 @@ defmodule BezgelorWorld.PublicEvent.Run do
   """
   @spec main_event_section(map(), non_neg_integer() | nil) :: map()
   def main_event_section(definition, event_id \\ nil) do
-    steps = main_event(Map.get(definition, :run))
+    steps = Map.get(definition, :run) |> main_event()
     stages = if event_id, do: stages(definition, event_id), else: []
     objectives = Enum.map(stages, & &1.objective)
+    flat = List.flatten(steps)
 
     %{
       steps: steps,
-      gather: steps |> List.flatten() |> List.first(),
-      objective: List.last(steps) |> List.first(),
+      gather: List.first(flat),
+      objective: main_objective(Map.get(definition, :run)),
       stages: stages,
       stage_objectives: objectives
     }
@@ -178,13 +202,13 @@ defmodule BezgelorWorld.PublicEvent.Run do
       run == nil or reward == nil ->
         :none
 
-      Map.get(opts, :result) == :failure ->
+      Keyword.get(opts, :result) == :failure ->
         {:ok, []}
 
       step in station_steps(definition) ->
         pay(step, reward["station"], reward["currency"], character_id, now, opts)
 
-      step in Map.get(run, :main_event, []) |> List.flatten() ->
+      step == main_objective(run) ->
         pay(step, reward["main_event"], reward["currency"], character_id, now, opts)
 
       true ->
@@ -212,7 +236,8 @@ defmodule BezgelorWorld.PublicEvent.Run do
   the next completion checks. A character no store knows has paid nothing today.
   """
   @spec paid_today(non_neg_integer(), DateTime.t(), module()) :: MapSet.t()
-  def paid_today(character_id, now, store \\ BezgelorDb.RunRewards), do: store.paid_today(character_id, now)
+  def paid_today(character_id, now, store \\ BezgelorDb.RunRewards),
+    do: store.paid_today(character_id, now)
 
   @doc "The end of the run's day for the daily period the reward gives (`QuestLog.next_reset/2`)."
   @spec next_reset(DateTime.t()) :: DateTime.t()

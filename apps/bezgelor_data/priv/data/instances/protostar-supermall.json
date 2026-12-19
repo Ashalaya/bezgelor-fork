@@ -18934,6 +18934,60 @@
    "faction2": 219,
    "provenance": "reference",
    "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
+  },
+  {
+   "id": "u2000",
+   "creature_id": 68469,
+   "position": [
+    312.5,
+    -862.49,
+    272.65
+   ],
+   "yaw": 90.0,
+   "level": 50,
+   "entity_type": 0,
+   "display_info": 38089,
+   "outfit_info": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "The Holiday Hyper-Defense Bot (Creature2 68469) stands in the showroom, west of the gather marker (WorldLocation2 49113) between the Proto-Turrets of the stage before it: the client has its row and no capture of the mall places it, so the spot is ours, in the showroom the run shows its merchandise in. Faction 218 (Hates Player), display 0, level 50 as the mall's cast"
+  },
+  {
+   "id": "u2001",
+   "creature_id": 68472,
+   "position": [
+    327.5,
+    -862.49,
+    272.65
+   ],
+   "yaw": -90.0,
+   "level": 50,
+   "entity_type": 0,
+   "display_info": 38089,
+   "outfit_info": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "The Holiday Hyper-Hammer Bot (Creature2 68472), east of the gather marker facing the Hyper-Defense Bot across it; the spot is ours as its twin's (68469). Faction 218 (Hates Player), level 50"
+  },
+  {
+   "id": "u2002",
+   "creature_id": 68468,
+   "position": [
+    319.97,
+    -862.49,
+    272.65
+   ],
+   "yaw": 180.0,
+   "level": 50,
+   "entity_type": 0,
+   "display_info": 38089,
+   "outfit_info": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "The Patent Pending Proto-Probe (Creature2 68468) stands where the showroom gathers (WorldLocation2 49113, 319.97 -862.49 272.65), the last thing the run shows; the client has its row and no capture of the mall places it. Faction 218 (Hates Player), level 50"
   }
  ],
  "encounters": []

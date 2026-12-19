@@ -58,7 +58,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunRewardTest do
              ServerCombatReward.currency(@cold_cash, 10)
 
     # Paid, and the character's ColdCash goes up by the same path.
-    assert {:ok, 10} = BezgelorDb.Store.impl().add_currency(character.id, @cold_cash, 10)
+    assert {:ok, 10} = BezgelorWorld.Quest.DbStore.add_currency(character.id, @cold_cash, 10)
     assert cold_cash(character.id) == 10
 
     # The station is now paid for today.

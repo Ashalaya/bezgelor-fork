@@ -10,7 +10,9 @@
           "objective": 5060,
           "label": "Proto-Turrets",
           "line": 637568,
-          "creatures": [72396],
+          "creatures": [
+            72396
+          ],
           "spawns": [],
           "provenance": "derived",
           "basis": "The four Proto-Turrets stand in the instance document (PR #408, spawns u1354 to u1357, round the showroom gather marker WorldLocation2 49113 at 319.97 -862.49 272.65); the stage's objective is the client's [DEV] Kill first group (5060), and the completing objective 4577 counts one of its three for it"
@@ -19,54 +21,24 @@
           "objective": 5061,
           "label": "Holiday Hyper-Bots",
           "line": 637567,
-          "creatures": [68469, 68472],
-          "spawns": [
-            {
-              "creature_id": 68469,
-              "position": [312.5, -862.49, 272.65],
-              "yaw": 90.0,
-              "level": 50,
-              "entity_type": 0,
-              "faction1": 218,
-              "faction2": 218,
-              "provenance": "guess",
-              "basis": "The Holiday Hyper-Defense Bot (Creature2 68469) stands in the showroom west of the gather marker, by the Proto-Turrets of the stage before it (312.8 to 327.6, -862.4, 264.1 to 281.3): the client has its row and no capture of the mall places it, so the spot is ours, in the showroom the run shows its merchandise in. Faction 218 (Hates Player) as the Proto-Turrets, level 50 as the mall's cast"
-            },
-            {
-              "creature_id": 68472,
-              "position": [327.5, -862.49, 272.65],
-              "yaw": -90.0,
-              "level": 50,
-              "entity_type": 0,
-              "faction1": 218,
-              "faction2": 218,
-              "provenance": "guess",
-              "basis": "The Holiday Hyper-Hammer Bot (Creature2 68472), east of the gather marker facing the Hyper-Defense Bot across it; the spot is ours as its twin's (68469). Faction 218 (Hates Player), level 50"
-            }
+          "creatures": [
+            68469,
+            68472
           ],
+          "spawns": [],
           "provenance": "derived",
-          "basis": "The client's [DEV] Kill second group (5061) wants two kills, and the completing objective 4577 counts one more: the two units are the stage's two Hyper Bots"
+          "basis": "The client's [DEV] Kill second group (5061) wants two kills, and the completing objective 4577 counts one more: the two units are the stage's two Hyper Bots, placed in the instance document as u2000 and u2001"
         },
         {
           "objective": 5062,
           "label": "Patent Pending Proto-Probe",
           "line": 637566,
-          "creatures": [68468],
-          "spawns": [
-            {
-              "creature_id": 68468,
-              "position": [319.97, -862.49, 272.65],
-              "yaw": 180.0,
-              "level": 50,
-              "entity_type": 0,
-              "faction1": 218,
-              "faction2": 218,
-              "provenance": "guess",
-              "basis": "The Patent Pending Proto-Probe (Creature2 68468) stands where the showroom gathers (WorldLocation2 49113, 319.97 -862.49 272.65), the last thing the run shows; the client has its row and no capture of the mall places it. Faction 218 (Hates Player), level 50"
-            }
+          "creatures": [
+            68468
           ],
+          "spawns": [],
           "provenance": "derived",
-          "basis": "The client's [DEV] Kill third group (5062) wants one kill: the last stage, whose death ends the run (the completing objective's third count)"
+          "basis": "The client's [DEV] Kill third group (5062) wants one kill: the last stage, whose death ends the run (the completing objective's third count); the Proto-Probe is placed in the instance document as u2002"
         }
       ]
     }

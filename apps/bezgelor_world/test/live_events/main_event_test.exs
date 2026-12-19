@@ -43,7 +43,10 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
 
   defp definition, do: Definitions.get(@event)
   defp run, do: definition().run
-  defp main, do: run().main_event
+
+  # The Main Event as the run plays it: its steps, the showroom gather, the completing objective and
+  # the three stages' data (`Run.main_event_section/2`).
+  defp main, do: Run.main_event_section(definition(), @event)
 
   defp objectives do
     Data.template(@event).objectives |> Enum.map(& &1.id) |> MapSet.new()
@@ -160,7 +163,9 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
 
     assert relied != []
     for id <- relied, do: assert(id in placed(), "creature #{id} stands nowhere in the mall")
-    assert LiveEventStages.units(@event) != []
+
+    # (the stage data names the units and what each stage counts; the instance document places them)
+    assert LiveEventStages.creature_ids(@event) != []
   end
 
   test "every objective the main event names is the event's own" do
@@ -179,11 +184,12 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
   end
 
   test "the run's payment is data: ColdCash, 10 a station and 25 for the Main Event, a day" do
+    # (the JSON file's own keys: the amounts are the data's, not the code's)
     assert run().reward == %{
-             currency: 9,
-             station: 10,
-             main_event: 25,
-             period: "daily"
+             "currency" => 9,
+             "station" => 10,
+             "main_event" => 25,
+             "period" => "daily"
            }
   end
 end

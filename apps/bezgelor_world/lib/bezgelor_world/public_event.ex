@@ -1213,9 +1213,24 @@ defmodule BezgelorWorld.PublicEvent do
         finish_out({e, out}, :success, now)
 
       true ->
+        {e, out} = advance_with({e, out}, o.id, now)
         {e, out} = next_step({e, out}, now)
         if all_required_done?(e), do: finish_out({e, out}, :success, now), else: {e, out}
     end
+  end
+
+  # The definition's `advance_with` (`objective id => %{other id => n}`): objectives that count `n` each time
+  # the objective that feeds them succeeds (the SuperMall's Main Event counts one for each of its stages).
+  defp advance_with({e, out}, id, now) do
+    e.definition
+    |> Map.get(:advance_with, %{})
+    |> Enum.filter(fn {_target, from} -> Map.has_key?(from, id) end)
+    |> Enum.reduce({e, out}, fn {target, from}, {e, out} ->
+      case e.objectives[target] do
+        %{status: :active} -> then_progress({e, out}, target, Map.fetch!(from, id), nil, now)
+        _ -> {e, out}
+      end
+    end)
   end
 
   defp after_status({e, out}, o, :failed, now) do
