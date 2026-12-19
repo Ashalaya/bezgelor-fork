@@ -62,8 +62,8 @@ defmodule BezgelorWorld.EquipmentRefresh do
   granted list is kept in its player info (`:set_spells`). `equipped` is read
   from the database unless given.
   """
-  @spec sync_set_spells(map(), non_neg_integer(), [map()] | nil) :: map()
-  def sync_set_spells(state, guid, equipped \\ nil) do
+  @spec sync_set_spells(map(), non_neg_integer(), [map()] | nil, {reference(), map()} | nil) :: map()
+  def sync_set_spells(state, guid, equipped \\ nil, entry \\ nil) do
     case Map.get(state.player_info, guid) do
       nil ->
         state
@@ -80,7 +80,17 @@ defmodule BezgelorWorld.EquipmentRefresh do
         spells = BezgelorWorld.ItemProperties.set_spells(worn)
         had = Map.get(info, :set_spells, [])
 
-        if spells != had, do: send(self(), {:spec_auras, guid, had -- spells, spells -- had})
+        if spells != had do
+          remove = had -- spells
+          cast = spells -- had
+
+          message =
+            if entry,
+              do: {:spec_auras, guid, remove, cast, entry},
+              else: {:spec_auras, guid, remove, cast}
+
+          send(self(), message)
+        end
         put_in(state.player_info[guid], Map.put(info, :set_spells, spells))
     end
   end
@@ -170,6 +180,8 @@ defmodule BezgelorWorld.EquipmentRefresh do
   @spec visual_update(map(), non_neg_integer(), map()) :: ServerEntityVisualUpdate.t()
   def visual_update(state, guid, character) do
     update = visual_update(guid, character)
+    # (a DisguiseOutfit the player wears stays over the gear: Zone.OutfitAuras)
+    update = %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, get_in(state, [:player_info, guid]))}
 
     case BezgelorWorld.Zone.Mounts.pilot_visual(get_in(state, [:player_info, guid, :mount])) do
       nil -> update

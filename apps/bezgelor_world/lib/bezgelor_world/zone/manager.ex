@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Zone.Manager do
   @spec initialize_zones() :: :ok
   def initialize_zones do
     spawn_zones = Enum.reject(BezgelorData.Store.get_all_spawn_zones(), &Rules.instanced?(&1.world_id))
+    # Every zone reads the datacubes the capture lacks as it loads; build them once, here, not in each.
+    BezgelorWorld.Lore.DatacubeSpawns.warm()
     Logger.info("Starting #{length(spawn_zones)} spawn zones asynchronously...")
 
     spawn_started =

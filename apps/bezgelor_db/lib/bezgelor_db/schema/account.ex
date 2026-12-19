@@ -15,6 +15,8 @@ defmodule BezgelorDb.Schema.Account do
   - `verifier` - SRP6 password verifier (hex string)
   - `game_token` - Current game session token
   - `session_key` - Current session key for packet encryption
+  - `kind` - `"human"`, or `"bot"` for the account of one bot (`BezgelorDb.Bots`): made by the server, never
+    changed afterwards, and no password, website or login server lets it in
 
   ## Example
 
@@ -32,6 +34,7 @@ defmodule BezgelorDb.Schema.Account do
   @type t :: %__MODULE__{
           id: integer() | nil,
           email: String.t() | nil,
+          kind: String.t(),
           salt: String.t() | nil,
           verifier: String.t() | nil,
           game_token: String.t() | nil,
@@ -49,6 +52,7 @@ defmodule BezgelorDb.Schema.Account do
           discord_id: String.t() | nil,
           discord_username: String.t() | nil,
           discord_linked_at: DateTime.t() | nil,
+          discord_badge_hidden: boolean(),
           deleted_at: DateTime.t() | nil,
           web_sessions_revoked_at: DateTime.t() | nil,
           inserted_at: DateTime.t() | nil,
@@ -57,6 +61,7 @@ defmodule BezgelorDb.Schema.Account do
 
   schema "accounts" do
     field :email, :string
+    field :kind, :string, default: "human"
     field :salt, :string
     field :verifier, :string
     field :game_token, :string
@@ -76,6 +81,8 @@ defmodule BezgelorDb.Schema.Account do
     field :discord_id, :string
     field :discord_username, :string
     field :discord_linked_at, :utc_datetime
+    # The player's choice to hide the Linked role the community bot gives (docs/design/discord-link.md)
+    field :discord_badge_hidden, :boolean, default: false
     field :deleted_at, :utc_datetime
     # The last password reset from the website (BezgelorDb.Accounts.reset_password/2)
     field :web_sessions_revoked_at, :utc_datetime_usec
@@ -113,6 +120,20 @@ defmodule BezgelorDb.Schema.Account do
   def session_changeset(account, attrs) do
     account
     |> cast(attrs, [:game_token, :game_token_issued_at, :session_key, :session_key_created_at])
+  end
+
+  @doc """
+  Changeset for the Discord link (`BezgelorDb.Accounts.link_discord/3`): the numeric Discord user
+  id (a snowflake, sent as a string of up to 20 digits), the username at link time and the time.
+  One account per Discord user (`accounts_discord_id_unique_index`).
+  """
+  @spec discord_changeset(t(), map()) :: Ecto.Changeset.t()
+  def discord_changeset(account, attrs) do
+    account
+    |> cast(attrs, [:discord_id, :discord_username, :discord_linked_at])
+    |> validate_format(:discord_id, ~r/\A[0-9]{1,20}\z/)
+    |> validate_length(:discord_username, max: 255)
+    |> unique_constraint(:discord_id, name: :accounts_discord_id_unique_index)
   end
 
   @doc """

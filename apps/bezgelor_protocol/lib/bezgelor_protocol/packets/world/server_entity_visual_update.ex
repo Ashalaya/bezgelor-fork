@@ -14,6 +14,17 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   `item_visuals` are `{slot, display_id, colour_set_id, dye_data}` tuples, as in
   `ServerEntityCreate`; the list replaces the entity's visuals, so it includes
   the body (appearance) visuals as well as gear.
+
+  `unknown6` (the bit after `item_color_set_id`): the client's handler (`0x1403dbb70`) always
+  applies the race and sex to the unit's current look (unit `+0xd8` and `+0x34`), but writes the
+  second copy it keeps of them (`+0xe8` and `+0xec`, in `0x14045a840` and `0x14045a8f0`) only
+  when this bit is 0, and stores the bit itself at `+0xf0`. The unit's model refresh
+  (`0x140467990`) looks something up by race and sex (`0x1400323e0`) and hands it to the model
+  only when the bit is 0 and the second copy still equals the current one, so a set bit marks a
+  look whose race and sex are not the unit's own. That may be a disguise (the client has the
+  spell effects Disguise, MimicDisguise and DisguiseOutfit), but it is a reading: no sender of a
+  set bit has been found, and neither `Unit:GetRaceId` nor `Unit:GetGender` reads the second
+  copy or the bit.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Guild.Core do
   Listed in docs/research/2026-10-11-guilds.md; the main ones: a promotion can
   never make a second leader (`MakeLeader` does that, atomically); a kicked or
   departed member's nameplate falls back to another guild; an invite expires;
-  an ignored inviter's invite is dropped silently; circles may cross factions;
+  an ignored inviter's invite is dropped silently; circles and guilds may cross
+  factions;
   the permission mask is clamped to the permissions the guild type has; nothing
   crashes on a bad request (NexusForever throws).
   """
@@ -112,7 +113,7 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc "The member of a guild with this name (case-insensitive), `{character_id, member}` or nil."
   def find_member(state, guild, name) do
-    lower = name |> to_string() |> String.trim() |> String.downcase()
+    lower = name |> to_string() |> String.trim() |> BezgelorDb.BotNames.bare() |> String.downcase()
 
     Enum.find(guild.members, fn {cid, _} ->
       String.downcase(get_in(state.chars, [cid, :name]) || "") == lower
@@ -247,7 +248,7 @@ defmodule BezgelorWorld.Guild.Core do
     # The guild's own achievements (their progress is the guild's, not the player's).
     achievements =
       for g <- guilds, g.achievements != %{} do
-        entries = for {id, row} <- Enum.sort(g.achievements), do: Achievements.client_entry(id, row)
+        entries = Achievements.client_entries(%{rows: g.achievements})
         {:send, cid, %ServerAchievementUpdate{achievements: entries}}
       end
 
@@ -1369,7 +1370,10 @@ defmodule BezgelorWorld.Guild.Core do
   (`BezgelorWorld.Progress.Engine.probes/1`); only guilds (type 1) have them.
   Progress is saved, told to the guild as `ServerAchievementUpdate`, and a
   completion is news in the event log. Prerequisites (the faction) are judged
-  with the leader's facts.
+  with the leader's facts: in a guild of both factions the leader's faction
+  decides which faction's achievements the guild can earn (Guild: Exile Nemesis
+  for a Dominion leader), whoever's deed advanced it, and a new leader of the
+  other faction changes that from then on.
   """
   @spec member_probes(state(), integer(), [tuple()], DateTime.t()) :: {state(), effects()}
   def member_probes(state, gid, probes, now) do
@@ -1422,8 +1426,9 @@ defmodule BezgelorWorld.Guild.Core do
           end
       end)
 
-    entries = for change <- changes, do: Achievements.client_entry(change.id, change.row)
-    effects = effects ++ [{:guild, gid, %ServerAchievementUpdate{achievements: entries}}]
+    entries = Achievements.client_entries(%{rows: rows}, Enum.map(changes, & &1.id))
+    update = {:guild, gid, %ServerAchievementUpdate{achievements: entries}}
+    effects = if entries == [], do: effects, else: effects ++ [update]
 
     {%{state | guilds: Map.put(state.guilds, gid, guild)}, effects}
   end

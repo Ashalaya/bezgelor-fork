@@ -54,6 +54,7 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
           | {:set_rotation_face_unit, non_neg_integer()}
           | {:set_rotation_face_position, {float(), float(), float()}}
           | {:set_platform, non_neg_integer()}
+          | {:set_mode, non_neg_integer()}
           | {:other, non_neg_integer()}
 
   @type t :: %__MODULE__{
@@ -88,6 +89,14 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   """
   @spec platform(t()) :: non_neg_integer() | nil
   def platform(%__MODULE__{commands: commands}), do: last(commands, :set_platform)
+
+  @doc """
+  The movement mode the packet last sets (ModeType: 0 Walk, 1 Swim, 2 Slide, 3 Free), or nil when
+  it sets none. SetModeDefault is the default mode, Walk. The keyframed form (SetModeKeys) is not
+  read.
+  """
+  @spec mode(t()) :: non_neg_integer() | nil
+  def mode(%__MODULE__{commands: commands}), do: last(commands, :set_mode)
 
   @doc "Last rotation in the packet, if any."
   @spec rotation(t()) :: {float(), float(), float()} | nil
@@ -164,8 +173,18 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
     with {:ok, id, r} <- PacketReader.read_uint32(r), do: {:ok, {:set_platform, id}, r}
   end
 
+  # SetMode: Mode uint32 (NexusForever `SetModeCommand`, ModeType).
+  defp read_model(@set_mode, r) do
+    with {:ok, mode, r} <- PacketReader.read_bits(r, 32), do: {:ok, {:set_mode, mode}, r}
+  end
+
+  # SetModeDefault: one bit; the default mode is Walk.
+  defp read_model(@set_mode_default, r) do
+    with {:ok, _, r} <- PacketReader.read_bits(r, 1), do: {:ok, {:set_mode, 0}, r}
+  end
+
   # Fixed-size models: {id, bits}
-  defp read_model(id, r) when id in [@set_time, @set_state, @set_mode],
+  defp read_model(id, r) when id in [@set_time, @set_state],
     do: skip(id, r, 32)
 
   defp read_model(id, r) when id in [@set_velocity, @set_move], do: skip(id, r, 48 + 1)
@@ -176,8 +195,7 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
               @set_velocity_defaults,
               @set_move_defaults,
               @set_rotation_defaults,
-              @set_state_default,
-              @set_mode_default
+              @set_state_default
             ],
        do: skip(id, r, 1)
 

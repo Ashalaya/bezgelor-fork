@@ -5,8 +5,11 @@ defmodule BezgelorWorld.Progress.Tracker do
   them).
 
   A tracker starts when the player enters the world, lives across zone changes
-  and teleports, and stops with the connection (`Progress.stop/1` on logout, or
-  its monitor on a drop). It is not linked to the connection or the zone, so a
+  and teleports, and stops with the connection (`Progress.stop/2` on logout, or
+  its monitor on a drop). A new connection entering the world for the same
+  character (the player is back before the server has seen the closed game's
+  connection drop) takes the tracker over: the old one's logout then leaves it
+  running. It is not linked to the connection or the zone, so a
   crash here loses only the event being handled and neither takes anything
   down; `restart: :temporary` and the next world entry starts a fresh one from
   the database, which has everything up to the previous event (every change is
@@ -27,7 +30,8 @@ defmodule BezgelorWorld.Progress.Tracker do
   # Timed titles (CharacterTitle lifeTimeSeconds) count down once a minute.
   @title_tick_ms 60_000
 
-  defstruct [:engine, :connection, :monitor, :zone, :guid, :timer, :ticked_at]
+  # `listed_to`: the connection that has had the achievement list (`list_once/1`).
+  defstruct [:engine, :connection, :monitor, :zone, :guid, :timer, :ticked_at, :listed_to]
 
   # Client API
 
@@ -61,6 +65,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     monitor = if is_pid(connection), do: Process.monitor(connection)
     BezgelorWorld.Progress.ReputationCache.put(character.id, engine.reputation)
     PlayerCache.put(character.id, PlayerCache.facts(engine))
+    PlayerCache.put_datacubes(character.id, engine.lore.datacubes)
 
     state =
       schedule(%__MODULE__{
@@ -88,13 +93,24 @@ defmodule BezgelorWorld.Progress.Tracker do
   end
 
   @impl true
+  def handle_info({:progress, {:item_use_completed, entry}}, state) do
+    # The point-item transaction already saved the hidden achievement and
+    # the item path sent its update. Only reconcile the tracker's live facts.
+    %{rows: rows} = Achievements.new([entry])
+    engine = state.engine
+    engine = update_in(engine.achievements.rows, &Map.merge(&1, rows))
+    cache(state, engine)
+    {:noreply, %{state | engine: engine}}
+  end
+
   def handle_info({:progress, event}, state) do
+    state = list_once(state)
     started = System.monotonic_time()
 
     try do
       {engine, effects} = Engine.handle(state.engine, event, DateTime.utc_now() |> DateTime.truncate(:second))
       run(effects, state)
-      cache(state.engine, engine)
+      cache(state, engine)
       # What a member does advances the guild's achievements too.
       BezgelorWorld.Guild.Manager.member_event(state.engine.character_id, event)
 
@@ -119,7 +135,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     now = System.monotonic_time(:second)
     {engine, effects} = Engine.tick(state.engine, now - state.ticked_at, DateTime.utc_now())
     run(effects, state)
-    cache(state.engine, engine)
+    cache(state, engine)
     {:noreply, schedule(%{state | engine: engine, ticked_at: now, timer: nil})}
   end
 
@@ -144,36 +160,71 @@ defmodule BezgelorWorld.Progress.Tracker do
   def handle_cast({:attach_zone, zone, guid}, state), do: {:noreply, %{state | zone: zone, guid: guid}}
   def handle_cast(:detach_zone, state), do: {:noreply, %{state | zone: nil, guid: nil}}
 
+  # Every world entry asks for this; the achievement list goes out on the first one only.
   def handle_cast(:send_initial, state) do
-    packet = %ServerAchievementList{
-      achievements:
-        for({id, row} <- Enum.sort(state.engine.achievements.rows), do: Achievements.client_entry(id, row))
-    }
-
-    if is_pid(state.connection) do
-      send_to(state.connection, packet)
-      send_lore(state.connection, state.engine.lore)
-    end
-
+    state = list_once(state)
+    if is_pid(state.connection), do: send_lore(state.connection, state.engine.lore)
     {:noreply, state}
   end
 
   @impl true
   def handle_call({:command, command}, _from, state) do
+    state = list_once(state)
+
     {engine, result, effects} = Engine.command(state.engine, command, DateTime.utc_now() |> DateTime.truncate(:second))
     run(effects, state)
-    cache(state.engine, engine)
+    cache(state, engine)
     {:reply, result, schedule(%{state | engine: engine})}
   end
 
   def handle_call(:state, _from, state), do: {:reply, state.engine, state}
 
+  # The player entered the world on `connection` (BezgelorWorld.Progress.start_tracker/2): a
+  # new client while the old connection is still open follows it from here on.
+  def handle_call({:connection, connection}, _from, %{connection: connection} = state),
+    do: {:reply, :ok, state}
+
+  def handle_call({:connection, connection}, _from, state) do
+    if state.monitor, do: Process.demonitor(state.monitor, [:flush])
+    monitor = if is_pid(connection), do: Process.monitor(connection)
+    Logger.info("[Progress] Tracker follows a new connection")
+    {:reply, :ok, %{state | connection: connection, monitor: monitor}}
+  end
+
+  # `connection` left the world: stop, unless a newer connection has taken over.
+  def handle_call({:stop_for, connection}, _from, %{connection: connection} = state),
+    do: {:stop, :normal, :stopping, state}
+
+  def handle_call({:stop_for, _connection}, _from, state), do: {:reply, :kept, state}
+
+  # The achievement list, once per client connection and ahead of any update. The client adds the
+  # points of every completed row it is sent, in the list and in updates alike, to a total it
+  # resets only with a new connection, and lists the row under Recent Updates again: a list per
+  # world entry, or one that repeats an update, inflates the points until a relog (#2211).
+  defp list_once(%{connection: connection, listed_to: connection} = state), do: state
+
+  defp list_once(%{connection: connection} = state) when is_pid(connection) do
+    send_to(connection, %ServerAchievementList{
+      achievements: Achievements.client_entries(state.engine.achievements)
+    })
+
+    %{state | listed_to: connection}
+  end
+
+  defp list_once(state), do: state
+
   # A zone/connection is told through effects; the tracker only supplies its identity.
   # The zones read the amounts from Progress.ReputationCache (faction checks) and the
   # achievements, titles and tradeskill tiers from Progress.PlayerCache (player units).
-  defp cache(old, engine) do
+  # Publish the new collection before asking the zone to swap the player's datacube models.
+  defp cache(%{engine: old} = state, engine) do
     if old.reputation != engine.reputation, do: BezgelorWorld.Progress.ReputationCache.put(engine.character_id, engine.reputation)
     PlayerCache.put(engine.character_id, PlayerCache.facts(engine))
+
+    if old.lore.datacubes != engine.lore.datacubes do
+      PlayerCache.put_datacubes(engine.character_id, engine.lore.datacubes)
+      if state.zone, do: BezgelorWorld.Zone.Instance.datacubes_changed(state.zone, state.guid)
+    end
   end
 
   defp run(effects, state) do

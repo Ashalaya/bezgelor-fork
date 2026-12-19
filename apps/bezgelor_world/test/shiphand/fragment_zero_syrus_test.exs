@@ -60,9 +60,10 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
     unit.entity.guid
   end
 
-  # The activate spell's start, or the cast results and the opcodes that came instead.
+  # The activate spell's start, or the cast results and the opcodes that came instead. The packets of the next 1.5 s, not
+  # until the zone is quiet: the Biomatics Chamber's two defence beams (Spell4 78327) send ServerSpellGo every 250 ms.
   defp assert_cast_started do
-    packets = collect_packets(1_500)
+    packets = collect_packets_for(1_500)
     results = for {:server_spell_cast_result, data} <- packets, do: Base.encode16(data)
 
     # (the caster's own client is sent ServerSpellConfirmCast for its press, the others ServerSpellStart)

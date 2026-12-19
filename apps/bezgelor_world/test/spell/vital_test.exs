@@ -29,14 +29,50 @@ defmodule BezgelorWorld.Spell.VitalTest do
     assert Vital.signed(nil) == 0
   end
 
-  test "requirements: eval 2 is at least; other evals aren't enforced" do
-    rampage = [[6, 250, 2]]
-    assert {:error, 6} = Vital.check_requirements(%{vitals: %{6 => 249.0}}, rampage)
-    assert :ok = Vital.check_requirements(%{vitals: %{6 => 250.0}}, rampage)
-    assert :ok = Vital.check_requirements(%{}, [[6, 100, 4]])
+  test "absolute and percent requirements compare below, at and above the threshold" do
+    for {eval, expected} <- [
+          {0, [false, true, false]},
+          {1, [false, false, true]},
+          {2, [false, true, true]},
+          {3, [true, false, false]},
+          {4, [true, true, false]}
+        ] do
+      for {comparison, threshold} <- [{eval, 250}, {eval + 5, 50}] do
+        results =
+          for current <- [249.0, 250.0, 251.0] do
+            unit = %{vitals: %{6 => current}, properties: %{10 => 500}}
+            Vital.check_requirements(unit, [[6, threshold, comparison]])
+          end
+
+        assert results == Enum.map(expected, &if(&1, do: :ok, else: {:error, 6}))
+      end
+    end
+  end
+
+  test "health and shield requirements use the unit's own maximums" do
+    unit = %{health: 300, max_health: 600, shield: 20, max_shield: 100}
+
+    assert :ok = Vital.check_requirements(unit, [[1, 50, 7], [3, 20, 5]])
+    assert {:error, 1} = Vital.check_requirements(unit, [[1, 50, 6]])
+    assert {:error, 3} = Vital.check_requirements(unit, [[3, 20, 8]])
+    assert Vital.cast_result(1) == 0x2C
+    assert Vital.cast_result(3) == 0xB0
+  end
+
+  test "requirements skip unknown modes and unavailable values" do
+    assert :ok = Vital.check_requirements(%{}, [[6, 100, 10], [6, 100, 7], [20, 1, 2]])
     assert :ok = Vital.check_requirements(%{}, [])
     assert Vital.cast_result(6) == 0x33
-    assert Vital.cast_result(1) == 0xAF
+    assert Vital.cast_result(20) == 0xAF
+  end
+
+  test "legacy casting data keeps the old minimum but does not enforce newly decoded comparisons" do
+    low = %{vitals: %{6 => 249}, properties: @warrior}
+    threshold = %{low | vitals: %{6 => 250}}
+
+    assert :ok = Vital.check_requirements(low, [[6, 250, 1], [6, 50, 7]], :legacy)
+    assert {:error, 6} = Vital.check_requirements(low, [[6, 250, 2]], :legacy)
+    assert :ok = Vital.check_requirements(threshold, [[6, 250, 2]], :legacy)
   end
 
   # -- other classes (Class.vitalEnumResource aliases, costs, regen) -----------
@@ -98,9 +134,9 @@ defmodule BezgelorWorld.Spell.VitalTest do
     full = %{5 => 500.0, 16 => 200.0}
     stalker = BezgelorWorld.Spell.PlayerProperties.base(5, 3)
     assert %{8 => 100.0} = Vital.initial(stalker)
-    # 3.5% of 100 per second.
+    # 7% of 100 per second (retail's 7 Suit Power a second, #2530).
     assert [{8, delta}] = Vital.regen(Map.put(full, 8, 50.0), stalker, true, 1000)
-    assert_in_delta delta, 3.5, 0.001
+    assert_in_delta delta, 7.0, 0.001
     assert [] = Vital.regen(Map.put(full, 8, 100.0), stalker, true, 1000)
 
     esper = BezgelorWorld.Spell.PlayerProperties.base(3, 3)

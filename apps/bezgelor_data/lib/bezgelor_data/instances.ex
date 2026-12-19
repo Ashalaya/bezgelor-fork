@@ -122,6 +122,17 @@ defmodule BezgelorData.Instances do
     end
   end
 
+  @doc """
+  Every open-world portal leading in that has a position (its world and position), in the
+  document's order. An instance may have one per faction, on each faction's continent.
+  """
+  @spec open_world_entrances(instance() | nil) :: [map()]
+  def open_world_entrances(instance) do
+    for e <- entrances(instance, "open_world_portal"), is_list(e["position"]) do
+      e |> location() |> Map.put(:world_id, e["world_id"])
+    end
+  end
+
   defp entrances(nil, _kind), do: []
   defp entrances(instance, kind), do: Enum.filter(instance["entrances"] || [], &(&1["kind"] == kind))
 
@@ -152,14 +163,14 @@ defmodule BezgelorData.Instances do
   @doc """
   Spawns of an instance at a difficulty (`:normal` or `:veteran`):
   `%{id, creature_id, position: {x, y, z}, yaw: radians, role, encounter}`.
-  Veteran uses the veteran Creature2 row where the data has one.
+  Veteran uses the veteran Creature2 row where the data has one; a spawn whose
+  `"normal"` is null stands only in the veteran document.
   """
   @spec spawns(instance() | nil, :normal | :veteran) :: [map()]
   def spawns(nil, _difficulty), do: []
 
   def spawns(instance, difficulty) do
     for %{"position" => [x, y, z]} = s <- instance["spawns"] || [],
-        switched_on?(s["switch"]),
         creature_id = creature(s["creature_id"], difficulty),
         is_integer(creature_id) do
       %{
@@ -167,6 +178,9 @@ defmodule BezgelorData.Instances do
         creature_id: creature_id,
         position: {x / 1, y / 1, z / 1},
         yaw: (s["yaw"] || 0) * :math.pi() / 180,
+        # (a unit placed tipped over, degrees in the file: a journal lying flat on a desk)
+        pitch: (s["pitch"] || 0) * :math.pi() / 180,
+        roll: (s["roll"] || 0) * :math.pi() / 180,
         role: s["role"],
         encounter: s["encounter"],
         phase: s["phase"] || 0,
@@ -181,24 +195,13 @@ defmodule BezgelorData.Instances do
         active_prop_id: s["active_prop_id"],
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
-        stand_state: s["stand_state"]
+        stand_state: s["stand_state"],
+        # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
+        # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
+        quest_checklist_idx: s["quest_checklist_idx"],
+        # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
+        keep_height: s["keep_height"] == true
       }
-    end
-  end
-
-  # Switches a designed spawn may name (`"switch"`), each with its default: the spawn is left out
-  # while `config :bezgelor_world, <switch>` is false. docs/design/designed-values.md.
-  #   * m13_bridge_door: Outpost M-13's bridge door (Creature2 23591 on map prop 1057013), spawned
-  #     open (reports 1575, 1810). Off unless configured on (M13_BRIDGE_DOOR, config/runtime.exs):
-  #     whether the client draws it open needs a client look, so only the test server turns it on.
-  @switches %{"m13_bridge_door" => {:m13_bridge_door, false}}
-
-  defp switched_on?(nil), do: true
-
-  defp switched_on?(name) do
-    case Map.fetch(@switches, name) do
-      {:ok, {key, default}} -> Application.get_env(:bezgelor_world, key, default) == true
-      :error -> true
     end
   end
 
@@ -259,7 +262,41 @@ defmodule BezgelorData.Instances do
     ArgumentError -> nil
   end
 
+  @doc """
+  The normal Creature2 rows a veteran row stands for: the instance documents pair them as
+  `%{"normal" => n, "veteran" => v}` (under `creature_id`, `creature`, `creatures` or `spawn`).
+  `[]` for a row that is no veteran twin. A kill objective names the normal rows (TargetGroups
+  such as Fragment Zero's 12254 list no veteran Skeech), so the kill of a veteran twin counts as
+  its normal row's (`BezgelorWorld.Zone.PublicEvents.creature_killed/4`).
+  """
+  @spec normal_rows(non_neg_integer()) :: [non_neg_integer()]
+  def normal_rows(creature_id), do: Map.get(data().normal_rows, creature_id, [])
+
+  @twin_keys ~w(creature_id creature creatures spawn)
+
+  defp twin_index(all) do
+    all
+    |> Enum.flat_map(&twins(&1, nil))
+    |> Enum.uniq()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  defp twins(%{} = map, parent) do
+    own =
+      case map do
+        %{"normal" => n, "veteran" => v} when parent in @twin_keys and is_integer(n) and is_integer(v) and n != v -> [{v, n}]
+        _ -> []
+      end
+
+    own ++ Enum.flat_map(map, fn {k, v} -> twins(v, k) end)
+  end
+
+  defp twins(list, parent) when is_list(list), do: Enum.flat_map(list, &twins(&1, parent))
+  defp twins(_, _), do: []
+
   defp creature(%{} = ids, :veteran), do: ids["veteran"] || ids["normal"]
+  # `"normal": null` names a veteran-only spawn: the client has no normal row (Fragment Zero's X-825 Exploder)
+  defp creature(%{"normal" => nil}, _), do: nil
   defp creature(%{} = ids, _), do: ids["normal"] || ids["veteran"]
   defp creature(id, _) when is_integer(id), do: id
   defp creature(_, _), do: nil
@@ -352,7 +389,8 @@ defmodule BezgelorData.Instances do
         |> Enum.reverse()
         |> Map.new(&{&1["world_id"], &1}),
       files: Map.new(entries, fn {file, i} -> {i["slug"], file} end),
-      portals: portal_index(all)
+      portals: portal_index(all),
+      normal_rows: twin_index(all)
     }
   end
 

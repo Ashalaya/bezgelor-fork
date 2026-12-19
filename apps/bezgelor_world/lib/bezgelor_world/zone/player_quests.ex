@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
+    ServerExperienceGained,
     ServerGenericError,
     ServerLootGrant,
     ServerQuestStateChange
@@ -37,8 +38,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Foes,
     Info,
     ObjectiveRules,
+    PrimalLifeEnergy,
     QuestLog,
     Relations,
+    ScanSteps,
     StarterItems,
     Store
   }
@@ -694,6 +697,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, out ++ ordered ++ drops ++ defence}
   end
 
+  @doc """
+  The player's scanbot scanned a unit of `creature_id`: the steps done by scanning it count it
+  (`BezgelorWorld.Quest.ScanSteps`), once per unit, as `activated/5` does a used one.
+  """
+  @spec scanned(map(), non_neg_integer(), term(), non_neg_integer() | nil) :: {map(), outbound()}
+  def scanned(info, creature_id, unit_key, checklist_bit) do
+    match? = fn quest_id, o -> ScanSteps.counts?(quest_id, o.id, creature_id) end
+    credit_unit(info, :scan, creature_id, match?, unit_key, checklist_bit)
+  end
+
   # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:
   # "... in this order: 4, 2, 5, 1, 3", Bug Zapper 6891, #1447). How far the player is along the order is
   # kept in `info.activation_orders` (objective id => units used in order so far, for the zone's life
@@ -915,14 +928,30 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
     end
 
-    run(info, :kill, creature_id, QuestLog.objective_update_unless_used(log(info), match?, 1, unit_key))
+    # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
+    result = QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
+    {info, out} = run(info, :kill, creature_id, result)
+
+    # A step the defeat itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
+    # defeating her, `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
+    if ObjectiveRules.follow_on_unit?(creature_id) do
+      follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
+      {info, more} = run(info, :kill, creature_id, QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id}))
+      {info, out ++ more}
+    else
+      {info, out}
+    end
   end
 
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
+    # A kill carries its creature: a dynamic kill objective weighs it by the creature's
+    # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1.
+    progress = if kind == :kill, do: {:kill, creature_id}, else: 1
+
     result =
       if unit_key == nil,
-        do: QuestLog.objective_update_matching(log(info), match?, 1),
-        else: QuestLog.objective_update_by_unit(log(info), match?, 1, unit_key, checklist_bit)
+        do: QuestLog.objective_update_matching(log(info), match?, progress),
+        else: QuestLog.objective_update_by_unit(log(info), match?, progress, unit_key, checklist_bit)
 
     run(info, kind, creature_id, result)
   end
@@ -971,7 +1000,27 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           do:
             {o.data, min(drop_count(creature_id), o.count - Enum.at(quest.objectives, index, 0))}
 
-    Enum.uniq(collect ++ starter_drops(info, creature_id))
+    Enum.uniq(collect ++ starter_drops(info, creature_id) ++ item_drops(info, creature_id))
+  end
+
+  # The items a creature drops that no table names (`BezgelorData.Store.creature_item_drops/1`): the
+  # Humanoid Skull the pikes of the Bloodfire Blood Ritual ask for, from the Deadwind and Shadeleaf
+  # humanoids that an archived page saw dropping it. A kill rolls the page's share as its chance and
+  # gives one, only while the player holds none (a designed value, docs/design/designed-values.md,
+  # "Creature item drops").
+  defp item_drops(info, creature_id) do
+    case BezgelorData.Store.creature_item_drops(creature_id) do
+      [] ->
+        []
+
+      drops ->
+        held = held_items(info)
+
+        for %{item_id: item_id, chance: chance} <- drops,
+            not MapSet.member?(held, item_id),
+            :rand.uniform() < chance,
+            do: {item_id, 1}
+    end
   end
 
   # The starter items of the quests creature `creature_id` drops (one of each).
@@ -1232,6 +1281,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  @doc """
+  The player collected Primal Life Energy (`BezgelorWorld.Quest.PrimalLifeEnergy`): its collection step is
+  done.
+  """
+  @spec energy_collected(map()) :: {map(), outbound()}
+  def energy_collected(info),
+    do: run(info, :location, PrimalLifeEnergy.quest_id(), PrimalLifeEnergy.collect(log(info)))
+
+  @doc "The player delivered the Primal Life Energy it carried at the roots: one delivery."
+  @spec energy_delivered(map()) :: {map(), outbound()}
+  def energy_delivered(info),
+    do: run(info, :location, PrimalLifeEnergy.quest_id(), PrimalLifeEnergy.deliver(log(info)))
+
   # A marker objective that a designed zone also completes (`Quest.DesignedAreas`, `"also": true`) is
   # done anywhere in that zone, as an EnterZone is: a step reached in the zone it asks for (#1609).
   defp arrived?(objective, zones, world_id, position) do
@@ -1360,13 +1422,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   quest change or a level up, as `designed_calls/2` is. Call 2596 (Caretaker, WorldZone 1310) delivers
   "Automated Repairs" (5860) once "Seizing Control" (5859) is done: a player who finishes it inside the
   zone never met the call at a zone entry, so it never rang. A call is rung once per session (the
-  `rung_calls` set), so a call already sent or answered does not ring again. Switch:
-  `config :bezgelor_world, quest_change_calls: false` turns this off (the default is on).
+  `rung_calls` set), so a call already sent or answered does not ring again.
   """
   @spec zone_calls(map(), map()) :: {map(), outbound()}
   def zone_calls(info, ctx \\ %{}) do
-    with true <- quest_change_calls?(),
-         zone when is_integer(zone) and zone > 0 <- Map.get(info, :world_zone_id),
+    with zone when is_integer(zone) and zone > 0 <- Map.get(info, :world_zone_id),
          world_id when is_integer(world_id) and world_id > 0 <- Map.get(info, :world_id),
          zones = zone_and_parents(zone),
          # Cost guard: the player's facts are built only when a server-started row is in the zone.
@@ -1382,7 +1442,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   The zone's server-started calls (`zone_calls/2`), but only when a quest's state changed since
   `old_log` (accept, achieve, complete, abandon, and Mentioned or Ignored): an objective tick or a
   kill credit changes no state, so it checks nothing. A call held back by the call gap waits for
-  the next state change or zone entry (no timer). Switch: `quest_change_calls` (`zone_calls/2`).
+  the next state change or zone entry (no timer).
   """
   @spec quest_changed(map(), QuestLog.t() | nil, map()) :: {map(), outbound()}
   def quest_changed(info, old_log, ctx \\ %{}) do
@@ -1397,9 +1457,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     do: Map.new(quests, fn {id, quest} -> {id, Map.get(quest, :state)} end)
 
   defp quest_states(_log), do: %{}
-
-  defp quest_change_calls?,
-    do: Application.get_env(:bezgelor_world, :quest_change_calls, true) != false
 
   @doc """
   Ring the designed calls (`BezgelorWorld.Quest.DesignedCalls`) the player now meets: each quest they
@@ -1583,6 +1640,37 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
       Enum.any?(info_q.objectives, &(&1.type in @spell_success_types and &1.data == spell4_id))
     end)
+  end
+
+  # KillCreature (2) and KillCreature2 (46): `data` is the Creature2 to kill.
+  @kill_creature_types [2, 46]
+
+  @doc """
+  The Creature2 ids that hide in a unit of `creature_id` and come out when the player's spell
+  `spell4_id` searches it: in an accepted quest with a SpellSuccess objective of that spell whose
+  TargetGroup holds the unit, a kill objective, still unfinished, whose `targetGroupIdRewardPane`
+  is that same group and whose own creature is not in it. "Flush the Ambush" (6625): "Use the
+  Decloaking Grenade to flush out $m(creature=30600) hiding in $m(creature=31054)" (12521, Spell4
+  34684) and "Kill $m(creature=30600) hiding in $m(creature=31054)" (10299) both name TargetGroup
+  3570, the Suspicious Bushes; the accepted text says "lob the decloaking grenade to reveal any
+  ambushers in hiding. Should any emerge, execute them." Designed (docs/design/designed-values.md,
+  Quests); the zone puts them out (`Zone.Instance`).
+  """
+  @spec hidden_in(map(), non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
+  def hidden_in(info, spell4_id, creature_id) do
+    groups = Relations.target_groups(creature_id)
+
+    for {quest, info_q} <- accepted_quests(log(info)),
+        search <- info_q.objectives,
+        search.type in @spell_success_types and search.data == spell4_id and
+          search.target_group != 0 and search.target_group in groups,
+        {kill, progress} <- Enum.zip(info_q.objectives, quest.objectives),
+        kill.type in @kill_creature_types and kill.target_group == search.target_group and
+          is_integer(kill.data) and kill.data > 0 and
+          search.target_group not in Relations.target_groups(kill.data) and
+          progress < Info.max_progress(kill),
+        uniq: true,
+        do: kill.data
   end
 
   @doc """
@@ -1981,6 +2069,30 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
+    end
+  end
+
+  @doc """
+  A ModifyRestedXP spell effect: `levels` levels' worth of rest experience for the player's pool, up
+  to its cap (`BezgelorProtocol.RestedXp.modify/3`), saved and told to the client.
+  """
+  @spec modify_rested_xp(map(), float()) :: {map(), outbound()}
+  def modify_rested_xp(%{character: character} = info, levels) do
+    level = Map.get(character, :level) || 1
+    pool = Map.get(character, :rest_bonus_xp) || 0
+
+    case BezgelorProtocol.RestedXp.modify(pool, level, levels) do
+      ^pool ->
+        {info, []}
+
+      new_pool ->
+        total = Map.get(character, :total_xp) || 0
+
+        if is_integer(Map.get(character, :id)),
+          do: Store.impl().save_experience(character.id, total, level, new_pool)
+
+        {%{info | character: Map.put(character, :rest_bonus_xp, new_pool)},
+         [player(ServerExperienceGained.rest_gained(new_pool - pool))]}
     end
   end
 
@@ -2597,17 +2709,53 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     quests = accepted_quests(log(info))
 
     Enum.any?(quests, fn {quest, info_q} ->
+      ride_kept?(quest, info_q, creature_id, unit_key) or
+        info_q.objectives
+        |> Enum.with_index()
+        |> Enum.any?(fn {o, index} ->
+          Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
+            not Info.checklist_follower?(o, info_q.objectives) and
+            ((not QuestLog.unit_used?(quest, o.id, unit_key) and
+                (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
+                   BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
+               kill_wanted_now?(log(info), quest.id, index, o, creature_id))
+        end)
+    end)
+  end
+
+  # SummonVehicle (Spell4Effects effectType 6).
+  @effect_summon_vehicle 0x06
+
+  # A unit that gives the player a vehicle stays usable while the quest it served is unfinished:
+  # the quest's other steps are done from the vehicle, so a pilot who left it (or was put off it)
+  # takes it again. The Mark IX Rocket Bike of "Storm the Gates" (17195, activate spell 39310, a
+  # SummonVehicle of 22404) counts for "Get on the bike" (6492) only; the rockets that kill the Murgh
+  # (6424) and destroy the huts (6540) are its own, and once spent the bike went out of view for good
+  # (#1093, #1735). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
+  defp ride_kept?(quest, info_q, creature_id, unit_key) do
+    vehicle_unit?(creature_id) and
+      Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()
-      |> Enum.any?(fn {o, index} ->
-        Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
-          not Info.checklist_follower?(o, info_q.objectives) and
-          ((not QuestLog.unit_used?(quest, o.id, unit_key) and
-              (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
-                 BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
-             kill_wanted_now?(log(info), quest.id, index, o, creature_id))
+      |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
+  end
+
+  defp vehicle_unit?(creature_id) do
+    with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id) do
+      Enum.any?(0..3, fn i ->
+        case Map.get(creature, :"spell4IdActivate0#{i}") do
+          id when is_integer(id) and id > 0 ->
+            id
+            |> BezgelorData.Store.get_spell4_effects()
+            |> Enum.any?(&(Map.get(&1, :effectType) == @effect_summon_vehicle))
+
+          _ ->
+            false
+        end
       end)
-    end)
+    else
+      _ -> false
+    end
   end
 
   # A kill objective that counts the unit and can be advanced now keeps the unit in the player's

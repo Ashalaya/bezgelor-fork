@@ -133,7 +133,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     # (Meteor Fire hurts only with 76532, the landed meteor's ground: the circle, 76269, takes the player it followed
     # as it stops, with no damage, and the field 76278 carries 76532)
     76_532 => @meteor,
-    76_999 => @shard,
+    # (Magma Rock hurts with 77003, its landing: the circle, 76999, follows its player and is cut off before it
+    # completes, with no damage)
     77_003 => @shard,
     77_006 => @shard,
     76_342 => @defuse,
@@ -1391,8 +1392,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   knows as a Simple entity (CreationTypeEnum 10, `Spell.FieldUnit`), so Gromka spawns it as one, facing across
   the room (`Scripts.ProtogamesAcademy.Gromka`: her rows of waves).
 
-  It walks straight ahead at the speed of Flame Wave (Move) (Spell4 76222: a ForcedMove forward of 100 m in 15 s,
-  dataBits01 and dataBits03) for 12.75 s, 85 m, to the far wall of the room (a tester: 12.5 to 13 s), and is gone.
+  It walks straight ahead at the speed of Flame Wave (Move) (Spell4 76222: a ForcedMove forward of 90 m in 15 s,
+  dataBits01 and dataBits03, 6 m/s) the 85 m across the room to its far wall (the rows' length, measured on the
+  client), about 14.2 s, and is gone. (A tester timed the crossing in the reference videos at 12.5 to 13 s, which
+  would be 6.7 m/s; the row's speed is used.)
 
   The field (76221: TelegraphDamage 14068, a box 10 m across and 2 m along its way, its middle 1.5 m behind the unit
   (zPositionOffset -1.5), 0.5 m up and down) deals its damage every 0.5 s (its tickTime). Checked only then, a band
@@ -1417,9 +1420,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   alias BezgelorWorld.Script.Context
 
   @field 76_221
-  @cross_ms 12_750
-  # (m/s: 100 m in 15 s)
-  @speed 100 / 15
+  @move 76_222
+  # (the rows' length across the room, from `at` to `to` of Gromka's `extra.wave.rows`, measured on the client)
+  @walk_m 85.0
+  # (m/s, when the Move row is not in the tables: 90 m in 15 s)
+  @speed 90 / 15
   @look_ms 100
   @tick_ms 500
   # (the field's box, TelegraphDamage 14068: half across, half along, its middle ahead of the unit (behind it: zPositionOffset), up and down; and a
@@ -1437,11 +1442,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   # was not burned, a tester 2026-12-07; designed)
   @reach 1.0
 
-  @doc "Where a wave at `position` facing `yaw` ends its walk: `@speed` for `@cross_ms` straight ahead."
-  def destination({x, y, z}, yaw) do
-    run = @speed * @cross_ms / 1000
-    {x - :math.sin(yaw) * run, y, z - :math.cos(yaw) * run}
+  @doc "Where a wave at `position` facing `yaw` ends its walk: `@walk_m` straight ahead."
+  def destination({x, y, z}, yaw), do: {x - :math.sin(yaw) * @walk_m, y, z - :math.cos(yaw) * @walk_m}
+
+  @doc "Its speed in m/s: Flame Wave (Move)'s ForcedMove, its distance (dataBits01) in its time (dataBits03)."
+  def speed do
+    case BezgelorWorld.Script.SpellRows.rows(@move, 3) do
+      [%{dataBits03: ms} = row | _] when is_integer(ms) and ms > 0 -> BezgelorWorld.Script.SpellRows.float(row.dataBits01) * 1000 / ms
+      _ -> @speed
+    end
   end
+
+  # How long the walk takes, ms.
+  defp cross_ms, do: round(@walk_m / speed() * 1000)
 
   @impl true
   def on_load(ctx) do
@@ -1453,7 +1466,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
         {[
            {:set_flags, :self, %{invulnerable: true, passive: true, stationary: false, untargetable: true, difficulty: difficulty}},
            {:auto_attack, :self, false},
-           {:move_to, :self, destination(position, yaw), @speed},
+           {:move_to, :self, destination(position, yaw), speed()},
            {:timer, :sweep, @look_ms}
          ], %{ticks: 0, burned: %{}}}
 
@@ -1467,7 +1480,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
     s = state(ctx)
     ticks = s.ticks + 1
 
-    if ticks * @look_ms > @cross_ms do
+    if ticks * @look_ms > cross_ms() do
       {[{:despawn, :self}], %{s | ticks: ticks}}
     else
       now = System.monotonic_time(:millisecond)
@@ -1518,67 +1531,164 @@ end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
   @moduledoc """
-  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies outward from
-  the nearest rock (Creature2 68086) for 6 s and casts the 2 m circle of Spell4 77004 (whose damage is Magma
-  Shard 77006) every 1.5 s. The retail units moved along eight fixed angles for 10 s (77005-77031).
+  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: Wrathbone's script spawns eight
+  on the edge of the rock's 5 m circle (a tester's review of reference footage, 2026-12-11), facing 45 degrees apart and
+  out from its middle, and each flies straight ahead along its own facing. Their flight is
+  the Move Angle spells' (77005-77031: a ForcedMove of 30 m in 3 s, dataBits01 and dataBits03; derived), over the
+  ground (the map's terrain, every 2 m: Wrathbone's room is a bowl, and a level flight went under its rising floor, a
+  tester, 2026-12-11), and no farther than 1 m past the room's edge (`script_data`, from Wrathbone's script); then it is
+  gone. On the way it holds Spell4 77004 (cast once: its 2 m circle and its fire, an endless aura), and hurts with Magma Shard
+  77006 the players within it, from where it starts: a player is hit by one shard of a rock at most (designed: when all
+  eight started stacked on the landing spot, 77004's own repeating proxy, cast afresh each tick, hit a player standing
+  there 40 times; a tester, 2026-12-11, was killed by one rock). The shards of a rock tell each other whom they hit, by
+  its landing spot.
   """
   use BezgelorWorld.Script, creature: 68_095
 
   alias BezgelorWorld.Script.Context
 
   @circle 77_004
-  @speed 4.0
-  @fly_ms 6_000
-  @tick_ms 1_500
+  @shard 77_006
+  @radius_m 2.0
+  # (30 m in 3 s)
+  @run_m 30.0
+  @fly_ms 3_000
+  @tick_ms 500
+  # (a point of its path every this many metres, on the ground)
+  @step_m 2.0
+
+  @doc "Where a shard at `position` facing `yaw` ends its flight: `@run_m` straight ahead."
+  def destination({x, y, z}, yaw), do: {x - :math.sin(yaw) * @run_m, y, z - :math.cos(yaw) * @run_m}
+
+  @doc """
+  Its path from `position` facing `yaw`: a point every `@step_m` of its `@run_m`, at the ground's height (`ground`, a
+  function of x and z giving nil where it is not known: the height it started at), ending at the first point past
+  `edge_m` from `center` when a room is given (nil: all of it).
+  """
+  def path({x, y, z}, yaw, ground, room \\ nil) do
+    steps = round(@run_m / @step_m)
+    # (a rock that lands outside the room's circle shows the circle is wrong there: a player stood on that spot, 64 m
+    # from the middle, a tester's mark 14, 2026-12-11, and every shard was gone at once. No edge for its shards)
+    room = if room && outside?(room, x, z), do: nil, else: room
+
+    1..steps
+    |> Enum.map(fn i ->
+      d = @run_m * i / steps
+      {px, pz} = {x - :math.sin(yaw) * d, z - :math.cos(yaw) * d}
+      {px, ground.(px, pz) || y, pz}
+    end)
+    |> Enum.reduce_while([], fn {px, _, pz} = p, acc ->
+      case room do
+        %{} -> if outside?(room, px, pz), do: {:halt, [p | acc]}, else: {:cont, [p | acc]}
+        _ -> {:cont, [p | acc]}
+      end
+    end)
+    |> Enum.reverse()
+  end
 
   @impl true
   def on_load(ctx) do
-    with %{position: {x, y, z}} <- owner(ctx) do
-      {cx, _cy, cz} =
-        case ctx |> Context.creatures(68_086) |> Enum.filter(& &1.alive?) |> Enum.min_by(&Context.distance(&1.position, {x, y, z}), fn -> nil end) do
-          %{position: center} -> center
-          nil -> {x, y, z}
-        end
+    case owner(ctx) do
+      %{position: {_, _, _} = position} = unit ->
+        yaw = elem(unit[:rotation] || {0.0, 0.0, 0.0}, 0)
+        speed = @run_m * 1000 / @fly_ms
+        world = ctx.world_id
+        path = path(position, yaw, &BezgelorData.Terrain.height_at(world, &1, &2), room(ctx))
+        # (cut short at the room's edge: gone when it gets there)
+        fly_ms = round(@fly_ms * length(path) / round(@run_m / @step_m))
 
-      {dx, dz} = {x - cx, z - cz}
-      length = max(:math.sqrt(dx * dx + dz * dz), 0.001)
-      distance = @speed * @fly_ms / 1000
-      destination = {x + dx / length * distance, y, z + dz / length * distance}
+        {[
+           {:set_flags, :self, %{invulnerable: true, passive: true, untargetable: true}},
+           {:auto_attack, :self, false},
+           {:move_path, :self, path, speed},
+           # (it hurts from where it starts, on the rock circle's edge: its first look at once)
+           {:timer, :tick, 1}
+         ], %{ms: -@tick_ms, origin: origin(ctx) || position, hit: [], fly_ms: fly_ms}}
 
-      {[
-         {:set_flags, :self, %{invulnerable: true, passive: true}},
-         {:auto_attack, :self, false},
-         {:move_to, :self, destination, @speed},
-         {:cast, :self, @circle, :self},
-         {:timer, :tick, @tick_ms}
-       ], %{ms: 0}}
-    else
-      _ -> :ok
+      _ ->
+        :ok
     end
   end
 
+  # (its held circle goes with it)
   @impl true
   def on_timer(:tick, _data, ctx) do
-    ms = state(ctx).ms + @tick_ms
+    s = state(ctx)
+    ms = s.ms + @tick_ms
 
-    if ms >= @fly_ms,
-      do: {[{:despawn, :self}], %{ms: ms}},
-      else: {[{:cast, :self, @circle, :self}, {:timer, :tick, @tick_ms}], %{ms: ms}}
+    if ms >= Map.get(s, :fly_ms, @fly_ms) do
+      {[{:despawn, :self}], %{s | ms: ms}}
+    else
+      victims =
+        case owner(ctx) do
+          %{position: {_, _, _} = at} -> for p <- Context.players_in_range(ctx, at, @radius_m), p.alive?, p.guid not in s.hit, do: p.guid
+          _ -> []
+        end
+
+      told = if victims == [], do: [], else: [{:signal, {:creature_id, 68_095}, :shard_hit, %{origin: s.origin, guids: victims}}]
+      # (its circle cast once, at its first look: 77004 lasts until it goes, its fire on the shard with it. Cast again
+      # every look, each cast took the last one's aura down, and the fire never showed, a tester, 2026-12-11)
+      lit = if ms == 0, do: [circle()], else: []
+      {lit ++ for(v <- victims, do: {:cast, :self, @shard, v}) ++ told ++ [{:timer, :tick, @tick_ms}], %{s | ms: ms, hit: s.hit ++ victims}}
+    end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_signal(name, data, ctx) when is_binary(name), do: on_signal(String.to_atom(name), data, ctx)
+
+  def on_signal(:shard_hit, %{origin: origin, guids: guids}, ctx) do
+    s = state(ctx)
+    if is_map(s) and Map.get(s, :origin) == origin, do: {[], %{s | hit: Enum.uniq(s.hit ++ guids)}}, else: :ok
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  defp outside?(%{arena: arena, slack_m: slack}, x, z), do: not BezgelorCore.Arena.within?(arena, {x, z}, slack)
+  defp outside?(%{center: {cx, _, cz}, edge_m: edge}, x, z), do: :math.sqrt((x - cx) ** 2 + (z - cz) ** 2) > edge
+
+  # The landing spot of its rock, shared by the eight (`script_data`), or nil.
+  defp origin(ctx) do
+    case ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
+      %{spawn_def: %{script_data: %{origin: {_, _, _} = origin}}} -> origin
+      _ -> nil
+    end
+  end
+
+  # The room it may not leave by more than 1 m, from its spawner (`script_data`), or nil.
+  defp room(ctx) do
+    case ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
+      %{spawn_def: %{script_data: %{room: %{arena: %{}, slack_m: s} = room}}} when is_number(s) -> room
+      %{spawn_def: %{script_data: %{room: %{center: {_, _, _}, edge_m: e} = room}}} when is_number(e) -> room
+      _ -> nil
+    end
+  end
+
+  # (its circle shows; its own repeating proxy of 77006 is left out: the shard picks whom it hurts)
+  defp circle, do: {:cast, :self, @circle, :self, skip_proxies: [@shard]}
 end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   @moduledoc """
   A Flameling (Creature2 67977 / 71229), Wrathbone's swarm: its death tells him (the swarm ends with the last one);
   when the transition ends and it lives it detonates (Spell4 76781 "Adds (Detonate)") and is gone.
+
+  Detonate has no telegraph: its row 199270 takes 25% of the maximum health of each unit it aims at (targetFlags 4,
+  parameter type 7, magic) and its row 199271 200% of the Flameling's own (targetFlags 1, after 500 ms: it blows
+  itself up). So the Flameling casts it once, taking every player in the instance (derived:
+  Spell4Effects of 76781; reference: a tester on retail footage, 2026-12-10: 757 + 252 from one at about 4.5k
+  health).
   """
   use BezgelorWorld.Script, creature: [67_977, 71_229]
 
+  alias BezgelorWorld.Script.Context
+
   @detonate 76_781
   @boss [67_944, 71_226]
-  @gone_ms 800
+  # it blows itself up 500 ms after Detonate (its row 199271); the corpse stays for its death to play out (at 800 ms
+  # it was gone mid-fall, a tester, 2026-12-10)
+  @gone_ms 4_000
 
   @impl true
   def on_death(_killer, ctx), do: for(id <- @boss, do: {:signal, {:creature_id, id}, :flameling_down, %{guid: ctx.owner}})
@@ -1586,10 +1696,16 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   @impl true
   def on_signal(name, data, ctx) when is_binary(name), do: on_signal(String.to_atom(name), data, ctx)
 
+  # (76781 has no telegraph and no area constraints: its 25% of maximum health reaches every player in the instance,
+  # with no search round it; before, it reached nobody, a tester, 2026-12-11. Not Wrathbone.)
   def on_signal(:detonate, _data, ctx) do
     case owner(ctx) do
-      %{alive?: true} -> [{:cast, :self, @detonate, :self}, {:timer, :gone, @gone_ms}]
-      _ -> :ok
+      %{alive?: true} ->
+        boss = for id <- @boss, c <- Context.creatures(ctx, id), do: c.guid
+        [{:cast, :self, @detonate, :self, all_players: true, spared: boss}, {:timer, :gone, @gone_ms}]
+
+      _ ->
+        :ok
     end
   end
 

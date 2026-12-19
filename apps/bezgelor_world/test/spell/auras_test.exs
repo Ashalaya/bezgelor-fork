@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Spell.AurasTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor, Procs}
+  alias BezgelorWorld.Spell.{AuraEffects, AuraPackets, Auras, Caster, InterruptArmor, Procs}
 
   @me 0x2000_0001
   @other 0x2000_0002
@@ -88,6 +89,11 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, events} = add(auras, aura(@power_charge, id: 2, cast: 1))
       assert map_size(auras) == 2
       assert [{:added, _}] = events
+      assert Auras.stack_counts(auras) == %{@power_charge => 1}
+
+      {auras, _} = add(auras, aura(@power_charge, id: 3, cast: 2))
+      {auras, _} = add(auras, aura(@power_charge, id: 4, cast: 2))
+      assert Auras.stack_counts(auras) == %{@power_charge => 2}
     end
   end
 
@@ -110,6 +116,129 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, [_]} = Auras.advance_ticks(auras, 2_000)
       {auras, [_]} = Auras.advance_ticks(auras, 4_000)
       assert {_, []} = Auras.advance_ticks(auras, 6_000)
+    end
+
+    for {kind, spell_id, tick_row, faction} <- [
+          {:heal, 77_076, 200_305, 166},
+          {:damage, 79_300, 208_614, 171}
+        ] do
+      test "renewing Field Probes preserves the waiting #{kind} on a later effect row" do
+        kind = unquote(kind)
+        spell_id = unquote(spell_id)
+        tick_row = unquote(tick_row)
+        {:ok, spell} = Store.get(:spells, spell_id)
+        effects = Store.get_spell4_effects(spell_id)
+        refute hd(effects).id == tick_row
+
+        caster = %{
+          guid: @me,
+          type: :player,
+          faction: 166,
+          level: 50,
+          properties: %{35 => 400.0, 36 => 400.0}
+        }
+
+        target = %{
+          guid: @mob,
+          type: :creature,
+          entity_type: 0,
+          faction: unquote(faction),
+          alive?: true,
+          level: 50,
+          health: 500,
+          max_health: 10_000,
+          shield: 0,
+          max_shield: 0,
+          properties: %{}
+        }
+
+        entry = %{unit: target, flags: 2, effects: []}
+
+        renew = fn auras, cast, now ->
+          Enum.reduce(effects, auras, fn row, auras ->
+            effect_id = cast * 1_000_000 + row.id
+            world = %{effect_id: fn -> effect_id end}
+
+            assert {_, [{:apply_aura, @mob, aura}], []} =
+                     Caster.run_effect(row, spell, caster, {[entry], [], []}, world)
+
+            {auras, _} = Auras.add(auras, Map.put(aura, :cast_id, cast), now)
+            auras
+          end)
+        end
+
+        auras = %{} |> renew.(1, 0) |> renew.(2, 495)
+        assert Enum.all?(Map.values(auras), &(&1.cast_id == 2 and &1.expires_at == 4_495))
+        assert {_, []} = Auras.advance_ticks(auras, 499)
+
+        assert {auras, [%{effect_id: ^tick_row, cast_id: 2} = tick]} =
+                 Auras.advance_ticks(auras, 500)
+
+        assert auras[tick.effect_unique_id].next_tick_at == 1_000
+
+        actions = Caster.periodic_tick(tick, target, random: &uncritical_roll/2)
+
+        assert Enum.any?(actions, fn
+                 {^kind, @mob, amount} -> amount > 0
+                 {^kind, @mob, amount, _} -> amount > 0
+                 _ -> false
+               end)
+      end
+    end
+
+    test "recasting Telekinetic Storm with different Psi preserves the old cast's seventh pulse" do
+      caster = %{guid: @me, type: :player, faction: 166, level: 10}
+
+      target = %{
+        guid: @mob,
+        type: :creature,
+        entity_type: 0,
+        faction: 171,
+        alive?: true,
+        health: 1_000,
+        max_health: 1_000,
+        shield: 0,
+        max_shield: 0,
+        properties: %{},
+        level: 10
+      }
+
+      first = storm_aura(0, 1, caster, target)
+      second = storm_aura(1, 2, caster, target)
+      assert first.spell4_id != second.spell4_id
+      {auras, _} = Auras.add(%{}, first, 0)
+
+      auras =
+        Enum.reduce(1..6, auras, fn pulse_number, auras ->
+          {auras, [pulse]} = Auras.advance_ticks(auras, pulse_number * 1_000)
+          assert pulse.cast_id == first.cast_id
+          auras
+        end)
+
+      {_, [final]} = Auras.advance_ticks(auras, 7_100)
+      assert final.next_tick_at == final.expires_at and final.expires_at == 7_000
+      {reapplied, events} = Auras.add(auras, second, 7_050)
+      assert {after_pulse, [^final]} = Auras.advance_ticks(reapplied, 7_100)
+      assert AuraPackets.for_events(@mob, events, reapplied) == []
+      actions = Caster.periodic_tick(final, target, random: &uncritical_roll/2)
+      assert {:damage, @mob, damage, _} = Enum.find(actions, &match?({:damage, _, _, _}, &1))
+      assert damage > 0
+
+      {remaining, expired} = Auras.expire(after_pulse, 7_100)
+
+      assert AuraPackets.for_events(@mob, expired, remaining) ==
+               [AuraPackets.buff_remove(@mob, final, :expired)]
+
+      assert [%{cast_id: 2, stacks: 1, next_tick_at: 8_050}] = Map.values(remaining)
+      assert {^remaining, []} = Auras.advance_ticks(remaining, 7_101)
+
+      # If the final pulse already ran, the recast expires the old row at once.
+      {swept, [^final]} = Auras.advance_ticks(auras, 7_000)
+      {only_new, events} = Auras.add(swept, second, 7_050)
+      assert only_new == remaining
+
+      assert AuraPackets.for_events(@mob, events, only_new) ==
+               [AuraPackets.buff_remove(@mob, final, :expired)]
     end
 
     test "selectors: spell group, spell, base, class, CC mask, stealth" do
@@ -151,6 +280,28 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert map_size(left) == 1 and length(removed) == 1
     end
   end
+
+  defp storm_aura(psi, cast, caster, target) do
+    # Telekinetic Storm's intermediate proxy has a different field spell per Psi.
+    proxy =
+      Enum.find(
+        Store.get_spell4_effects(43_248),
+        &(&1.effectType == 26 and Map.get(&1, :emmValue, 0) == psi)
+      )
+
+    {:ok, spell} = Store.get(:spells, proxy.dataBits00)
+    damage = Enum.find(Store.get_spell4_effects(spell.id), &(&1.effectType == 8))
+    effect = AuraEffects.bounded(damage, spell)
+    entry = %{unit: target, flags: 2, effects: []}
+
+    assert {_, [{:apply_aura, @mob, aura}], []} =
+             Caster.run_effect(effect, spell, caster, {[entry], [], []}, %{effect_id: fn -> cast end})
+
+    Map.put(aura, :cast_id, cast)
+  end
+
+  defp uncritical_roll(95, 103), do: 100
+  defp uncritical_roll(_low, high), do: high - 1
 
   describe "packets" do
     test "a removed application sends CC remove, its combat log entry and buff remove; stacks send BuffsUpdate" do
@@ -197,6 +348,26 @@ defmodule BezgelorWorld.Spell.AurasTest do
       aura(38784, id: 1, duration: 0, extra: %{proc: proc})
     end
 
+    test "Glance keeps other sources eligible and honors the scoped Feedback tier condition" do
+      generic = proc_aura(249)
+      feedback_tier = proc_aura(249, spell: 77_943, holder_condition: 36_465)
+      feedback_tier = Map.merge(feedback_tier, %{spell4_id: 58_450, effect_id: 204_049})
+      unverified = %{feedback_tier | effect_id: 1}
+      {auras, _} = add(%{}, generic)
+      {conditional, _} = add(%{}, feedback_tier)
+      {filtered, _} = add(%{}, unverified)
+
+      assert {_, [], [{@me, %{spell4_id: 72_838}}]} = Procs.fire(auras, :glanced, @me, @mob, 0)
+      assert {_, [], []} = Procs.fire(filtered, :glanced, @me, @mob, 0)
+
+      refutes = fn 36_465, @me, @mob -> false end
+      qualifies = fn 36_465, @me, @mob -> true end
+      assert {_, [], []} = Procs.fire(conditional, :glanced, @me, @mob, 0, met?: refutes)
+
+      assert {_, [], [{@me, %{spell4_id: 77_943}}]} =
+               Procs.fire(conditional, :glanced, @me, @mob, 0, met?: qualifies)
+    end
+
     test "a proc fires up to dataBits05 times in each dataBits04 window, and is never used up" do
       # Trigger Fingers' row: once every 500 ms (dataBits05 1, the "charge" read before).
       {auras, _} = add(%{}, proc_aura(12, times: 1, cooldown: 500))
@@ -231,8 +402,10 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert [_] = Auras.procs(auras, 12)
     end
 
+    # The holder is named too, even when it is the caster: a cast without a target reaches only the rows
+    # aimed at the caster, and Sprint's Daze (40364) is aimed at its target (#2206).
     test "targets 4 and 12 are the event's other unit, others the holder" do
-      for {target, expected} <- [{4, @mob}, {12, @mob}, {9, nil}, {1, nil}] do
+      for {target, expected} <- [{4, @mob}, {12, @mob}, {9, @me}, {1, @me}] do
         {auras, _} = add(%{}, proc_aura(12, target: target, spell: 69138))
         {_, [], [{@me, request}]} = Procs.fire(auras, :dealt_damage, @me, @mob, 0)
         assert Map.get(request, :target_id) == expected, "target #{target}: #{inspect(request)}"
@@ -270,6 +443,33 @@ defmodule BezgelorWorld.Spell.AurasTest do
     @flame_burst 46690
 
     defp hit(spell4_id, root \\ 0), do: [source: %{spell4_id: spell4_id, root_spell4_id: root}]
+
+    test "a shield-only Gamma Rays hit refunds once without triggering Scalpel! Forceps!" do
+      medic = %{guid: @me, type: :player, class: 4}
+      target = %{unit: medic, flags: 1, effects: []}
+
+      # Both damage procs accept the Tier 8 beam, but only its refund accepts a shield hit.
+      auras =
+        for {spell_id, row} <- [{52_081, 212_574}, {58_995, 141_610}], reduce: %{} do
+          acc ->
+            {:ok, spell} = Store.get(:spells, spell_id)
+            {:ok, effect} = Store.get(:spell4_effects, row)
+
+            assert {_, [{:apply_aura, @me, aura}], []} =
+                     AuraEffects.apply(effect, row, target, 0, spell, medic, {[target], [], []})
+
+            {updated, _} = add(acc, Map.put(aura, :cast_id, row))
+            updated
+        end
+
+      source = hit(52_427)
+
+      assert {after_shield, [], [{@me, %{spell4_id: 52_449}}]} =
+               Procs.fire(auras, :dealt_defense_damage, @me, @other, 0, source)
+
+      assert {_, [], [{@me, %{spell4_id: 60_885}}]} =
+               Procs.fire(after_shield, :dealt_damage, @me, @other, 1, source)
+    end
 
     test "a proc that names a spell group fires only for a hit whose spell or root spell is in it" do
       {auras, _} = add(%{}, proc_aura(12, filter: {2, 558}))

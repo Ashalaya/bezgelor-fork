@@ -40,20 +40,8 @@ defmodule BezgelorWorld.EscortNotAttackableTest do
     )
   end
 
-  test "a protected walker's own spells still reach the player, as with the switch off" do
-    walkers = [12_535, 23_393, 51_201, 19_720, 31_223, 46_664, 56_492]
-    pairs = for id <- walkers, faction <- [@dominion, @exile], do: {id, faction}
-    protected = Map.new(pairs, fn {id, faction} -> {{id, faction}, hurts_player?(id, faction)} end)
-
-    Application.put_env(:bezgelor_world, :escorts_protected, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :escorts_protected) end)
-
-    for {id, faction} <- pairs do
-      assert protected[{id, faction}] == hurts_player?(id, faction),
-             "#{id} against player faction #{faction} changed"
-    end
-
-    assert protected[{31_223, @dominion}], "the Arcanist's spells no longer reach the player"
+  test "a protected walker's own spells still reach the player" do
+    assert hurts_player?(31_223, @dominion), "the Arcanist's spells no longer reach the player"
   end
 
   test "no quest objective counts the kill of a protected walker" do
@@ -81,11 +69,5 @@ defmodule BezgelorWorld.EscortNotAttackableTest do
   test "a unit of the same camp that nobody escorts is as before" do
     # The Stormseeker Arcanist Pell Hydris (30507, Faction2 1018): neutral, and no walker.
     assert may_hurt?(@dominion, 30_507)
-  end
-
-  test "switched off, the Arcanist is attackable as before" do
-    Application.put_env(:bezgelor_world, :escorts_protected, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :escorts_protected) end)
-    assert may_hurt?(@dominion, 31_223)
   end
 end

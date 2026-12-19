@@ -169,7 +169,20 @@ defmodule BezgelorWorld.Quest.Relations do
           Map.update(acc, creature_id, [group.id], &[group.id | &1])
         end)
       end)
+      |> add_text_aliases()
       |> sort_values()
+    end)
+  end
+
+  # A creature a TalkToTargetGroup objective's text names while its type 9 group lists another
+  # id (`BezgelorData.UnitNameGroups.aliases/0`: the chanters 34846 of 8895, group 2787 = 25575)
+  # belongs to the groups of that id.
+  defp add_text_aliases(index) do
+    Enum.reduce(BezgelorData.UnitNameGroups.aliases(), index, fn {creature_id, name_id}, acc ->
+      case Map.get(acc, name_id) do
+        nil -> acc
+        groups -> Map.update(acc, creature_id, groups, &(groups ++ &1))
+      end
     end)
   end
 
@@ -182,9 +195,8 @@ defmodule BezgelorWorld.Quest.Relations do
         members = for i <- 0..6, m = Map.get(group, :"data#{i}", 0), m != 0, do: m
 
         case Map.get(group, :type) do
-          # A type 9 group also holds the units recorded for it (BezgelorData.UnitNameGroups).
           9 ->
-            members ++ BezgelorData.UnitNameGroups.recorded_units(id)
+            BezgelorData.UnitNameGroups.units(group)
 
           type when type in @creature_id_groups ->
             members

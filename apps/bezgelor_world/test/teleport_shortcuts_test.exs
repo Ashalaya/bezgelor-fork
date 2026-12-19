@@ -348,8 +348,9 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
     test "next: an escort or a watch where its unit's route starts (a watch: ends), a ride at its vehicle" do
       routes = BezgelorData.Store.escort_routes()
 
-      # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531).
-      assert length(routes) == 21
+      # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531); the
+      # 22nd is Lukov's Speeder in "The Reaper's Harvest" (quest 6901, objective 12933, vehicle 33812).
+      assert length(routes) == 22
 
       for %{kind: kind, objective_id: objective_id, quest_id: quest_id, world_id: world_id} <-
             routes do
@@ -449,6 +450,38 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
 
     test "the usage line names it" do
       assert Shortcuts.usage() =~ "/c tp challenge <challenge id or title words>"
+    end
+  end
+
+  describe "built_once/3" do
+    # A persistent term put or erased makes the runtime scan every process's heap: the tables are put
+    # once per node, however many players ask for them at the same moment.
+    test "concurrent first callers build and put the term once" do
+      name = :"built_once_test_#{System.unique_integer([:positive])}"
+      on_exit(fn -> :persistent_term.erase({Shortcuts, name}) end)
+      builds = :counters.new(1, [])
+
+      build = fn ->
+        :counters.add(builds, 1, 1)
+        Process.sleep(50)
+        [1, 2, 3]
+      end
+
+      results =
+        1..8
+        |> Enum.map(fn _ -> Task.async(fn -> Shortcuts.built_once(name, [], build) end) end)
+        |> Enum.map(&Task.await/1)
+
+      assert Enum.uniq(results) == [[1, 2, 3]]
+      assert :counters.get(builds, 1) == 1
+      assert Shortcuts.built_once(name, [], build) == [1, 2, 3]
+      assert :counters.get(builds, 1) == 1
+    end
+
+    test "an empty build is returned and not kept" do
+      name = :"built_once_test_#{System.unique_integer([:positive])}"
+      assert Shortcuts.built_once(name, %{}, fn -> %{} end) == %{}
+      assert :persistent_term.get({Shortcuts, name}, :none) == :none
     end
   end
 end

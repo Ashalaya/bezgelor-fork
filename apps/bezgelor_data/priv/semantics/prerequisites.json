@@ -503,14 +503,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The local player's display gender is `value` (Equal) or is not (NotEqual).",
+   "meaning": "The local player's display gender is `value` (Equal) or is not (NotEqual). The client's failure text says: 'Gender requirement not met'.",
    "name": "Gender",
-   "next_experiment": "",
+   "next_experiment": "Model type 10 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c5e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover both display genders, since the client reads the local player's field +0x34.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Model the local player's display gender (unit +0x34) in prereq_oracle.py, add type 10 to COVERED_TYPES and regenerate the fixture; a client session on a gender-gated spell's tooltip would then say which value is which gender."
   },
   "100": {
    "consumers": [],
@@ -829,14 +830,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The non-player unit's bit (its QuestChecklistIdx) is set in path mission `objectId`'s objective flags (Equal) or is not (NotEqual); with no non-player unit, Equal fails and NotEqual holds.",
+   "meaning": "The non-player unit's bit (its QuestChecklistIdx) is set in path mission `objectId`'s objective flags (Equal) or is not (NotEqual); with no non-player unit, Equal fails and NotEqual holds. The client's failure text says: 'Quest object requirement not met'.",
    "name": "QuestObjective7",
-   "next_experiment": "",
+   "next_experiment": "Model type 107 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fff0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a non-player unit with its bit set and one without it, and a mission the client was not given.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate's objective flags for a mission with one objective done, replayed through the client's type 107 function, would settle that the bit is read from +0x1c and not from the mission's state."
   },
   "108": {
    "consumers": [],
@@ -979,7 +981,9 @@
    ]
   },
   "110": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1000,24 +1004,28 @@
      "kind": "data-correlation",
      "note": "47 conditions; comparisons {1: 26, 3: 6, 4: 7, 5: 5, 6: 3}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 110"
-     ],
-     "statement": "The condition tests what the failure text names ('Player path mission count not correct'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a00e0",
+     "source": "WildStar64.exe 1.7.8.16042: case 110 calls manager vtable +0x4c0 = 0x1404a00e0: the current episode's mission objectId (0x1403d7bc0); its vfunc +0x30 (checklist by type) picks vfunc +0x48 (popcount of +0x1c) or +0x40 (+0x1c); the int compare with value"
+    },
+    {
+     "kind": "guide",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PathMissionObjectiveCompletedCount"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Player path mission count not correct'.",
+   "hypotheses": [],
+   "meaning": "Path mission `objectId`'s completed count (its objective flags' bit count for a checklist mission, the flags as a number otherwise) compared with `value`, any comparison; a mission the client was not given counts 0. The client's failure text says: 'Player path mission count not correct'.",
    "name": "PlayerPathMissionCount",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Model type 110 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a00e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a checklist mission (bit count) and a plain-flags mission, and a mission the client was not given (counts 0).",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ],
+   "next_experiment": "Run the client's type 110 function under the oracle with a faked path mission whose objective flags have 3 of 5 bits set, once for a checklist type and once for another: the answers settle the popcount against the flags read as a number."
   },
   "111": {
    "consumers": [],
@@ -1482,14 +1490,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23.",
+   "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23. The client's failure text says: 'Player death state not correct'.",
    "name": "DeadState",
-   "next_experiment": "",
+   "next_experiment": "Model type 12 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c800) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must vary the two death fields (+0x250, +0x254) and the state value 23 separately, since the reading is their OR.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 12 function under the prerequisite oracle with a unit whose death fields (+0x250, +0x254) are set and clear and one whose state (+0x80) is 23: the four answers settle whether the state alone makes a unit dead for the condition."
   },
   "120": {
    "consumers": [
@@ -1663,7 +1672,9 @@
    "tests": []
   },
   "123": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1684,24 +1695,36 @@
      "kind": "data-correlation",
      "note": "184 conditions; comparisons {1: 86, 3: 3, 4: 86, 5: 7, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a09d0",
+     "source": "WildStar64.exe 1.7.8.16042: case 123 calls manager vtable +0x568 = 0x1404a09d0: the event of objective objectId (vfunc +0x40), active (event vfunc +0x68), then the objective (vfunc +0x30) and its vfunc +0x98, the int compare with value"
+    },
+    {
+     "kind": "guide",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PublicEventObjectiveState (count or owning team)"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 123"
+      "0x1404a09d0"
      ],
-     "statement": "The condition tests what the failure text names ('Public event objective requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The objective's vfunc +0x98 answers its count; the community table says some objectives answer their owning team"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Public event objective requirement not met'.",
+   "meaning": "Public event objective `objectId`'s count compared with `value`, any comparison, while its event is active; 0 otherwise. The client's failure text says: 'Public event objective requirement not met'.",
    "name": "Unknown123",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Read the public event objective classes' vfunc +0x98 for which types answer a team.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "124": {
    "consumers": [],
@@ -1781,14 +1804,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The challenge `objectId` is on cooldown (Equal) or is not (NotEqual): ServerChallengeUpdate's OnCooldown bit.",
+   "meaning": "The challenge `objectId` is on cooldown (Equal) or is not (NotEqual): ServerChallengeUpdate's OnCooldown bit. The client's failure text says: 'Challenge requirement not met'.",
    "name": "Challenge125",
-   "next_experiment": "",
+   "next_experiment": "Model type 125 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fac0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge on cooldown and one that is not, since the reading is ServerChallengeUpdate's OnCooldown bit.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate for a challenge that goes on and off cooldown, replayed through the client's type 125 function, would settle that +0x34 is the OnCooldown bit."
   },
   "126": {
    "consumers": [],
@@ -1812,6 +1836,11 @@
      "kind": "data-correlation",
      "note": "72 conditions; comparisons {1: 42, 2: 30}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite.tbl, PathSoldierEvent.tbl, Creature2.tbl",
+     "note": "objectId names a PathSoldierEvent (the holdout's event) in 71 of 72 conditions; value is 0 in 66, 1 or 2 in 3 each. Only 12 Creature2 rows use these conditions (visibility, priority, anim state)"
     }
    ],
    "hypotheses": [
@@ -1826,7 +1855,7 @@
    ],
    "meaning": "Probably what the client's failure text says: 'Path holdout requirement not met'. The client always fails it: a server-side condition.",
    "name": "PathHoldout",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "What `value` 0, 1 and 2 test (an event state?): a retail capture of a holdout unit appearing or vanishing as its holdout starts and ends.",
    "special_cases": [],
    "status": "hypothesis",
    "tests": []
@@ -1853,6 +1882,11 @@
      "kind": "data-correlation",
      "note": "11 conditions; comparisons {1: 10, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite.tbl, every table with a prerequisite column",
+     "note": "objectId names a PathSoldierEvent in all 11 conditions (value 0); no table refers to any of the 11 prerequisites, so nothing in the data evaluates it"
     }
    ],
    "hypotheses": [
@@ -2007,14 +2041,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The item `value` is equipped (Equal) or is not (NotEqual).",
+   "meaning": "The item `value` is equipped (Equal) or is not (NotEqual). The client's failure text says: 'Item equipment requirement not met'.",
    "name": "ItemEquipped",
-   "next_experiment": "",
+   "next_experiment": "Model type 13 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d1c0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must hold the item equipped and in the bags, in turn, since the scan covers both.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 13 function under the oracle with a faked inventory holding the row's Item2 equipped and only in the bags: the two answers settle that the scan's flag 1 is the equipped items alone."
   },
   "130": {
    "consumers": [
@@ -2638,17 +2673,21 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 143"
+     "confidence": "medium",
+     "counter_evidence": [
+      "the server keeps a difficulty only for an encounter's boss, so the same reading needs a world difficulty it does not have"
      ],
-     "statement": "The condition tests what the failure text names ('Difficulty requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "evidence": [
+      "case 143 (0x14049ef70) compares the game global's field +0x6424 with `value`, one value for the whole world the unit is in",
+      "all 113 conditions compare Equal, 39 against 0 and 74 against 1",
+      "Spell4 76107's two vulnerability rows give 10 s under value 0 and 5 s under value 1, the pair a normal and a veteran version of one spell"
+     ],
+     "statement": "The difficulty is one value for the world the unit is in (normal 0, veteran 1), not a property of the unit or the encounter"
     }
    ],
    "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
    "name": "Difficulty",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "A retail capture of the client's +0x6424 in a normal and a veteran run of one expedition (or of the two Spell4 76107 rows' vulnerability tooltip in each) would settle that the field is the instance's difficulty.",
    "special_cases": [],
    "status": "probable",
    "tests": []
@@ -3175,14 +3214,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "Path mission `objectId`'s state (GetMissionState: 0 not given, 1 not started Scan, 2 unlocked, 3 started, 4 complete) compared with `value`, any comparison.",
+   "meaning": "Path mission `objectId`'s state (GetMissionState: 0 not given, 1 not started Scan, 2 unlocked, 3 started, 4 complete) compared with `value`, any comparison. The client's failure text says: 'Path mission requirement not met'.",
    "name": "PathMission155",
-   "next_experiment": "",
+   "next_experiment": "Model type 155 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a0360) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover each GetMissionState value the registry names (0 to 4), since the comparison is any of them.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's GetMissionState (0x14056b410) under the oracle for a mission of each type in each of the five states and compare it with Path.Missions.client_state/2; a retail capture of a mission being unlocked and completed fixes its boundaries."
   },
   "159": {
    "consumers": [],
@@ -3262,14 +3302,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The distance from the unit to WorldLocation2 `objectId` compared with `value` (a float), any comparison; a location of another world, or none, fails.",
+   "meaning": "The distance from the unit to WorldLocation2 `objectId` compared with `value` (a float), any comparison; a location of another world, or none, fails. The client's failure text says: 'Distance requirements not met'.",
    "name": "DistanceToWorldLocation",
-   "next_experiment": "",
+   "next_experiment": "Model type 16 in tools/semantics/prereq_oracle.py (the client's function at 0x14049e490) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must place the unit in another world as well as in the location's world, on both sides of value.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 16 function under the oracle with a unit placed just inside and just outside a sampled row's `value` metres of its WorldLocation2, and in another world: the three answers settle the float compare and the world check."
   },
   "160": {
    "consumers": [],
@@ -4482,14 +4523,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread.",
+   "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The client's failure text says: 'Pet flair requirement not met'.",
    "name": "PetFlair",
-   "next_experiment": "",
+   "next_experiment": "Model type 190 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a14d0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a player with and without the unlock, and a unit that is not a player (false).",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle how the player's flair count is compared with the value the row's unlockBitIndex01 gives (1 or 2)."
   },
   "191": {
    "consumers": [],
@@ -4724,14 +4766,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The unit's UnitRace is `value` (Equal) or is not (NotEqual); a unit without one reads 0.",
+   "meaning": "The unit's UnitRace is `value` (Equal) or is not (NotEqual); a unit without one reads 0. The client's failure text says: 'Racial requirement not met'.",
    "name": "Racial",
-   "next_experiment": "",
+   "next_experiment": "Model type 196 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c520) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a unit with no race (reads 0) as well as each race in the rows.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 196 function under the oracle with a faked unit carrying each UnitRace id the 40 rows name (35, 61, 97, 121, 169, 241-243): the answers settle the Equal/NotEqual read, and a character-creation capture names which race is which."
   },
   "197": {
    "consumers": [],
@@ -4988,7 +5031,9 @@
    "tests": []
   },
   "201": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5009,24 +5054,28 @@
      "kind": "data-correlation",
      "note": "93 conditions; comparisons {1: 22, 2: 71}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 201"
-     ],
-     "statement": "The condition tests what the failure text names ('Achievement object requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049f810",
+     "source": "WildStar64.exe 1.7.8.16042: case 201 calls manager vtable +0x430 = 0x14049f810: the achievement (manager +0x70, by objectId), 0x140642a00(value): (1 << value) & +0x14 below 32, & +0x18 below 64"
+    },
+    {
+     "kind": "guide",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it AchievementObjectiveCompleted"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Achievement object requirement not met'.",
+   "hypotheses": [],
+   "meaning": "Bit `value` of achievement `objectId`'s data (a checklist's rows: bits 0-31 of data0, 32-63 of data1) is set (Equal) or is not (NotEqual). The client's failure text says: 'Achievement object requirement not met'.",
    "name": "AchievementObject",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Model type 201 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f810) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must set the data0 and data1 halves of the achievement's bits separately, since bit `value` can be in either.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ],
+   "next_experiment": "A retail capture of an achievement's checklist progressing (its data0 then data1) replayed through the client's type 201 function would settle the bit order of the two 32-bit halves."
   },
   "203": {
    "consumers": [],
@@ -5553,14 +5602,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The unit's shield as a percentage of its maximum compared with `value` (a float), any comparison.",
+   "meaning": "The unit's shield as a percentage of its maximum compared with `value` (a float), any comparison. The client's failure text says: 'Shield requirement not met'.",
    "name": "Shield215",
-   "next_experiment": "",
+   "next_experiment": "Model type 215 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a4cf0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The client evaluates this case inline in the switch of FUN_1404a2100 with no vtable call, so the oracle needs that inline case, not a per-type function; the states must vary the shield as a percentage.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 215 function under the oracle with the unit's shield at 0, `value` and its maximum: all 34 conditions use one of the four ordering comparisons, so the boundaries settle the float compare in both directions."
   },
   "216": {
    "consumers": [],
@@ -5773,7 +5823,9 @@
    ]
   },
   "220": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5794,15 +5846,28 @@
      "kind": "data-correlation",
      "note": "46 conditions; comparisons {1: 13, 2: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x14049fe80",
+     "source": "WildStar64.exe 1.7.8.16042: case 220 calls manager vtable +0x498 = 0x14049fe80: the mission (0x1403d7bc0), its vfunc +0x50 = 0x140575ae0, (1 << value) & field +0x1c"
+    },
+    {
+     "kind": "guide",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PlayerPathMissionObjectiveIsCompleted"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
+   "meaning": "Bit `value` of path mission `objectId`'s objective flags is set (Equal) or is not (NotEqual); a mission the client was not given: Equal fails, NotEqual holds.",
    "name": "Unknown220",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Model type 220 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fe80) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a mission the client was given and one it was not, with the bit set and clear.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate in which one objective flag bit changes, replayed through the client's type 220 function, would settle that it reads the same +0x1c flags as type 107 with the bit in `value`."
   },
   "221": {
    "consumers": [
@@ -6317,14 +6382,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The AMP (EldanAugmentation) `objectId` is among the player's unlocked AMPs (Equal) or is not (NotEqual); any other unit fails. `value` is unread. The AMP items' 'already unlocked' gate.",
+   "meaning": "The AMP (EldanAugmentation) `objectId` is among the player's unlocked AMPs (Equal) or is not (NotEqual); any other unit fails. `value` is unread. The AMP items' 'already unlocked' gate. The client's failure text says: 'Eldan augmentation requirement not met'.",
    "name": "UnlockedAmp",
-   "next_experiment": "",
+   "next_experiment": "Model type 231 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d7b0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include an AMP in the player's unlocked list and one that is not, and a unit that is not a player (fails).",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerUnlockedAmps with a known EldanAugmentation id, replayed through the client's type 231 function, would confirm that the condition scans the u16 list at +0x6df4."
   },
   "232": {
    "consumers": [],
@@ -6378,7 +6444,7 @@
     {
      "address": "0x1404a2100",
      "kind": "client-decompile",
-     "note": "calls the manager's vtable 0x1a8 -> 0x14049d820",
+     "note": "calls the manager's vtable 0x1a8 -> 0x14049d820, which compares the selected rank byte against the requested Spell4's rank byte at 0x14049d90d-0x14049d915; comparison 1 uses the unsigned greater-than-or-equal result and 2 negates it",
      "source": "WildStar64.exe 1.7.8.16042 FUN_1404a2100 (condition switch, 295 cases)"
     },
     {
@@ -6393,20 +6459,33 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "high",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 233"
+      "WildStar64.exe 1.7.8.16042 FUN_14049d820",
+      "Prerequisite 36465 and Feedback tooltip 491709"
      ],
-     "statement": "The condition tests what the failure text names ('Spell requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "For Feedback, the selected active-set rank must be at least the rank of the Spell4 named by objectId."
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell requirement not met'.",
+   "meaning": "For Feedback prerequisite 36465, compare the active-set rank with the rank of the Spell4 named by objectId. The other uses are not enabled.",
    "name": "Spell233",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
-   "special_cases": [],
+   "next_experiment": "Audit other prerequisites and the client's alternate rank lookup before extending the rule.",
+   "special_cases": [
+    {
+     "ids": [
+      36465
+     ],
+     "issue": "#708",
+     "match": "@checked_spell_rank",
+     "reason": "Feedback's Tier 4 proc requires the ability slotted (221) and a selected rank at or above Spell4 56105 (233). Other rows using type 233 are unchanged.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/combat/glance_procs_test.exs"
+   ]
   },
   "234": {
    "consumers": [],
@@ -6897,12 +6976,13 @@
    "hypotheses": [],
    "meaning": "The account knows DyeColorRamp `objectId` (Equal) or does not (NotEqual): its generic unlock of type 1 (dye) for the ramp, and the ramp's own prerequisiteId when set. False for a unit that is not a player. `value` is unread.",
    "name": "DyeKnown",
-   "next_experiment": "",
+   "next_experiment": "Model type 245 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a1790) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover the account's unlock of the ramp by its own prerequisite and by the generic dye unlock, since the reading uses both.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a dye being unlocked, replayed through the client's type 245 function, would settle whether the DyeColorRamp row's own prerequisiteId (+0x18) is evaluated in place of the generic unlock or as well as it."
   },
   "246": {
    "consumers": [
@@ -6937,14 +7017,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags, in the bank or in the shared realm bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread.",
+   "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags, in the bank or in the shared realm bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread. The client's failure text says: 'Inventory requirement not met'.",
    "name": "Inventory",
-   "next_experiment": "",
+   "next_experiment": "Model type 246 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d240) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must place the item in each place the scan reads: equipped, the bags, the bank and the shared realm bank.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 246 function under the oracle with a faked inventory holding the item in the bags, the bank and the shared realm bank in turn (flags 0x2, 0x4, 0x400): each answer settles which of them the client counts."
   },
   "248": {
    "consumers": [],
@@ -7963,12 +8044,13 @@
    "hypotheses": [],
    "meaning": "The account has unlocked the costume item `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The costume items' 'already unlocked' gate.",
    "name": "CostumeUnlocked",
-   "next_experiment": "",
+   "next_experiment": "Model type 275 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a17e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include an account with and without the costume unlocked, and a unit that is not a player (false).",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a costume item being unlocked, replayed through the client's type 275 function, would confirm the binary search over the sorted unlocked ids and which item slot list it reads (row +0x17c)."
   },
   "276": {
    "consumers": [],
@@ -8790,7 +8872,10 @@
    "tests": []
   },
   "31": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Zone.Instance"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8811,24 +8896,28 @@
      "kind": "data-correlation",
      "note": "215 conditions; comparisons {1: 112, 2: 103}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 31"
-     ],
-     "statement": "The condition tests what the failure text names ('Distance requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ed50",
+     "source": "WildStar64.exe 1.7.8.16042: case 31 calls manager vtable +0x368 = 0x14049ed50: walks the unit list (global +0x6f30, next +0x60), a unit whose id (vfunc +8) is objectId and whose squared distance to the unit's position (+0x11e0) is at most value squared"
+    },
+    {
+     "kind": "guide",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it CreatureOfTypeCreature2IdWithinRange"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Distance requirement not met'.",
+   "hypotheses": [],
+   "meaning": "A unit of Creature2 `objectId` is within `value` metres of the unit (Equal), or none is (NotEqual); dead units count. The client's failure text says: 'Distance requirement not met'.",
    "name": "CreatureWithinDistance",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Model type 31 in tools/semantics/prereq_oracle.py (the client's function at 0x14049ed50) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a dead creature of the objectId, since dead units count.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ],
+   "next_experiment": "Model the client's unit list in prereq_oracle.py and run a type 31 row with a creature of its Creature2 id just inside and just outside `value` metres, one of them dead: the answers settle the inclusive comparison and whether dead units count."
   },
   "33": {
    "consumers": [
@@ -9099,7 +9188,7 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The unit is Creature2 `value` (Equal) or is not (NotEqual); any other comparison fails. The client reads the id of the unit's creature record (0 for a player); `objectId` is unread.",
+   "meaning": "The unit is Creature2 `value` (Equal) or is not (NotEqual); any other comparison fails. The client reads the id of the unit's creature record (0 for a player); `objectId` is unread. The client's failure text says: 'Incorrect creature'.",
    "name": "IsCreature",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [
@@ -9190,15 +9279,16 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread. The gathering tools' damage rows name their node this way (the Faction2 children of 841 Harvesting Nodes; 29471-29474).",
+   "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread. The gathering tools' damage rows name their node this way (the Faction2 children of 841 Harvesting Nodes; 29471-29474). The client's failure text says: 'Faction requirement not met'.",
    "name": "Faction",
-   "next_experiment": "",
+   "next_experiment": "Model type 4 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c620) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include units of another faction, since the client's function returns false for a unit it cannot read.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs",
     "apps/bezgelor_world/test/spell/harvest_faction_prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Add type 4 to prereq_oracle.COVERED_TYPES (the unit state already carries its faction) and regenerate the differential fixture; agreement over the 299 rows would confirm the vtable +0x58 read against the client's own evaluator."
   },
   "40": {
    "consumers": [
@@ -9617,7 +9707,7 @@
      "statement": "The faction object's vfunc +0x20 answers the player's reputation amount with the faction (the server's Faction2 id => amount)"
     }
    ],
-   "meaning": "The unit's reputation with Faction2 `objectId` compared with `value` (a float) by any comparison; a faction it has no reputation with reads 0.",
+   "meaning": "The unit's reputation with Faction2 `objectId` compared with `value` (a float) by any comparison; a faction it has no reputation with reads 0. The client's failure text says: 'Reputation requirement not met'.",
    "name": "Reputation",
    "next_experiment": "Read the vtable of the player's faction object (unit +0x118) for slot +0x20.",
    "special_cases": [],
@@ -9714,14 +9804,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "How many of Item2 `objectId` the player holds (equipped and bags) compared with `value`, any comparison.",
+   "meaning": "How many of Item2 `objectId` the player holds (equipped and bags) compared with `value`, any comparison. The client's failure text says: 'You do not have the correct number of items'.",
    "name": "ItemQuantity",
-   "next_experiment": "",
+   "next_experiment": "Model type 51 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d280) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must split the player's copies between equipped and the bags, since both count toward the total.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 51 function under the oracle with a faked inventory count below, equal to and above `value`, once with the items in the bags and once equipped: the answers settle both the comparison and which containers the 0x303 count reads."
   },
   "52": {
    "consumers": [
@@ -9776,7 +9867,9 @@
    ]
   },
   "53": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9797,24 +9890,23 @@
      "kind": "data-correlation",
      "note": "33 conditions; comparisons {1: 33}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 53"
-     ],
-     "statement": "The condition tests what the failure text names ('You do not meet the player path episode requirement'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fd80",
+     "source": "WildStar64.exe 1.7.8.16042 0x14049fd80 (type 53, manager vtable +0x480)",
+     "note": "the path manager (0x140c65970) +0x58, its current episode; the episode row's id (+0x48 -> +0) is compared with the condition's value; Equal returns it, NotEqual its negation"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You do not meet the player path episode requirement'.",
+   "hypotheses": [],
+   "meaning": "The current path episode is `value`: Equal, or NotEqual not (all 33 conditions are Equal, objectId 0). The client's failure text says: 'You do not meet the player path episode requirement'.",
    "name": "PathEpisode",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "54": {
    "consumers": [
@@ -9849,14 +9941,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "Path mission `value` is under way (Equal) or not (NotEqual): known to the client and, for a Holdout its holdout running, for Assassinate to SWAT started; any other type counts once known. `objectId` is unread.",
+   "meaning": "Path mission `value` is under way (Equal) or not (NotEqual): known to the client and, for a Holdout its holdout running, for Assassinate to SWAT started; any other type counts once known. `objectId` is unread. The client's failure text says: 'You do not meet the player path mission requirement'.",
    "name": "PlayerPathMission",
-   "next_experiment": "",
+   "next_experiment": "Model type 54 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fdc0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover a Holdout with its running holdout and an Assassinate with a started SWAT, since those two meanings differ.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate for a Holdout, an Assassinate to SWAT and one other mission type, replayed through the client's type 54 function, would settle what 'under way' reads for each type."
   },
   "55": {
    "consumers": [],
@@ -10107,7 +10200,10 @@
    "tests": []
   },
   "61": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Zone.PlayerPaths.unit_view/1"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10128,24 +10224,28 @@
      "kind": "data-correlation",
      "note": "25 conditions; comparisons {1: 9, 4: 16}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 61"
-     ],
-     "statement": "The condition tests what the failure text names ('Path mission count is incorrect'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fef0",
+     "source": "WildStar64.exe 1.7.8.16042 0x14049fef0 -> 0x1404a1aa0 (type 61, manager vtable +0x4a0)",
+     "note": "0x1404a1aa0 finds the episode by id in the path manager's tree (+0x40, key +0x20), or takes the current one (+0x58) for 0, and counts its missions whose vfunc +0x38 (complete) answers true; the generic compare 0x1404a2090 then compares the count with the value"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Prerequisite.tbl, PathEpisode.tbl",
+     "note": "objectId names an episode in 22 of 25 conditions (12, 13, 16, 36-41, 282-285); 1619 (3 conditions) is no episode and counts 0; value 1-10"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Path mission count is incorrect'.",
+   "hypotheses": [],
+   "meaning": "How many missions of path episode `objectId` (0: the current one) are complete, compared with `value` by any comparison. The client's failure text says: 'Path mission count is incorrect'.",
    "name": "PathMissionCount",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "62": {
    "consumers": [],
@@ -10367,14 +10467,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "Path mission `value` is complete (Equal) or is not (NotEqual); a mission the client was not given is not complete. `objectId` is unread.",
+   "meaning": "Path mission `value` is complete (Equal) or is not (NotEqual); a mission the client was not given is not complete. `objectId` is unread. The client's failure text says: 'You do not meet the path mission requirement'.",
    "name": "PathMissionRequirement",
-   "next_experiment": "",
+   "next_experiment": "Model type 67 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fe10) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a mission the client was not given (not complete) and one that is complete.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 67 function under the oracle on one mission of each type in the not-given, started and complete states: the three answers settle whether the Completed bit (+0x24) is the only field it reads."
   },
   "68": {
    "consumers": [
@@ -10466,14 +10567,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated.",
+   "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated. The client's failure text says: 'Challenge requirement not met'.",
    "name": "ChallengeRequirement",
-   "next_experiment": "",
+   "next_experiment": "Model type 69 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f990) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge the client was never told about (reads not activated) and an activated one.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate for a challenge before and after it activates, replayed through the client's type 69 function, would settle that +0x30 is the Activated bit outside the decompile."
   },
   "7": {
    "consumers": [
@@ -10595,12 +10697,13 @@
    "hypotheses": [],
    "meaning": "Vital `objectId` as a percentage of its maximum (value x 100.0 / maximum, a float) compared with `value`: Health (1), Shield (3), Focus (15) and the class resources.",
    "name": "VitalPercent",
-   "next_experiment": "",
+   "next_experiment": "Model type 71 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a23ad) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The client reads the vitals inline (its getters are switches on the Vital enum), so the oracle needs both getters; the states must cover Health, Shield, Focus and the class resources the registry names.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 71 function under the oracle for each vital (1 Health, 3 Shield, 15 Focus and a class resource) at 0, `value` and its maximum: the boundaries settle the float compare the 166 rows use."
   },
   "73": {
    "consumers": [
@@ -10688,14 +10791,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked.",
+   "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked. The client's failure text says: 'The specified challenge is locked'.",
    "name": "ChallengeLocked",
-   "next_experiment": "",
+   "next_experiment": "Model type 74 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fa80) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge the client was never told about (reads locked) and an unlocked one.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate where a challenge is unlocked and later activated, replayed through the client's type 74 function, would settle that +0x2c is the Unlocked bit rather than another state field."
   },
   "76": {
    "consumers": [
@@ -11394,17 +11498,20 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The active path's level compared with `value`, any comparison.",
+   "meaning": "The active path's level compared with `value`, any comparison. The client's failure text says: 'Incorrect path level'.",
    "name": "PathLevel",
-   "next_experiment": "",
+   "next_experiment": "Model type 91 in tools/semantics/prereq_oracle.py (the client's function at 0x14049ffb0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must sweep the path level across each comparison's threshold, since the rows use levels 1 to 30.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 91 function under the oracle with a faked path manager at a level either side of a type 91 row's value (134 of the 139 rows compare >=): the answers settle that the indexed dword is the level, not the experience."
   },
   "92": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11425,23 +11532,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 92"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell conditions not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "note": "The condition reads the Spell4Prerequisites row objectId and walks the player's recent events (kind, time): flags 0x20/0x40/0x100/0x80/0xc00 select kinds 4/5/6/7/8; one within value ms (0: GameFormula 100 dataint0, 4000) makes Equal true, NotEqual false. Kind 8 is recorded when the player's own ServerSpellGo has targets, kind 6 when one of them is a critical (combat result 1); kind 4 comes from ServerSpellRemove, which Bez does not send; kinds 5 and 7 have no source.",
+     "source": "Prerequisite type 92 handler; recent-event list writer; ServerSpellGo handler"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell conditions not met'.",
-   "name": "SpellCondition92",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "An event of a kind the Spell4Prerequisites row objectId selects happened to the player within value ms (0: GameFormula 100): kind 8 the player's spell going off on targets, kind 6 a critical of it; kinds 4, 5 and 7 never recorded. The client checks it itself for the action bar runner glow (Spell4.prerequisiteIdRunner).",
+   "name": "RecentEvent",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "93": {
@@ -11518,14 +11621,15 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "The non-player unit's checklist bit (its QuestChecklistIdx) is set in objective `value` of quest `objectId` in the player's log (Equal), or is not (NotEqual). The non-player unit is the unit itself or, when the unit is a player, the other unit; with none, Equal fails and NotEqual holds. Only checklist objectives (types 10, 13, 14, 18; 27 and 28 by their data) have bits.",
+   "meaning": "The non-player unit's checklist bit (its QuestChecklistIdx) is set in objective `value` of quest `objectId` in the player's log (Equal), or is not (NotEqual). The non-player unit is the unit itself or, when the unit is a player, the other unit; with none, Equal fails and NotEqual holds. Only checklist objectives (types 10, 13, 14, 18; 27 and 28 by their data) have bits. The client's failure text says: 'Quest objective requirements not met'.",
    "name": "QuestObjective6",
-   "next_experiment": "",
+   "next_experiment": "Model type 94 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f5b0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a quest in the player's log with the objective's bit set and clear, and a quest that is not in the log.",
    "special_cases": [],
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 94 function under the oracle on a checklist objective with one QuestChecklistIdx bit set and another clear, with the checking unit a creature carrying that idx: the two answers settle the bit read."
   },
   "95": {
    "consumers": [

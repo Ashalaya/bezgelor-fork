@@ -8,22 +8,29 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     ("Opening") for the door outside and 47118 ("Exiting") for the one inside,
     each with the generic Activate spell (Spell4 1817, 2 s, 3 m) and the
     invisible model, passive. Using it (ClientActivateUnitCast) is the door:
-    `used/3` runs `interact/3`. A different door (a remodel) replaces the units.
+    `used/3` runs `interact/3`. A different door (a remodel) replaces the units;
+    a door reported at another place on the same side of the house replaces that one.
+  * `clear/1`, `put_out/2`: the house was replaced: its doors go, and the players
+    inside are put at the residence's entrance.
     The client's own door marker (Creature2 72338, the decor's active prop,
     attached with ServerHousingAttachUnitToDecorItem) did not work: see
     `docs/research/2026-10-11-housing.md`, "The door, third try".
+  * `moved/3`: a player who falls below every house is put back at the house's door.
   * `interact/3`: ClientHousingDoorInteraction: the player moves to the
     other side of the door (the zone tells its connection to teleport; same
     instance, so only the map entry repeats).
 
   Logs `[Housing]`; telemetry `[:bezgelor, :housing, :door]` (`action: :spawn |
-  :use | :refused`).
+  :use | :refused | :fall`).
   """
 
-  alias BezgelorWorld.Housing.{Doors, Exit}
+  alias BezgelorWorld.Housing.{Doors, Exit, Plugs}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
+
+  # The connection takes the player out of the zone to move it; until then it goes on falling.
+  @fall_again_ms 5_000
 
   @doc "The doors the residence zone knows (reported by clients)."
   @spec doors(map()) :: [Doors.door()]
@@ -59,20 +66,21 @@ defmodule BezgelorWorld.Zone.HousingDoors do
         do: clear(state),
         else: state
 
-    existing = doors(state)
+    if Enum.any?(doors(state), &same?(&1, door)) do
+      state
+    else
+      # One door a side, the latest report: the house may have changed under the same door decor.
+      ground = ground(r)
+      {_, y, _} = door.position
+      inside? = Doors.inside?(y, ground)
 
-    cond do
-      Enum.any?(existing, &same?(&1, door)) ->
-        state
-
-      length(existing) >= 2 ->
-        Logger.warning("[Housing] a third door place reported by #{ctx.character.name}: ignored")
-        state
-
-      true ->
-        spawn_door(state, r, ctx, door)
+      state
+      |> remove(fn %{position: {_, old, _}} -> Doors.inside?(old, ground) == inside? end)
+      |> spawn_door(r, ctx, door)
     end
   end
+
+  defp ground(r), do: elem(Plugs.anchor(r.property_info_id, 0), 1)
 
   defp same?(a, b), do: a.decor_id == b.decor_id and close?(a.position, b.position)
 
@@ -81,8 +89,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
 
   defp spawn_door(state, r, ctx, door) do
     {x, y, z} = door.position
-    ground = elem(BezgelorWorld.Housing.Plugs.anchor(r.property_info_id, 0), 1)
-    creature = Doors.unit_creature(y, ground)
+    creature = Doors.unit_creature(y, ground(r))
 
     spawn_def = %{
       entity_type: 0,
@@ -123,9 +130,67 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     end
   end
 
-  defp clear(state) do
-    cs = Enum.reduce(doors(state), state.zone_creatures, fn %{guid: guid}, cs -> Creatures.remove(cs, guid) end)
-    %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, [])}
+  @doc "Forget the doors and remove their units: the house they belong to is gone."
+  @spec clear(map()) :: map()
+  def clear(state), do: remove(state, fn _door -> true end)
+
+  defp remove(state, fun) do
+    {gone, kept} = Enum.split_with(doors(state), fun)
+    cs = Enum.reduce(gone, state.zone_creatures, &Creatures.remove(&2, &1.guid))
+    %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, kept)}
+  end
+
+  @doc "The house of residence `r` was replaced: the players inside it go to the residence's entrance."
+  @spec put_out(map(), map()) :: :ok
+  def put_out(state, r) do
+    ground = ground(r)
+
+    for {guid, %{connection: connection, character: character}} <- state.player_info,
+        %{position: {_, y, _}} <- [Map.get(state.entities, guid)],
+        Doors.inside?(y, ground) do
+      Logger.info("[Housing] #{character.name} is put out of residence #{r.id}'s replaced house")
+      send(connection, {:teleport_to, BezgelorWorld.Housing.entrance(r)})
+    end
+
+    :ok
+  end
+
+  @doc """
+  Player `guid` moved to `position`: below every house (`Doors.below_houses?/1`) there is nothing to
+  land on, so the player goes to the house's outside door, or to the residence's entrance when the
+  zone doesn't know the door.
+  """
+  @spec moved(map(), non_neg_integer(), {number(), number(), number()}) :: map()
+  def moved(%{housing: %{residence: r}} = state, guid, {_, y, _} = position) do
+    now = System.monotonic_time(:millisecond)
+
+    # (A place in a plug's own world, as `Plugs.interior?/1` has it, is not below anything here.)
+    with true <- Doors.below_houses?(y) and not Plugs.interior?(position),
+         %{connection: connection, character: character} = info <- state.player_info[guid],
+         true <- now - Map.get(info, :house_fall_at, now - @fall_again_ms) >= @fall_again_ms do
+      Logger.warning(
+        "[Housing] #{character.name} fell below the house of residence #{r.id} " <>
+          "(plug #{r.plots[0] && r.plots[0].plug_item_id}, at #{inspect(position)}): put back at its door"
+      )
+
+      :telemetry.execute([:bezgelor, :housing, :door], %{count: 1}, %{action: :fall})
+      send(connection, {:teleport_to, above(state, r, position)})
+      put_in(state.player_info[guid], Map.put(info, :house_fall_at, now))
+    else
+      _ -> state
+    end
+  end
+
+  def moved(state, _guid, _position), do: state
+
+  defp above(state, r, position) do
+    case Doors.destination(doors(state), position) do
+      {:ok, %{side: :outside, position: place, rotation: rotation}} ->
+        %{world_id: state.zone_id, position: place, rotation: rotation, zone_id: nil}
+
+      _ ->
+        BezgelorWorld.Housing.entrance(r)
+    end
   end
 
   @doc """

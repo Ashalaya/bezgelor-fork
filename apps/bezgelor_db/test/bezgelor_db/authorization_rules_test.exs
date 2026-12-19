@@ -15,11 +15,20 @@ defmodule BezgelorDb.Authorization.RulesTest do
     for p <- Registry.all() do
       assert p.domain in Registry.domains(), p.key
       assert p.tier in Registry.tiers(), p.key
-      assert p.restricted in [nil, :super_admin, :entitlement, :tester], p.key
+      assert p.restricted in [nil, :super_admin, :entitlement, :tester, :bots], p.key
       assert p.description != "", p.key
     end
 
     assert Registry.keys() == Enum.uniq(Registry.keys())
+  end
+
+  test "running bots is no staff power, and no tier gives it; the bots page is an admin's" do
+    assert effective("Bot User") == ["bots.run"]
+    assert Enum.sort(effective("Bot Companions")) == ["bots.companions", "bots.run"]
+    refute "bots.run" in Registry.staff_keys()
+    refute "bots.companions" in Registry.staff_keys()
+    assert "bots.manage" in effective("Admin")
+    refute "bots.manage" in effective("Senior GM")
   end
 
   test "the built-in roles: each gets what its rule says" do

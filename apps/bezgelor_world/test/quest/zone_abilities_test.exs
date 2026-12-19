@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
   # A Flingatron in Point Firestorm, Celestion (creature_spawns.json, world 51); the nearest
   # other one is 64 m away.
   @flingatron_at {1530.1, -875.5, -3119.1}
+  # The call's caster prerequisite 22289 (type 26, InSubZone): WorldZone 2840, the zone at that spot.
+  @point_firestorm 2_840
   # CastResult SpellPreRequisites.
   @prerequisites 0x11
 
@@ -140,7 +142,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
       zone: zone
     } do
       {x, y, z} = @flingatron_at
-      guid = enter(zone, connection(), id: id, position: {x + 60.0, y, z}, character: [level: 6])
+      guid = enter(zone, connection(), id: id, position: {x + 60.0, y, z}, character: [level: 6, world_zone_id: @point_firestorm])
       collect_packets(200)
 
       Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
@@ -166,7 +168,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
     test "a cast within 5 m: the guardian appears, smashes the Flingatron, the use counts when it lands, it goes",
          %{id: id, zone: zone} do
       {x, y, z} = @flingatron_at
-      guid = enter(zone, connection(), id: id, position: {x + 4.0, y, z}, character: [level: 6])
+      guid = enter(zone, connection(), id: id, position: {x + 4.0, y, z}, character: [level: 6, world_zone_id: @point_firestorm])
       unit = flingatron(zone)
       collect_packets(200)
 
@@ -215,7 +217,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
 
     test "a press 10 m away is refused: no guardian, no credit", %{id: id, zone: zone} do
       {x, y, z} = @flingatron_at
-      guid = enter(zone, connection(), id: id, position: {x + 10.0, y, z}, character: [level: 6])
+      guid = enter(zone, connection(), id: id, position: {x + 10.0, y, z}, character: [level: 6, world_zone_id: @point_firestorm])
       collect_packets(200)
 
       press(zone, guid)
@@ -232,7 +234,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilitiesTest do
         enter(zone, connection(),
           id: id,
           position: {x + 400.0, y, z + 400.0},
-          character: [level: 6]
+          character: [level: 6, world_zone_id: @point_firestorm]
         )
 
       collect_packets(200)

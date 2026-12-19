@@ -29,7 +29,6 @@ defmodule BezgelorWorld.Marketplace.CommoditySatchelTest do
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)
     Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :commodity_sell_from_satchel) end)
     {:ok, seller: player("Seller")}
   end
 
@@ -136,13 +135,5 @@ defmodule BezgelorWorld.Marketplace.CommoditySatchelTest do
     assert %ServerCommodityOrderResult{result: :item_bad_id} = result(sell_item(s, @eldan_fragment, 10))
     assert [%{quantity: 10}] = bag_items(s)
     assert Db.holdings().open_orders == 0
-  end
-
-  test "the switch off (commodity_sell_from_satchel: false) sells from the bags only again", %{seller: s} do
-    Application.put_env(:bezgelor_world, :commodity_sell_from_satchel, false)
-    Satchel.put_satchel(s.character.id, %{@iron_material => 20})
-
-    assert %ServerCommodityOrderResult{result: :not_enough_to_fill_quantity} = result(sell(s, 20))
-    assert satchel(s) == 20
   end
 end

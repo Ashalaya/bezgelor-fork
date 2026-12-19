@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   Order: deflect roll -> base damage (stat parameters + entity parameters, scaled
   by the effect's multiplier and the attacker's damage-dealt multiplier) ->
-  variance (95-102%) -> armor mitigation -> crit -> glance -> shield absorb.
+  variance (95-102%) and Vigor -> armor mitigation -> crit -> glance -> shield absorb.
 
   Units are maps:
 
@@ -41,9 +41,18 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     * A victim under Vulnerability (CCState 9, Moment of Opportunity) takes
       50% more damage (the MoO spells' tooltip: "takes 50% extra damage"),
       and the combat log says so (`target_vulnerable`).
+    * An effect that is a share of the target's health (parameter type 7, 19 or
+      21, `health_share?/1`) pierces as much armor as its row's own armor pierce
+      (`dataBits04`, a float: `row_pierce/1`). Retail footage of Protogames
+      Academy: Invulnotron's failed Shield and Destroy (76164, 50%, pierce 1.0)
+      landed at its full share, Super-Invulnotron's pillar Explosion (77139, 50%,
+      no pierce) at the share less the victim's mitigation (1,487 of 2,365 at
+      35.84%). Such a hit does not crit (designed, a tester's decision,
+      2026-12-10: no retail footage shows one).
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{Auras, PersonalSpellModifiers, ThreatControl}
 
   # SpellEffectType
   @transference 0x05
@@ -84,6 +93,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @entity_type_player 20
   @entity_type_ghost 23
 
+  @target_health_parameters [@target_max_health, @target_current_health, @target_missing_health]
   @stat_parameters [@brutality, @finesse, @tech, @moxie, @insight, @grit, @assault_power, @support_power]
 
   # Property
@@ -107,6 +117,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @support_rating 36
   @stamina 40
   @rating_critical_mitigation 37
+  @rating_intensity 56
+  @rating_vigor 57
   @armor 42
   @rating_crit_chance_decrease 43
   @rating_crit_severity_increase 47
@@ -121,18 +133,71 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @ignore_armor_base 122
   @critical_hit_severity_multiplier 127
   @base_lifesteal 137
+  @melee_damage_dealt 138
+  @ranged_damage_dealt 139
+  @spell_damage_dealt 140
+  @attack_category_properties [@melee_damage_dealt, @ranged_damage_dealt, @spell_damage_dealt]
   @base_critical_mitigation 157
+  @base_intensity 158
   @damage_mitigation_physical 144
   @damage_mitigation_tech 145
   @damage_mitigation_magic 146
   @base_glance_chance 164
   @shield_mitigation_max 175
   @base_glance_amount 195
+  @base_vigor 196
 
   # DamageType
   @physical 1
   @tech_damage 2
   @magic_damage 3
+
+  # Spell4Base.school identifies the attack category, not the damage type.
+  @school_spell 0
+  @school_melee 1
+  @school_ranged 2
+  # Smackdown's nine ranks proxy their main hit to the same school-zero base.
+  # That child also has other callers, so only inherit from Smackdown's root.
+  @melee_proxy_roots %{15_997 => 37_482}
+
+  # Build 16042 damage owners with tooltip-backed dataBits04 armor penetration.
+  @armor_pierce_bases [
+    # surged Charged Shot C2-C4
+    20_727,
+    20_728,
+    20_729,
+    # True Shot
+    21_650,
+    21_651,
+    21_652,
+    21_653,
+    21_677,
+    21_681,
+    # surged Wild Barrage
+    20_744,
+    # Breaching Strikes
+    47_155,
+    26_562,
+    # Telekinetic Storm
+    19_038,
+    19_041,
+    19_042,
+    19_043,
+    19_044,
+    # Blade Dance
+    19_166,
+    # Shred, Impale
+    23_150,
+    23_759,
+    # Savage Strikes, Flak Cannon
+    36_861,
+    47_512,
+    # Bellow (Warrior class gadget)
+    34_512
+  ]
+  # Most 1.0 rows are unverified. The Stalker Risen Murder rune explicitly pierces 100%.
+  @full_armor_pierce_effects [228_151]
+  @full_pierce_bits 0x3F80_0000
 
   # CombatResult
   @critical 1
@@ -161,17 +226,69 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   `fn low, high -> integer end` with C# `Random.Next` semantics (high
   exclusive); tests pass a fixed one.
 
+  `opts[:defer_shield]` leaves the rolled damage unsplit for a delayed hit.
+  Apply `apply_shield/2` to the target's snapshot at impact.
+
   `opts[:exact]` lands the effect's own value (times `opts[:share]`), rounded
   up, and nothing else: no deflect, spread, armor, taken multiplier,
   vulnerability, Multi-Hit, crit, glance or shield share. For a gathering
   tool's pulse on its node (`BezgelorWorld.Harvest.Tools`), whose timing is the
   client's share of health a pulse.
+
+  `opts[:target_max_health]` replaces the target's maximum health in a share of
+  it. With `opts[:rolls]` too, that share is rolled as a hit is: the usual spread
+  (95-103%), the attacker's critical hit (its severity, 1.5 at base) and its
+  Multi-Hit chance, whose extra hit is half the hit (`@tool_multi_hit_share`).
+  Armor, deflect, glance and the shield's share still do not apply. Retail
+  showed a gathering tool's pulses spread (383 to 410 on one node), crit (593,
+  about 1.5 times) and Multi-Hit (188 beside a hit of 397, about half), read
+  from a recording by a community tester.
   """
   @spec calculate(unit(), unit(), map(), keyword()) :: :deflect | {:hit, description()}
   def calculate(attacker, victim, effect, opts \\ []) do
-    if Keyword.get(opts, :exact, false),
-      do: {:hit, exact(attacker, victim, effect, Keyword.get(opts, :share, 1.0))},
-      else: rolled(attacker, victim, effect, opts)
+    cond do
+      not Keyword.get(opts, :exact, false) ->
+        rolled(attacker, victim, effect, opts)
+
+      Keyword.get(opts, :rolls, false) ->
+        victim = exact_victim(victim, opts)
+        {:hit, exact_rolled(attacker, victim, effect, Keyword.get(opts, :share, 1.0), opts)}
+
+      true ->
+        {:hit, exact(attacker, exact_victim(victim, opts), effect, Keyword.get(opts, :share, 1.0))}
+    end
+  end
+
+  # `opts[:target_max_health]`: the maximum health a share of the target's is taken of, in place of the
+  # target's own (a gathering tool's pulse: the node kind's base health, Harvest.Tools.base_health/1).
+  defp exact_victim(victim, opts) do
+    case Keyword.get(opts, :target_max_health) do
+      n when is_number(n) and n > 0 -> Map.put(victim, :max_health, n)
+      _ -> victim
+    end
+  end
+
+  # A gathering tool's Multi-Hit: half the hit (retail: 188 beside 397; designed from that reading).
+  @tool_multi_hit_share 0.5
+
+  defp exact_rolled(attacker, victim, effect, share, opts) do
+    random = Keyword.get(opts, :random, &next/2)
+    d = exact(attacker, victim, effect, share)
+    base = d.raw_damage
+    damage = trunc(base * (random.(95, 103) / 100))
+    chance = rating_percent(attacker, @rating_multi_hit_chance)
+
+    multi =
+      if chance > 0 and success?(chance, random) do
+        %{
+          raw_damage: round(base * @tool_multi_hit_share),
+          raw_scaled_damage: round(damage * @tool_multi_hit_share)
+        }
+      end
+
+    {damage, result} = crit(attacker, victim, damage, random)
+    d = %{d | adjusted_damage: damage, combat_result: result}
+    if multi, do: Map.put(d, :multi_hit, multi), else: d
   end
 
   # Rounded up, after trimming the float32 tail of the parameter (0.15 reads as 0.1500000059):
@@ -204,46 +321,133 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     else
       base =
         attacker
-        |> base_with_fallback(victim, effect)
+        |> base_with_fallback(victim, effect, attack_category_multiplier(attacker, effect, opts))
         # A DistributedDamage row's share for this unit (`opts[:share]`, Spell.Caster).
         |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
         |> creature_scaled(attacker, victim)
 
-      damage = trunc(base * (random.(95, 103) / 100))
+      damage = trunc(base * (random.(95, 103) / 100) * vigor_factor(attacker))
       # Strikethrough beyond the victim's deflect pierces armor.
-      pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
+      pierce =
+        min(
+          rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0) +
+            effect_armor_pierce(effect),
+          1.0
+        )
 
-      damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
+      # A share of the target's health pierces as much armor as its row says (dataBits04).
+      mitigated =
+        if health_share?(effect),
+          do: mitigation(victim, damage_type) * (1 - row_pierce(effect)),
+          else: mitigation(victim, damage_type)
+
+      damage = round(damage * (1 - mitigated * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
-      damage = round(damage * personal_multiplier(attacker, victim, damage_type))
+      damage = round(damage * personal_multiplier(attacker, victim, damage_type, &launch_personal_mod?/1))
       vulnerable? = vulnerable?(victim)
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      {damage, result} = crit(attacker, victim, damage, random)
+      from_lethal_stealth? =
+        opts[:lethal_stealth_crit] == true and opts[:periodic] != true and
+          opts[:periodic_origin] != true
+
+      # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit).
+      {damage, result} =
+        if health_share?(effect),
+          do: {damage, @hit},
+          else: crit(attacker, victim, damage, random, from_lethal_stealth?)
       {damage, glance} = glance(victim, damage, random)
 
-      # ShieldMitigationMax is a share of the hit: kept within 0-100%, so a
-      # debuffed (negative) or over-stacked value never adds damage or takes
-      # more than the hit (found by the damage property tests).
-      share = property(victim, @shield_mitigation_max) |> max(0.0) |> min(1.0)
-      shielded = min(max(field(victim, :shield), 0), trunc(damage * share))
+      d = %{
+        damage_type: damage_type,
+        combat_result: result,
+        raw_damage: base,
+        raw_scaled_damage: base,
+        adjusted_damage: damage,
+        shield_absorb_amount: 0,
+        absorbed_amount: 0,
+        glance_amount: glance,
+        target_vulnerable: vulnerable?
+      }
 
-      {:hit,
-       %{
-         damage_type: damage_type,
-         combat_result: result,
-         raw_damage: base,
-         raw_scaled_damage: base,
-         adjusted_damage: damage - shielded,
-         shield_absorb_amount: shielded,
-         absorbed_amount: 0,
-         glance_amount: glance,
-         target_vulnerable: vulnerable?
-       }
-       |> then(&if(multi, do: Map.put(&1, :multi_hit, multi), else: &1))}
+      d = if multi, do: Map.put(d, :multi_hit, multi), else: d
+      d = if opts[:defer_hit], do: d, else: apply_hit_modifiers(d, attacker, victim, opts)
+      {:hit, if(opts[:defer_shield], do: d, else: apply_shield(victim, d))}
     end
+  end
+
+  @doc false
+  def apply_hit_modifiers(d, attacker, victim, opts) do
+    at = hit_time(opts)
+
+    factor =
+      personal_multiplier(attacker, victim, d.damage_type, fn mod ->
+        Map.get(mod, :at_impact, false) and not Auras.expired?(mod, at)
+      end)
+
+    d
+    |> apply_threat_control(attacker, victim, opts)
+    |> scale_hit_damage(factor)
+    |> apply_class_personal_damage(attacker, victim, opts, at)
+  end
+
+  defp apply_threat_control(d, attacker, victim, opts) do
+    case Keyword.get(opts, :threat_control, Map.get(attacker, :threat_control, [])) do
+      [] ->
+        d
+
+      auras ->
+        factor = ThreatControl.damage_factor(auras, Map.get(victim, :guid), hit_time(opts))
+        if factor < 1.0, do: scale_hit_damage(d, factor), else: d
+    end
+  end
+
+  defp hit_time(opts), do: Keyword.get_lazy(opts, :now, fn -> System.monotonic_time(:millisecond) end)
+
+  defp apply_class_personal_damage(d, attacker, victim, opts, at) do
+    attacker =
+      case Keyword.fetch(opts, :attacker_personal_modifiers) do
+        {:ok, auras} -> Map.put(attacker, :personal_damage_modifiers, auras)
+        :error -> attacker
+      end
+
+    spells = [opts[:spell4_id], opts[:root_spell4_id]]
+    factor = PersonalSpellModifiers.damage_factor(attacker, victim, d.damage_type, spells, at)
+    scale_hit_damage(d, factor)
+  end
+
+  defp scale_hit_damage(d, 1.0), do: d
+
+  defp scale_hit_damage(d, factor) do
+    d = %{
+      d
+      | adjusted_damage: round(d.adjusted_damage * factor),
+        glance_amount: round(d.glance_amount * factor)
+    }
+
+    case d do
+      %{multi_hit: multi} ->
+        %{d | multi_hit: %{multi | raw_scaled_damage: round(multi.raw_scaled_damage * factor)}}
+
+      _ ->
+        d
+    end
+  end
+
+  @doc "Split an unsplit main roll between the victim's ordinary shield and the remaining damage."
+  @spec apply_shield(unit(), description()) :: description()
+  # A temporarily disabled shield does not absorb hits or spend its stored capacity.
+  def apply_shield(%{shield_overloaded?: true}, d), do: %{d | shield_absorb_amount: 0}
+
+  def apply_shield(victim, d) do
+    # ShieldMitigationMax stays within 0-100% so a debuff cannot add damage or
+    # a stacked modifier take more than the hit. Multi-Hit bypasses this shield.
+    share = property(victim, @shield_mitigation_max) |> max(0.0) |> min(1.0)
+    shielded = min(max(field(victim, :shield), 0), trunc(d.adjusted_damage * share))
+
+    %{d | adjusted_damage: d.adjusted_damage - shielded, shield_absorb_amount: shielded}
   end
 
   @doc """
@@ -278,22 +482,50 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
 
   defp multi_hit(attacker, base, damage, random) do
-    chance = rating_percent(attacker, @rating_multi_hit_chance)
-
-    if chance > 0 and success?(chance, random) do
-      amount = rating_percent(attacker, @rating_multi_hit_amount)
-      %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
+    case multi_hit_severity(attacker, random) do
+      nil -> nil
+      amount -> %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
     end
   end
+
+  defp multi_hit_severity(attacker, random) do
+    chance = rating_percent(attacker, @rating_multi_hit_chance)
+
+    if chance > 0 and success?(chance, random),
+      do: rating_percent(attacker, @rating_multi_hit_amount)
+  end
+
+  @doc "Roll a Multi-Heal share using the caster's Multi-Hit stats."
+  @spec roll_multi_heal_severity(unit(), non_neg_integer(), keyword()) :: number() | nil
+  def roll_multi_heal_severity(caster, amount, opts) when amount > 0 do
+    random = Keyword.get(opts, :random, &next/2)
+    multi_hit_severity(caster, random)
+  end
+
+  def roll_multi_heal_severity(_caster, _amount, _opts), do: nil
 
   @doc "Is the unit under Vulnerability (CCState 9, a Moment of Opportunity)?"
   @spec vulnerable?(map()) :: boolean()
   def vulnerable?(unit), do: @cc_vulnerability in (Map.get(unit, :cc_states) || [])
 
+  @doc "The active absorb pool followed by the pools that can replace it."
+  @spec absorb_pools(map()) :: [pos_integer()]
+  def absorb_pools(%{absorb_pools: pools}), do: pools
+  def absorb_pools(%{absorb: amount}) when is_integer(amount) and amount > 0, do: [amount]
+  def absorb_pools(_victim), do: []
+
+  @doc "Debit only the active absorb for this strike, exposing the next pool if depleted."
+  @spec spend_absorb([pos_integer()], non_neg_integer()) :: {non_neg_integer(), [pos_integer()]}
+  def spend_absorb([left | reserves], amount) when amount < left,
+    do: {amount, [left - amount | reserves]}
+
+  def spend_absorb([left | reserves], _amount), do: {left, reserves}
+  def spend_absorb([], _amount), do: {0, []}
+
   @doc """
-  What a hit (`calculate/4`'s description) does to `victim`: an absorb
-  shield (`victim.absorb`, Spell.SupportEffects' Absorption) takes the damage
-  first, then health takes what is left, never more than the victim has.
+  What a hit (`calculate/4`'s description) does to `victim`: the active absorb
+  takes its part, then health takes what is left, never more than the victim has.
+  A Multi-Hit is a separate strike and may use the next absorb pool.
 
   Returns `{description, dealt}`: the description with `adjusted_damage` after
   the absorb, `absorbed_amount`, `overkill_amount` (damage beyond the health
@@ -302,9 +534,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   """
   @spec land(map(), description()) :: {map(), non_neg_integer()}
   def land(victim, d) do
-    absorb = max(Map.get(victim, :absorb, 0) || 0, 0)
+    {absorbed, pools} = spend_absorb(absorb_pools(victim), d.adjusted_damage)
     health = max(Map.get(victim, :health, 0) || 0, 0)
-    absorbed = min(absorb, d.adjusted_damage)
     adjusted = d.adjusted_damage - absorbed
     dealt = min(adjusted, health)
 
@@ -316,15 +547,15 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         killed_target: health > 0 and adjusted >= health
       })
 
-    land_multi_hit(d, dealt, absorb - absorbed, health - dealt)
+    land_multi_hit(d, dealt, pools, health - dealt)
   end
 
   # The Multi-Hit lands after the hit, on what the absorb and health have left: `dealt`
   # counts both, and the extra hit carries its own amounts after the absorb. It does not
   # use the shield and does not glance (designed).
-  defp land_multi_hit(%{multi_hit: %{raw_scaled_damage: m} = multi} = d, dealt, absorb, health)
+  defp land_multi_hit(%{multi_hit: %{raw_scaled_damage: m} = multi} = d, dealt, pools, health)
        when m > 0 do
-    absorbed = min(absorb, m)
+    {absorbed, _pools} = spend_absorb(pools, m)
     left = m - absorbed
     multi_dealt = min(left, health)
 
@@ -343,7 +574,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
      }, dealt + multi_dealt}
   end
 
-  defp land_multi_hit(d, dealt, _absorb, _health), do: {d, dealt}
+  defp land_multi_hit(d, dealt, _pools, _health), do: {d, dealt}
 
   # DamageType Heal (NexusForever DamageType.Heal = 4).
   @heal_damage_type 4
@@ -363,7 +594,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @spec heal(unit(), unit(), map(), keyword()) :: description()
   def heal(caster, target, effect, opts \\ []) do
     random = Keyword.get(opts, :random, &next/2)
-    base = base_damage(caster, target, effect)
+    multiplier = BezgelorWorld.Spell.RunicHealing.heal_multiplier(effect, caster)
+    base = base_damage(caster, target, effect, multiplier)
     amount = trunc(base * (random.(95, 103) / 100))
 
     {amount, result} =
@@ -394,7 +626,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp healing_scaled(caster, target, effect, amount) do
     if field(effect, :effectType) == @heal do
-      factor = max(property(caster, @healing_outgoing), 0.0) * max(property(target, @healing_incoming), 0.0)
+      factor =
+        (1.0 + intensity(caster)) * max(property(caster, @healing_outgoing), 0.0) *
+          max(property(target, @healing_incoming), 0.0)
+
       if factor == 1.0, do: amount, else: trunc(amount * factor)
     else
       amount
@@ -416,7 +651,76 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   @doc "Base damage before variance and mitigation: `base_value/3`, truncated, never below 0."
   @spec base_damage(unit(), unit(), map()) :: non_neg_integer()
-  def base_damage(attacker, victim, effect), do: max(trunc(base_value(attacker, victim, effect)), 0)
+  def base_damage(attacker, victim, effect), do: base_damage(attacker, victim, effect, 1.0)
+
+  defp base_damage(attacker, victim, effect, multiplier),
+    do: max(trunc(base_value(attacker, victim, effect) * multiplier), 0)
+
+  # Read the category from the spell that owns the effect, independently of its
+  # damage type. Keep the client EffectValue formula and creature damage unchanged.
+  defp attack_category_multiplier(attacker, effect, opts) do
+    properties = Map.get(attacker, :properties) || %{}
+
+    with false <- npc?(attacker),
+         true <- Enum.any?(@attack_category_properties, &(Map.get(properties, &1, 1.0) != 1)),
+         {:ok, base} <- effect_base(effect),
+         {:ok, %{school: school}} <- Store.get_spell4_base(base),
+         property when is_integer(property) <-
+           attack_category_property(school, base, opts[:root_spell4_id]),
+         # EffectValue already reads property 140 for damage type 0.
+         false <- property == @spell_damage_dealt and field(effect, :damageType) == 0,
+         value when is_number(value) <- Map.get(properties, property) do
+      max(value, 0.0)
+    else
+      _ -> 1.0
+    end
+  end
+
+  defp attack_category_property(@school_melee, _base, _root), do: @melee_damage_dealt
+  defp attack_category_property(@school_ranged, _base, _root), do: @ranged_damage_dealt
+
+  defp attack_category_property(@school_spell, base, root) do
+    if melee_proxy?(base, root), do: @melee_damage_dealt, else: @spell_damage_dealt
+  end
+
+  defp attack_category_property(_school, _base, _root), do: nil
+
+  defp melee_proxy?(child_base, root) when is_integer(root) and root > 0 do
+    with parent_base when is_integer(parent_base) <- Map.get(@melee_proxy_roots, child_base),
+         {:ok, %{base_spell_id: ^parent_base}} <- Store.get(:spells, root) do
+      match?({:ok, %{school: @school_melee}}, Store.get_spell4_base(parent_base))
+    else
+      _ -> false
+    end
+  end
+
+  defp melee_proxy?(_child_base, _root), do: false
+
+  defp effect_armor_pierce(%{effectType: @damage, dataBits04: bits} = effect)
+       when is_integer(bits) and bits > 0 and bits <= @full_pierce_bits do
+    eligible =
+      if bits == @full_pierce_bits do
+        Map.get(effect, :id) in @full_armor_pierce_effects
+      else
+        case effect_base(effect) do
+          {:ok, base} -> base in @armor_pierce_bases
+          _ -> false
+        end
+      end
+
+    if eligible, do: bits_to_float(bits), else: 0.0
+  end
+
+  defp effect_armor_pierce(_effect), do: 0.0
+
+  defp effect_base(%{spellId: spell_id}) when is_integer(spell_id) and spell_id > 0 do
+    case Store.get(:spells, spell_id) do
+      {:ok, %{base_spell_id: base}} -> {:ok, base}
+      _ -> :error
+    end
+  end
+
+  defp effect_base(_effect), do: :error
 
   @doc """
   An effect's base value as the client computes it (WildStar64.exe
@@ -564,11 +868,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @doc "The stat part of `base_value/3` (see there), before any normalisation."
   @spec stat_part(unit(), map()) :: float()
   def stat_part(caster, effect) do
-    {ap_scale, sp_scale} =
-      case Store.get_game_formula(1266) do
-        {:ok, f} -> {f.datafloat0, f.datafloat01}
-        :error -> {0.25, 0.25}
-      end
+    {ap_scale, sp_scale} = power_scales()
 
     value =
       parameters(effect)
@@ -582,7 +882,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
             @insight -> property(caster, @wisdom)
             @grit -> property(caster, @stamina)
             @assault_power -> property(caster, @assault_rating) * ap_scale
-            @support_power -> property(caster, @support_rating) * sp_scale
+            @support_power -> support_power(caster, sp_scale)
             _ -> 0.0
           end
 
@@ -590,6 +890,22 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       end)
 
     if value >= 0, do: Float.floor(value + 0.5), else: Float.ceil(value - 0.5)
+  end
+
+  @doc "Support Power from the unit's effective Support Rating, before damage rounding."
+  @spec support_power(unit()) :: float()
+  def support_power(unit) do
+    {_ap_scale, sp_scale} = power_scales()
+    support_power(unit, sp_scale)
+  end
+
+  defp support_power(unit, scale), do: property(unit, @support_rating) * scale
+
+  defp power_scales do
+    case Store.get_game_formula(1266) do
+      {:ok, f} -> {f.datafloat0, f.datafloat01}
+      :error -> {0.25, 0.25}
+    end
   end
 
   # The client's unit part (0x140566ad0; NexusForever
@@ -621,6 +937,38 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   end
 
   @doc """
+  Is the effect's amount a share of the target's health (parameter type 7
+  target maximum health, 19 current health or 21 missing health), and nothing
+  else (a row that mixes a share with stat parameters is an ordinary hit)? Such a hit
+  pierces only as much armor as its row's own pierce (`row_pierce/1`) and does
+  not crit (`calculate/4`).
+  """
+  @spec health_share?(map()) :: boolean()
+  def health_share?(effect) do
+    # Only a row made of shares alone: 14 rows mix a share with stat parameters (Aethros's Tempest 39682,
+    # Dreadphage Ohmna's Devour and Consume 60925) and keep their armor and crit as before (review of 2026-12-12).
+    case for({type, value} <- parameters(effect), value != 0.0, do: type) do
+      [] -> false
+      types -> Enum.all?(types, &(&1 in @target_health_parameters))
+    end
+  end
+
+  @doc """
+  The share of armor a Damage row pierces by itself: `dataBits04` as a float, kept
+  within 0 and 1 (0 when the row holds none). Tooltips name it ("pierces $(eff=...)
+  armor"); read for a share of the target's health (`calculate/4`): Invulnotron's
+  failed Shield and Destroy 76164 holds 1.0 and lands unmitigated on retail,
+  Super-Invulnotron's Explosion 77139 holds none and lands mitigated.
+  """
+  @spec row_pierce(map()) :: float()
+  def row_pierce(effect) do
+    case field(effect, :dataBits04) do
+      bits when is_integer(bits) and bits > 0 -> bits |> bits_to_float() |> max(0.0) |> min(1.0)
+      _ -> 0.0
+    end
+  end
+
+  @doc """
   The share of a hit of `damage_type` the victim's armor mitigates (0 to the
   75% cap): the client's armor routine, rating Armor + the school's Resist,
   base DamageMitigationPctOffset + the school's offset, through GameFormula
@@ -641,10 +989,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     rating_value(1234, level(victim), rating, base)
   end
 
-  defp crit(attacker, victim, damage, random) do
+  defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if rate > 0 and success?(rate, random) do
+    if forced? or (rate > 0 and success?(rate, random)) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)
@@ -692,6 +1040,21 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   defp taken_multiplier(_victim, _damage_type), do: 1.0
 
+  defp vigor_factor(attacker) do
+    max_health = field(attacker, :max_health)
+    rating = property(attacker, @rating_vigor)
+    base = property(attacker, @base_vigor)
+
+    if max_health > 0 and (rating != 0 or base != 0) do
+      health_fraction = (field(attacker, :health) / max_health) |> max(0.0) |> min(1.0)
+      # Build 16042's GetVigor displays the bonus above GameFormula 1244's neutral 1.0.
+      bonus = rating_value(1244, level(attacker), rating, base) - 1.0
+      1.0 + health_fraction * bonus
+    else
+      1.0
+    end
+  end
+
   @doc """
   The PersonalDmgHealMod factor of a hit of `damage_type` (1 physical, 2 technology, 3 magic) from
   `attacker` to `victim` (Spell.AuraEffects): the victim's mods the attacker put on it for damage it
@@ -699,22 +1062,28 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   deals to them (code 2 + type). 1.0 when there are none.
   """
   @spec personal_multiplier(map(), map(), integer()) :: float()
-  def personal_multiplier(attacker, victim, damage_type) when damage_type in 1..3 do
-    taken = mods_factor(victim, damage_type + 5, Map.get(attacker, :guid))
-    dealt = mods_factor(attacker, damage_type + 2, Map.get(victim, :guid))
+  def personal_multiplier(attacker, victim, damage_type),
+    do: personal_multiplier(attacker, victim, damage_type, fn _ -> true end)
+
+  defp personal_multiplier(attacker, victim, damage_type, include?) when damage_type in 1..3 do
+    taken = mods_factor(victim, damage_type + 5, Map.get(attacker, :guid), include?)
+    dealt = mods_factor(attacker, damage_type + 2, Map.get(victim, :guid), include?)
     taken * dealt
   end
 
-  def personal_multiplier(_attacker, _victim, _damage_type), do: 1.0
+  defp personal_multiplier(_attacker, _victim, _damage_type, _include?), do: 1.0
+
+  defp launch_personal_mod?(mod), do: not Map.get(mod, :at_impact, false)
 
   # Healing `caster` gives `target`: the target's code 12 mods that caster put on it.
   defp personal_heal_multiplier(caster, target),
-    do: mods_factor(target, 12, Map.get(caster, :guid))
+    do: mods_factor(target, 12, Map.get(caster, :guid), fn _ -> true end)
 
-  defp mods_factor(_unit, _code, nil), do: 1.0
+  defp mods_factor(_unit, _code, nil, _include?), do: 1.0
 
-  defp mods_factor(unit, code, other) do
-    for %{code: ^code, caster: ^other, multiplier: m} <- Map.get(unit, :personal_mods) || [],
+  defp mods_factor(unit, code, other, include?) do
+    for %{code: ^code, caster: ^other, multiplier: m} = mod <- Map.get(unit, :personal_mods) || [],
+        include?.(mod),
         reduce: 1.0,
         do: (acc -> acc * m)
   end
@@ -726,6 +1095,19 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   """
   @spec lifesteal(map()) :: float()
   def lifesteal(unit), do: rating_percent(unit, @rating_lifesteal)
+
+  @doc """
+  A unit's Intensity as a fraction. Build 16042's GetIntensity helper (0x140462af0)
+  uses GameFormula 1243 and properties 56 and 158. Client text 711607 describes
+  the outgoing healing increase.
+  """
+  @spec intensity(map()) :: float()
+  def intensity(unit) do
+    rating = property(unit, @rating_intensity)
+    base = property(unit, @base_intensity)
+
+    if rating == 0.0 and base == 0.0, do: 0.0, else: rating_value(1243, level(unit), rating, base)
+  end
 
   @doc "A unit's chance or amount (a fraction) for a rating property (`@rating_formulas`)."
   @spec rating_percent(map(), non_neg_integer()) :: float()
@@ -781,8 +1163,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   # retail's server used for these rows are not in the client.
   @parameterless_factor 1.5
 
-  defp base_with_fallback(attacker, victim, effect) do
-    case base_damage(attacker, victim, effect) do
+  defp base_with_fallback(attacker, victim, effect, multiplier) do
+    case base_damage(attacker, victim, effect, multiplier) do
       0 ->
         if npc?(attacker) and parameters(effect) == [],
           do: auto_attack_damage(attacker, victim),

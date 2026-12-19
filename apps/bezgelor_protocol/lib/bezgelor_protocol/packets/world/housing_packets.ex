@@ -223,7 +223,7 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     result: 1 do
     w
     |> Housing.identity(p.residence_id)
-    |> PacketWriter.write_wide_string(p.player_name || "")
+    |> PacketWriter.write_character_name(p.player_name || "")
     |> PacketWriter.write_bits(p.result, 7)
   end
 
@@ -244,7 +244,9 @@ defmodule BezgelorProtocol.Packets.World.Housing do
   packet ServerHousingNeighbourInviteReceived, :server_housing_neighbour_invite_received,
     residence_id: 0,
     inviter_name: "" do
-    w |> Housing.identity(p.residence_id) |> PacketWriter.write_wide_string(p.inviter_name || "")
+    w
+    |> Housing.identity(p.residence_id)
+    |> PacketWriter.write_character_name(p.inviter_name || "")
   end
 
   # 0x0527: public residences to visit (HousingLib.RequestRandomResidenceList):
@@ -257,7 +259,7 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     Enum.reduce(p.residences, Housing.u32(w, length(p.residences)), fn r, w ->
       w
       |> Housing.identity(r.id)
-      |> PacketWriter.write_wide_string(r.owner_name || "")
+      |> PacketWriter.write_character_name(r.owner_name || "")
       |> PacketWriter.write_wide_string(r.name || "")
     end)
   end

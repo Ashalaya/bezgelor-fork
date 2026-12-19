@@ -22,9 +22,28 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
-    # (designed_scenery.json, tools/transport_returns).
+    # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
+    # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
+    # the units they lack.
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1537, 1634, 1658, 2997, 3335, 3460]
+      assert world in [
+               426,
+               51,
+               990,
+               1387,
+               870,
+               22,
+               1061,
+               1421,
+               1537,
+               1634,
+               1658,
+               2979,
+               2997,
+               3335,
+               3460
+             ]
+
       assert is_binary(s.label) and s.label != ""
       assert {:ok, creature} = BezgelorData.get_creature(s.creature_id)
       assert [_, _, _] = s.position
@@ -40,7 +59,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "designed units keep a metre from other units except for intended scenery pairs" do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
-    # deliberately inside their captured cage props, which remain separate cure targets.
+    # deliberately inside their captured cage props, which remain separate cure targets;
+    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages.
     offenders =
       for zone <- Store.get_all_spawn_zones(),
           world = zone.world_id,
@@ -48,6 +68,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           {a, b} <- overlaps_within(defs, 1.0),
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
           not poxbrew_cage_pair?(world, a, b),
+          not exo_lab_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
@@ -71,9 +92,27 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
          %{creature_id: 13_284} = prisoner,
          %{creature_id: 13_276} = cage
        ),
-    do: poxbrew_cage_pair?(world, cage, prisoner)
+       do: poxbrew_cage_pair?(world, cage, prisoner)
 
   defp poxbrew_cage_pair?(_world, _a, _b), do: false
+
+  # Exo-Lab 14's XAS Scientists stand inside their Eldan Cages (Caged Science, 5261): both designed,
+  # one place.
+  @exo_lab_cage 23_556
+  @exo_lab_scientists [23_437, 23_438, 23_439]
+
+  defp exo_lab_cage_pair?(51, %{creature_id: @exo_lab_cage, position: p}, %{
+         creature_id: s,
+         position: p
+       })
+       when s in @exo_lab_scientists,
+       do: true
+
+  defp exo_lab_cage_pair?(51, %{creature_id: s} = scientist, %{creature_id: @exo_lab_cage} = cage)
+       when s in @exo_lab_scientists,
+       do: exo_lab_cage_pair?(51, cage, scientist)
+
+  defp exo_lab_cage_pair?(_world, _a, _b), do: false
 
   # Exo-Lab 14's small Caretaker holograms come in quest-state copies at one place (Last One In, 4853): over each
   # console's hologram base (23580, 23581) the red small hologram (23582, 23583) and its green copy (23584, 23585).
@@ -274,7 +313,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # Academic Excellence's kill objective 18782 has no map marker, and the rule for that put the
     # Protogames Academy's last boss (67944, veteran 71226) beside the quest giver, with the dungeon's loot.
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      refute s.creature_id in [67_944, 71_226], "Wrathbone is placed in world #{world}: #{s.label}"
+      refute s.creature_id in [67_944, 71_226],
+             "Wrathbone is placed in world #{world}: #{s.label}"
     end
 
     assert 68_467 in DesignedSpawns.creature_ids(51), "the quest's giver still stands in Algoroc"
@@ -431,8 +471,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     test "a quest whose own hand-in is in a world the server does not spawn gets no receiver beside its giver" do
       # "Report to Walker's Landing" 8730, "Report to Virtue's Landing" 8731 and "Venture into Farside!" 9462 are
-      # given at the capitals' spaceports and handed in on Farside (world 1421), which has no spawns and no travel.
-      # A receiver guessed beside the giver then gave the next Farside quest at the spaceport, and so on.
+      # given at the capitals' spaceports and handed in on Farside (world 1421). A receiver guessed beside the giver
+      # then gave the next Farside quest at the spaceport, and so on. The receivers stand on Farside, where
+      # Jabbithole's users saw them (creature_spawns_jabbithole.json), and none is designed.
       entries = designed_entries()
 
       refute Enum.any?(
@@ -440,14 +481,46 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
                &(&1["quest_id"] in [8730, 8731, 9462] or &1["creature_id"] in [38_561, 38_566])
              )
 
-      for {cid, quest} <- [{38_561, 8730}, {38_566, 8731}, {38_561, 9462}] do
-        assert %{"reason" => reason} =
-                 Enum.find(
-                   designed_unplaced(),
-                   &(&1["creature_id"] == cid and &1["quest_id"] == quest)
-                 )
+      {:ok, farside} = Store.get_creature_spawns(1421)
+      on_farside = MapSet.new(farside.creature_spawns, & &1.creature_id)
 
-        assert reason =~ "world 1421"
+      for {cid, quest} <- [{38_561, 8730}, {38_566, 8731}, {38_561, 9462}] do
+        assert cid in on_farside, "receiver #{cid} of #{quest}"
+
+        refute Enum.find(
+                 designed_unplaced(),
+                 &(&1["creature_id"] == cid and &1["quest_id"] == quest)
+               )
+      end
+    end
+
+    test "Farside: the quest units the sightings lack stand on the client's markers, the sighted ones once" do
+      # #309: Farside (1421) has no capture; its spawns are the Jabbithole sightings (#1757). The generator reads them
+      # as the world's spawns and places the quest units they lack: Corporal Garen (44222), who gives Touchdown Site
+      # Bravo (7946), at the hand-in of 7943, and Private Tafu (44223), Sovereign's Landing (8012), at that of 8009.
+      farside = DesignedSpawns.for_world(1421)
+
+      for {cid, quest, previous} <- [{44_222, 7946, 7943}, {44_223, 8012, 8009}] do
+        {:ok, q} = Store.get_quest(previous)
+        hand_in = q[:WorldLocation2IdReceiver]
+
+        assert Enum.any?(
+                 farside,
+                 &(&1.creature_id == cid and &1.quest_id == quest and
+                     near_location?(&1, hand_in, 5.0))
+               ),
+               "giver #{cid} of #{quest}"
+      end
+
+      # Specialist Millburn (27367, receiver of 6151), Specialist Fifield (29319, of 6455) and Private Paxton (29320,
+      # giver of 6458) were seen at the Ravenous Ravine camps, inside the area of the quests' places (radius 160 m)
+      # but more than 50 m from their centres: they are not placed a second time, under the camp.
+      {:ok, seen} = Store.get_creature_spawns(1421)
+      sighted = MapSet.new(seen.creature_spawns, & &1.creature_id)
+
+      for cid <- [27_367, 29_319, 29_320] do
+        assert cid in sighted
+        refute Enum.any?(farside, &(&1.creature_id == cid)), "creature #{cid} placed again"
       end
     end
 
@@ -472,6 +545,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         expected =
           cond do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
+            # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
+            e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end
@@ -480,21 +555,21 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "a quest creature no client row places stands where Jabbithole's users saw it (Overseer Tongo, 3506)" do
-      # Overseer Tongo gives 3506 and was listed unplaced: no quest it follows, no marker. Jabbithole
-      # saw him once, in Auroria (world 22).
-      assert [tongo] =
+    test "a quest creature no client row places stands where Jabbithole's users saw it (Wounded Lifecaller, 7795)" do
+      # The Wounded Lifecaller gives 7795 and was listed unplaced: no quest it follows, no marker. Jabbithole
+      # saw it once, in Wilderrun (world 22).
+      assert [lifecaller] =
                Enum.filter(
                  designed_entries(),
-                 &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+                 &(&1["creature_id"] == 40_517 and &1["quest_id"] == 7795)
                )
 
-      assert %{"world_id" => 22, "role" => "giver", "provenance" => "reference"} = tongo
-      assert tongo["position"] == [-5071.0, -948.0, -1543.0]
+      assert %{"world_id" => 22, "role" => "giver", "provenance" => "reference"} = lifecaller
+      assert lifecaller["position"] == [1002.0, -587.0, -4119.0]
 
       refute Enum.any?(
                designed_unplaced(),
-               &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+               &(&1["creature_id"] == 40_517 and &1["quest_id"] == 7795)
              )
 
       sighted =
@@ -504,7 +579,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       assert sighted["provenance"] == "reference"
 
-      for e <- designed_entries(), e["provenance"] == "reference", e["quest_id"] > 0 do
+      # (A unit stood by hand on a sighting, `CORRECTED_PLACES`, is not in that file: redmoon_fuses_test.exs.)
+      for e <- designed_entries(),
+          e["provenance"] == "reference",
+          e["quest_id"] > 0,
+          not (e["basis"] =~ "corrected by hand") do
         assert Enum.any?(
                  sighted["positions"],
                  &(&1["creature_id"] == e["creature_id"] and &1["quest_id"] == e["quest_id"] and
@@ -563,7 +642,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(grublings) > 40
 
     for g <- grublings do
-      assert %{"world_id" => 51, "role" => "kill", "provenance" => "reference", "quest_id" => 0} = g
+      assert %{"world_id" => 51, "role" => "kill", "provenance" => "reference", "quest_id" => 0} =
+               g
+
       assert g["respawn_time_ms"] > 0
     end
 
@@ -571,9 +652,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     refute Enum.any?(designed_entries(), &(&1["creature_id"] == 39_516))
   end
 
-  test "an activation objective is topped up to its count on its own marker (6170: 4 units of 16655)" do
-    # One captured unit of Pure Loftite Vein (16655) plus the three designed on objective 6170's
-    # single marker (WorldLocation2 20373); together the four distinct units the count needs.
+  test "an activation objective is topped up to its count (6170: 4 units of 16655)" do
+    # One captured unit of Pure Loftite Vein (16655) plus three designed; together the four distinct
+    # units the count needs. They stood on a ring round objective 6170's single marker (WorldLocation2
+    # 20373), the mouth of Icemaw Cavern, and blocked it (reports 1563, 1597, 2209); they now stand on
+    # the free points of the objective's QuestDirection 791 (`IcemawLoftiteVeinsTest`), away from it.
     assert length(Scope.places(16_655)) == 4
 
     designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 16_655))
@@ -581,9 +664,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     for s <- designed do
       assert s.label =~ "top-up to count 4 for objective 6170"
-      # within the marker's own radius (12 units is the ring's cap)
-      assert_in_delta s.position |> Enum.at(0), 2964.434, 12.0
-      assert_in_delta s.position |> Enum.at(2), -4964.778, 12.0
+      refute_in_delta s.position |> Enum.at(0), 2964.434, 12.0
     end
   end
 
@@ -700,7 +781,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # Objective 8766 (activate, count 10) names no creature; its reward-pane TargetGroup 6286 does (26429, 26667, 26668),
     # and none stood in a world (audit for levels 26-30). The quest repeats, so it is in PLACED_REPEATABLES. The units
     # stand on the objective's one marker (WorldLocation2 19297, world 51) and are shared with the Dominion twin 9105.
-    designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.quest_id == 5837 and &1.creature_id != 26_032))
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(51),
+        &(&1.quest_id == 5837 and &1.creature_id != 26_032)
+      )
+
     assert designed != []
     assert Enum.all?(designed, &(&1.creature_id in [26_429, 26_667, 26_668]))
 
@@ -780,7 +866,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # which the server has no world, terrain or spawn file for. A spawn in Galeras would be a guess
     # (bez-krfn), so none is designed; the audit keeps naming the givers.
     for id <- [17_031, 17_035, 17_036, 17_044, 17_422] do
-      refute Enum.any?(Map.values(DesignedSpawns.all()), fn ds -> Enum.any?(ds, &(&1.creature_id == id)) end),
+      refute Enum.any?(Map.values(DesignedSpawns.all()), fn ds ->
+               Enum.any?(ds, &(&1.creature_id == id))
+             end),
              "creature #{id} was designed a spawn"
     end
   end
@@ -799,10 +887,14 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for {quest, objective, creature, count, world} <- @direction_objectives do
         {:ok, row} = Store.get_quest_objective(objective)
         assert row.count == count
-        assert row.worldLocationsIdIndicator00 == 0, "objective #{objective} has a marker of its own"
+
+        assert row.worldLocationsIdIndicator00 == 0,
+               "objective #{objective} has a marker of its own"
 
         designed = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id == creature))
-        assert length(designed) == count, "objective #{objective}: #{length(designed)} of #{count} units"
+
+        assert length(designed) == count,
+               "objective #{objective}: #{length(designed)} of #{count} units"
 
         [first | _] = Store.quest_direction_locations(row.questDirectionId)
         {:ok, place} = Store.get_world_location(first)
@@ -811,7 +903,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         for s <- designed do
           assert s.quest_id == quest
           refute s.label =~ ": guess"
-          assert s.label =~ "objective #{objective} has no marker: QuestDirection #{row.questDirectionId}"
+
+          assert s.label =~
+                   "objective #{objective} has no marker: QuestDirection #{row.questDirectionId}"
+
           [x, _, z] = s.position
           # on the ring round the direction's place (12 units is the ring's cap)
           assert :math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) <= 12.0 + 0.01
@@ -870,6 +965,78 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(Scope.places(33_948)) == 1
   end
 
+  test "An Eerie Eldan Glow (6881): the Recombinated Canimid stands in the Recombination Wing, where its QuestDirection leads" do
+    # "Kill the Recombinated Canimid in the Bio-Mech AH47 Complex" (12614) has no map marker. The Canimid (32986) was
+    # guessed round the quest giver 32509, 207 m above the Prototype Recombination Wing, where no player found it
+    # (GitHub 2357, report 2822). QuestDirection 128's first location is in the wing (WorldZone 407).
+    {:ok, row} = Store.get_quest_objective(12_614)
+    assert row.worldLocationsIdIndicator00 == 0
+    assert row.questDirectionId == 128
+    [first | _] = Store.quest_direction_locations(128)
+
+    # the direction's first entry is where a player in the wing (WorldZone 407) is sent
+    {:ok, direction} = Store.get(:quest_directions, 128)
+    {:ok, entry} = Store.get(:quest_direction_entries, direction.questDirectionEntryId00)
+    assert entry.worldZoneId == 407
+    assert entry.worldLocation2Id == first
+    {:ok, place} = Store.get_world_location(first)
+    assert place.worldId == 22
+
+    [canimid] = Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 32_986))
+    assert canimid.quest_id == 6881
+    refute canimid.label =~ ": guess"
+    assert canimid.label =~ "objective 12614 has no marker: QuestDirection 128"
+
+    assert distance(canimid.position, [place.position0, place.position1, place.position2]) < 1.0
+
+    # in the wing, by the Recombination Prototype Controls (32833) the step before it uses
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    controls = for d <- defs, d.creature_id == 32_833, do: d.position
+
+    assert Enum.any?(controls, &(distance(canimid.position, &1) < 30.0)),
+           "the Canimid stands #{inspect(canimid.position)}, away from the controls #{inspect(controls)}"
+  end
+
+  test "Advanced Science (6640): the Eldan and Ikthian Data Centers and Cortex Breachscale stand in the Diluvian Depths" do
+    # GitHub 1023 (reports 1226, 1227, 1229): the Eldan Tech and Ikthian Tech Data Centers could not be used and the
+    # Cortex was at the quest giver's village. Objectives 12554, 12555 (SucceedCSI) and 10444 (KillCreature) have no
+    # map marker, so their units were guessed round the quest giver 30567, about 1 km from the Depths. The first
+    # location of each objective's QuestDirection is in the Depths, where the reports were filed, and where
+    # Jabbithole's users saw the two Data Centers (within 3 m of WorldLocation2 24904 and 24905).
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+
+    for {objective, creature, direction, within} <- [
+          {12_554, 31_489, 324, 1.0},
+          {12_555, 31_490, 325, 1.0},
+          {10_444, 31_000, 884, 2.0}
+        ] do
+      {:ok, row} = Store.get_quest_objective(objective)
+      assert row.worldLocationsIdIndicator00 == 0
+      assert row.questDirectionId == direction
+      [first | _] = Store.quest_direction_locations(direction)
+      {:ok, place} = Store.get_world_location(first)
+      assert place.worldId == 22
+
+      assert [unit] = Enum.filter(defs, &(&1.creature_id == creature)), "creature #{creature}"
+      assert unit.quest_id == 6640
+      refute unit.label =~ ": guess"
+      assert unit.label =~ "objective #{objective} has no marker: QuestDirection #{direction}"
+
+      [x, y, z] = unit.position
+      dx = x - place.position0
+      dy = y - place.position1
+      dz = z - place.position2
+
+      assert :math.sqrt(dx * dx + dy * dy + dz * dz) < within,
+             "creature #{creature} stands #{inspect(unit.position)}, not at WorldLocation2 #{first}"
+    end
+
+    # The reporters of the Eldan step stood within 9 m of its Data Center (its activation range is 8 m).
+    [eldan] = Enum.filter(defs, &(&1.creature_id == 31_489))
+    assert distance(eldan.position, [-617.9, -641.1, -3464.5]) < 9.0
+    assert distance(eldan.position, [-602.3, -641.6, -3463.8]) < 17.0
+  end
+
   test "Breaching Security (4828): the Avatar Control Panel and the Purifiers stand inside Exo-Lab 14, not on the shaft top" do
     # Report 2427 (#1841): "the control panel is missing", filed in Annihilator Control Room 14A with all three objectives
     # at 0/1. The objectives' map marker, WorldLocation2 37190, is the surface end of the Exo-Lab's shaft (zone 786
@@ -898,7 +1065,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       refute unit.label =~ ": guess"
 
-      assert distance(unit.position, [place.position0, place.position1, place.position2]) <= radius,
+      assert distance(unit.position, [place.position0, place.position1, place.position2]) <=
+               radius,
              "creature #{creature} at #{inspect(unit.position)}, not within #{radius} of WorldLocation2 #{location}"
 
       assert distance(unit.position, shaft_top) > 100.0
@@ -1139,6 +1307,26 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for id <- [20_201, 20_203, 20_204, 20_205, 20_206] do
         assert [sprout] = whitevale(id, 5118)
         assert sprout.label =~ "QuestDirection"
+      end
+    end
+
+    test "the face of a communicator call is not placed beside the captured NPC it stands for (Explorer Vectra, 6005)" do
+      # "Vectra's Distress" (6005) is offered by communicator call 2643, whose face is 26779 ("Q6005 - Vectra -
+      # Comm Call - Quest Giver"). Placed from a Jabbithole sighting, it stood 1 m from the captured Explorer
+      # Vectra 26654, who takes the quest in: two Vectras (report 1727, #1300). Overseer Tongo's call face
+      # 11285 (3506) stood the same way beside the captured Tongo 11086.
+      for {creature_id, quest_id} <- [{26_779, 6005}, {11_285, 3506}] do
+        refute Enum.any?(
+                 designed_entries(),
+                 &(&1["creature_id"] == creature_id and &1["quest_id"] == quest_id)
+               ),
+               "creature #{creature_id} of #{quest_id}"
+
+        assert Enum.any?(
+                 designed_unplaced(),
+                 &(&1["creature_id"] == creature_id and &1["quest_id"] == quest_id and
+                     &1["reason"] =~ "communicator call")
+               )
       end
     end
   end

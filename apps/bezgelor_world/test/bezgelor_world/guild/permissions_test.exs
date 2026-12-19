@@ -169,10 +169,10 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
       assert Types.holomark_cost() == 100
     end
 
-    test "circles cross factions, the rest do not" do
+    test "circles and guilds cross factions, the PvP types and communities do not" do
+      refute Types.faction_locked?(1)
       refute Types.faction_locked?(2)
-      assert Types.faction_locked?(1)
-      assert Types.faction_locked?(3)
+      for type <- 3..7, do: assert(Types.faction_locked?(type), "type #{type}")
     end
   end
 

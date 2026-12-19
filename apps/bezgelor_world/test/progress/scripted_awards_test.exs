@@ -57,4 +57,13 @@ defmodule BezgelorWorld.Progress.ScriptedAwardsTest do
     refute Achievements.completed?(s2.achievements, 1296)
     assert ScriptedAwards.for_kill(1) == []
   end
+
+  test "Outpost M-13: the Hive Queen's death awards Bug Hunt (1937), on normal and veteran" do
+    assert {:ok, %{achievementTypeId: 12, worldZoneId: 1582}} = BezgelorData.Store.get_achievement(1937)
+
+    for queen <- [23_513, 69_078] do
+      {s, _} = handle(state(), {:kill, queen, 245})
+      assert Achievements.completed?(s.achievements, 1937), "queen #{queen}"
+    end
+  end
 end

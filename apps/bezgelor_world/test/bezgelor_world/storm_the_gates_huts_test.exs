@@ -23,4 +23,18 @@ defmodule BezgelorWorld.StormTheGatesHutsTest do
     assert Enum.all?(huts, &(&1[:quest_id] == 4670 and &1[:designed] == true))
     assert Enum.sort(Enum.map(huts, & &1.position)) == Enum.sort(units)
   end
+
+  # 6540 is ActivateTargetGroupChecklist (type 14): each hut's script unit needs a bit of its own, or the first
+  # hut burned sets the bit of all four, and their visibility (prerequisite 26657 -> 26652: the unit's bit of
+  # objective 2 not set) closes for the other three (the 1.2.4 test: 1/4, the rest burned but did not count).
+  test "the four script units of 6540 in Galeras have four different checklist indices" do
+    {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(@galeras)
+
+    units =
+      for d <- defs, d.creature_id == @script_unit, do: {d.position, d[:quest_checklist_idx]}
+
+    assert length(units) == 4
+    indices = Enum.map(units, &elem(&1, 1))
+    assert Enum.all?(indices, &(&1 in 0..31)) and length(Enum.uniq(indices)) == 4, inspect(units)
+  end
 end

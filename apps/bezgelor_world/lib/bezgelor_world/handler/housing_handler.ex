@@ -75,9 +75,35 @@ defmodule BezgelorWorld.Handler.HousingHandler do
         {:ok, state}
 
       _ ->
-        Logger.warning("[Housing] #{opcode} outside the world")
-        {:ok, state}
+        arriving(opcode, payload, state)
     end
+  end
+
+  # The client has the house before it has entered the world (the plugs come with the map entry) and
+  # reports its doors then, once: the residence it is loading into takes the report.
+  defp arriving(:client_housing_place_decor, payload, state) do
+    with %{id: _, name: _} = character <- state.session_data[:character],
+         %{world_id: world_id} <- state.session_data[:spawn_location],
+         {:ok, request} <- ClientHousing.read(:client_housing_place_decor, payload) do
+      Housing.arriving_request(
+        world_id,
+        state.session_data[:instance_id],
+        character,
+        {:place_decor, request}
+      )
+    else
+      other ->
+        Logger.warning(
+          "[Housing] a door report while loading is dropped: #{inspect(other, limit: 5)}"
+        )
+    end
+
+    {:ok, state}
+  end
+
+  defp arriving(opcode, _payload, state) do
+    Logger.warning("[Housing] #{opcode} outside the world")
+    {:ok, state}
   end
 
   defp run(:client_housing_residence_privacy_level, %{privacy_level: level}, state),

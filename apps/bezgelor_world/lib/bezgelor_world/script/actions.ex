@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)
+    * `{:emote, who, emote_id, :silent}` - the same animation without the emote's line in the chat
 
   ## Creatures
 
@@ -43,7 +44,9 @@ defmodule BezgelorWorld.Script.Actions do
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate), `loot: true` (a creature script's spawn is its owner's add
+      door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
+      `keep_height: true` (keep the supplied height on creation instead of settling
+      onto terrain), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops). The
       creature's own scripts load.
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
@@ -55,13 +58,18 @@ defmodule BezgelorWorld.Script.Actions do
       its telegraphs do not take) and `flat: true` (its telegraphs measure only the ground they cover, not height)
       and `repeat_ms:` (its last execution runs again every `repeat_ms` until the unit goes: one cast held on;
       with `quiet_repeats: true` a repeat that strikes nobody sends no ServerSpellGo)
+      and `every_area: true` (each of its hit areas takes the units inside it, also areas of identical geometry)
       and `hold_facing: true` (it keeps the facing it has until the cast is done, as for a telegraphed cast) or
       `hold_facing: {x, y, z}` (it turns to look at the point and holds that) and `target_visuals: false` (its Go leaves
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
       a Bomb-O-Tron's Explosion) and `keep_aura_open: true` (an Aura-method spell it casts or proxies stays open for its
-      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura)
+      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
+      `track: true` (it does not hold its facing: it keeps turning to its
+      target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
+      Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
+      area's targets: Wrathbone's Ground and Pound)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
@@ -82,6 +90,7 @@ defmodule BezgelorWorld.Script.Actions do
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
+    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
@@ -96,7 +105,9 @@ defmodule BezgelorWorld.Script.Actions do
       holds its facing then, a Moment of Opportunity included),
       `untargetable` (`true`: no spell takes it as a target, `Spell.Unit.attackable?/1`),
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
-      spell's WorldLocation or to the point; no other Teleport moves a creature)
+      spell's WorldLocation or to the point; no other Teleport moves a creature),
+      `scripted_proxies` (`[spell4_id]`: spells the script casts itself, on units of its own; a Proxy row of the
+      unit's spells does not cast them as well, `Spell.Caster`)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
@@ -135,6 +146,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
       the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
+    * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
+      GiveItemToPlayer spell effect: a collect step counts them)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
@@ -244,12 +257,12 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop hold
+  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

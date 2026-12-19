@@ -35,8 +35,8 @@ defmodule BezgelorWorld.Zone.Mobility do
       a sprint key still held from before the fight (the client sends nothing
       new then, so the server remembers the key: `state.key`).
 
-  A ground mount's sprint follows the mode like the foot sprint (`ctx.mount_sprint?`, switch
-  `mount_sprint_follows_mode`, #1560): the client's mount sprint is column 3 of the same
+  A ground mount's sprint follows the mode like the foot sprint (`ctx.mount_sprint?`, #1560):
+  the client's mount sprint is column 3 of the same
   GameFormula rows (Mount Sprint 56476, Mount Sprint - Tier 2 80530), so Sprint mode out of
   combat and the key in Run mode cast it, and Run mode alone leaves the mount at its normal
   speed. A hoverboard has the mount sprint with its riding spells (its tests pin that), and
@@ -52,6 +52,7 @@ defmodule BezgelorWorld.Zone.Mobility do
   require Logger
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.Auras
 
   @walk 0
   @run 1
@@ -198,7 +199,7 @@ defmodule BezgelorWorld.Zone.Mobility do
   @latency_allowance_ms 200
 
   defp decide(state, info, ctx, {:knockdown_break, direction}) do
-    knocked = knockdowns(info)
+    knocked = knockdowns(info, ctx[:now])
 
     cond do
       ctx[:dead?] ->
@@ -361,10 +362,9 @@ defmodule BezgelorWorld.Zone.Mobility do
   end
 
   # The sprint key was held through a fight and is still down, in Run or Sprint mode (not Walk:
-  # the client sends nothing for a key press there). Behind `sprint_resume_after_combat`.
+  # the client sends nothing for a key press there).
   defp key_down_out_of_combat?(state, ctx) do
-    Application.get_env(:bezgelor_world, :sprint_resume_after_combat, true) == true and
-      Map.get(state, :key, false) == true and state.mode in [@run, @sprint] and
+    Map.get(state, :key, false) == true and state.mode in [@run, @sprint] and
       not (ctx[:in_combat?] == true)
   end
 
@@ -389,8 +389,11 @@ defmodule BezgelorWorld.Zone.Mobility do
   defp mode_name(@run), do: "Run"
   defp mode_name(@sprint), do: "Sprint"
 
-  defp knockdowns(info),
-    do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&(Map.get(&1, :cc_state) == @knockdown))
+  defp knockdowns(info, now) do
+    for {_id, %{cc_state: @knockdown} = aura} <- Map.get(info, :auras, %{}),
+        is_nil(now) or not Auras.expired?(aura, now),
+        do: aura
+  end
 
   # The newest knockdown's lockout.
   defp locked_out?(_knocked, nil), do: false

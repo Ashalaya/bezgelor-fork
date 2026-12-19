@@ -52,4 +52,23 @@ defmodule BezgelorWorld.Spell.PrerequisiteDifficultyTest do
     refute lands?(@normal_row, @player, creature)
     refute lands?(@veteran_row, @player, creature)
   end
+
+  # Infestation's Bio Contamination (Spell4 42376) has the same pair of damage rows (96265 under 14409, 205135 under
+  # 14893), and a script puts it on a player (the vents' fumes): the player is both target and caster, neither an
+  # encounter's unit. In an instance the zone puts the instance's difficulty on a player's unit (`instance_difficulty`),
+  # which the condition reads when neither unit has an encounter's.
+  test "a player in an instance with no encounter about reads the instance's difficulty" do
+    normal = Map.put(@player, :instance_difficulty, 0)
+    assert lands?(@normal_row, normal, normal)
+    refute lands?(@veteran_row, normal, normal)
+
+    veteran = Map.put(@player, :instance_difficulty, 1)
+    assert lands?(@veteran_row, veteran, veteran)
+    refute lands?(@normal_row, veteran, veteran)
+  end
+
+  test "an encounter's difficulty wins over the instance's" do
+    boss = %{guid: 2, position: {0.0, 0.0, 5.0}, rotation: {0.0, 0.0, 0.0}, difficulty: 1}
+    assert lands?(@veteran_row, Map.put(@player, :instance_difficulty, 0), boss)
+  end
 end

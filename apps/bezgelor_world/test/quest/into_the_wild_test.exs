@@ -30,9 +30,20 @@ defmodule BezgelorWorld.Quest.IntoTheWildTest do
     assert %{state: 2, objectives: [1, 3, 2]} = scout()
   end
 
-  test "switched off, the hidden step stays open" do
-    Application.put_env(:bezgelor_world, :into_the_wild_tally, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :into_the_wild_tally) end)
-    assert %{state: 1, objectives: [1, 0, 0]} = scout()
+  # A character saved at the blank step before the fix (1/0/0, and 1/1/0 as in a later report from
+  # Whitevale) is mended at its next world entry, wherever it stands.
+  for saved <- [[1, 0, 0], [1, 1, 0]] do
+    test "a log saved at #{inspect(saved)} is achieved at world entry" do
+      player = %{
+        character: %{id: nil, level: 25},
+        quests: QuestLog.new([%{id: @quest, state: 1, objectives: unquote(saved)}]),
+        guid: 1
+      }
+
+      {player, _out} = PlayerQuests.entered(player)
+
+      assert %{state: 2, objectives: [1, 3, 2]} =
+               Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))
+    end
   end
 end

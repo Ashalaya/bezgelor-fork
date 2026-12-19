@@ -76,8 +76,12 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
 
       # 22 since the instance-boss rule: Wrathbone (67944), a guessed kill placement beside the
       # Protogames Recruiter, is no longer placed (fix/protogames-stray-boss). 21 since no unit an
-      # instance spawns is guessed into the open world: Boss Xagg (16707) left Camp Dustdevil.
-      assert length(stand_ins) == 21
+      # instance spawns is guessed into the open world: Boss Xagg (16707) left Camp Dustdevil. 19 since
+      # Tideborn Cortex Prime (30896) stands on its marker in the Tideborn tower's quest map (Knock Knock)
+      # and the Diluvian Cortex (31000) on its QuestDirection's location (Advanced Science). 6 since the kill
+      # targets of the Sim Core quests, of Stormwing's and of the Dominion's Hologram and Datacube quests stand where
+      # their QuestDirection sends the player (13 placements guessed around the quest giver are no longer guesses).
+      assert length(stand_ins) == 6
       assert Enum.all?(stand_ins, &(&1.label =~ "has no marker"))
     end
   end

@@ -1,7 +1,8 @@
 # Scientist datacubes and experimentation (design note)
 
 Status: datacubes **played** by the day-one bot (`DayOne.ScientistPlan.datacube_plan/3`); experimentation
-**reported as a server gap**, not played. Evidence: the first Scientist path-interleave run, missions 2167, 3103
+**modelled** (the server sends the code, the client scores it), not yet played by the
+bot. Evidence: the first Scientist path-interleave run, missions 2167, 3103
 (Exile, episodes 50 and 121), 2375, 1877 (Dominion), and experiments 3107, 3208, 1878.
 
 ## Datacube discovery (24)
@@ -19,12 +20,14 @@ Status: datacubes **played** by the day-one bot (`DayOne.ScientistPlan.datacube_
 ## Experimentation (22)
 
 * The table holds the number of attempts (`PathScientistExperimentation.numAttempts`, 5 to 7) and a pattern table
-  (`PathScientistExperimentationPattern`); the client plays a pattern game. The server **completes the mission on
-  the first `ClientPathMissionAttemptScientistExperimentation`** whatever the choices are (a designed placeholder,
-  `docs/design/designed-values.md`, "Experimentation completes on the first attempt").
-* The bot does not play it: driving a placeholder would report a pass the real rules might not give, and the rules
-  (what the 16 choice bytes mean, how a pattern is scored, what a failed attempt costs) are not known. It reports
-  `path_mission_unsupported` with the server gap and the experiment's unit (for example 58274 "XAS Microscope"
-  for experiment 37, one spawn in world 51).
-* What would close it: the pattern rules from the client (`PathScientistExperimentationPattern` columns and the
-  Lua of the experiment window), then a server model with attempts and a score.
+  (`PathScientistExperimentationPattern`); the client plays a pattern game against a code the server sends.
+* ServerPathScientistExperimentationInvoke carries the code: four pattern ids (16 bytes, little-endian uint32).
+  The client (handler 0x140618ed0) keeps them as the answer and offers their distinct ids plus the experiment's other
+  patterns, up to four. It scores each attempt itself (0x140619220: exact, right pattern in the wrong place, or
+  wrong) and sends ClientPathMissionAttemptScientistExperimentation with the four choices only when all four are
+  exact. After the last attempt the retry button interacts with the unit again, which opens a new window.
+* The server draws the code from the experiment's patterns at random (`Scientist.experiment_code/2`, designed,
+  `docs/design/designed-values.md`, "Experimentation") and completes the mission when the choices equal it. Earlier it
+  sent zeros, so one choice had no pattern (a Lua error on clicking it) and the code could not be solved.
+* The bot does not play it yet: it reports `path_mission_unsupported` with the experiment's unit (for example 58274
+  "XAS Microscope" for experiment 37, one spawn in world 51). Playing it now only needs the code from the Invoke.

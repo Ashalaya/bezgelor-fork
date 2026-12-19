@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Challenge do
       `general_casts/1`), or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
-      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
+      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
+      labelled with it (Dig Site Security's lights; `labelled_creatures/1`), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -43,11 +44,13 @@ defmodule BezgelorWorld.Challenge do
       activations of the TargetGroup `target`;
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone); starting from the log (Activate), within 30 units of
-      `worldLocation2IdStartLocation` when it has one, or on a qualifying
-      kill for Combat challenges with flag 0x20;
-    * designed times (NexusForever's capture notes: "most commonly 5
-      minutes", cooldown "typically 30 minutes", area fail "typically 10
-      seconds").
+      `worldLocation2IdStartLocation` when it has one, by itself on its first
+      counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
+      first Data Beacon), else on walking into its start place;
+    * the time limit per challenge (`duration_ms/1`: a retail time from
+      `designed_challenge_durations.json`, else 5 minutes, NexusForever's
+      capture notes: "varies, most commonly 5 minutes"); designed cooldown
+      ("typically 30 minutes") and area fail ("typically 10 seconds").
   """
 
   import Bitwise
@@ -65,6 +68,17 @@ defmodule BezgelorWorld.Challenge do
 
   @flag_time_tiered 0x08
   @flag_auto_start 0x20
+  @flag_start_place 0x04
+  # A Combat challenge with both counts every kill as 1 (`step/4`).
+  @flags_one_per_kill 0xA0
+  # Either: the client draws CurrentCount for the Combat challenge (`objective_completion/2`).
+  @flags_current_count 0x140
+
+  # The XpMultiplier that is one of a Combat challenge's count where no recording shows it
+  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the fifteen
+  # measured ones, 0.525.
+  @weight_per_count 0.52
+  @kill_scales_file "designed_challenge_kill_scales.json"
 
   # GameFormula 1268 dataint0..2: challenge reward points per tier.
   @points_formula 1268
@@ -90,9 +104,81 @@ defmodule BezgelorWorld.Challenge do
 
   @type t :: %__MODULE__{}
 
-  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}`."
+  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}` (`duration_ms`: the default, see `duration_ms/1`)."
   def times,
     do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
+
+  @durations_file "designed_challenge_durations.json"
+
+  @doc """
+  How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
+  (ServerChallengeUpdate TimeTotalActive). A challenge whose time a retail source shows has it in
+  `apps/bezgelor_data/priv/data/designed_challenge_durations.json` (Record Time, 315: 4 minutes,
+  from a recording); any other runs #{div(@duration_ms, 60_000)} minutes, the time NexusForever's
+  captures saw most often.
+  """
+  @spec duration_ms(non_neg_integer()) :: pos_integer()
+  def duration_ms(id), do: Map.get(durations(), id, @duration_ms)
+
+  defp durations do
+    case :persistent_term.get({__MODULE__, :durations}, nil) do
+      nil ->
+        durations = load_durations()
+        :persistent_term.put({__MODULE__, :durations}, durations)
+        durations
+
+      durations ->
+        durations
+    end
+  end
+
+  defp load_durations do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @durations_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "duration_ms" => ms} <- rows,
+          is_integer(id) and is_integer(ms) and ms > 0,
+          into: %{},
+          do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The XpMultiplier that is one of Combat challenge `id`'s count. In retail recordings it differs from
+  challenge to challenge, and no client table was found that gives it: those that a recording shows are
+  in `apps/bezgelor_data/priv/data/designed_challenge_kill_scales.json`; any other has #{@weight_per_count}.
+  """
+  @spec weight_per_count(non_neg_integer()) :: float()
+  def weight_per_count(id), do: Map.get(kill_scales(), id, @weight_per_count)
+
+  defp kill_scales do
+    case :persistent_term.get({__MODULE__, :kill_scales}, nil) do
+      nil ->
+        scales = load_kill_scales()
+        :persistent_term.put({__MODULE__, :kill_scales}, scales)
+        scales
+
+      scales ->
+        scales
+    end
+  end
+
+  defp load_kill_scales do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @kill_scales_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "weight_per_count" => w} <- rows,
+          is_integer(id) and is_number(w) and w > 0,
+          into: %{},
+          do: {id, w / 1}
+    else
+      _ -> %{}
+    end
+  end
 
   # -- table ------------------------------------------------------------------------------
 
@@ -149,7 +235,8 @@ defmodule BezgelorWorld.Challenge do
               do: collect_creatures(c.target),
               else: []
             ),
-          casts: general_casts(c)
+          casts: general_casts(c),
+          labelled: labelled_units(c, tiers)
         }
 
       :error ->
@@ -157,14 +244,17 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
+  @doc "Read the kill scales and build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
+    durations()
     collect_creatures(0)
     touch_creatures(0)
+    labelled_creatures(0)
     area_index()
     creature_groups(0)
     activate_index()
+    kill_scales()
     :ok
   end
 
@@ -313,6 +403,91 @@ defmodule BezgelorWorld.Challenge do
     |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
 
+  # The labelled units a General challenge counts (`labelled_creatures/1`): only when nothing else in its
+  # row says what counts. Not a time-tiered one, nor one whose first tier is 0, with a reward pane, a
+  # target that is a list of creatures or one that is a unit's activate spell (Radish Pull 521).
+  defp labelled_units(%{challengeTypeEnum: @type_general} = c, [goal | _]) when goal > 0 do
+    target = c.target
+
+    if (c.challengeFlags &&& @flag_time_tiered) == 0 and c.targetGroupIdRewardPane in [0, nil] and
+         not (target > 0 and Map.has_key?(activate_index(), target)) and
+         not creature_group?(target),
+       do: labelled_creatures(c.id),
+       else: []
+  end
+
+  defp labelled_units(_c, _tiers), do: []
+
+  defp creature_group?(id) do
+    match?({:ok, %{type: type}} when type in [1, 9, 10, 11], Store.get(:target_groups, id))
+  end
+
+  # Labelled with a challenge, but what it asks the player to leave alone: the two "Bad Vegetable" of
+  # Green Thumb (185, "Collect healthy vegetables"), whose activate spell 39920 also poisons.
+  @not_counted [21_186, 21_188]
+
+  # Spell4Effects type DespawnUnit: the use takes the unit away.
+  @effect_despawn_unit 0x61
+
+  @doc """
+  The units that challenge `id`'s uses are counted by when only their label says so: the Creature2
+  rows whose description names the challenge ("Dominion Bio-Mech Security - Challenge 504 - ...",
+  "stray flame - ch467 target") and whose use takes them away (an activate spell with a DespawnUnit
+  effect, so not the beacon, cabinet or rider that starts one), with the units that have the same
+  name and the same activate spell (the Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954:
+  the world has only the first, in both halls). It is the rule for seven General challenges: 185,
+  467, 504, 505, 710, 952 and 954 (docs/design/designed-values.md, Challenges).
+  """
+  @spec labelled_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def labelled_creatures(id) do
+    index =
+      case :persistent_term.get({__MODULE__, :labelled}, nil) do
+        nil ->
+          index = build_labelled_index()
+          if map_size(index) > 0, do: :persistent_term.put({__MODULE__, :labelled}, index)
+          index
+
+        index ->
+          index
+      end
+
+    Map.get(index, id, [])
+  end
+
+  defp build_labelled_index do
+    rows = Store.list(:creatures_full)
+
+    labelled =
+      for c <- rows,
+          row_id(c) not in @not_counted,
+          [_, challenge] <- [
+            Regex.run(~r/\b(?:CH|Challenge) ?(\d+)\b/i, Map.get(c, :description) || "")
+          ],
+          Enum.any?(activate_spells(c), &despawns?/1),
+          do: {String.to_integer(challenge), unit_look(c)}
+
+    looks = MapSet.new(labelled, &elem(&1, 1))
+
+    units =
+      for c <- rows, look = unit_look(c), MapSet.member?(looks, look), reduce: %{} do
+        acc -> Map.update(acc, look, [row_id(c)], &[row_id(c) | &1])
+      end
+
+    labelled
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {id, looks} ->
+      {id, looks |> Enum.flat_map(&units[&1]) |> Enum.uniq() |> Enum.sort()}
+    end)
+  end
+
+  defp unit_look(c), do: {plain_name(Map.get(c, :localizedTextIdName)), activate_spells(c)}
+
+  defp despawns?(spell),
+    do:
+      spell
+      |> Store.get_spell4_effects()
+      |> Enum.any?(&(Map.get(&1, :effectType) == @effect_despawn_unit))
+
   @doc """
   Is challenge `id` a retired row: no name text and no progress text in the client's text table
   (66 rows, the strings are gone), which no area unlocks. A game master can still unlock one by id.
@@ -332,14 +507,27 @@ defmodule BezgelorWorld.Challenge do
 
   defp blank?(text), do: text in [nil, ""]
 
-  @doc "Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a retired row's."
+  # The client's challenge log cannot show a challenge without a reward track: selecting it stores
+  # `Challenge:GetRewardTrack()` as the log's track, and for a `rewardTrackId` that is no known track
+  # (0) the binding (WildStar64.exe 0x1406858d0) pushes nothing and returns the challenge itself, so
+  # `UpdateRewardTracker` (ChallengeLog.lua 542) calls `GetAllRewards` on a Challenge: a Lua error on
+  # every redraw, and the log's reward tracker cannot be used (Imbuement: Eager Egg Hunt 1026).
+  defp without_reward_track?(c) do
+    id = c.rewardTrackId || 0
+    id == 0 or Store.get(:reward_tracks, id) == :error
+  end
+
+  @doc """
+  Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a
+  retired row's, nor one without a reward track (`without_reward_track?/1`).
+  """
   def area_index do
     case :persistent_term.get({__MODULE__, :areas}, nil) do
       nil ->
         index =
           :challenges
           |> Store.list()
-          |> Enum.reject(&retired_row?/1)
+          |> Enum.reject(&(retired_row?(&1) or without_reward_track?(&1)))
           |> Enum.group_by(
             fn c ->
               if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId
@@ -420,13 +608,24 @@ defmodule BezgelorWorld.Challenge do
     group_members(id, groups, MapSet.new()) != []
   end
 
+  # Designed members of a challenge's group, our choice and not retail evidence (docs/design/designed-values.md,
+  # Challenges). Cavern Clearing (44), "Kill yeti in Icemaw Cavern": its target, group 1609, holds only
+  # 16040-16042, three "Discovery - Cave Entrance" units, so no yeti kill started or counted it (reports 1563,
+  # 1597). The Icemaw yetis of TargetGroup 1894 (Alpha, Mauler, Frostclaw) count, as they do for the same
+  # step of Yeti Extermination (4536, objective 6176, group 1584 of the same three units).
+  # A Quick Snog(lug) (527), "Kill Mistymurk Snoglugs": its target, group 4023, holds the Mistymurk Snoglug (33772, 3
+  # spawns) and the Mistymurk Slimer (61511), while most of the snoglugs on Mistymurk Shore are the Murkshore Snoglug
+  # (46054, 17 spawns), the same quest unit (Q5698) that the quest groups 6500 and 7674 list with both; killing one
+  # started nothing. It counts, as the quest's own groups say.
+  @designed_members %{1609 => [16_630, 16_631, 16_632], 4023 => [46_054]}
+
   defp group_members(id, groups, seen) do
     if MapSet.member?(seen, id) do
       []
     else
       case groups[id] do
         %{type: t} = g when t in [1, 9] ->
-          data(g)
+          data(g) ++ Map.get(@designed_members, id, [])
 
         %{type: t} = g when t in [10, 11] ->
           Enum.flat_map(data(g), &group_members(&1, groups, MapSet.put(seen, id)))
@@ -563,7 +762,8 @@ defmodule BezgelorWorld.Challenge do
           id: id,
           type: info.type,
           target_group_id: info.target,
-          current_count: if(run, do: run.count, else: 0),
+          # (Not above the goal sent: a kill can pass it, and the next medal takes another kill.)
+          current_count: if(run, do: min(trunc(run.count), goal(info, tier)), else: 0),
           goal_count: goal(info, tier),
           objective_completion: objective_completion(info, run),
           current_tier: tier,
@@ -574,7 +774,7 @@ defmodule BezgelorWorld.Challenge do
           on_cooldown: run == nil and cooldown_left > 0,
           left_area: run != nil and run.area_fail_at != nil,
           time_activated_dt: if(run, do: max(run.deadline - now, 0), else: 0),
-          time_total_active: if(run, do: run.duration, else: @duration_ms),
+          time_total_active: if(run, do: run.duration, else: duration_ms(id)),
           time_cooldown_dt: if(run, do: 0, else: cooldown_left),
           time_total_cooldown: @cooldown_ms,
           time_area_fail_dt:
@@ -595,11 +795,13 @@ defmodule BezgelorWorld.Challenge do
   # after the first are times, and what the client draws for the few time-tiered Combat ones is
   # unverified.
   defp objective_completion(_info, nil), do: 0
-  defp objective_completion(%{time_tiered: true}, run), do: run.count
+  defp objective_completion(%{time_tiered: true}, run), do: trunc(run.count)
 
+  # A Combat challenge counts weighted kills (`step/4`), so the count may have a fraction; the
+  # percentage is rounded down (after rounding off the float error: 4.1 of 10 is 41, not 40).
   defp objective_completion(%{tiers: tiers}, run) do
     final = max(List.last(tiers) || 1, 1)
-    min(100, div(run.count * 100, final))
+    min(100, trunc(Float.round(run.count * 100 / final, 6)))
   end
 
   defp update_packet(s, id, now),
@@ -717,8 +919,8 @@ defmodule BezgelorWorld.Challenge do
           count: 0,
           tier: 0,
           started_at: now,
-          duration: @duration_ms,
-          deadline: now + @duration_ms,
+          duration: duration_ms(id),
+          deadline: now + duration_ms(id),
           area_fail_at: nil
         }
 
@@ -777,8 +979,10 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
-  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. Combat challenges
-  with flag 0x20 start on a qualifying kill in their area (`ctx`). The running
+  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
+  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
+  `ctx.kill_weight` is the XpMultiplier of the creature killed (nil for none);
+  `step/4` says what a Combat challenge counts for it. The running
   challenges in `except` are left alone (a unit that already counted for them).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
@@ -789,7 +993,7 @@ defmodule BezgelorWorld.Challenge do
         info = info(run.id)
 
         if run.id not in except and counts?(info, what) do
-          {s, more} = progress(s, run.id, 1, now)
+          {s, more} = advance(s, run.id, step(info, run, what, ctx), now, medals(info, what))
           {s, out ++ more, [run.id | counted]}
         else
           {s, out, counted}
@@ -798,6 +1002,39 @@ defmodule BezgelorWorld.Challenge do
 
     {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
+
+  # A kill advances a Combat challenge that is not time-tiered by the creature's XpMultiplier
+  # (`ctx.kill_weight`, from `Zone.PlayerChallenges.kill_weight/2`) over the challenge's own
+  # `weight_per_count/1`; a creature without one counts 1. Two exceptions. A challenge with flags
+  # 0x20 and 0x80 counts every kill as 1: in the recorded runs of five such challenges (Splorg Stomp
+  # 440, Hacking the System 997, Smush Shrooms 59, Firestorm Fighter 449, Guardian Crusher 400) each
+  # Fodder and each Challenger counted 1 (docs/design/designed-values.md; what 0x80 means is not
+  # known). One with flag 0x40 or 0x100, or with a goal of 1 for the tier being worked on, gains at
+  # least 1 per kill: the client draws CurrentCount for those, which is whole (WildStar64.exe
+  # 0x14048f880). Anything else counts 1; time-tiered challenges count each event as 1.
+  defp step(
+         %{type: @type_combat, time_tiered: false, flags: flags} = info,
+         run,
+         {:kill, _, _},
+         ctx
+       ) do
+    weight = Map.get(ctx, :kill_weight)
+    counts = if is_number(weight), do: weight / weight_per_count(info.id), else: 1
+
+    cond do
+      (flags &&& @flags_one_per_kill) == @flags_one_per_kill -> 1
+      (flags &&& @flags_current_count) != 0 or goal(info, run.tier) <= 1 -> max(counts, 1)
+      true -> counts
+    end
+  end
+
+  defp step(_info, _run, _what, _ctx), do: 1
+
+  # A weighted kill gives one medal at most, also when the count passes two goals: the next
+  # kill gives the next one, and the HUD stays at 100% until then (Lifeglade Kills 520 and Bleeder of
+  # the Pack 50 in retail recordings, docs/design/designed-values.md).
+  defp medals(%{type: @type_combat}, {:kill, _, _}), do: 1
+  defp medals(_info, _what), do: :any
 
   @doc "The ids of the running challenges that `what` (as for `event/5`) would advance."
   def crediting(%__MODULE__{} = s, what),
@@ -813,7 +1050,7 @@ defmodule BezgelorWorld.Challenge do
           not Map.has_key?(s.active, id),
           info = info(id),
           info != nil,
-          takes_use?(info, groups),
+          takes_use?(info, groups) or cid in info.labelled,
           do: id
 
     cond do
@@ -855,6 +1092,11 @@ defmodule BezgelorWorld.Challenge do
     do: cid in creatures
 
   defp counts?(%{type: @type_checklist, target: tg}, {:activate, _cid, groups}), do: tg in groups
+
+  # Horn of Heralding: only the Dazeroot proxy (Spell4Effects 71332) counts.
+  # The parent spell pulses even when the player is only waking animals.
+  defp counts?(%{id: 480, target: 34_573}, {:cast, spell}), do: spell == 35_485
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 
@@ -867,8 +1109,8 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
     do: t in groups
 
-  defp counts?(%{type: @type_general} = info, {:activate, _cid, groups}),
-    do: general_use?(info, groups)
+  defp counts?(%{type: @type_general} = info, {:activate, cid, groups}),
+    do: general_use?(info, groups) or cid in Map.get(info, :labelled, [])
 
   defp counts?(_info, _what), do: false
 
@@ -880,7 +1122,7 @@ defmodule BezgelorWorld.Challenge do
   defp general_use?(%{target: t, reward_pane: tg} = info, groups),
     do: (t > 0 and t in groups) or (tg > 0 and tg in groups and pane_counts?(info))
 
-  defp maybe_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
+  defp legacy_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
     candidates =
       for {id, %{unlocked: true}} <- s.records,
           info = info(id),
@@ -906,7 +1148,7 @@ defmodule BezgelorWorld.Challenge do
 
   # Touching a challenge NPC starts its unlocked challenge (Flitterfly Chaser: catching a flitterfly
   # starts it, a walkthrough video of the challenge), as a log Activate would; the touch then counts.
-  defp maybe_auto_start(s, {:touch, cid}, now, ctx) do
+  defp legacy_auto_start(s, {:touch, cid}, now, ctx) do
     candidates =
       for {id, %{unlocked: true}} <- s.records,
           not Map.has_key?(s.active, id),
@@ -926,7 +1168,85 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  defp maybe_auto_start(s, _what, _now, _ctx), do: {s, []}
+  defp legacy_auto_start(s, _what, _now, _ctx), do: {s, []}
+
+  # -- the challenge's own ability --------------------------------------------------------------
+
+  @doc """
+  The Spell4 an Ability challenge (type 1) asks the player to cast, while it runs: its `target`,
+  when that is a Spell4 (`spell_target`). The player has no item that casts it (challenge 457's
+  "Vigilant Bell" is no Item2 and no ItemSpecial casts Spell4 35155), so the challenge hands it to
+  them instead (`shortcut/2`).
+  """
+  @spec ability_spell(non_neg_integer()) :: non_neg_integer() | nil
+  def ability_spell(id) do
+    case info(id) do
+      %{type: @type_ability, target: spell} = info when spell > 0 ->
+        if Map.get(info, :spell_target, false), do: spell, else: nil
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  The `{spell4_id, challenge_id}` shortcuts the player's running Ability challenges call for: the
+  spell button the challenge tracker draws for `ChallengeType_Ability` (ChallengeTracker.xml's
+  `ListItemSpell`, a `TSMBar` button) casts them with ClientCastObjectiveAbility. The client
+  resolves that button's spell through the same shortcut table the path tracker's tool uses
+  (WildStar64.exe `0x6c5440`: `TSMBar` -> reason 0, then `0x3ba420` by source id), so a challenge
+  files its spell under reason 0 with the challenge id as the source.
+  """
+  @spec ability_shortcuts(t()) :: MapSet.t({non_neg_integer(), non_neg_integer()})
+  def ability_shortcuts(%__MODULE__{} = s) do
+    for id <- Map.keys(s.active), spell = ability_spell(id), into: MapSet.new() do
+      {spell, id}
+    end
+  end
+
+  @doc "Is `spell4_id` the spell of one of the player's running Ability challenges?"
+  @spec ability_cast?(t(), non_neg_integer()) :: boolean()
+  def ability_cast?(%__MODULE__{} = s, spell4_id),
+    do: Enum.any?(Map.keys(s.active), &(ability_spell(&1) == spell4_id))
+
+  # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
+  # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at
+  # its start place instead (`arrived/3`). Retail recordings (FlamingGnats' Dominion playthrough,
+  # October 2018): of the challenges whose start is on screen, every one without the flag came up
+  # with its first kill or use already counted (Record Time 1/5, Pilfering Pearls 1/6, Savannah
+  # Slayer 8%, 45 in all), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 0%, Falkrin War
+  # Banners 0/6). When no challenge starts that way, a Combat challenge flagged 0x20 starts on a
+  # kill and a challenge NPC's challenge on a touch (`legacy_auto_start/4`).
+  defp maybe_auto_start(s, what, now, ctx) do
+    case first_event_start(s, what, now, ctx) do
+      nil -> legacy_auto_start(s, what, now, ctx)
+      id -> activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+    end
+  end
+
+  defp first_event_start(s, what, now, ctx) do
+    s.records
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.find(fn id ->
+      info = info(id)
+
+      record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
+        starts_on_event?(info) and counts?(info, what) and active_of_type(s, info.type) == nil and
+        in_area?(info, Map.get(ctx, :zones)) and off_cooldown?(s, id, now) and
+        under_limit?(s, id, info)
+    end)
+  end
+
+  # Something the challenge counts can start it: not a General challenge with no target, no
+  # challenge NPCs and no counted pane (reaching its indicator is its goal).
+  defp starts_on_event?(info),
+    do: (info.flags &&& @flag_start_place) == 0 and countable?(info)
+
+  defp countable?(%{type: @type_general, target: 0} = info),
+    do: Map.get(info, :touch, []) != [] or pane_counts?(info)
+
+  defp countable?(_info), do: true
 
   defp off_cooldown?(s, id, now) do
     case record(s, id) do
@@ -948,8 +1268,8 @@ defmodule BezgelorWorld.Challenge do
   starts on the way in only (the first check after a login or zone entry only records where
   the player stands, so standing inside at login is not a walk in), and only when it could be started from the log without a refusal:
   not active, no other challenge of its type running, off cooldown, under its completion limit.
-  Not for a Combat challenge flagged 0x20 (it starts on a qualifying kill) nor for a General
-  challenge with no target and no start location (reaching its indicator is its goal).
+  Only for a challenge with flag 0x04: one without it starts on its first counted event
+  (`event/5`).
 
   Without it no challenge without flag 0x20 ever started by itself: Arachnicide (252) and Egg
   Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log
@@ -1014,14 +1334,20 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  # Where a challenge starts by itself (0: it does not).
-  defp start_place(%{type: @type_combat, flags: flags}) when (flags &&& @flag_auto_start) != 0,
-    do: 0
+  # Where a challenge starts by itself (0: it does not): a challenge that starts on its first event
+  # (`starts_on_event?/1`) has no start place to walk into.
+  defp start_place(info) do
+    if starts_on_event?(info), do: 0, else: legacy_start_place(info)
+  end
 
-  defp start_place(%{start_location: loc}) when loc > 0, do: loc
-  defp start_place(%{type: @type_general, target: 0}), do: 0
-  defp start_place(%{indicator: loc}) when is_integer(loc), do: loc
-  defp start_place(_info), do: 0
+  defp legacy_start_place(%{type: @type_combat, flags: flags})
+       when (flags &&& @flag_auto_start) != 0,
+       do: 0
+
+  defp legacy_start_place(%{start_location: loc}) when loc > 0, do: loc
+  defp legacy_start_place(%{type: @type_general, target: 0}), do: 0
+  defp legacy_start_place(%{indicator: loc}) when is_integer(loc), do: loc
+  defp legacy_start_place(_info), do: 0
 
   defp within?(loc, position, world_id) do
     case BezgelorData.get_world_location(loc) do
@@ -1047,14 +1373,20 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc "Advance an active challenge by `n` (events, GM)."
-  def progress(%__MODULE__{} = s, id, n, now) do
+  def progress(%__MODULE__{} = s, id, n, now), do: advance(s, id, n, now, :any)
+
+  # `medals`: how many tiers this step may give, or `:any`.
+  defp advance(s, id, n, now, medals) do
     case s.active[id] do
       nil ->
         {s, []}
 
       run ->
         info = info(id)
-        count = run.count + n
+
+        # (Weighted kills add fractions such as 0.5 / 3.75. A sum next to a whole number is that number,
+        # so that a float error does not hold back a tier: thirty Grunts make 4 of Arachnicide's 4.)
+        count = whole(run.count + n)
 
         if info.time_tiered do
           if count >= goal(info, 0) do
@@ -1064,7 +1396,8 @@ defmodule BezgelorWorld.Challenge do
             {s, [update_packet(s, id, now)]}
           end
         else
-          tier = tiers_for(info, count)
+          reached = tiers_for(info, count)
+          tier = if medals == :any, do: reached, else: min(reached, run.tier + medals)
           run = %{run | count: count, tier: tier}
           max_tier = max(length(info.tiers), 1)
 
@@ -1083,6 +1416,10 @@ defmodule BezgelorWorld.Challenge do
         end
     end
   end
+
+  # The goals are whole numbers.
+  defp whole(n) when is_float(n) and abs(n - round(n)) < 1.0e-6, do: round(n) / 1
+  defp whole(n), do: n
 
   defp run_tier(s, id), do: s.active[id].tier
 
@@ -1251,6 +1588,9 @@ defmodule BezgelorWorld.Challenge do
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
   # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
+  # A challenge with no pane that counts the units labelled with it stands here as if they were its pane.
+  defp pane_counts?(%{labelled: [_ | _]}), do: true
+
   defp pane_counts?(
          %{
            type: @type_general,

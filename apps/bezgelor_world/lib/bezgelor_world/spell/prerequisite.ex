@@ -78,12 +78,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 94 QuestObjective6 (a checklist unit) - the non-player unit's QuestChecklistIdx bit is
       set in objective `value` of quest `objectId` of the player's log (client 0x14049f5b0 ->
       0x140611680; see `Quest.Info.checklist?/1`). Reads the player's `:quests` and the other
-      unit's `:quest_checklist_idx` (`met?/3` passes it); with the unit's own `:checklist_idx`,
-      as QuestChecklistBit below.
+      unit's `:quest_checklist_idx` (`met?/3` passes it).
     * 54, 67, 91, 155 (path) - the client's path manager: mission `value` under way (54),
       complete (67), the active path's level (91), mission `objectId`'s GetMissionState
       (155). Only the current episode's missions are known to the client. Reads
       `:path_level` and `:path_missions` (`Zone.PlayerPaths.unit_view/1`).
+    * 53 PathEpisode, 61 PathMissionCount (path) - the current path episode is `value`
+      (53), and how many missions of episode `objectId` (0: the current one) are complete,
+      compared with `value` (61). Reads `:path_episode`, `:path_completed` and
+      `:path_faction` (`Zone.PlayerPaths.unit_view/1`).
     * 10, 13, 16, 51, 107, 125, 196, 215 - read in the client with the help of a
       community table of its prerequisite processors: the local player's display gender
       (10), an item equipped (13), the distance to a WorldLocation2 of the unit's world
@@ -91,6 +94,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       mission's objective flags (107, the path twin of 94), a challenge on cooldown (125),
       the unit's UnitRace (196) and its shield percentage
       (215). See the clauses for the client addresses.
+    * 31 - a creature of a Creature2 id within `value` metres (`:creature_near?`).
+    * 110, 220, 201, 123 - a path mission's completed count (110) and objective bit (220),
+      a bit of an achievement's data (201), a public event objective's count (123); see the
+      clauses for the client addresses.
     * 59 SpellStack - the unit's stack count of the aura Spell4 `objectId`,
       compared with `value`. NexusForever names it Spell59 ("Spell
       requirements not met") with no check. The Medic's Power Charge is the
@@ -255,8 +262,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Path.Missions
-  alias BezgelorWorld.Spell.Vital
   alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Spell.{Unit, Vital}
 
   require Logger
 
@@ -312,6 +319,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_recent_event 92
   @type_is_player 39
   @type_cc_state 56
   @type_any_cc_state 77
@@ -340,6 +348,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_path_mission_active 54
   @type_path_mission_complete 67
   @type_path_level 91
+  @type_path_episode 53
+  @type_path_mission_count_in_episode 61
   @type_path_mission_state 155
   @type_gender 10
   @type_item_equipped 13
@@ -349,6 +359,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_challenge_on_cooldown 125
   @type_unit_race 196
   @type_shield_percent 215
+  @type_path_mission_count 110
+  @type_path_mission_objective 220
+  @type_achievement_objective 201
+  @type_public_event_objective_count 123
+  @type_creature_within_range 31
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -363,6 +378,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
   @type_is_creature 38
   @checked_is_creature [36_882]
+
+  # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
+  # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  @type_spell_rank 233
+  @checked_spell_rank [36_465]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -412,6 +432,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_quest_objective,
                    @type_spell_effect,
                    @type_eldan_augmentation,
+                   @type_recent_event,
                    @type_is_player,
                    @type_cc_state,
                    @type_any_cc_state,
@@ -435,6 +456,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_active,
                    @type_path_mission_complete,
                    @type_path_level,
+                   @type_path_episode,
+                   @type_path_mission_count_in_episode,
                    @type_path_mission_state,
                    @type_gender,
                    @type_item_equipped,
@@ -443,7 +466,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_checklist_unit,
                    @type_challenge_on_cooldown,
                    @type_unit_race,
-                   @type_shield_percent
+                   @type_shield_percent,
+                   @type_path_mission_count,
+                   @type_path_mission_objective,
+                   @type_achievement_objective,
+                   @type_public_event_objective_count,
+                   @type_creature_within_range
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -462,6 +490,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   @eval_and 0
   @eval_or 1
+
+  @doc "The class stance indexes whose prerequisites the player meets at this level."
+  @spec stances(non_neg_integer(), pos_integer()) :: [non_neg_integer()]
+  def stances(class, level) do
+    case Store.get_class(class) do
+      {:ok, row} ->
+        unit = Unit.player_facts(%{class: class, level: level})
+
+        for i <- 0..2,
+            Map.get(row, :"spell4IdInnateAbilityActive0#{i}", 0) > 0 or Map.get(row, :"spell4IdInnateAbilityPassive0#{i}", 0) > 0,
+            met?(Map.get(row, :"prerequisiteIdInnateAbility0#{i}", 0), unit),
+            do: i
+
+      :error ->
+        []
+    end
+  end
 
   @doc "Does `unit` meet prerequisite `id`? 0 (no prerequisite) always does."
   @spec met?(non_neg_integer() | nil, map()) :: boolean()
@@ -497,6 +542,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @spec handled?(non_neg_integer() | nil) :: boolean()
   def handled?(id), do: handled?(id, 0)
 
+  @doc "Whether a cast check uses only the caster's own auras, combat state or vitals."
+  @spec caster_only?(non_neg_integer()) :: boolean()
+  def caster_only?(id) do
+    # Keep nested and unfamiliar conditions on the two-unit path.
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.all?(0..2, fn i ->
+          Map.get(entry, :"prerequisiteTypeId#{i}", 0) in [
+            0,
+            @type_under_spell,
+            @type_in_combat,
+            @type_vital
+          ]
+        end)
+
+      _ ->
+        false
+    end
+  end
+
   # Nesting is shallow in the data; the depth guard only stops a cycle.
   defp handled?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
     case Store.get_prerequisite(id) do
@@ -506,6 +571,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
             0 -> true
             @type_other_prerequisite -> handled?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
             @type_is_creature -> id in @checked_is_creature
+            @type_spell_rank -> id in @checked_spell_rank
             type -> type in @handled_types
           end
         end)
@@ -653,6 +719,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ],
       optional: [
         :account_id,
+        :creature_near?,
+        :achievement_data,
+        :public_event_objective_counts,
         :unit_race,
         :sex,
         :equipped_items,
@@ -666,8 +735,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :known_dye_ramps,
         :path_level,
         :path_missions,
+        :path_episode,
+        :path_completed,
+        :path_faction,
         :abilities,
         :action_set,
+        :ability_tiers,
         :amps,
         :amp_ids,
         :auras,
@@ -688,6 +761,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :public_event_teams,
         :creature_difficulty,
         :difficulty,
+        :instance_difficulty,
         :creature_id,
         :faction,
         :health,
@@ -701,6 +775,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :dueling?,
         :zone_residence,
         :hunt_units,
+        :recent_events,
         :script_counters,
         :checklist_idx
       ]
@@ -728,6 +803,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_action_set_spell_base, comparison, object_id, _value}, unit),
     do: compare_membership(comparison, object_id, Map.get(unit, :action_set, []))
+
+  defp condition_met?({:spell_rank, comparison, spell4_id, _value}, unit) do
+    case Store.get(:spells, spell4_id) do
+      {:ok, %{base_spell_id: base, tier_index: required}} ->
+        rank = Map.get(Map.get(unit, :ability_tiers, %{}), base, 1)
+        yes_no(comparison, rank >= required)
+
+      :error ->
+        false
+    end
+  end
 
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), value)
@@ -814,6 +900,38 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # RecentEvent92: Spell4Prerequisites flag => recent event kind.
+  @recent_event_kinds [{0x20, 4}, {0x40, 5}, {0x100, 6}, {0x80, 7}, {0xC00, 8}]
+  @formula_recent_event_window 100
+
+  defp condition_met?({@type_recent_event, comparison, row_id, value}, unit) do
+    flags =
+      case Store.get(:spell4_prerequisites, row_id) do
+        {:ok, %{flags: flags}} -> flags
+        _ -> 0
+      end
+
+    window =
+      case {value, Store.get_game_formula(@formula_recent_event_window)} do
+        {0, {:ok, %{dataint0: ms}}} -> ms
+        _ -> value
+      end
+    events = Map.get(unit, :recent_events) || %{}
+    now = System.monotonic_time(:millisecond)
+
+    recent? =
+      Enum.any?(@recent_event_kinds, fn {bit, kind} ->
+        at = Map.get(events, kind)
+        Bitwise.band(flags, bit) != 0 and is_integer(at) and now - at <= window
+      end)
+
+    case comparison do
+      @equal -> recent?
+      @not_equal -> not recent?
+      _ -> false
+    end
+  end
 
   # 241: the player owns a house (the housing portal's Report Home, the house
   # account items). A lookup in the database; only casts and items name it.
@@ -1034,9 +1152,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_difficulty, @equal, _object_id, value}, unit) do
     other = Map.get(unit, :prerequisite_other_unit) || %{}
 
-    case {Map.get(unit, :difficulty), Map.get(other, :difficulty)} do
-      {d, _} when is_integer(d) -> d == value
-      {_, d} when is_integer(d) -> d == value
+    case {Map.get(unit, :difficulty), Map.get(other, :difficulty), Map.get(unit, :instance_difficulty)} do
+      {d, _, _} when is_integer(d) -> d == value
+      {_, d, _} when is_integer(d) -> d == value
+      # Neither unit is an encounter's: a player in an instance reads the instance's difficulty
+      # (`Zone.Instance` puts it on a player's unit; a spell a script puts on a player).
+      {_, _, d} when is_integer(d) -> d == value
       _ -> :unhandled
     end
   end
@@ -1207,8 +1328,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # (0x140552f50) and calls 0x140611680: an objective of a checklist type (0x1405517a0) whose
   # progress has the bit of the unit's QuestChecklistIdx (+0x35f8, below 32) set. NotEqual is
   # the negation. A Signal Flare of "Lighting the Way" stops offering itself once lit
-  # (11686). Reads the player's `:quests` and the other unit's `:quest_checklist_idx`. A unit
-  # given its own `:checklist_idx` (`Zone.VisibilityGates`) is read by the QuestChecklistBit clause.
+  # (11686). Reads the player's `:quests` and the other unit's `:quest_checklist_idx`.
+  # A unit's own gate is asked with `:checklist_idx` instead (Zone.VisibilityGates): that is the
+  # QuestChecklistBit clause below.
   defp condition_met?({@type_checklist_unit, comparison, quest_id, index}, unit)
        when not is_map_key(unit, :checklist_idx) do
     other = Map.get(unit, :prerequisite_other_unit)
@@ -1238,6 +1360,38 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     case Map.get(unit, :path_level) do
       nil -> :unhandled
       level -> compare_value(comparison, level, value)
+    end
+  end
+
+  # PathEpisode (53): the current path episode is `value`, Equal, or is not, NotEqual
+  # (0x14049fd80: the path manager's current episode, +0x58, whose row id is compared). All
+  # 33 conditions are Equal with `objectId` 0. No current episode: Equal false.
+  defp condition_met?({@type_path_episode, comparison, _object_id, episode_id}, unit) do
+    if Map.has_key?(unit, :path_episode),
+      do: yes_no(comparison, Map.get(unit, :path_episode) == episode_id and episode_id != 0),
+      else: :unhandled
+  end
+
+  # PathMissionCount (61): how many missions of episode `objectId` (0: the current one) are
+  # complete, against `value`, any comparison (0x14049fef0 -> 0x1404a1aa0: the episode from
+  # the manager's tree +0x40 by id, or its current one +0x58; each of its missions whose
+  # vfunc +0x38 says complete counts). The data: episode ids in `objectId` (12, 13, 16,
+  # 36-41, 282-285), counts 1-10 in `value`, Equal or GreaterOrEqual. Counted here from the
+  # player's completed missions (`:path_completed`) among the episode's missions for their
+  # faction; the client counts only an episode it was sent (designed: any episode).
+  defp condition_met?({@type_path_mission_count_in_episode, comparison, episode_id, value}, unit) do
+    with %MapSet{} = completed <- Map.get(unit, :path_completed),
+         episode when is_integer(episode) and episode > 0 <-
+           if(episode_id == 0, do: Map.get(unit, :path_episode), else: episode_id) do
+      done =
+        episode
+        |> BezgelorData.Paths.episode_missions(Map.get(unit, :path_faction))
+        |> Enum.count(&MapSet.member?(completed, &1.id))
+
+      compare_value(comparison, done, value)
+    else
+      nil -> :unhandled
+      _ -> compare_value(comparison, 0, value)
     end
   end
 
@@ -1383,6 +1537,88 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     case {Map.get(unit, :shield) || 0, Map.get(unit, :max_shield) || 0} do
       {shield, max} when max > 0 -> compare_value(comparison, shield * 100.0 / max, value * 1.0)
       _ -> comparison == @not_equal
+    end
+  end
+
+  # PathMissionObjectiveCompletedCount (110): path mission `objectId`'s completed count
+  # against `value`, any comparison (client 0x1404a00e0: the mission's vfunc +0x30 picks
+  # the bit count of its objective flags, vfunc +0x48, or the flags as a number, +0x40, as
+  # GetNumCompleted does; `Path.Missions.style/1`). A mission the client was not given: 0.
+  defp condition_met?({@type_path_mission_count, comparison, mission_id, value}, unit) do
+    with_path_mission(unit, mission_id, fn
+      nil ->
+        compare_value(comparison, 0, value)
+
+      %{row: row, progress: progress} ->
+        done =
+          if Missions.style(row) == :bits,
+            do: Missions.popcount(progress.objective_flags),
+            else: progress.objective_flags
+
+        compare_value(comparison, done, value)
+    end)
+  end
+
+  # PlayerPathMissionObjectiveIsCompleted (220): bit `value` of path mission `objectId`'s
+  # objective flags is set, Equal, or is not, NotEqual (client 0x14049fe80: the mission's
+  # vfunc +0x50, `1 << value & flags`). A mission the client was not given: Equal false,
+  # NotEqual true.
+  defp condition_met?({@type_path_mission_objective, comparison, mission_id, index}, unit) do
+    with_path_mission(unit, mission_id, fn
+      nil ->
+        comparison == @not_equal
+
+      %{progress: progress} ->
+        yes_no(comparison, Bitwise.band(progress.objective_flags, Bitwise.bsl(1, Bitwise.band(index, 31))) != 0)
+    end)
+  end
+
+  # AchievementObjectiveCompleted (201): bit `value` of achievement `objectId`'s data is
+  # set, Equal, or is not, NotEqual (client 0x14049f810 -> 0x140642a00: bits 0-31 of data0
+  # at +0x14, 32-63 of data1 at +0x18; a checklist's rows). An achievement without data
+  # reads 0. Reads `:achievement_data` (`Progress.PlayerCache`).
+  defp condition_met?({@type_achievement_objective, comparison, achievement_id, index}, unit) do
+    case Map.get(unit, :achievement_data) do
+      nil ->
+        :unhandled
+
+      data ->
+        {data0, data1} = Map.get(data, achievement_id, {0, 0})
+
+        set? =
+          cond do
+            index < 32 -> Bitwise.band(data0, Bitwise.bsl(1, index)) != 0
+            index < 64 -> Bitwise.band(data1, Bitwise.bsl(1, index - 32)) != 0
+            true -> false
+          end
+
+        yes_no(comparison, set?)
+    end
+  end
+
+  # PublicEventObjectiveState (123): public event objective `objectId`'s count against
+  # `value`, any comparison, while its event is active (client 0x1404a09d0: the event's
+  # vfunc +0x68, then the objective's vfunc +0x98). The community table says the value
+  # can also be the owning team for some objectives; the server reads the count
+  # (designed). Reads `:public_event_objective_counts` (`Zone.PublicEvents.unit_view/2`).
+  defp condition_met?({@type_public_event_objective_count, comparison, objective_id, value}, unit) do
+    case Map.get(unit, :public_event_objective_counts) do
+      nil -> :unhandled
+      counts -> compare_value(comparison, Map.get(counts, objective_id, 0), value)
+    end
+  end
+
+  # CreatureOfTypeCreature2IdWithinRange (31): a unit of Creature2 `objectId` is within
+  # `value` metres of the unit, Equal, or none is, NotEqual (client 0x14049ed50: the unit
+  # list at global +0x6f30, each unit's id vfunc +8, squared distance to the unit's position
+  # +0x11e0 against value squared). The zone gives the unit `:creature_near?` (corpses
+  # count, as the client keeps them until they respawn).
+  defp condition_met?({@type_creature_within_range, comparison, creature_id, range}, unit) do
+    with near? when is_function(near?, 3) <- Map.get(unit, :creature_near?),
+         {_, _, _} = position <- Map.get(unit, :position) do
+      yes_no(comparison, near?.(creature_id, position, range))
+    else
+      _ -> :unhandled
     end
   end
 
@@ -1590,8 +1826,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     :unhandled
   end
 
-  # A condition's type as the clauses read it: IsCreature (38) only in the prerequisites that check it.
+  # A condition's type as the clauses read it, for the scoped types.
   defp checked_type(id, @type_is_creature) when id in @checked_is_creature, do: :is_creature
+  defp checked_type(id, @type_spell_rank) when id in @checked_spell_rank, do: :spell_rank
   defp checked_type(_id, type), do: type
 
   # A WorldZone and the zones it is inside (parentZoneId), the zone itself first.

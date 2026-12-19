@@ -43,6 +43,18 @@ defmodule BezgelorDb.Authorization.Rules do
       rule: %{"include" => ["testing.enter"]}
     },
     %{
+      name: "Bot User",
+      description:
+        "May create and run bots of their own over Bot Link, with keys made on the website; not staff",
+      rule: %{"include" => ["bots.run"]}
+    },
+    %{
+      name: "Bot Companions",
+      description:
+        "The server's own bot program: runs bots and supplies companions to players who ask for group fill",
+      rule: %{"include" => ["bots.companions", "bots.run"]}
+    },
+    %{
       name: "Moderator",
       description:
         "Looks at everything; handles chat, mutes, kicks, bans and player reports (the social domain)",

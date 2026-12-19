@@ -78,7 +78,7 @@ consoles and panels, hops between two zones of a lab that no teleporter quest or
   (`BezgelorProtocol.Teleport`: ServerChangeWorld, saved destination, `session.teleported` with kind `teleporter`).
   Within a world the player leaves the zone instance and joins it again, as for any teleport.
 * Logging `[Teleporter]` (info on use), telemetry `[:bezgelor, :teleporter, :use]` (`id`, `rule`, `provenance`,
-  `world_id`), switch `config :bezgelor_world, :teleporters, false`.
+  `world_id`).
 
 ## Tests
 
@@ -160,8 +160,7 @@ objective 9022.
 
 `/admin/teleporters` (permission `server.view_logs`; `Portal.list_teleporters/0`): every pad with its world, where it
 fires and where it lands, the rule and provenance, the quests, and the `!teleport coordinates` command that takes a GM
-to it; a filter by name, world or quest. Read-only: the pairs are generated data. The switch is
-`config :bezgelor_world, :teleporters, false`.
+to it; a filter by name, world or quest. Read-only: the pairs are generated data.
 
 ## Open questions (for the client test)
 

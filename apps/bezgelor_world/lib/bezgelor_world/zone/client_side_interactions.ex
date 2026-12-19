@@ -21,9 +21,6 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
 
   Before this, the window never opened. The activation counts when the spell
   succeeds on the unit (its Activate effect, `BezgelorWorld.Spell.Caster`), never at step 1.
-  `config :bezgelor_world, :client_side_interactions, false` skips the window: a CSI
-  unit is then treated as having no castable activate spell and counts when pressed
-  (a fallback while the flow awaits client verification).
 
   The response (`answer/1`) is the code the client's interaction passes to its
   completion callback (WildStar64.exe 0x1405465a0, the only sender of 0x0805;
@@ -64,9 +61,6 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   @time_limit_grace_ms 2_000
 
   @type answer :: :started | :succeeded | :failed | :cancelled
-
-  @doc "Is the CSI flow on (config, default true)?"
-  def enabled?, do: Application.get_env(:bezgelor_world, :client_side_interactions, true)
 
   @doc """
   What a CSIResponse says: `:started` (3, the result follows), `:succeeded` (1),
@@ -122,13 +116,13 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   end
 
   @doc """
-  The unit's CSI activate spell (Spell4 id), or nil (not a creature, no CSI spell, flow off).
+  The unit's CSI activate spell (Spell4 id), or nil (not a creature, no CSI spell).
   `unit` is the player as a spell unit; see `activate_spells/2`.
   """
   @spec spell(Creatures.t(), non_neg_integer(), map() | nil) :: non_neg_integer() | nil
   def spell(zone_creatures, unit_id, unit \\ nil) do
-    with true <- enabled?(),
-         %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
+    with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
+           zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
          id when is_integer(id) <- first_csi(creature, unit),
          true <- csi_spell?(id) do
@@ -237,8 +231,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
            zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when id != nil <- List.first(activate_spells(creature, unit)),
-         false <- not enabled?() and csi_spell?(id) do
+         id when id != nil <- List.first(activate_spells(creature, unit)) do
       id
     else
       _ -> nil

@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "creature_pre_fight_look.json": {
+   "area": "Combat and classes: Creature visual effects",
+   "sections": [
+    "creatures"
+   ]
+  },
   "designed_event_calendar.json": {
    "area": "Open world and spawns: Live events",
    "sections": [
@@ -40,6 +46,12 @@
    "area": "Open world and spawns: Live events",
    "sections": [
     "events"
+   ]
+  },
+  "creature_rest_cycles.json": {
+   "area": "Open world and spawns: Resting creatures",
+   "sections": [
+    "creature_rest_cycles"
    ]
   },
   "creature_abilities.json": {
@@ -76,6 +88,18 @@
    "area": "Open world and spawns: Quest spawns",
    "sections": [
     "lifts"
+   ]
+  },
+  "designed_challenge_durations.json": {
+   "area": "Open world and spawns: Challenges",
+   "sections": [
+    "challenges"
+   ]
+  },
+  "designed_challenge_kill_scales.json": {
+   "area": "Open world and spawns: Challenges",
+   "sections": [
+    "challenges"
    ]
   },
   "designed_quest_areas.json": {
@@ -232,6 +256,12 @@
     "ships",
     "held_back"
    ]
+  },
+  "designed_item_drops.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "drops"
+   ]
   }
  },
  "files": {
@@ -269,6 +299,16 @@
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
    "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
+  },
+  "burrowed_harvest_nodes.json": {
+   "area": "Open world and spawns: Burrowed harvest nodes",
+   "provenance": "derived",
+   "basis": "Creature2 ids of the harvest nodes whose every Creature2DisplayInfo model is an ore node (MiningNode_*.m3), a relic node (Relic_Critter_*.m3) or MiningHorde.m3. Those models share one skeleton, and its Default_Cast_Burrow_Loop (822) holds the crab under the ground with only the stone showing (read from the models' sequence tables). Also, per node, its stone stages still ahead (node_stages, [stage, Creature2DisplayInfo id]): a model's displays with stones, in id order, are its stages (ore: ever smaller stones, meshes 86-89; relic: one piece fewer each)."
+  },
+  "harvest_node_health_steps.json": {
+   "area": "Open world and spawns: Harvest node health steps",
+   "provenance": "derived",
+   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. Ids and steps only."
   },
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",
@@ -333,7 +373,7 @@
   "creature_spawns_jabbithole.json": {
    "area": "Open world and spawns: Creature spawns",
    "provenance": "derived",
-   "basis": "Farside (world 1421), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
+   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
   },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",
@@ -424,6 +464,11 @@
    "area": "New player experience: Docking bay consoles",
    "provenance": "guess",
    "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
+  },
+  "virtual_collect_reference.json": {
+   "area": "Quests: Collect item drops",
+   "provenance": "reference",
+   "basis": "The creatures archived Jabbithole quest pages recorded for a quest (quest_creatures), matched to Creature2 by name and world, for VirtualCollect objectives that name no unit (tools/ground_truth/jabbithole_virtual_collect.py)."
   }
  },
  "excluded": {
@@ -451,6 +496,7 @@
    "mount_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "Creature2DisplayGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "Creature2OutfitGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+   "Creature2OutfitInfo.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_episodes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_missions.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",

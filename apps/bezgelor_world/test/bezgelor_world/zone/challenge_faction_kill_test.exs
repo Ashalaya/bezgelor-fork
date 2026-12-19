@@ -30,7 +30,9 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
 
   defp effect, do: fn state, _ -> state end
 
-  defp in_emberwood do
+  defp in_emberwood, do: in_world_zone(@emberwood)
+
+  defp in_world_zone(world_zone) do
     state = %{
       zone_id: 51,
       player_challenges: %{
@@ -40,7 +42,7 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
       entities: %{}
     }
 
-    PlayerChallenges.zone_entered(state, @guid, @emberwood, effect())
+    PlayerChallenges.zone_entered(state, @guid, world_zone, effect())
   end
 
   defp kill(state, creature_id) do
@@ -66,6 +68,9 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
 
     s = PlayerChallenges.get(state, @guid).challenges
     assert Map.has_key?(s.active, @firestorm_fighter)
+
+    # A Pyroslinger is a Challenger, but Firestorm Fighter has flags 0x20 and 0x80: it counts 1,
+    # as on retail (19% to 39% of 5, https://www.youtube.com/watch?v=lOU0VZM5j_E&t=280).
     assert s.active[@firestorm_fighter].count == 1
   end
 
@@ -73,6 +78,15 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
     state = in_emberwood() |> kill(@pyroslinger) |> kill(@pyroslinger) |> kill(@pyroslinger)
 
     assert PlayerChallenges.get(state, @guid).challenges.active[@firestorm_fighter].count == 3
+  end
+
+  test "a kill through the zone's kill path counts the creature's weight" do
+    # Buzz Off (48, flag 0x20, tiers 4/6/8) in WorldZone 988: a Whimwood Barbtail (Superior, 1.75)
+    # starts it, over the challenge's 0.52 a count.
+    state = in_world_zone(988) |> kill(61_754)
+
+    count = PlayerChallenges.get(state, @guid).challenges.active[48].count
+    assert_in_delta count, 1.75 / 0.52, 1.0e-5
   end
 
   test "a creature of another faction does not count" do

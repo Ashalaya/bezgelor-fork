@@ -24,7 +24,7 @@ defmodule BezgelorDb.Characters do
   """
 
   import Ecto.Query
-  alias BezgelorDb.Repo
+  alias BezgelorDb.{Inventory, Repo}
   alias BezgelorDb.Schema.{Character, CharacterAppearance, CharacterCurrency}
 
   # The most character slots an account can have: the base 2 plus the BaseCharacterSlots
@@ -129,6 +129,9 @@ defmodule BezgelorDb.Characters do
   """
   @spec get_character_by_name(String.t()) :: Character.t() | nil
   def get_character_by_name(name) when is_binary(name) do
+    # A client names a bot as it is shown it, with the suffix
+    name = BezgelorDb.BotNames.bare(name)
+
     Character
     |> where([c], fragment("lower(?)", c.name) == ^String.downcase(name))
     |> where([c], is_nil(c.deleted_at))
@@ -167,6 +170,7 @@ defmodule BezgelorDb.Characters do
     with :ok <- check_character_limit(account_id, attrs, Keyword.get(opts, :max_characters, @max_characters)),
          :ok <- validate_name_format(attrs[:name] || attrs["name"]),
          :ok <- check_name_available(attrs[:name] || attrs["name"]),
+         :ok <- check_bot_name(attrs[:name] || attrs["name"], account_id),
          :ok <- validate_race_faction(attrs) do
       do_create_character(account_id, attrs, appearance_attrs)
     end
@@ -448,21 +452,22 @@ defmodule BezgelorDb.Characters do
   - `{:error, changeset}` on database error
   """
   @spec add_currency(integer(), atom(), non_neg_integer()) ::
-          {:ok, CharacterCurrency.t()} | {:error, :character_not_found | Ecto.Changeset.t()}
+          {:ok, CharacterCurrency.t()} | {:error, term()}
   def add_currency(character_id, currency_type, amount)
       when is_integer(character_id) and is_atom(currency_type) and amount >= 0 do
-    # Earlier queued gains first (BezgelorDb.WriteBehind), so the total includes them.
-    BezgelorDb.WriteBehind.flush(character_id, [:currency])
-    # Get or create currency record for character
-    case get_or_create_currency(character_id) do
-      {:ok, currency} ->
-        case CharacterCurrency.modify_changeset(currency, currency_type, amount) do
-          {:ok, changeset} -> Repo.update(changeset)
-          {:error, reason} -> {:error, reason}
-        end
+    Inventory.modify_currency(character_id, currency_type, amount)
+  end
 
-      {:error, reason} ->
-        {:error, reason}
+  @doc "Lock the character before its wallet or inventory rows in an ongoing transaction."
+  @spec lock_for_write(integer()) :: :ok | {:error, :character_not_found}
+  def lock_for_write(character_id) do
+    # A non-key lock still allows foreign-key references to the character.
+    query =
+      from(c in Character, where: c.id == ^character_id, select: c.id, lock: "FOR NO KEY UPDATE")
+
+    case Repo.one(query) do
+      nil -> {:error, :character_not_found}
+      _id -> :ok
     end
   end
 
@@ -562,6 +567,14 @@ defmodule BezgelorDb.Characters do
     else
       {:error, :name_taken}
     end
+  end
+
+  # A bot's name is never a person's, also after the bot is gone (BezgelorDb.BotNames); the bot's own account
+  # creates the character the name was reserved for.
+  defp check_bot_name(name, account_id) do
+    if BezgelorDb.BotNames.reserved?(name) and not BezgelorDb.Bots.bot_account?(account_id),
+      do: {:error, :name_taken},
+      else: :ok
   end
 
   defp validate_race_faction(attrs) do
@@ -748,7 +761,8 @@ defmodule BezgelorDb.Characters do
           {:ok, Character.t()} | {:error, :name_taken | :invalid_name | Ecto.Changeset.t()}
   def admin_rename(character, new_name) do
     with :ok <- validate_name_format(new_name),
-         :ok <- check_name_available_except(new_name, character.id) do
+         :ok <- check_name_available_except(new_name, character.id),
+         :ok <- check_bot_name(new_name, character.account_id) do
       character
       |> Ecto.Changeset.change(name: new_name)
       |> Repo.update()
@@ -819,7 +833,7 @@ defmodule BezgelorDb.Characters do
     # Check if original name is available
     original_name = character.original_name || character.name
 
-    if name_taken?(original_name) do
+    if name_taken?(original_name) or check_bot_name(original_name, character.account_id) != :ok do
       {:error, :name_taken}
     else
       character

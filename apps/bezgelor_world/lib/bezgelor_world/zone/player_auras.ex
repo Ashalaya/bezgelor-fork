@@ -2,9 +2,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   @moduledoc """
   A player's auras as its zone instance keeps them (player info `:auras`, a
   `BezgelorWorld.Spell.Auras` container), as pure functions. Each returns the
-  new player info, what to send (`{:to_all, opcode, binary}`, as
-  `Zone.PlayerResources`, and `{:to_player, ...}` for the player alone: a Tether's
-  ServerEntityCCTetherUnit) and a `changes` map the zone acts on:
+  new player info, the packets to send, and a changes map the zone acts on.
+  Packets can go to every player, the aura holder, or everyone except the holder.
 
     * `:properties` - properties a modifier aura changed (send the player
       its new values);
@@ -16,7 +15,6 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       that have none any more (`reputation_overrides/1`);
     * `:faction` - `{:set, faction}` or `:restored` when a FactionSet aura changed the player's
       faction (`faction/1`);
-    * `:absorb_gone` - an absorb shield's aura went (clear the pool);
     * `:cc` - CC states that landed (interrupt the player's cast);
     * `:events` - the raw `Spell.Auras` events.
 
@@ -24,39 +22,93 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   auras (`BezgelorWorld.Spell.InterruptArmor`).
   """
 
+  import Bitwise
   require Logger
 
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.{
+    ServerCCStateStunDirection,
     ServerEntityCCTetherUnit,
     ServerEntityStatUpdateInteger,
     ServerUnitStealth
   }
-  alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor, Prerequisite}
+  alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
+  alias BezgelorWorld.Zone.PlayerResources
   alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar
 
   @stat_interrupt_armor 21
+  @diminishing_cc DiminishingReturns.ruled()
+  @stun 0
+  @stun_directions [1, 2, 4, 8]
+  # GameFormula 1108 in client build 16042. The zone samples at the same 250 ms cadence.
+  @stun_tick_ms 250
+  @stun_breakout_percent 65
 
-  @type outbound :: [{:to_all | :to_player, atom(), binary()}]
+  @type outbound :: [{:to_all | :to_others | :to_player, atom(), binary()}]
 
   @doc "An aura lands on the player."
-  @spec apply(map(), non_neg_integer(), map(), integer()) :: {map(), outbound(), map()}
-  def apply(info, guid, aura, now) do
+  @spec apply(map(), non_neg_integer(), map(), integer(), non_neg_integer() | nil) ::
+          {map(), outbound(), map()}
+  def apply(info, guid, aura, now, stack_count \\ nil)
+
+  def apply(info, guid, %{cc_state: cc} = aura, now, stack_count) when cc in @diminishing_cc do
+    case DiminishingReturns.apply_aura(Map.get(info, :cc_dr, %{}), aura, now) do
+      {:ok, aura, history} ->
+        add(Map.put(info, :cc_dr, history), guid, aura, now, stack_count)
+
+      {:immune, history} ->
+        {opcode, data} =
+          AuraPackets.cc_log(guid, aura.caster_guid, aura.spell4_id, cc,
+            result: AuraPackets.cc_result(:diminishing_returns_trigger_cap)
+          )
+
+        {Map.put(info, :cc_dr, history), [{:to_all, opcode, data}], %{}}
+    end
+  end
+
+  def apply(info, guid, aura, now, stack_count), do: add(info, guid, aura, now, stack_count)
+
+  defp add(info, guid, aura, now, stack_count) do
     before = auras(info)
-    {after_auras, events} = Auras.add(before, aura, now)
-    finish(info, guid, before, after_auras, events)
+    {after_auras, events} = Auras.add(before, aura, now, stack_count)
+
+    info =
+      case List.keyfind(events, :added, 0) do
+        {:added, %{absorb: _} = added} ->
+          info
+          |> rebind_recast_absorb(events, added)
+          |> PlayerResources.retain_absorbs(after_auras)
+          |> PlayerResources.add_absorb(added, now)
+
+        _ ->
+          info
+      end
+
+    finish(info, guid, before, after_auras, events, now)
+  end
+
+  @doc "Update an existing aura's stack count from zone state."
+  @spec set_stack_count(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound(), map()}
+  def set_stack_count(info, guid, spell4_id, count) do
+    before = auras(info)
+    {after_auras, events} = Auras.set_stack_count(before, spell4_id, count)
+    finish(info, guid, before, after_auras, events, System.monotonic_time(:millisecond))
   end
 
   @doc "Remove the auras `selector` picks (`Spell.Auras.selector/1`)."
   @spec remove(map(), non_neg_integer(), term(), atom(), keyword()) :: {map(), outbound(), map()}
-  def remove(info, guid, selector, reason, opts \\ []) do
+  def remove(info, guid, selector, reason, opts \\ []),
+    do: remove_at(info, guid, selector, reason, opts, System.monotonic_time(:millisecond))
+
+  defp remove_at(info, guid, selector, reason, opts, now) do
     before = auras(info)
     {after_auras, events} = Auras.remove(before, selector, reason, opts)
 
     if events != [],
       do: Logger.debug("[Auras] #{guid}: #{length(events)} aura(s) removed (#{reason})")
 
-    finish(info, guid, before, after_auras, events)
+    finish(info, guid, before, after_auras, events, now)
   end
 
   @doc "Auras that ran out by `now`."
@@ -68,7 +120,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       {info, [], %{}}
     else
       {after_auras, events} = Auras.expire(before, now)
-      finish(info, guid, before, after_auras, events)
+      finish(info, guid, before, after_auras, events, now)
     end
   end
 
@@ -81,12 +133,20 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
-    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit))) end
+    # A persistence condition that compares the holder with another unit (60, the stacks that unit put on it)
+    # reads the aura's own caster: Augmented Blade's "Stack Removal" (82838) lasts while the Warrior has stacks
+    # of "Kinetic Rage Stack" (79757) it put on itself (Prerequisite 38758; GitHub #2142). Without it no other
+    # unit held, the condition failed at once and the stacks stayed.
+    failing = fn a ->
+      checked = Map.put_new(unit, :prerequisite_other, Map.get(a, :caster_guid))
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked)))
+    end
 
     if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
       do: remove(info, guid, failing, :persistence),
       else: {info, [], %{}}
   end
+
 
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}
@@ -102,12 +162,13 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   end
 
   @doc """
-  An interrupting CC hit the player: an aura's interrupt armor point goes
-  (`:blocked`), or there was none (`:applies`).
+  An interrupting CC that destroys `points` armor hit the player: up to that many of its auras'
+  interrupt armor points go (`:blocked`), or there was none (`:applies`).
   """
-  @spec interrupt_armor_hit(map(), non_neg_integer()) :: {:blocked | :applies, map(), outbound()}
-  def interrupt_armor_hit(info, guid) do
-    case InterruptArmor.hit(0, auras(info)) do
+  @spec interrupt_armor_hit(map(), non_neg_integer(), pos_integer()) ::
+          {:blocked | :applies, map(), outbound()}
+  def interrupt_armor_hit(info, guid, points \\ 1) do
+    case InterruptArmor.hit(0, auras(info), points) do
       {:blocked, _base, auras} ->
         info = Map.put(info, :auras, auras)
         {:blocked, info, [armor_stat(guid, Auras.interrupt_armor(auras))]}
@@ -147,16 +208,41 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         {info, [], %{}, []}
 
       {after_auras, events, casts} ->
-        {info, out, changes} = finish(info, guid, before, after_auras, events)
+        {info, out, changes} = finish(info, guid, before, after_auras, events, now)
         {info, out, changes, casts}
     end
   end
 
   defp auras(info), do: Map.get(info, :auras) || %{}
 
-  defp finish(info, guid, before, after_auras, events) do
-    info = Map.put(info, :auras, after_auras)
+  # A weaker recast keeps its existing remainder and deadline under the new id.
+  defp rebind_recast_absorb(
+         info,
+         events,
+         %{spell4_id: spell, caster_guid: caster, effect_id: row} = added
+       ) do
+    previous =
+      Enum.find_value(events, fn
+        {:removed,
+         %{spell4_id: ^spell, caster_guid: ^caster, effect_id: ^row, effect_unique_id: id},
+         :replaced} ->
+          id
+
+        _ ->
+          nil
+      end)
+
+    if previous,
+      do: PlayerResources.rebind_absorb(info, previous, added.effect_unique_id),
+      else: info
+  end
+
+  defp finish(info, guid, before, after_auras, events, now) do
+    info = info |> PlayerResources.retain_absorbs(after_auras) |> Map.put(:auras, after_auras)
+    {info, prompt} = stun_events(info, events, now)
     packets = for {opcode, bin} <- AuraPackets.for_events(guid, events, after_auras), do: {:to_all, opcode, bin}
+    packets = with_stun_direction(packets, guid, prompt)
+    {info, packets} = stun_removal_delivery(info, guid, events, packets, prompt)
     # A Tether: the player's own client holds it to the anchor (Spell.Tether).
     packets = packets ++ for({:added, %{tether: %{anchor_id: anchor}}} <- events, do: tether_unit(anchor))
     # An ActionBarSet: the holder's client shows the bar while the aura lasts.
@@ -178,6 +264,247 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       end
 
     {info, packets ++ stealth ++ armor, changes}
+  end
+
+  # Keep one prompt for the newest timed Stun. If it goes away, restart input
+  # for the newest survivor without reapplying or extending the server aura.
+  defp stun_events(info, events, now) do
+    was_tracking? = Map.has_key?(info, :stun_breakout)
+
+    {info, prompt} =
+      Enum.reduce(events, {info, nil}, fn
+        {:added, %{cc_state: @stun, applied_at: started_at, expires_at: deadline} = aura},
+        {info, _}
+        when is_integer(deadline) ->
+          {info, direction} = start_stun_breakout(info, aura, started_at)
+          {info, {:new, direction}}
+
+        {:removed, %{cc_state: @stun, effect_unique_id: id}, _},
+        {%{stun_breakout: %{id: id}} = info, _} ->
+          {Map.delete(info, :stun_breakout), nil}
+
+        _, acc ->
+          acc
+      end)
+
+    if was_tracking? and not Map.has_key?(info, :stun_breakout) do
+      survivor =
+        info.auras
+        |> Map.values()
+        |> Enum.filter(
+          &(&1[:cc_state] == @stun and is_integer(&1[:expires_at]) and &1.expires_at > now)
+        )
+        |> Enum.max_by(&{&1.applied_at, &1.effect_unique_id}, fn -> nil end)
+
+      case survivor do
+        nil ->
+          {info, nil}
+
+        aura ->
+          {info, direction} = start_stun_breakout(info, aura, now)
+          {info, {:resume, aura, direction, aura.expires_at - now}}
+      end
+    else
+      {info, prompt}
+    end
+  end
+
+  defp start_stun_breakout(info, aura, started_at) do
+    duration = aura.expires_at - started_at
+    direction = Enum.random(@stun_directions)
+
+    breakout = %{
+      id: aura.effect_unique_id,
+      started_at: started_at,
+      first_input_at: started_at + @stun_tick_ms,
+      deadline: aura.expires_at,
+      direction: direction,
+      ticks: max(div(duration, @stun_tick_ms), 1),
+      needed: div(duration - div((100 - @stun_breakout_percent) * duration, 100), @stun_tick_ms),
+      correct: 0,
+      samples: []
+    }
+
+    {Map.put(info, :stun_breakout, breakout), direction}
+  end
+
+  # Build 16042 clears its one local Stun prompt before it checks the effect ID
+  # in ServerEntityCCStateRemove (0x14045DAE6, then 0x14045DB7B). Let the server
+  # and other players remove the older Stun now, but preserve the victim's
+  # newer prompt until we can deliver that exact removal without clearing it.
+  defp stun_removal_delivery(
+         %{stun_breakout: %{id: tracked}, auras: auras} = info,
+         guid,
+         events,
+         packets,
+         nil
+       )
+       when is_map_key(auras, tracked) do
+    removed =
+      for {:removed, %{cc_state: @stun, effect_unique_id: id} = aura, _reason} <- events,
+          id != tracked,
+          do: elem(AuraPackets.cc_remove(guid, aura), 1)
+
+    if removed == [] do
+      {info, packets}
+    else
+      {packets, pending} =
+        Enum.map_reduce(packets, Map.get(info, :deferred_stun_removals, []), fn
+          {:to_all, :server_entity_cc_state_remove = opcode, data} = packet, pending ->
+            if data in removed,
+              do: {{:to_others, opcode, data}, [{:to_player, opcode, data} | pending]},
+              else: {packet, pending}
+
+          packet, pending ->
+            {packet, pending}
+        end)
+
+      {Map.put(info, :deferred_stun_removals, pending), packets}
+    end
+  end
+
+  defp stun_removal_delivery(info, _guid, _events, packets, _prompt) do
+    {pending, info} = Map.pop(info, :deferred_stun_removals, [])
+    {info, Enum.reverse(pending, packets)}
+  end
+
+  defp with_stun_direction(packets, _guid, nil), do: packets
+
+  defp with_stun_direction(packets, guid, {:resume, aura, direction, remaining}) do
+    # Build 16042 separates its active CC record from the underlying spell
+    # effect. Detach the victim's old CC record to avoid duplicating it, then
+    # refresh the existing effect's timer (0x14053F684). The first Set queues
+    # the effect ID and the second consumes it to start the Stun prompt
+    # (0x14045D310, 0x14045D5B3). Other viewers keep their existing CC record.
+    set = to_holder(AuraPackets.cc_set(guid, aura))
+
+    packets ++
+      [
+        to_holder(AuraPackets.cc_remove(guid, aura, false)),
+        to_holder(AuraPackets.update_effect_duration(guid, aura, remaining)),
+        stun_direction_packet(direction),
+        set,
+        set
+      ]
+  end
+
+  defp with_stun_direction(packets, _guid, {:new, direction}) do
+    # On a recast the previous stun's removal still goes before the new prompt.
+    {before, from_set} =
+      Enum.split_while(packets, fn {_, opcode, _} -> opcode != :server_entity_cc_state_set end)
+
+    before ++ [stun_direction_packet(direction) | from_set]
+  end
+
+  defp to_holder({opcode, data}), do: {:to_player, opcode, data}
+
+  defp stun_direction_packet(direction) do
+    {:ok, writer} =
+      ServerCCStateStunDirection.write(
+        %ServerCCStateStunDirection{direction: direction},
+        PacketWriter.new()
+      )
+
+    {:to_player, ServerCCStateStunDirection.opcode(), PacketWriter.to_binary(writer)}
+  end
+
+  # A prompt cannot produce a sample until its first client tick. 0x00C3 has
+  # no aura ID, so input before then can only be from an earlier prompt.
+  @doc "Record one client sample, which carries a tap mask and the current held mask."
+  def stun_keys(
+        %{stun_breakout: %{first_input_at: first, deadline: deadline} = breakout} = info,
+        pressed,
+        held,
+        now
+      )
+      when now >= first and now < deadline do
+    slot = elapsed_stun_samples(breakout, now)
+
+    # Bound input to the elapsed sample budget. In particular, a burst just
+    # after application cannot pre-credit a whole stun's worth of samples.
+    if length(breakout.samples) < slot do
+      sample = {slot, pressed &&& 0xF, held &&& 0xF}
+      %{info | stun_breakout: %{breakout | samples: [sample | breakout.samples]}}
+    else
+      info
+    end
+  end
+
+  def stun_keys(info, _pressed, _held, _now), do: info
+
+  @doc "Whether confirmed input is enough to end the live Stun."
+  def stun_ready?(%{stun_breakout: %{deadline: deadline} = breakout}, now) when now < deadline,
+    do: elem(stun_score(breakout, now), 1)
+
+  def stun_ready?(_info, _now), do: false
+
+  @doc "Score a live Stun after aura persistence has been checked."
+  def stun_tick(%{stun_breakout: %{deadline: deadline} = breakout} = info, guid, now)
+      when now < deadline do
+    case stun_score(breakout, now) do
+      {_correct, true} ->
+        remove_at(
+          info,
+          guid,
+          {:effect_unique_id, breakout.id},
+          :broken,
+          [whole_application: false],
+          now
+        )
+
+      {correct, false} ->
+        {%{info | stun_breakout: %{breakout | correct: correct}}, [], %{}}
+    end
+  end
+
+  def stun_tick(info, _guid, _now), do: {info, [], %{}}
+
+  defp stun_score(breakout, now) do
+    elapsed = elapsed_stun_samples(breakout, now)
+
+    observed =
+      case breakout.samples do
+        [{slot, _, _} | _] -> slot
+        [] -> 0
+      end
+
+    # A held-mask change for the newest silent sample may still be in flight.
+    # Give it one sample interval to arrive. For readiness, treating an
+    # unsettled sample as non-correct is conservative: a later correct sample
+    # adds one credit and can raise the requirement by at most one.
+    settled = min(elapsed, max(elapsed - 1, observed))
+    correct = stun_correct_samples(breakout, settled)
+    non_correct = elapsed - correct
+    needed = max(div(breakout.needed * (breakout.ticks - non_correct), breakout.ticks), 1)
+    {correct, breakout.needed > 0 and correct >= needed}
+  end
+
+  defp elapsed_stun_samples(breakout, now),
+    do: min(div(max(now - breakout.started_at, 0), @stun_tick_ms), breakout.ticks)
+
+  defp stun_correct_samples(_breakout, 0), do: 0
+
+  defp stun_correct_samples(breakout, elapsed) do
+    # 0x00C3 has no sample number. Fit the received packets into the latest
+    # available slots in receive order, even when multiple arrive together.
+    # Rebuild the score so a late packet can replace an earlier silent estimate.
+    {_, ordered} =
+      Enum.reduce(breakout.samples, {elapsed + 1, []}, fn {received_slot, pressed, held},
+                                                          {next, ordered} ->
+        slot = min(received_slot, next - 1)
+        {slot, [{slot, pressed, held} | ordered]}
+      end)
+
+    {next, held, correct} =
+      Enum.reduce(ordered, {1, 0, 0}, fn {slot, pressed, held}, {next, previous_held, correct} ->
+        # The client sends only a tap or a held-mask change. In a silent slot
+        # it scores the last held mask. Idle and mixed directions are non-correct.
+        silent = if previous_held == breakout.direction, do: slot - next, else: 0
+        input = if (pressed ||| held) == breakout.direction, do: 1, else: 0
+        {slot + 1, held, correct + silent + input}
+      end)
+
+    correct + if(held == breakout.direction, do: elapsed + 1 - next, else: 0)
   end
 
   @doc """
@@ -236,7 +563,33 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     touched = for {kind, a, _} <- events, kind == :removed, do: a
     touched = touched ++ for({:added, a} <- events, do: a)
 
+    # One stack update describes the whole application, including other rows
+    # with property changes that did not have their own event.
+    changed_stacks =
+      for {:stacks, %{cast_key: key, spell4_id: spell, effect_unique_id: id}, count} <- events,
+          match?(%{stacks: old} when old != count, before[id]),
+          into: MapSet.new(),
+          do: {key, spell}
+
+    touched =
+      if MapSet.size(changed_stacks) > 0,
+        do: touched ++ Enum.filter(Map.values(after_auras), &MapSet.member?(changed_stacks, {&1.cast_key, &1.spell4_id})),
+        else: touched
+
     properties = for %{modifier: %{property: p}} <- touched, uniq: true, do: p
+
+    # Updating a conversion's source changes its destination while the conversion is active.
+    properties =
+      if properties == [] do
+        []
+      else
+        dependent =
+          for {_, %{modifier: %{property: destination, conversion: {source, _}}}} <- after_auras,
+              source in properties,
+              do: destination
+
+        Enum.uniq(properties ++ dependent)
+      end
 
     stealth =
       case {Auras.stealthed?(before), Auras.stealthed?(after_auras)} do
@@ -269,12 +622,6 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     |> put_if(overrides != nil, :reputation_overrides, overrides)
     |> put_if(faction != nil, :faction, faction)
     |> put_if(armor_before != armor_after, :interrupt_armor, armor_after)
-    # (A re-cast shield replaces the old aura but keeps its new pool.)
-    |> put_if(
-      Enum.any?(events, &match?({:removed, %{absorb: true}, reason} when reason != :replaced, &1)),
-      :absorb_gone,
-      true
-    )
     |> put_if(true, :cc, for({:added, %{cc_state: cc}} when is_integer(cc) <- events, do: cc))
   end
 

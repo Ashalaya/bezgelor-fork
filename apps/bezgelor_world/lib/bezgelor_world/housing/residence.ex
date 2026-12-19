@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Housing.Residence do
     :sky_wallpaper_id,
     :flags,
     :resource_sharing,
-    :garden_sharing
+    :garden_sharing,
+    :garden
   ]
 
   @type t :: map()

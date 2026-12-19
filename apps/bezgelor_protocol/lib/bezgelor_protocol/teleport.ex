@@ -230,7 +230,7 @@ defmodule BezgelorProtocol.Teleport do
 
   defp do_teleport(state, location) do
     session = state.session_data
-    {state, entity, cooldowns} = leave_map(state, target_zone_key(location))
+    {state, entity, spell_state, previous_spec} = leave_map(state, target_zone_key(location))
 
     # Where the player is leaving from: its return location when it enters an
     # instance from the open world (BezgelorWorld.Instances).
@@ -284,18 +284,23 @@ defmodule BezgelorProtocol.Teleport do
     # No ServerPlayerCreate after login: the client keeps the character across the
     # world change, and each one would reopen the Welcome window (MapEntry.add_to_map/5).
     {add_packets, state} =
-      MapEntry.add_to_map(state, character, spawn, cooldowns, player_create: false)
-
-    # Spell cooldowns go on with the player (NexusForever SpellManager is the
-    # player's): as deadlines until the destination instance takes them.
-    now = System.monotonic_time(:millisecond)
-    deadlines = Map.new(cooldowns, fn {id, ms} -> {id, now + ms} end)
-
-    state =
-      update_in(
-        state.session_data,
-        &Map.merge(&1, %{pending_teleport: %{location: spawn}, carried_cooldowns: deadlines})
+      MapEntry.add_to_map(state, character, spawn, %{},
+        player_create: false,
+        cooldown_deadlines: spell_state.cooldowns,
+        shared_cooldown_deadlines: spell_state.shared_cooldowns
       )
+
+    # Cooldowns and charge recharges keep running while the client loads.
+    pending = %{
+      location: spawn,
+      previous_spec: previous_spec,
+      charges: spell_state.charges,
+      shared_cooldowns: spell_state.shared_cooldowns,
+      shared_cooldown_resets: spell_state.shared_cooldown_resets,
+      cooldown_auras: spell_state.cooldown_auras
+    }
+
+    state = put_in(state.session_data[:pending_teleport], pending)
 
     Logger.info(
       "Teleporting #{character.name} (#{character.id}) to world #{spawn.world_id} " <>
@@ -324,15 +329,13 @@ defmodule BezgelorProtocol.Teleport do
   @doc """
   Does a teleport to `location` (as `BezgelorWorld.Instances.destination/2`
   returned it) stay in the open world the player is in, so the player is moved in
-  place (`relocate/2`) rather than through ServerChangeWorld? Off with
-  `config :bezgelor_world, in_world_teleport: false`. A mounted player,
+  place (`relocate/2`) rather than through ServerChangeWorld? A mounted player,
   instanced worlds and a location with `world_change: true` (a death wake:
   `BezgelorWorld.Zone.DeathHooks`) take the full world change.
   """
   @spec in_world?(map(), map()) :: boolean()
   def in_world?(session, location) do
-    Application.get_env(:bezgelor_world, :in_world_teleport, true) and
-      location[:world_change] != true and
+    location[:world_change] != true and
       session[:world_id] != nil and session[:entity_guid] != nil and
       location.world_id == session[:world_id] and
       location[:instance] == nil and
@@ -763,20 +766,29 @@ defmodule BezgelorProtocol.Teleport do
     session = state.session_data
     guid = session[:entity_guid]
     world_id = session[:world_id]
+    same_instance? = target_key != nil and session[:zone_key] == target_key
 
-    {entity, cooldowns} =
+    {entity, spell_state, previous_spec} =
       with true <- guid != nil and world_id != nil,
-           {:ok, entity, cooldowns} <-
-             safe_leave({world_id, session[:instance_id] || 1}, guid) do
-        {entity, cooldowns}
+           {:ok, entity, spell_state, active_spec} <-
+             safe_leave({world_id, session[:instance_id] || 1}, guid, same_instance?) do
+        {entity, spell_state, active_spec}
       else
-        _ -> {session[:entity], %{}}
+        _ ->
+          {session[:entity],
+           %{
+             cooldowns: %{},
+             shared_cooldowns: %{},
+             shared_cooldown_resets: %{},
+             cooldown_auras: %{},
+             charges: %{}
+           }, nil}
       end
 
     # An instanced world's occupancy (unload timer, group checks). Not when the destination is the instance the
     # player is in already: the place the destination reserved would be cleared with it, and the player would
     # come in as nobody's (a log in back into a run, then `!instance enter`).
-    unless target_key != nil and session[:zone_key] == target_key do
+    unless same_instance? do
       BezgelorWorld.Instances.left(session[:zone_key], session[:character_id], :teleport)
     end
 
@@ -795,11 +807,11 @@ defmodule BezgelorProtocol.Teleport do
       ])
       |> Map.put(:entity, entity)
 
-    {%{state | session_data: session}, entity, cooldowns}
+    {%{state | session_data: session}, entity, spell_state, previous_spec}
   end
 
-  defp safe_leave(zone, guid) do
-    BezgelorWorld.Zone.Instance.transfer_out(zone, guid)
+  defp safe_leave(zone, guid, same_instance?) do
+    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec, same_instance?)
   catch
     :exit, _ -> :error
   end
