@@ -192,4 +192,36 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert script_errors(zone) == []
   end
+
+  test "a group that dies keeps its run, and leaving afterwards still starts a clean one" do
+    zone = zone()
+    conn = connection()
+    player = enter(zone, conn, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    # The shopper dies where it stands: the run goes on, the greeter step still open.
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    _ = Instance.info(zone)
+    assert %{status: :active} = objective(zone, @greeter)
+
+    # Waking at the holo-crypt does not restart the run either (the same shopper is still in it).
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    _ = Instance.info(zone)
+    assert %{status: :active} = objective(zone, @greeter)
+
+    # Leaving from there ends it, and the next arrival starts over.
+    assert {:ok, _entity} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived the dead shopper: #{inspect(running(zone))}")
+
+    conn = connection()
+    enter(zone, conn, position: wl(47_085), character: [level: 20])
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000) ||
+             flunk("the run after the death did not start: #{inspect(running(zone))}")
+
+    assert script_errors(zone) == []
+  end
 end
