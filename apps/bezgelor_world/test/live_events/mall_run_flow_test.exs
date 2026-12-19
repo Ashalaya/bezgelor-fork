@@ -100,14 +100,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
              flunk("the run did not start: #{inspect(running(zone))}")
 
     # The step needs one member in its area: the count is the players gathered there.
-    assert eventually(fn -> match?(%{count: 0, required: 1}, objective(zone, @greeter)) end, 3_000) ||
+    assert eventually(
+             fn -> match?(%{count: 0, required: 1}, objective(zone, @greeter)) end,
+             3_000
+           ) ||
              flunk("the greeter step is #{inspect(objective(zone, @greeter))}")
 
     # The welcome: a start Notify with its flags and 39 s, the closing Notify, and Complete.
     packets = cinematic_packets()
 
     assert [notify | _] = packets
-    assert {:server_cinematic_notify, <<_flags::16, _cancel::16, duration::little-32, _::binary>>} = notify
+
+    assert {:server_cinematic_notify, <<_flags::16, _cancel::16, duration::little-32, _::binary>>} =
+             notify
+
     assert duration == BezgelorWorld.Cinematic.ProtostarHolidayIntro.duration_ms()
     assert {:server_cinematic_complete, _} = List.last(packets)
     assert Enum.count(packets, &match?({:server_cinematic_complete, _}, &1)) == 1
@@ -133,7 +139,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
              flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
 
-    assert eventually(fn -> match?(%{status: :active}, objective(zone, @first_station)) end, 5_000) ||
+    assert eventually(
+             fn -> match?(%{status: :active}, objective(zone, @first_station)) end,
+             5_000
+           ) ||
              flunk("the first station did not open: #{inspect(running(zone))}")
 
     assert script_errors(zone) == []
@@ -163,7 +172,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     conn = connection()
     enter(zone, conn, position: wl(47_085), character: [level: 20])
 
-    assert eventually(fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end, 5_000) ||
+    assert eventually(
+             fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end,
+             5_000
+           ) ||
              flunk("the second run did not start: #{inspect(running(zone))}")
 
     assert %{status: :inactive} = objective(zone, @first_station)
@@ -187,7 +199,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     conn = connection()
     enter(zone, conn, position: wl(47_085), character: [level: 20])
 
-    assert eventually(fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end, 5_000) ||
+    assert eventually(
+             fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end,
+             5_000
+           ) ||
              flunk("the run after the leaver did not start: #{inspect(running(zone))}")
 
     assert script_errors(zone) == []

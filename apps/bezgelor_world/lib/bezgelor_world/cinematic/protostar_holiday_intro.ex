@@ -51,7 +51,13 @@ defmodule BezgelorWorld.Cinematic.ProtostarHolidayIntro do
     {30_400, 14, 0, 1500, 0, 1500}
   ]
 
-  @flags [{0, 130_815}, {17_133, 262_143}, {21_300, 130_815}, {25_967, 262_143}, {30_400, 261_887}]
+  @flags [
+    {0, 130_815},
+    {17_133, 262_143},
+    {21_300, 130_815},
+    {25_967, 262_143},
+    {30_400, 261_887}
+  ]
 
   # Where the player is put during the welcome, and the sounds played on them.
   @first_place {503.976, -908.09, 405.014}

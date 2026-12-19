@@ -86,7 +86,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
   end
 
   test "the units the credit rules name stand in the mall" do
-    placed = Instances.spawns(Instances.for_world(@mall), :normal) |> Enum.map(& &1.creature_id) |> MapSet.new()
+    placed =
+      Instances.spawns(Instances.for_world(@mall), :normal)
+      |> Enum.map(& &1.creature_id)
+      |> MapSet.new()
 
     for {_objective, credit} <- definition().credit,
         id <- credit.kill ++ credit.activate ++ credit.interact do
@@ -110,8 +113,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
     assert Enum.map(kept, & &1["id"]) == Enum.uniq(Enum.map(kept, & &1["id"]))
 
     for event <- kept do
-      assert Definitions.get(event["id"]).name == event["name"], "definition #{event["id"]} changed"
-      assert Definitions.get(event["id"]).sequence == (event["sequence"] || []), "definition #{event["id"]} changed"
+      assert Definitions.get(event["id"]).name == event["name"],
+             "definition #{event["id"]} changed"
+
+      assert Definitions.get(event["id"]).sequence == (event["sequence"] || []),
+             "definition #{event["id"]} changed"
     end
   end
 end
