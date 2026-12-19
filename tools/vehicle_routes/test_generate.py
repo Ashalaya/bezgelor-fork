@@ -127,6 +127,15 @@ class RealData(unittest.TestCase):
                    for c, r in self.routes.items() if c in (51506, 51507)}
         self.assertEqual(boarded, {51506: (25417, [7050], 5669, 8437), 51507: (25221, [7009], 5669, 8437)})
 
+    def test_each_housing_tram_takes_its_own_timed_path(self):
+        # {the Taxi: (the tram it is boarded from, the Spline2)}
+        expected = {56215: (54143, 20339), 56232: (54179, 20338), 56233: (54192, 20340), 56234: (54193, 20337),
+                    56239: (54251, 20325), 56240: (54252, 20330), 56241: (54254, 20328)}
+        for cid, (tram, spline) in expected.items():
+            route = self.routes[cid]
+            self.assertEqual((route['boarded_from'], route['spline_ids']), (tram, [spline]))
+            self.assertEqual(route['speed'], gen.OWN_TIMES)
+
     def test_a_vehicle_no_objective_names_has_no_route(self):
         # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
         self.assertNotIn(47728, self.routes)

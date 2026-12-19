@@ -50,8 +50,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   and stays in the bags. The same holds for the other items that are not
   gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
   quality (`LootBags.dye_collection/1`).
-  Gear, the cloth salvageables and the containers the client lists as salvageable (supply
-  bags, scrap boxes, carcasses) roll the generic materials yield above.
+  Gear, cloth salvageables and salvageable containers (supply bags, scrap boxes,
+  carcasses) without specific contents roll the generic materials yield above.
 
   **The client's message.** The Salvage button and a right-click on a loot bag
   send ClientItemUseLootBag (0x015E: ItemLocation, then a 64-bit field read as
@@ -59,6 +59,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   calls `salvage/3` directly.
   """
 
+  alias BezgelorCore.ChallengeBags
   alias BezgelorData.Store
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
@@ -333,6 +334,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
       true ->
         {:error, :not_openable}
     end
+  end
+
+  defp bag_yield(%{challenge: rule} = bag, _cid, rand) do
+    items = ChallengeBags.roll(rule, rand)
+
+    if Enum.all?(items, fn {id, _} -> match?({:ok, _}, Store.get(:items, id)) end),
+      do: {:ok, items, bag},
+      else: {:error, :not_openable}
   end
 
   defp bag_yield(%{gear: gear} = bag, cid, rand) do

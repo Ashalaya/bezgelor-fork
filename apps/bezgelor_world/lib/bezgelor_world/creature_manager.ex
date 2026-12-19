@@ -80,6 +80,12 @@ defmodule BezgelorWorld.CreatureManager do
   @spec hidden_units(non_neg_integer() | {non_neg_integer(), non_neg_integer()}, non_neg_integer()) :: MapSet.t()
   def hidden_units(world_id, player_guid), do: Instance.hidden_units(zone(world_id), player_guid)
 
+  @doc "A unit of any zone as a handler reads it (`Zone.Instance.get_unit/2`), or nil."
+  @spec get_unit(non_neg_integer()) :: map() | nil
+  def get_unit(guid) do
+    Enum.find_value(zones(), fn zone -> Instance.get_unit(zone, guid) end)
+  end
+
   @doc "A creature by guid, from whichever zone instance has it, or nil."
   @spec get_creature(non_neg_integer()) :: map() | nil
   def get_creature(guid) do
@@ -102,7 +108,7 @@ defmodule BezgelorWorld.CreatureManager do
   @doc "Is the creature alive and targetable (any zone)?"
   @spec creature_targetable?(non_neg_integer()) :: boolean()
   def creature_targetable?(guid) do
-    case get_creature(guid) do
+    case get_unit(guid) do
       %{ai: ai} -> BezgelorCore.AI.targetable?(ai)
       nil -> false
     end

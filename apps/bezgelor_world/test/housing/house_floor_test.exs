@@ -44,8 +44,6 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
      {{1462.2, -898.8, 1432.8}, {1483.7, -879.1, 1454.7}}},
     {86, 1279, {1468.4, -894.0, 1444.6}, {1483.4, -711.2, 1447.3},
      {{1454.2, -894.8, 1423.6}, {1476.0, -882.1, 1449.5}}},
-    {125, 1266, {1483.3, -895.6, 1440.2}, {1480.3, -711.9, 1440.6},
-     {{1462.3, -896.4, 1428.2}, {1487.7, -878.8, 1453.6}}},
     {291, 2131, {1479.7, -895.7, 1425.2}, {1483.5, -712.0, 1432.0},
      {{1451.7, -896.4, 1408.4}, {1485.8, -871.5, 1440.6}}},
     {292, 2138, {1475.5, -912.6, 1442.2}, {1480.9, -711.3, 1442.5},
@@ -227,6 +225,19 @@ defmodule BezgelorWorld.Housing.HouseFloorTest do
     create = plug_create(1928)
     assert at = Enum.find_index(packets, &(&1 == create)), "the map entry has no house plug"
     assert at < index_of(packets, :server_housing_plots)
+  end
+
+  test "a residence stored with the Granok House (125) loads with the Cozy Granok House (#2568)",
+       ctx do
+    # The vendor once offered plug 125, of the house plot's own type; with it on the house plot the client
+    # never left the loading screen. The residence loads with the house it stands for, and keeps it.
+    {_, state} = go_home(ctx.state, ctx.rid, 125)
+    zone = state |> enter_world() |> zone_state()
+
+    assert zone.housing.residence.plots[0].plug_item_id == 80
+
+    assert %{plug_item_id: 80, build_state: 4} =
+             Enum.find(Db.load(ctx.rid).plots, &(&1.index == 0))
   end
 
   test "every house on offer: its model is in the map entry and its door leads into its interior",

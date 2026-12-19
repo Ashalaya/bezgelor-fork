@@ -125,6 +125,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_force_remove 0x50
   @effect_spell_force_remove_channeled 0x33
   @effect_stealth 0x53
+  # Stealth spells that also end the holder's fights: "Gadget - Vanish" (Spell4 52608 for the item
+  # "Aileron's Veil", ItemSpecial 6347) reads "Causes the Stalker to instantly enter Stealth and
+  # drop combat" (texts 473260 and 566301, its stackPriority and primary-target icon text columns).
+  # The client's table has no ThreatModification row to do it (its one row is the Stealth 124435),
+  # and before #2509 the generic stealth rule dropped it by accident. Listed by id because the text
+  # id is in a Spell4 column the server does not load.
+  @drops_combat_spells [52_608]
   @effect_action_bar_set 0x17
   @effect_forced_action 0x18
   @effect_threat_transfer 0x2F
@@ -576,8 +583,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp run(@effect_aggro_immune, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{aggro_immune: aggro_immune_row?(effect)})
 
-  defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
+  # Stealth (83): `stealth: true`. Stealth by itself keeps a player out of a fight starting only
+  # (GitHub #2509); "Gadget - Vanish" 52608 also drops combat, by its own text.
+  defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc) do
+    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
+
+    if spell4.id in @drops_combat_spells,
+      do: add_action(acc, {:threat, :all, t.unit.guid, :drop}),
+      else: acc
+  end
 
   defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
     bar = %{

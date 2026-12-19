@@ -10,7 +10,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
        "improved": [{"text": "plain sentence", "credit": "Reported by players"}],
        "fixed": ["plain sentence", {"text": "plain sentence", "group": "All classes"}, ...],
        "known_issues": ["plain sentence", ...],
-       "field_kit": {"version": "1.1.9", "fixed": ["plain sentence", ...]}}
+       "field_kit": {"version": "1.1.9", "fixed": ["plain sentence", ...]},
+       "point_releases": [{"version": "1.1.0.1", "date": "2026-10-24", "fixed": ["plain sentence", ...]}]}
 
   `version` and each section may be left out; an entry needs at least one item. The sections read
   New Features, Improvements, Fixes, then Known Issues: what still does not work in the release, one
@@ -48,7 +49,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
   @typedoc """
   A checked entry: `date` (ISO 8601), `title`, the release `version` if it has one, its non-empty
   `sections` in reading order, the same items as plain lines (`server`: the game's, `field_kit`: the
-  add-on's), and the Field Kit version.
+  add-on's), and the Field Kit version. `point_releases` are its hotfixes, newest first, as
+  `%{version, date, items}` (`items` being lines of the same kind as a section's, with no group).
   """
   @type entry :: %{
           date: String.t(),
@@ -59,7 +61,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
           ],
           server: [String.t()],
           field_kit: [String.t()],
-          field_kit_version: String.t() | nil
+          field_kit_version: String.t() | nil,
+          point_releases: [%{version: String.t(), date: String.t(), items: [item()]}]
         }
 
   @doc "The shipped entries, newest first. Checked when this module compiles."
@@ -76,13 +79,25 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
 
   @doc """
   The entry's plain body: each section that has items, its name and then one bullet a line
-  ("Fixes:" then "- ..."). Older add-ons and `/c news` show this text.
+  ("Fixes:" then "- ..."), then each hotfix the same way ("Hotfix 1.2.5.1 (2026-12-18):"). Older
+  add-ons and `/c news` show this text.
   """
   @spec body(entry()) :: String.t()
   def body(entry) do
-    entry.sections
-    |> Enum.flat_map(fn s -> [s.label <> ":" | Enum.map(s.items, &("- " <> plain(&1)))] end)
-    |> Enum.join("\n")
+    sections =
+      Enum.flat_map(entry.sections, fn s ->
+        [s.label <> ":" | Enum.map(s.items, &("- " <> plain(&1)))]
+      end)
+
+    hotfixes =
+      for %{version: version, date: date, items: items} <- Map.get(entry, :point_releases, []),
+          line <- [
+            "#{Parser.point_release_term()} #{version} (#{date}):"
+            | Enum.map(items, &("- " <> plain(&1)))
+          ],
+          do: line
+
+    Enum.join(sections ++ hotfixes, "\n")
   end
 
   @doc "An item as one line of plain text, naming the Field Kit when it is the add-on's."

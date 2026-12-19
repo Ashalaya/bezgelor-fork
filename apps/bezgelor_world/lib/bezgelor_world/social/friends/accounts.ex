@@ -423,8 +423,7 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
 
   # The name an account shows to its friends: the nickname it set, else a
   # neutral label (never the email address).
-  defp account_label(account_id),
-    do: AccountFriends.social(account_id).nickname || "Account #{account_id}"
+  defp account_label(account_id), do: AccountFriends.display_name(account_id)
 
   defp flags(social), do: if(social.ignore_strangers, do: 1, else: 0)
 

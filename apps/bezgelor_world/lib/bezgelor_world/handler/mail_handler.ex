@@ -92,7 +92,7 @@ defmodule BezgelorWorld.Handler.MailHandler do
     with world_id when not is_nil(world_id) <- session[:world_id],
          %{position: player} when not is_nil(player) <- session[:entity],
          %{entity: %{position: mailbox}, spawn_def: spawn_def} <-
-           ZoneInstance.get_creature({world_id, session[:instance_id] || 1}, unit_id),
+           ZoneInstance.get_unit({world_id, session[:instance_id] || 1}, unit_id),
          true <- spawn_def[:entity_type] == @mailbox_entity_type do
       distance(player, mailbox) < range()
     else
