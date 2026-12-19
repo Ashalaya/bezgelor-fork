@@ -4,15 +4,20 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   group gathers outside at the Ferris Wheel Heights (`4567`, "Everyone gather outside at the
   Ferris Wheel Heights"), and there the station's three objectives open — destroy the Festive
   Slank Nests (`4488`, count 14, 140 s), capture the unique Mall Slank (`4489`, count 1, 60 s)
-  and capture the Festive Slanks and Nest Slanks (`4566`, count 20) — each with the Festive
-  Catcher, the spell the run puts on the members' tracker.
+  and capture the Festive Slanks and Nest Slanks (`4566`, count 20) — the slanks with the Festive
+  Catcher, the spell the run puts on the members' tracker, and the nests by pressing them.
 
   The run's map of the station (`public_event_definitions.json`) opens the gather step with the
-  run and the three objectives with it, and names the capture abilities as the client's rows
-  give them: Spell4 77191 for the slanks (its description names the station's throw) and Spell4
-  83573 for the nests (the nests' own activate spell). The objectives' timers are the client's
-  (`failureTimeMs` 140000 and 60000); an optional objective that runs out fails on its own and
-  the run goes on.
+  run and the three objectives with it, and names the capture ability as the client's rows give
+  it: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the slanks of 4566 and
+  for the Mall Slank of 4489. The nests carry no ability line: they are Creature2 units whose own
+  activate spell is 83573 (creature 68124, 68140 and 68141, spell slot 0), so pressing a nest casts
+  it and the objective credits the unit through its TargetGroup 12343, once per player, as every
+  ActivateTargetGroup objective does. The objectives' timers are the client's (`failureTimeMs`
+  140000 and 60000); an optional objective that runs out fails on its own and the run goes on.
+
+  Every unit the station counts is placed in the mall's instance by
+  `test/live_events/winterfest_ferris_wheel_test.exs`, which fails when one of them stands nowhere.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -33,13 +38,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   @nests 4488
   @mall_slank 4489
 
-  # The capture abilities the client's rows give: the slanks' throw and the nests' activation.
+  # The capture abilities the client's rows give: the slanks' throw and the Mall Slank's.
   @throw 77_191
-  @nest_activate 83_573
-  # Creature 68121 Festive Slank, 72562 Nest Slank, 68123 the unique Mall Slank, 68124 a nest.
+  # Creature 68121 Festive Slank and 72562 Nest Slank for 4566, 68123 the Mall Slank for 4489,
+  # and the nests of 4488 (a nest's own activate spell is 83573).
   @slanks [68_121, 72_562]
   @mall_slank_unit 68_123
-  @nest_units [68_124, 68_140, 68_141]
+  @nests_units [68_124, 68_140, 68_141]
 
   defp definition_json do
     :bezgelor_data
@@ -82,10 +87,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     end
   end
 
+  defp on(zone, id), do: objective(zone, id).count
+
   defp unit(zone, creature_id) do
     [unit | _] = creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
     unit
   end
+
+  # How many live units of a Creature2 id stand in the zone.
+  defp count(zone, creature_id),
+    do: length(creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0))
 
   # A player who has gathered at the Ferris Wheel Heights: the station's three objectives are open.
   defp at_the_ferris_wheel do
@@ -95,7 +106,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     move(zone, player, wl(@greeter_marker))
     _ = Instance.info(zone)
-    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
+             flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
 
     move(zone, player, wl(@gather_marker))
     _ = Instance.info(zone)
@@ -109,15 +122,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     end
 
     {zone, player}
-  end
-
-  # Cast `spell4_id` as the station's ability at a unit, through the quest ability key.
-  defp capture(zone, player, unit, spell4_id, cast_id) do
-    Instance.cast_objective_ability(zone, player, %{
-      spell4_id: spell4_id,
-      target_id: unit.entity.guid,
-      client_cast_id: cast_id
-    })
   end
 
   test "the run's map opens the station and names its capture abilities" do
@@ -138,13 +142,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     assert %{"spell4_id" => @throw, "creatures" => [@mall_slank_unit]} =
              abilities[to_string(@mall_slank)]
 
-    assert %{"spell4_id" => @nest_activate, "creatures" => nests} = abilities[to_string(@nests)]
-    assert Enum.sort(nests) == @nest_units
+    # A nest carries no ability line: its own activate spell counts it (below).
+    refute Map.has_key?(abilities, to_string(@nests))
 
-    # The spells are the client's rows, and the objectives' timers are the client's own.
-    for spell <- [@throw, @nest_activate] do
-      assert {:ok, _spell4} = BezgelorData.Store.get(:spells, spell)
-    end
+    # The ability is the client's own row, and the objectives' timers are the client's.
+    assert {:ok, spell4} = BezgelorData.Store.get(:spells, @throw)
+    assert spell4.description =~ "Festive Slank"
 
     template = Data.template(@event)
 
@@ -160,44 +163,60 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   test "capturing the slanks and the nests credits the station's objectives" do
     {zone, player} = at_the_ferris_wheel()
 
-    # The station's abilities reach the members: a member who joins while the objectives are open
-    # finds the capture spell on the tracker, one line per objective (reason 3, a public event
-    # objective).
+    # A member who joins while the objectives are open finds the capture spell on the tracker,
+    # one line per objective that has an ability (reason 3, a public event objective).
     late =
-      enter(zone, connection(), position: wl(@gather_marker), character: [level: 20, id: 7_702])
+      enter(zone, connection(), position: wl(@gather_marker), id: 7_702, character: [level: 20])
 
-    _ = Instance.info(zone)
-    Process.sleep(800)
-    IO.inspect(running(zone), label: "DBG-RUN")
+    assert late != player
 
-    packets = collect_packets(500)
-    IO.inspect(Enum.map(packets, &elem(&1, 0)) -- Enum.map(packets, &elem(&1, 0)) |> Enum.uniq() |> Enum.map(fn _ -> nil end), label: "DBG")
-    IO.inspect(Enum.frequencies(Enum.map(packets, &elem(&1, 0))), label: "DBG-OPS")
-    shortcuts = for {:sent, :server_quest_spell_shortcut, data, _} <- packets, do: shortcut(data)
-    IO.inspect(shortcuts, label: "DBG-SHORTCUTS")
+    shortcuts =
+      for {:server_quest_spell_shortcut, data} <- collect_packets(500), do: shortcut(data)
 
     assert {@throw, 3, @captures, true} in shortcuts
     assert {@throw, 3, @mall_slank, true} in shortcuts
-    assert {@nest_activate, 3, @nests, true} in shortcuts
     refute {@throw, 3, @nests, true} in shortcuts
-    assert late != player
 
-    # A Festive Slank and a Nest Slank, captured with the throw: the station's capture step, twice.
-    for {creature_id, cast_id} <- Enum.with_index(@slanks, 7) do
-      capture(zone, player, unit(zone, creature_id), @throw, cast_id)
+    # A Festive Slank and a Nest Slank, captured with the throw: the station's capture step,
+    # twice.
+    for creature_id <- @slanks do
+      capture(zone, player, unit(zone, creature_id), @throw, @captures)
     end
 
-    assert eventually(fn -> match?(%{count: 2}, objective(zone, @captures)) end, 5_000) ||
-             flunk("the capture step is #{inspect(objective(zone, @captures))}")
+    assert on(zone, @captures) == 2
 
-    # A nest, destroyed with its own activation: the nests' objective counts it.
-    capture(zone, player, unit(zone, 68_124), @nest_activate, 11)
+    # The throw leaves the slank where it stands (the client's spell carries no DespawnUnit row),
+    # so a slank counts again on the next throw: designed, recorded in
+    # docs/design/designed-values.md.
+    capture(zone, player, unit(zone, 68_121), @throw, @captures)
+    assert on(zone, @captures) == 3
 
-    assert eventually(fn -> match?(%{count: 1}, objective(zone, @nests)) end, 5_000) ||
-             flunk("the nests' objective is #{inspect(objective(zone, @nests))}")
+    # A nest, destroyed by pressing it (its own activate spell 83573): the nests' objective
+    # counts it once, and the nest leaves the world, as its activate spell's DespawnUnit row says.
+    nest = unit(zone, 68_124)
+    move(zone, player, nest.entity.position)
+    _ = Instance.info(zone)
+    nests = count(zone, 68_124)
+
+    Instance.activate_unit(zone, player, nest.entity.guid)
+
+    assert eventually(fn -> on(zone, @nests) == 1 end, 5_000) ||
+             flunk(
+               "the nests' objective did not count the nest: #{inspect(objective(zone, @nests))}"
+             )
+
+    assert eventually(fn -> count(zone, 68_124) == nests - 1 end, 5_000) ||
+             flunk("the destroyed nest stayed in the world")
+
+    # Pressing the same nest again counts nothing: it is gone.
+    Instance.activate_unit(zone, player, nest.entity.guid)
+    _ = Instance.info(zone)
+    Process.sleep(500)
+    assert on(zone, @nests) == 1
+    assert count(zone, 68_124) == nests - 1
 
     # The unique Mall Slank: its own objective.
-    capture(zone, player, unit(zone, @mall_slank_unit), @throw, 12)
+    capture(zone, player, unit(zone, @mall_slank_unit), @throw, @mall_slank)
 
     assert eventually(
              fn -> match?(%{status: :succeeded}, objective(zone, @mall_slank)) end,
@@ -205,9 +224,41 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
            ) ||
              flunk("the Mall Slank's objective is #{inspect(objective(zone, @mall_slank))}")
 
-    # The run goes on: the capture step is still open at 2 of its 20.
+    # The run goes on: the capture step is still open at 3 of its 20.
     assert %{status: :active} = objective(zone, @captures)
     assert script_errors(zone) == []
+  end
+
+  # Use the station's ability on `unit` until objective `id` counts one more. The throw carries a
+  # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
+  # follows another is pressed again, as a player waits the cooldowns out.
+  defp capture(zone, player, unit, spell4_id, id, tries \\ 20) do
+    move(zone, player, unit.entity.position)
+    _ = Instance.info(zone)
+    press(zone, player, unit, spell4_id, id, on(zone, id), tries)
+  end
+
+  defp press(zone, player, unit, spell4_id, id, before, tries) do
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: spell4_id,
+      target_id: unit.entity.guid,
+      client_cast_id: 100 + tries
+    })
+
+    cond do
+      eventually(fn -> on(zone, id) != before end, 2_000) ->
+        assert on(zone, id) == before + 1,
+               "objective #{id} counted more than once: #{inspect(objective(zone, id))}"
+
+        :ok
+
+      tries > 1 ->
+        Process.sleep(400)
+        press(zone, player, unit, spell4_id, id, before, tries - 1)
+
+      true ->
+        flunk("objective #{id} never counted the use: #{inspect(objective(zone, id))}")
+    end
   end
 
   # Move an open objective's clock back `by_ms`: the zone ticks the public events off the monotonic

@@ -13,9 +13,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisWheel do
 
   The captures are the run's `abilities`: the Festive Catcher (Spell4 77191, the client's
   "Festive Slank PO4478 - Throw") credits the capture step on a Festive Slank or a Nest Slank, and
-  the Mall Slank's own objective on the unique Mall Slank. A nest is destroyed by activating it
-  (its own activate spell, Spell4 83573): the nests' objective is the client's
-  ActivateTargetGroup row on TargetGroup 12343, so using a nest counts it.
+  the Mall Slank's own objective on the unique Mall Slank. A nest is destroyed by pressing it: the
+  nests carry their own activate spell (Spell4 83573, "Slank Nests - Activate"), so the zone casts
+  it and the nests' objective, the client's ActivateTargetGroup row on TargetGroup 12343, counts
+  the unit through the ordinary activation. Its DespawnUnit row takes the destroyed nest out of
+  the world, so no nest counts twice.
   """
   use BezgelorWorld.Script, map: 3094
 
