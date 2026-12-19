@@ -1248,9 +1248,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
   # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
   # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
-  # objectives 0-2; no reports, but players stop at this step.
+  # objectives 0-2; no reports, but players stop at this step. "Secure the Flank Points" (Gates of Fire, Exile 8054
+  # QuestObjective 14573, Dominion 7664 14042; issue 963, reports 1539, 1728, 2078, 2079): Unknown10, count 3, on
+  # TargetGroup 7796 / 7797 = the Flank Point 40419 / 38456 alone, a plain unit with no activate spell, prompt or
+  # gossip; players reached the points and the step, and the Monolith Mauler kill behind it, never moved.
   # Designed (docs/design/designed-values.md, Quests).
-  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198, 7_655 => 21_678}
+  @listed_approach_units %{
+    6_159 => 16_595,
+    9_737 => 28_198,
+    14_639 => 28_198,
+    7_655 => 21_678,
+    14_573 => 40_419,
+    14_042 => 38_456
+  }
 
   defp listed_approach_unit?(creature_id),
     do:
