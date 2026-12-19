@@ -110,4 +110,12 @@ defmodule BezgelorWorld.Spell.ColliderT8Test do
 
     assert for({_, %{spell4_id: @ionized_damage}} = c <- casts, do: c) == []
   end
+
+  test "the row's holder condition holds at Collider's eighth tier (rank 9) only" do
+    alias BezgelorWorld.Spell.Prerequisite
+
+    # Collider as the Medic slots it: Spell4Base 47793 ("Collider - Base", ranks 70953-70963).
+    assert Prerequisite.met?(31_689, %{ability_tiers: %{47_793 => 9}})
+    refute Prerequisite.met?(31_689, %{ability_tiers: %{47_793 => 8}})
+  end
 end
