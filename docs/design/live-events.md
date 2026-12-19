@@ -60,6 +60,9 @@ What an operator needs to know:
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
 | Standing cast | greeter, Papa Phineas' hologram, shoppers, two gather markers: designed positions |
+| The run | public event 679, started by entering the mall: sixteen steps from the greeter to the last station, with the stations' timed bonuses; the units of every step stand in the instance document |
+| Arrival | Phineas Rotostar's welcome (the ProtostarHolidayIntro cinematic, 39.1 s) plays when a player arrives |
+| Leaving | the Mall Exit Portal ends the run when the last player is out; the next arrival starts a fresh one |
 | The vendor | the Holiday Merchandise Salesbot (72585) beside Papa Phineas in both capitals, selling 69 holiday goods for ColdCash |
 
 Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own worlds. A server needs
@@ -108,7 +111,13 @@ the same file). The Sky Remodel (85125) and the second Orbitron (92114) are not 
 contents either: what retail put on it is not in any table, so the list is the priced goods of the holiday and those
 two, 69 goods in all.
 
-Not built: the mall's events, city decoration.
+The run: entering the mall starts public event 679, whose first step gathers the group at the greeter's
+marker (WorldLocation2 49197). The steps after it are the mall's stations, each with the units it counts and
+the optional bonus it opens (`public_event_definitions.json`); the instance document
+(`instances/protostar-supermall.json`) places every unit the run relies on. The stations' own abilities and
+scripts beyond what the events already hold are not built, and neither is the end-of-run reward.
+
+Not built: the stations' own events beyond the run's steps, city decoration.
 
 ## Not Winterfest
 

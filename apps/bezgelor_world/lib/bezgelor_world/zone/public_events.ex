@@ -200,6 +200,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def script_op(state, :complete, id, result, effect),
     do: with_event(state, id, effect, &PublicEvent.finish(&1, if(result == :failure, do: :failure, else: :success), &2))
 
+  # A script ends an event: `:reset` quietly, with no result and no reward (the run's players are
+  # gone), or as a success or a failure.
+  def script_op(state, :stop, id, how, effect) when how in [:reset, :success, :failure] do
+    {state, _reply} = stop(state, id, how, effect)
+    state
+  end
+
   def script_op(state, :vote, id, {vote_id, default}, effect) do
     case Data.vote(vote_id) do
       nil -> state

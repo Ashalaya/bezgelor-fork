@@ -181,7 +181,8 @@ defmodule BezgelorWorld.Script.Actions do
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at
       the end; the event's scripts hear the hooks and map scripts
-      `on_public_event_finish`.
+      `on_public_event_finish`. `{:public_event, :stop, event_id, :reset}` ends it quietly instead:
+      no result, no reward (the run's players are gone).
     * `{:set_phase, phase}` - the script's own encounter phase (its
       `on_signal(:phase, phase, ctx)`); world phasing (who sees what) comes
       later and is refused with a warning (`{:world_phase, ...}`)
