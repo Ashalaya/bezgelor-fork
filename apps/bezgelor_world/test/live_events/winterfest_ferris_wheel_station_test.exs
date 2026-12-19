@@ -12,7 +12,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   it: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the slanks of 4566 and
   for the Mall Slank of 4489. The nests carry no ability line: they are Creature2 units whose own
   activate spell is 83573 (creature 68124, 68140 and 68141, spell slot 0), so pressing a nest casts
-  it and the objective credits the unit through its TargetGroup 12343, once per player, as every
+  it and the objective credits the unit through its TargetGroup 12343, as every
   ActivateTargetGroup objective does. The objectives' timers are the client's (`failureTimeMs`
   140000 and 60000); an optional objective that runs out fails on its own and the run goes on.
 
