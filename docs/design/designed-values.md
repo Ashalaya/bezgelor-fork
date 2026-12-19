@@ -8313,6 +8313,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   time the owner chose for the Explorer Door (our choice; retail's delay is not known). Nothing holds it open while
   a player stands in the doorway. Where: `scripts/botcave_door.ex`. Status: derived (the pairing) / designed (the
   time).
+- **The Wilderrun crashed ship door** (2026-12-19, GitHub #922, player report 3253). The Crashed Ship Door in the
+  Torine Hunting Grounds (Creature2 30039, captured on map prop 1238263) is spawned shut, and the Door Control Panel
+  7.6 m from it (30041, "Ship Control Panel - Wilderrun - T1 - Crashed Ship - Door Panel"; activate spell 34386, an
+  Activate and a RavelSignal, no prerequisite) opens it: read from the two units' descriptions and their place
+  (derived). It shuts 60 seconds after the last use, the Botcave Door's time (our choice). Where:
+  `scripts/wilderrun_crashed_ship_door.ex`. Status: derived (the pairing) / designed (the time).
 - **Exo-Lab 22's Dreg Room Door** (2026-12-13, issue 1550). Crimson Isle's Dreg Room Door (Creature2 33410,
   captured on map prop 1408750353303) is spawned shut. The keypad outside (33408, ClientSideInteraction 407,
   code 3734, the code in the journal "Dead Men Tell No Tales") opens it when the client answers the right code,

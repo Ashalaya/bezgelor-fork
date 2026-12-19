@@ -351,7 +351,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
   # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
-  # BezgelorWorld.Scripts.ExplorerSurfaceDoors).
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors), and the Crashed Ship Door of Wilderrun's Torine Hunting Grounds (30039,
+  # opened by its Door Control Panel, BezgelorWorld.Scripts.WilderrunCrashedShipDoor).
   @scripted_doors [
     10_772,
     11_276,
@@ -363,6 +364,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     23_715,
     23_716,
     23_717,
+    30_039,
     31_974,
     33_410,
     33_455,
