@@ -278,6 +278,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # SupportStuck (130): the unstuck kills its caster; dataBits00 (a float) is 1.0 for the free one.
   @effect_support_stuck 130
   @effect_modify_spell_cooldown 0x49
+  @effect_threat_modification 0x2E
+  @effect_threat_transfer 0x2F
   @effect_summon_mount 0x24
   # SummonVehicle (SpellEffectType 6): dataBits00 Creature2, dataBits01 UnitVehicle, the same
   # layout as SummonMount. A quest unit's activate spell uses it for its ride (Storm the Gates,
@@ -4069,6 +4071,28 @@ defmodule BezgelorWorld.Spell.Caster do
       else: cast
   end
 
+  # A player's cast aimed at no unit, whose effects are all threat rows (ThreatModification 46,
+  # ThreatTransfer 47) aimed at the spell's telegraph targets (0x4), and which places no telegraph but
+  # has an AoE target constraints circle: the circle is round the caster. Tactical Retreat's 34298
+  # ("Stalker - Drop Threat for Tactical Retreat": a 10 m circle of 10 units) and the Engineer's Code
+  # Red 41602 with its tiers. The client's press names no unit, and without a point no telegraph target
+  # was taken, so the row landed on nobody and Tactical Retreat dropped no threat at all (GitHub #2509).
+  # The units come from `AoeTargets.select/4`, as for any cast placed at a point. Only threat rows: of
+  # the client's spells, 26 have this shape, against 8,837 with any rows (damage and heal proxies
+  # among them) that wait for a survey, as the creature rule above does.
+  defp round_caster(
+         %{ground_position: nil, target_id: id, spell4: spell4} = cast,
+         %{type: :player, guid: guid, position: {_, _, _} = at}
+       )
+       when id in [0, nil, guid] do
+    constraints = Store.spell4_aoe_target_constraints(spell4.id)
+
+    if threat_rows_only?(spell4) and is_number(constraints && constraints.maxRange) and
+         constraints.maxRange > 0,
+       do: Map.put(cast, :ground_position, at),
+       else: cast
+  end
+
   defp round_caster(cast, _unit), do: cast
 
   # A player's ability that proxies its hit at the unit it took (Esper Crush 32812: the cone's closest foe,
@@ -4436,6 +4460,21 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp primary_only_with_telegraph?(_spell4), do: false
+
+  # Every effect row of the spell is a threat row (ThreatModification 46, ThreatTransfer 47) aimed at its
+  # telegraph targets (0x4), and there is at least one: the spell is written for the units round its
+  # point (`round_caster/2`).
+  defp threat_rows_only?(%{id: id}) do
+    rows = Store.get_spell4_effects(id)
+
+    rows != [] and
+      Enum.all?(rows, fn row ->
+        effect_type(row) in [@effect_threat_modification, @effect_threat_transfer] and
+          Bitwise.band(Map.get(row, :targetFlags, 0) || 0, @target_telegraph) != 0
+      end)
+  end
+
+  defp threat_rows_only?(_spell4), do: false
 
   # A cast the server made at a unit other than its caster (as `primary_target/2` reads it).
   defp aimed_by_server?(%{user_initiated: false, target_id: id}, %{guid: guid}),

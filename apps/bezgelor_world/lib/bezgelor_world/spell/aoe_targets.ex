@@ -11,6 +11,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   so "yourself and 4 allies" is five units. Crisis Wave 41382 says the same ("yourself and
   $(spell=41382.aoeTc) allies", row 661, 4).
 
+  A player's cast aimed at no unit whose effects are all threat rows aimed at its telegraph targets
+  and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its
+  circle is taken round them: Tactical Retreat's 34298 ("Stalker - Drop Threat for Tactical
+  Retreat"), the Engineer's Code Red 41602. The press names no unit and such a spell places no
+  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509).
+
   `targetSelection` is the client's `Spell.CodeEnumAOESelectionType` (registered by
   WildStar64.exe 0x1405e8230 as Lua numbers: None 0, Closest 1, Furthest 2, Random 3,
   LowestAbsoluteHealth 4, MissingMostHealth 5; `Spell:GetAOETargetInfo` 0x1405ecf20 returns
