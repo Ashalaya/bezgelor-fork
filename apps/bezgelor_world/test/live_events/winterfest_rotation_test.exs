@@ -8,7 +8,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.{ClientActivation, HolidayDailies, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{
+    ClientActivation,
+    HolidayDailies,
+    LiveEventGivers,
+    QuestLog,
+    Relations
+  }
 
   @dominion 166
   @exile 167
@@ -209,19 +215,25 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
     test "is refused with Winterfest off" do
       LiveEvents.override("winterfest", :off)
 
-      # Refused either way: as not offered today, or, where the daily's giver is a unit of the
-      # event (`LiveEventGivers`), as the event's own refusal, which is checked first.
+      # Refused either way: as the event's own refusal where the daily's giver is a unit of the
+      # event (`LiveEventGivers`), which is checked first, and as not offered today otherwise.
       for quest_id <- @dominion_rotation do
-        assert {:error, reason} = QuestLog.accept(QuestLog.new(), quest_id, ctx(@dominion))
-        assert reason in [:not_offered_today, :event_closed], "#{quest_id}: #{inspect(reason)}"
+        expected =
+          if LiveEventGivers.event_of(quest_id), do: :event_closed, else: :not_offered_today
+
+        assert {:error, ^expected} = QuestLog.accept(QuestLog.new(), quest_id, ctx(@dominion)),
+               "#{quest_id}: refused for the wrong reason with Winterfest off"
       end
 
-      # A daily outside the sets is not refused for the rotation's reason (it may still belong to
-      # the event through its giver, and be refused as the event's own).
-      refute match?(
-               {:error, :not_offered_today},
-               QuestLog.accept(QuestLog.new(), 10_459, ctx(@dominion))
-             )
+      # A daily outside the sets is not the rotation's to refuse: Commercial Caroling's giver is a
+      # unit of the event, so it is refused as the event's own, and never as not offered today.
+      assert LiveEventGivers.event_of(10_459) == "winterfest"
+
+      assert {:error, :event_closed} = QuestLog.accept(QuestLog.new(), 10_459, ctx(@dominion))
+
+      # With the event on, it is taken as before.
+      LiveEvents.override("winterfest", :on)
+      assert {:ok, _, _} = QuestLog.accept(QuestLog.new(), 10_459, ctx(@dominion))
     end
   end
 end
