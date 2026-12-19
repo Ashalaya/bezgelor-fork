@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | Trigger | Meaning | Evidence |
   |---|---|---|
   | 0 | the holder died | Analyze Weakness' debuff resets its cooldown "if the target dies" (60738 -> 60139) |
+  | 4 | the holder finished casting a spell (read for row 210374 only, `@cast_any_rows`) | its 37 rows name the spell groups they count (dataBits07 2): the Esper's Premonition adds a Focus point on casting its builders and finishers (groups 235-238), and the Medic's On Start casts "Annihilation - T4 CDR/T8 Proc" on casting the spells of group 509, the tooltip's "casting other abilities" (GitHub #2588) |
   | 12 | the holder dealt damage | Psychic Frenzy's "Focus Add" (36163 -> +1 Psi per hit), Eradication ExoSuit's damage proc |
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
@@ -114,6 +115,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @left_stealth 218
   @spell_landed 27
   @spell_cast 10
+  @cast_any 4
   @crit_landed 49
   @resource_gained 95
   @moved 11
@@ -157,6 +159,14 @@ defmodule BezgelorWorld.Spell.Procs do
   # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event.
   @multi_heal_rows [141_665, 141_551]
 
+  # Trigger 4, the holder finished casting a spell (GitHub #2588): of its 37 Proc rows, the ones the
+  # server reads. The Medic's On Start row 210374 casts "Annihilation - T4 CDR/T8 Proc" (79767: a
+  # ModifySpellCooldown on Annihilation, Spell4Base 27080, -1 s) when a spell of group 509 is cast,
+  # while Annihilation is at its fourth tier (holder condition 37389, Spell4 60022's rank): the tooltip's
+  # "casting other abilities reduces Annihilation's cooldown". The other rows (Premonition, Moxie, the rune
+  # sets) wait for their own checks.
+  @cast_any_rows [210_374]
+
   # Only verified automatic shutoffs listen for this event.
   @vital_changed_rows [210_339, 210_455, 210_642]
 
@@ -185,6 +195,7 @@ defmodule BezgelorWorld.Spell.Procs do
       left_stealth: @left_stealth,
       spell_landed: @spell_landed,
       spell_cast: @spell_cast,
+      cast_any: @cast_any,
       actuators_spent: @spell_cast,
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
@@ -351,6 +362,9 @@ defmodule BezgelorWorld.Spell.Procs do
   defp enabled?(%{spell4_id: @medic_start} = aura, @dealt_damage), do: gamma_rays_refund?(aura)
 
   defp enabled?(aura, @vital_changed), do: Map.get(aura, :effect_id) in @vital_changed_rows
+
+  # Trigger 4 (the holder finished casting a spell) is read for the rows checked against a tooltip only.
+  defp enabled?(aura, @cast_any), do: Map.get(aura, :effect_id) in @cast_any_rows
   defp enabled?(aura, id), do: id in Map.get(@only_triggers, Map.get(aura, :spell4_id), [id])
 
   # Group 622 on the refund row contains only Tier 8 Gamma Rays and its two lines.
