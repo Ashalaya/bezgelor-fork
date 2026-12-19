@@ -1179,6 +1179,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     )
 
     record_run(state, event, meta, result, now)
+    state = forget_run_units(state, event)
     cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
     # (a finished event holds no units: its own are despawned or were never the event's)
     summary =
@@ -1204,6 +1205,22 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         last: pe.last |> Map.put(id, summary) |> trim_last()
     })
   end
+
+  # A unit counts once for a player and an objective until its next life (`Zone.Instance`, `event_units`). The
+  # units of a run that draws its stations (the SuperMall) stand on for the next run, which counts them
+  # again: when such a run ends, what its objectives recorded is forgotten. Other events keep their records.
+  defp forget_run_units(state, %{definition: %{run: %{}}, objectives: objectives}) do
+    ids = Map.keys(objectives)
+
+    units =
+      Map.new(Map.get(state, :event_units, %{}), fn {guid, records} ->
+        {guid, Enum.reject(records, fn {what, _key, _expires} -> what in ids end)}
+      end)
+
+    Map.put(state, :event_units, units)
+  end
+
+  defp forget_run_units(state, _event), do: state
 
   defp trim_last(last) when map_size(last) <= @max_last, do: last
 
