@@ -817,7 +817,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       # (the sphere puts 60501 on him; his next swing's Surge 58767 takes it off again (its effect 80), so with the
       # player at his feet it may be gone before a look at his auras: the action and the burst are what count)
-      assert_action(zone, {:apply_aura, ^guid, 60_501}, 5_000)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:apply_aura, ^guid, 60_501}}, &1)) end, 5_000),
+             "the sphere gave no 60501: spheres #{inspect(for c <- creatures_of(zone, 53_854, forge, 50.0), do: c.entity.position)}, " <>
+               "Trogun at #{inspect(Instance.get_creature(zone, guid).entity.position)}, the player at " <>
+               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, errors #{inspect(script_errors(zone), limit: 6)}, " <>
+               "sphere actions #{inspect(for {"SphereOfPrimalFire", a} <- actions(zone), do: a)}"
+
 
       surges = spell_starts(58_767, [], System.monotonic_time(:millisecond) + 8_000)
       assert surges != [], "his swings did not burst (no Surge of Primal Fire 58767 in 8 s)"
@@ -1568,6 +1573,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:timer, :rock_show, 700}, 2_000)
 
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 0}, nil])
+
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:push, ^inside, _, _}}, &1)) end, 2_000),
+             "no throw: the player at #{inspect(elem(Instance.get_entity(zone, inside), 1).position)}, state " <>
+               "#{inspect(Map.take(script_state(zone, "RuinsOfKelVoreth") || %{}, [:trogun_on, :rock_knocked]))}, " <>
+               "errors #{inspect(script_errors(zone), limit: 6)}"
+
       assert_action(zone, {:push, ^inside, _, flight: %{ms: 750, height: 4.0}}, 2_000)
       to = Enum.find_value(actions(zone), fn {_, {:push, ^inside, to, _}} -> to; _ -> nil end)
       from = {-9.77, -739.11, 993.05}
@@ -1610,7 +1621,11 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         end)
         |> elem(1)
 
-      assert drops > 6, "the Fissure stopped striking: #{drops} hits in 4 s"
+      assert drops > 6,
+             "the Fissure stopped striking: #{drops} hits in 4 s; the player at " <>
+               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, Fissure casts " <>
+               "#{inspect(for {_, {:cast, {:spawned, {:fissure, _}}, id, _, _} = a} <- actions(zone), id in [52_014, 51_991], do: a)}, " <>
+               "errors #{inspect(script_errors(zone), limit: 6)}"
 
       # and its launcher throws a fireball every second, each one landing (Fireball - AE Proxy 53110); in game a throw
       # while the last one's channel still ran did not start: 350 throws, 11 landed
