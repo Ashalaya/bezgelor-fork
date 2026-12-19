@@ -245,9 +245,12 @@ CORRECTED_PLACES = {
     # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
     # as the Dominion's 46001, so the Exiles' stands 2 m beside that unit and the transport on the marker.
     (1421, 46027, 8794): ((4426.0, -708.5, -5597.0),
-                          "2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo; the marker is the transport's place"),
+                          "2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) ("
+                          "https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); "
+                          "the marker is the transport's place"),
     (1421, 46003, 8794): ((4424.82, -708.33, -5587.08),
-                          "where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker", 'reference'),
+                          "where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
+                          "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)", 'reference'),
     # The Sim Core holograms (8833, 8834): three on an arc of 12 to 14 m round the marker, on its entrance side.
     (22, 47368, 8833): ((-2739.55, -955.07, -1173.18), SIM_CORE_FLOOR),
     (22, 47371, 8833): ((-2746.55, -954.88, -1171.3), SIM_CORE_FLOOR),
@@ -2693,7 +2696,7 @@ def main():
                 if e.get('position'):
                     point = point_marker(e['position'], 0.0, (wl.get(e.get('world_location_id') or 0) or {}).get('worldZoneId', 0))
                     if place_on(world, cid, [point], 0, 1, e['quest_id'], 'entrance',
-                                'the instance entrance of quest %d, at the place its definition gives (instances/%s, WorldLocation2 %d)'
+                                'the instance entrance of quest %d, at the place its definition gives, with its source (instances/%s, WorldLocation2 %d)'
                                 % (e['quest_id'], f, e.get('world_location_id') or 0), 0):
                         out[-1]['provenance'] = e['provenance']
                         continue

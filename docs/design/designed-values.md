@@ -8871,12 +8871,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Dominion 8793, level 29 and up) sends the player to Space Madness (world 2149) with a transport ship in Farside, which
   the captured world data lacks. Creature2 46003 (Exile, Touchdown Site Bravo) and 51705 (Dominion, Sovereign's Landing),
   both InstancePortal 60, stand on the markers of the two steps (WorldLocation2 37726 and 41069), where the archived
-  Jabbithole page has its users' sightings, (4424, -5587) and (3968, -5125). The way back is the client's own exit of that
+  Jabbithole page has its users' sightings, (4424, -5587) and (3968, -5125)
+  ([transport](https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)). The way back is the client's own exit of that
   world, Creature2 46014 "Leave Space Station Venture" (InstancePortal 62, type 3), at (-10, 352) aboard the shuttle,
-  where the archived page saw it. It returns a player to where they came in, and a player with no stored place to their
+  where the [archived page](https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121)
+  saw it. It returns a player to where they came in, and a player with no stored place to their
   own faction's transport. Our choices: the way out's height (5.1, the shuttle floor at the client's locations round it),
   the facing of all three, and the place of Captain Tero (46027), who gives 8794 and stood on the Exile marker by rule: now
-  2 m beside where the archive saw the captain, 10 m from the transport. Where:
+  2 m beside where the [archived page](https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28)
+  saw the captain, (4424, -5597), 10 m from the transport. Where:
   `tools/research/shiphand_space_madness.py`, `tools/designed_spawns/generate.py`. Status: reference (the places), guess
   (height and facing).
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test

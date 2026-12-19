@@ -39,20 +39,23 @@ b.sources = [
     'https://web.archive.org/web/20250815110929/https://wildstaronline-archive.fandom.com/wiki/Shiphand_Missions (shiphands: 1 to 5 players, scale with the group)',
     'https://web.archive.org/web/20211021025431/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/2015-05-05 (the Foaming Roandoe and Maddened Roanstag pursue players further) and https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded (security cameras cannot be damaged)',
 ]
-b.sources.append('https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28 and '
-                 'https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121 (where the transports and the way out stood)')
+TRANSPORT_PAGE = 'https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28'
+EXIT_PAGE = 'https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121'
+TERO_PAGE = 'https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28'
+b.sources.append('%s and %s (where the transports and the way out stood) and %s (where the captain who sends the players there stood)'
+                 % (TRANSPORT_PAGE, EXIT_PAGE, TERO_PAGE))
 # The transports in Farside, one per faction: no capture has them, so tools/designed_spawns/generate.py stands them where this says.
 for cid, quest, loc, side in ((46003, 8794, 37726, 'Exile, Touchdown Site Bravo'), (51705, 8793, 41069, "Dominion, Sovereign's Landing")):
     b.portals.append({
         'kind': 'open_world_portal', 'label': 'Transport to Space Station Venture (%s)' % side, 'world_id': 1421, 'world_location_id': loc, 'creature_id': cid,
         'instance_portal_id': 60, 'faction': 167 if quest == 8794 else 166, 'quest_id': quest, 'position': wl(loc), 'yaw': 0.0, 'provenance': 'reference',
         'basis': ("Creature2 %d (its description names this world and event 390; CreationTypeEnum 14, InstancePortal 60) (derived); the archived Jabbithole page of the Transport to "
-                  "Space Station Venture has its users' sightings at (4424, -5587) and (3968, -5125), each on the map marker of one of the two quests' step \"Use the transport ship\" "
-                  '(quest %d: WorldLocation2 %d), which gives the place; its facing is not known' % (cid, quest, loc))})
+                  "Space Station Venture (%s) has its users' sightings at (4424, -5587) and (3968, -5125), each on the map marker of one of the two quests' step \"Use the transport ship\" "
+                  '(quest %d: WorldLocation2 %d), which gives the place (reference); its facing is a guess' % (cid, TRANSPORT_PAGE, quest, loc))})
 # The way back: the client's own exit of this world, aboard the shuttle.
 EXIT = [-10.0, 5.1, 352.0]
 EXIT_BASIS = ('Creature2 46014 "Leave Space Station Venture" (Exit Instance; CreationTypeEnum 14, InstancePortal 62 of type 3 = exit, activate spell 44931 with an effect of type 17) '
-              "(derived); the archived Jabbithole page of that name has its users' sighting at (-10, 352), aboard the shuttle 21 m from where players arrive (its Captain Tero, "
+              "(derived); the archived Jabbithole page of that name (" + EXIT_PAGE + ") has its users' sighting at (-10, 352), aboard the shuttle 21 m from where players arrive (its Captain Tero, "
               '(-15, 337), is on WorldLocation2 37670 to the metre); the height is that of the shuttle floor at the locations round it (5.1 to 5.2) and the facing is a guess')
 b.entrances_extra.append({'kind': 'exit_portal', 'label': 'Leave Space Station Venture (the shuttle)', 'world_id': 2149, 'creature_id': 46014, 'instance_portal_id': 62,
                           'position': EXIT, 'yaw': 180.0, 'provenance': 'reference', 'basis': EXIT_BASIS})
