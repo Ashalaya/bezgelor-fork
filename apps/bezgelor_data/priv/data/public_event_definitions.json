@@ -254,6 +254,35 @@
       "radius": 150,
       "units": [{"objective": 3191, "creature_ids": [44661]}],
       "may_fail": [5257]
+    },
+    {
+      "id": 679,
+      "name": "Protostar Winterfest SuperMall",
+      "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess",
+      "start": {"kind": "zone", "zone_id": 4616},
+      "scope": "instance",
+      "cooldown_ms": 0,
+      "idle_reset_ms": 600000,
+      "sequence": [[4388], [4574], [4476], [4537], [4502], [4503], [4504], [4505], [4616], [4480], [4575], [4484], [4562], [4581], [4578], [4577]],
+      "alongside": {"4476": [4543], "4537": [4477], "4502": [4559], "4480": [4647], "4484": [4576, 4570], "4562": [4482], "4581": [4509], "4577": [5060]},
+      "succeed_with": {"4476": [4543], "4505": [4477, 4559], "4484": [4576], "4581": [4482, 4509]},
+      "may_fail": [4543, 4559, 4647, 4570, 4509],
+      "not_required": [4543, 4559, 4647, 4570, 4509, 4477, 4482, 4576, 5060],
+      "credit": {
+        "4476": {"activate": [68238]},
+        "4477": {"kill": [68250, 68329, 68331, 68333]},
+        "4502": {"kill": [68190]},
+        "4503": {"kill": [68373]},
+        "4504": {"kill": [68374]},
+        "4505": {"kill": [68375]},
+        "4576": {"activate": [68408]},
+        "4577": {"kill": [68922]}
+      },
+      "abilities": {
+        "4480": {"spell4_id": 78051, "creatures": [68863]},
+        "4647": {"spell4_id": 78051, "creatures": [68831]},
+        "4581": {"spell4_id": 80344, "creatures": [68226]}
+      }
     }
   ]
 }
