@@ -203,12 +203,16 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       end
     end
 
-    test "the second Orbitron (92114) is not sold, and costs no ColdCash" do
+    test "the second Orbitron (92114) and the Sky Remodel (85125) are not sold, and cost no ColdCash" do
       {:ok, %{items: items}} = Vendor.stock(@vendor)
       sold = MapSet.new(items, & &1.item_id)
 
-      refute MapSet.member?(sold, 92_114)
-      assert Enum.all?(Vendor.buy_price(92_114), fn {currency, _} -> currency != @cold_cash end)
+      for item <- [92_114, 85_125] do
+        refute MapSet.member?(sold, item), "item #{item} is on sale"
+
+        assert Enum.all?(Vendor.buy_price(item), fn {currency, _} -> currency != @cold_cash end),
+               "item #{item} has a ColdCash price"
+      end
     end
   end
 
