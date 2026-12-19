@@ -33,6 +33,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       which the client's own objective enum lacks and nothing here could advance).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
+    * `alongside` - `%{objective_id => [ids]}`: objectives that become active
+      together with the objective that names them, outside the sequence, and
+      are done on their own (a goal beside a step); the sequence does not move
+      on for them.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -181,6 +185,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       omit: e["omit"] || [],
       sequence: e["sequence"] || [],
+      alongside: int_map(e["alongside"], & &1),
       credit:
         int_map(e["credit"], fn c ->
           %{

@@ -1029,10 +1029,26 @@ defmodule BezgelorWorld.PublicEvent do
           {:active, id}
         )
         |> apply_early(id, now)
+        |> then_alongside(id, now)
 
       _ ->
         {e, out}
     end
+  end
+
+  # The definition's `alongside` (`objective id => [ids]`): objectives that open with another one, outside the
+  # sequence, and are done on their own (a goal beside a step). An objective it names that has already opened, or
+  # has succeeded, is left alone; one that opens may name further ones.
+  defp then_alongside({e, out}, id, now) do
+    e.definition
+    |> Map.get(:alongside, %{})
+    |> Map.get(id, [])
+    |> Enum.reduce({e, out}, fn other, {e, out} ->
+      case e.objectives[other] do
+        %{status: :inactive} -> then_activate({e, out}, other, now)
+        _ -> {e, out}
+      end
+    end)
   end
 
   defp then_progress({e, out}, id, amount, guid, now) do
