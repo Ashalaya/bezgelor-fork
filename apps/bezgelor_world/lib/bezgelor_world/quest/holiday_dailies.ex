@@ -181,5 +181,4 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
     :persistent_term.erase({__MODULE__, :sets})
     :ok
   end
-
 end
