@@ -10001,7 +10001,6 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Enum.filter(fn {unit_position, {unit_id, creature_id, trigger}} ->
       not PrimalLifeEnergy.anomaly?(creature_id) and
         not MapSet.member?(hidden, unit_id) and
-        not inert_unit_spent?(state, guid, unit_id, creature_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
         crossed_inert_unit?(
@@ -10011,7 +10010,10 @@ defmodule BezgelorWorld.Zone.Instance do
           trigger,
           from,
           to
-        )
+        ) and
+        # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
+        # player's quest log and looks the creature up.
+        not inert_unit_spent?(state, guid, unit_id, creature_id)
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
       state =
