@@ -2168,7 +2168,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       item: nil,
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
-      now: DateTime.utc_now()
+      now: BezgelorCore.WallClock.now()
     }
   end
 

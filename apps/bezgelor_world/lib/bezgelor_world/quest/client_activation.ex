@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
         (state != nil or not Info.needs_mention?(info)) and
           Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed)) and
           not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states)) and
-          HolidayDailies.offered?(quest_id, DateTime.utc_now())
+          HolidayDailies.offered?(quest_id, BezgelorCore.WallClock.now())
 
       _ ->
         false

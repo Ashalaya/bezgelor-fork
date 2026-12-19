@@ -17580,6 +17580,33 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
+- **A live event's activation step is topped up to its `count`** (2026-12-19): the rule
+  `designed_spawns.json` has had since 2026-10-17 (an activation objective is topped up to its `count`
+  on its own markers, above) applies to the live event's file too, through
+  `tools/designed_spawns/live_event_top_ups.py`. The event's steps count more than the client's
+  TargetGroup holds: Dicey Deliveries' 18688 and 18728 count eight deliveries and the group holds
+  four package recipients, and a used unit counts once until it respawns, so a player reached 4 of 8
+  and the quest could not be finished. Each is topped up on its own markers, on the ring the
+  generator uses, until `count` units of the objective stand (at most its cap, 12); the two
+  Dicey Deliveries steps are the rows placed so far, and the other dailies' steps take the same
+  rule as their own changes land: the event's document names the quests it has been topped up for
+  (`top_up_quests`), which is the tool's default, so each change adds its own quests' ids and rows
+  without the others' file being regenerated under it. The same creature stands more than once at
+  a marker: a marker's ring radius is half the marker's, 3 to 12 m, so the second package recipient
+  of a marker stands 12 m out from its centre, across from the first, and both are within the
+  marker the client draws.
+  A creature the objective names but the event's file does not put in that world is not added: the
+  file is topped up with the units it already places.
+  **A top-up stands at its sibling's height** (2026-12-19): a marker the client draws off the floor
+  (Illium's WorldLocation2 48630 hangs 14.6 m under its plaza, Thayd's 47387 and 47388 are 12 m
+  under and 5.3 m over theirs) leaves the generator's `grounded` no floor to put a ring unit on, so
+  the unit kept the marker's height and stood where no player on the plaza can use it (the client
+  offers a unit within 5 m, `BezgelorWorld.Zone.ReachLog`). A top-up copies the height of the first
+  unit the file placed of the same creature there, as it already copies its `entity_type`,
+  `area_id` and `level`, so the units of one marker stand on one floor. Its horizontal place is
+  still the generator's ring. Where: `priv/data/designed_live_event_spawns.json`,
+  `tools/designed_spawns/live_event_top_ups.py`, `test/live_event_spawns_test.exs` (`--check`).
+  Status: designed (the rule and the ring; the markers and the sibling's place are the client's).
 
 ## Default way back of the one-way ships (2026-12-05)
 

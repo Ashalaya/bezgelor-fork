@@ -79,7 +79,12 @@ Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies 
 The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
 Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
 `designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
-while the event is on. Each pair is Dominion/Exile:
+while the event is on. A step that counts more than the client's TargetGroup holds is topped up to its count on its
+own markers (`tools/designed_spawns/live_event_top_ups.py`; docs/design/designed-values.md, "A live event's
+activation step is topped up to its `count`"). Dicey Deliveries is done that way: its two eight-delivery steps have
+eight package recipients standing, two on each of their markers. The other dailies' steps are topped up by the same
+command once their own work lands: the event's document names the quests it has been topped up for
+(`top_up_quests`), which is the command's default. Each pair is Dominion/Exile:
 
 | Quest | | What the player does |
 |---|---|---|
