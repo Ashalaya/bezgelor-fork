@@ -53,7 +53,7 @@ defmodule BezgelorWorld.VendorZoneLookupTest do
 
   defp lookups(pid, n \\ 0) do
     receive do
-      {:trace, ^pid, :receive, {:"$gen_call", _, {:get_creature, _}}} -> lookups(pid, n + 1)
+      {:trace, ^pid, :receive, {:"$gen_call", _, {:get_unit, _}}} -> lookups(pid, n + 1)
       {:trace, ^pid, :receive, _} -> lookups(pid, n)
     after
       0 -> n
@@ -85,7 +85,8 @@ defmodule BezgelorWorld.VendorZoneLookupTest do
     {:ok, unit} = CreatureManager.spawn_creature(1, {1.0, 2.0, 3.0}, world)
 
     for guid <- [unit, 987_654_321] do
-      old = CreatureManager.get_creature(guid)
+      # (The unit as a handler reads it, `Creatures.unit_state/1`: #2551.)
+      old = BezgelorWorld.Zone.Creatures.unit_state(CreatureManager.get_creature(guid))
       new = NpcHandler.vendor_unit(guid, {world, 1})
       assert (old && old.entity) == (new && new.entity)
     end

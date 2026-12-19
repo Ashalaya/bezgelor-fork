@@ -48,8 +48,9 @@ defmodule BezgelorWorld.HousingDecode do
 
   @doc """
   ServerHousingResidences payload -> `[%{id, property_info_id, residence_info_id,
-  wallpaper, entryway, roof, door, sky, music, ground, flags}]`, in the client's
-  field order (`0x14009ccc0`).
+  wallpaper, entryway, roof, door, sky, music, ground, flags, unlocks}]`, in the
+  client's field order (`0x14009ccc0`); `unlocks` are the set bits of the 64-byte
+  unlock block (the HousingWallpaperInfo unlockIndexes the client lists at cost 0).
   """
   def residences(data) do
     r = PacketReader.new(data)
@@ -73,8 +74,13 @@ defmodule BezgelorWorld.HousingDecode do
         [property, info, wallpaper, entryway, roof, door, sky, music, ground, flags, _h, _g] =
           Enum.reverse(values)
 
-        # 64 bytes the client stores unread, then Deleted.
-        r = Enum.reduce(1..8, r, fn _, r -> elem(bits(r, 64), 0) end)
+        # 64 bytes of remodel unlock bits (bit i: byte i >>> 3, bit i &&& 7), then Deleted.
+        {r, unlocks} =
+          Enum.reduce(0..7, {r, []}, fn k, {r, acc} ->
+            {r, v} = bits(r, 64)
+            {r, acc ++ for(i <- 0..63, Bitwise.band(Bitwise.bsr(v, i), 1) == 1, do: k * 64 + i)}
+          end)
+
         {r, _deleted} = bits(r, 1)
 
         {r,
@@ -90,7 +96,8 @@ defmodule BezgelorWorld.HousingDecode do
              sky: sky,
              music: music,
              ground: ground,
-             flags: flags
+             flags: flags,
+             unlocks: unlocks
            }
            | acc
          ]}

@@ -5333,8 +5333,8 @@
       "handled": 1068,
       "routes": {
         "equip": 12,
-        "escort": 9,
-        "event": 521,
+        "escort": 10,
+        "event": 520,
         "follows_previous": 6,
         "location": 316,
         "purchase": 1,

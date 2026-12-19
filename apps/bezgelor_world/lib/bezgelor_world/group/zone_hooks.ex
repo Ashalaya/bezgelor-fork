@@ -91,6 +91,37 @@ defmodule BezgelorWorld.Group.ZoneHooks do
 
   def credited(_state, guids, _creature), do: guids
 
+  @doc """
+  The players a kill counts for in their quests and path missions: those of
+  `credited/3`, and in an instance every group member of theirs that is in it,
+  dead or alive, near or far. A party in an instance is on one run: a dungeon's
+  arena can be wider than the open world's range (the Protogames Academy's
+  Review Zone is 137 m from where a group lands to where it fights), and a
+  member that died at the pull is still on it (GitHub #1584, report 2637:
+  "Academy Award" at 0/1 after Wrathbone fell). The kill's experience and loot
+  keep `credited/3`. Designed: docs/design/designed-values.md, Groups.
+  """
+  def quest_credited(state, guids, creature) do
+    credited = credited(state, guids, creature)
+
+    if instance?(state) do
+      party =
+        for guid <- guids,
+            %{character: %{id: cid}} when is_integer(cid) <- [state.player_info[guid]],
+            member <- Manager.members(cid),
+            member_guid <- [EntityId.player(member)],
+            Map.has_key?(state.player_info, member_guid),
+            do: member_guid
+
+      Enum.uniq(credited ++ party)
+    else
+      credited
+    end
+  end
+
+  # An instance (a dungeon, adventure, expedition or other run): `zone_data.instance` is set.
+  defp instance?(state), do: get_in(state, [:zone_data, :instance]) != nil
+
   @doc "The group id to show on a player's ServerEntityCreate (0 = none)."
   def group_id(%{id: cid}) when is_integer(cid), do: Manager.group_id(cid) || 0
   def group_id(_character), do: 0

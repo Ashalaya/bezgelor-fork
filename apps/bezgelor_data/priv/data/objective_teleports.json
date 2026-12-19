@@ -147,6 +147,23 @@
    "basis": "the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it"
   },
   {
+   "creature": 37651,
+   "quest": null,
+   "label": "Rockridge Hollow (Algoroc): the XAS Warp Pipe in the pond, back to the XAS camp (Small But Effective 7618)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 27,
+    "position": [
+     3733.4,
+     -933.6,
+     -3330.0
+    ],
+    "yaw": 180.0
+   },
+   "provenance": "derived",
+   "derived": "the pipe's twin: Creature2 37651 is 'xas warp pipe pond - q7618' and 37650 'xas warp pipe camp - q7618', one spawn each, the same model and name, and WorldLocation2 29687 is a marker on the camp pipe. The pipe's activate spell (Spell4 40734 'q7618 - entering pipe') has an Activate effect and a RavelSignal only, so nothing moved the player (report 2693). The XAS cannon of 7618 fires the player into the pond; the quest is handed in at the camp. The landing is the open ground 5.6 m before the camp pipe (the terrain's height there), not the marker inside the pipe's model: by the client's map geometry a player can walk from it over at least 900 square metres of the camp. No quest gate, one way: the camp pipe has no activate spell."
+  },
+  {
    "creature": 24936,
    "quest": null,
    "label": "The Poxbrew Enclave: the Wishing Well ladder 'Poxbrew Enclave Entrance' (Auroria; 5616 'Use Access Code 5440 to enter the Poxbrew Enclave through the Wishing Well', and 5618, 5619 inside)",

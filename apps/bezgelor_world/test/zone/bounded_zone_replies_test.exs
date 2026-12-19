@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   @moduledoc """
   What a zone instance replies to a player's connection is copied into the connection's heap, and a
-  connection is killed when its heap passes `max_heap_size` (128 MB), which the player sees as a
+  connection is killed when its heap passes `max_heap_size` (134,217,728 words, 1 GiB), which the player sees as a
   disconnect (#2489, #2490). In a populated Southern Wilderrun (world 22):
 
     * the creatures a view sync sends (`CreatureManager.view_diff/7`) and those a world entry sends
@@ -142,6 +142,112 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
         assert slim == full
       end
+    end
+  end
+
+  describe "a creature that has been in play" do
+    # What a creature's state collects while it is played (auras with their casters, a script's context,
+    # a death record, threat, effects on its entity): none of it is read by the packets of its view (#2551).
+    defp played(creature) do
+      caster = %{creature | auras: Enum.to_list(1..50), scripts: %{ctx: Enum.to_list(1..2_000)}}
+      deep =
+        Enum.reduce(1..8, caster, fn _, acc ->
+          %{creature | auras: [%{caster: acc, id: 1}], pvp: acc}
+        end)
+
+      deep
+      |> Map.put(:script_flags, %{big: Enum.to_list(1..5_000)})
+      |> Map.put(:loot, %{items: Enum.to_list(1..1_000)})
+      |> Map.put(:death, %{killers: Enum.to_list(1..1_000)})
+      |> Map.put(:player_views, %{1 => Enum.to_list(1..1_000)})
+      |> Map.update!(:entity, &%{&1 | active_effects: %{1 => Enum.to_list(1..2_000)}})
+      |> Map.update!(:ai, fn ai ->
+        %{
+          ai
+          | threat_table: Map.new(1..500, &{&1, &1 * 1.0}),
+            combat_participants: MapSet.new(1..500)
+        }
+      end)
+    end
+
+    test "its view state stays small whatever its state holds", ctx do
+      creature = Map.merge(%{auras: nil, scripts: nil, pvp: nil}, ctx.heaviest)
+      bloated = played(creature)
+
+      assert :erts_debug.flat_size(bloated) > 100_000
+      assert_bounded([Creatures.view_state(bloated)])
+    end
+
+    test "its packets are those of the creature before it was played, on world 22", ctx do
+      for creature <- Enum.take_every(ctx.all, 7) do
+        creature = Map.merge(%{auras: nil, scripts: nil, pvp: nil}, creature)
+
+        {slim, plain} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(Creatures.view_state(played(creature))),
+             CreatureView.packets_for(creature)}
+          end)
+
+        assert slim == plain
+      end
+    end
+  end
+
+  describe "Thayd (world 51)" do
+    test "its creatures' packets are those of their view states, and a template is small", ctx do
+      started =
+        if is_nil(GenServer.whereis(Instance.via_tuple(51, 1))) do
+          {:ok, zone} = InstanceSupervisor.start_instance(51, 1)
+          :sys.get_state(zone, 120_000)
+          true
+        end
+
+      try do
+        thayd = Instance.creatures_in_range({51, 1}, {0.0, 0.0, 0.0}, 100_000.0, true)
+        assert length(thayd) > 1_000
+
+        for creature <- Enum.take_every(thayd, 7) do
+          {slim, plain} =
+            same_millisecond(fn ->
+              {CreatureView.packets_for(Creatures.view_state(creature)),
+               CreatureView.packets_for(creature)}
+            end)
+
+          assert slim == plain
+        end
+
+        # (`view_state/1` keeps the template whole: a few dozen words.)
+        largest = Enum.max(Enum.map(thayd ++ ctx.all, &:erts_debug.flat_size(&1.template)))
+        IO.puts("largest template, worlds 22 and 51: #{largest} words")
+        assert largest < 200
+      after
+        if started, do: InstanceSupervisor.stop_instance(51, 1)
+      end
+    end
+  end
+
+  describe "a unit looked up by a handler" do
+    test "get_unit/2 is small, with what the handlers read", ctx do
+      guid = ctx.heaviest.entity.guid
+      before = Instance.get_creature(@zone, guid)
+      # (The zone is shared by the module's tests: the creature is put back as it was.)
+      on_exit(fn -> Instance.update_creature(@zone, guid, fn _ -> before end) end)
+      bloat = &played(Map.merge(%{auras: nil, scripts: nil, pvp: nil}, &1))
+      :ok = Instance.update_creature(@zone, guid, bloat)
+
+      unit = Instance.get_unit(@zone, guid)
+      full = Instance.get_creature(@zone, guid)
+
+      assert :erts_debug.flat_size(full) > 100_000
+      assert :erts_debug.flat_size(unit) < @max_creature_words
+
+      assert unit.entity.position == full.entity.position
+      assert unit.entity.creature_id == full.entity.creature_id
+      assert unit.spawn_def[:entity_type] == full.spawn_def[:entity_type]
+      assert unit.ai.state == full.ai.state
+      assert BezgelorCore.AI.targetable?(unit.ai) == BezgelorCore.AI.targetable?(full.ai)
+      assert Map.get(unit, :despawned) == Map.get(full, :despawned, false)
+      assert Instance.get_unit(@zone, 0) == nil
     end
   end
 

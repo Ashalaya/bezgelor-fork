@@ -806,6 +806,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@shard_charges",
+     "ids": [
+      18011
+     ],
+     "issue": "#2484",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden capacitor step of Tresayne's Late Arrival 7759 completes with the shards 18016 before it, whose text says the jumps charge the capacitor (GitHub 2484)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@lure_reunions",
      "ids": [
       15813,

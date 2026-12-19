@@ -1626,6 +1626,18 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, {:noproc, _} -> nil
   end
 
+  @doc """
+  A creature of this instance as a caller on a player's path reads it, or nil: `Zone.Creatures.unit_state/1`,
+  small whatever the creature has collected in play. `get_creature/2` copies the whole state, which for a unit
+  that many players have been near was over a connection's heap limit (#2551).
+  """
+  @spec get_unit({non_neg_integer(), instance_id()}, non_neg_integer()) :: map() | nil
+  def get_unit({zone_id, instance_id}, guid) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:get_unit, guid}, @call_timeout)
+  catch
+    :exit, {:noproc, _} -> nil
+  end
+
   @doc "Damage a creature (threat, combat, death); see `Zone.Creatures.damage/5`."
   @spec damage_creature(
           {non_neg_integer(), instance_id()},
@@ -2747,6 +2759,8 @@ defmodule BezgelorWorld.Zone.Instance do
        |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
        |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
        |> portal_activated(guid, unit_id)
+       |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
+       |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
        |> plain_exit_unit(guid, unit_id, quests)}
     end
   end
@@ -3447,6 +3461,10 @@ defmodule BezgelorWorld.Zone.Instance do
     {:reply, {entering, leaving}, state}
   end
 
+  def handle_call({:get_unit, guid}, _from, state) do
+    {:reply, Creatures.unit_state(Creatures.get(state.zone_creatures, guid, now())), state}
+  end
+
   def handle_call({:get_creature, guid}, _from, state) do
     {:reply, Creatures.get(state.zone_creatures, guid, now()), state}
   end
@@ -3996,7 +4014,28 @@ defmodule BezgelorWorld.Zone.Instance do
          BezgelorWorld.Zone.SpellFinish.due(state, caster, guid, cast_id)
        end)}
 
-  # ... and its delay elapsed: the proxied spell is cast (if the creature is still there).
+  # ... and its delay elapsed: the proxied spell is cast (if the creature is still there). An ore
+  # wurm's ProxyLinearAE point is cast by a helper standing at the point, shown to the players
+  # first, so the client draws its circle there (Zone.OreWurms.spew_helper/3).
+  def handle_info({:creature_delayed_cast, guid, %{proxy_point: _} = request}, state) do
+    now = now()
+
+    case BezgelorWorld.Zone.OreWurms.spew_helper(state, guid, request) do
+      {state, helper, point} ->
+        introduce_creature(state, helper)
+
+        request =
+          request
+          |> Map.drop([:proxy_point, :parent_cast_id, :holds_channel])
+          |> Map.put(:ground_position, point)
+
+        {:noreply, update_creature_caster(state, helper, &Caster.cast(&1, request, &2, now))}
+
+      nil ->
+        {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
+    end
+  end
+
   def handle_info({:creature_delayed_cast, guid, request}, state) do
     now = now()
     {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
@@ -4109,6 +4148,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
+  # An active relic node's warning, or an active node's or a probe's time is up (Zone.ActiveRelicNodes).
+  def handle_info({:active_relic, msg}, state),
+    do: {:noreply, BezgelorWorld.Zone.ActiveRelicNodes.info(state, msg)}
+
   # A dug-in node that dug itself out starts running (Zone.Creatures.maybe_scurry/3).
   # It runs away from the nearest player (the one mining it, as a rule).
   def handle_info({:node_scurry_run, guid}, state) do
@@ -4130,6 +4173,17 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
+  end
+
+  # An ore wurm's or a Wurm Tunnel's time is up (Zone.OreWurms).
+  def handle_info({:ore_wurm, msg}, state),
+    do: {:noreply, BezgelorWorld.Zone.OreWurms.info(state, msg)}
+
+  # A unit Zone.OreWurms spawned (the wurm, its tunnel): shown to the players in view now, not at
+  # their next view sync, so the wurm comes up as the node goes.
+  def handle_info({:introduce_creature, guid}, state) do
+    introduce_creature(state, guid)
+    {:noreply, state}
   end
 
   # The death dialog's auto-release timer (Zone.DeathHooks).
@@ -5075,6 +5129,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:despawn_unit, unit_id, delay_ms}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
+      # A Wurm Tunnel's activate spell (Spelunker 39229) despawns it before its Activate effect,
+      # which would find no unit and take nobody in: the tunnel goes when it takes its owner in
+      # (`OreWurms.tunnel_used/3`).
+      %{spawn_def: %{wurm_tunnel: _}} ->
+        state
+
+      # The same for an Omni-Plasm Laboratory Teleporter (Relic Hunter Buff 78355,
+      # `RelicLabs.teleporter_used/3`).
+      %{spawn_def: %{relic_lab: _}} ->
+        state
+
       %{} = creature when delay_ms > 0 ->
         Process.send_after(
           self(),
@@ -5149,8 +5214,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_multi_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_multi_heal, target, source)
 
+  # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2.)
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
-    do: forced_move(state, target, position)
+    do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
 
   # The launch of a player held by its own spell (the XAS cannon, `Spell.SupportEffects`): the zone
   # carries it, its client included, as it does a script's push. A player who left or died
@@ -5418,18 +5484,26 @@ defmodule BezgelorWorld.Zone.Instance do
     # A gathering node pays no monster loot or experience (Zone.Harvest.destroyed/3 yields it).
     node? = BezgelorWorld.Zone.Harvest.node?(state, creature.guid)
     state = if node?, do: state, else: Loot.killed(state, killer, guids, creature)
+    # A Relic Security Probe gives its Omni-Plasm (Zone.ActiveRelicNodes).
+    state = BezgelorWorld.Zone.ActiveRelicNodes.killed(state, killer, creature)
     state = ActivityHooks.killed(state, guids, creature, &script_effect/2)
 
-    # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks).
+    # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks). In an instance the
+    # whole party there takes its quest credit; its experience stays with `credited`.
     credited =
       state
       |> GroupHooks.credited(Enum.uniq(guids), creature)
       |> Enum.filter(&Map.has_key?(state.player_info, &1))
 
+    quest_credited =
+      state
+      |> GroupHooks.quest_credited(Enum.uniq(guids), creature)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
     # combat.kill on the event stream; achievements count it for every credited player (Progress.Feed).
     BezgelorWorld.Zone.EventHooks.killed(state, killer, credited, creature)
 
-    Enum.reduce(credited, state, fn guid, state ->
+    Enum.reduce(quest_credited, state, fn guid, state ->
       key = unit_key(state, creature.guid, creature_id)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
       state = refresh_imbued(state, guid)
@@ -5437,7 +5511,9 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
       # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      if node? or Loot.rewardless?(state, creature_id), do: state, else: grant_kill_experience(state, guid, creature)
+      if node? or guid not in credited or Loot.rewardless?(state, creature_id),
+        do: state,
+        else: grant_kill_experience(state, guid, creature)
     end)
   end
 
@@ -6485,9 +6561,7 @@ defmodule BezgelorWorld.Zone.Instance do
         :entered ->
           Logger.info("[Stealth] #{guid} entered stealth")
 
-          state
-          |> stealth_keeps_combat(guid)
-          |> fire_player_procs(guid, :entered_stealth, nil)
+          fire_player_procs(state, guid, :entered_stealth, nil)
 
         :left ->
           Logger.info("[Stealth] #{guid} left stealth")
@@ -7510,37 +7584,9 @@ defmodule BezgelorWorld.Zone.Instance do
      if(DuelHooks.in_combat(state) == before, do: state, else: update_players_in_combat(state))}
   end
 
-  # Stealthing in combat does not end the fight for the player (designed, docs/design/designed-values.md,
-  # Combat: player): creatures lose a stealthed player at once, and the player stays in combat for the
-  # threat timeout from the stealth (`:stealth_combat_until`). The client's data counts on it: the
-  # Stalker's stances reset Stealth's in-combat cooldown when combat ends (trigger 44, 63366 "On Exit
-  # Combat: Stealth - Cooldown"), and Nano Skin: Agile's speed on leaving stealth needs combat
-  # (60757, prerequisite 903; tooltip 562372 "Exiting Stealth in combat increases Movement Speed");
-  # the client's UnitEvaded reasons include a stealth timeout. Dropped at once, a stealth press in
-  # combat reset its own cooldown and an opening attack from stealth started out of combat (#2378).
-  defp stealth_keeps_combat(state, guid) do
-    if MapSet.member?(state.players_in_combat, guid),
-      do:
-        update_player_info(
-          state,
-          guid,
-          &Map.put(&1, :stealth_combat_until, now() + CreatureCombat.threat_timeout_ms())
-        ),
-      else: state
-  end
-
-  defp stealth_combat(state, now) do
-    # `now` is Erlang's monotonic time, which is negative on most nodes: an absent window must not
-    # compare as a default of 0 (0 > now), or every player in combat would stay in it for good.
-    for guid <- state.players_in_combat,
-        until = Map.get(Map.get(state.player_info, guid, %{}), :stealth_combat_until),
-        is_integer(until) and until > now,
-        into: MapSet.new(),
-        do: guid
-  end
-
-  # A creature's threat list (NexusForever's threat is mutual), an active duel,
-  # a recent battleground hit and a stealth taken in combat all keep players in combat.
+  # A creature's threat list (NexusForever's threat is mutual), an active duel and a recent
+  # battleground hit keep players in combat. A stealth does not need its own rule: a creature keeps a
+  # player who stealths in its fight on its threat list (`Zone.CreatureCombat`, GitHub #2509).
   defp update_players_in_combat(state) do
     now = now()
 
@@ -7550,7 +7596,6 @@ defmodule BezgelorWorld.Zone.Instance do
       |> MapSet.intersection(state.players)
       |> MapSet.union(DuelHooks.in_combat(state))
       |> MapSet.union(PvpHooks.in_combat(state, now))
-      |> MapSet.union(stealth_combat(state, now))
 
     for guid <- MapSet.symmetric_difference(engaged, state.players_in_combat) do
       send_packet_to_players(state, %ServerUnitEnteredCombat{
@@ -8897,8 +8942,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
         creatures ++ players
       end,
-      # The nearest of `units_near` that `accept?` takes, or nil: the creatures are tried from the nearest,
-      # so only the units up to the one found are built (the zero-target debug note, Spell.Caster).
+      # The nearest of `units_near` that `accept?` takes, or nil: the creatures and the players are each
+      # tried from the nearest, so only the units up to the one found are built (the zero-target debug
+      # note, Spell.Caster). A creature wins a tie with a player, and the player listed first a tie
+      # between players (the sorts keep the order of equals).
       nearest_where: fn position, radius, accept? ->
         distance_to = &BezgelorCore.Telegraph.distance(position, &1)
 
@@ -8911,9 +8958,15 @@ defmodule BezgelorWorld.Zone.Instance do
             if accept?.(unit), do: unit
           end)
 
-        player = players_near.(position, radius) |> Enum.filter(accept?)
+        player =
+          nearby_players.(position, radius)
+          |> Enum.sort_by(fn {entity, _info} -> distance_to.(entity.position) end)
+          |> Enum.find_value(fn {entity, info} ->
+            unit = player_unit(entity, info)
+            if accept?.(unit), do: unit
+          end)
 
-        [creature | player]
+        [creature, player]
         |> Enum.reject(&is_nil/1)
         |> Enum.min_by(&distance_to.(&1.position), fn -> nil end)
       end,
@@ -9657,6 +9710,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> BezgelorWorld.Zone.HousingDoors.used(guid, unit_id)
     |> path_unit(guid, unit_id)
     |> portal_activated(guid, unit_id)
+    |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
+    |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
     |> twin_vehicle_ride(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
@@ -9955,11 +10010,12 @@ defmodule BezgelorWorld.Zone.Instance do
           trigger,
           from,
           to
-        )
+        ) and
+        # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
+        # player's quest log and looks the creature up.
+        not inert_unit_spent?(state, guid, unit_id, creature_id)
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
-      spent_before? = unit_done?(state, guid, unit_id, creature_id)
-
       state =
         state
         |> update_quests(
@@ -9989,7 +10045,7 @@ defmodule BezgelorWorld.Zone.Instance do
         creature_id == @algoroc_loftite_crystal ->
           apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
 
-        not spent_before? and unit_done?(state, guid, unit_id, creature_id) ->
+        unit_done?(state, guid, unit_id, creature_id) ->
           Logger.debug(
             "[Quest] #{guid} passed through the inert unit #{unit_id} (creature #{creature_id}): spent"
           )
@@ -10000,6 +10056,20 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # A unit with nothing left to credit for the player (`unit_done?/4`: its quest, path and public
+  # event records are spent and no open step wants it) or one already despawned is never credited
+  # again by a movement packet crossing it. The Algoroc Loftite Crystal's removal waits for its own
+  # casts (`despawn_after_casts/4`), and a packet crossing it again in that window gave a second
+  # Pure Loftite Fragment (GitHub #928).
+  defp inert_unit_spent?(state, guid, unit_id, creature_id) do
+    unit_done?(state, guid, unit_id, creature_id) or
+      case Creatures.get(state.zone_creatures, unit_id, now()) do
+        %{} = creature -> Map.get(creature, :despawned, false)
+        # Gone from the zone (a despawn with no respawn): nothing left to credit.
+        nil -> true
+      end
   end
 
   # Sylvan Test of Heart (7025, `Quest.PrimalLifeEnergy`; invented, needs confirmation): moving through a
@@ -11339,7 +11409,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # and `interaction_reads_checklist_bit?/1`, the lit Signal Flare of "Lighting the Way"); a
   # unit whose gate does not read the bit goes (a freed Trapped Scanbot of 5697, #1324). Nor is a door: a unit that still moves the
   # player (`ObjectiveTeleports.exit_unit/2`) is the way back in after they left before the
-  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits). Nor are
+  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits), and so is
+  # one whose own activate spell moves the player (`ObjectiveTeleports.teleport_spell?/1`: the Hull Door
+  # of Fortune's Fool, 24438, of 5578; report 2757). Nor are
   # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
   # again and they open it.
   # A unit counted for a public event objective is used as one a quest recorded
@@ -11373,7 +11445,8 @@ defmodule BezgelorWorld.Zone.Instance do
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
-        ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil
+        ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil and
+        not ObjectiveTeleports.teleport_spell?(creature_id)
     else
       _ -> false
     end
