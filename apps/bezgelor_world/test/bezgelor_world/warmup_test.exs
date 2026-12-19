@@ -6,7 +6,17 @@ defmodule BezgelorWorld.WarmupTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.{Challenge, Faction, Warmup}
-  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
+
+  alias BezgelorWorld.Quest.{
+    Abilities,
+    Communicator,
+    ObjectiveRules,
+    QuestLog,
+    ScanSteps,
+    StarterItems,
+    TagAuras
+  }
+
   alias BezgelorWorld.Zone.Pets
 
   @moduletag timeout: 300_000
@@ -20,6 +30,8 @@ defmodule BezgelorWorld.WarmupTest do
     BezgelorWorld.Quest.DesignedCalls,
     ScanSteps,
     TagAuras,
+    StarterItems,
+    Communicator,
     Challenge,
     Faction,
     BezgelorWorld.Zone.CreatureCombat
@@ -88,6 +100,8 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.event_success_objectives()
     ScanSteps.unit?(1)
     TagAuras.for_activation(1, QuestLog.new())
+    StarterItems.items(1)
+    Communicator.delivered?(1)
     Challenge.creature_groups(1)
     Challenge.area_index()
     Pets.pet_attack(33_353)
@@ -125,6 +139,19 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> ScanSteps.unit?(24_999) end) == []
     assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
+  end
+
+  # The first bag change of a player with a quest accepted (StarterItems, every Creature2 row: 37 million words
+  # and 0.9 to 1.5 s in zone 51) and the first communicator call (every CommunicatorMessages row).
+  test "after run/0 the first starter item and communicator lookups read no table" do
+    assert :creatures_full in scans(fn -> StarterItems.items(1) end)
+    assert :communicator_messages in scans(fn -> Communicator.delivered?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StarterItems.items(1) end) == []
+    assert scans(fn -> Communicator.delivered?(1) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

@@ -26,6 +26,8 @@ defmodule BezgelorWorld.Warmup do
     {:checklist_index, &BezgelorWorld.Quest.ChecklistIndex.objective_keys/0},
     {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0},
     {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
+    {:starter_items, &BezgelorWorld.Quest.StarterItems.by_quest/0},
+    {:communicator, &BezgelorWorld.Quest.Communicator.warm/0},
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},
