@@ -105,6 +105,46 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class Sides(unittest.TestCase):
+    """A unit with a Dominion and an Exile row of one name stands as the row of the camp it is seen in (#2639)."""
+
+    def sighting(self, jh_id, x, z):
+        return {"location_type": "Creature", "location_id": jh_id, "x": x, "y": -900, "z": z,
+                "bounds_zone_id": 24, "last_seen_in": "7"}
+
+    def extract(self):
+        rows = [{"id": "1", "name": "Scanbot", "creature_type": "NonPlayer", "public_event_creatures_count": "0"},
+                {"id": "2", "name": "Exile Guard", "creature_type": "NonPlayer", "public_event_creatures_count": "0"},
+                {"id": "3", "name": "Dominion Guard", "creature_type": "NonPlayer",
+                 "public_event_creatures_count": "0"}]
+        return {
+            "jh_creatures": rows,
+            "creature2": [
+                {"jh_id": 1, "candidates": [candidate(62315, factionId=170), candidate(62316, factionId=171),
+                                            candidate(13111, factionId=219, level_matches_jh=False)]},
+                {"jh_id": 2, "candidates": [candidate(56487, factionId=171)]},
+                {"jh_id": 3, "candidates": [candidate(56488, factionId=170)]},
+            ],
+            # an Exile camp at x 0 and a Dominion camp at x 1000, a scanbot in each and one far from both
+            "sightings": [self.sighting(2, 0, 0), self.sighting(3, 1000, 0), self.sighting(1, 20, 10),
+                          self.sighting(1, 1010, 30), self.sighting(1, 5000, 0)],
+        }
+
+    def test_each_camp_gets_its_own_side_s_row(self):
+        zone, _ = js.build(self.extract(), world_id=2997, zone_name="Crimson Badlands")
+        by_x = {s["position"][0]: (s["creature_id"], s["faction1"]) for s in zone["creature_spawns"]}
+        self.assertEqual(by_x[20.0], (62316, 171))
+        self.assertEqual(by_x[1010.0], (62315, 170))
+
+    def test_far_from_any_camp_the_row_stays_the_one_chosen(self):
+        zone, _ = js.build(self.extract(), world_id=2997, zone_name="Crimson Badlands")
+        self.assertIn((5000.0, 62315), [(s["position"][0], s["creature_id"]) for s in zone["creature_spawns"]])
+
+    def test_a_row_of_one_side_only_has_no_twin(self):
+        jh = {"creature_type": "NonPlayer"}
+        self.assertIsNone(js.side_twins([candidate(56487, factionId=171)], candidate(56487, factionId=171), jh))
+
+
 class Worlds(unittest.TestCase):
     def zone(self, world_id, n):
         return {"world_id": world_id, "zone_name": str(world_id), "creature_spawns": [{"id": n}],
