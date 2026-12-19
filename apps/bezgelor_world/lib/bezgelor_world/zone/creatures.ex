@@ -3462,10 +3462,18 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc """
   The invisible companion of a harvest node (`spawn_def` of a node of this zone, or one that
-  comes back after it was gathered): nothing for any other spawn.
+  comes back after it was gathered): nothing for any other spawn. `extra` is merged into the
+  companion's spawn definition (a residence's plug nodes mark theirs with their plot, so the
+  companions go with the plot's nodes).
   """
-  @spec spawn_harvest_companion(%__MODULE__{}, map()) :: %__MODULE__{}
-  def spawn_harvest_companion(%__MODULE__{} = cs, %{entity_type: @harvest_unit, creature_id: creature_id} = s)
+  @spec spawn_harvest_companion(%__MODULE__{}, map(), map()) :: %__MODULE__{}
+  def spawn_harvest_companion(cs, spawn_def, extra \\ %{})
+
+  def spawn_harvest_companion(
+        %__MODULE__{} = cs,
+        %{entity_type: @harvest_unit, creature_id: creature_id} = s,
+        extra
+      )
       when is_integer(creature_id) do
     # Only a gathering node (Mining, Survivalist, Relic Hunter, Farmer) is gathered by a press; the other units
     # of this type (the Fallen Trees of "A Fiery Escape") are quest objects with their own prompt.
@@ -3485,7 +3493,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         harvest_companion: creature_id
       }
 
-      case spawn_dynamic(cs, def_) do
+      case spawn_dynamic(cs, Map.merge(def_, extra)) do
         {{:ok, _guid}, cs} -> cs
         {_err, cs} -> cs
       end
@@ -3494,5 +3502,5 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  def spawn_harvest_companion(%__MODULE__{} = cs, _spawn_def), do: cs
+  def spawn_harvest_companion(%__MODULE__{} = cs, _spawn_def, _extra), do: cs
 end

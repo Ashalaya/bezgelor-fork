@@ -11685,9 +11685,25 @@ are not listed.
   plot `i`'s anchor is on an arc 14 m in front of the property entrance, one
   every 40 degrees** (`config :bezgelor_world, :housing_plot_anchors` overrides
   one once its real position is known). The nodes use the ordinary harvest
-  flow (yields, XP, 3 to 5 min respawn). Where: `Housing.Plugs.node_spawns/4`,
-  `anchor/3`, `Zone.HousingPlugs`. Status: designed; client check (where the
-  nodes stand relative to the plug).
+  flow (yields, XP, respawn). The 3 to 5 min respawn is the open-world value,
+  borrowed for plots: no retail figure for a plot node is known. **Each node is sent as a captured node
+  is**: with Health and Level stats, the level its Creature2 row gives (one value
+  for every node creature) and the health its BaseHealth is there (3083 for the
+  tier 1 nodes; captured nodes of a kind carry 2 to 4 steps up to about that, e.g.
+  1540, 2310 and 3080 for Iron; a plug node is always at that top step, see
+  below), with its Creature2 faction (Mining Node 876, Tree
+  Node 995, Relic Node 996; a grown plant Farming Node 994), and with the invisible
+  Activate companion open-world nodes have (`Zone.Creatures.spawn_harvest_companion/3`).
+  Without the stats the client draws the node dead, lying on the ground; without the
+  faction it accepts no gathering tool on it; without the companion it offers no
+  "F". **A plug node always spawns at its top health step** (3083 is four steps
+  for an Iron node, five for a relic node), so each gather gives the top chunk
+  range, where an open-world node spawns with 2 to 4 or 2 to 5 steps. This is
+  intended: the owner paid for the plug, and a node that varied its step per
+  spawn would only give less. Where: `Housing.Plugs.node_spawns/4`,
+  `anchor/3`, `Zone.HousingPlugs`. Status: designed (the health: derived); client
+  check (where the nodes stand relative to the plug); tested in the client (tier 1
+  and 3 relic and mining nodes, a tier 1 thicket and grown garden plants gathered, 2026-12-18).
 - **Garden plugs: plantable ground, sown seeds that grow** (2026-12-13, GitHub PR 1760). A garden plug lays six
   "Fertile Ground - Private Plug Gardens" units (Creature2 5086, entity type 35, on the plot's WorldSocket) in a
   **3 x 2 grid 5 m apart** around the anchor. A seed's spell (effect 135 HousingPlantSeed, dataBits00 the plant id)
