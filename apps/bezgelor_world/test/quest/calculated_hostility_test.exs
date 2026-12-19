@@ -5,13 +5,15 @@ defmodule BezgelorWorld.Quest.CalculatedHostilityTest do
   Faction2 340); the friendly Protostar Employees (Creature2 26138, Faction2 255 "Protostar", friendly
   to both player factions) must stay out of the fight. On 1.2.3 they did not: another quest's
   kill-or-use rule made the employees quest kill targets (`Faction.kill_target?/1`), so the player's
-  side could hurt them (`Faction.at_peace?/3` is false for a kill target) and, once hit, they joined
-  the fight.
+  side could hurt them (`Faction.at_peace?/3` is false for a kill target) and, once hit, the quest
+  foe rule (`Quest.Foes`) turned them Hates Player and they joined the fight.
 
   The other quest is "Abduction Junction" (5833), whose objective 8842 (ActivateEntity, TargetGroup
   6309 = the employees) sends the player through the abduction beams: its kill-or-use reading put the
   employees in the quest kill targets. #2218 made a unit the player frees by moving through it no kill
-  target (`Quest.ObjectiveRules.pass_through_unit?/1`, `Faction.freed_by_use?/1`).
+  target (`Quest.ObjectiveRules.pass_through_unit?/1`, `Faction.freed_by_use?/1`). Its test
+  (`Zone.AbductionBeamsTest`) covers 5833's own step; this one covers 6025's fight over the same
+  employees, with both quests accepted.
 
   The employees of the quest's own area (the nine spawns of Creature2 26138 in Whitevale, world 51)
   are the units at risk: an area attack aimed at an Ikthian standing a few metres from one must not
@@ -30,7 +32,7 @@ defmodule BezgelorWorld.Quest.CalculatedHostilityTest do
   @employees [26_138, 26_286, 26_972]
   # The Silverscale Ikthians of objective 9170 (Creature2 26778, 26340, 54791).
   @ikthians [26_778, 26_340, 54_791]
-  # The Medic's Discharge (Spell4Base 38201): a channelled cone in four rows of three pulses.
+  # The Medic's Discharge (Spell4Base 38201): a channelled cone with three pulses.
   @discharge 38_201
   # The Warrior's Relentless Strikes (Spell4Base): one target, one hit.
   @relentless 18_309
