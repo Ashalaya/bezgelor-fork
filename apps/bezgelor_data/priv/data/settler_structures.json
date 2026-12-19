@@ -76,6 +76,19 @@
    ]
   },
   {
+   "group_id": 450,
+   "name": "Support Drone Station (Savage Coast)",
+   "provenance": "derived",
+   "basis": "Creature2 24925 'Crimson Isle - Support Drone Container - Settler Improvement' (its description names the Crimson Isle improvement; display spell 40503 has no creature)",
+   "units": [
+    [
+     24925,
+     0,
+     0
+    ]
+   ]
+  },
+  {
    "group_id": 1453,
    "name": "Aurin War Council (Everstar Grove)",
    "provenance": "guess",

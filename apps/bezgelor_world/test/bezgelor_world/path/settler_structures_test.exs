@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              SettlerStructures.units(group(10), 0)
 
     assert length(SettlerStructures.units(group(1453), 0)) == 6
+    # Savage Coast's Support Drone Station: the Support Drone Container of Crimson Isle.
+    assert [{24_925, 0, 0}] = SettlerStructures.units(group(450), 0)
   end
 
   test "every bank improvement puts up the bank box, for both factions, and it is a banker" do

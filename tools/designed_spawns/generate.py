@@ -53,6 +53,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
+    (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
     its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
@@ -458,6 +460,9 @@ def spawn_target(o, count):
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
+# Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
+# and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
+SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
@@ -2443,6 +2448,27 @@ def main():
             continue
         place_on(w['worldId'], beacons[0], [w], 0, 1, 0, 'beacon',
                  'path mission %s beacon at the mission location (WorldLocation2 %d)' % (mid, w['ID']), 0)
+
+    # Settler hubs whose depot (the unit a Settler builds at) the captures lack: the depot stands at the display point
+    # of its improvement groups (PathSettlerImprovementGroup worldLocation2IdDisplayPoint), where the captured ones do
+    # (282 of 295 kinds within 1 m), and faces as the point says, turned half round (146 of 282 captured ones).
+    # Only the hub missions of SETTLER_DEPOT_MISSIONS.
+    improvement_groups = load('PathSettlerImprovementGroup.json')
+    for mid in SETTLER_DEPOT_MISSIONS:
+        hub = path_mission_rows[mid]['objectId']
+        depots = sorted({(g['creature2IdDepot'], g['worldLocation2IdDisplayPoint'])
+                         for g in improvement_groups if g['pathSettlerHubId'] == hub})
+        for cid, loc_id in depots:
+            w = wl[loc_id]
+            if cid not in creatures or w['worldId'] not in spawn_worlds or cid in spawned_ids[w['worldId']]:
+                continue
+            before = len(out)
+            place_on(w['worldId'], cid, [w], 0, 1, 0, 'activate',
+                     'depot of Settler hub mission %d at the display point of its improvements (WorldLocation2 %d)'
+                     % (mid, loc_id), 0)
+            for e in out[before:]:
+                yaw = 2 * math.atan2(w['facing1'], w['facing3']) + math.pi
+                e['rotation'] = [round(math.atan2(math.sin(yaw), math.cos(yaw)), 6), 0.0, 0.0]
 
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;

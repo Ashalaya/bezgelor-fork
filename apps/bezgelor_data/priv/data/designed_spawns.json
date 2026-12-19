@@ -41734,6 +41734,31 @@
   },
   {
    "world_id": 870,
+   "creature_id": 24882,
+   "entity_type": 10,
+   "position": [
+    -7706.94,
+    -940.227,
+    -476.974
+   ],
+   "rotation": [
+    0.234616,
+    0.0,
+    0.0
+   ],
+   "area_id": 1227,
+   "display_info": 23966,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "depot of Settler hub mission 1155 at the display point of its improvements (WorldLocation2 19243)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
    "creature_id": 24338,
    "entity_type": 0,
    "position": [
