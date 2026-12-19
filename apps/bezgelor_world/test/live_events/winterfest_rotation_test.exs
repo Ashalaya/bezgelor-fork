@@ -216,8 +216,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
         assert reason in [:not_offered_today, :event_closed], "#{quest_id}: #{inspect(reason)}"
       end
 
-      # A daily outside the sets is taken as before.
-      assert {:ok, _, _} = QuestLog.accept(QuestLog.new(), 10_459, ctx(@dominion))
+      # A daily outside the sets is not refused for the rotation's reason (it may still belong to
+      # the event through its giver, and be refused as the event's own).
+      refute match?(
+               {:error, :not_offered_today},
+               QuestLog.accept(QuestLog.new(), 10_459, ctx(@dominion))
+             )
     end
   end
 end
