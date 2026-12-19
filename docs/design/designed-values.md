@@ -7740,7 +7740,8 @@ messages; everything below is ours.
 - **Scientist scanbot scan visual** (#1297, player reports 855, 1127, 1294, 1460): a scan counted
   but showed nothing, because the server sent nothing when a scan began. Retail screenshots show the
   scanbot hovering beside the scanned unit and a glow on the unit while it scans. Now, for the scan,
-  the bot holds a spot 3 m from the unit on the player's side, at the unit's height (inside every
+  the bot holds a spot 3 m from the unit on the player's side, at the higher of the unit's and the
+  player's height (a unit's origin can lie in the ground; inside every
   profile's scanAOERange: 4, 6 or 20 m), and once it is within scanAOERange (checked at the scan's
   start and each 1 s tick) it casts Spell4 45403 "Scientist Scanbot Scan" at the unit, sent to the
   players within 200 m of the bot as a cast with no effect: ServerSpellStart, then at the scan's end

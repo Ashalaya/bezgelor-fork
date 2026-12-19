@@ -144,15 +144,20 @@ defmodule BezgelorWorld.Zone.ScanbotScanVisualTest do
   end
 
   describe "where the scanbot hovers" do
-    test "3 m from the unit, on the player's side, at the unit's height" do
+    test "3 m from the unit, on the player's side, at the unit's height when it is higher" do
       {x, y, z} = Scientist.scan_spot({0.0, 5.0, 0.0}, {10.0, 0.0, 0.0})
       assert_in_delta x, 3.0, 1.0e-6
       assert y == 5.0
       assert_in_delta z, 0.0, 1.0e-6
     end
 
+    test "at the player's height when the unit's origin is lower (not under the terrain)" do
+      {_x, y, _z} = Scientist.scan_spot({0.0, -2.0, 0.0}, {10.0, 1.5, 0.0})
+      assert y == 1.5
+    end
+
     test "on the unit itself when the player stands on it" do
-      assert Scientist.scan_spot({1.0, 2.0, 3.0}, {1.0, 9.0, 3.0}) == {1.0, 2.0, 3.0}
+      assert Scientist.scan_spot({1.0, 2.0, 3.0}, {1.0, 9.0, 3.0}) == {1.0, 9.0, 3.0}
     end
 
     test "inside every profile's reach" do

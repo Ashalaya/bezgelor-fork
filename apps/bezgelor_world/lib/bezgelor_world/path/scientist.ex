@@ -94,16 +94,20 @@ defmodule BezgelorWorld.Path.Scientist do
 
   @doc """
   Where the scanbot hovers while it scans: #{@scan_hover} m from the scanned unit at `target`, on
-  the side of the player at `player` (so it does not fly through the unit), at the unit's height.
+  the side of the player at `player` (so it does not fly through the unit), at the higher of the
+  unit's and the player's height: a unit whose origin lies in the ground (a crystal, a plant) would
+  otherwise put the bot under the terrain (seen in the client test of #1297).
   """
-  def scan_spot({tx, ty, tz} = target, {px, _py, pz}) do
+  def scan_spot({tx, ty, tz} = target, {px, py, pz}) do
     dx = px - tx
     dz = pz - tz
     len = :math.sqrt(dx * dx + dz * dz)
 
+    y = max(ty, py)
+
     if len < 0.01,
-      do: target,
-      else: {tx + dx / len * @scan_hover, ty, tz + dz / len * @scan_hover}
+      do: {tx, y, tz},
+      else: {tx + dx / len * @scan_hover, y, tz + dz / len * @scan_hover}
   end
 
   @doc "The yaw that faces from `from` to `to` (forward is (-sin yaw, -cos yaw), as for pets)."
