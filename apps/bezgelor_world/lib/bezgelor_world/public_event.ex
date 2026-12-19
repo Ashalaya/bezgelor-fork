@@ -641,7 +641,8 @@ defmodule BezgelorWorld.PublicEvent do
          _e,
          %{type: :virtual_collect, object_id: item},
          {:virtual_item, item, count}
-       ), do: count
+       ),
+       do: count
 
   # VirtualItemDeposit (28): `objectId` is a PublicEventVirtualItemDepot row. Depositing is what counts,
   # and a deposit is the amount the player held of the depot's items (see `held/3`).
@@ -649,7 +650,8 @@ defmodule BezgelorWorld.PublicEvent do
          _e,
          %{type: :virtual_item_deposit, object_id: depot},
          {:virtual_deposit, depot}
-       ), do: 1
+       ),
+       do: 1
 
   defp credit_amount(_e, %{type: :interact_depot} = d, {:depot, depot_id}) when depot_id == d.object_id, do: 1
   defp credit_amount(_e, _d, _what), do: 0
