@@ -165,6 +165,29 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         assert yield |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(yield)
       end
     end
+
+    # The Nexus Survival Kit (83615, login day 1): a pre-launch PTR report ("Notes from Nexus", 2015-08-19)
+    # found 5 Salted Steaks, 5 VendiShot Mk. V and 5 Go Juice in one. The steak (81911) and Mk. V (81921) are
+    # the level-20 step of two Item2 ladders, VendiShot 81917-81926 (medishot type 328) and food 81907-81916
+    # (type 74); the kit gives the highest step of each the opener can use (Crafting.LootBags, the step by level
+    # a designed guess). Checked against the client's required levels at every level.
+    test "a Nexus Survival Kit gives the highest VendiShot and food step the opener can use, and Go Juice" do
+      highest? = fn id, ladder, level ->
+        row(id).required_level <= level and (id == ladder.last or row(id + 1).required_level > level)
+      end
+
+      for level <- 1..60 do
+        assert {[{shot, 5}, {food, 5}, {14_892, 5}], 0} = LootBags.for_level(:survival_kit, level)
+        assert shot in 81_917..81_926 and row(shot).type_id == 328, "level #{level}"
+        assert food in 81_907..81_916 and row(food).type_id == 74, "level #{level}"
+        assert highest?.(shot, 81_917..81_926, level), "level #{level}: VendiShot #{shot}"
+        assert highest?.(food, 81_907..81_916, level), "level #{level}: food #{food}"
+      end
+
+      # the report's items, the level-20 step
+      assert {[{81_921, 5}, {81_911, 5}, {14_892, 5}], 0} = LootBags.for_level(:survival_kit, 20)
+      assert %{type_id: 361, required_level: 5} = row(14_892)
+    end
   end
 
   describe "the order" do
@@ -301,24 +324,39 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, 84_942) == 0
     end
 
-    # Daily Rewards: the Nexus Survival Kit (83615, login day 1) gives five Instant Healing medishots of the
-    # highest tier the opener can use and five Protostar Space Rations (Crafting.LootBags, a designed guess).
-    test "a Nexus Survival Kit gives medishots of the opener's tier and rations", %{
+    # Daily Rewards: the Nexus Survival Kit (83615, login day 1) gives five VendiShots and five food of the
+    # opener's step and five Go Juice: the items of a pre-launch PTR report, Salted Steak and VendiShot Mk. V
+    # at the level-20 step (Crafting.LootBags; the step by level a designed guess).
+    test "a Nexus Survival Kit gives VendiShots and food of the opener's step and Go Juice", %{
       c: c,
       cid: cid
     } do
-      for {level, medishot} <- [{1, 14_838}, {12, 49_148}, {50, 49_372}] do
+      # VendiShot Mk. I and Unflavored Jerky, Mk. V and Salted Steak, Mk. X and Cold Pasta
+      for {level, shot, food} <- [{1, 81_917, 81_907}, {20, 81_921, 81_911}, {50, 81_926, 81_916}] do
         give(cid, 83_615)
 
         assert {:ok, _packets, yield} =
                  Salvage.salvage(Map.put(c, :level, level), guid(cid, 83_615))
 
-        assert Enum.sort(yield) == Enum.sort([{medishot, 5}, {20_791, 5}]), "level #{level}"
-        assert count(cid, medishot) == 5
+        assert Enum.sort(yield) == Enum.sort([{shot, 5}, {food, 5}, {14_892, 5}]), "level #{level}"
+        assert count(cid, shot) == 5
+        assert count(cid, food) == 5
       end
 
       assert count(cid, 83_615) == 0
-      assert count(cid, 20_791) == 15
+      assert count(cid, 14_892) == 15
+    end
+
+    # The kit gives three stacks. Opening the last one frees its slot, which holds one of them: with the bags
+    # otherwise full the open is refused and the kit is kept, with nothing given.
+    test "a Nexus Survival Kit opened with full bags is kept", %{c: c, cid: cid} do
+      give(cid, 83_615)
+      for _ <- 1..15, do: give(cid, 1)
+
+      assert {:error, :item_inventory_full} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 83_615))
+      assert count(cid, 83_615) == 1
+
+      for id <- [81_926, 81_916, 14_892], do: assert(count(cid, id) == 0, "item #{id}")
     end
 
     # The log is the only record of how many requests opened how many rucksacks (vm1, 2026-11-30: five of
