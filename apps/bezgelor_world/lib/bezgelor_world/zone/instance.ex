@@ -7239,19 +7239,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp aura_action(state, _guid, {:threat, :all, unit, :drop}) do
     Logger.debug("[Threat] every creature drops #{unit}")
 
-    holders =
-      for c <- Creatures.list(state.zone_creatures),
-          Map.has_key?(c.ai.threat_table, unit),
-          do: c.entity.guid
-
-    zone_creatures =
-      Enum.reduce(holders, state.zone_creatures, fn creature, acc ->
-        Creatures.update(acc, creature, fn c ->
-          put_in(c.ai.threat_table, Map.delete(c.ai.threat_table, unit))
-        end)
-      end)
-
-    %{state | zone_creatures: zone_creatures}
+    %{state | zone_creatures: Creatures.forget(state.zone_creatures, unit)}
   end
 
   # ThreatModification "drop": the creature forgets the caster.
@@ -7309,10 +7297,7 @@ defmodule BezgelorWorld.Zone.Instance do
       %{
         state
         | zone_creatures:
-            Creatures.update(state.zone_creatures, creature, fn c ->
-              put_in(c.ai.threat_table, Map.update(c.ai.threat_table, to, amount, &(&1 + amount)))
-              |> BezgelorWorld.Zone.CreatureCombat.touch(to, now())
-            end)
+            Creatures.transfer_threat(state.zone_creatures, creature, to, amount, now())
       }
     else
       state
