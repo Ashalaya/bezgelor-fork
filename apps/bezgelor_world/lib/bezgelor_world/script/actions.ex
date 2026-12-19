@@ -146,6 +146,10 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
       the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
+    * `{:challenge, player, op, challenge_id}` - the player's challenge: `:start` starts it as the
+      challenge log's Activate would (in its area, off cooldown; a housing plug's is unlocked on its
+      plot first), `{:advance, n}` adds `n` to it while it runs, `:fail` ends it with no cooldown
+      (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it

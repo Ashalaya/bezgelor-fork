@@ -4145,6 +4145,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:housing, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.info(state, msg)}
 
+  # The plots with plug challenges changed: their units are spawned or removed with their scripts.
+  def handle_info(:housing_challenge_units, state),
+    do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
+
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
@@ -11915,6 +11919,11 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # A script started, advanced or failed a player's challenge (`{:challenge, player, op, id}`: a
+  # housing plug's minigame).
+  defp script_effect(state, {:challenge, player, op, id}),
+    do: BezgelorWorld.Zone.PlayerChallenges.scripted(state, player, op, id, &script_effect/2)
 
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)

@@ -11907,6 +11907,58 @@ are not listed.
   Dominion). Retail's return location was not found in the client data; the
   stored place is the one `Instances.track_return/3` saves on entering housing.
   Where: `Housing.Exit.fallback/1`, `Instances.default_return/2`. Status: guess.
+- **A plug's challenge lives on its plot** (2026-12-19, GitHub issue 1020). The 34 challenges of WorldZone 1630
+  (Housing) are no longer unlocked by entering a residence: 29 of them belong to a plug, found from the client's
+  text (the plug's HousingPlugItem tooltip quotes the challenge's name, else the plug's name is the challenge's
+  `localizedTextIdLocation`; derived), and are unlocked, started and kept only on a plot where that plug is
+  finished and not decayed. Their area is the plot's WorldSocket rectangle plus a **2 m margin**, at any height
+  (designed; the challenge's TriggerVolume2 is a server table the client does not have). Leaving it gives the
+  usual 10 s warning, then fails the challenge. The five housing challenges with no plug (1114, 1117, 1137 and the
+  nameless 741 and 744) are unlocked nowhere. Where: `Housing.PlugChallenges`, `Challenge.in_area?/2`,
+  `Zone.HousingPlugs.challenges_at/2`, `Zone.PlayerChallenges`. Status: derived (the link), designed (the area).
+- **A plug's challenge units stand where the plug's scenery puts them.** The plug worlds all use the map
+  `HousingPlugs00`, one plug per cell; World.tbl `chunkBounds` gives the cell (32 m chunks from -32768) and
+  `plugAverageHeight` its ground (eighths of a metre above -2048, as a socket's height). A unit's offset from the
+  cell's centre and ground, read from the plug's scenery and the retail recordings, is added to the plot's
+  centre and ground. 1x2 cells and 1x2 plots both run 32 x 64 m along z, so the offsets are not turned. Prospector
+  Plot (world 1924): the Detonator (45594) at (6.0, -1.2, 4.0) on the river bank by the boat, two Mine Spots
+  (45802) at (0, -1, -16) and (0, -1, 16), one for each half of the plot. Moonshiner Cabin (world 1906): the
+  vat's marker (49012) at (5.3, 2.4, -3.6), the Spigot (39144) at (5.3, 1.0, 2.2), the Collection Bucket (48559)
+  at (5.3, -0.4, 3.0), the Still (39158) at (-2.0, 1.9, -14.6) at its door, the Oven (48562) at (-4.6, 1.9, -16.4)
+  on the tank on its left and the Pressure Gauge (48563) at (0.0, 1.9, -16.5) on the tank on its right, as the
+  retail recording shows them (east is +x and north -z: the client's WorldZones named East, West, North and South
+  lie that way). The still stands on a deck 1.9 m over the cell's ground, and the units on the deck: in the
+  recording the selected Oven's ring lies at its tank's foot on the deck. A player at the door is within the
+  Still's 3 m use (Spell4 41309). These three are invisible units (InvisibleMan): the client shows their cog and
+  the selection ring, and outlines nothing, in the recording as here. The Moonshiner Cabin's other facings (0, 1,
+  3) draw world 1700, whose cell holds only an under-construction sign, so its units stand at facing 2 only. Where:
+  `Housing.PlugChallenges.layout/1`, `Zone.HousingPlugs.sync_challenge_units/2`. Status: derived (the cell, the
+  ground), guess (the offsets); checked in the client (2026-12-19): both challenges complete.
+- **Gold Grab (963, Prospector Plot).** The Detonator's use starts the challenge for its user and wakes the plot's
+  Mine Spots. Each casts Spell4 44600 (the client's 10 s channel of explosions), and casts it again **every
+  10.5 s** while a living player on the plot runs the challenge. An explosion leaves a Gold Nugget (45591) where
+  it went off with **chance 0.1**; a nugget lies **15 s** and counts one for the first player running the
+  challenge to come within **2.5 m**. Basis: the retail recording (circles over the whole plot, about one
+  explosion a second, a nugget where one went off, picked up by walking over it, 25 in 2:15 with 0:33 left).
+  The rates are chosen so that a run takes about the recorded time. Where: `Scripts.Housing.GoldGrab`,
+  `GoldGrabMineSpot`, `GoldNugget`. Status: designed.
+- **This Ain't No Bathtub Hooch! (649, Moonshiner Cabin).** A jump in the vat counts one: the player, within
+  **6.5 m** of the vat's marker, rises **0.6 m** or more between two looks **200 ms** apart and comes down **0.4 m**
+  from the top of the jump within **1.2 s**, at any height. Measured in the client: a jump's first look rises 0.70
+  to 1.74 m and it comes down within 0.6 to 1.0 s; walking over the grapes, whose clumps lie from 0.7 to 3.5 m
+  above the ground, rises at most 0.60 m between two looks (a first rule, a rise over the lowest point stood on,
+  counted that walking). The first jump starts the challenge. After 20 jumps the units count in
+  the order of the recording and the wiki: the Spigot (21), the Collection Bucket (22), the Still (23), then the
+  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. A unit
+  out of turn counts nothing and has the Datachron say again the step it waits for: the use key stays on the
+  unit last used while it is in reach (the Oven's and the Gauge's uses reach 10 m), so a player at another unit
+  may use the wrong one without meaning to. Each step sends the client's line for the next one on the
+  Datachron, with the unit to use as the line's unit, so that the client may draw it as a text bubble over that
+  unit (the recording shows the line in a box on screen as well as in the chat; what drew the box is not known).
+  Basis: the
+  retail recording and the wiki's description; the client's units, activate spells and texts. Where:
+  `Scripts.Housing.BathtubHooch`, `HoochStation`. Status: designed (the jump test, the random choice, the repeated
+  line, the line's unit); reference (the order, the texts).
 
 ## Tradeskills, gathering and crafting
 

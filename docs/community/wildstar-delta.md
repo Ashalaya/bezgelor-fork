@@ -13,7 +13,7 @@ Of the **27,704** pieces of generated data on this page, **4,301** (15.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,792 | 49.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,611 | 34.7% |
 
-Besides the data, 2,556 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 640 of them are guesses or still to be tuned.
+Besides the data, 2,560 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 641 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -126,10 +126,10 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 38 | 1,579 | 77.1% | 21 / 197 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 15 / 95 |
-| [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 42 |
+| [Housing](#housing) | 0 | 440 | 0 | 0.0% | 5 / 46 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 109 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 383 / 915 |
-| **All** | 4,301 | 13,792 | 9,611 | 34.7% | 640 / 2,556 |
+| **All** | 4,301 | 13,792 | 9,611 | 34.7% | 641 / 2,560 |
 
 ## Combat and classes
 
@@ -7540,11 +7540,11 @@ Housing sockets, plugs and props. 440 records in 3 files: reference 0, derived 4
 
 ### Housing: chosen in code
 
-42 entries in the [designed-values register](../design/designed-values.md): 4 guess or to tune, 29 designed with a stated basis, 3 deviations from NexusForever, 6 taken from the client.
+46 entries in the [designed-values register](../design/designed-values.md): 5 guess or to tune, 31 designed with a stated basis, 3 deviations from NexusForever, 7 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Housing | 42 | 4 | 29 | 3 | 6 |
+| Housing | 46 | 5 | 31 | 3 | 7 |
 
 The guesses and the values still to tune:
 
@@ -7555,6 +7555,7 @@ The guesses and the values still to tune:
 | Housing | Garden plugs: plantable ground, sown seeds that grow | guess; client check (the ground's model packet, entity types 34 and 35, is not yet checked by the oracle) |
 | Housing | The pad's unit is invisible | guess; the F prompt and the return work in the client (user test, 2026-10-14) |
 | Housing | Leaving housing with no stored place | guess |
+| Housing | A plug's challenge units stand where the plug's scenery puts them. | derived (the cell, the ground), guess (the offsets); checked in the client (2026-12-19): both challenges complete |
 
 ## Social
 
