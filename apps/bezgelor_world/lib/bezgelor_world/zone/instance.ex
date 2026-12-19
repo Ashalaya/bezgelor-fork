@@ -2589,7 +2589,6 @@ defmodule BezgelorWorld.Zone.Instance do
      |> activity_used(guid, :interact, unit_id)
      |> ScriptHooks.unit_used(guid, :interact, unit_id, &script_effect/2)
      |> path_unit(guid, unit_id)
-     |> virtual_item_deposited(guid, unit_id)
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)}
   end
 
@@ -2759,7 +2758,6 @@ defmodule BezgelorWorld.Zone.Instance do
        |> path_unit(guid, unit_id)
        |> ScriptHooks.unit_used(guid, :plain, unit_id, &script_effect/2)
        |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &plain_harvest_credit/3)
-       |> virtual_item_deposited(guid, unit_id)
        |> portal_activated(guid, unit_id)
        |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
        |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
@@ -9772,63 +9770,19 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The virtual items the used unit drops for the player to loot: the quest's (PlayerQuests.virtual_drops/2:
-  # the Clothesline's Pantaloons of "So, Ye Wanna Be a Pirate") and the event's
-  # (Zone.PublicEvents.virtual_yields/3: a VirtualCollect or VirtualItemDeposit objective's unit), and,
-  # when the unit is a virtual item depot, the deposit of what the player holds
-  # (Zone.PublicEvents.virtual_deposited/4). The pickups go through Zone.Loot.virtual_dropped/4, the
-  # deposit does not depend on them (a depot that drops nothing still takes a deposit).
+  # The virtual items the used unit drops for the player to loot (PlayerQuests.virtual_drops/2,
+  # Zone.Loot.virtual_dropped/4): the Clothesline's Pantaloons of "So, Ye Wanna Be a Pirate".
   defp virtual_item_drops(state, guid, unit_id) do
     with %Entity{} = entity <- state.entities[guid],
          %{} = info <- state.player_info[guid],
-         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
-      state
-      |> virtual_item_pickups(guid, info, creature_id, unit_id)
-      |> BezgelorWorld.Zone.PublicEvents.virtual_deposited(guid, creature_id, &script_effect/2)
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         [_ | _] = virtual_ids <- PlayerQuests.virtual_drops(info, creature_id),
+         %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
+      Loot.virtual_dropped(state, guid, unit, virtual_ids)
     else
       _ -> state
     end
   end
-
-  # The deposit of a depot creature the player interacts with (`ClientEntityInteraction`), not only one
-  # they activate: either use of the depot takes what the player holds.
-  #
-  # A depot is used by one path and one only, so it cannot be deposited twice: an activation with an
-  # activate spell arrives through `virtual_item_drops/3` (`apply_activation/4`), a plain activation
-  # and an interaction through this function (`:use_unit, :plain` and `:entity_interact`).
-  defp virtual_item_deposited(state, guid, unit_id) do
-    with %Entity{} = entity <- state.entities[guid],
-         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id) do
-      BezgelorWorld.Zone.PublicEvents.virtual_deposited(
-        state,
-        guid,
-        creature_id,
-        &script_effect/2
-      )
-    else
-      _ -> state
-    end
-  end
-
-  defp virtual_item_pickups(state, guid, info, creature_id, unit_id) do
-    with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      state
-      |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
-      |> virtual_pickups(
-        guid,
-        unit,
-        BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id),
-        :event
-      )
-    else
-      _ -> state
-    end
-  end
-
-  defp virtual_pickups(state, _guid, _unit, [], _source), do: state
-
-  defp virtual_pickups(state, guid, unit, ids, source),
-    do: Loot.virtual_dropped(state, guid, unit, ids, source)
 
   # A discovery indicator uncovered (Zone.Discoveries, bez-wb66): a Discovery Stash for the player
   # to open, and path XP for an Explorer; once per indicator per player. `state.discovery_stashes`

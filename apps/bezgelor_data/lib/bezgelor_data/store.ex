@@ -611,10 +611,6 @@ defmodule BezgelorData.Store do
     fetch_by_ids(:public_events, ids)
   end
 
-  @doc "A PublicEventObjective.tbl row by ID."
-  @spec get_public_event_objective(non_neg_integer()) :: {:ok, map()} | :error
-  def get_public_event_objective(id), do: get(:public_event_objectives, id)
-
   @doc "PublicEventObjective.tbl rows of an event."
   @spec get_public_event_objectives(non_neg_integer()) :: [map()]
   def get_public_event_objectives(event_id) do

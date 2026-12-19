@@ -3766,19 +3766,19 @@
     },
     "expedition": {
       "events": 9,
-      "handled": 132,
+      "handled": 129,
       "no_event": 0,
       "rows": 207,
       "scripted": 9,
-      "unhandled": 66
+      "unhandled": 69
     },
     "no_definition": {
       "events": 341,
-      "handled": 548,
+      "handled": 537,
       "no_event": 0,
       "rows": 2028,
-      "scripted": 17,
-      "unhandled": 1463
+      "scripted": 18,
+      "unhandled": 1473
     },
     "no_event_row": {
       "events": 16,
@@ -4188,19 +4188,19 @@
       ]
     },
     "22": {
-      "also_scripted": 1,
+      "also_scripted": 0,
       "errors": [],
-      "handled": 11,
+      "handled": 0,
       "no_event": 2,
-      "routes": {
-        "virtual_item": 11
-      },
+      "routes": {},
       "rows": 34,
-      "scripted": 2,
-      "unhandled_count": 19,
+      "scripted": 3,
+      "unhandled_count": 29,
       "unhandled_sample": [
+        656,
         952,
         953,
+        1265,
         1584,
         1645,
         1803,
@@ -4211,13 +4211,17 @@
         2451,
         2456,
         2457,
+        2966,
         3065,
+        3094,
         3106,
+        4431,
+        4502,
+        4503,
+        4504,
+        4505,
         4639,
-        4640,
-        4693,
-        4864,
-        4865
+        4640
       ]
     },
     "23": {
@@ -4329,20 +4333,21 @@
     "28": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 3,
+      "handled": 0,
       "no_event": 2,
-      "routes": {
-        "virtual_deposit": 3
-      },
+      "routes": {},
       "rows": 10,
       "scripted": 0,
-      "unhandled_count": 5,
+      "unhandled_count": 8,
       "unhandled_sample": [
         59,
         1726,
         1734,
+        1933,
         1936,
-        1997
+        1937,
+        1997,
+        2544
       ]
     },
     "3": {
