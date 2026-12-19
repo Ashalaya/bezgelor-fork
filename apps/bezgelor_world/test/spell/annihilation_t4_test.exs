@@ -127,4 +127,12 @@ defmodule BezgelorWorld.Spell.AnnihilationT4Test do
 
     assert c.cooldowns[60_022] == 7_000
   end
+
+  test "the row's holder condition holds from Annihilation's fourth tier (rank 5) on" do
+    alias BezgelorWorld.Spell.Prerequisite
+
+    assert Prerequisite.met?(37_389, %{ability_tiers: %{@annihilation => 5}})
+    assert Prerequisite.met?(37_389, %{ability_tiers: %{@annihilation => 9}})
+    refute Prerequisite.met?(37_389, %{ability_tiers: %{@annihilation => 4}})
+  end
 end
