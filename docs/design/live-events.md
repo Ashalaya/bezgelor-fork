@@ -73,6 +73,9 @@ Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is gi
 the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
 Phineas' hologram in the mall (designed). It pays 50 ColdCash.
 
+Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies three a day for each faction
+(`Quest.HolidayDailies`, the day changes at the daily reset, 10:00 UTC; the draw is a function of the date).
+
 The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
 Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
 `designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only

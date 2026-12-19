@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, Relations}
+  alias BezgelorWorld.Quest.{HolidayDailies, Info, Relations}
 
   @accepted 1
   @achieved 2
@@ -110,13 +110,17 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   # A quest with Quest2 flag 0x400 needs a call's offer first (`Info.needs_mention?/1`): the client
   # offers it only from its map of inactive quests (Botched, Mentioned, Ignored here). A quest one of
   # whose exclusive alternatives the player has taken or done is not one to offer either
-  # (`Info.exclusions/1`, the columns `QuestLog.excluded?/2` refuses the accept for).
+  # (`Info.exclusions/1`, the columns `QuestLog.excluded?/2` refuses the accept for). A holiday
+  # daily is offered only on a day its set's rotation draws it, and only while the event is on
+  # (`BezgelorWorld.Quest.HolidayDailies`); the side is not read here, as the client's faction
+  # check is not either, and the accept refuses the other side's quest anyway.
   defp may_take?(quest_id, state, quests) do
     case Info.get(quest_id) do
       {:ok, info} ->
         (state != nil or not Info.needs_mention?(info)) and
           Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed)) and
-          not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states))
+          not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states)) and
+          HolidayDailies.offered?(quest_id, DateTime.utc_now())
 
       _ ->
         false
