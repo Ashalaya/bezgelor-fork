@@ -12,8 +12,8 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
-| Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
+| Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 52 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1301 of 3703 (35%) | 207 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -842,14 +842,14 @@ Registry: [`apps/bezgelor_data/priv/semantics/public_event_objectives.json`](../
 
 | | established | probable | hypothesis | unknown | total |
 |---|---:|---:|---:|---:|---:|
-| publicEventObjectiveTypeEnum values | 11 | 16 | 6 | 0 | 33 |
+| publicEventObjectiveTypeEnum values | 11 | 17 | 5 | 0 | 33 |
 | fields and flag values | 15 | 9 | 11 | 21 | 56 |
-| per-type data columns | 5 | 49 | 17 | 55 | 126 |
+| per-type data columns | 7 | 48 | 16 | 55 | 126 |
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
 * all rows: **1301 of 3703** (35%);
-* rows of established or probable values: **1251 of 3581** (35%);
+* rows of established or probable values: **1251 of 3587** (35%);
 * special cases: **209** registered; the lint finds 207 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -869,7 +869,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 |---:|---|---|---:|---:|---:|---|
 | 0 | KillTargetGroup | established | 269 | 85% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.Quest.Relations.target_groups/1` +2 |
 | 1 | KillEventUnit | probable | 26 | 12% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` |
-| 2 | CollectItem | hypothesis | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/4` |
+| 2 | CollectItem | probable | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/6` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
 | 5 | Script | established | 1068 | 2% | 124 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
@@ -889,13 +889,13 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 19 | Turnstile | established | 67 | 31% | 3 | `BezgelorWorld.ClientObjectiveDisplay`, `BezgelorWorld.PublicEvent.tick/3` |
 | 20 | Exterminate | probable | 350 | 13% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 21 | ResourcePool | probable | 73 | 0% | 16 |  |
-| 22 | VirtualCollect | probable | 34 | 0% | 3 |  |
+| 22 | VirtualCollect | probable | 34 | 0% | 3 | `BezgelorWorld.PublicEvent.virtual_yields/3`, `BezgelorWorld.PublicEvent.credit/6` +3 |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
 | 24 | State | probable | 1 | 0% | 0 |  |
 | 25 | ScriptWithoutMax | established | 136 | 1% | 12 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.PublicEvent.set_count/4` |
 | 26 | GatherResource | probable | 4 | 0% | 2 | `BezgelorWorld.PublicEvent.advance/5` |
 | 27 | CapturePointDefend | probable | 17 | 0% | 0 | `BezgelorWorld.PublicEvent.status_view/1`, `BezgelorWorld.PublicEvent.set_owner/4` +1 |
-| 28 | VirtualItemDeposit | probable | 10 | 0% | 0 |  |
+| 28 | VirtualItemDeposit | probable | 10 | 0% | 0 | `BezgelorData.PublicEvents.virtual_item_depot/1`, `BezgelorData.PublicEvents.virtual_item_depot_items/1` +5 |
 | 30 | CapturePoint | probable | 14 | 0% | 3 | `BezgelorWorld.PublicEvent.set_owner/4`, `BezgelorWorld.PublicEvent.status_view/1` |
 | 31 | BombDeployment | probable | 6 | 0% | 0 |  |
 | 32 | VictoryPool | probable | 8 | 0% | 2 | `BezgelorWorld.PublicEvent.set_count/4`, `BezgelorWorld.PublicEvent.status_view/1` |
@@ -915,6 +915,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 0 KillTargetGroup | worldLocation2Id | The marker the tracker points at (hint arrow, minimap). | probable |
 | 1 KillEventUnit | count | Kills needed; 0 in 3 rows (all event units). | probable |
 | 2 CollectItem | count | Pickups needed. | probable |
+| 2 CollectItem | objectId | A TargetGroup of the creatures that yield the pickups (3 of 3 non-zero rows). | probable |
 | 3 ActivateTargetGroup | count | Activations needed. | probable |
 | 3 ActivateTargetGroup | failureTimeMs | Milliseconds after activation at which the objective fails; the tracker shows the countdown. | probable |
 | 3 ActivateTargetGroup | objectId | The TargetGroup whose members count when activated. | established |
@@ -950,7 +951,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 20 Exterminate | publicEventObjectiveTypeSpecificFlags | 0x2 (24 rows) health bar; 0x40 (11 rows) unknown. | probable |
 | 21 ResourcePool | count | The pool's maximum. | probable |
 | 22 VirtualCollect | count | Items needed. | probable |
-| 22 VirtualCollect | objectId | PublicEventVirtualItem id. | probable |
+| 22 VirtualCollect | objectId | A PublicEventVirtualItem (VirtualItem.tbl) id: 28 of 28 non-zero rows resolve as one, and the 10 texts that print a $(vitem=N) print the same N. | established |
 | 25 ScriptWithoutMax | count | Ignored by the display (0 in 122 rows). | probable |
 | 25 ScriptWithoutMax | failureTimeMs | Milliseconds after activation at which the objective fails; the tracker shows the countdown. | probable |
 | 26 GatherResource | count | Resources needed (5). | probable |
@@ -958,7 +959,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 27 CapturePointDefend | count | Thousandths of the required amount. | probable |
 | 27 CapturePointDefend | objectId | A TargetGroup in 17 of 17 rows. | probable |
 | 28 VirtualItemDeposit | count | Items to deposit (15 to 200). | probable |
-| 28 VirtualItemDeposit | objectId | PublicEventVirtualItemDepot id. | probable |
+| 28 VirtualItemDeposit | objectId | A PublicEventVirtualItemDepot id: all 9 non-zero objectIds of the type are depot rows, and the depot creatures match the texts. | established |
 | 28 VirtualItemDeposit | worldLocation2Id | The WorldLocation2 the tracker points at (hint arrow, minimap marker). | probable |
 | 30 CapturePoint | objectId | A TargetGroup in 14 of 14 rows (Halls of the Bloodsworn rounds use 14413). | probable |
 | 31 BombDeployment | objectId | PublicEventObjectiveBombDeployment id. | probable |
@@ -970,6 +971,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 |---:|---|---:|---:|---|
 | 0 | KillTargetGroup | 24 of 269 | 0 | 519, 521, 523, 525, 526, 527, 532, 533 |
 | 1 | KillEventUnit | 20 of 26 | 0 | 748, 789, 965, 984, 1053, 1054, 1055, 1056 |
+| 2 | CollectItem | 2 of 6 | 0 | 405, 1957 |
 | 3 | ActivateTargetGroup | 15 of 253 | 0 | 407, 528, 529, 530, 531, 536, 537, 538 |
 | 4 | ActivateTargetGroupChecklist | 3 of 102 | 0 | 403, 404, 3079 |
 | 5 | Script | 903 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
