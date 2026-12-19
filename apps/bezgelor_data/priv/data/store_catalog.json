@@ -9214,6 +9214,10 @@
      "display_flags": 0,
      "prices": [
       {
+       "currency": 6,
+       "price": 1350.0
+      },
+      {
        "currency": 11,
        "price": 2700.0
       }
