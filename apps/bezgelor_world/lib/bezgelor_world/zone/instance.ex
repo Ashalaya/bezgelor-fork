@@ -1626,6 +1626,18 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, {:noproc, _} -> nil
   end
 
+  @doc """
+  A creature of this instance as a caller on a player's path reads it, or nil: `Zone.Creatures.unit_state/1`,
+  small whatever the creature has collected in play. `get_creature/2` copies the whole state, which for a unit
+  that many players have been near was over a connection's heap limit (#2551).
+  """
+  @spec get_unit({non_neg_integer(), instance_id()}, non_neg_integer()) :: map() | nil
+  def get_unit({zone_id, instance_id}, guid) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:get_unit, guid}, @call_timeout)
+  catch
+    :exit, {:noproc, _} -> nil
+  end
+
   @doc "Damage a creature (threat, combat, death); see `Zone.Creatures.damage/5`."
   @spec damage_creature(
           {non_neg_integer(), instance_id()},
@@ -3445,6 +3457,10 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     {:reply, {entering, leaving}, state}
+  end
+
+  def handle_call({:get_unit, guid}, _from, state) do
+    {:reply, Creatures.unit_state(Creatures.get(state.zone_creatures, guid, now())), state}
   end
 
   def handle_call({:get_creature, guid}, _from, state) do

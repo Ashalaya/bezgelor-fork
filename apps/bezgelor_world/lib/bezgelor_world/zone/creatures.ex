@@ -785,6 +785,56 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> project_pet()
   end
 
+  @unit_entity_keys [
+    :guid,
+    :type,
+    :name,
+    :creature_id,
+    :level,
+    :health,
+    :max_health,
+    :is_dead,
+    :faction,
+    :position
+  ]
+
+  @doc """
+  A creature's state as the connection-side callers of `Zone.Instance.get_unit/2` read it: its position,
+  its creature id, its health, its AI state and the three it has most threat against, whether it is
+  despawned or holds a leash point, and the entity type of its spawn. A unit the whole state of which
+  would be copied to a connection is a unit whose state a player's long play has grown (#2551).
+  """
+  @spec unit_state(creature_state() | nil) :: map() | nil
+  def unit_state(nil), do: nil
+
+  def unit_state(%{} = creature_state) do
+    ai = Map.get(creature_state, :ai)
+
+    top_threat =
+      case ai do
+        %{threat_table: %{} = table} ->
+          table |> Enum.sort_by(fn {_guid, threat} -> -threat end) |> Enum.take(3) |> Map.new()
+
+        _ ->
+          %{}
+      end
+
+    %{
+      entity: project_part(Map.get(creature_state, :entity), @unit_entity_keys),
+      ai: project_part(ai, [:state, :target_guid]) |> put_threat(top_threat),
+      spawn_def: Map.take(Map.get(creature_state, :spawn_def) || %{}, [:entity_type]),
+      despawned: Map.get(creature_state, :despawned, false),
+      leash_position: Map.get(creature_state, :leash_position)
+    }
+  end
+
+  defp put_threat(%{} = ai, top), do: Map.put(ai, :threat_table, top)
+  defp put_threat(ai, _top), do: ai
+
+  defp project_part(%{__struct__: module} = part, keys), do: Map.merge(struct(module), Map.take(part, keys))
+  defp project_part(%{} = part, keys), do: Map.take(part, keys)
+  defp project_part(other, _keys), do: other
+
   # A struct keeps its type (the view matches on `%AI{}`); the fields left out take their defaults.
   defp project(view, key, keys) do
     case Map.get(view, key) do

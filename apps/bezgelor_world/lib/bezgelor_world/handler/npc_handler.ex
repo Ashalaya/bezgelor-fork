@@ -234,6 +234,6 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   # only a unit that zone does not have is searched for in every instance.
   @doc false
   def vendor_unit(npc_guid, zone) do
-    (zone && ZoneInstance.get_creature(zone, npc_guid)) || BezgelorWorld.CreatureManager.get_creature(npc_guid)
+    (zone && ZoneInstance.get_unit(zone, npc_guid)) || BezgelorWorld.CreatureManager.get_unit(npc_guid)
   end
 end

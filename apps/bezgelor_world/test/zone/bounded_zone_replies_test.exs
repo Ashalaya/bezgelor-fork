@@ -186,6 +186,30 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     end
   end
 
+  describe "a unit looked up by a handler" do
+    test "get_unit/2 is small however much the creature has collected, and has what the handlers read", ctx do
+      guid = ctx.heaviest.entity.guid
+      before = Instance.get_creature(@zone, guid)
+      # (The zone is shared by the module's tests: the creature is put back as it was.)
+      on_exit(fn -> Instance.update_creature(@zone, guid, fn _ -> before end) end)
+      :ok = Instance.update_creature(@zone, guid, &played(Map.merge(%{auras: nil, scripts: nil, pvp: nil}, &1)))
+
+      unit = Instance.get_unit(@zone, guid)
+      full = Instance.get_creature(@zone, guid)
+
+      assert :erts_debug.flat_size(full) > 100_000
+      assert :erts_debug.flat_size(unit) < @max_creature_words
+
+      assert unit.entity.position == full.entity.position
+      assert unit.entity.creature_id == full.entity.creature_id
+      assert unit.spawn_def[:entity_type] == full.spawn_def[:entity_type]
+      assert unit.ai.state == full.ai.state
+      assert BezgelorCore.AI.targetable?(unit.ai) == BezgelorCore.AI.targetable?(full.ai)
+      assert Map.get(unit, :despawned) == Map.get(full, :despawned, false)
+      assert Instance.get_unit(@zone, 0) == nil
+    end
+  end
+
   describe "in a process capped at 32 MB" do
     # (The functions capture only what they use: a closure's variables are copied into the process.)
     test "/c guess from Southern Wilderrun finishes", %{guid: guid} do
