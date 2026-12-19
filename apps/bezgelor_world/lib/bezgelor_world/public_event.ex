@@ -1095,7 +1095,24 @@ defmodule BezgelorWorld.PublicEvent do
           {:transition, {:objective, id, status, o.count}}
         ]
 
+    {e, out} = if status == :succeeded, do: then_succeed_with({e, out}, id, now), else: {e, out}
+
     after_status({e, out}, o, status, now)
+  end
+
+  # The definition's `succeed_with` (`objective id => [ids]`): the objectives it names succeed with it while they
+  # are still active, and are left alone otherwise (an objective that already succeeded is not sent a second
+  # time, and an inactive one is not opened).
+  defp then_succeed_with({e, out}, id, now) do
+    e.definition
+    |> Map.get(:succeed_with, %{})
+    |> Map.get(id, [])
+    |> Enum.reduce({e, out}, fn other, {e, out} ->
+      case e.objectives[other] do
+        %{status: :active} -> then_status({e, out}, other, :succeeded, now)
+        _ -> {e, out}
+      end
+    end)
   end
 
   defp after_status({e, out}, o, :succeeded, now) do

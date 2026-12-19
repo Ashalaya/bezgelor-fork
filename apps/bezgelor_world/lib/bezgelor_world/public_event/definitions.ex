@@ -37,6 +37,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       together with the objective that names them, outside the sequence, and
       are done on their own (a goal beside a step); the sequence does not move
       on for them.
+    * `succeed_with` - `%{objective_id => [ids]}`: objectives that succeed with
+      the objective that names them while they are still active (a goal that
+      is met when the step it watches is); an inactive one is left alone.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -186,6 +189,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       omit: e["omit"] || [],
       sequence: e["sequence"] || [],
       alongside: int_map(e["alongside"], & &1),
+      succeed_with: int_map(e["succeed_with"], & &1),
       credit:
         int_map(e["credit"], fn c ->
           %{
