@@ -548,23 +548,6 @@ defmodule BezgelorWorld.Housing do
     end
   end
 
-  @doc """
-  The residence whose crate takes `count` more decor for `character` (`%{id, name}`), created if it
-  has none, as `add_item_to_crate/2` does: `{:ok, residence_id}` or `{:error, :crate_full}` when
-  its placed and crated decor would pass `Rules.owned_limit/0`. A decor chest checks this before it
-  is opened (`BezgelorWorld.Crafting.Salvage`), then gives its decor with `add_decor/5`.
-  """
-  @spec crate_room(map(), non_neg_integer()) :: {:ok, integer()} | {:error, term()}
-  def crate_room(character, count) do
-    with {:ok, residence} <- ensure_residence(character) do
-      %{placed: placed, crated: crated} = Db.decor_counts(residence.id)
-
-      if placed + crated + count <= Rules.owned_limit(),
-        do: {:ok, residence.id},
-        else: {:error, :crate_full}
-    end
-  end
-
   # One of the stack (NexusForever Inventory.ItemUse consumes a charge or one).
   defp consume_one(model, %{quantity: q} = item) when q > 1,
     do: {:ok, BezgelorWorld.Inventory.set_stack_count(model, item, q - 1, :housing)}

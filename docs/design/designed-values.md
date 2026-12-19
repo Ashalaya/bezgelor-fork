@@ -12348,8 +12348,8 @@ Nexus Survival Kit, had been salvaged into materials).
   `Account.Unlocks.learnable_entry_ids/1`, `Crafting.Salvage`. Status: designed
   (the quality-to-price mapping and the single dye).
 
-- **A housing decor chest (Item2Type 451) opens straight into the residence's
-  crate.** Issue #924. The contents are in `decor_chests.json`, written by
+- **A housing decor chest (Item2Type 451) opens into the bags.** Issue #924.
+  The contents are in `decor_chests.json`, written by
   `tools/housing/decor_chests.py`:
   - Quaint Furniture Set (41983) and Adventurer's Furniture Set (41984) give
     their five decor items, and the Feretory of Fascinating Furnishings (38317)
@@ -12365,12 +12365,15 @@ Nexus Survival Kit, had been salvaged into materials).
     (derived).
   - Only live rows are given: no Item2 row with the retired flag 0x4000
     (`Marketplace.Rules.retired_item?/1`).
-  - Decor goes to the crate, not to the bags, and the player reads "<item> sent
-    to your crate." for each piece; any other item (a FABkit from the Feretory)
-    goes to the bags. A chest whose decor would take the crate past the owned
-    decor limit is refused and kept. The opener's residence is made if it does
-    not exist yet. Where it goes is designed: decor is placed from the crate,
-    and no source says whether a chest gave it to the bags first.
+  - Everything a chest gives goes to the bags as items, decor and FABkits
+    alike, and the player sends decor to the crate from there with a
+    right-click. The client's crate takes decor from the inventory: its
+    `ItemSentToCrate` event "fires whenever the player sends a decor item from
+    their inventory to the crate" (`docs/community/lua-api/events/I.md`), and
+    the archived Jabbithole pages record the chests' contents as items. A
+    chest whose items do not fit in the bags is refused and kept, like any
+    loot bag; the Spring Decor Bag, with the whole block of 27 pieces, needs
+    that many free slots, less its own.
   - **Guesses, for the chests no source lists** (no archived page lists their
     contents), so that every decor chest opens:
     - Collection of Capital Chattel (84809): its tooltip is the Feretory's, so
@@ -12388,8 +12391,8 @@ Nexus Survival Kit, had been salvaged into materials).
       flowering vines, arbors and white picket fence (86671-86681), the Spring
       Decor Bag the whole block. Which flora goes in which bag is a guess.
   Where: `Crafting.LootBags.decor_chest/1` and `open_chest/2`,
-  `Crafting.Salvage`, `Housing.crate_room/2`. Status: contents reference,
-  derived or guess as above; the noise rule and the crate designed.
+  `Crafting.Salvage`. Status: contents reference, derived or guess as above;
+  the noise rule designed; to the bags after the client's crate flow.
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at

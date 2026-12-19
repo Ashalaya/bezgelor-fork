@@ -1,17 +1,17 @@
 defmodule BezgelorWorld.Housing.DecorChestsTest do
   @moduledoc """
   Housing decor chests (Item2Type 451) opened from the bags with a right-click (ClientItemUseLootBag): a chest
-  with a source gives its decor to the residence's crate, any other item to the bags and an account item to the
-  account inventory (`priv/data/decor_chests.json`, `BezgelorWorld.Crafting.LootBags`). A chest whose decor the
-  crate has no room for stays in the bags.
+  with a source gives its items to the bags, decor and FABkits alike, and an account item to the account
+  inventory (`priv/data/decor_chests.json`, `BezgelorWorld.Crafting.LootBags`). The player sends decor from the
+  bags to the crate (the client's `ItemSentToCrate`). A chest whose items do not fit in the bags stays in them.
   """
   use BezgelorDb.DataCase
 
   import Ecto.Query
 
+  alias BezgelorData.Housing, as: HousingData
   alias BezgelorDb.{AccountItems, Repo}
   alias BezgelorDb.Schema.ResidenceDecor
-  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Housing, Inventory}
   alias BezgelorWorld.Crafting.Salvage
 
@@ -29,6 +29,9 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
   @spring_fencing 86_899
   # Flowering vines and arbors 86671-86676, white picket fence 86677-86681, by HousingDecorInfo id
   @spring_fencing_decor Enum.to_list(3065..3075)
+  # The bags (InventoryLocation 1) and an item that takes one bag slot per copy, to fill them
+  @bags 1
+  @filler 1
 
   setup do
     {account, character} = account_with_character(level: 50)
@@ -58,6 +61,17 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     end
   end
 
+  # The decor in the bags, by HousingDecorInfo id, one per item held
+  defp bag_decor(cid) do
+    held =
+      for %{item_id: id, quantity: n} <- cid |> Inventory.load() |> Inventory.items(),
+          decor = HousingData.item_decor(id),
+          _ <- 1..n,
+          do: decor
+
+    Enum.sort(held)
+  end
+
   defp crated(cid) do
     case Housing.residence_of(cid) do
       nil ->
@@ -74,51 +88,39 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     end
   end
 
-  defp told(packets),
-    do: for(%ServerChat{text: text} <- packets, text =~ "sent to your crate", do: text)
-
-  test "a furniture set gives its five pieces to the crate, none to the bags, and says so in chat",
-       %{c: c, cid: cid} do
-    chest = give(cid, @quaint)
-    before = cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id) |> Enum.sort()
-
-    assert {:ok, packets, []} = open(c, chest)
+  test "a furniture set gives its five decor pieces to the bags, none to the crate", %{c: c, cid: cid} do
+    assert {:ok, _packets, yield} = open(c, give(cid, @quaint))
 
     assert count(cid, @quaint) == 0
-    assert crated(cid) == @quaint_decor
-
-    assert cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id) |> Enum.sort() ==
-             before -- [@quaint]
-
-    assert length(told(packets)) == 5
-    assert "Wooden Bed sent to your crate." in told(packets)
+    assert bag_decor(cid) == @quaint_decor
+    assert yield |> Enum.map(fn {id, 1} -> HousingData.item_decor(id) end) |> Enum.sort() == @quaint_decor
+    assert crated(cid) == []
   end
 
   test "a Train Set (Exile) gives its two Exile pieces", %{c: c, cid: cid} do
-    assert {:ok, _packets, []} = open(c, give(cid, @exile_train))
-    assert crated(cid) == @exile_train_decor
+    assert {:ok, _packets, [_, _]} = open(c, give(cid, @exile_train))
+    assert bag_decor(cid) == @exile_train_decor
   end
 
-  test "the Feretory gives one piece by its weight: decor to the crate, or a FABkit to the bags",
-       %{c: c, cid: cid} do
+  test "the Feretory gives one piece by its weight, a FABkit or decor, to the bags", %{c: c, cid: cid} do
     %{open: :one, contents: contents} = BezgelorData.Store.decor_chest(@feretory)
     total = contents |> Enum.map(&elem(&1, 1)) |> Enum.sum()
 
     # The first FABkit of the list, and the roll that lands on it
     {before, [{fabkit, weight} | _]} =
-      Enum.split_while(contents, fn {id, _} -> BezgelorData.Housing.item_decor(id) != nil end)
+      Enum.split_while(contents, fn {id, _} -> HousingData.item_decor(id) != nil end)
 
     point = ((before |> Enum.map(&elem(&1, 1)) |> Enum.sum()) + weight / 2) / total
 
     assert {:ok, _packets, [{^fabkit, 1}]} = open(c, give(cid, @feretory), rand: fn -> point end)
     assert count(cid, fabkit) == 1
-    assert crated(cid) == []
+    assert bag_decor(cid) == []
 
     # The lowest roll lands on the first item, a decor piece
     {first, _} = hd(contents)
-    assert BezgelorData.Housing.item_decor(first) != nil
-    assert {:ok, _packets, []} = open(c, give(cid, @feretory), rand: fn -> 0.0 end)
-    assert crated(cid) == [BezgelorData.Housing.item_decor(first)]
+    assert HousingData.item_decor(first) != nil
+    assert {:ok, _packets, [{^first, 1}]} = open(c, give(cid, @feretory), rand: fn -> 0.0 end)
+    assert bag_decor(cid) == [HousingData.item_decor(first)]
     assert count(cid, @feretory) == 0
   end
 
@@ -132,18 +134,17 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     assert [%{account_item_id: @shardspire_account_item}] = AccountItems.list(account_id)
   end
 
-  test "a chest is kept when the crate has no room for its decor", %{c: c, cid: cid} do
-    previous = Application.get_env(:bezgelor_world, :housing_owned_decor_limit)
-    Application.put_env(:bezgelor_world, :housing_owned_decor_limit, 4)
+  # Opening the chest frees its own slot, which holds one of the set's five pieces: with the bags otherwise
+  # full the open is refused and the chest is kept, with nothing given.
+  test "a chest opened with full bags is kept", %{c: c, cid: cid} do
+    chest = give(cid, @quaint)
+    free = cid |> Inventory.load() |> Inventory.free_slots(@bags)
+    for _ <- 1..free//1, do: give(cid, @filler)
+    assert cid |> Inventory.load() |> Inventory.free_slots(@bags) == 0
 
-    on_exit(fn ->
-      if previous,
-        do: Application.put_env(:bezgelor_world, :housing_owned_decor_limit, previous),
-        else: Application.delete_env(:bezgelor_world, :housing_owned_decor_limit)
-    end)
-
-    assert {:error, :crate_full} = open(c, give(cid, @quaint))
+    assert {:error, :item_inventory_full} = open(c, chest)
     assert count(cid, @quaint) == 1
+    assert bag_decor(cid) == []
     assert crated(cid) == []
   end
 
@@ -155,32 +156,31 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
 
     # The lowest roll each time lands on the first item not yet given
     given = contents |> Enum.take(3) |> Enum.map(&elem(&1, 0))
-    {decor, other} = Enum.split_with(given, &(BezgelorData.Housing.item_decor(&1) != nil))
+    decor = for id <- given, d = HousingData.item_decor(id), do: d
 
     assert {:ok, _packets, yield} = open(c, give(cid, @decor_bag), rand: fn -> 0.0 end)
     assert count(cid, @decor_bag) == 0
-    assert crated(cid) == decor |> Enum.map(&BezgelorData.Housing.item_decor/1) |> Enum.sort()
-    assert Enum.sort(yield) == other |> Enum.map(&{&1, 1}) |> Enum.sort()
+    assert Enum.sort(yield) == given |> Enum.map(&{&1, 1}) |> Enum.sort()
+    assert bag_decor(cid) == Enum.sort(decor)
   end
 
-  test "the Outdoor Furniture Set gives five different landscape pieces to the crate", %{
+  test "the Outdoor Furniture Set gives five different landscape pieces", %{
     c: c,
     cid: cid
   } do
     %{open: :one, picks: 5, contents: contents} = BezgelorData.Store.decor_chest(@outdoor_set)
 
-    first_five =
-      contents |> Enum.take(5) |> Enum.map(&BezgelorData.Housing.item_decor(elem(&1, 0)))
+    first_five = contents |> Enum.take(5) |> Enum.map(&HousingData.item_decor(elem(&1, 0)))
 
-    assert {:ok, packets, []} = open(c, give(cid, @outdoor_set), rand: fn -> 0.0 end)
-    assert crated(cid) == Enum.sort(first_five)
-    assert crated(cid) |> Enum.uniq() |> length() == 5
-    assert length(told(packets)) == 5
+    assert {:ok, _packets, yield} = open(c, give(cid, @outdoor_set), rand: fn -> 0.0 end)
+    assert length(yield) == 5
+    assert bag_decor(cid) == Enum.sort(first_five)
+    assert bag_decor(cid) |> Enum.uniq() |> length() == 5
   end
 
   test "the Spring Fencing Decor Bag gives its fence, vines and arbors", %{c: c, cid: cid} do
-    assert {:ok, _packets, []} = open(c, give(cid, @spring_fencing))
-    assert crated(cid) == @spring_fencing_decor
+    assert {:ok, _packets, _yield} = open(c, give(cid, @spring_fencing))
+    assert bag_decor(cid) == @spring_fencing_decor
   end
 
   test "every decor chest opens" do

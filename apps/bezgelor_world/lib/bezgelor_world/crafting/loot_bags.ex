@@ -31,12 +31,13 @@ defmodule BezgelorWorld.Crafting.LootBags do
   the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
   before (reports 1514, 1800).
 
-  Listed: every housing decor chest (`decor_chest/1`, `BezgelorData.Store.decor_chest/1`). The decor they
-  give goes to the residence's crate, any FABkit to the bags, and the Shardspire Canyon FABKit Unlock gives an
-  account item. Their contents are reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture
-  Sets, the Feretory of Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess
-  (the Housing Decor Bag, the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags); that
-  the decor goes to the crate is designed (designed-values.md, "Loot bags").
+  Listed: every housing decor chest (`decor_chest/1`, `BezgelorData.Store.decor_chest/1`). The items they
+  give go to the bags, decor and FABkits alike: the player sends decor from the bags to the crate (the client's
+  `ItemSentToCrate`), and the Shardspire Canyon FABKit Unlock gives an account item. Their contents are
+  reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture Sets, the Feretory of
+  Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess (the Housing Decor Bag,
+  the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags) (designed-values.md, "Loot
+  bags").
   """
 
   alias BezgelorCore.ChallengeBags

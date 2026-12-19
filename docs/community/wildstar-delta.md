@@ -7522,7 +7522,7 @@ The guesses and the values still to tune:
 | Tradeskills, gathering and crafting | Type 16 reads two ways | guess; client check |
 | Tradeskills, gathering and crafting | Experience multipliers scale and round to the nearest point. | guess |
 | Tradeskills, gathering and crafting | Counts: primary 1 or 2 (+1 for excellent items and better), secondary 30% (1), rare 5% (1); a crit doubles every count. | designed; to tune |
-| Tradeskills, gathering and crafting | A housing decor chest (Item2Type 451) opens straight into the residence's crate. | contents reference, derived or guess as above; the noise rule and the crate designed |
+| Tradeskills, gathering and crafting | A housing decor chest (Item2Type 451) opens into the bags. | contents reference, derived or guess as above; the noise rule designed; to the bags after the client's crate flow |
 | Tradeskills, gathering and crafting | Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next rucksack and 25 x the bag's required level squared copper | designed guess; retail contents unknown |
 | Tradeskills, gathering and crafting | Credits: recovering a rune costs power level x the quality's runeCostMultiplier x 20 copper, adding a slot x 100 x (slots + 1), rerolling an empty slot x 60. | designed; to tune; client check |
 | Tradeskills, gathering and crafting | The player who deals the killing blow gathers the node | guess; sources wanted |
