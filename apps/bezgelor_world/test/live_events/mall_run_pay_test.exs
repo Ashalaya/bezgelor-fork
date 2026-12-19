@@ -277,7 +277,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.objectives[4608].status == :failed
     assert e.objectives[4485].status == :succeeded, "the run did not move on"
 
-    assert e.run_wins[@a.character_id] == [@ferris],
+    assert Enum.to_list(e.run_wins[@a.character_id]) == [@ferris],
            "a lost station was counted as won: #{inspect(e.run_wins)}"
 
     {e, out} = finale({e, out}, @a.guid)
