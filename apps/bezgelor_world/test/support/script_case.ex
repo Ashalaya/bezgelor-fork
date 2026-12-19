@@ -20,7 +20,9 @@ defmodule BezgelorWorld.ScriptCase do
     the same shape as `zone_data[:scripts]`), stopped when the test ends.
     `world_id:` picks the world (its static spawns load, its registry
     bindings don't apply unless listed); `instance:` makes it an instanced
-    map's instance (`%{kind: :tutorial, ...}`: the instance data's spawns load).
+    map's instance (`%{kind: :tutorial, ...}`: the instance data's spawns load);
+    `load_timeout:` how long a big world (a city's thousands of spawns) may take
+    to load before `start_zone/1` returns (10 s by default, as `Instance.info/1`).
   * `connection/0` - a fake player connection: every packet sent to it is
     forwarded to the test as `{:sent, opcode, payload, verdict}`, where the
     verdict is the client oracle's (`:ok` when the oracle isn't available).
@@ -59,14 +61,20 @@ defmodule BezgelorWorld.ScriptCase do
   def start_zone(opts \\ []) do
     world_id = Keyword.get(opts, :world_id, 960_000 + System.unique_integer([:positive]))
     instance_id = Keyword.get(opts, :instance_id, 1)
+
     zone_data =
       %{id: world_id, name: "Script test", scripts: Keyword.get(opts, :scripts, [])}
       |> then(&if(pe = opts[:public_events], do: Map.put(&1, :public_events, pe), else: &1))
       |> then(&if(i = opts[:instance], do: Map.put(&1, :instance, i), else: &1))
+
     {:ok, pid} = InstanceSupervisor.start_instance(world_id, instance_id, zone_data)
     ExUnit.Callbacks.on_exit(fn -> InstanceSupervisor.stop_instance(world_id, instance_id) end)
     allow_database(pid)
-    # Wait for the spawns and scripts to load (handle_continue).
+
+    # Wait for the spawns and scripts to load (handle_continue); a city's load passes the
+    # default call timeout, so a caller that names its own waits that long first.
+    if timeout = Keyword.get(opts, :load_timeout), do: :sys.get_state(pid, timeout)
+
     _ = Instance.info({world_id, instance_id})
     {world_id, instance_id}
   end
@@ -126,7 +134,10 @@ defmodule BezgelorWorld.ScriptCase do
     }
 
     # (the avoid rating and base avoid chance; `Spell.DamageCalculator` rolls a deflect first)
-    player = if Keyword.get(opts, :luck, true), do: player, else: Map.put(player, :properties, %{33 => 0.0, 101 => 0.0})
+    player =
+      if Keyword.get(opts, :luck, true),
+        do: player,
+        else: Map.put(player, :properties, %{33 => 0.0, 101 => 0.0})
 
     character =
       Map.merge(
@@ -300,7 +311,8 @@ defmodule BezgelorWorld.ScriptCase do
   such as flags set 300 ms after a spawn) keep running; `min_ms` defaults to
   1 000. `release_timers/2` undoes it.
   """
-  def hold_timers(zone, id, min_ms \\ 1_000), do: :ok = Instance.scripts(zone, {:hold_timers, id, min_ms})
+  def hold_timers(zone, id, min_ms \\ 1_000),
+    do: :ok = Instance.scripts(zone, {:hold_timers, id, min_ms})
 
   @doc "Let the script instance with id `id` start timers again."
   def release_timers(zone, id), do: :ok = Instance.scripts(zone, {:release_timers, id})

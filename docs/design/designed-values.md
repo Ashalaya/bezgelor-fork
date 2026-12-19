@@ -17580,6 +17580,18 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
+- **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
+  "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
+  creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
+  in Illium (WorldLocation2 50224-50227, areas 100 to 110 m across) and two in Thayd (51193, 51194). Six jumpstarts
+  where the world places four and two units needs the same unit twice, so each Snowblower's spawn carries
+  `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
+  (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
+  30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
+  own timer is unknown. The reach of the Static Charge press (the server's 25 m default; the spell has no range of
+  its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
+  `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
+  (the places).
 
 ## Default way back of the one-way ships (2026-12-05)
 
