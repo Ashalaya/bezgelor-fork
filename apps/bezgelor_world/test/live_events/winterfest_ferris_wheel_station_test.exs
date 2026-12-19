@@ -232,7 +232,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     # Pressing the same nest again counts nothing: it is gone.
     Instance.activate_unit(zone, player, nest.entity.guid)
     _ = Instance.info(zone)
-    Process.sleep(500)
+    _ = collect_packets(500)
     assert on(zone, @nests) == 1
     assert count(zone, 68_124) == nests - 1
 
