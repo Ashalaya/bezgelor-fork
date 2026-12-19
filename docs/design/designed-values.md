@@ -4306,19 +4306,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
     him for 6 s (their number and ring are designed: the recording shows several); 3 s after the cast he answers
     (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use
-    Radu's illusions", 6583). He laughs at the three (Emotes 29) and cowers 5.5 s after the buzzbing (239), as
-    animations without a chat line (ServerEmote's silent bit). The buzzbing takes the bar away at once. Using the
-    airman does nothing (retail: only the threats).
+    Radu's illusions", 6583). With his answer he laughs at the three (Emotes 29) and cries at the buzzbing (31), as
+    animations without a chat line (ServerEmote's silent bit). Both play once and end with him standing, as recorded;
+    the cry is the recording's animation pose for pose, compared in the client. The buzzbing takes the bar away at
+    once. Using the airman does nothing (retail: only the threats).
   - The capture (the zone ability 26751) uses the caught buzzbing (6606), takes it from the player's view and puts the
     Captive Honeysting Buzzbing 18400 in its place, on the leash beam 26753, following the player as a vanity pet does
     (every 0.5 s, to 3 m once 5 m away).
   - Within 8 m of the airman (designed: in the recording the step counted 6 to 8 m in front of him) the return
-    (7525) is done; he confesses 3 s later (158431, cowering), Radu answers at 8 s (158432; the captive goes) and 12 s
-    (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
+    (7525) is done; he confesses 3 s later (158431, crying again), Radu answers at 8 s (158432; the captive goes) and
+    12 s (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
   A player who comes back into the zone holding the return gets a captive at their side again; holding the last step
   with its lines not under way (after a restart), hears them again. Lines go as NPC Say chat (the recording's chat
   shows them as [NPC Say]). Checked in the game client by an automated run against the recording: the lines, the
-  bar, the phantoms, the laugh and the cower, the captive on its leash and the times (7.0 s from the buzzbing to the
+  bar, the phantoms, the laugh and the cry, the captive on its leash and the times (7.0 s from the buzzbing to the
   step, 14.5 s from the return to the last one, on a server without load). Not reproduced: the cyan glow on the
   airman during a threat (no spell or creature in the data names it). Where: `Scripts.ShowAndTell`,
   `Script.Registry`, `Quest.ObjectiveRules`. Status: reference (the order, the lines, the times); designed (the ranges,
