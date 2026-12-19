@@ -164,6 +164,16 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     final = %{guid: trogun_guid, level: tr.entity.level, levels: levels, gold: gold}
     leader = damage(leader, trogun_guid, 100)
 
+    # (the opening's Rock Show throws whoever stands in its circle 20 m away from the forge, twice for a group at
+    # @trogun_at: the group walks back to the body, as players do to loot it; an item is taken within 30 m of it)
+    at =
+      case Instance.get_creature(zone, trogun_guid) do
+        %{entity: %{position: position}} -> position
+        _ -> @trogun_at
+      end
+
+    [leader | members] = walk([leader | members], at)
+
     {[leader | members], final}
   end
 
