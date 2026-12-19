@@ -18934,6 +18934,726 @@
    "faction2": 219,
    "provenance": "reference",
    "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
+  },
+  {
+   "id": "u1384",
+   "creature_id": 68341,
+   "position": [
+    350.122,
+    -907.3,
+    272.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1385",
+   "creature_id": 68341,
+   "position": [
+    347.122,
+    -907.3,
+    277.837
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1386",
+   "creature_id": 68341,
+   "position": [
+    341.122,
+    -907.3,
+    277.837
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1387",
+   "creature_id": 68341,
+   "position": [
+    338.122,
+    -907.3,
+    272.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1388",
+   "creature_id": 68341,
+   "position": [
+    341.122,
+    -907.3,
+    267.445
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1389",
+   "creature_id": 68341,
+   "position": [
+    347.122,
+    -907.3,
+    267.445
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1390",
+   "creature_id": 68341,
+   "position": [
+    356.334,
+    -907.3,
+    277.099
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1391",
+   "creature_id": 68341,
+   "position": [
+    351.381,
+    -907.3,
+    283.425
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1392",
+   "creature_id": 68341,
+   "position": [
+    343.656,
+    -907.3,
+    285.633
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1393",
+   "creature_id": 68341,
+   "position": [
+    336.109,
+    -907.3,
+    282.878
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1394",
+   "creature_id": 68341,
+   "position": [
+    331.622,
+    -907.3,
+    276.213
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1395",
+   "creature_id": 68341,
+   "position": [
+    331.91,
+    -907.3,
+    268.183
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1396",
+   "creature_id": 68341,
+   "position": [
+    336.863,
+    -907.3,
+    261.857
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1397",
+   "creature_id": 68341,
+   "position": [
+    344.588,
+    -907.3,
+    259.649
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1398",
+   "creature_id": 68341,
+   "position": [
+    352.135,
+    -907.3,
+    262.404
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1399",
+   "creature_id": 68341,
+   "position": [
+    356.622,
+    -907.3,
+    269.069
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1400",
+   "creature_id": 68341,
+   "position": [
+    363.897,
+    -907.3,
+    275.63
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1401",
+   "creature_id": 68341,
+   "position": [
+    359.754,
+    -907.3,
+    285.117
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1402",
+   "creature_id": 68341,
+   "position": [
+    351.421,
+    -907.3,
+    291.261
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1403",
+   "creature_id": 68341,
+   "position": [
+    341.133,
+    -907.3,
+    292.416
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1404",
+   "creature_id": 68341,
+   "position": [
+    331.646,
+    -907.3,
+    288.273
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1405",
+   "creature_id": 68341,
+   "position": [
+    325.502,
+    -907.3,
+    279.94
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1406",
+   "creature_id": 68341,
+   "position": [
+    324.347,
+    -907.3,
+    269.652
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1407",
+   "creature_id": 68341,
+   "position": [
+    328.49,
+    -907.3,
+    260.165
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1408",
+   "creature_id": 68341,
+   "position": [
+    336.823,
+    -907.3,
+    254.021
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1409",
+   "creature_id": 68341,
+   "position": [
+    347.111,
+    -907.3,
+    252.866
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1410",
+   "creature_id": 68341,
+   "position": [
+    356.598,
+    -907.3,
+    257.009
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1411",
+   "creature_id": 68341,
+   "position": [
+    362.742,
+    -907.3,
+    265.342
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1412",
+   "creature_id": 68341,
+   "position": [
+    368.694,
+    -907.3,
+    286.065
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1413",
+   "creature_id": 68341,
+   "position": [
+    358.69,
+    -907.3,
+    296.553
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1414",
+   "creature_id": 68341,
+   "position": [
+    344.783,
+    -907.3,
+    300.633
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1415",
+   "creature_id": 68341,
+   "position": [
+    330.698,
+    -907.3,
+    297.213
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1416",
+   "creature_id": 68341,
+   "position": [
+    320.21,
+    -907.3,
+    287.209
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1417",
+   "creature_id": 68341,
+   "position": [
+    316.13,
+    -907.3,
+    273.302
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1418",
+   "creature_id": 68341,
+   "position": [
+    319.55,
+    -907.3,
+    259.217
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1419",
+   "creature_id": 68341,
+   "position": [
+    329.554,
+    -907.3,
+    248.729
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1420",
+   "creature_id": 68341,
+   "position": [
+    343.461,
+    -907.3,
+    244.649
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1421",
+   "creature_id": 68341,
+   "position": [
+    357.546,
+    -907.3,
+    248.069
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1422",
+   "creature_id": 68341,
+   "position": [
+    368.034,
+    -907.3,
+    258.073
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1423",
+   "creature_id": 68341,
+   "position": [
+    372.114,
+    -907.3,
+    271.98
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+  },
+  {
+   "id": "u1424",
+   "creature_id": 68415,
+   "position": [
+    304.122,
+    -907.3,
+    300.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+  },
+  {
+   "id": "u1425",
+   "creature_id": 68415,
+   "position": [
+    384.122,
+    -907.3,
+    300.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+  },
+  {
+   "id": "u1426",
+   "creature_id": 68415,
+   "position": [
+    304.122,
+    -907.3,
+    246.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+  },
+  {
+   "id": "u1427",
+   "creature_id": 68415,
+   "position": [
+    384.122,
+    -907.3,
+    246.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+  },
+  {
+   "id": "u1428",
+   "creature_id": 68415,
+   "position": [
+    344.122,
+    -907.3,
+    226.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
   }
  ],
  "encounters": []
