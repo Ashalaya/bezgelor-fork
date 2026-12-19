@@ -397,6 +397,10 @@ PLACED_REPEATABLES = {
     9318: "Assemble Your Crew, The Defile level 50 daily (Exile): the Crisis Crew 56969, 56971-56975 to rescue and the "
           "Striketeam 56976-56981 to kill at the Havoc's Threshold markers 44019-44022",
     9323: "Assemble Your Crew, The Defile level 50 daily (Dominion): the same units, the other way round",
+    # GitHub #2562: the second Surge Beacon Placement (36373, Creature2 "Q7488 - Surge Beacon Placement_TWO") stood in no
+    # world; Jabbithole's users saw the first one (36371, the same name) at both overlooks, so the sightings put 36371 there.
+    7488: "Electrical Disturbance, Crimson Badlands level 50 daily: the second Surge Beacon Placement 36373 at objective "
+          "13569's marker 28609",
 }
 
 # Quests whose several units of one creature may stand near each other (the 40 m same-creature spacing, `NEARBY`, is
@@ -434,7 +438,8 @@ def repeats(q):
 # Star-Comm Basin are listed so their quests are considered, but their worlds (3335, 2979) have no spawns: their units are
 # listed unplaced, with that reason. Farside's world (1421) has the Jabbithole sightings (`world_zone_spawns`).
 LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
-                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
+                   'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin',
+                   'Northern Wastes', 'Crimson Badlands'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
 CAPITAL_ZONES = {'Thayd', 'Illium'}
 

@@ -19,6 +19,15 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     for id <- [12_484, 12_737, 12_521, 13_150, 13_151], do: assert(id in ids, "creature #{id}")
   end
 
+  test "Electrical Disturbance's second Surge Beacon Placement stands on its overlook (#2562)" do
+    # Jabbithole's users saw the first placement (36371) at both overlooks, so the second one (36373, the only
+    # unit objective 13569 counts) stood nowhere and the beacon could not be placed.
+    assert [beacon] = for(s <- DesignedSpawns.for_world(2997), s.creature_id == 36_373, do: s)
+    [x, _y, z] = beacon.position
+    # objective 13569's marker, WorldLocation2 28609
+    assert :math.sqrt(:math.pow(x - -22_446.363, 2) + :math.pow(z - -28_440.229, 2)) < 12.0
+  end
+
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
