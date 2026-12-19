@@ -188,6 +188,32 @@ defmodule BezgelorWorld.Zone.MovementViewersTest do
       assert about(sent, 3, guid(1)) == []
     end
 
+    test "a rider who leaves with nobody in range: no command to the rest of the zone", %{
+      zone: zone
+    } do
+      enter(zone, 1, @home)
+      enter(zone, 3, @far)
+      mount = mount_up(zone, 1)
+      drain()
+
+      {:ok, _} = Instance.leave(zone, guid(1))
+      sent = drain()
+      assert about(sent, 3, guid(1)) == []
+      assert about(sent, 3, mount) == []
+    end
+
+    test "a rider who leaves is taken off the mount for the players who have it", %{zone: zone} do
+      three_players(zone)
+      mount = mount_up(zone, 1)
+      drain()
+
+      {:ok, _} = Instance.leave(zone, guid(1))
+      sent = drain()
+      assert about(sent, 2, guid(1)) == [:command, :destroy]
+      assert about(sent, 2, mount) == [:destroy]
+      assert about(sent, 3, guid(1)) == []
+    end
+
     test "a player who comes into view of a rider has the mount before its movement", %{
       zone: zone
     } do
@@ -347,6 +373,21 @@ defmodule BezgelorWorld.Zone.MovementViewersTest do
 
       assert about(sent, 2, taxi) == [:destroy]
       assert about(sent, 1, taxi) == [:command]
+    end
+
+    test "a passenger who leaves with nobody in range: nothing to the rest of the zone", %{
+      zone: zone
+    } do
+      enter(zone, 1, @home)
+      enter(zone, 3, @far)
+      state = fly(zone, Taxi.vehicle(elem(zone, 0)))
+      taxi = state.session_data.taxi_flight.vehicle
+      drain()
+
+      {:ok, _} = Instance.leave(zone, guid(1))
+      sent = drain()
+      assert about(sent, 3, guid(1)) == []
+      assert about(sent, 3, taxi) == []
     end
 
     test "a flight on the player's own unit goes to the players who have the player", %{

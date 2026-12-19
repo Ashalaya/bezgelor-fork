@@ -4279,14 +4279,14 @@ defmodule BezgelorWorld.Zone.Instance do
           do: send_packet_to_players(state, %ServerEntityDestroy{guid: info.ghost.guid}, guid)
 
         # NexusForever Player.OnRemoveFromMap -> Dismount: its mount goes too.
-        if info[:mount], do: send_mount_outbound(state, guid, Mounts.dismount(info.mount))
+        if info[:mount], do: send_leaving_outbound(state, guid, Mounts.dismount(info.mount))
         # So does its taxi (a logout mid-flight lands it at the destination).
-        if info[:taxi], do: send_mount_outbound(state, guid, TaxiVehicle.removed(info.taxi))
+        if info[:taxi], do: send_leaving_outbound(state, guid, TaxiVehicle.removed(info.taxi))
         # A world vehicle stays, with its seat free again.
         state =
           case info[:vehicle] do
             %{guid: unit_id} ->
-              send_mount_outbound(state, guid, VehicleSeats.removed(unit_id, guid))
+              send_leaving_outbound(state, guid, VehicleSeats.removed(unit_id, guid))
               free_vehicle_seat(state, unit_id, guid)
 
             _ ->
@@ -4296,27 +4296,35 @@ defmodule BezgelorWorld.Zone.Instance do
         # ... and its vanity pet (DestroyDependents).
         AppearanceHooks.left(state, guid, info)
 
-        if reason != :reenter do
-          {:ok, writer} =
-            ServerEntityDestroy.write(
-              %ServerEntityDestroy{guid: guid, reason: reason},
-              PacketWriter.new()
-            )
-
-          data = PacketWriter.to_binary(writer)
-
-          if PlayerViews.settings() == nil do
-            send_to_players(state, :server_entity_destroy, data, guid)
-          else
-            for other <- PlayerViews.seen(player_views(state), guid),
-                %{connection: connection} <- [state.player_info[other]],
-                do: Connection.send_packet(connection, :server_entity_destroy, data)
-          end
-        end
+        if reason != :reenter,
+          do:
+            send_leaving_outbound(state, guid, [
+              {:others, %ServerEntityDestroy{guid: guid, reason: reason}}
+            ])
 
         state = put_player_views(state, elem(PlayerViews.drop(player_views(state), guid), 0))
         publish_player_count(state)
     end
+  end
+
+  # The packets about a player who has just left `state.player_info`: to the players who still have it (to all with the
+  # view range off). Not `send_near_player/5`, which no longer knows the player when nobody had it, and would send the
+  # packets to the whole zone (the ride's end is an entity command for the player, GitHub #2445).
+  defp send_leaving_outbound(state, guid, outbound) do
+    viewers =
+      if PlayerViews.settings() == nil,
+        do: Map.keys(state.player_info),
+        else: PlayerViews.seen(player_views(state), guid)
+
+    for {to, %module{} = packet} when to != :player <- outbound do
+      {:ok, writer} = module.write(packet, PacketWriter.new())
+      data = PacketWriter.to_binary(writer)
+
+      for viewer <- viewers, %{connection: connection} <- [state.player_info[viewer]],
+        do: Connection.send_packet(connection, module.opcode(), data)
+    end
+
+    :ok
   end
 
   # The zone's player count, kept in its ZoneRegistry value so that other
