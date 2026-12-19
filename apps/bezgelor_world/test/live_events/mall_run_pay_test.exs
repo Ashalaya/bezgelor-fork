@@ -302,15 +302,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert e.status == :success
 
       # The two stations' steps and the Main Event: the Ferris Wheel's capture step and the
-      # Bargain Basement's goal and bobbleheads (which come with its plushies, `succeed_with`).
+      # Bargain Basement's goal (which comes with its plushies, `succeed_with`); the bobbleheads
+      # are not given, they score when found.
       least = PublicEvent.medal_points(e)
-      assert least == 600, "the least run's points: #{least}"
-      assert PublicEvent.medal_tier(e, 0) == 2, "the least run is silver (#{least} points)"
+      assert least == 500, "the least run's points: #{least}"
+      assert PublicEvent.medal_tier(e, 0) == 1, "the least run is bronze (#{least} points)"
 
-      # Every bonus there is: the Ferris Wheel Heights' nests and its unique Mall Slank, the
-      # station's optional objectives.
+      # Every bonus there is: the bobbleheads, the Ferris Wheel Heights' nests and its unique
+      # Mall Slank (the stations' optional objectives).
       {e, _} = start(424_242, [@a]) |> stations_only()
-      {e, out} = Enum.reduce([4488, 4489], {e, []}, &step(&2, &1))
+      {e, out} = Enum.reduce([4572, 4488, 4489], {e, []}, &step(&2, &1))
       {e, _out} = finale({e, out}, @a.guid)
 
       full = PublicEvent.medal_points(e)
@@ -323,9 +324,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert definition().threshold_shares == [20, 60, 100]
 
       # The Main Event's own 300 points are earned by finishing and earn no medal; on top of them the
-      # run offers the Basement's goal and bobbleheads (100 each) and the Ferris Wheel's three goals
-      # (100 each, opened by its script): 500 points, of which bronze needs a fifth, silver three
-      # fifths and gold all.
+      # run offers the Basement's goal and bobbleheads (100 each) and the Ferris Wheel's capture step
+      # and two optional goals (100 each, the two goals opened by its script): 500 points, of which
+      # bronze needs a fifth, silver three fifths and gold all.
       {e, _} = start(424_242, [@a])
       assert e.objectives[@main].def.medal_points == 300
       assert e.thresholds == [400, 600, 800]
@@ -343,16 +344,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       in_time = fn -> start(424_242, [@a]) |> stations_only() end
       lost = fn -> start(424_242, [@a]) |> lost_on_time() end
 
-      assert {400, 1} = medal_after(in_time.(), [])
-      assert {500, 1} = medal_after(in_time.(), [4572])
-      assert {600, 2} = medal_after(in_time.(), [4566, 4488])
-      assert {700, 2} = medal_after(in_time.(), [4572, 4566, 4488])
-      assert {800, 3} = medal_after(in_time.(), [4572, 4566, 4488, 4489])
+      assert {500, 1} = medal_after(in_time.(), [])
+      assert {600, 2} = medal_after(in_time.(), [4572])
+      assert {600, 2} = medal_after(in_time.(), [4488])
+      assert {700, 2} = medal_after(in_time.(), [4572, 4488])
+      assert {800, 3} = medal_after(in_time.(), [4572, 4488, 4489])
 
-      # A Basement that ran out of time scores nothing (300): two Ferris goals are 500, no gold.
-      assert {300, 0} = medal_after(lost.(), [])
-      assert {500, 1} = medal_after(lost.(), [4566, 4488])
-      assert {700, 2} = medal_after(lost.(), [4566, 4488, 4489, 4572])
+      # A Basement that ran out of time scores nothing: the Main Event's 300 and the Ferris Wheel's
+      # capture step are 400, and the Ferris Wheel's two optional goals and the bobbleheads (found
+      # after the time ran out) are not enough for gold.
+      assert {400, 1} = medal_after(lost.(), [])
+      assert {600, 2} = medal_after(lost.(), [4488, 4489])
+      assert {700, 2} = medal_after(lost.(), [4572, 4488, 4489])
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
@@ -365,7 +368,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
         {length(drawn.stations), e.thresholds}
       end
 
-      assert {1, [b1, _, g1]} = thresholds.(one)
+      assert {2, [b1, _, g1]} = thresholds.(one)
       assert {5, [b5, _, g5]} = thresholds.(five)
       assert g5 > g1 and b5 > b1
       assert b1 > 300 and b5 > 300, "the Main Event's 300 points alone are a medal"

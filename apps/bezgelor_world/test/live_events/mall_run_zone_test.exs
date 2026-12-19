@@ -1,16 +1,32 @@
+defmodule BezgelorWorld.LiveEvents.MallRunZoneTest.Steps do
+  @moduledoc false
+  # Succeeds a step the test names, as the Ferris Wheel station's own test does: the station's 20
+  # captures carry a 4 s cooldown each and are played in `winterfest_ferris_wheel_station_test.exs`.
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:succeed, {event, objective}, _ctx),
+    do: [{:public_event, :succeed, event, objective}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   @moduledoc """
   The SuperMall's run played from the greeter to the exit in a real zone instance, by one player on
-  their own: the greeting at the greeter's marker, the Bargain Basement (the one finished station,
-  forty Golden Plushies collected one by one), the Main Event (gather in the showroom, the four
-  Proto-Turrets, the two Hyper-Bots, the Proto-Probe) and leaving. The run pays 35 ColdCash once, when
-  the Main Event is won, and a second run in the same zone instance, with the turrets killed in the
-  first, pays again and can be finished.
+  their own: the greeting at the greeter's marker, the two finished stations in the order the run
+  drew them (the Bargain Basement, forty Golden Plushies collected one by one; the Ferris Wheel
+  Heights, the gather at its marker), the Main Event (gather in the showroom, the four
+  Proto-Turrets, the two Hyper-Bots, the Proto-Probe) and leaving. The run pays 45 ColdCash once,
+  when the Main Event is won (25 and 10 for each station), and a second run in the same zone
+  instance, with the turrets killed in the first, pays again and can be finished.
 
   Nothing in a run is done by a script operation instead of play: every unit is used or killed as a
   player does (`Instance.activate_unit/4`, `Instance.damage_creature/4`) and every gather is a move.
-  What the test does not play is the bobbleheads and the four minutes (a run in time and without the
-  optional objective is what is finished here), and the Ferris Wheel Heights.
+  What the test does not play is the bobbleheads, the four minutes (a run in time and without the
+  optional objectives is what is finished here) and the Ferris Wheel's twenty captures: the station's
+  gather is a walk to its marker, and its capture step is named to the zone like the steps of the
+  station's own test, which plays the captures and the nests.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -27,6 +43,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   @greeter_marker 49_197
   @entry 47_085
   @showroom 49_113
+  @ferris_gather 4567
+  @ferris_marker 49_035
+  @ferris_captures 4566
   @bargain_gather 4609
   @bargain_marker 49_199
   @plushies 4485
@@ -41,7 +60,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     start_zone(
       world_id: @mall,
       instance_id: 4_302,
-      scripts: [{:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil}],
+      scripts: [
+        {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.LiveEvents.MallRunZoneTest.Steps, nil}
+      ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
   end
@@ -121,7 +144,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   # A gather counts the members standing in its area: all of the group go to the marker.
   defp gather(zone, players, position), do: for(p <- players, do: move(zone, p, position))
 
-  # The greeting and the Bargain Basement, then up to the showroom's gather (not yet done).
+  # The greeting and the stations in their drawn order, then up to the showroom's gather (not yet done).
   defp play_until_showroom(zone, player, others \\ []) do
     move(zone, player, wl(@entry))
     await_status(zone, @greeter, :active)
@@ -130,8 +153,29 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     gather(zone, [player | others], wl(@greeter_marker))
     await_status(zone, @greeter, :succeeded)
 
-    # The Bargain Basement: the gather in front of the store, then forty plushies, each used where
-    # it stands. A plushie shies away from a shopper, so the player goes to each one in turn.
+    # The stations, each when the run comes to it: the drawn order is the run's sequence.
+    stations =
+      for [first | _] <- drawn_sequence(zone),
+          first in [@bargain_gather, @ferris_gather],
+          do: first
+
+    assert Enum.sort(stations) == [@ferris_gather, @bargain_gather], "drawn: #{inspect(stations)}"
+
+    for station <- stations do
+      case station do
+        @bargain_gather -> play_bargain(zone, player, others)
+        @ferris_gather -> play_ferris(zone, player, others)
+      end
+    end
+
+    await_status(zone, @showroom_gather, :active)
+  end
+
+  defp drawn_sequence(zone), do: running(zone).run.sequence
+
+  # The Bargain Basement: the gather in front of the store, then forty plushies, each used where
+  # it stands. A plushie shies away from a shopper, so the player goes to each one in turn.
+  defp play_bargain(zone, player, others) do
     await_status(zone, @bargain_gather, :active)
     gather(zone, [player | others], wl(@bargain_marker))
     await_status(zone, @bargain_gather, :succeeded)
@@ -149,8 +193,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     assert status(zone, 4608) == :succeeded,
            "the four minutes were not met: #{inspect(running(zone))}"
+  end
 
-    await_status(zone, @showroom_gather, :active)
+  # The Ferris Wheel Heights: the gather at its marker opens the station's objectives; the capture
+  # step is named to the zone (see the module's note).
+  defp play_ferris(zone, player, others) do
+    await_status(zone, @ferris_gather, :active)
+    gather(zone, [player | others], wl(@ferris_marker))
+    await_status(zone, @ferris_gather, :succeeded)
+    await_status(zone, @ferris_captures, :active)
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_captures}])
+    await_status(zone, @ferris_captures, :succeeded)
   end
 
   # The showroom's gather, then the stages one after the other, to the probe's death.
@@ -197,7 +251,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     {:ok, id: id}
   end
 
-  test "one player alone plays the run from the greeter to the exit and is paid 35 once", %{
+  test "one player alone plays the run from the greeter to the exit and is paid 45 once", %{
     id: id
   } do
     zone = zone()
@@ -206,13 +260,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     play_run(zone, player)
 
-    # The run is won, and what it pays arrives with it: the Main Event's 25 and the Bargain Basement's 10.
-    assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
-             flunk("the run paid #{cold_cash(id)} ColdCash, not 35")
+    # The run is won, and what it pays arrives with it: the Main Event's 25 and 10 for each of the two stations.
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the run paid #{cold_cash(id)} ColdCash, not 45")
 
     # Leaving does not pay it again, and nothing is left running.
     leave(zone, player)
-    assert cold_cash(id) == 35
+    assert cold_cash(id) == 45
     assert script_errors(zone) == []
   end
 
@@ -222,7 +276,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     play_run(zone, player)
 
-    assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
              flunk("the first run paid #{cold_cash(id)}")
 
     leave(zone, player)
@@ -233,15 +287,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     play_run(zone, player)
 
-    assert eventually(fn -> cold_cash(id) == 70 end, 5_000) ||
-             flunk("the second run paid #{cold_cash(id) - 35} ColdCash, not 35")
+    assert eventually(fn -> cold_cash(id) == 90 end, 5_000) ||
+             flunk("the second run paid #{cold_cash(id) - 45} ColdCash, not 45")
 
     leave(zone, player)
-    assert cold_cash(id) == 70
+    assert cold_cash(id) == 90
     assert script_errors(zone) == []
   end
 
-  test "a group of three is paid 35 each, once", %{id: id} do
+  test "a group of three is paid 45 each, once", %{id: id} do
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     {id_b, b} = another_player(zone, 1)
@@ -251,12 +305,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     play_run(zone, a, [b, c])
 
     for who <- [id, id_b, id_c] do
-      assert eventually(fn -> cold_cash(who) == 35 end, 5_000) ||
-               flunk("player #{who} was paid #{cold_cash(who)}, not 35")
+      assert eventually(fn -> cold_cash(who) == 45 end, 5_000) ||
+               flunk("player #{who} was paid #{cold_cash(who)}, not 45")
     end
 
     Process.sleep(500)
-    assert Enum.map([id, id_b, id_c], &cold_cash/1) == [35, 35, 35]
+    assert Enum.map([id, id_b, id_c], &cold_cash/1) == [45, 45, 45]
     assert script_errors(zone) == []
   end
 
@@ -268,14 +322,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     play_until_showroom(zone, a, [leaver])
 
-    # One leaves after the Bargain Basement, another arrives for the showroom.
+    # One leaves after the stations, another arrives for the showroom.
     leave_only(zone, leaver)
     {id_late, late} = another_player(zone, 2)
 
     play_main_event(zone, a, [late])
 
-    assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
-             flunk("the player who played it was paid #{cold_cash(id)}, not 35")
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the player who played it was paid #{cold_cash(id)}, not 45")
 
     assert eventually(fn -> cold_cash(id_late) == 25 end, 5_000) ||
              flunk("the late arrival was paid #{cold_cash(id_late)}, not 25")
