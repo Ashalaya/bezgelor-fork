@@ -2,11 +2,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   @moduledoc """
   The SuperMall's run in a real zone instance: arriving in the mall starts public event 679 with the
   greeter step, the greeting completes by gathering at the greeter's marker as the definition says,
-  Phineas Rotostar's welcome (`BezgelorWorld.Cinematic.ProtostarHolidayIntro`) plays once on arrival,
-  and leaving through the Mall Exit Portal ends the run so that a second entry starts a fresh one.
+  Phineas Rotostar's welcome (`BezgelorWorld.Cinematic.ProtostarHolidayIntro`) plays on arrival, and
+  leaving through the Mall Exit Portal ends the run so that the next entry starts a fresh one. A
+  player who leaves in the middle of the run leaves no stuck event behind.
 
-  The map script is `BezgelorWorld.Scripts.ProtostarWinterfestMapScript` (use `start_zone/1` with it: the
-  registry binds it to world 3094, which each test states explicitly so the world's own spawns load).
+  The map script is `BezgelorWorld.Scripts.ProtostarWinterfestMapScript`; each test states it in
+  `start_zone/1` so the world's own spawns load (`BezgelorWorld.ScriptCase`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -38,10 +39,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
-  defp event(zone), do: public_events(zone)[@event]
+  # The run while it is going: only the running events, not the last finished one.
+  defp running(zone) do
+    zone
+    |> activity(:public_events)
+    |> Map.get(:running)
+    |> Enum.find(&(&1.id == @event))
+  end
 
   defp objective(zone, id) do
-    case event(zone) do
+    case running(zone) do
       nil -> nil
       e -> Enum.find(e.objective_states, &(&1.id == id))
     end
@@ -53,6 +60,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     for {_guid, c} <- :sys.get_state(pid).zone_creatures.creatures, c.ai.state != :dead do
       c.entity.creature_id
     end
+  end
+
+  # Every cinematic packet the connection received within `ms`, in order.
+  defp cinematic_packets(ms \\ 1_500) do
+    for {op, payload} <- collect_packets(ms),
+        op in [:server_cinematic_notify, :server_cinematic_complete],
+        do: {op, payload}
   end
 
   test "every unit main's mall places, and every unit the run counts, stands in the zone" do
@@ -74,27 +88,29 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     for id <- relied, do: assert(id in ids, "creature #{id}")
   end
 
-  test "arriving starts the run at the greeter and plays Phineas' welcome once" do
+  test "arriving starts the run at the greeter and plays Phineas' welcome on the way in" do
     zone = zone()
     # Nobody there yet: no event, and the greeter stands.
-    assert event(zone) == nil
+    assert running(zone) == nil
 
     conn = connection()
     enter(zone, conn, position: wl(47_085), character: [level: 20])
 
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000) ||
-             flunk("the run did not start: #{inspect(event(zone))}")
+             flunk("the run did not start: #{inspect(running(zone))}")
 
-    assert %{count: 0, required: 1} = objective(zone, @greeter)
+    # The step needs one member in its area: the count is the players gathered there.
+    assert eventually(fn -> match?(%{count: 0, required: 1}, objective(zone, @greeter)) end, 3_000) ||
+             flunk("the greeter step is #{inspect(objective(zone, @greeter))}")
 
-    # The welcome cinematic plays on the way in: one Notify, complete.
-    assert_receive {:sent, :server_cinematic_notify, <<_::32, duration::little-32, _::binary>>, :ok}, 5_000
-    assert duration > 30_000
-    assert_receive {:sent, :server_cinematic_complete, _, :ok}, 5_000
+    # The welcome: a start Notify with its flags and 39 s, the closing Notify, and Complete.
+    packets = cinematic_packets()
 
-    # Entering again does not play it a second time for the same player.
-    _ = Instance.info(zone)
-    refute_received {:sent, :server_cinematic_notify, _, _}
+    assert [notify | _] = packets
+    assert {:server_cinematic_notify, <<_flags::16, _cancel::16, duration::little-32, _::binary>>} = notify
+    assert duration == BezgelorWorld.Cinematic.ProtostarHolidayIntro.duration_ms()
+    assert {:server_cinematic_complete, _} = List.last(packets)
+    assert Enum.count(packets, &match?({:server_cinematic_complete, _}, &1)) == 1
 
     assert script_errors(zone) == []
   end
@@ -118,7 +134,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
              flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
 
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @first_station)) end, 5_000) ||
-             flunk("the first station did not open: #{inspect(event(zone))}")
+             flunk("the first station did not open: #{inspect(running(zone))}")
 
     assert script_errors(zone) == []
   end
@@ -132,25 +148,48 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     move(zone, player, wl(@greeter_marker))
     _ = Instance.info(zone)
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    assert %{status: :active} = running(zone)
 
-    assert event(zone).status == :active
+    # The exit unit is the way out (the connection's `BezgelorWorld.Instances.exit_instance/2` is a
+    # teleport; the player leaving the zone is what the zone sees).
     assert {:ok, %{direction: :exit}} = BezgelorWorld.Instances.portal(68_926)
-
-    # The player leaves the zone the way the exit portal does (the connection's `exit_instance/1`).
     assert {:ok, _entity} = Instance.leave(zone, player)
     _ = Instance.info(zone)
 
-    assert eventually(fn -> event(zone) == nil end, 5_000) ||
-             flunk("the run outlived its players: #{inspect(event(zone))}")
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived its players: #{inspect(running(zone))}")
 
     # A new arrival starts it again at the greeter, with nothing carried over.
     conn = connection()
     enter(zone, conn, position: wl(47_085), character: [level: 20])
 
     assert eventually(fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end, 5_000) ||
-             flunk("the second run did not start: #{inspect(event(zone))}")
+             flunk("the second run did not start: #{inspect(running(zone))}")
 
     assert %{status: :inactive} = objective(zone, @first_station)
+    assert script_errors(zone) == []
+  end
+
+  test "a player who leaves in the middle of the run leaves no stuck event behind" do
+    zone = zone()
+    conn = connection()
+    player = enter(zone, conn, position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    # Away before the greeting, and gone.
+    assert {:ok, _entity} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived the player who left: #{inspect(running(zone))}")
+
+    # The next shopper gets a whole run, from its first step.
+    conn = connection()
+    enter(zone, conn, position: wl(47_085), character: [level: 20])
+
+    assert eventually(fn -> match?(%{status: :active, count: 0}, objective(zone, @greeter)) end, 5_000) ||
+             flunk("the run after the leaver did not start: #{inspect(running(zone))}")
+
     assert script_errors(zone) == []
   end
 end
