@@ -123,7 +123,7 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
     spawns = DesignedSpawns.for_world(@crimson_isle)
     assert [depot] = for(s <- spawns, s.creature_id == @depot, do: s)
 
-    for {a, b} <- Enum.zip(Tuple.to_list(depot.position), Tuple.to_list(display_point())),
+    for {a, b} <- Enum.zip(depot.position, Tuple.to_list(display_point())),
         do: assert_in_delta(a, b, 0.01)
 
     file = Application.app_dir(:bezgelor_data, "priv/data/designed_spawns.json")
