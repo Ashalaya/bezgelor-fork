@@ -22,6 +22,7 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
   alias BezgelorData.PublicEvents, as: EventData
   alias BezgelorWorld.LiveEvents
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
 
@@ -91,6 +92,9 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
           assert objective.failure_ms == 300_000
         end
 
+        # the pilot objective is the Snowtron's meter (a ResourcePool, type 21)
+        assert d.resource_pool == [pilot]
+
         # the Snowtron is the pilot objective's unit and the event spawns it
         assert [%{objective: ^pilot, creature_ids: [^snowtron]}] = d.units
         assert [%{creature_id: ^snowtron, count: 1}] = d.spawns
@@ -156,6 +160,30 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
     end
   end
 
+  describe "the scripts the event's content needs" do
+    test "the Snowtron's script and Toss Snowball are registered, and the Snowtron it drains is placed" do
+      # the registry binds the Snowtron's script to its two creature rows, and the snowball to the spell
+      # the event's objectives ask for (no test zone loads the bindings: this is the boot index)
+      all = BezgelorWorld.Script.Registry.all()
+
+      for id <- [@snowtron_illium, @snowtron_thayd] do
+        assert Enum.any?(
+                 all,
+                 &(&1.type == :creature and &1.id == id and
+                     &1.module == BezgelorWorld.Scripts.SnowtronSmash)
+               ),
+               "Creature2 #{id} has no Snowtron Smash script bound"
+      end
+
+      assert Enum.any?(
+               all,
+               &(&1.type == :spell and &1.id == 80_191 and
+                   &1.module == BezgelorWorld.Scripts.SnowtronSnowball)
+             ),
+             "Spell4 80191 (Toss Snowball) has no script bound"
+    end
+  end
+
   describe "the data places every unit the event relies on" do
     test "the Snowtron and the ice field stand somewhere the world spawns them" do
       LiveEvents.override("winterfest", :on)
@@ -201,14 +229,17 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       :ok
     end
 
-    # The event with its timer brought forward, so a test does not sit out its delay; the
-    # Snowtron's script bound to its creature (a test zone loads no registry bindings).
+    # The event with its timer brought forward, so a test does not sit out its delay; the Snowtron's
+    # script and Toss Snowball bound to their ids (a test zone loads no registry bindings).
     defp event_zone do
       d = Definitions.get(733) |> soon()
 
       start_zone(
         public_events: [d],
-        scripts: [{:creature, [70_852, 70_853], BezgelorWorld.Scripts.SnowtronSmash, nil}]
+        scripts: [
+          {:creature, [70_852, 70_853], BezgelorWorld.Scripts.SnowtronSmash, nil},
+          {:spell, [80_191], BezgelorWorld.Scripts.SnowtronSnowball, nil}
+        ]
       )
     end
 
@@ -224,7 +255,18 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       )
     end
 
-    test "five minutes of snowballs defeat it: the pilot objective succeeds and the event is won" do
+    # A snowball: the player's cast of Toss Snowball at the Snowtron, whose script tells it of the hit.
+    defp throw_snowball(zone, player, unit) do
+      :ok = trigger(zone, "SnowtronSnowball", :on_cast, [player, 80_191, [unit.entity.guid]])
+    end
+
+    test "its health is the design's: a base plus a share for every member of the event" do
+      assert BezgelorWorld.Scripts.SnowtronSmash.health(1) == 60
+      assert BezgelorWorld.Scripts.SnowtronSmash.health(4) == 120
+      assert BezgelorWorld.Scripts.SnowtronSmash.snowball_damage() == 1
+    end
+
+    test "a snowball takes a point off the meter the pilot objective shows, to the last one" do
       zone = event_zone()
       d = Definitions.get(733)
       player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
@@ -233,45 +275,164 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       unit = snowtron(zone, d)
       max = BezgelorWorld.Scripts.SnowtronSmash.health(1)
 
-      # every hit takes one off the meter the pilot objective shows
-      for _ <- 1..3 do
-        damage(zone, unit.entity.guid, player, 1_000)
+      # the pilot objective (type 21 ResourcePool) opens full, at the Snowtron's health
+      assert eventually(fn -> meter(zone, 4868) == {max, max} end, 5_000)
+
+      throw_snowball(zone, player, unit)
+      assert eventually(fn -> meter(zone, 4868) == {max - 1, max} end, 5_000)
+
+      # the client's tracker is told: the status update carries what is left of the meter
+      assert await_objective_update(4868) == {4868, max - 1, max}
+
+      for _ <- 1..(max - 2) do
+        throw_snowball(zone, player, unit)
       end
 
-      eventually(
-        fn ->
-          case public_events(zone) do
-            %{733 => %{objectives: %{4868 => left}}} -> left == max - 3
-            _ -> false
-          end
-        end,
-        5_000
-      )
+      assert eventually(fn -> meter(zone, 4868) == {1, max} end, 5_000)
+      throw_snowball(zone, player, unit)
 
-      # finish the rest of its health
-      for _ <- 1..(max - 3) do
-        damage(zone, unit.entity.guid, player, 1_000)
-      end
-
+      # the last hit succeeds the pilot objective and wins the event
       await_packet(:server_public_event_end, 6_000)
       assert %{733 => %{status: :success}} = public_events(zone)
+
+      assert eventually(
+               fn -> creatures_of(zone, @snowtron_illium, d.anchor, 40.0) == [] end,
+               3_000
+             )
+
       assert script_errors(zone) == []
     end
 
-    test "it leaves when the five minutes run out: the event is lost and its units go" do
+    test "an ordinary blow does not move the meter: the Snowtron takes no damage as a creature" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      unit = snowtron(zone, d)
+      max = BezgelorWorld.Scripts.SnowtronSmash.health(1)
+
+      # the event's unit takes no damage as a creature: it is a passive, invulnerable event unit
+      assert {:error, :invulnerable} = damage(zone, unit.entity.guid, player, 1_000)
+      assert eventually(fn -> meter(zone, 4868) == {max, max} end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    test "the five minutes run out: the Snowtron leaves and the event is lost" do
       zone = event_zone()
       d = Definitions.get(733)
       enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
       await_packet(:server_public_event_start, 5_000)
       _unit = snowtron(zone, d)
 
-      # the countdown's 300 s run out, without a hit (the zone's own tick does it; here its last second)
-      :ok = trigger(zone, "SnowtronSmash", :on_public_event_objective, [733, 4809, :succeeded, 0])
+      # its own departure timer, the client's 300000 ms countdown (fire it here, not wait 5 minutes)
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
 
       await_packet(:server_public_event_end, 6_000)
       assert %{733 => %{status: :failure}} = public_events(zone)
-      assert creatures_of(zone, @snowtron_illium, d.anchor, 40.0) == []
+
+      assert eventually(
+               fn -> creatures_of(zone, @snowtron_illium, d.anchor, 40.0) == [] end,
+               3_000
+             )
+
       assert script_errors(zone) == []
+    end
+
+    test "the Snowtron's own abilities are cast on the cooldowns of their rows" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      _unit = snowtron(zone, d)
+
+      # Speed Boost on itself (Spell4 80189) and Ice Blast at the nearest player (80267): the client's
+      # ServerSpellStart for each, as their rows have it
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:boost, nil])
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:blast, nil])
+
+      await_spell_start(80_189)
+      await_spell_start(80_267)
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "the ResourcePool objective (type 21)" do
+    # A ResourcePool the engine drives without any Snowtron: a unit of the event's own, drained hit by
+    # hit. The rule is the engine's, not the Snowtron's (the registry's type 21 has no other consumer).
+    test "a pool opens full, drain/4 takes points off it down to 0 and it succeeds there" do
+      d = Definitions.get(733)
+      {event, _out} = PublicEvent.new(EventData.template(733), d, 0)
+      {event, _out} = PublicEvent.activate(event, 4868, 0, 12)
+
+      assert %{
+               def: %{type: :resource_pool},
+               count: 12,
+               dynamic_max: 12,
+               health: {12, 12},
+               status: :active
+             } =
+               event.objectives[4868]
+
+      {event, []} = PublicEvent.drain(event, 4868, 5, 1)
+
+      assert %{health: {7, 12}, count: 7, dynamic_max: 12, status: :active} =
+               event.objectives[4868]
+
+      {event, out} = PublicEvent.drain(event, 4868, 7, 2)
+      assert %{health: {0, 12}, count: 0} = event.objectives[4868]
+      assert Enum.any?(out, &match?({:transition, {:objective, 4868, :succeeded, 0}}, &1))
+
+      # an objective that is no pool drains nothing, and neither does one that already succeeded
+      assert {_, []} = PublicEvent.drain(event, 4809, 1, 3)
+      assert {_, []} = PublicEvent.drain(event, 424_242, 1, 3)
+    end
+
+    test "its status reaches the client as the meter's Count and DynamicMax" do
+      d = Definitions.get(733)
+      {event, _out} = PublicEvent.new(EventData.template(733), d, 0)
+      {event, _out} = PublicEvent.activate(event, 4868, 0, 40)
+      {event, []} = PublicEvent.drain(event, 4868, 10, 1)
+
+      o = event.objectives[4868]
+
+      assert %{status: :active, count: 30, dynamic_max: 40, ratio: 0.75} =
+               PublicEvent.objective_view(event, o, 1).status
+
+      assert %{health: {30, 40}, count: 30} = o
+    end
+  end
+
+  # An objective's meter as the zone holds it: `{left, required}` (a ResourcePool's count and maximum).
+  defp meter(zone, objective_id) do
+    with %{733 => %{objective_states: states}} <- public_events(zone),
+         %{status: :active, count: left, required: max} when max > 0 <-
+           Enum.find(states, &(&1.id == objective_id)) do
+      {left, max}
+    else
+      _ -> nil
+    end
+  end
+
+  # What an objective's status update tells the client: `{objective_id, count, dynamic_max}`.
+  defp await_objective_update(objective_id, timeout \\ 5_000) do
+    receive do
+      {:sent, :server_public_event_objective_update, data, verdict} ->
+        assert verdict == :ok, "objective update rejected by the client: #{inspect(verdict)}"
+        {:ok, id, reader} = PacketReader.read_bits(PacketReader.new(data), 15)
+        {:ok, status, r} = PacketReader.read_bits(reader, 32)
+        {:ok, count, r} = PacketReader.read_bits(r, 32)
+        {:ok, dynamic_max, _} = PacketReader.read_bits(r, 32)
+        assert status == 1, "an active objective"
+
+        if id == objective_id,
+          do: {id, count, dynamic_max},
+          else: await_objective_update(objective_id, timeout)
+
+      {:sent, other, _data, verdict} ->
+        assert verdict == :ok, "#{other} rejected by the client: #{inspect(verdict)}"
+        await_objective_update(objective_id, timeout)
+    after
+      timeout -> flunk("no objective update for #{objective_id} within #{timeout} ms")
     end
   end
 

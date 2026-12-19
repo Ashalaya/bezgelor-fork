@@ -64,6 +64,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
+    * `resource_pool` - `[objective_id]`: objectives the client table types otherwise (type 9
+      ScriptWithoutCount, or any counting type) but that the event shows as a meter: the engine reads
+      them as a ResourcePool (type 21), the unit they name stands for the meter, and a script drains
+      it with `{:public_event, :drain, ...}` (`PublicEvent.drain/4`). The Snowtron Smash's pilot
+      objective (4868 / 4870) is the Snowtron's health to the player. Designed
+      (docs/design/designed-values.md, "Public events").
     * `counts` - `%{objective_id => n}`: how many a count-less objective needs
       (its dynamic maximum: "kill the marauders" with the number we spawn);
     * `enter` - script objectives completed by a member being in their
@@ -209,6 +215,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],
+      resource_pool: e["resource_pool"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],

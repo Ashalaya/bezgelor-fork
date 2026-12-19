@@ -210,6 +210,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # A ResourcePool (type 21) objective is drained by `amount`: the meter the client draws is what is
+  # left of it (`PublicEvent.drain/4`).
+  def script_op(state, :drain, id, {objective_id, amount}, effect) do
+    case get(state).events[id] do
+      nil ->
+        state
+
+      event ->
+        {event, out} = PublicEvent.drain(event, objective_id, amount, now())
+        state |> put_event(id, event) |> apply_out(id, out, effect)
+    end
+  end
+
   def script_op(state, op, id, arg, _effect) do
     Logger.warning("[PublicEvent] Unknown script operation #{inspect(op)} on #{id} (#{inspect(arg)})")
     state

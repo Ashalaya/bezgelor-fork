@@ -113,7 +113,7 @@ defmodule BezgelorWorld.PublicEvent do
         {o.id,
          %{
            id: o.id,
-           def: o |> with_points(definition) |> with_location(definition),
+           def: o |> with_points(definition) |> with_location(definition) |> with_pool_type(definition),
            status: :inactive,
            count: 0,
            dynamic_max: 0,
@@ -171,6 +171,14 @@ defmodule BezgelorWorld.PublicEvent do
       %{} = points when map_size(points) > 0 -> if Map.has_key?(points, o.id), do: %{o | medal_points: points[o.id]}, else: o
       _ -> o
     end
+  end
+
+  # An objective a definition lists in `resource_pool` is read as the client's ResourcePool (type 21)
+  # whatever the row's own type: a meter the event fills or drains, drawn as the tracker's bar. The
+  # Snowtron Smash's pilot objective is the client's ScriptWithoutCount (9) but is the Snowtron's
+  # health to the player, so its definition says so (docs/design/designed-values.md, "Public events").
+  defp with_pool_type(o, definition) do
+    if o.id in Map.get(definition || %{}, :resource_pool, []), do: %{o | type: :resource_pool}, else: o
   end
 
   # An objective the client table leaves without a WorldLocation2 gets the definition's (`locations`: objective id => WorldLocation2
@@ -362,6 +370,20 @@ defmodule BezgelorWorld.PublicEvent do
               else: o
 
           mark(%{e | objectives: Map.put(e.objectives, objective_id, o)}, objective_id)
+
+        # A ResourcePool (type 21) whose unit stands for a meter (a generator's charge, a Snowtron's
+        # health): the pool is that unit's health, its maximum the unit's, so the tracker's bar follows
+        # the unit hit by hit (`drain/4`) instead of counting events of its own.
+        %{def: %{type: :resource_pool}} = o ->
+          case unit[:max_health] do
+            max when is_integer(max) and max > 0 ->
+              hp = unit[:health] || max
+              o = %{o | health: {hp, max}, count: hp, dynamic_max: max, ratio: hp / max}
+              mark(%{e | objectives: Map.put(e.objectives, objective_id, o)}, objective_id)
+
+            _ ->
+              e
+          end
 
         _ ->
           e
@@ -676,6 +698,18 @@ defmodule BezgelorWorld.PublicEvent do
 
   def activate(%__MODULE__{status: :active} = e, objective_id, now, max) do
     e = if max > 0, do: update_objective(e, objective_id, &%{&1 | dynamic_max: max}), else: e
+
+    # A ResourcePool opened with a maximum (the Snowtron Smash's pilot objective, at the Snowtron's health)
+    # opens full at it, whether the maximum came with this call or from the definition's `counts`.
+    e =
+      case {e.objectives[objective_id], max} do
+        {%{def: %{type: :resource_pool}} = o, m} when m > 0 ->
+          update_objective(e, objective_id, fn _ -> %{o | count: m, ratio: 1.0, health: {m, m}} end)
+
+        _ ->
+          e
+      end
+
     then_activate({e, []}, objective_id, now)
   end
 
@@ -772,6 +806,40 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def damaged(e, _attacker, _unit, _amount, _health), do: e
+
+  @doc """
+  Drain a ResourcePool (type 21) objective: the meter the event fills or drains (`count` is its
+  maximum, the semantic registry's reading of type 21, and the client's `PublicEventTracker.lua`
+  draws GetCount as the bar). `amount` comes off what is left, never below 0; the objective succeeds
+  when the pool is empty, as an objective does at its maximum.
+
+  The pool opens full (`then_activate/3`), and a definition's `counts` or an `activate` with a
+  maximum sets how big it is (Winterfest's Snowtron Smash opens its pilot objective at the
+  Snowtron's health, which grows with the players in the ring). A script drains it with
+  `{:public_event, :drain, event_id, {objective_id, n}}`; `Zone.PublicEvents.script_op/5` reaches it.
+  """
+  @spec drain(t(), non_neg_integer(), integer(), integer()) :: {t(), out()}
+  def drain(%__MODULE__{status: :active} = e, objective_id, amount, now) do
+    case e.objectives[objective_id] do
+      %{status: :active, def: %{type: :resource_pool}} = o ->
+        max = required(o)
+        left = max(o.count - max(amount, 0), 0)
+
+        e =
+          e
+          |> update_objective(objective_id, fn o ->
+            %{o | count: left, ratio: if(max > 0, do: left / max, else: 0.0), health: if(max > 0, do: {left, max}, else: nil)}
+          end)
+          |> mark(objective_id)
+
+        if left == 0, do: then_status({e, []}, objective_id, :succeeded, now), else: {e, []}
+
+      _ ->
+        {e, []}
+    end
+  end
+
+  def drain(e, _objective_id, _amount, _now), do: {e, []}
 
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)
@@ -1004,6 +1072,10 @@ defmodule BezgelorWorld.PublicEvent do
           n when is_integer(n) -> %{o | dynamic_max: n}
           _ -> o
         end
+
+        # A ResourcePool (type 21) is a meter that opens full: what it holds is its maximum, whether the
+        # table's count, the definition's `counts` or the maximum a script activated it with.
+        o = if o.def.type == :resource_pool and required(o) > 0, do: %{o | count: required(o), ratio: 1.0, health: {required(o), required(o)}}, else: o
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
         # A spec with `if_missing` spawns only when no unit of the objective is standing (the final boss a player
