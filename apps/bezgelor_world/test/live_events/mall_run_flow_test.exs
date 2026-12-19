@@ -204,7 +204,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     # Event.
     opening = Enum.map(run.opening, &List.flatten/1)
     main_event = Enum.map(run.main_event, &List.flatten/1)
-    steps = Enum.flat_map(drawn.stations, fn group -> Enum.map(group, &List.flatten/1) end)
+
+    steps =
+      Enum.flat_map(drawn.stations, fn group -> group |> List.flatten() |> Enum.map(&[&1]) end)
 
     assert drawn.sequence == opening ++ steps ++ main_event
 
