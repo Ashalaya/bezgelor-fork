@@ -21,14 +21,23 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
     make a ride of a step that names a unit with an activate spell, no Taxi, which the player uses: the Housing Model
     Hologram (18081, 18082) stands where the housing trams stop.
   * `escort` and `watch`: an objective whose full or short text says "escort", "follow", "tour" or "travel
-    with" (`escort`: the player goes with the unit), or "wait for <unit> to" (`watch`: the player waits while it
-    goes, 4762), that is not a ride, not the boarding of a vehicle, not of a kind that is credited by arriving
-    already (TalkTo 3, EnterZone 17, TalkToTargetGroup 18, EnterArea 22), a kill (2, 8, 15, 16, 46: 6588's
-    hidden "Escort Lifter" row) or a checklist (10, 13, 14: the capitals' Tour Holoprojectors), and whose text is
-    not about a trail, a cable or a signature (the Scent Trail of 3167) nor "for escort" (7018 secures a
-    prisoner). Its unit is one the objective names (TargetGroup members, `data`, `$(creature=ID)` links): the
-    first whose Creature2 description names the quest ("Q5014"), else the first. It walks the route from `start`
-    to `destination`, and the objective is done when it arrives.
+    with" (`escort`: the player goes with the unit), "wait for <unit> to" (`watch`: the player waits while it
+    goes, 4762), or "protect <unit> as he/she/it ..." (`escort`: the quest's walker dies if the player does not
+    go with it; 5064 "Protect $(creature=19936) as he digs for truffles", whose quest has the walker row
+    "Whitevale - 1 - Pathing Mr. Wiggles Q5064 - Personal Phase", 20357), that is not a ride, not the boarding
+    of a vehicle, not of a kind that is credited by arriving already (TalkTo 3, EnterZone 17, TalkToTargetGroup
+    18, EnterArea 22), a kill (2, 8, 15, 16, 46: 6588's hidden "Escort Lifter" row) or a checklist (10, 13,
+    14: the capitals' Tour Holoprojectors), and whose text is not about a trail, a cable or a signature (the
+    Scent Trail of 3167) nor "for escort" (7018 secures a prisoner). Its unit is one the objective names
+    (TargetGroup members, `data`, `$(creature=ID)` links): the first whose Creature2 description names the
+    quest ("Q5014"), else the first. It walks the route from `start` to `destination`, and the objective is
+    done when it arrives.
+
+The level band: a quest of conLevel 1 to MAX_LEVEL, and above it one whose "protect <unit> as he ..."
+objective has a "Pathing" walker row for it (`pathing/1`), as 5064 (level 23) has. That row is what makes a
+route above the band findable: the unit itself is a row of the quest, so its spline, its attackers and its
+collect objective are in the tables. Only 5064 is such a quest (9011, level 40, has a Pathing row but its
+objective says "Follow ... as she scans", not "protect").
 
 Rule `spline` (derived), for an escort or a watch: a Spline2 of the world that no TaxiRoute and no captured
 creature uses, with no camera field of view, at least MIN_LENGTH long, whose first travelled node is within
@@ -65,6 +74,25 @@ hidden checklist "invis - updates checklist" of the five Strange Panels, whose f
 `jumps` (designed, JUMPS): the travelled nodes of a route at the foot of a rise a normal jump cannot
 climb, and the spells the follower is given there. No client table links the spells to the route.
 
+`attackers` (the creature derived, the group and the nodes a guess), for a **protect** escort only (an
+objective whose text says "protect <unit> as he/she/it ..."): the Creature2 rows whose description names the
+quest and that stand for none of its steps: not the walker or a copy of it, not a unit an objective of the
+quest names (a TargetGroup member, `data` or a `$(creature=ID)` link, which is where the truffles come from),
+not a giver, and a NonPlayer (CreationTypeEnum 0) rather than an object. 5064's is the
+"Frost-striped Hunter Pumera - Q5064 Q5117" (20914). Other escorts are left alone: their quests' rows that
+name them are a dozen, some of them the quest's own guards and quest objects (4749's nine, 4945's eight), and
+no table says which of them attacks.
+
+`attackers.nodes` are travelled points spaced along the route, `attackers.group` the units of each: the
+group the escort spawns on its walker there, aggressive, only while it runs (docs/design/designed-values.md,
+"Escorts and tours").
+
+`truffles` (derived, with the nodes a guess), for a route whose quest has a collect objective whose text
+names the walker: a VirtualCollect (32) or CollectItem (4) of the walker's name, whose units are
+CollectableUnits (Creature2 CreationTypeEnum 8). The walker digs one up at each of `truffles.nodes` (points
+spaced along the route), and only the escorting player can use it. 5064's: 7238 collects 6 of virtual item
+426 (the Tundra Truffle 20356), "dug up by $(creature=19936)", Mr. Wiggles' own name.
+
     python3 -I tools/escort_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
 `--check` exits 1 when the committed file would change (2 without the client tables). `--report` prints every
@@ -98,6 +126,7 @@ OUT = os.path.join(PRIV, 'escort_routes.json')
 VEHICLE_ROUTES = os.path.join(PRIV, 'vehicle_routes.json')
 
 MAX_LEVEL = 15
+MAX_LEVEL_PROTECT = 50     # above the band: a quest with a "protect <unit> as he ..." escort and a Pathing walker
 START_RANGE = 30.0       # a route's first travelled node is this close to an anchor, sideways
 END_RANGE = 30.0         # ... its last this close to where the objective goes (or within the marker's radius)
 MIN_LENGTH = 50.0
@@ -106,6 +135,14 @@ STEP = 10.0              # a designed route: a point every STEP
 GROUND = 3.0             # ... on the terrain when both its ends stand this close to it
 WALK = 3.0               # walkLand of a unit with no model row (the most common value)
 MOVE_SPEED = 100         # UnitProperty2 MoveSpeedMultiplier
+
+# Designed counts (docs/design/designed-values.md, "Escorts and tours"): a protect escort spawns its attackers
+# in groups this size, at the travelled points of these fractions of the route, and its walker digs up one of
+# each collect objective's units at these fractions (the two sets interleaved so a group and a truffle rarely
+# fall on one point).
+ATTACKER_GROUP = 2
+ATTACKER_FRACTIONS = (1 / 8, 3 / 8, 5 / 8, 7 / 8)
+TRUFFLE_FRACTIONS = tuple(i / 7 for i in range(1, 7))
 
 # Designed jumps by objective: the travelled nodes where Spline2 leaves the ground, and what the follower gets.
 JUMPS = {
@@ -122,6 +159,7 @@ JUMPS = {
 
 ESCORT_TEXT = re.compile(r'\b(escort|follow|tour)\b|\btravel with\b', re.I)
 WATCH_TEXT = re.compile(r'\bwait for (an? |the )?\$\(creature=\d+\) to\b', re.I)
+PROTECT_TEXT = re.compile(r'\bprotect (an? |the )?\$\(?creature=\d+\)? as (he|she|it)\b', re.I)
 NOT_AN_ESCORT = re.compile(r'\b(trails?|cables?|signature)\b|\bfor escort\b', re.I)
 ARRIVAL_TYPES = {3, 17, 18, 22}
 KILL_TYPES = {2, 8, 15, 16, 46}
@@ -130,6 +168,12 @@ CREATURE_LINK = re.compile(r'\$\(?creature= ?(\d+)\)?')
 # QuestObjectiveType whose `data` names a creature or a TargetGroup (not an area, a zone, an item or a quest).
 UNIT_DATA_TYPES = {2, 3, 5, 8, 9, 10, 12, 14, 15, 16, 18, 21, 23, 28, 32, 46}
 HIDDEN = 0x0008          # QuestObjectiveFlags: hidden
+NON_PLAYER = 0           # Creature2 CreationTypeEnum: a NonPlayer unit (not an object or a collectable)
+COLLECTABLE_UNIT = 8     # Creature2 CreationTypeEnum: a CollectableUnit (a quest object to pick up)
+VIRTUAL_COLLECT = 32     # QuestObjectiveType: a virtual item collected from a unit
+COLLECT_ITEM = 4         # QuestObjectiveType: an item that drops from a unit
+COLLECT_TYPES = (VIRTUAL_COLLECT, COLLECT_ITEM)
+SKIP_RANGE = 12.0        # a truffle and an attacker group keep this far apart (sideways)
 
 
 class Tables(vr.Tables):
@@ -149,6 +193,8 @@ class Tables(vr.Tables):
             for k, v in c.items():
                 if k.startswith('questIdGiven') and v:
                     self.givers.setdefault(v, []).append(cid)
+        # The "Pathing" rows by quest, read once: `in_band/3` asks for every quest above the band.
+        self._pathing = {}
 
     def text(self, tid):
         return self.texts.get(str(tid or 0), '')
@@ -158,6 +204,18 @@ class Tables(vr.Tables):
 
     def tagged(self, cid, qid):
         return re.search(r'\bQ%d\b' % qid, (self.creatures.get(cid) or {}).get('description') or '') is not None
+
+    def pathing(self, qid):
+        """The Creature2 rows whose description says "Pathing" and names the quest ("Whitevale - 1 - Pathing Mr.
+        Wiggles Q5064 - Personal Phase"): the walker a quest above the band is found by."""
+        if qid not in self._pathing:
+            self._pathing[qid] = sorted(
+                c for c, row in self.creatures.items()
+                if re.search(r'\bPathing\b', row.get('description') or '') and self.tagged(c, qid))
+        return self._pathing[qid]
+
+    def is_collectable(self, cid):
+        return (self.creatures.get(cid) or {}).get('CreationTypeEnum') == COLLECTABLE_UNIT
 
     def members(self, gid, seen=()):
         g = self.groups.get(gid)
@@ -229,7 +287,13 @@ def escort_kind(t, o, boarding):
         return None
     if WATCH_TEXT.search(text):
         return 'watch'
-    return 'escort' if ESCORT_TEXT.search(text) else None
+    if ESCORT_TEXT.search(text) or PROTECT_TEXT.search(text):
+        return 'escort'
+    return None
+
+
+def objective_text(t, o):
+    return ' '.join(t.text(o.get(k)) for k in ('localizedTextIdFull', 'localizedTextIdShort'))
 
 
 def anchors(t, world, qid, objectives, i, units):
@@ -372,11 +436,125 @@ def copies(t, qid, cid):
                   if c != cid and name and t.tagged(c, qid) and t.text(row.get('localizedTextIdName')) == name)
 
 
+def attacker_ids(t, qid, walker, copies_of):
+    """The quest's rows that stand for none of its steps (the attackers of a protect escort, see the docstring):
+    the walker and its copies, the units of every objective of the quest (a TargetGroup member, `data` or a
+    `$(creature=ID)` link: where the truffles come from), and its givers."""
+    named = {walker} | set(copies_of) | set(t.givers.get(qid, []))
+    for oid in t.quest_objectives(qid):
+        named |= set(t.units(t.objectives[oid]))
+
+    return sorted(c for c, row in t.creatures.items()
+                  if c not in named and t.tagged(c, qid) and row.get('CreationTypeEnum') == NON_PLAYER
+                  and not t.is_ridden_taxi(c))
+
+
+def collect_objective(t, qid, walker_id):
+    """(objective, unit) of the quest's collect step the walker digs up: a VirtualCollect (32) or CollectItem
+    (4) whose own units (its TargetGroup's, and its `data` as a creature for a CollectItem) are CollectableUnits
+    (Creature2 CreationTypeEnum 8) and whose text names a creature of the walker's own name. None otherwise."""
+    walker_name = t.text((t.creatures.get(walker_id) or {}).get('localizedTextIdName'))
+    if not walker_name:
+        return None, None
+    named = {c for c in t.creatures
+             if t.text(t.creatures[c].get('localizedTextIdName')) == walker_name}
+    for oid in t.quest_objectives(qid):
+        o = t.objectives[oid]
+        if o['type'] not in COLLECT_TYPES or (o.get('count') or 0) < 1:
+            continue
+        text_names = {int(m) for k in ('localizedTextIdFull', 'localizedTextIdShort')
+                      for m in CREATURE_LINK.findall(t.text(o.get(k)))}
+        if not (text_names & named):
+            continue
+        if o['type'] == VIRTUAL_COLLECT:
+            # A VirtualCollect's `data` is the virtual item, not a unit: its units are its TargetGroup's.
+            units = t.members(o.get('targetGroupIdRewardPane') or 0)
+        else:
+            units = t.units(o)
+        found = [c for c in dict.fromkeys(units) if t.is_collectable(c)]
+        if found:
+            return o, found[0]
+    return None, None
+
+
+def spread_nodes(points, fractions, skip=()):
+    """The travelled point indexes at `fractions` of the route's length, never the first or last, nor one
+    within SKIP_RANGE of a point `skip` already holds (sideways)."""
+    if len(points) < 3:
+        return []
+    total = vr.length(points)
+    out = []
+    taken = list(skip)
+    for f in fractions:
+        goal = total * f
+        best = None
+        walked = 0.0
+        for i in range(1, len(points) - 1):
+            walked += vr.h(points[i - 1], points[i])
+            d = abs(walked - goal)
+            if any(vr.h(points[i], points[j]) < SKIP_RANGE for j in taken):
+                continue
+            if best is None or d < best[0]:
+                best = (d, i)
+        if best is not None:
+            out.append(best[1])
+            taken.append(best[1])
+    return out
+
+
+def extras(t, qid, oid, kind, cid, copies_of):
+    """An escort's attackers and truffles (see the docstring), or {} for a quest that is not a protect one."""
+    text = objective_text(t, t.objectives[oid])
+    if kind != 'escort' or not PROTECT_TEXT.search(text):
+        return {}
+    out = {}
+    ids = attacker_ids(t, qid, cid, copies_of)
+    if ids:
+        out['attackers'] = {
+            'creature_ids': ids, 'group': ATTACKER_GROUP, 'nodes': [],
+            # The attacker ids are derived; the group and the points they come in at are a guess.
+            'provenance': 'guess',
+            'basis': ('Creature2 %s, whose description names Q%d and that stands for none of the quest\'s steps '
+                      '(not the walker, a copy of it, a unit an objective of the quest names, or a giver); the '
+                      'group of %d and the points it comes in at are a guess (docs/design/designed-values.md, '
+                      '"Escorts and tours", `escort_routes.json` `attackers`).'
+                      % (', '.join(map(str, ids)), qid, ATTACKER_GROUP)),
+        }
+    objective, unit = collect_objective(t, qid, cid)
+    if objective:
+        out['truffles'] = {
+            'objective_id': objective['ID'], 'creature_id': unit, 'count': objective.get('count') or 0,
+            # The objective and the unit are derived; the points they are dug up at are a guess.
+            'nodes': [], 'provenance': 'guess',
+            'basis': ('QuestObjective %d collects %d of the units its text says %d digs up: Creature2 %d, a '
+                      'CollectableUnit; the walker digs one up at each point, and the points are a guess.'
+                      % (objective['ID'], objective.get('count') or 0, cid, unit)),
+        }
+    return out
+
+
+def put_marks(record, points):
+    """The travelled point indexes the record's attackers come in at and its truffles are dug up at (see the
+    docstring), the truffles between the attacker groups."""
+    attacker_nodes = spread_nodes(points, ATTACKER_FRACTIONS) if record.get('attackers') else []
+    truffle_nodes = []
+    if record.get('truffles'):
+        wanted = min(record['truffles']['count'], len(TRUFFLE_FRACTIONS))
+        truffle_nodes = spread_nodes(points, TRUFFLE_FRACTIONS[:wanted], skip=attacker_nodes)
+    if record.get('attackers'):
+        record['attackers']['nodes'] = attacker_nodes
+    if record.get('truffles'):
+        record['truffles']['nodes'] = truffle_nodes
+    return record
+
+
 def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, report):
     record = {'quest_id': qid, 'objective_id': oid, 'kind': kind, 'world_id': world,
               'creature_id': walker(t, qid, units)}
     cid = record['creature_id']
     record['copies'] = copies(t, qid, cid)
+    extra = extras(t, qid, oid, kind, cid, record['copies'])
+    record.update(extra)
     goals = goals_of(t, world, qid, oid, units)
     found = []
     starts = anchors(t, world, qid, objectives, i, units)
@@ -419,6 +597,7 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
                                                speed_what, ' Also matching: %s.' % ', '.join(map(str, others))
                                                if others else '')),
         })
+        put_marks(record, points)
         if oid in JUMPS:
             record['jumps'] = JUMPS[oid]
         return record
@@ -445,7 +624,26 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
                      'on the terrain' if on_ground else 'between the two ends\' heights (off the height map)',
                      speed_what)),
     })
+    put_marks(record, points)
     return record
+
+
+def protect_escort(t, qid, boarding):
+    """Is an objective of quest `qid` a "protect <unit> as he/she/it ..." escort (see the docstring)?"""
+    for oid in t.quest_objectives(qid):
+        if escort_kind(t, t.objectives[oid], boarding) == 'escort' and \
+                PROTECT_TEXT.search(objective_text(t, t.objectives[oid])):
+            return True
+    return False
+
+
+def in_band(t, qid, boarding=()):
+    """Is the quest one the generator reads for escorts: of conLevel 1 to MAX_LEVEL, or above it a protect escort
+    whose quest has a "Pathing" walker row (5064 sees the docstring)."""
+    level = t.quests[qid].get('conLevel') or 0
+    if 1 <= level <= MAX_LEVEL:
+        return True
+    return level <= MAX_LEVEL_PROTECT and t.pathing(qid) != [] and protect_escort(t, qid, boarding)
 
 
 def build(d, terrain_dir, report=False):
@@ -459,7 +657,7 @@ def build(d, terrain_dir, report=False):
     terrains = {}
     records = []
     for qid in sorted(t.quests):
-        if not 1 <= (t.quests[qid].get('conLevel') or 0) <= MAX_LEVEL:
+        if not in_band(t, qid, boarding):
             continue
         objectives = t.quest_objectives(qid)
         for i, oid in enumerate(objectives):

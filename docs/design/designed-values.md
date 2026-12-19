@@ -4499,19 +4499,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   table says how such an objective is done (the type is ActivateEntity or
   SucceedCSI, the target a TargetGroup or a creature); until bez-ie6 walking
   past the unit credited it, then talking to it. `tools/escort_routes/generate.py`
-  finds the 1-15 ones and their routes (`priv/data/escort_routes.json`,
+  finds them and their routes (`priv/data/escort_routes.json`,
   docs/research/2026-10-22-escort-routes.md): **rides** (9: the tours' "Take
   the first tour of Thayd", the hoverbikes' "Ride to your destination",
   "Travel with the Greenbough Guardian"), done when the quest vehicle's route
-  (above) sets its rider down (`Zone.Instance` `ride_over/3`); **escorts** (10)
+  (above) sets its rider down (`Zone.Instance` `ride_over/3`); **escorts** (11)
   and a **watch** (4762, "Wait for a Crimson Siege Tank to detonate antitank
   mines"), whose unit walks a route: an unused client Spline2 from where the
   unit (or its quest's giver, or the earlier objective's unit or marker)
-  stands to where the objective goes (derived, 10 of 11: Calidor 9681, the
+  stands to where the objective goes (derived, 11 of 12: Calidor 9681, the
   Exile Tank 5447, the siege tank 5038, the Pack Kurg 4323, the Exile Field
   Agent 4821, Sera Melfield 6129, the Lifter's escort 9065, the Spatial
-  Anomaly 3377, Rogum 17362, Demydra 17712), else a designed straight line
-  (a guess: Myyn Longweed's way out of the Arachnotorium, 8816).
+  Anomaly 3377, Rogum 17362, Demydra 17712, Mr. Wiggles 5502), else a designed
+  straight line (a guess: Myyn Longweed's way out of the Arachnotorium, 8816).
+  The 1-15 band is a quest of conLevel 1 to 15; above it a quest is read when
+  its "protect <unit> as he/she/it ..." objective has a "Pathing <unit> - Q<quest>"
+  Creature2 row for that unit, which is what makes its spline, its attackers and
+  its collect step findable (5064 "Truffle Sniffer", level 23, 20357; it is the
+  only such quest of the tables).
   `Scripts.Escorts` walks them, one copy of the unit per player, with the
   creature mover (`{:move_to, ...}` point by point) at the unit's model's
   walkLand times its MoveSpeedMultiplier (derived). Ours: (1) **start**: the
@@ -4577,17 +4582,61 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and nodes retail used is not known (24881 names quest 3827, which is not in
   the client's quest table). Whether 24881 clears both rises is untested in
   the client. Where: `escort_routes.json` `jumps`, `escorts.ex` (`@jump_range`,
-  `@jump_again_ms`), `scripts/escorts.ex`. Status: guess. The testers' shortcuts take a tester to
-  where the escort starts (`TeleportShortcuts`): `/c tp next` (and `quest
-  setup ... next`) with an escort open goes to its route's start (a watch: its
-  end; a ride: its vehicle), not the objective's marker, which is where the
-  escort ends; `/c tp quest` (and `quest setup ... go`) goes to a giver spawn
-  that stands for this quest, captured or designed for it, and to one designed
-  for another quest only when there is no other: a test's `quest setup 6878
-  reset add go` (2026-10-22) landed at the Calidor designed for the hand-in of
-  6880, 260 m from the escort's start, and "Calidor's not moving". Status:
-  guess (the start, wait, fail and park values; one copy per player), derived
-  (the routes, the speeds).
+  `@jump_again_ms`), `scripts/escorts.ex`. (9) A **protect** escort (a quest's
+  "Protect <unit> as he digs ...", 5064, player report 2869) brings the quest's
+  own units with it. Its walker, at points along the route, spawns the quest's
+  **attackers**: the Creature2 rows whose description names the quest and that
+  stand for none of its steps (not the walker or a copy of it, not a unit an
+  objective names, not a giver), a NonPlayer unit each (derived;
+  5064's "Frost-striped Hunter Pumera - Q5064 Q5117", 20914). **2** of them come
+  at a time (`attackers.group`) on a ring **6 m** round the walker at **4**
+  travelled points of the route, at **1/8, 3/8, 5/8 and 7/8** of its length (a
+  guess: no table says how many or where); they aggro as they appear and are
+  leashed **120 m** from where they came in, so they follow the walk but not
+  the rest of the zone (`Escorts.attacker_offset/0`, `attacker_leash/0`,
+  `tools/escort_routes/generate.py` `ATTACKER_GROUP`, `ATTACKER_FRACTIONS`).
+  A group enters the fight on the **escorting player** and stays on them for
+  **60 s** whatever other player comes nearest (a scripted fixate: plain aggro
+  would take a bystander passing the walk): `Escorts.attacker_fixate_ms/0`.
+  A creature's own AI fights players only (`Zone.CreatureCombat.aggro_target/3`),
+  so the Pumera cannot swing at the walker. The escort therefore deals the
+  group's attacks on it itself: each attacker still standing within **12 m** of
+  the walker takes **2 %** of its maximum health a second, and the group as a
+  whole at most **10 %** a second (`Escorts.attacker_maul_range/0`,
+  `attacker_maul/0`, `attacker_maul_cap/0`, `scripts/escorts.ex` `mauled/2`).
+  The health is set rather than dealt as damage, so the passive walker is not
+  put in combat and does not go home. The shares make ignoring a group fatal
+  and a group that the player fights off harmless: one group of two beside the
+  walker takes 4 % a second (25 s from full health), two groups 8 % (12 s), and
+  the 10 % cap binds from five attackers on. How much damage a group really did
+  to a protected unit is not known: no recording has one fighting a walker.
+  The walker digs its quest's collect step up: the CollectableUnit that
+  objective collects, its count capped at **6**, one at each of six travelled
+  points (**1/7 to 6/7** of the route, kept **12 m** clear of an attacker
+  group), which **only the escorting player** can use (5064's Tundra Truffle
+  20356 for 7238: 6 of virtual item 426). They appear only while the escort
+  runs, so nothing lies on the marker before it: the tool no longer tops such a
+  unit up on the objective's marker in `designed_spawns.json`, as it already
+  did for a watch's own unit (`tools/designed_spawns/generate.py`). The walker
+  dying, or the player going beyond the fail range, fails the escort as any
+  other. Where:
+  `escort_routes.json` `attackers` and `truffles`, `escorts.ex`
+  (`@attacker_offset`, `@attacker_leash`, `@attacker_fixate_ms`,
+  `@attacker_maul`, `@attacker_maul_cap`, `@attacker_maul_range`,
+  `@truffle_offset`), `scripts/escorts.ex` `waves/3`, `dug_up/3`, `mauled/2`.
+  The creatures are derived; the counts, the points, the offsets, the leash,
+  the fixate and the health shares are a guess. The testers' shortcuts take a
+  tester to where the escort starts (`TeleportShortcuts`): `/c tp next` (and
+  `quest setup ... next`) with an escort open goes to its route's start (a
+  watch: its end; a ride: its vehicle), not the objective's marker, which is
+  where the escort ends; `/c tp quest` (and `quest setup ... go`) goes to a
+  giver spawn that stands for this quest, captured or designed for it, and to
+  one designed for another quest only when there is no other: a test's `quest
+  setup 6878 reset add go` (2026-10-22) landed at the Calidor designed for the
+  hand-in of 6880, 260 m from the escort's start, and "Calidor's not moving".
+  Status: guess (the start, wait, fail and park values, a protect escort's
+  groups, points, fixate and dug-up truffles, and the damage its attackers do
+  its walker; one copy per player), derived (the routes, the speeds).
 - **A datacube's objectives count when it is pressed** (bez-c57): a unit with a
   `datacubeId` or `datacubeVolumeId` and no activate spell is used with
   ClientActivateUnit like a unit with a prompt (`ObjectiveRules.spell_less?/1`):
