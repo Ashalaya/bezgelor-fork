@@ -10,9 +10,14 @@ defmodule BezgelorData.NodeHealthSteps do
   the chunks (`BezgelorWorld.Harvest.Yields`) and the stone a dug-in node starts with
   (`BezgelorData.BurrowedNodes.start_stage/2`) follow the steps. The step is the greatest common divisor of a node's captured
   health values (derived). `multiple/2` says how many steps a node has.
+
+  The Omni-Plasm Laboratories' nodes were never captured: `relic_labs.json` gives each the step
+  of the open-world node of its tier (`health_steps` there, labelled `guess` with its basis;
+  only the integer entries are steps).
   """
 
   @file_name "harvest_node_health_steps.json"
+  @labs_file "relic_labs.json"
 
   @doc "A node's health step, or nil when none is known."
   @spec step(non_neg_integer() | nil) :: pos_integer() | nil
@@ -49,11 +54,14 @@ defmodule BezgelorData.NodeHealthSteps do
     end
   end
 
-  defp load do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
+  defp load, do: @labs_file |> steps_of() |> Map.merge(steps_of(@file_name))
+
+  defp steps_of(file) do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
     with {:ok, body} <- File.read(path),
          {:ok, %{"health_steps" => steps}} when is_map(steps) <- Jason.decode(body) do
+      # (`provenance` and `basis` beside the steps are skipped: only an integer is a step)
       for {id, step} <- steps, is_integer(step), into: %{}, do: {String.to_integer(id), step}
     else
       _ -> %{}
