@@ -25550,9 +25550,9 @@
    "creature_id": 20427,
    "entity_type": 10,
    "position": [
-    5912.052,
-    -954.068,
-    -151.832
+    5899.0,
+    -952.5,
+    -144.0
    ],
    "rotation": [
     0.0,
@@ -25567,17 +25567,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5315,
    "role": "activate",
-   "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715)",
-   "provenance": "derived"
+   "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage in the Snowshadow cave compound (#2597)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 20427,
    "entity_type": 10,
    "position": [
-    5930.052,
-    -954.068,
-    -162.224
+    5950.0,
+    -950.5,
+    -175.0
    ],
    "rotation": [
     0.0,
@@ -25592,8 +25592,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5315,
    "role": "activate",
-   "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715)",
-   "provenance": "derived"
+   "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage in the Snowshadow cave compound (#2597)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

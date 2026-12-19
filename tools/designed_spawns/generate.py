@@ -236,6 +236,7 @@ ON_UNIT_OBJECTIVES = {
 # the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
 BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
+CAGE_SEEN = "where Jabbithole's users saw a Snowshadow Energy Cage in the Snowshadow cave compound (#2597)"
 SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
                   "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
                   "floor, and ran through the console platform (GitHub #2261)")
@@ -267,6 +268,15 @@ CORRECTED_PLACES = {
     (51, 24395, 5577): ((3673.0, -938.5, -253.0), FUSE_SEEN, 'reference'),
     (51, 24396, 5577): ((3889.0, -937.5, -174.0), FUSE_SEEN, 'reference'),
     (51, 24397, 5577): ((3791.0, -935.5, -328.0), FUSE_SEEN, 'reference'),
+    # "Freedom at Snowshadow" (5315), objective 7793 "Free Exile Prisoners from Snowshadow Energy Cages"
+    # (ActivateTargetGroupChecklist, 3 of the cage 20427): the capture has one cage unit (5886.0, -163.3), on its cage
+    # prop; the rule stood the two top-ups 3 m round the QuestDirection entry (WorldLocation2 30715), away from the other
+    # two cages the players see in the compound, so they could not be used where the cages are (#2597, report 3151: the
+    # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
+    # these two, each with an Exile Prisoner beside it at (5900, -146). 0.5 m under the sighting's stored height (cut
+    # toward zero; the captured cage's -953.101 was stored -953). Provenance reference.
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.0, -952.5, -144.0), CAGE_SEEN, 'reference'),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.0, -950.5, -175.0), CAGE_SEEN, 'reference'),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1

@@ -19,6 +19,15 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     for id <- [12_484, 12_737, 12_521, 13_150, 13_151], do: assert(id in ids, "creature #{id}")
   end
 
+  test "Freedom at Snowshadow's energy cages stand where the cages are (#2597)" do
+    # The capture has one cage unit (20427) at (5886.0, -163.3); the other two stood 3 m round a direction marker, away
+    # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175).
+    cages =
+      for s <- DesignedSpawns.for_world(51), s.creature_id == 20_427, do: {Enum.at(s.position, 0), Enum.at(s.position, 2)}
+
+    assert Enum.sort(cages) == [{5899.0, -144.0}, {5950.0, -175.0}]
+  end
+
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
