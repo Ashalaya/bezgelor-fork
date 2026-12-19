@@ -136,7 +136,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
   @moduletag :no_client_data
 
   alias BezgelorWorld.Housing.PlugChallenges
-  alias BezgelorWorld.Scripts.Housing.BathtubHooch
+  alias BezgelorWorld.Scripts.Housing.{BathtubHooch, GroundingTheStorm, RiderOnTheStorm}
 
   @plot_six_socket 1852
   @spigot 39_144
@@ -289,5 +289,100 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert BathtubHooch.waiting(20, nil) == nil
       assert BathtubHooch.waiting(27, nil) == nil
     end
+  end
+
+  describe "the Whirlwind and the Weather Control Station" do
+    # Plot 2 of the residence, a 1x1 plot (32 m by 32 m).
+    @one_by_one_socket 1161
+
+    test "their units stand on a 1x1 plot" do
+      area = PlugChallenges.area(@one_by_one_socket)
+      assert area.x_max - area.x_min == 32.0 and area.z_max - area.z_min == 32.0
+
+      for world <- [1786, 1950], unit <- PlugChallenges.layout(world) do
+        assert PlugChallenges.inside?(area, PlugChallenges.place(unit.offset, area)),
+               "#{world}: #{inspect(unit)}"
+      end
+    end
+
+    test "the funnel's launch throws a player above it and above every crystal, which hang around its upper part" do
+      [{37_662, foot} | crystals] =
+        for u <- PlugChallenges.layout(1786), do: {u.creature_id, u.offset}
+
+      assert foot == {0.0, 0.0, 0.0}
+
+      assert length(crystals) == 24
+      assert Enum.all?(crystals, &match?({37_718, _}, &1))
+
+      # Dust Devil Swoop's launch: a kind 11 ForcedMove row of a 40 m arc, which its
+      # GravityMultiplier (property 130) doubles; it clears the funnel.
+      rows = BezgelorData.Store.get_spell4_effects(RiderOnTheStorm.swoop())
+      assert %{dataBits06: arc} = Enum.find(rows, &(&1.effectType == 3 and &1.dataBits00 == 11))
+
+      assert %{dataBits02: gravity} =
+               Enum.find(rows, &(&1.effectType == 11 and &1.dataBits00 == 130))
+
+      assert float(arc) / float(gravity) == RiderOnTheStorm.launch_apex()
+      assert RiderOnTheStorm.launch_apex() > RiderOnTheStorm.funnel_height()
+
+      for {_, {dx, dy, dz}} <- crystals do
+        drawn = dy + RiderOnTheStorm.crystal_height()
+        assert drawn > RiderOnTheStorm.funnel_height() / 3
+        assert drawn + RiderOnTheStorm.crystal_range() < RiderOnTheStorm.launch_apex()
+        # Out of the launch's 5 m circle.
+        assert :math.sqrt(dx * dx + dz * dz) > 5.0
+      end
+
+      # 18 to take in a minute: more than that hang there.
+      assert length(Enum.uniq(crystals)) > 18
+    end
+
+    test "a crystal is touched at its model, above its unit, and on the way through" do
+      binding = BezgelorWorld.Scripts.Housing.AirInfusedCrystal.__script__()
+      assert binding.range == RiderOnTheStorm.crystal_range()
+      assert binding.range_height == RiderOnTheStorm.crystal_height()
+      assert binding.sweep
+    end
+
+    test "the sixth strike in a row overloads the container" do
+      results =
+        Enum.map_reduce(1..6, 0, fn _, n ->
+          case GroundingTheStorm.struck(n) do
+            {:ok, m} -> {{:ok, m}, m}
+            :overload -> {:overload, 0}
+          end
+        end)
+        |> elem(0)
+
+      assert results == [{:ok, 1}, {:ok, 2}, {:ok, 3}, {:ok, 4}, {:ok, 5}, :overload]
+      assert GroundingTheStorm.overload() == 6
+    end
+
+    test "the strike is the 3 s one, then the faster 2 s one in the second minute" do
+      assert GroundingTheStorm.strike_spell(0) == {42_764, 3_000}
+      assert GroundingTheStorm.strike_spell(59_999) == {42_764, 3_000}
+      assert GroundingTheStorm.strike_spell(60_000) == {42_778, 2_000}
+    end
+
+    test "an overload throws a player away from the container, onto the plot's ground" do
+      area = PlugChallenges.area(@one_by_one_socket)
+      [%{offset: offset} | _] = PlugChallenges.layout(1950)
+      {cx, cy, cz} = container = PlugChallenges.place(offset, area)
+
+      for {dx, dz} <- [{1.5, 0.0}, {-1.0, 1.0}, {0.0, -2.0}, {0.0, 0.0}] do
+        {x, y, z} = GroundingTheStorm.thrown_to(container, {cx + dx, cy - 1.0, cz + dz}, area)
+        assert y == area.y
+        assert x >= area.x_min + 1.0 and x <= area.x_max - 1.0
+        assert z >= area.z_min + 1.0 and z <= area.z_max - 1.0
+        # Away from the container, on the player's side of it.
+        assert (x - cx) * dx + (z - cz) * dz >= 0.0
+        assert :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) >= 8.0
+      end
+    end
+  end
+
+  defp float(bits) do
+    <<value::float-32>> = <<bits::32>>
+    value
   end
 end

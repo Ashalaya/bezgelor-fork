@@ -30,8 +30,11 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   them, and no source we have records where. Their places here (`layout/1`) are **derived** from the
   cell's props, as offsets from the cell's centre and ground: the Prospector's Detonator by its
   mining tools and the pool under the waterfall, the Moonshiner's spigot on its grape vat and the
-  still's units on the still's props. `place/2` puts an offset on a plot. A layout belongs to a plug
-  world (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
+  still's units on the still's props, the Weather Control Station's container on the cell's prop
+  that has its model, and its lightning on the platform the cell's collision meshes put around it.
+  The Whirlwind's cell holds only grass and bushes, so its funnel and crystals stand by a rule of
+  ours (a **guess**). `place/2` puts an offset on a plot. A layout belongs to a plug world
+  (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
 
   alias BezgelorData.Housing, as: Data
@@ -41,6 +44,38 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   @housing_zone 1630
 
   @margin 2.0
+
+  # The Whirlwind's Air-Infused Crystals (Creature2 37718): three rings of eight around the
+  # funnel's axis, each crystal's model drawn 22, 31 and 40 m up (its unit 4.4 m lower: the model
+  # floats above its origin, RiderOnTheStorm.crystal_height/0) and 6.5, 9 and 11.5 m out, each
+  # ring turned half a step from the one below. Guess: the recording shows crystals around the
+  # funnel's upper part (it is drawn 48.6 m high) and over the plot, and 18 of them to take in
+  # 1:00; no source gives their places or number. All stand outside the 5 m circle of the
+  # funnel's launch (Dust Devil Swoop's telegraph, TelegraphDamage 10838), whose targets they
+  # would otherwise be.
+  @crystals for ring <- 0..2,
+                step <- 0..7,
+                angle = (step + ring / 2) * :math.pi() / 4,
+                radius = 6.5 + 2.5 * ring,
+                do:
+                  {37_718,
+                   {Float.round(radius * :math.cos(angle), 2), 22.0 + 9.0 * ring - 4.4,
+                    Float.round(radius * :math.sin(angle), 2)}, 0.0}
+
+  # The Weather Control Station's Lightning Strike units (Creature2 42365): eight on a ring 5 m
+  # around the container, each at the height of the platform's floor under it (the top of
+  # PRP_Generator_ProtostarSolar_000's collision mesh, 44.5 to 45.1 m). Their number and ring are a
+  # guess: the recording shows red telegraphs over wedges of the platform's floor.
+  @strikes [
+    {8.9, 44.6, 1.7},
+    {7.4, 44.5, 5.2},
+    {3.9, 45.1, 6.7},
+    {0.4, 44.5, 5.2},
+    {-1.1, 44.6, 1.7},
+    {0.4, 44.5, -1.8},
+    {3.9, 45.1, -3.3},
+    {7.4, 44.5, -1.8}
+  ]
 
   # Plug world id => units as {Creature2 id, {dx, dy, dz} from the cell's centre and ground, yaw}.
   # Derived from the props of the plug's cell in Map\HousingPlugs00 (see the moduledoc). East is +x
@@ -74,7 +109,17 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
       {39_158, {-2.0, 1.9, -14.6}, 0.0},
       {48_562, {-4.6, 1.9, -16.4}, 0.0},
       {48_563, {0.0, 1.9, -16.5}, 0.0}
-    ]
+    ],
+    # Whirlwind (plug 212, every facing): world 1786, cell x -24864..-24832, z -25376..-25344,
+    # ground -1024.75. Its props are grass and bushes, the nearest 3.6 m from the centre: the funnel
+    # (Malgrave Dustwind, a dust devil drawn 48.6 m high at scale 2) stands on the clear centre.
+    1786 => [{37_662, {0.0, 0.0, 0.0}, 0.0} | @crystals],
+    # Weather Control Station (plug 349, every facing): world 1950, cell x -20768..-20736,
+    # z -29984..-29952, ground -1024.125. The Electrostatic Container stands where the cell's prop
+    # PRP_DefianceMilitary_PerimeterFence_000 (2542748), its own model, stands: 3.9 east, 46.0 up,
+    # 1.7 south, at the middle of the platform on top of the station (its collision mesh runs from
+    # the floor at 44.5 m to 58.9 m).
+    1950 => [{42_307, {3.9, 46.0, 1.7}, 0.0} | Enum.map(@strikes, &{42_365, &1, 0.0})]
   }
 
   @doc "WorldZone id of the Housing zone (1630)."

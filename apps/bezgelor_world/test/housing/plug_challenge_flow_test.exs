@@ -4,7 +4,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   on plot 6 stands its Detonator and Mine Spots on the plot; Gold Grab is unlocked when the owner
   walks onto the plot, not before; the Detonator starts it and wakes the Mine Spots. The Moonshiner
   Cabin on plot 1 stands its vat and stations; jumps in the vat start and count This Ain't No
-  Bathtub Hooch!, and its stations count in the brew's order.
+  Bathtub Hooch!, and its stations count in the brew's order. The Whirlwind on plot 2 launches a
+  player up its funnel, and its crystals start and count Rider on the Storm. The Weather Control
+  Station on plot 3 boosts the players on it; its container starts Grounding the Storm and
+  discharges it, the sixth strike in a row fails it, and surviving completes it.
   """
   use BezgelorDb.DataCase
 
@@ -16,12 +19,20 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Housing.{Commands, PlugChallenges}
   alias BezgelorWorld.{Instances}
   alias BezgelorWorld.Instances.Manager
-  alias BezgelorWorld.Scripts.Housing.{BathtubHooch, GoldGrab}
+  alias BezgelorWorld.Scripts.Housing.{BathtubHooch, GoldGrab, GroundingTheStorm, RiderOnTheStorm}
+  alias BezgelorWorld.Spell.SupportEffects
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
 
   @open 625
   @gold_grab 963
   @hooch 649
+  @rider 631
+  @storm 743
+  @funnel 37_662
+  @crystal 37_718
+  @container 42_307
+  @strike_unit 42_365
   @detonator 45_594
   @mine_spot 45_802
   @nugget 45_591
@@ -271,6 +282,253 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     signal.(48_559)
     assert wait_until(fn -> running(key, guid, @hooch).count == 22 end, 2_000)
   end
+
+  test "the Whirlwind: its funnel launches a player, and a crystal touched starts and counts Rider on the Storm",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "2", "212"], state)
+
+    assert wait_until(
+             fn -> length(units(key, @funnel)) == 1 and length(units(key, @crystal)) == 24 end,
+             5_000
+           )
+
+    %{2 => %{area: area, challenges: [@rider]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    for c <- units(key, @funnel) ++ units(key, @crystal),
+        do: assert(PlugChallenges.inside?(area, position(c)))
+
+    # Into the funnel's foot: it casts Dust Devil Swoop on the player, whose launch row (ForcedMove
+    # kind 11) is listed for the player's own client to jump; the server does not move the player.
+    trace_rows(GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))))
+    [funnel] = units(key, @funnel)
+    {fx, fy, fz} = position(funnel)
+    at_foot = {fx + 1.0, fy, fz}
+    Instance.player_moved(key, guid, at_foot, nil)
+
+    assert launched(guid) == RiderOnTheStorm.swoop()
+    assert zone_state(key).entities[guid].position == at_foot
+
+    # The swoop's rows run 1 ms after its cast (delayTime 1), on a timer of the zone's own.
+    assert wait_until(
+             fn ->
+               BezgelorWorld.Script.Context.has_aura?(
+                 %BezgelorWorld.Script.Context{z: zone_state(key)},
+                 guid,
+                 RiderOnTheStorm.swoop()
+               )
+             end,
+             1_000
+           )
+
+    # A crystal flown through between two position updates starts the challenge and counts one; a
+    # second counts two; the first, flown through again, counts nothing (it is out of the player's
+    # sight). Standing at a crystal's unit, under its model, takes nothing.
+    [first, second, third | _] = units(key, @crystal)
+    fly_through(key, guid, first, {fx, fy, fz})
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @rider)) end, 3_000)
+
+    # Taken, it plays the glow and the sound of Algoroc's Loftite crystals for its taker: the player
+    # casts the spell on itself for its visuals alone, and its Go lists the player as the target
+    # (0x4, with which the client plays the spell's target visuals) with no effect.
+    assert %{flags: flags, effects: []} = self_entry(guid, RiderOnTheStorm.crystal_visual())
+    assert Bitwise.band(flags, 0x4) != 0
+
+    fly_through(key, guid, second, {fx, fy, fz})
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @rider)) end, 3_000)
+
+    fly_through(key, guid, first, {fx, fy, fz})
+    Instance.player_moved(key, guid, position(third), nil)
+    Process.sleep(600)
+    assert running(key, guid, @rider).count == 2
+  end
+
+  # Out from the funnel's axis across a crystal's model, 5 m each side of it (out of its reach at
+  # both updates), then down to the plot's ground away from the funnel. The crystals of a ring are
+  # 5 m apart: a path out from the axis passes 4.6 m from the next ones. Up to the first point and
+  # down from the last one are relocations (over 20 m), which count only where they end.
+  defp fly_through(key, guid, crystal, {fx, fy, fz}) do
+    {x, y, z} = position(crystal)
+    y = y + RiderOnTheStorm.crystal_height()
+    out = :math.sqrt((x - fx) ** 2 + (z - fz) ** 2)
+    {ux, uz} = {(x - fx) / out, (z - fz) / out}
+    Instance.player_moved(key, guid, {x - 5.0 * ux, y, z - 5.0 * uz}, nil)
+    Instance.player_moved(key, guid, {x + 5.0 * ux, y, z + 5.0 * uz}, nil)
+    Instance.player_moved(key, guid, {fx + 12.0, fy, fz + 12.0}, nil)
+  end
+
+  # Player `guid`'s entry in the ServerSpellGo of its cast of `spell4_id` (the packets reach the
+  # player's connection, the test process), or nil when no such cast started within a second.
+  defp self_entry(guid, spell4_id) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{spell4_id: ^spell4_id, caster_id: ^guid, server_unique_id: id} -> go_entry(id, guid)
+          _ -> self_entry(guid, spell4_id)
+        end
+    after
+      1_000 -> nil
+    end
+  end
+
+  defp go_entry(id, guid) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_go, bin}} ->
+        case SpellPacketDecode.go(bin) do
+          %{server_unique_id: ^id, targets: targets} -> Enum.find(targets, &(&1.unit_id == guid))
+          _ -> go_entry(id, guid)
+        end
+    after
+      1_000 -> nil
+    end
+  end
+
+  # The ForcedMove rows (effect type 3) the zone works out: a trace copies the units
+  # (BezgelorWorld.Zone.TrampolinePadsZoneTest).
+  defp trace_rows(pid) do
+    {:module, _} = Code.ensure_loaded(SupportEffects)
+    forced_move = [3 | List.duplicate(:_, 8)]
+    :erlang.trace_pattern({SupportEffects, :apply, 9}, [{forced_move, [], [{:return_trace}]}], [])
+    :erlang.trace(pid, true, [:call])
+    on_exit(fn -> :erlang.trace_pattern({SupportEffects, :apply, 9}, false, []) end)
+  end
+
+  # The spell of the next kind 11 row listed for player `guid`, or nil.
+  defp launched(guid) do
+    receive do
+      {:trace, _, :return_from, {SupportEffects, :apply, 9}, {targets, _, _}} ->
+        row_spell(targets, guid) || launched(guid)
+    after
+      5_000 -> nil
+    end
+  end
+
+  defp row_spell(targets, guid) do
+    Enum.find_value(targets, fn %{unit: unit, effects: effects} ->
+      unit.guid == guid and
+        Enum.find_value(effects, fn
+          %{entry: %{effectType: 3, dataBits00: 11, spellId: spell}} -> spell
+          _ -> nil
+        end)
+    end)
+  end
+
+  test "the Weather Control Station: the boost on the plot, the container starts the storm, six strikes in a row fail it",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "3", "349"], state)
+
+    assert wait_until(
+             fn ->
+               length(units(key, @container)) == 1 and length(units(key, @strike_unit)) == 8
+             end,
+             5_000
+           )
+
+    %{3 => %{area: area, challenges: [@storm]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [container] = units(key, @container)
+    {cx, cy, cz} = position(container)
+    assert PlugChallenges.inside?(area, {cx, cy, cz})
+
+    # On the platform beside the container: the Weatherman Utility Boost.
+    Instance.player_moved(key, guid, {cx + 1.5, cy - 1.0, cz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @storm) end, 3_000)
+    assert wait_until(fn -> boosted?(key, guid) end, 3_000)
+
+    # Using the container starts the challenge.
+    use_container(key, guid)
+    assert wait_until(fn -> running(key, guid, @storm) != nil end, 3_000)
+
+    # Five strikes, a discharge, then five more: still running.
+    landed = fn n ->
+      for _ <- 1..n, do: trigger(key, "ElectrostaticContainer", :on_timer, [:landed, nil])
+    end
+
+    landed.(5)
+    use_container(key, guid)
+    Process.sleep(200)
+    landed.(5)
+    Process.sleep(200)
+    assert running(key, guid, @storm) != nil
+
+    # The sixth in a row overloads the container: the challenge fails and the player is thrown off
+    # the platform onto the plot's ground.
+    landed.(1)
+    assert wait_until(fn -> running(key, guid, @storm) == nil end, 3_000)
+
+    assert wait_until(
+             fn ->
+               {_, y, _} = zone_state(key).entities[guid].position
+               abs(y - area.y) < 0.5
+             end,
+             3_000
+           )
+
+    # Off the plot: the boost goes.
+    Instance.player_moved(key, guid, {area.x_max + 20.0, area.y, area.z_max + 20.0}, nil)
+    assert wait_until(fn -> not boosted?(key, guid) end, 3_000)
+  end
+
+  test "Grounding the Storm completes when it is survived", %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "3", "349"], state)
+    assert wait_until(fn -> length(units(key, @container)) == 1 end, 5_000)
+
+    [container] = units(key, @container)
+    {cx, cy, cz} = position(container)
+    Instance.player_moved(key, guid, {cx + 1.5, cy - 1.0, cz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @storm) end, 3_000)
+
+    me = self()
+    handler = "storm-#{System.unique_integer([:positive])}"
+
+    :telemetry.attach(
+      handler,
+      [:bezgelor, :script, :creature_spell],
+      fn _event, _m, meta, _ -> send(me, {:creature_spell, meta.creature_id, meta.spell4_id}) end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+
+    use_container(key, guid)
+    assert wait_until(fn -> running(key, guid, @storm) != nil end, 3_000)
+
+    # Lightning strikes the platform: a Lightning Strike unit casts the 3 s strike.
+    assert spell_from(@strike_unit, [42_764], 6_000) == 42_764
+
+    trigger(key, "ElectrostaticContainer", :on_timer, [{:survived, guid}, nil])
+    assert wait_until(fn -> running(key, guid, @storm) == nil end, 3_000)
+
+    assert match?(
+             %{challenges: %{records: %{@storm => %{completion_count: n}}}} when n >= 1,
+             challenges(key, guid)
+           )
+  end
+
+  # The container's use is a rapid-tap window of the client's (ClientSideInteraction 58): the
+  # zone counts it when the client answers, so the test calls the script as that answer would.
+  defp use_container(key, guid),
+    do:
+      trigger(key, "ElectrostaticContainer", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @container},
+        :activate
+      ])
+
+  defp boosted?(key, guid),
+    do:
+      BezgelorWorld.Script.Context.has_aura?(
+        %BezgelorWorld.Script.Context{z: zone_state(key)},
+        guid,
+        GroundingTheStorm.boost()
+      )
 
   # The first of `spells` a `creature_id` unit executes within `timeout` ms (nil if none).
   defp spell_from(creature_id, spells, timeout) do

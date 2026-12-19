@@ -230,7 +230,9 @@ defmodule BezgelorWorld.Script.Actions do
       `{:screen_effect_end, who, id}`
     * `{:visual_effect_end, who, visual_effect_id}` - end one that lasts until it is ended (a sky)
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
-      (no effect of it runs: a staged scene's dissolve)
+      (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
+      also lists each player as the cast's target, with no effect, so the spell's target visuals (a
+      buff's glow and sound) play on them
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the

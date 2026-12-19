@@ -1275,6 +1275,13 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655. Timer at the start: 5:00; 5:00 on two frames at 0/25 under an NPC window (flag 0x04, starts at its place), 4:58 at 1656. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199); the most recent one is used."
   },
   {
+   "id": 631,
+   "name": "Rider on the Storm",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Watch WildStar, 'WildStar Housing - Whirlwind 1x1 Plot (Riders on the Storm)', 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8&t=69. Timer at the start: 0:59; housing challenge; the tracker is first readable at 1:09.5 with 00:59 and 1/18 (the first crystal touched started it), 00:58 at 1:10; 2014 client, read as 1:00."
+  },
+  {
    "id": 647,
    "name": "Tanglevine Trouble",
    "duration_ms": 420000,

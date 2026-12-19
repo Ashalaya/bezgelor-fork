@@ -11182,7 +11182,7 @@ it is designed.
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 `docs/research/2026-10-11-events-challenges.md`. NexusForever has none.
 
-- `Time limit per challenge: a retail time where a source shows one, else 5 minutes` — no table column: the retail server sent it (ServerChallengeUpdate TimeTotalActive; NF's capture notes: "varies, most commonly 5 minutes"). A challenge whose timer a retail recording shows at the start is listed in `apps/bezgelor_data/priv/data/designed_challenge_durations.json` with the recording in `basis` (the timer on the first frame of the start in retail recordings: FlamingGnats' and Mirta's Dominion and Menelamdir's Exile playthroughs of late 2018, Kirsti's Exile playthrough of 2014 and 2015, and challenge guides and playthroughs of 2014 to 2017; 257 challenges, from 25 s to 10 minutes, 5 minutes for about a third of them. Every time is a multiple of 5 s but one: Race to the Unknown runs 112 s, and its medal tiers in the client are 45 and 56 s. Clients of 2014 and 2015 show the limit minus one second on that frame (Kirsti's mid-2015 client two seconds, checked against challenges also recorded in 2018), which is added back; a few 2018 starts show it too and are read the same way. Where years differ the most recent recording is used: ten Algoroc challenges ran longer in 2018 than in 2014. Two twins with the same name, text and tiers share their twin's time, and so do the Exile copies of two Dominion challenges); the rest keep 5 minutes until a source is found — `Challenge.duration_ms/1` — reference (listed), designed (the 5-minute default) (2026-12-13)
+- `Time limit per challenge: a retail time where a source shows one, else 5 minutes` — no table column: the retail server sent it (ServerChallengeUpdate TimeTotalActive; NF's capture notes: "varies, most commonly 5 minutes"). A challenge whose timer a retail recording shows at the start is listed in `apps/bezgelor_data/priv/data/designed_challenge_durations.json` with the recording in `basis` (the timer on the first frame of the start in retail recordings: FlamingGnats' and Mirta's Dominion and Menelamdir's Exile playthroughs of late 2018, Kirsti's Exile playthrough of 2014 and 2015, and challenge guides and playthroughs of 2014 to 2017; 258 challenges, from 25 s to 10 minutes, 5 minutes for about a third of them. Every time is a multiple of 5 s but one: Race to the Unknown runs 112 s, and its medal tiers in the client are 45 and 56 s. Clients of 2014 and 2015 show the limit minus one second on that frame (Kirsti's mid-2015 client two seconds, checked against challenges also recorded in 2018), which is added back; a few 2018 starts show it too and are read the same way. Where years differ the most recent recording is used: ten Algoroc challenges ran longer in 2018 than in 2014. Two twins with the same name, text and tiers share their twin's time, and so do the Exile copies of two Dominion challenges); the rest keep 5 minutes until a source is found — `Challenge.duration_ms/1` — reference (listed), designed (the 5-minute default) (2026-12-13)
 - `Cooldown 30 minutes after a completion or a failure` — NF's notes: "typically 30 minutes" — `Challenge:@cooldown_ms` — designed (reference)
 - `Out of the area: 10 s to come back before the challenge fails` — NF's notes: "typically 10 seconds" — `Challenge:@area_fail_ms` — designed (reference)
 - `Unlock on entering the challenge's area (worldZoneIdRestriction, else worldZoneId)` — the log groups by zone; area entry avoids a flood of 28 "Unlocked!" popups per zone — `Challenge.area_index/0` — designed
@@ -11959,6 +11959,56 @@ are not listed.
   retail recording and the wiki's description; the client's units, activate spells and texts. Where:
   `Scripts.Housing.BathtubHooch`, `HoochStation`. Status: designed (the jump test, the random choice, the repeated
   line, the line's unit); reference (the order, the texts).
+- **Rider on the Storm (631, Whirlwind).** The Whirlwind's cell (world 1786) holds only grass and bushes, the
+  nearest 3.6 m from its centre. The funnel (Malgrave Dustwind, 37662, drawn 48.6 m high: its model's 24.3 m by
+  its header bounds at modelScale 2) stands at the centre, on the ground. 24 Air-Infused Crystals (37718) hang
+  around its axis in three rings of eight, their models drawn 22, 31 and 40 m up and 6.5, 9 and 11.5 m out, each
+  ring turned half a step from the one below. The recording shows crystals around the funnel's upper part, and 18
+  to take in 1:00; nothing gives their places or number. All stand outside the 5 m circle of the funnel's launch.
+  A living player within **3 m** of the funnel's foot is cast Dust Devil Swoop (Spell4 39913), the spell of
+  Malgrave's Tanglewind Dust Devil, which the Dustwind resembles (a Malgrave dust devil by name, with the same
+  visibility prerequisite, 5353). Swoop's ForcedMove row is a kind 11 launch with a 40 m arc, which the player's
+  own client makes. Its GravityMultiplier 0.5 doubles it to about 80 m, above the funnel, and its
+  MoveSpeedMultiplier 2.0 lets the player steer for 7 s; the low gravity also spares the fall. A crystal counts
+  for a player who touches its model and runs the challenge or can start it (the first one starts it, as the
+  recording's tracker shows 1/18 when it first appears). The touch is a sphere of **3 m** (the model's half-height
+  and a player's hit radius) about the point **4.4 m** above the unit, where the model is drawn (2.4 to 6.4 m above
+  its origin by its header bounds at modelScale 0.9); a player who passes through it between two position updates
+  touches it too. A taken crystal is out of that player's sight for **30 s**, and other players still see and
+  take it. A taken crystal plays its taker the visuals of Spell4 29931, the Loftite Cliffs jump buff of Algoroc,
+  cast for its visuals alone with the player listed as its target and no effect (the client plays a spell's
+  target visuals only on a unit its Go lists): Spell4VisualGroup 4484, a glow and the sound
+  Play_Potent_Loftite_Aura, the group of the Loftite crystals a player jumps through in Algoroc (40401, "Crystal
+  Jump Through") and of the Weather Control Station's boost (42750). No client table gives the crystal a spell or
+  a sound; a player who played the game remembers a shard's sound like that of Algoroc's crystals when one was
+  taken, and recognised this one in the client (the station's boost plays it). The challenge runs 1:00 (the recording; listed in `designed_challenge_durations.json`). Basis: the
+  retail recording (walk into the disc at the funnel's foot, carried up, drifting around and above the funnel,
+  crystals touched with no key, back into the disc and up again, 18 with 0:15 left) and the client's spell and
+  model data. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.RiderOnTheStorm`, `AirInfusedCrystal`.
+  Status: derived (the launch, the touch's centre); guess (the places, the foot's range, the crystal rules, the
+  taken crystal's sound).
+- **Grounding the Storm (743, Weather Control Station).** The Electrostatic Container (42307) stands where the
+  cell's prop PRP_DefianceMilitary_PerimeterFence_000 (2542748, the container's own model) stands: (3.9, 46.0,
+  1.7) from the cell's centre and ground (world 1950), in the middle of the platform on top of the station, whose
+  floor is the top of the solar generator's collision mesh, 44.5 to 45.1 m up and 12 m or more across. Eight
+  Lightning Strike units (42365, invisible; the strike's cast group) stand on that floor on a ring 5 m around the
+  container. The container's use (a rapid-tap window, ClientSideInteraction 58) starts the challenge, and later
+  discharges the container. While a player on the plot runs it, a Lightning Strike unit picked at random casts
+  Lightning Strike (Spell4 42764, 3 s, a 3 m circle that damages and knocks down the players in it) **every 4 s**,
+  the first **1 s** after the start, and the faster one (42778, 2 s) **from 60 s** on. The container counts the
+  strikes since its last discharge and wears its Charged aura (42763) meanwhile; the **6th** (the client's hint:
+  "will overload upon receiving 6 consecutive lightning strikes") fails the challenge of every player on the plot
+  who runs it and throws each **16 m** away from the container onto the plot's ground, kept 1 m inside the plot,
+  over **1.5 s** along a 6 m arc (a flight; Electric Knockback, 45363, is played for its visual). Surviving
+  completes the challenge **250 ms** before its timer runs out: the client has no count for it, and the 60 other
+  challenges whose first tier is 0 are races that complete at their indicator, so the script completes it. A
+  player on the plot has the Weatherman Utility Boost (Spell4 42750, "CH743": jump height 4 m, no falling damage),
+  looked at **every second**, and loses it off the plot: the climb up the station's Code Transmitter is in steps of
+  3.6 to 3.8 m (its collision mesh), above a plain jump's 2.5 m. The cadence fits the recording: the failed attempt
+  was thrown off about 23 s after the start, after six strikes. Basis: the retail recording, the client's units,
+  spells, texts and the plug's props. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.GroundingTheStorm`,
+  `LightningStrike`. Status: derived (the container's place, the floor's height); guess (the ring, the cadence, the
+  throw, the boost's area).
 
 ## Tradeskills, gathering and crafting
 

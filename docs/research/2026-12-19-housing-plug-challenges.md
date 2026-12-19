@@ -89,6 +89,44 @@ Bucket (48559, activate 1589, 2,000 ms, 3 m), the Still (39158, 41309 "Filling t
 to the still!" have three variants each (441855, 441968, 441977; 441848, 441969, 441972; 441856, 441974, 441975).
 The vat itself is scenery: nothing in the client counts a jump.
 
+### Rider on the Storm (631) and Grounding the Storm (743): the client tables
+
+**Whirlwind (plug 212, world 1786 at every facing).** The cell's props are grass and bushes only, the nearest 3.6 m
+from its centre: the funnel and the crystals are units. Creature2 37662 "Malgrave Dustwind" ("Housing 1x1
+Whirlwind Plug", model Wind_DustDevil_4mR at scale 2, visibility prerequisite 5353) is the funnel; 37718
+"Air-Infused Crystal" (PRP_Floating_EldanPowerCrystal_001, modelScale 0.9) the crystal. Neither has a spell, and
+no Spell4 row names the Whirlwind or its challenge, so the server chose when the funnel lifts. The nearest kin is
+Malgrave's Tanglewind Dust Devil (36581, the same visibility prerequisite): its polling spell 39911 ("Dramatically
+increase the height and duration of your jump", 7 m range) casts Dust Devil Swoop (39913) every 1.5 s. Swoop's
+telegraph is a 5 m circle (TelegraphDamage 10838). Its ForcedMove row is a kind 11 launch with a 40 m arc, the
+row the trampolines and jump pads use, which the player's own client turns into the jump. Its other rows set
+GravityMultiplier 0.5 and MoveSpeedMultiplier 2.0 for 7 s. Under the half gravity the launch rises 80 m, as the
+Thayd vista trampolines' 15 m arc rises 30 m. Galeras' Cyclone Elevator (41909 to 41911) lifts the same way, with
+a no-falling-damage aura. Challenge 631 has no flags: no start place, no automatic start.
+
+The models' header bounds give their sizes. The funnel's Wind_DustDevil_4mR is 24.3 m tall, 48.6 m at its scale
+of 2. The crystal's model is drawn 2.71 to 7.09 m above its origin, 2.4 to 6.4 m at its scale of 0.9: a player
+reaches for it about 4.4 m above the unit's position.
+
+**Weather Control Station (plug 349, world 1950 at every facing).** The cell stacks a Defiance tower, a Freebot
+Code Transmitter, scaffolding and a Protostar solar generator to a round platform whose floor (the top of the
+generator's collision mesh) is 44.5 to 45.1 m above the cell's ground and 12 m or more across. On its middle
+stands the prop PRP_DefianceMilitary_PerimeterFence_000 (2542748) at (3.9, 46.0, 1.7), whose collision mesh rises
+from the floor to 58.9 m: it is the model of the Electrostatic Container (42307, "CH743 - Electrostatic Container
+(Challenge Target)"), so the container stands on it. The Code Transmitter's steps are 3.6 to 3.8 m apart.
+
+* The container's activate spells are Discharging 42765 ("Challenge Active", behind prerequisite 16614: challenge
+  743) and 42751 ("Challenge Start"), both ClientSideInteraction 58 (rapid tap: threshold 1200, 15 s, +300 a
+  press, decay 1200), 8 m range. 42765 also removes "Charged" (42763, "Electrically Charged.") from the container.
+* Lightning Strike 42764 (3 s cast) and 42778 ("Faster", 2 s): cast group TargetGroup 5526, the Lightning Strike
+  unit (42365, InvisibleMan); a 3 m circle around the caster (TelegraphDamage 8958 and 8959), up to 20 targets
+  within 5 m of the player factions; Damage, a 2 s CCStateSet and a FacilityModification at 4 s.
+* Electric Knockback (45363) is a ForcedMove only. Weatherman Utility Boost (42750, "CH743", "Allows you to reach
+  higher locations to repair systems at difficult to reach heights. Reduces falling damage.") sets JumpHeight 4.0
+  (2.5 by default), FallingDamageMultiplier 0 and FrictionMax 2.0 until removed.
+* 743 is time-tiered with a first tier of 0 and no count. Of the 61 such challenges it is the only one to survive;
+  the others are races that complete at their indicator.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -144,12 +182,32 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   plug cell's centre are read from the plug's scenery and the recordings.
 * Gold Grab and This Ain't No Bathtub Hooch! are played as the recordings show. The other challenges are
   unlocked on their plots, but their units are not placed yet, so they cannot be played.
+* Rider on the Storm: a player who walks into the funnel's foot is cast Dust Devil Swoop, and the client's own
+  launch throws the player about 80 m up, over the 48.6 m funnel. The player steers down in low gravity past
+  24 crystals around the funnel's upper half. A crystal counts when the player touches its model, also between
+  two position updates. The first crystal touched starts the challenge, and each counts one. A taken crystal
+  leaves the taker's sight for 30 s and plays the glow and sound of Algoroc's Loftite crystals for them.
+* Grounding the Storm: the container's use starts it; lightning strikes the platform every 4 s; a discharge resets
+  the container's count, the sixth strike in a row fails the challenge and throws the player off, and surviving
+  completes it. A player on the plot has the Weatherman Utility Boost to climb the station.
 
 ## Tested in the client (2026-12-19)
 
 * Walking onto each of four 1x1 plots (Cubig Feeder, Whirlwind, Weather Control Station, Bone Pit) unlocked its
   own challenge and no other; entering the residence unlocked none.
 * Gold Grab and This Ain't No Bathtub Hooch! were played to completion, the latter in 55 of its 60 seconds.
+* The Whirlwind's first version lifted the player 20 m with a server move. The player stopped below half the
+  funnel's height, and crystals the player touched did not count, because the range was measured at the unit,
+  4.4 m under the crystal's model, once every 250 ms. The client's own launch and the touch at the model replaced
+  both.
+* The second version threw the player above the funnel and let them steer through the crystals; each crystal
+  taken counted once and left the player's sight. A player who played the game remembered a shard's sound, like
+  that of Algoroc's Loftite crystals, when a crystal was taken. No client table gives the crystal a spell or a
+  sound. Spell4VisualGroup 4484 holds the sound Play_Potent_Loftite_Aura of the Loftite crystals a player jumps
+  through in Algoroc (40401 "Crystal Jump Through", 29931) and of the Weather Control Station's boost (42750); the
+  player recognised it as the sound remembered. A taken crystal now plays it: 29931 cast for its visuals alone,
+  with the player listed as the cast's target and no effect, since the client plays a spell's target visuals only
+  on a unit its Go lists (a first try that listed nobody played nothing).
 
 ## Known differences and open questions
 
@@ -177,6 +235,14 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   which the server does not evaluate; the client offers its F key on our server all the same.
 * What Gold Grab's explosions do to a player (damage and a 1.5 s crowd control in the client data) is not yet
   checked against the recording's numbers.
+* Dust Devil Swoop's low gravity lasts 7 s, after which the launched player falls at the normal rate; in the
+  recording the player hangs in the air for 20 s and more. Whether a mounted player is launched the same
+  as one on foot is not checked (in the recording, only briefly, and dismounted). The crystals' places and
+  number, whether they came back during a run, and the sound a taken one made in retail, are not known.
+* Grounding the Storm's strikes are 3 m circles around eight points of the platform, where the recording shows
+  red wedges of its floor. The "You cannot do that yet" seen at a second discharge (a cooldown, inference) is not
+  built. Whether a strike can hit the player, and what the recording's 9640 over the thrown player was, are not
+  known; here the strikes hurt players in their circles, as their spell does, and the throw does no damage.
 
 ## Sources
 
@@ -187,4 +253,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Aggronaut, "Super Grape Stomper", 2014-06-11: cooldown and the Moonshiner rewards.
 * The recordings named above.
 * The client tables: Challenge, HousingPlugItem, World (`chunkBounds`, `plugAverageHeight`), WorldSocket,
-  Creature2, Spell4, Spell4Effects, SpellPhase, TelegraphDamage and the localized texts.
+  Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
+  TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints, Prerequisite, UnitProperty2,
+  ClientSideInteraction and the localized texts; the plug cells' props in the area files of
+  `Map\HousingPlugs00` and their collision meshes (`tools/research/npe/prop_bindings.py`,
+  `tools/traversal/world_geometry.py`).
