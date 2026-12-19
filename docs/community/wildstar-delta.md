@@ -13,7 +13,7 @@ Of the **27,704** pieces of generated data on this page, **4,301** (15.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,792 | 49.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,611 | 34.7% |
 
-Besides the data, 2,556 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 640 of them are guesses or still to be tuned.
+Besides the data, 2,560 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 641 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,7 +121,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 337 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 308 | 239 | 28.7% | 42 / 303 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 576 | 2,429 | 926 | 23.6% | 44 / 237 |
+| [Open world and spawns](#open-world-and-spawns) | 576 | 2,429 | 926 | 23.6% | 45 / 241 |
 | [Instances and bosses](#instances-and-bosses) | 712 | 10,490 | 6,726 | 37.5% | 41 / 234 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 38 | 1,579 | 77.1% | 21 / 197 |
@@ -129,7 +129,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 109 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 383 / 915 |
-| **All** | 4,301 | 13,792 | 9,611 | 34.7% | 640 / 2,556 |
+| **All** | 4,301 | 13,792 | 9,611 | 34.7% | 641 / 2,560 |
 
 ## Combat and classes
 
@@ -1108,13 +1108,13 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-237 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 143 designed with a stated basis, 7 deviations from NexusForever, 43 taken from the client.
+241 entries in the [designed-values register](../design/designed-values.md): 45 guess or to tune, 146 designed with a stated basis, 7 deviations from NexusForever, 43 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Designed spawns (#102) | 90 | 15 | 55 | 0 | 20 |
 | Mounts | 16 | 1 | 10 | 2 | 3 |
-| Public events | 46 | 11 | 28 | 4 | 3 |
+| Public events | 50 | 12 | 31 | 4 | 3 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 64 | 14 | 36 | 0 | 14 |
 
@@ -1144,6 +1144,7 @@ The guesses and the values still to tune:
 | Public events | A Rockgnasher Canimid kill counts 5 towards Pikefall's 60 (50 drills or kills) | guess |
 | Public events | Pikefall Expedition (49) leaves out its supply depots (objective 59, type 28 VirtualItemDeposit) and starts only from a GM command (/c event start 49) until ... | guess |
 | Public events | Pikefall Expedition's (49) area is a 75 m circle round the kill objectives' WorldLocation2 16309 (radius 72.5), 126 m south of the event's own WorldLocation2... | guess |
+| Public events | A player's virtual items belong to the event: a pickup adds to the player's hold for that event, a deposit takes the depot's items out of it whole, and the h... | guess |
 | Public events | The generated open-world definitions (public_event_open_world.json): proximity start 100 units or more round the anchor, 5 minutes between runs, the steps in... | guess |
 | Public events | Units of a generated event: the creature an objective's text names ( | guess |
 | Public events | Spawned units of a generated event: the count the objective needs (6 for a count-less Exterminate, 3 defended units, at most 40), in a ring of 14 units round... | guess |
