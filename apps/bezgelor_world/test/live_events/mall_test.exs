@@ -87,6 +87,8 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
             {@illium, [68_648, 68_653, 72_585]},
             {@thayd, [68_652, 68_654, 72_585]}
           ] do
+        # (and the Snowtron Smash's ring: the ice field and the city's Snowtron)
+        expected = Enum.sort(expected ++ [70_816, if(world == @illium, do: 70_852, else: 70_853)])
         {state, []} = LiveEventHooks.sync(empty(world))
         assert event_units(state) == []
 

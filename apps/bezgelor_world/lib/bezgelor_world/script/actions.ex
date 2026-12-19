@@ -174,7 +174,10 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
-      a battleground's victory points), `{:public_event, :owner, event_id,
+      a battleground's victory points), `{:public_event, :drain, event_id,
+      {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
+      with an optional attacker credited for them: `{objective_id, amount, attacker}`),
+      `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
       `{:public_event, :complete, event_id, :success | :failure}` - the zone's

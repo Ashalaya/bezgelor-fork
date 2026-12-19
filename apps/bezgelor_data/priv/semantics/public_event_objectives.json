@@ -5750,7 +5750,10 @@
      "note": "a plain counting type: a percent bar only with flag 0x4000"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.PublicEvent.drain/4",
+    "BezgelorWorld.PublicEvent.with_pool_type/2"
+   ],
    "tests": [
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
@@ -5852,7 +5855,7 @@
      "reason": "A dungeon or expedition script names objective 1817 (type 21, Main) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
-   "next_experiment": "A resource pool has no driver on the server; the Reconstructive Memory Dive expedition and the Warplot events use it (#245).",
+   "next_experiment": "A pool is drained by its content's script (`PublicEvent.drain/4`); the generic engine moves none by itself, so every row still needs a script that names it.",
    "columns": {
     "objectId": {
      "name": "objectId",

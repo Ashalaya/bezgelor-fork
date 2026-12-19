@@ -114,6 +114,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           not Map.has_key?(pe.definitions, id) ->
         {state, {:error, {:other_world, template.world_id}}}
 
+      not live_event_on?(Map.get(pe.definitions, id) || Definitions.get(id)) ->
+        {state, {:error, :event_closed}}
+
       true ->
         template = template || PublicEvent.synthetic_template(id)
         definition = Map.get(pe.definitions, id) || Definitions.get(id)
@@ -214,6 +217,23 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # A ResourcePool (type 21) objective is drained by `amount`: the meter the client draws is what is left of it
+  # (`PublicEvent.drain/5`). `{objective_id, amount}` credits nobody; `{objective_id, amount, attacker}` credits
+  # the member's share.
+  def script_op(state, :drain, id, {objective_id, amount}, effect),
+    do: script_op(state, :drain, id, {objective_id, amount, nil}, effect)
+
+  def script_op(state, :drain, id, {objective_id, amount, attacker}, effect) do
+    case get(state).events[id] do
+      nil ->
+        state
+
+      event ->
+        {event, out} = PublicEvent.drain(event, objective_id, amount, now(), attacker)
+        state |> put_event(id, event) |> apply_out(id, out, effect)
+    end
+  end
+
   def script_op(state, op, id, arg, _effect) do
     Logger.warning("[PublicEvent] Unknown script operation #{inspect(op)} on #{id} (#{inspect(arg)})")
     state
@@ -275,6 +295,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       Map.has_key?(pe.events, id) ->
         state
 
+      not live_event_on?(d) ->
+        state
+
       Map.get(pe.cooldowns, id, now) > now ->
         with true <- quest_waiting?(state, d),
              started = start_if_due(state, d, now, effect),
@@ -293,6 +316,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         start_if_due(state, d, now, effect)
     end
   end
+
+  # An event of a live event (a holiday's, `live_event` in its definition) runs only while that event is on
+  # (`BezgelorWorld.LiveEvents`): none of its starts applies, and a GM's or the portal's is refused the same way.
+  @doc "May the definition's event run now (the live event it names, when it names one, is on)?"
+  def live_event_on?(%{live_event: id}) when is_binary(id), do: BezgelorWorld.LiveEvents.active?(id)
+  def live_event_on?(_d), do: true
 
   # An event resting after a run starts again for a player whose quest waits for it and who stands in its area (or its
   # zone): a CompleteEvent objective is never out of reach for five minutes (designed, docs/design/designed-values.md).
@@ -942,7 +971,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     record_run(state, event, meta, result, now)
     cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
-    summary = PublicEvent.summary(event, now) |> Map.put(:finished_at, DateTime.utc_now())
+    # (a finished event holds no units: its own are despawned or were never the event's)
+    summary =
+      event
+      |> Map.put(:units, %{})
+      |> PublicEvent.summary(now)
+      |> Map.put(:finished_at, DateTime.utc_now())
 
     put(state, %{
       pe
