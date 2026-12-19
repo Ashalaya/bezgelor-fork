@@ -88,10 +88,10 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
       fn id -> Enum.any?(Map.get(spawns, id, []), & &1.live) end
     end
 
-    test "816 (activate, activate, dig) is played in order: start, two unit clues, a search" do
+    test "816 (kill, kill, dig) is played in order: start, two unit clues, a search" do
       assert {:ok, %{start: 21529, clues: [a, b, d]}} = ExplorerPlan.hunt_plan(mission(816), 0, 51, spawned_in_51())
-      assert %{index: 0, kind: :activate, creatures: [_ | _]} = a
-      assert %{index: 1, kind: :activate} = b
+      assert %{index: 0, kind: :kill, creatures: [_ | _]} = a
+      assert %{index: 1, kind: :kill} = b
       assert %{index: 2, kind: :dig, clue: clue, site: %{radius: r}} = d
       assert is_integer(clue) and r >= 20.0
     end
@@ -101,30 +101,39 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
       assert {:ok, %{clues: []}} = ExplorerPlan.hunt_plan(mission(816), 0b111, 51, spawned_in_51())
     end
 
-    test "a kill clue that names no creature is a gap: the server solves a clue only by a creature" do
-      # 787 clue 0 and 815 clue 2: CreatureDrop clues with creature 0 and target group 0 (a place and a radius).
-      assert {:error, {:clue_no_creature, 0, :kill}} = ExplorerPlan.hunt_plan(mission(787), 0, 51, spawned_in_51())
-      assert {:error, {:clue_no_creature, 2, :kill}} = ExplorerPlan.hunt_plan(mission(815), 0, 51, spawned_in_51())
+    test "an activate clue that names no creature is a gap: the server solves a clue only by a creature" do
+      # 787 clue 0 and 815 clue 2: ActivateCreature clues with creature 0 and target group 0 (a place and a radius).
+      assert {:error, {:clue_no_creature, 0, :activate}} = ExplorerPlan.hunt_plan(mission(787), 0, 51, spawned_in_51())
+      assert {:error, {:clue_no_creature, 2, :activate}} = ExplorerPlan.hunt_plan(mission(815), 0, 51, spawned_in_51())
 
-      text = ExplorerPlan.describe_gap(787, {:clue_no_creature, 0, :kill})
+      text = ExplorerPlan.describe_gap(787, {:clue_no_creature, 0, :activate})
       assert text =~ "path mission 787"
       assert text =~ "server gap"
       assert text =~ "no creature"
     end
 
     test "a kill clue whose creatures are placed as objects is a gap: no attack reaches them" do
-      # 792 clue 0: 21211 "Disturbed Snow Mound"; 879 clue 0: 23135 "Eldan Lockbox". Both spawn as entity type 10.
+      # 792 clue 2 wants an Ikthian Dissector (21373) killed. No clue of the data is such a gap; `unit?` makes it one.
       only_objects = fn _ -> false end
-      assert {:error, {:clue_object, 0, [21211]}} = ExplorerPlan.hunt_plan(mission(792), 0, 51, spawned_in_51(), only_objects)
-      assert {:error, {:clue_object, 0, [23135]}} = ExplorerPlan.hunt_plan(mission(879), 0, 51, spawned_in_51(), only_objects)
+      assert {:error, {:clue_object, 2, [21373]}} = ExplorerPlan.hunt_plan(mission(792), 0, 51, spawned_in_51(), only_objects)
 
-      text = ExplorerPlan.describe_gap(792, {:clue_object, 0, [21211]})
+      text = ExplorerPlan.describe_gap(792, {:clue_object, 2, [21373]})
       assert text =~ "server gap"
       assert text =~ "objects"
 
       # With a unit among them the kill is planned.
-      assert {:ok, %{clues: [%{kind: :kill, creatures: [21211]} | _]}} =
-               ExplorerPlan.hunt_plan(mission(792), 0, 51, spawned_in_51(), fn id -> id == 21211 end)
+      assert {:ok, %{clues: [_, _, %{kind: :kill, creatures: [21373]}]}} =
+               ExplorerPlan.hunt_plan(mission(792), 0, 51, spawned_in_51(), fn id -> id == 21373 end)
+    end
+
+    test "the objects of an activate clue are used: snow mounds (792), lockboxes and ammo crates (879)" do
+      unit? = fn id -> id not in [21211, 23135, 23137] end
+
+      assert {:ok, %{clues: [%{kind: :activate, creatures: [21211]} | _]}} =
+               ExplorerPlan.hunt_plan(mission(792), 0, 51, spawned_in_51(), unit?)
+
+      assert {:ok, %{clues: [%{kind: :activate, creatures: [23135]}, %{kind: :activate, creatures: [23137]}, %{kind: :kill}]}} =
+               ExplorerPlan.hunt_plan(mission(879), 0, 51, spawned_in_51(), unit?)
     end
 
     test "a start creature with no spawn is a gap" do
@@ -143,10 +152,13 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
         for m <- of_type(@hunt) do
           world = PathData.episode(m.pathEpisodeId).worldId
           spawns = BezgelorWorld.DayOne.Knowledge.spawns(world)
-          ExplorerPlan.hunt_plan(m, 0, world, fn id -> Enum.any?(Map.get(spawns, id, []), & &1.live) end)
+          live = fn id -> Enum.filter(Map.get(spawns, id, []), & &1.live) end
+          ExplorerPlan.hunt_plan(m, 0, world, &(live.(&1) != []), fn id -> Enum.any?(live.(id), &(&1.entity_type == 0)) end)
         end
 
-      assert Enum.any?(results, &match?({:ok, _}, &1))
+      # docs/design/explorer-hunts-doors-and-checklists.md counts them.
+      assert Enum.count(results, &match?({:ok, _}, &1)) >= 30
+      refute Enum.any?(results, &match?({:error, {:clue_object, _, _}}, &1))
 
       for {:error, reason} <- results do
         assert is_binary(ExplorerPlan.describe_gap(1, reason))

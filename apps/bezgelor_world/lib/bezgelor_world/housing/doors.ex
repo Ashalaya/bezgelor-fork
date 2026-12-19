@@ -47,6 +47,9 @@ defmodule BezgelorWorld.Housing.Doors do
   @reach 250.0
   @y_min -1100.0
   @y_max -500.0
+  # Below every house: the lowest interior of a house on offer is at -1009.0 (plug 534), the ground is
+  # at -714.75.
+  @void_y -1050.0
 
   @type door :: %{
           decor_id: non_neg_integer(),
@@ -93,7 +96,15 @@ defmodule BezgelorWorld.Housing.Doors do
 
   @doc "The door unit's creature for a place at height `y` on a plot whose ground is at `ground`."
   @spec unit_creature(number(), number()) :: non_neg_integer()
-  def unit_creature(y, ground), do: if(y < ground - @inside_depth, do: @unit_inside, else: @unit_outside)
+  def unit_creature(y, ground), do: if(inside?(y, ground), do: @unit_inside, else: @unit_outside)
+
+  @doc "Is height `y` inside the house, on a plot whose ground is at `ground`?"
+  @spec inside?(number(), number()) :: boolean()
+  def inside?(y, ground), do: y < ground - @inside_depth
+
+  @doc "Is height `y` below the floor of every house?"
+  @spec below_houses?(number()) :: boolean()
+  def below_houses?(y), do: y < @void_y
 
   @doc "The active prop creature of a decor, or nil."
   @spec active_prop(non_neg_integer()) :: non_neg_integer() | nil

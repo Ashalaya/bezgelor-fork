@@ -312,7 +312,9 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     guid = enter(zone, @durek_camp)
 
     Instance.zone_entered(zone, guid, 496)
-    assert %{quest_id: 3165, index: 0, completed: 1} = receive_packet(:server_quest_objective_update)
+    # (The update follows the cast in 1.1 to 2.0 s on a test lease, past the 1 s default wait.)
+    assert %{quest_id: 3165, index: 0, completed: 1} =
+             receive_packet(:server_quest_objective_update, 3_000)
     # (Call 3458 there delivers a Dominion quest: not deliverable to an Exile.)
     refute_receive {:sent, :server_communicator_message, _}, 200
 

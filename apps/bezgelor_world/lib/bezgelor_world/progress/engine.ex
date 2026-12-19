@@ -274,7 +274,9 @@ defmodule BezgelorWorld.Progress.Engine do
 
     # The client adds a completed row's points each time it is sent one, so a row that was
     # complete before this change (a GM or portal edit of its counter) is saved, not sent (#2211).
-    told = for c <- changes, c.completed? or c.row.completed_at == nil, do: Achievements.client_entry(c.id, c.row)
+    # Of the rest, a tier waits while the tier below it is counting (`Achievements.client_entries/2`).
+    told_ids = for c <- changes, c.completed? or c.row.completed_at == nil, do: c.id
+    told = Achievements.client_entries(state.achievements, told_ids)
     sends = if told == [], do: [], else: [{:send, %ServerAchievementUpdate{achievements: told}}]
     effects = [{:save_achievements, rows} | sends]
 

@@ -63,6 +63,7 @@ config :bezgelor_auth, start_server: false
 config :bezgelor_realm, start_server: false
 config :bezgelor_world, start_server: false
 
+
 # Designed quest links that ship off (the tests of Outing the Mole need its scan).
 config :bezgelor_world, mole_reading: true
 

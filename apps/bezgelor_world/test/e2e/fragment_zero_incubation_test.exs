@@ -198,29 +198,32 @@ defmodule BezgelorWorld.E2E.FragmentZeroIncubationTest do
     status(key, 4425, :succeeded)
 
     # The step that leads to the wing, and the Life-Overseer's projection (Creature2 69058) that marks its place.
+    # The projection stands on the projector pedestal outside the Incubation Complex, where its place was measured in
+    # the game (fragment-zero.json), not on the step's anchor 48711 (1774).
     status(key, 4426, :active)
+    pedestal = {9747.32, -769.07, -6081.8}
 
     assert eventually(fn ->
              Enum.find(
-               Instance.creatures_in_range(key, wl(48_711), 10.0, true),
+               Instance.creatures_in_range(key, pedestal, 5.0, true),
                &(&1.entity.creature_id == 69_058)
              )
            end),
-           "no Life-Overseer projection at the Incubation Complex airlock"
+           "no Life-Overseer projection on the pedestal outside the Incubation Complex"
 
     # The reported spot, at the airlock.
     move.({9697.5, -767.4, -6097.2})
     move.(wl(48_711))
     status(key, 4426, :succeeded)
 
-    # The wing's objectives: the search, the eggs (optional), the three prototypes waiting on the search.
+    # The wing's objectives: the search, and the three prototypes waiting on the search. The eggs (optional) open
+    # once the search is done and the group is inside the wing (9d12ff049), so they are still closed at the airlock.
     status(key, 4421, :active)
-    status(key, 4632, :active)
+    status(key, 4632, :inactive)
 
     {client, _} = TestClient.collect(client, 1_000)
 
-    # The search becomes active with the step and is sent then; the eggs (optional) are active from the start, in the event's
-    # start packet.
+    # The search becomes active with the step and is sent then.
     assert sent?(client, 4421),
            "objective 4421 was not sent to the client: #{inspect(Enum.map(updates(client), &objective_id/1))}"
 

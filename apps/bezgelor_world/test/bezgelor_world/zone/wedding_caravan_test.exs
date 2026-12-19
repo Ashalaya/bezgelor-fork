@@ -22,11 +22,12 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
   @issue_1035_spot {3795.9, -955.9, -720.2}
   # 15 m short of the caravan, on the way from the groomsmen.
   @way_in {3781.0, -955.0, -712.0}
+  # Where each groomsman waits since "Where Have All the Groomsmen Gone?": at its own place around Softsnow Meadows.
   @groomsmen [
-    {24_119, {3760.559, -951.811, -698.089}},
-    {24_120, {3752.267, -947.707, -686.677}},
-    {24_121, {3738.851, -945.747, -691.036}},
-    {24_122, {3738.851, -948.321, -705.143}}
+    {24_119, {3905.469, -955.865, -743.096}},
+    {24_120, {3804.312, -925.805, -542.383}},
+    {24_121, {3675.11, -921.702, -845.914}},
+    {24_122, {3678.719, -936.227, -693.25}}
   ]
 
   setup tags do

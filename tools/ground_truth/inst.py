@@ -25,7 +25,7 @@ def instance_facts():
     def rec(cid):
         return out.setdefault(cid, {'instances': {}, 'abilities': {}, 'names': set()})
 
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         data = json.load(open(os.path.join(d, f)))
         slug = data.get('slug') or f[:-5]
         lv = data.get('level') if isinstance(data.get('level'), dict) else {}
@@ -71,7 +71,7 @@ def encounters_by_creature():
     """cid -> [(instance slug, encounter dict)] for every encounter object that names the creature."""
     out = {}
     d = os.path.join(g.DATA, 'instances')
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         data = json.load(open(os.path.join(d, f)))
         slug = data.get('slug') or f[:-5]
         for e in data.get('encounters') or []:
@@ -110,7 +110,7 @@ def boss_ids(ifacts=None):
         if any({'boss', 'miniboss'} & ent['roles'] for ent in e['instances'].values()):
             out.add(cid)
     d = os.path.join(g.DATA, 'instances')
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         data = json.load(open(os.path.join(d, f)))
         for m in data.get('minibosses') or []:
             if isinstance(m, dict):

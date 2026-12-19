@@ -65,7 +65,11 @@ defmodule BezgelorWorld.Script.Actions do
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
       a Bomb-O-Tron's Explosion) and `keep_aura_open: true` (an Aura-method spell it casts or proxies stays open for its
-      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura)
+      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
+      `track: true` (it does not hold its facing: it keeps turning to its
+      target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
+      Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
+      area's targets: Wrathbone's Ground and Pound)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
@@ -86,6 +90,7 @@ defmodule BezgelorWorld.Script.Actions do
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
+    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
@@ -101,6 +106,8 @@ defmodule BezgelorWorld.Script.Actions do
       `untargetable` (`true`: no spell takes it as a target, `Spell.Unit.attackable?/1`),
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
       spell's WorldLocation or to the point; no other Teleport moves a creature),
+      `scripted_proxies` (`[spell4_id]`: spells the script casts itself, on units of its own; a Proxy row of the
+      unit's spells does not cast them as well, `Spell.Caster`),
       `own_abilities` (`true`: it keeps casting its listed abilities, `Zone.CreatureAbilityRotation`, which a
       creature whose script set any flag otherwise gives up: a unit a script only walks out and turns hostile)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
@@ -254,7 +261,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop hold
+  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log

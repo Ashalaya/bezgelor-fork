@@ -30,10 +30,11 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
-    # Buzzbing Onslaught (5980, event 209, an arena's) is no longer one: its step is run by
-    # `BezgelorWorld.Scripts.BuzzbingOnslaught` (PR #2197), so the marker does not stand in for it.
+    # Buzzbing Onslaught (5980, event 209, an arena's) and Hold the Line (4694, event 111, Crimelords of
+    # Whitevale's) are no longer ones: their steps are run by `BezgelorWorld.Scripts.BuzzbingOnslaught`
+    # (PR #2197) and `BezgelorWorld.Scripts.HoldTheLine`, so the marker does not stand in for them.
     test "other quests that name a step of an adventure, a dungeon or an arena above their level" do
-      for {quest, event} <- [{4694, 111}, {6271, 234}, {6706, 300}, {5724, 173}] do
+      for {quest, event} <- [{6271, 234}, {6706, 300}, {5724, 173}] do
         assert ObjectiveRules.event_stand_in?(event_objective(quest, event)),
                "quest #{quest}, event #{event}"
       end
