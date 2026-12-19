@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   alias BezgelorData.Paths
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Bank.Access
+  alias BezgelorWorld.Handler.MailHandler
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.Path.{MemoryStore, Settler}
   alias BezgelorWorld.Zone.Creatures
@@ -204,6 +205,31 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
       end_improvement(zone, unquote(group_id))
       assert eventually(fn -> creatures_of(zone, 18_838, place, 10.0) == [] end, 10_000)
       refute Access.open?(opened)
+    end
+  end
+
+  # 33: Exile, hub 13. 683: Dominion, hub 11.
+  for group_id <- [33, 683] do
+    test "a built mailbox (group #{group_id}) is one within reach, and goes when the improvement ends" do
+      {zone, guid, character} = start(1)
+      {depot, place} = build(zone, guid, character, unquote(group_id))
+
+      assert [box] = eventually(fn -> creatures_of(zone, 18_829, place, 10.0) end, 3_000)
+      # It only stands there: no tick looks at it while nobody is near.
+      refute Creatures.autonomous?(box)
+      {x, y, z} = box.entity.position
+      near = session_at(zone, {x + 2.0, y, z})
+      far = session_at(zone, {x + 60.0, y, z})
+
+      assert MailHandler.mailbox_in_range?(near, box.entity.guid)
+      assert MailHandler.any_mailbox_in_range?(near)
+      refute MailHandler.mailbox_in_range?(far, box.entity.guid)
+      refute MailHandler.any_mailbox_in_range?(far)
+      refute MailHandler.mailbox_in_range?(session_at(zone, @resource_place), depot)
+
+      end_improvement(zone, unquote(group_id))
+      assert eventually(fn -> creatures_of(zone, 18_829, place, 10.0) == [] end, 10_000)
+      refute MailHandler.mailbox_in_range?(near, box.entity.guid)
     end
   end
 

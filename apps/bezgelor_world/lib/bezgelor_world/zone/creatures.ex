@@ -2987,7 +2987,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # creatures, all CreationTypeEnum 8) were walked to and never used.
   defp dynamic_entity_type(creature_id) when is_integer(creature_id) do
     case BezgelorData.Store.get_creature_full(creature_id) do
-      {:ok, %{CreationTypeEnum: @collectable_unit}} -> @collectable_unit
+      # A mailbox is one for the client and the mail handler by its entity type (a Settler's, put up when built).
+      {:ok, %{CreationTypeEnum: type}} when type in [@collectable_unit, @mailbox] -> type
       _ -> 0
     end
   end
