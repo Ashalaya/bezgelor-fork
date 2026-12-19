@@ -271,27 +271,41 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert PublicEvent.medal_tier(e, 0) == 3, "no gold with every bonus (#{full} points)"
     end
 
-    test "the thresholds are a share of the points this run can reach" do
+    test "the run with the Basement and the Ferris Wheel has thresholds of 400, 600 and 800" do
       assert definition().medal == :points
-      assert definition().threshold_shares == [50, 75, 100]
+      assert definition().threshold_shares == [20, 60, 100]
 
-      # The Main Event's own points (300) are earned by finishing, so they earn no medal: bronze,
-      # silver and gold are shares of the bonus points the drawn run offers on top of them.
+      # The Main Event's own 300 points are earned by finishing and earn no medal; on top of them the
+      # run offers the Basement's goal and bobbleheads (100 each) and the Ferris Wheel's three goals
+      # (100 each, opened by its script): 500 points, of which bronze needs a fifth, silver three
+      # fifths and gold all.
       {e, _} = start(424_242, [@a])
-      base = e.objectives[@main].def.medal_points
-      assert base == 300
-      [bronze, silver, gold] = e.thresholds
-      assert bronze > base, "finishing alone is a medal"
-      assert bronze < silver and silver < gold
+      assert e.objectives[@main].def.medal_points == 300
+      assert e.thresholds == [400, 600, 800]
+    end
 
-      reachable =
-        e.objectives
-        |> Map.values()
-        |> Enum.filter(&(&1.id in reachable_ids(e)))
-        |> Enum.map(& &1.def.medal_points)
-        |> Enum.sum()
+    # The medal of a run that played `goals` (objective ids succeeded on top of its stations in time).
+    defp medal_after(run, goals) do
+      {e, out} = Enum.reduce(goals, run, &step(&2, &1))
+      {e, _out} = finale({e, out}, @a.guid)
+      assert e.status == :success
+      {PublicEvent.medal_points(e), PublicEvent.medal_tier(e, 0)}
+    end
 
-      assert gold == reachable, "gold is not everything the run offers (#{gold} of #{reachable})"
+    test "each goal moves the medal as the thresholds say, and a lost Basement is not gold" do
+      in_time = fn -> start(424_242, [@a]) |> stations_only() end
+      lost = fn -> start(424_242, [@a]) |> lost_on_time() end
+
+      assert {400, 1} = medal_after(in_time.(), [])
+      assert {500, 1} = medal_after(in_time.(), [4572])
+      assert {600, 2} = medal_after(in_time.(), [4566, 4488])
+      assert {700, 2} = medal_after(in_time.(), [4572, 4566, 4488])
+      assert {800, 3} = medal_after(in_time.(), [4572, 4566, 4488, 4489])
+
+      # A Basement that ran out of time scores nothing (300): two Ferris goals are 500, no gold.
+      assert {300, 0} = medal_after(lost.(), [])
+      assert {500, 1} = medal_after(lost.(), [4566, 4488])
+      assert {700, 2} = medal_after(lost.(), [4566, 4488, 4489, 4572])
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
@@ -308,13 +322,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert {5, [b5, _, g5]} = thresholds.(five)
       assert g5 > g1 and b5 > b1
       assert b1 > 300 and b5 > 300, "the Main Event's 300 points alone are a medal"
-    end
-
-    # The objectives a run can score on: its steps, what opens beside them, and its bonuses.
-    defp reachable_ids(e) do
-      steps = List.flatten(e.definition.sequence)
-      beside = Enum.flat_map(steps, &Map.get(e.definition.alongside, &1, []))
-      Enum.uniq(steps ++ beside ++ e.definition.bonus)
     end
   end
 end

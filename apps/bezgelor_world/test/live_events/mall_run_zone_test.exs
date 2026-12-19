@@ -213,4 +213,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert cold_cash(id) == 70
     assert script_errors(zone) == []
   end
+
+  test "a player who stays in the mall after the run plays the next one in the same zone", %{
+    id: id
+  } do
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
+             flunk("the first run paid #{cold_cash(id)}")
+
+    # Nobody left: the mall starts the next run by itself, and the same player finishes it too.
+    assert alive(zone, @turret) == []
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 70 end, 5_000) ||
+             flunk("the run after it paid #{cold_cash(id) - 35} ColdCash, not 35")
+
+    assert script_errors(zone) == []
+  end
 end
