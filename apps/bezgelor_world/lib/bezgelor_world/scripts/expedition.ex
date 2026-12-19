@@ -47,11 +47,15 @@ defmodule BezgelorWorld.Scripts.Expedition do
           # a spawn's own level wins over the instance's (Fragment Zero's eggs: Creature2 level 1), as in the
           # standing spawns (Zone.InstanceHooks.spawn_def/2)
           |> put_unless_nil(:level, s.level || level)
+          |> put_unless_nil(:quest_checklist_idx, Map.get(s, :quest_checklist_idx))
           # (a console on a wall, sent at its own height: the client would set it on the floor)
           |> then(&if(s.keep_height, do: Map.put(&1, :keep_height, true), else: &1))
           # A door drawn over a door prop of the client's map is bound to it (ActivePropId): the client
           # keeps an unbound prop shut whatever the unit says.
           |> put_unless_nil(:active_prop_id, s.active_prop_id)
+          |> put_unless_nil(:stand_state, Map.get(s, :stand_state))
+          |> put_unless_nil(:pitch, if(Map.get(s, :pitch, 0.0) != 0.0, do: s.pitch))
+          |> put_unless_nil(:roll, if(Map.get(s, :roll, 0.0) != 0.0, do: s.roll))
 
         {:spawn, s.creature_id, s.position, opts}
       end

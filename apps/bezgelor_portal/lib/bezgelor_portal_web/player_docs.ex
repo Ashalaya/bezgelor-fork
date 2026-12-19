@@ -34,6 +34,8 @@ defmodule BezgelorPortalWeb.PlayerDocs do
      "Sprint with Shift, dash by double-tapping a movement key, set a recall point at a Transmat Terminal, recall home, and leave your house from the pad at your plot."},
     {"dying", "dying.md",
      "What happens when you die: the countdown, Wake Here, the Holo-Crypt, leaving an instance, and being brought back by a friend."},
+    {"linking-discord", "linking-discord.md",
+     "Link your Discord account in account settings so staff can confirm a request you make on Discord, such as a character rename."},
     {"release-notes", "release-notes.md",
      "What changed in Bezgelor and the Field Kit add-on, release by release: new features, improvements and fixes."}
   ]

@@ -31,13 +31,14 @@ defmodule BezgelorWorld.CreatureManager do
   end
 
   @doc """
-  Live creatures in a world within range of a position. With
+  Live creatures in a world within range of a position, as a player's view needs them
+  (`Zone.Creatures.view_state/1`: without their patrols' waypoint lists). With
   `include_dead: true`, corpses too (player views keep them until respawn).
   """
   @spec get_creatures_in_range(non_neg_integer(), {float(), float(), float()}, float(), keyword()) ::
           [map()]
   def get_creatures_in_range(world_id, position, range, opts \\ []) do
-    Instance.creatures_in_range(
+    Instance.creatures_in_view(
       zone(world_id),
       position,
       range,

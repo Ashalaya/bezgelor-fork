@@ -248,7 +248,7 @@ defmodule BezgelorWorld.Guild.Core do
     # The guild's own achievements (their progress is the guild's, not the player's).
     achievements =
       for g <- guilds, g.achievements != %{} do
-        entries = for {id, row} <- Enum.sort(g.achievements), do: Achievements.client_entry(id, row)
+        entries = Achievements.client_entries(%{rows: g.achievements})
         {:send, cid, %ServerAchievementUpdate{achievements: entries}}
       end
 
@@ -1426,8 +1426,9 @@ defmodule BezgelorWorld.Guild.Core do
           end
       end)
 
-    entries = for change <- changes, do: Achievements.client_entry(change.id, change.row)
-    effects = effects ++ [{:guild, gid, %ServerAchievementUpdate{achievements: entries}}]
+    entries = Achievements.client_entries(%{rows: rows}, Enum.map(changes, & &1.id))
+    update = {:guild, gid, %ServerAchievementUpdate{achievements: entries}}
+    effects = if entries == [], do: effects, else: effects ++ [update]
 
     {%{state | guilds: Map.put(state.guilds, gid, guild)}, effects}
   end

@@ -25,6 +25,14 @@ defmodule BezgelorWorld.Spell.ForcedMoveBlinkTest do
     assert_in_delta z, 0.0, 0.001
   end
 
+  test "to a target a script made untargetable (Wrathbone's Leap Target): onto it, not short of it" do
+    marker = %{@target | type: :creature, faction: 219} |> Map.put(:untargetable?, true)
+    targets = [%{flags: 1, unit: @caster, effects: []}, %{flags: 2, unit: marker, effects: []}]
+    {_, [{:forced_move, 1, {x, _, z}}], _} = move(9, targets)
+    assert_in_delta x, 10.0, 0.001
+    assert_in_delta z, 0.0, 0.001
+  end
+
   test "mode 8 on the caster without a primary target moves nothing" do
     assert {_, [], _} = move(8, [%{flags: 1, unit: @caster, effects: []}])
   end

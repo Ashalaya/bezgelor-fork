@@ -435,6 +435,38 @@ defmodule BezgelorWorld.PublicEventTest do
       assert counts == [0b1, 0b11, 0b111, 0b1111, 0b11111]
     end
 
+    # Infestation (95) objective 228: three Vents (22493, TargetGroup 2324), each with its own entry (QuestChecklistIdx 0 to 2,
+    # the instance document): the client draws a vent closed when its bit is set, so the bits are the vents used.
+    test "units with their own entries mark those bits, once each for the group" do
+      vent = {:activate, 22_493, [2_324]}
+      {e, _} = PublicEvent.new(Data.template(95), definition(95), 0)
+      {e, _} = PublicEvent.activate(e, 228, 0)
+
+      sent = fn e, at ->
+        {e, out} = PublicEvent.tick(e, at)
+        [count] = for %{objective: %{id: 228, status: %{count: count}}} <- packets(out, World.ServerPublicEventObjectiveUpdate), do: count
+        {e, count}
+      end
+
+      {e, _} = PublicEvent.credit(e, 0x1000_0001, vent, 10, [], 2)
+      {e, count} = sent.(e, 11)
+      assert count == 0b100
+      assert e.objectives[228].count == 1
+
+      # another player at the same vent: it is closed, nothing more
+      {e, _} = PublicEvent.credit(e, 0x1000_0002, vent, 20, [], 2)
+      assert e.objectives[228].count == 1
+
+      {e, _} = PublicEvent.credit(e, 0x1000_0002, vent, 30, [], 0)
+      {e, count} = sent.(e, 31)
+      assert count == 0b101
+
+      # a unit with no entry of its own (or a script's advance) takes the lowest free bit: the count stays right
+      {e, _} = PublicEvent.advance(e, 228, 1, 40)
+      assert e.objectives[228].status == :succeeded
+      assert e.objectives[228].count == 3
+    end
+
     test "TalkToChecklist (1968, 6 needed) does the same" do
       assert Enum.map(sent_counts(447, 1968), &popcount/1) == [1, 2, 3, 4, 5]
     end
@@ -466,6 +498,29 @@ defmodule BezgelorWorld.PublicEventTest do
 
       {e, _out} = PublicEvent.activate(e, 4417, 6_000)
       assert e.objectives[4417].status == :succeeded
+    end
+  end
+
+  describe "an objective's spawn that would stand on a unit the zone already has (#2358)" do
+    @panel 22_115
+    @quest_panel_at {5036.505, -1229.096, -4218.751}
+    @spawn %{creature_id: @panel, count: 1, radius: 0.0, aggro: false, offset: {0.0, 0.0, 0.0}}
+    @where {5036.5, -1229.1, -4218.8}
+
+    test "a unit of the creature within the radius is the spawn's unit" do
+      assert PublicEvent.twin([{0x1000_0001, @panel, @quest_panel_at}], @spawn, @where) ==
+               0x1000_0001
+    end
+
+    test "a unit of another creature, or further away, is not" do
+      assert PublicEvent.twin([{0x1000_0001, 21_009, @where}], @spawn, @where) == nil
+
+      far = {elem(@where, 0) + PublicEvent.twin_radius() + 0.1, -1229.1, -4218.8}
+      assert PublicEvent.twin([{0x1000_0001, @panel, far}], @spawn, @where) == nil
+    end
+
+    test "no unit standing there: the event spawns its own" do
+      assert PublicEvent.twin([], @spawn, @where) == nil
     end
   end
 end

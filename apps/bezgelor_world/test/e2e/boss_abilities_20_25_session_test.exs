@@ -342,6 +342,25 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     wait_count(zone, 71_003, 1)
     clients = gather_at(clients, 50_278)
     ether_status(zone, 4908, :succeeded)
+
+    # Phase 2 takes the group from the airlock into the Shade's Medical Bay through ChangeWorld into the same
+    # instance (6301abe0c, issue 1575); each client finishes the change, as in the group walk.
+    clients =
+      for c <- clients do
+        {c, @ether} = GroupRun.change_world(c)
+        {c, _} = TestClient.expect(c, :server_instance_settings)
+        GroupRun.loaded(c)
+      end
+
+    until(
+      fn -> GroupRun.public_event(zone, @ether_event).members == 5 end,
+      "the five in the event in the Medical Bay"
+    )
+
+    # The re-entry is a new player unit: its health is raised again, as `GroupRun.instance_zone/3` does at the start, so
+    # the group stands through Kondovich's swings.
+    for g <- group,
+        do: :ok = Instance.update_entity(zone, g, &%{&1 | health: 50_000_000, max_health: 50_000_000})
     wait_count(zone, 71_283, 1)
     advance(zone, 4937)
     wait_count(zone, 71_322, 3)

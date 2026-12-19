@@ -404,8 +404,17 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # The continent each faction's open-world entrances stand on, where an instance has entrances on both
+  # (derived): Olyssia (22) for the Dominion, Alizar (51) for the Exiles. The client's Creature2 descriptions
+  # of those entrances say whose they are: the Supermall's 68653 "Illium" and 68654 "Thayd", Infestation's
+  # 36831 "(DOMINION)" and 22988 "(EXILE)", Outpost M-13's 23765 "(Dominion)" and 36642 "(Exile)", Fragment
+  # Zero's Deradune and Ellevar (22) and Algoroc and Celestion (51) transports, the Combat Training Room's
+  # 71122 "Dominion" and 71123 and 71124 "Exile" teleporters.
+  @faction_continent %{166 => 22, 167 => 51}
+
   defp content_default_return(world_id, character) do
-    entrance = BezgelorData.Instances.open_world_entrance(BezgelorData.Instances.for_world(world_id))
+    entrances = BezgelorData.Instances.open_world_entrances(BezgelorData.Instances.for_world(world_id))
+    entrance = entrance_for(entrances, Map.get(character, :faction_id))
     bind = BezgelorWorld.BindPoint.get(Map.get(character, :bind_point_id) || 0)
 
     cond do
@@ -417,6 +426,19 @@ defmodule BezgelorWorld.Instances do
 
       true ->
         BezgelorCore.Zone.default_spawn(Map.get(character, :faction_id))
+    end
+  end
+
+  # Entrances on one world: the first positioned one. Entrances on more than one: the first on the character's
+  # faction's continent, so nobody is sent to the other faction's; with none there, nil (the bind point, then the
+  # faction's start, follow). With no faction known, the first.
+  defp entrance_for(entrances, faction_id) do
+    worlds = entrances |> Enum.map(& &1.world_id) |> Enum.uniq()
+    continent = Map.get(@faction_continent, faction_id)
+
+    cond do
+      length(worlds) <= 1 or is_nil(continent) -> List.first(entrances)
+      true -> Enum.find(entrances, &(&1.world_id == continent))
     end
   end
 

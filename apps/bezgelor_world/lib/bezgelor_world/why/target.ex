@@ -245,7 +245,8 @@ defmodule BezgelorWorld.Why.Target do
         MapSet.member?(open, o.id),
         spell4_id = ZoneAbilities.spell_for(o.id),
         is_integer(spell4_id),
-        ObjectiveRules.matches?(o, {:activate, creature_id}, groups) do
+        creature_id in (ZoneAbilities.targets(spell4_id) || []) or
+          ObjectiveRules.matches?(o, {:activate, creature_id}, groups) do
       step = with text when is_binary(text) <- Context.objective_text(o.id), do: BezgelorWorld.Why.Hidden.plain(text)
 
       %{
