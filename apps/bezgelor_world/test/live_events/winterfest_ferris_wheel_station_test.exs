@@ -1,3 +1,16 @@
+defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps do
+  @moduledoc false
+  # Plays the steps before the Ferris Wheel gather, as a group would: the test names a step and the
+  # zone succeeds it (`{:public_event, :succeed, ...}`), so the run moves on to the station.
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:succeed, {event, objective}, _ctx),
+    do: [{:public_event, :succeed, event, objective}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   @moduledoc """
   The Ferris Wheel station of the SuperMall in the Sky (public event 679, world 3094): the
@@ -7,13 +20,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   and capture the Festive Slanks and Nest Slanks (`4566`, count 20) — the slanks with the Festive
   Catcher, the spell the run puts on the members' tracker, and the nests by pressing them.
 
-  The run's map of the station (`public_event_definitions.json`) opens the gather step with the
-  run and the three objectives with it, and names the capture ability as the client's rows give
-  it: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the slanks of 4566 and
-  for the Mall Slank of 4489. The nests carry no ability line: they are Creature2 units whose own
-  activate spell is 83573 (creature 68124, 68140 and 68141, spell slot 0), so pressing a nest casts
-  it and the objective credits the unit through its TargetGroup 12343, as every
-  ActivateTargetGroup objective does. The objectives' timers are the client's (`failureTimeMs`
+  The Ferris Wheel Heights is one of the run's stations: `run.stations` holds its two steps (the
+  gather 4567, then the capture 4566) and `run.finished` holds its id, so a run draws it. The
+  gather is the station's first step like the Bargain Basement's 4609: it opens when the run
+  comes to it, after the stations drawn before it, and a group that walks up to its marker opens
+  the rest (`BezgelorWorld.Scripts.Winterfest.FerrisWheel`).
+
+  The run's map of the station (`public_event_definitions.json`) names the capture ability as the
+  client's rows give it: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the
+  slanks of 4566 and for the Mall Slank of 4489. The nests carry no ability line: they are Creature2
+  units whose own activate spell is 83573 (creature 68124, 68140 and 68141, spell slot 0), so
+  pressing a nest casts it and the objective credits the unit through its TargetGroup 12343, as
+  every ActivateTargetGroup objective does. The objectives' timers are the client's (`failureTimeMs`
   140000 and 60000); an optional objective that runs out fails on its own and the run goes on.
 
   Every unit the station counts is placed in the mall's instance by
@@ -48,6 +66,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   @mall_slank_unit 68_123
   @nests_units [68_124, 68_140, 68_141]
 
+  defp run_view(zone) do
+    case running(zone) do
+      nil -> nil
+      e -> e[:run]
+    end
+  end
+
+  # Succeed the steps the drawn run plays before the Ferris Wheel gather. The station is drawn with
+  # the others and the run plays it in its drawn place, after whatever it drew before: the gather
+  # opens only when its step comes, so a test that wants it open plays what came first.
+  defp play_steps_before_gather(zone) do
+    steps =
+      zone
+      |> run_view()
+      |> Map.fetch!(:sequence)
+      |> Enum.take_while(&(@gather not in &1))
+
+    for step <- steps, id <- step do
+      assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, id}])
+
+      assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, id)) end, 5_000) ||
+               flunk("step #{id} before the gather is #{inspect(objective(zone, id))}")
+    end
+
+    _ = Instance.info(zone)
+    :ok
+  end
+
   defp definition_json do
     :bezgelor_data
     |> :code.priv_dir()
@@ -64,7 +110,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
       instance_id: 4_401,
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
-        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil}
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
@@ -104,6 +151,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     do: length(creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0))
 
   # A player who has gathered at the Ferris Wheel Heights: the station's three objectives are open.
+  # The station's gather is a step of the run, so the run plays whatever it drew before it first
+  # (`play_steps_before_gather/1`); then it is the step open on the tracker, and walking to its
+  # marker completes it.
   defp at_the_ferris_wheel do
     zone = zone()
     player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
@@ -114,6 +164,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
              flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
+
+    # The greeting done, the run plays its stations in the drawn order: the first drawn station's
+    # first step opens, and the other station's waits. The Ferris Wheel Heights is a station like
+    # the Bargain Basement, so its gather is open now only if this run drew it first.
+    stations = run_view(zone).stations
+    assert length(stations) == 2
+    [first | rest] = stations
+    first_step = first |> List.flatten() |> List.first()
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, first_step)) end, 5_000) ||
+             flunk("the first station did not open: #{inspect(objective(zone, first_step))}")
+
+    for group <- rest do
+      waiting = group |> List.flatten() |> List.first()
+
+      assert %{status: :inactive} = objective(zone, waiting),
+             "station #{waiting} opened before its turn: #{inspect(objective(zone, waiting))}"
+    end
+
+    # (the gather does not open with the run: it waits its turn in the drawn order, and a group
+    # plays what was drawn before it)
+    if first_step != @gather do
+      assert %{status: :inactive} = objective(zone, @gather)
+      play_steps_before_gather(zone)
+    end
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @gather)) end, 5_000) ||
+             flunk("the Ferris Wheel gather step is #{inspect(objective(zone, @gather))}")
 
     move(zone, player, wl(@gather_marker))
     _ = Instance.info(zone)
@@ -132,12 +210,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   test "the run's map opens the station and names its capture abilities" do
     json = definition_json()
 
-    # The station's gather step is a goal beside the run's steps (bonus): it is active from the
-    # run's start, and its success opens the station's three objectives (the station's script).
-    assert @gather in Map.get(json, "bonus", [])
+    # The station is one the run draws: its two steps are a station of the pool, and it is
+    # finished, so a run may draw it.
+    assert [[@gather], [@captures]] in json["run"]["stations"]
+    assert @gather in json["run"]["finished"]
 
-    # The station never holds up the run: its gather and capture steps are not required for it.
-    for id <- [@gather, @captures], do: assert(id in Map.get(json, "not_required", []))
+    # It is not a goal beside the run: the client's row for the gather is a Main objective like
+    # the Bargain Basement's 4609, so the station's steps are the run's steps and no bonus.
+    refute @gather in Map.get(json, "bonus", [])
+    for id <- [@gather, @captures], do: refute(id in Map.get(json, "not_required", []))
 
     abilities = Map.get(json, "abilities", %{})
 
