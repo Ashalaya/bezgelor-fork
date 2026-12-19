@@ -25,12 +25,15 @@ defmodule BezgelorWorld.Harvest.Tools do
   tradeskill that has tools (Mining, Survivalist, Relic Hunter; farming has none)
   is gathered that way only with a matching tool equipped, and a tool gathers
   nodes up to its tier (its power level / 10; the Multi-Tool tier 5; `check/2`).
-  The rule can be switched off with `config :bezgelor_world, :require_gathering_tool, false`.
   A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
-  takes a share of the node's health that rises with the tool's tier (15, 18,
-  20, 22, 25%). Such a pulse (`node_pulse?/3`) lands exactly that share: the
-  node's armor and the damage rolls do not apply, so a node breaks in 7, 6, 5,
-  5 or 4 pulses by tier. `damage_multiplier/3` scales it by
+  takes a share of health that rises with the tool's tier (15, 18, 20, 22,
+  25%). The share is of the node kind's base health at its level
+  (`base_health/1`), not of the spawn's own: retail nodes of one kind spawn with
+  2-4 steps of health, and a bigger one took more pulses of the same size. Such
+  a pulse (`node_pulse?/3`) lands that share without the node's armor, so a
+  node of its base health breaks in about 7, 6, 5, 5 or 4 pulses by tier; it is
+  rolled as retail showed it, 95-103% spread, the player's critical hit and
+  Multi-Hit (half the hit; `BezgelorWorld.Spell.DamageCalculator`, `rolls:`). `damage_multiplier/3` scales it by
   `config :bezgelor_world, gathering_tool_damage_multiplier: x` (1.0: as the
   client has it).
   """
@@ -43,9 +46,6 @@ defmodule BezgelorWorld.Harvest.Tools do
 
   @doc "The EquippedItem slot of the tool (6)."
   def slot, do: @tool_slot
-
-  @doc "Is the tool rule for pressing F on a node on?"
-  def required?, do: Application.get_env(:bezgelor_world, :require_gathering_tool, true)
 
   @doc "Does a gathering tradeskill (Mining 13, Survivalist 15, Relic Hunter 18) have a tool of its own?"
   @spec needs_tool?(non_neg_integer() | nil) :: boolean()
@@ -78,10 +78,60 @@ defmodule BezgelorWorld.Harvest.Tools do
 
   def node_pulse?(_victim, _attacker, _spell4_id), do: false
 
+  @doc """
+  The health a tool's pulse takes its share of: the node kind's BaseHealth row
+  at the node's level (Creature2 with its level, archetype, difficulty and
+  tier, without Stamina: `BezgelorWorld.CreatureProperties.base_health_row/2`),
+  not the spawn's own. Retail nodes of one kind spawn with 2-4 times a step of
+  health (bigger rocks give more chunks), yet a pulse of one tool takes the same
+  amount off each: an Iron Node at level 10 has a BaseHealth row of about 2530,
+  so a Novice pulse (15%) lands about 380, near retail's 383-410 a pulse on Iron
+  of any size (with Stamina, 3083, it would be 462). Which value retail took is
+  not in the client: designed, the closest. Nil when the creature has none; the
+  pulse then takes its share of the node's own.
+  """
+  @spec base_health(map()) :: pos_integer() | nil
+  def base_health(%{creature_id: id} = node) when is_integer(id) do
+    case BezgelorWorld.CreatureProperties.base_health_row(id, Map.get(node, :level) || 1) do
+      n when is_number(n) and n > 0 -> round(n)
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  def base_health(_node), do: nil
+
   @doc "The configured multiplier on such a pulse (`node_pulse?/3`), 1.0 for any other hit."
   @spec damage_multiplier(map(), map(), non_neg_integer()) :: float()
   def damage_multiplier(victim, attacker, spell4_id) do
     if node_pulse?(victim, attacker, spell4_id), do: configured_multiplier(), else: 1.0
+  end
+
+  @doc """
+  Is this Spell4 a gathering tool's activate spell (the ItemSpecial spell4IdOnActivate of an item of
+  a tool's Item2Type: the pickaxes', chainsaws', relic blasters' and the Multi-Tool's channels)?
+  """
+  @spec tool_spell?(non_neg_integer()) :: boolean()
+  def tool_spell?(spell4_id), do: MapSet.member?(tool_spells(), spell4_id)
+
+  defp tool_spells do
+    case :persistent_term.get({__MODULE__, :tool_spells}, nil) do
+      nil ->
+        spells =
+          for item <- Store.list(:items),
+              tool_type?(Map.get(item, :type_id)),
+              %{spell4IdOnActivate: spell} <- [Store.get_item_special(item.id)],
+              is_integer(spell) and spell > 0,
+              into: MapSet.new(),
+              do: spell
+
+        :persistent_term.put({__MODULE__, :tool_spells}, spells)
+        spells
+
+      spells ->
+        spells
+    end
   end
 
   @doc "Is this an Item2Type of a gathering tool?"

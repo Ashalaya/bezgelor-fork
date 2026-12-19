@@ -21,21 +21,47 @@ defmodule BezgelorWorld.Quest.Foes do
   level 0) make it attack (`Zone.QuestFoes`). A quest for both sides is left alone: a unit friendly to
   one side is the other side's foe there, not a turncoat.
 
+  A kill waits for a scan of the same creature: no creature is wanted while an earlier objective of
+  the same quest (`awaits_activation?/5`) asks the player to activate, use or scan it and is not yet
+  done. "Outing the Mole" (7658, Dominion, level 20) scans its team and then eliminates the mole:
+  QuestObjective 13944 (index 0) "Scan personnel inside the Gold Legion Listening Post" is an
+  ActivateEntity of Fort Communications Specialist 37723, and 13958 (index 1) is a hidden KillCreature
+  37723 that is not sequential. By the rule above the five specialists of the Gold Legion Listening
+  Post (Faction2 170, friendly to a Dominion player) turned the moment the quest was accepted and
+  attacked, and the player killed them before ever scanning one: 13944 stayed at 0/1 and the quest
+  could not be finished (report 2677, level 19 Dominion in Auroria). Retail's own order is in the
+  quest text, "Scan his team to discover the mole's identity and then eliminate that spy", and in the
+  objectives' order; the specialists' Spell4 40662 even sets Faction2 218 on its target, 3 s after the
+  reading. Once the scan is done the kill is wanted as any other, and `Zone.QuestFoes` re-evaluates
+  the zone on the objective change (a scan credits like any activation).
+
   Faction 218 is the hostile faction Creature2 itself uses for "Hates Player" units, and the
   captures show retail spawning units on a faction other than their Creature2 row (the Air
   Bursterbot 53057, Creature2 218, captured on 170); which faction 6591's script set is not known.
   """
 
-  alias BezgelorData.Paths
+  alias BezgelorData.{Paths, Store}
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
 
   # QuestObjectiveType: KillCreature, KillTargetGroups, kill named, KillTargetGroup, KillCreature2.
   @kill_types [2, 8, 15, 16, 46]
+  # QuestObjectiveTypes an activation, use or scan credits (`ObjectiveRules.matches?/3` with
+  # `{:activate, creature}`): ActivateEntity, ActivateEntity2, Unknown10, SucceedCSI, the target-group
+  # checklists, GatherResource, ActivateTargetGroup, ClientSideInteraction and VirtualCollect.
+  @activation_types [5, 9, 10, 12, 14, 21, 23, 28, 32]
   # Quest2 questPlayerFactionEnum of a quest for one side: 0 Exile, 1 Dominion.
   @one_side [0, 1]
   # Faction2 "Hates Player" (parent 164 NPC).
   @turned_faction 218
+
+  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill named, KillTargetGroup, KillCreature2."
+  @spec kill_types() :: [non_neg_integer()]
+  def kill_types, do: @kill_types
+
+  @doc "The QuestObjectiveTypes an activation, use or scan credits (`activation_targets/1`)."
+  @spec activation_types() :: [non_neg_integer()]
+  def activation_types, do: @activation_types
 
   @doc "The faction a quest foe turns to: Faction2 218 \"Hates Player\"."
   @spec turned_faction() :: non_neg_integer()
@@ -43,7 +69,9 @@ defmodule BezgelorWorld.Quest.Foes do
 
   @doc """
   The creature ids the active kill objectives of the log's one-side quests count: the units the
-  player may need turned (`turn?/2` decides for each unit).
+  player may need turned (`turn?/2` decides for each unit). A kill objective whose creature an
+  earlier, unfinished objective of the quest asks the player to activate, use or scan counts nothing
+  yet (`awaits_activation?/5`).
   """
   @spec wanted(QuestLog.t() | nil) :: MapSet.t(non_neg_integer())
   def wanted(%QuestLog{quests: quests} = log) do
@@ -55,11 +83,50 @@ defmodule BezgelorWorld.Quest.Foes do
         objective.type in @kill_types,
         QuestLog.objective_active?(log, quest_id, index),
         id <- targets(objective),
+        not awaits_activation?(log, quest_id, info, index, id),
         into: MapSet.new(),
         do: id
   end
 
   def wanted(_log), do: MapSet.new()
+
+  # A kill of `creature` waits while an earlier objective of the quest (a lower index) that is not
+  # done names the same creature to activate, use or scan: "Scan his team ... and then eliminate that
+  # spy" (7658: 13944 scans the specialists, 13958 kills the mole). The specialists' Spell4 40662 sets
+  # their faction 218 three seconds after the reading (designed: not modelled, the turn does it).
+  # An optional earlier step holds nothing: the player may skip it (`QuestLog.can_update?/4`).
+  defp awaits_activation?(log, quest_id, info, index, creature) do
+    info.objectives
+    |> Enum.take(index)
+    |> Enum.with_index()
+    |> Enum.any?(fn {earlier, i} ->
+      earlier.type in @activation_types and not Info.optional?(earlier) and
+        creature in activation_targets(earlier) and
+        not QuestLog.objective_complete?(log, quest_id, i)
+    end)
+  end
+
+  @doc """
+  The creatures an objective asks the player to activate, use or scan (one of `activation_types/0`):
+  its `data` when that is a Creature2, and the members of its `data` and of its TargetGroup when they
+  are TargetGroups (as `targets/1` reads a kill's).
+  """
+  @spec activation_targets(map()) :: [non_neg_integer()]
+  def activation_targets(%{type: type} = objective) when type in @activation_types do
+    data = Map.get(objective, :data, 0) || 0
+    tg = Map.get(objective, :target_group, 0) || 0
+
+    named = if creature?(data), do: [data], else: Paths.target_group_creatures(data)
+
+    (named ++ Paths.target_group_creatures(tg))
+    |> Enum.uniq()
+    |> Enum.filter(&(is_integer(&1) and &1 > 0))
+  end
+
+  def activation_targets(_objective), do: []
+
+  defp creature?(id),
+    do: is_integer(id) and id > 0 and match?({:ok, _}, Store.get_creature_full(id))
 
   @doc """
   The creatures a kill of which advances `objective` (a `Quest.Info` objective of a kill type):

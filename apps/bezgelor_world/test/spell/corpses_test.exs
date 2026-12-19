@@ -12,8 +12,9 @@ defmodule BezgelorWorld.Spell.CorpsesTest do
       # Fallen Soldier (Northern Wilds "Flavor NPC", Exile 171, attacked a Dominion player): it has
       # an activate text, so it stays usable and only stops aggroing.
       assert %{corpse: true} = SceneProps.mark(%{}, 12579)
-      # Dead Falkrin is usable (a path unit): a corpse too.
-      assert %{corpse: true} = SceneProps.mark(%{}, 22369)
+      # Dead Falkrin was a name-guessed scan target; the archive replaced that guess (PR #2175), so it is
+      # no longer a path unit and, with nothing to use, a plain corpse prop.
+      assert %{scene_prop: true} = SceneProps.mark(%{}, 22369)
       # Corpses with nothing to use are props (never attackable).
       for id <- [51_322, 35_513, 31_855] do
         assert Map.get(SceneProps.mark(%{}, id), :scene_prop) ||

@@ -1,0 +1,224 @@
+defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
+  @moduledoc """
+  What a zone instance replies to a player's connection is copied into the connection's heap, and a
+  connection is killed when its heap passes `max_heap_size` (128 MB), which the player sees as a
+  disconnect (#2489, #2490). In a populated Southern Wilderrun (world 22):
+
+    * the creatures a view sync sends (`CreatureManager.view_diff/7`) and those a world entry sends
+      (`CreatureManager.get_creatures_in_range/4`) carry what their packets need, not a patrol's
+      whole waypoint list (16,060 words for one creature);
+    * `/c guess`, `/c why` for a quest (with the creature index of `TeleportShortcuts` not yet
+      built, as after a restart) and a view sync finish in a process capped at 32 MB.
+  """
+  use BezgelorDb.DataCase
+
+  alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorProtocol.CreatureView
+  alias BezgelorWorld.CreatureManager
+  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
+
+  @moduletag timeout: 600_000
+
+  @world 22
+  @zone {22, 1}
+  # Southern Wilderrun, among its creatures.
+  @here {1965.74707, -779.844177, -2344.674316}
+  # A quest of Southern Wilderrun.
+  @quest 7759
+  # A creature's state as a view needs it, in words: a few hundred, whatever its patrol.
+  @max_creature_words 1_000
+  # 32 MB on a 64-bit node, a quarter of a connection's limit.
+  @cap_words 4_000_000
+
+  setup_all do
+    started =
+      if is_nil(GenServer.whereis(Instance.via_tuple(@world, 1))) do
+        {:ok, zone} = InstanceSupervisor.start_instance(@world, 1)
+        :sys.get_state(zone, 120_000)
+        true
+      end
+
+    on_exit(fn -> if started, do: InstanceSupervisor.stop_instance(@world, 1) end)
+
+    all = Instance.creatures_in_range(@zone, {0.0, 0.0, 0.0}, 100_000.0, true)
+    heaviest = Enum.max_by(all, &:erts_debug.flat_size/1)
+    {:ok, all: all, heaviest: heaviest}
+  end
+
+  setup do
+    character_id = 720_000 + System.unique_integer([:positive])
+    guid = EntityId.player(character_id)
+
+    player = %Entity{
+      guid: guid,
+      type: :player,
+      name: "Bound",
+      level: 35,
+      position: @here,
+      rotation: {0.0, 0.0, 0.0},
+      health: 600,
+      max_health: 600
+    }
+
+    character = %{
+      id: character_id,
+      name: "Bound",
+      class: 1,
+      race: 1,
+      level: 35,
+      total_xp: 0,
+      faction_id: 167,
+      active_path: 0,
+      world_id: @world,
+      world_zone_id: 1492,
+      title: 0
+    }
+
+    :ok = Instance.enter(@zone, player, character, self())
+
+    session = %{
+      entity_guid: guid,
+      world_id: @world,
+      instance_id: 1,
+      in_world: true,
+      character_id: character_id
+    }
+
+    {:ok, guid: guid, session: session}
+  end
+
+  describe "the creatures a view gets" do
+    test "a view sync at the heaviest patrol gets each creature without its waypoints", ctx do
+      assert :erts_debug.flat_size(ctx.heaviest) > 10 * @max_creature_words,
+             "world 22 should have a long patrol"
+
+      position = ctx.heaviest.entity.position
+
+      {entering, _} =
+        CreatureManager.view_diff(@zone, position, 200.0, 220.0, MapSet.new(), MapSet.new(), nil)
+
+      assert Enum.any?(entering, fn {guid, _} -> guid == ctx.heaviest.entity.guid end)
+      assert_bounded(Enum.map(entering, &elem(&1, 1)))
+    end
+
+    test "a world entry at the heaviest patrol gets each creature without its waypoints", ctx do
+      position = ctx.heaviest.entity.position
+
+      creatures =
+        CreatureManager.get_creatures_in_range(@zone, position, 200.0, include_dead: true)
+
+      assert Enum.any?(creatures, &(&1.entity.guid == ctx.heaviest.entity.guid))
+      assert_bounded(creatures)
+    end
+
+    test "the packets of a creature's view state are the packets of the creature", ctx do
+      creature = ctx.heaviest
+      {x, y, z} = creature.entity.position
+
+      patrolling = %{
+        creature
+        | ai: %{
+            creature.ai
+            | state: :patrol,
+              movement_path: [{x, y, z}, {x + 5.0, y, z}, {x + 5.0, y, z + 5.0}],
+              movement_start_time: nil,
+              movement_duration: 0
+          }
+      }
+
+      variants = [
+        creature,
+        patrolling,
+        %{creature | ai: %{creature.ai | state: :dead}},
+        Map.put(creature, :tag, {EntityId.player(1), 0})
+      ]
+
+      for variant <- variants do
+        {slim, full} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(Creatures.view_state(variant)),
+             CreatureView.packets_for(variant)}
+          end)
+
+        assert slim == full
+      end
+    end
+  end
+
+  describe "in a process capped at 32 MB" do
+    # (The functions capture only what they use: a closure's variables are copied into the process.)
+    test "/c guess from Southern Wilderrun finishes", %{guid: guid} do
+      capped(fn ->
+        {:ok, snap} = Instance.command_snapshot(@zone, guid, nil)
+        BezgelorWorld.Guess.lines(snap)
+      end)
+    end
+
+    test "/c why for a Southern Wilderrun quest finishes, the creature index not yet built",
+         %{session: session} do
+      :persistent_term.erase({BezgelorWorld.TeleportShortcuts, :creatures})
+      capped(fn -> BezgelorWorld.Why.Chat.quest_answer(session, @quest, nil) end)
+    end
+
+    test "a view sync at the densest place finishes", %{all: all} do
+      position = densest(all)
+
+      capped(fn ->
+        CreatureManager.view_diff(@zone, position, 200.0, 220.0, MapSet.new(), MapSet.new(), nil)
+      end)
+    end
+  end
+
+  # The packets carry the entity clock (`BezgelorCore.EntityClock`, milliseconds): both within one.
+  defp same_millisecond(fun, tries \\ 50) do
+    before = BezgelorCore.EntityClock.now()
+    result = fun.()
+
+    if BezgelorCore.EntityClock.now() == before or tries == 0,
+      do: result,
+      else: same_millisecond(fun, tries - 1)
+  end
+
+  defp assert_bounded(creatures) do
+    sizes = Enum.map(creatures, &:erts_debug.flat_size/1)
+    largest = Enum.max(sizes, fn -> 0 end)
+
+    assert largest < @max_creature_words,
+           "a creature's view state is #{largest} words (#{length(sizes)} creatures, #{Enum.sum(sizes)} in all)"
+  end
+
+  # Runs `fun` in a process that the VM kills past @cap_words, as it kills a connection past its limit.
+  defp capped(fun) do
+    parent = self()
+
+    {pid, ref} =
+      spawn_monitor(fn ->
+        Process.flag(:max_heap_size, %{size: @cap_words, kill: true, error_logger: false})
+        send(parent, {:done, self(), fun.()})
+      end)
+
+    receive do
+      {:done, ^pid, _result} ->
+        assert_receive {:DOWN, ^ref, :process, ^pid, :normal}, 5_000
+
+      {:DOWN, ^ref, :process, ^pid, reason} ->
+        flunk(
+          "the capped process ended with #{inspect(reason)} (killed past #{@cap_words} words)"
+        )
+    after
+      120_000 -> flunk("the capped process did not finish")
+    end
+  end
+
+  # The creature position with the most creatures within 200 m, from a sample.
+  defp densest(all) do
+    all
+    |> Enum.take_every(50)
+    |> Enum.map(& &1.entity.position)
+    |> Enum.max_by(fn {x, _, z} ->
+      Enum.count(all, fn %{entity: %{position: {ox, _, oz}}} ->
+        (ox - x) * (ox - x) + (oz - z) * (oz - z) < 40_000.0
+      end)
+    end)
+  end
+end

@@ -13,6 +13,14 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
       units further apart than that are separate units, even when only 0.5 m
       apart (the captures have 156 such pairs, for example creature 16623 twice, 0.5 m apart vertically), and stay.
 
+    * two captured spawns of *different* creatures that are copies of one NPC (`variant_of`,
+      `BezgelorWorld.Zone.Creatures.variant_key/1`: the same name, no visibility gate, no quest,
+      no activate spell), same entity type, within 5 cm: one spawn point the capture saw with
+      each of the creatures retail picks from (the Levian Bay soldiers of "Q5865 - Moving
+      Dominion Soldier", Human 47165 and Mechari 47167, three pairs on the same spots and the
+      same patrol paths, report 2003; Auroria's refugees, Illium's visitors, Grimvault's soldiers).
+      The later one goes. Only with a `variant_of` function (`overlaps/2`); `overlaps/1` has none.
+
   Two spawns bound to different world props (each with its own `active_prop_id`) are never
   an overlap: the client draws each in place of its own prop.
 
@@ -36,16 +44,18 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
   Overlapping pairs `{kept, dropped, distance}` among `defs`. A designed spawn is
   always the one dropped; of two captured spawns the later one.
   """
-  @spec overlaps([spawn_def()]) :: [{spawn_def(), spawn_def(), float()}]
-  def overlaps(defs) do
-    for {kept, dropped, d} <- indexed_overlaps(defs), do: {elem(kept, 0), elem(dropped, 0), d}
+  @spec overlaps([spawn_def()], (non_neg_integer() -> term() | nil) | nil) ::
+          [{spawn_def(), spawn_def(), float()}]
+  def overlaps(defs, variant_of \\ nil) do
+    for {kept, dropped, d} <- indexed_overlaps(defs, variant_of),
+        do: {elem(kept, 0), elem(dropped, 0), d}
   end
 
-  @doc "`defs` without the spawns `overlaps/1` drops, and the dropped pairs for logging."
-  @spec reject_overlapping([spawn_def()]) ::
+  @doc "`defs` without the spawns `overlaps/2` drops, and the dropped pairs for logging."
+  @spec reject_overlapping([spawn_def()], (non_neg_integer() -> term() | nil) | nil) ::
           {[spawn_def()], [{spawn_def(), spawn_def(), float()}]}
-  def reject_overlapping(defs) do
-    pairs = indexed_overlaps(defs)
+  def reject_overlapping(defs, variant_of \\ nil) do
+    pairs = indexed_overlaps(defs, variant_of)
     dropped = MapSet.new(pairs, fn {_kept, {_def, index}, _d} -> index end)
 
     kept =
@@ -57,11 +67,69 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
     {kept, for({{k, _}, {d, _}, dist} <- pairs, do: {k, d, dist})}
   end
 
-  defp indexed_overlaps(defs) do
-    defs
-    |> Enum.with_index()
-    |> Enum.group_by(fn {s, _i} -> s.creature_id end)
-    |> Enum.flat_map(fn {_creature, group} -> group_overlaps(group) end)
+  defp indexed_overlaps(defs, variant_of) do
+    indexed = Enum.with_index(defs)
+
+    same =
+      indexed
+      |> Enum.group_by(fn {s, _i} -> s.creature_id end)
+      |> Enum.flat_map(fn {_creature, group} -> group_overlaps(group) end)
+
+    same ++ variant_overlaps(indexed, same, variant_of)
+  end
+
+  # Copies of one NPC under different creature ids at one captured spawn point. A spawn already
+  # dropped as a same-creature overlap is left out, so no spawn is dropped twice.
+  defp variant_overlaps(_indexed, _same, nil), do: []
+
+  defp variant_overlaps(indexed, same, variant_of) do
+    dropped = MapSet.new(same, fn {_kept, {_def, index}, _d} -> index end)
+
+    indexed
+    |> Enum.reject(fn {s, i} -> MapSet.member?(dropped, i) or Map.get(s, :designed, false) end)
+    |> Enum.flat_map(fn {s, _i} = e ->
+      case variant_of.(s.creature_id) do
+        nil -> []
+        key -> [{key, e}]
+      end
+    end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.flat_map(fn {_key, group} -> variant_group_overlaps(group) end)
+  end
+
+  defp variant_group_overlaps(group) when length(group) < 2, do: []
+
+  defp variant_group_overlaps(group) do
+    sorted = Enum.sort_by(group, fn {s, i} -> {hd(s.position), i} end)
+
+    {pairs, _gone} =
+      sorted
+      |> Enum.with_index()
+      |> Enum.reduce({[], MapSet.new()}, fn {{a, ai} = ia, k}, {acc, gone} ->
+        if MapSet.member?(gone, ai) do
+          {acc, gone}
+        else
+          sorted
+          |> Enum.drop(k + 1)
+          |> Enum.take_while(fn {t, _} -> hd(t.position) - hd(a.position) <= @capture_radius end)
+          |> Enum.reduce({acc, gone}, fn {b, bi} = ib, {acc, gone} ->
+            d = distance(a.position, b.position)
+
+            if not MapSet.member?(gone, ai) and not MapSet.member?(gone, bi) and
+                 b.creature_id != a.creature_id and
+                 d <= @capture_radius and
+                 Map.get(a, :entity_type) == Map.get(b, :entity_type) and
+                 not on_other_props?(a, b) do
+              {kept, drop} = if ai < bi, do: {ia, ib}, else: {ib, ia}
+              {[{kept, drop, d} | acc], MapSet.put(gone, elem(drop, 1))}
+            else
+              {acc, gone}
+            end
+          end)
+        end
+      end)
+
+    Enum.reverse(pairs)
   end
 
   # A group is one creature's spawns in one world: small (a handful, sometimes a few

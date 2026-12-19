@@ -681,7 +681,6 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_units",
      "ids": [
-      6176,
       12584,
       14398,
       14588,
@@ -690,7 +689,7 @@
       16587
      ],
      "issue": "bez-bchk",
-     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A kill of an Icemaw yeti (16630-16632) counts for 6176 (Yeti Extermination 4536, reports 1232 and 1598; switch icemaw_yeti_kills). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit)."
+     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -717,30 +716,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@construction_units",
-     "ids": [
-      13760,
-      36601
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being at the Building Teleporter 36601 finishes the wait 13760 (Horizon 6959). Switch construction_wait_steps."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@stand_in_steps",
-     "ids": [
-      40448,
-      6341,
-      33624,
-      5925,
-      22274,
-      4766
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in. Coming to Radu's personal unit 22274 counts the return of the captive 7525 of Show and Tell 4766 while that step is open (GitHub #1585). Switch show_and_tell_stand_in."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@stand_in_pickups",
      "ids": [
       26429,
@@ -750,16 +725,7 @@
       16448
      ],
      "issue": "#1581",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837. Switch stand_in_steps."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@stand_in_switches",
-     "ids": [
-      22274
-     ],
-     "issue": "#1585",
-     "reason": "The switch of a stand-in step: show_and_tell_stand_in for Radu's personal unit 22274 (Show and Tell 4766, objective 7525)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -773,15 +739,24 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@watch_units",
+     "ids": [
+      7315,
+      20499
+     ],
+     "issue": "#1960",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being within 10 m of Mr. Wiggles 20499 once Mitsy has been talked to counts the watch 7315 of Splorg Sniffles 5063 (report 2549); retail played this scene with a server script."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_switches",
      "ids": [
-      6176,
       12905,
       14398,
       14588
      ],
      "issue": "bez-6t8",
-     "reason": "The switches of designed credit units: icemaw_yeti_kills for 6176 (reports 1232 and 1598), laveka_totem_stand_in for 12905 (reports 1476, 1804, 1833), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
+     "reason": "The switches of designed credit units: laveka_totem_stand_in for 12905 (reports 1476, 1804, 1833), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -809,7 +784,7 @@
       12834
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953; switch sylvan_heart_tallies)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -818,7 +793,7 @@
       8565
      ],
      "issue": "#959",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959; switch into_the_wild_tally)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -827,7 +802,7 @@
       9998
      ],
      "issue": "#972",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972; switch exile_communique_heard)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -837,7 +812,26 @@
       15826
      ],
      "issue": "#969",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969; switch lure_recording)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@follow_on_kills",
+     "ids": [
+      17957,
+      17953
+     ],
+     "issue": "#2104",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): 'Listen to Deathbringer Kala' of Enemy at the Gates 6373 and 6175 completes with the kill that defeats her (9774 / 9618); here the defeat is her death."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@follow_on_units",
+     "ids": [
+      28167
+     ],
+     "issue": "#2104",
+     "reason": "Designed (docs/design/designed-values.md, Quests): Deathbringer Kala 28167, whose kill is offered once more to the listening step it opens (`@follow_on_kills`)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -929,12 +923,44 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@wide_stand_ins",
+     "match": "@designed_approach_units",
      "ids": [
-      22274
+      8204,
+      24218
      ],
-     "issue": "#1585",
-     "reason": "Designed width of a stand-in's column: the return to Mesmer Radu (Show and Tell 4766, personal unit 22274) counts from 5.0 m, not the model's 3.2 m column, because players talking to him stand 3.9 to 4.2 m away (reports at that step); the flames and the totem keep their columns. Switch stand_in_reach_wide."
+     "issue": "bez-6t8",
+     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@stand_in_steps",
+     "ids": [
+      40448,
+      6341,
+      33624,
+      5925
+     ],
+     "issue": "bez-6t8",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "event_matches?(%{id: 10_304}",
+     "ids": [
+      10304
+     ],
+     "issue": "#949",
+     "reason": "Watcher's Warning's awakening step (6629, objective 10304) is done only by the Horn of Heralding's channel, which wakes the nearest unused animal in TargetGroup 3670 (ZoneAbilities); killing or talking to a hypnotized animal must not count it. The row names no spell, so the objective is excluded from the kill and interact events by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@alike",
+     "ids": [
+      26542,
+      26543
+     ],
+     "issue": "#966",
+     "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -1775,13 +1801,20 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 709 rows of this type",
      "note": "data names a VirtualItem row in 701 of 701 rows with non-zero data; 598 rows have a TargetGroup"
+    },
+    {
+     "kind": "guide",
+     "source": "Jabbithole's database (quest_creatures; tools/ground_truth/jabbithole_virtual_collect.py)",
+     "note": "for 18 objectives in 13 quests that name no unit (no TargetGroup, no creature in the text), the creatures Jabbithole's users' addons recorded for the quest: killed (Jabbithole's creatures) or used (its objects) for the virtual item; matched to Creature2 by name and world (virtual_collect_reference.json)"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
-    "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3"
+    "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3",
+    "BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference/1"
    ],
    "tests": [
+    "apps/bezgelor_world/test/quest/virtual_collect_reference_test.exs",
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/e2e/client_session_test.exs",
@@ -2227,6 +2260,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "faction_ids \\\\ [166, 167]",
     "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile) as a default argument: client constants, not content ids"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+    "match": "@player_factions",
+    "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile), read by captive?/1: client constants, not content ids"
    }
   ]
  }

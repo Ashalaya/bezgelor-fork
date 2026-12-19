@@ -9,10 +9,12 @@ defmodule BezgelorWorld.Social.Whisper do
        administrator's `Social.Moderation` mute: ServerChatResult `GMMuted`),
        and a rate limit (`:whisper_throttle`, 10 per 5 seconds).
     2. The recipient is found among the online characters of the realm. If it
-       isn't online, is the sender, is of the other faction, or has made itself
-       invisible without having the sender as a friend, the sender gets
-       ServerChatWhisperFail and the client prints "<name> can't be reached"
-       (NexusForever fails for the first three).
+       isn't online, is the sender, or has made itself invisible without having
+       the sender as a friend, the sender gets ServerChatWhisperFail and the
+       client prints "<name> can't be reached". The faction plays no part: an
+       Exile and a Dominion character can whisper each other, on every world
+       (NexusForever refuses it; players group and mail across factions, so
+       here whispers cross too).
     3. If the recipient ignores the sender the whisper is dropped without a
        word: the sender gets the usual ServerChatAccept, so an ignore can't be
        told from a whisper that arrived (designed; NexusForever has no ignore
@@ -88,7 +90,8 @@ defmodule BezgelorWorld.Social.Whisper do
         deliver(sender, recipient, params, type)
 
       {:error, reason} ->
-        Logger.debug("[Whisper] #{sender.name} to #{params.to_name}: #{reason}")
+        # Info, not debug: production counts failed whispers by reason from the log (names only).
+        Logger.info("[Whisper] failed reason=#{reason} from=#{sender.name} to=#{params.to_name}")
         Social.telemetry(:whisper_failed, %{count: 1}, %{reason: reason})
 
         [
@@ -113,9 +116,6 @@ defmodule BezgelorWorld.Social.Whisper do
 
       found.character_id == sender.character_id ->
         {:error, :self}
-
-      found.faction != sender.faction ->
-        {:error, :other_faction}
 
       found.presence == 3 and not Friends.friend?(found.character_id, sender.character_id) ->
         {:error, :invisible}

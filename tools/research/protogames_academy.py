@@ -63,7 +63,7 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None, while_casting=False, target_range=None):
+       actions=None, difficulty=None, while_casting=False, target_range=None, tracks_target=False, around_m=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if target_range is not None:
         a['target_range'] = target_range
@@ -79,6 +79,10 @@ def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, h
         a['difficulty'] = difficulty
     if while_casting:
         a['while_casting'] = True
+    if tracks_target:
+        a['tracks_target'] = True
+    if around_m is not None:
+        a['around_m'] = around_m
     a['label'] = label
     a['basis'] = basis
     return a
@@ -109,7 +113,8 @@ SIGNAL_MAP = lambda name, boss: {'signal': 'map', 'name': name, 'data': {'boss':
 LEVEL = nv(10, 50)       # scripted adds take their owner's level (the instance is level 10, veteran 50)
 HOSTILE = 691            # Creature2 faction of the invisible hazard casters of Kel Voreth (hostile to players)
 HAZARD = 56572           # "Suppression Field" invisible unit: a caster that stands where a telegraph must be
-DAMAGE_SCALE_NORMAL = 0.08   # GitHub #169: the client's CreatureLevel x Group Prime damage kills a level-appropriate group in seconds
+# No damage scale on normal: retail footage of the Academy at level 10 matches the client's own damage
+# (CreatureLevel, GameFormula 1266) with no scale; the 0.08 of GitHub #169 was tuned for the bot simulator.
 
 # Normal health: archived Jabbithole creature pages (snapshot 2015-04-17, game version Drop 4/5, level 10 Prime Group).
 HP = {'invulnotron': 49350, 'gromka': 65690, 'iruki': 65690, 'seek_n_slaughter': 105000, 'icebox': 105000,
@@ -122,12 +127,12 @@ VET_FACTOR = 8   # guess: the same ratio as Stormtalon's Lair on the same archiv
 
 def tuning(key, health=None):
     h = health or HP[key]
-    return {N: {'health': h, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': h * VET_FACTOR}}
+    return {N: {'health': h}, V: {'health': h * VET_FACTOR}}
 
 
 def tuning_basis(key):
     return ('health: normal %s%s (reference, archived Jabbithole creature page, level 10, Group Prime); veteran %d times normal (guess: no veteran figure found); '
-            'damage scale 0.08 on normal (GitHub #169), veteran untuned' % (JH, HP_PAGE[key], VET_FACTOR))
+            "no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)" % (JH, HP_PAGE[key], VET_FACTOR))
 
 
 # --------------------------------------------------------------------------------------
@@ -161,8 +166,9 @@ EXIT_END = [-15760.69, -904.84, -29638.53]
 # --------------------------------------------------------------------------------------
 
 
-def hz(linger, creature=HAZARD, scale=DAMAGE_SCALE_NORMAL):
-    return {'creature': creature, 'linger_ms': linger, 'level': LEVEL, 'faction': HOSTILE, 'damage_scale': scale}
+def hz(linger, creature=HAZARD):
+    # 'owner': the boss's faction, so the hazard spares him (691 is not friendly to the bosses)
+    return {'creature': creature, 'linger_ms': linger, 'level': LEVEL, 'faction': 'owner'}
 
 
 def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False, at=None):
@@ -193,6 +199,7 @@ def invulnotron_script():
                   + tuning_basis('invulnotron')),
         'encounter': {
             'tuning': tuning('invulnotron'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'stationary': True,
             'fixed_facing': True,
             'leash_range': 120.0,
@@ -217,7 +224,7 @@ def invulnotron_script():
             'extra': {
                 'cycle': {
                     'armor': 3, 'first_ms': 1000, 'repeat_ms': nv(10000, 5000), 'retry_ms': 5000,
-                    'fail_share': [1.0],
+                    'fail_share': nv([0.5], [1.0]),
                     'later': {'above_pct': 33, 'above': '2', 'below': '3'},
                     'arena': {'center': [-24360.83, -28943.64], 'toward': [-24400.12, -28977.07], 'along_m': [-50.0, 55.0], 'half_width_m': 20.0},
                     'pushback': {'by_m': 20.0, 'ms': 1400, 'height_m': 10.0},
@@ -305,6 +312,7 @@ def gromka_script():
                   + tuning_basis('gromka')),
         'encounter': {
             'tuning': tuning('gromka'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 150.0,
             'auto_attack': [76199, 76200],
             'stationary': True,
@@ -330,7 +338,7 @@ def gromka_script():
             ],
             'extra': {
                 'cycle': {
-                    'armor': 3, 'first_ms': 1000, 'gap_ms': 3000, 'retry_ms': 5000, 'fail_share': [1.0],
+                    'armor': 3, 'first_ms': 1000, 'gap_ms': 3000, 'retry_ms': 5000, 'fail_share': nv([0.5], [1.0]),
                     'variants': {
                         '1': {'spell': nv(76201, 81963), 'cast_ms': nv(35000, 10000)},
                         '2': {'spell': nv(76201, 81963), 'cast_ms': nv(35000, 10000)},
@@ -358,7 +366,7 @@ def gromka_script():
 
 def totem_kit():
     return kit('fire-totem', 'Fire Totem', nv(67609, 71320), [],
-               tuning={N: {'health': 40000, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 320000}},
+               tuning={N: {'health': 40000}, V: {'health': 320000}},
                stationary=True, auto=False, invulnerable=True, untargetable=True,
                note='Creature2 67609 / 71320 "e4496 - Room 1 - Boss 2 - Fire Totem": invulnerable and untargetable, so a cast at Gromka is not spent on a totem in between (guess: the guide never has the group attack it; a tester, 2026-12-07); it holds Flamethrower 76209 (a 22 m 35 degree cone, derived) '
                'on and Gromka turns it all the time, and holds it still once it no longer rotates (' + P0929 + '); ' + WG + '; veteran 4931 "Demon\'s Stepping Stones" wants Demon\'s Step to hit the totem (not built)')
@@ -374,6 +382,7 @@ def iruki_script():
                   + tuning_basis('iruki')),
         'encounter': {
             'tuning': tuning('iruki'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 120.0,
             'stationary': True,
             'auto_attack': nv([76263], [82273]),
@@ -395,7 +404,7 @@ def iruki_script():
                     'first_ms': 3000,
                     'gap_ms': 4000,
                     'retry_ms': 6000,
-                    'fail_share': [1.0],
+                    'fail_share': nv([0.5], [1.0]),
                     'dispel': 76302,
                     'variants': {'1': {'spell': nv(76300, 82272), 'cast_ms': nv(15000, 8000)}},
                 },
@@ -421,9 +430,8 @@ def iruki_script():
                     'tick_ms': 1000,
                     'level': LEVEL,
                     'faction': HOSTILE,
-                    'damage_scale': DAMAGE_SCALE_NORMAL,
                 },
-                'basis': "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (guess: tester's stopwatch; derived: 76328 is the 10 s donut row). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player, and it stops 5.5 s after the start (guess: tester's stopwatch; the first 0.6 s stands in for the boss's 0.7 s selection cast 76268, which he cannot cast while he casts Shield and Destroy); the meteor lands 2.75 s later (guess: tester's stopwatch; no client value) and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76271 lasts 20 s, 76278 proxies 76532 every 1,000 ms; tester: 20 s). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.5 s its caster goes, 0.1 s before the 5 s cast that began at 0.6 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy wipes the group (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203).",
+                'basis': "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (guess: tester's stopwatch; derived: 76328 is the 10 s donut row). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player, and it stops 5.5 s after the start (guess: tester's stopwatch; the first 0.6 s stands in for the boss's 0.7 s selection cast 76268, which he cannot cast while he casts Shield and Destroy); the meteor lands 2.75 s later (guess: tester's stopwatch; no client value) and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76271 lasts 20 s, 76278 proxies 76532 every 1,000 ms; tester: 20 s). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.5 s its caster goes, 0.1 s before the 5 s cast that began at 0.6 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy takes half of every player's maximum health on normal, not reduced by armor (reference: a tester's reading of a retail recording, 2026-12-09: a level 10 Warrior lost 2,025, about half his health, to Invulnotron's), and kills on veteran (derived: the veteran casts 81673, 81963 and 82272 deal 500% / 200% / 200% of maximum health). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203).",
             },
         },
     }
@@ -439,6 +447,7 @@ def seek_script():
                   'and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497 "Defeat Seek-N-Slaughter and destroy Bomb-O-Tron". ' + tuning_basis('seek_n_slaughter')),
         'encounter': {
             'tuning': tuning('seek_n_slaughter'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 80.0,
             'auto_attack': nv([76176, 76177], [76343, 76344]),
             'interrupt_armor': -1,
@@ -488,7 +497,7 @@ def bomb_kit_rows():
     return kit('bomb-o-tron', 'Bomb-O-Tron', nv(67724, 71204),
                [('Explosion', nv(76342, 81665), 200, None, 'self',
                  'derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it; veteran 81665) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: the table\'s Short Fuse channel is 180 s and its Explosion has no cast)')],
-               tuning={N: {'health': 5000, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 60000}},
+               tuning={N: {'health': 5000}, V: {'health': 60000}},
                stationary=True, auto=False,
                note='Creature2 67724 / 71204 "e4497 - Seek-N-Slaughter - Bomb"; health a guess (none found: the group must kill it inside 20 s); challenges 4517 (normal) and 4933 (veteran) fail when one goes off; killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester\'s reference videos, 2026-12-09)')
 
@@ -506,6 +515,7 @@ def icebox_script():
                   + tuning_basis('icebox')),
         'encounter': {
             'tuning': tuning('icebox'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 80.0,
             'auto_attack': [76533, 76534],
             'interrupt_armor': -1,
@@ -540,7 +550,7 @@ def icebox_script():
 
 def machine_kit():
     return kit('frost-machine', 'Frost Machine', nv(67738, 71207), [],
-               tuning={N: {'health': 40000, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 320000}},
+               tuning={N: {'health': 40000}, V: {'health': 320000}},
                stationary=True, auto=False, invulnerable=True, untargetable=True,
                note="Creature2 67738 / 71207 \"e4498 - Icebox Mk. 2 - Frost Machine\" (Group Superior): stationary, invulnerable, untargetable and passive; it casts Frost Blast when Icebox Mk. 2's script (Scripts.ProtogamesAcademy.Icebox) tells it to, until he dies (guess: a tester's review of reference videos, 2026-12-08); health a guess")
 
@@ -550,14 +560,14 @@ def mech_kit():
                [('Zap', 77292, 1500, 3000, 'target', 'derived (spell: 4 m range, two hits) / guess (cadence)'),
                 ('Detonate', 81891, 25000, None, 'self',
                  'derived (spell: an 18 m circle, 0.6 s cast, phys 3/2) / guess (that it blows up 25 s after it appears: "Self Explosion", no source for the timer)')],
-               tuning={N: {'health': 3500, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 30000}},
-               auto=False, note='Creature2 68242 / 71208 "e4498 - Icebox Mk. 2 - Probe"; health a guess')
+               tuning={N: {'health': 7300}, V: {'health': 30000}},
+               auto=False, note='Creature2 68242 / 71208 "e4498 - Icebox Mk. 2 - Probe"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran a guess')
 
 
 def super_script():
     # (the fight from a tester's account of the live fight, 2026-12-10: he waits for a pull; no shield from the pull; at
     # 75%, 50% and 25% the shield and one pillar, in a quadrant of the room for the first two and in its middle for the
-    # last; the tank brings him to the pillar; one Botherbot 10 s into the fight and two more as each Moment of
+    # last; the tank brings him to the pillar; two Botherbots 10 s into the fight and three more as each Moment of
     # Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield)
     return {
         'module': 'ProtogamesAcademy.SuperInvulnotron',
@@ -566,9 +576,10 @@ def super_script():
                   'No walkthrough covers him (' + WG + ' stops earlier); the objective texts say "Defeat the Super-Invulnotron" and the challenge "without anyone being hit by Botherbots" (4519); veteran 4935 wants five Botherbots destroyed. '
                   'From a tester\'s review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room\'s four quadrants, for the last in its middle; '
                   'the tank brings him to the pillar, which explodes on him (Electrical Field 78985\'s proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; '
-                  'one Botherbot comes 10 s into the fight and two more as each Moment of Opportunity ends, at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
+                  'two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
         'encounter': {
             'tuning': tuning('super_invulnotron'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 90.0,
             # (10 m/s, most creature models' run: his Creature2 row names none; a tester: faster than a player)
             'run_speed': 10.0,
@@ -598,7 +609,7 @@ def super_script():
                 # (the quadrant spots a tester marked on the client, 2026-12-10, none at the front, NW; the middle: designed)
                 'pillars': {'quadrants': {'NE': [-19729.6, -946.41, -29490.59], 'SE': [-19739.12, -945.85, -29421.34], 'SW': [-19806.95, -946.77, -29416.12]},
                             'middle': [-19777.14, -29457.42]},
-                'bots': {'creature': nv(68101, 71213), 'count': 2, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5, 'first_ms': 10000, 'first_count': 1},
+                'bots': {'creature': nv(68101, 71213), 'count': 3, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5, 'first_ms': 10000, 'first_count': 2},
                 'texts': {'first_bots': 635016, 'more_bots': 635017},
                 'lines': {'speaker': 68342, 'first_bots': 642042},
                 # (the Seminar as a regular octagon about WL50174, its walls 70 m from it: guess, until a tester marks the walls)
@@ -613,85 +624,101 @@ def super_script():
 def botherbot_kit():
     # (it attacks nobody: Scripts.ProtogamesAcademy.Botherbot holds Smashy on and his script steers it)
     return kit('botherbot', 'Botherbot', nv(68101, 71213), [],
-               tuning={N: {'health': 6000, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 50000}},
+               tuning={N: {'health': 6000}, V: {'health': 50000}},
                auto=False, note='Creature2 68101 / 71213 "e4499 - Super-Invulnotron - Botherbot"; health a guess; veteran challenge 4935 wants five destroyed')
 
 
 def generator_kit():
     # (it holds Electrical Field 78985 on: Scripts.ProtogamesAcademy.Generator; players do not destroy it)
     return kit('energized-generator', 'Energized Generator', {N: 68062}, [],
-               tuning={N: {'health': 12000, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 100000}},
+               tuning={N: {'health': 12000}, V: {'health': 100000}},
                stationary=True, auto=False,
                note='Creature2 68062 "e4499 - Super-Invulnotron - Generator" (Group Superior): the pillar that breaks the boss\'s shield when he is brought to it; players do not destroy it (a tester\'s review of reference videos, 2026-12-08)')
 
 
 def wrathbone_script():
-    flamelings = [spawn(nv(67977, 71229), count=nv(6, 10), radius=14.0, tag='flamelings', faction=1322, attack=True)]
-    swarm = ph('S1', 66, 'reference (Elemental Swarm 76982 / 82201: a 33 s cast that shields him and brings Flamelings) / guess (66%)',
-               'Transition: he leaps to the middle (' + P0929 + '), is untouchable while the Flamelings live (33 s at most) and they detonate if they live when it ends (Spell4 76781)',
-               on_enter=[{'flags': {'invulnerable': True}}, {'cast': nv(76982, 82201), 'target': 'self'}, {'signal': nv(67944, 71226), 'name': 'leap', 'data': {}}] + flamelings
-               + [{'set_phase_after': 33000, 'phase': 'P2'}])
-    storm = ph('S2', 33, 'reference (Meteor Storm 76975 / Elemental Storm 82213: a 30-33 s cast) / guess (33%)',
-               'Transition: the middle again, untouchable for 30 s while meteors fall (veteran: the Flamelings and rocks too)',
-               on_enter=[{'flags': {'invulnerable': True}}, {'cast': nv(76975, 82213), 'target': 'self'}, {'signal': nv(67944, 71226), 'name': 'leap', 'data': {}},
-                         {'set_phase_after': 30000, 'phase': 'P3'}])
-    fin = ph('F', 12, 'derived (Inevitable Destruction 76991: an 18 s cast that summons bombs, Growing Weary 83872 after) / guess (12%)',
-             'The last phase: Inevitable Destruction')
-    calm = lambda pid, label: ph(pid, 0.0, 'reference', label, on_enter=[{'flags': {'invulnerable': False}}, {'signal': nv(67977, 71229), 'name': 'detonate', 'data': {}}, {'threat_reset': True}])  # noqa: E731
+    # The transitions, the leap and the enrage are the module's (Scripts.ProtogamesAcademy.Wrathbone): it enters the
+    # phases S1, S2 and F at the steps of `extra` (Meteor Storm at 66%, Elemental Swarm at 33%: a tester's review of
+    # reference videos, 2026-12-08) and the phases after them when their casts end.
+    T = "a tester's review of reference videos, 2026-12-08"
+    storm = ph('S1', 0.0, 'reference (Meteor Storm 76975 / 82201: a 30 s cast that shields him and disarms the players) / guess (66%: `extra.transitions.storm`)',
+               'Transition: he leaps to his spawn point facing the room\'s middle (' + P0929 + '; ' + T + '), and meteors fall while it lasts. The module enters it')
+    swarm = ph('S2', 0.0, 'reference (Elemental Swarm 76982 / 82213: a 33 s cast that shields him and brings Flamelings) / guess (33%: `extra.transitions.swarm`)',
+               'Transition: the leap again; the Flamelings must die before it ends or they detonate (Spell4 76781). The module enters it')
+    fin = ph('F', 0.0, 'derived (Inevitable Destruction 76991: one 18 s cast) / guess (10%: `extra.destruction`)', 'The hard enrage. The module enters it')
+    tags = ('flamelings', 'meteors', 'shards', 'fireballs')
     return {
         'module': 'ProtogamesAcademy.Wrathbone',
-        'label': 'derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (thresholds, cadence, shard movement, bombs)',
+        'label': 'derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room\'s edge, the fireball rings)',
         'basis': ('Spell4 "e4346 - Room 3 - ..." rows (derived). ' + P0929 + ': "Wrathbone will now jump to the middle of the combat space before engaging with players after each phase transition". '
                   'Client texts: "Defeat Wrathbone" with the challenges "without anyone being hit by Magma Rock or Magma Shard" (4487) and, on veteran, "after killing 15 Flamelings within 10 seconds" (4936). '
                   + tuning_basis('wrathbone')),
         'encounter': {
             'tuning': tuning('wrathbone'),
+            'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
             'leash_range': 100.0,
             'auto_attack': [76740, 76741],
             'interrupt_armor': -1,
             'interrupt_armor_recharge': False,
             'on_aggro': [SIGNAL_MAP('boss_engaged', 'wrathbone')],
-            'on_reset': [SIGNAL_MAP('boss_reset', 'wrathbone')] + [{'despawn': t} for t in ('flamelings', 'meteors', 'shards', 'bombs')],
-            'on_death': [SIGNAL_MAP('boss_down', 'wrathbone')] + [{'despawn': t} for t in ('flamelings', 'meteors', 'shards', 'bombs')],
+            'on_reset': [SIGNAL_MAP('boss_reset', 'wrathbone')] + [{'despawn': t} for t in tags],
+            'on_death': [SIGNAL_MAP('boss_down', 'wrathbone')] + [{'despawn': t} for t in tags],
             'phases': [
                 ph('P1', 100, 'derived', 'Ground and Pound, Flame Breath and Magma Rock'),
-                swarm, calm('P2', 'After the Flamelings: the same attacks, faster'),
-                storm, calm('P3', 'After the meteors: the same attacks, faster still'),
+                storm, ph('P2', 0.0, 'reference', 'After the meteors: the same attacks'),
+                swarm, ph('P3', 0.0, 'reference', 'After the Flamelings: the same attacks'),
                 fin,
             ],
             'abilities': [
-                ab('Flame Breath', 76762, 6000, 17000, 'target', 'derived (spell: two 40 m 35 degree cones and two 6 m circles, 3.4 s cast) / guess (cadence)', 'Spell4 76762 "e4346 - Room 3 - Boss - Breath"',
-                   phases=['P1', 'P2', 'P3', 'F'], jitter=1500),
+                ab('Flame Breath', 76762, 6000, 17000, 'target', 'derived (spell: two 40 m 35 degree cones and two 6 m circles, 3.4 s cast) / reference (it aims at the tank and follows them: a tester) / guess (cadence)',
+                   'Spell4 76762 "e4346 - Room 3 - Boss - Breath"; `tracks_target`: he turns with the tank through the cast and the cones are placed where they stand when it goes off',
+                   phases=['P1', 'P2', 'P3'], jitter=1500, tracks_target=True),
                 ab('Magma Rock', 76999, 10000, 20000, 'random_player',
-                   'derived (spell: a 5 m circle, 5 s cast; it lands for 77003 and throws eight Magma Shards 77006) / reference (challenge 4487: nobody hit by Magma Rock or Magma Shard) / guess (cadence)',
-                   'Spell4 76998 / 76999 / 77000 / 77003 "e4346 - Room 3 - Boss - Rock"; a unit on the player casts the circle; the eight shards are Creature2 68095 units that fly outward (Scripts.ProtogamesAcademy.Shrapnel)',
-                   phases=['P1', 'P2', 'P3'], jitter=2000, hazard=hz(5400, creature=68086)),
+                   'derived (spell 76999: a 5 m circle on the player, its telegraph 2.5 s; the landing 77000, 77003 0.45 s on, and eight Magma Shards 77006) / reference (challenge 4487: nobody hit by Magma Rock or Magma Shard) / guess (cadence)',
+                   'Spell4 76998 / 76999 / 77000 / 77003 "e4346 - Room 3 - Boss - Rock"; the module has a unit on the player cast the circle, the landing where it stops, and eight shards (Creature2 68095, Scripts.ProtogamesAcademy.Shrapnel) fly straight out',
+                   phases=['P1', 'P2', 'P3'], jitter=2000),
                 ab('Ground and Pound', nv(76742, 82381), 20000, 40000, 'self',
                    'derived (spell 76742: a 30 s channel, phys 0.75; veteran 82381: 15 s, phys 1; interrupt armor 2, veteran 5: Spell4 81837) / reference (Ground and Pound can be interrupted) / guess (cadence)',
-                   'Spell4 76742 / 82381 "e4346 - Room 3 - Boss - Channel"; the module opens the interrupt armor for the channel only', phases=['P1', 'P2', 'P3'], jitter=2000),
-                ab('Meteor Strike', 76820, 3000, 2200, 'random_player', 'derived (spell: a 5 m circle, 1.5 s cast, phys 0.75; veteran 81726) / reference (the Dance transition) / guess (cadence)',
-                   'Spell4 76820 / 81726 "e4346 - Room 3 - Meteor Add - Meteor"; a unit on the player casts it', phases=['S2'], jitter=300, hazard=hz(1700, creature=68025), while_casting=True),
-                ab('Inevitable Destruction', 76991, 4000, 40000, 'self',
-                   'derived (spell: an 18 s cast that summons Summoned Bombs 68079 at the players and detonates them, then Growing Weary 83872) / guess (cadence)',
-                   'Spell4 76991 / 76992 / 76994 / 76995 "e4346 - Room 3 - Boss - Burn Down"; the module places a bomb on each player and detonates them with the cast', phases=['F']),
+                   'Spell4 76742 / 82381 "e4346 - Room 3 - Boss - Channel"; the module opens the interrupt armor for the channel only; `around_m`: each slam hurts every player within 40 m of him (the room; guess: the spell has no telegraph and no AoE constraints, and a tester saw every slam hurt the whole party)',
+                   phases=['P1', 'P2', 'P3'], jitter=2000, around_m=40.0),
+                ab('Meteor Strike', 76820, 3000, 2200, 'random_player', 'derived (spell: a 5 m circle, 1.5 s cast, phys 0.75; veteran 81726) / reference (Meteor Storm, the 66% transition: ' + T + ') / guess (cadence; on the players)',
+                   'Spell4 76820 / 81726 "e4346 - Room 3 - Meteor Add - Meteor"; a unit on the player casts it', phases=['S1'], jitter=300, hazard=hz(1700, creature=68025), while_casting=True),
             ],
             'extra': {
                 'ground_and_pound': {'armor': nv(2, 5), 'channel_ms': nv(30000, 15000)},
-                'swarm_ms': 33000, 'storm_ms': nv(30000, 33000), 'leap_speed': 60.0,
-                'shards': {'count': 8, 'creature': 68095, 'distance': 24.0, 'speed': 4.0, 'spell': 77004},
-                'burn_down': {'bomb': 68079, 'cast_ms': 18000, 'detonate': 76994, 'weary': 83872},
-                'basis': ('Ground and Pound\'s interrupt armor is only up during the channel (81837 "IA [DNT]": 2 normal, 5 veteran); the shards fly outward at 4 m/s for 6 s from a Magma Rock and cast their 2 m circles (guess: the retail units moved 10 s along eight angles, 77005-77031); '
-                          'one bomb per player falls at the start of Inevitable Destruction and goes off when the cast ends (guess)'),
+                'room': {'center': [-15808.7, -900.04, -29596.8], 'radius': 37.2, 'margin_m': 2.0},
+                'transitions': {
+                    'storm': {'health_below': 66, 'phase': 'S1', 'after': 'P2', 'spell': nv(76975, 82201), 'cast_ms': nv(30000, 33000)},
+                    'swarm': {'health_below': 33, 'phase': 'S2', 'after': 'P3', 'spell': nv(76982, 82213), 'cast_ms': 33000},
+                    'leap_spell': 76806, 'leap_ms': 1000, 'leap_height': 15.0,
+                },
+                'disarm': {'aura': 76112, 'away_m': 16.0},
+                'swarm': {'creature': nv(67977, 71229), 'count': nv(6, 10), 'radius': 14.0, 'faction': 1322, 'level': nv(10, 50)},
+                'magma_rock': {'spell': 76999, 'landing_spell': 77000, 'creature': 68086, 'cast_after_ms': 600, 'follow_ms': 2500, 'land_ms': 450, 'linger_ms': 400,
+                               'level': nv(10, 50)},
+                'shards': {'count': 8, 'creature': 68095},
+                'destruction': {'health_below': 10, 'phase': 'F', 'spell': 76991, 'cast_ms': 18000, 'creature': 68079, 'rings': 12, 'ring_ms': 1500, 'spacing_m': 10.0},
+                'basis': ('Ground and Pound\'s interrupt armor is only up during the channel (81837 "IA [DNT]": 2 normal, 5 veteran). '
+                          'The room: the volume of objective 4346 (WorldLocation2 50175: its centre and 37.2 m radius, derived); that it is the room\'s middle and its edge is a guess. '
+                          'Transitions: Meteor Storm at 66% and Elemental Swarm at 33% (' + T + ': the order; the steps a guess); the leap is Spell4 76806 (1 s cast, derived), its 15 m arc our reading of its ForcedMove (dataBits06 15.0, derived reading); '
+                          'the disarm is Subdue 76112, which 76975 proxies (derived), at its start (' + T + '), its weapon 16 m away as Invulnotron\'s (guess). '
+                          'Magma Rock: the circle follows for 2.5 s (TelegraphDamage 14202 telegraphTimeEndMs, derived), the landing hurts 0.45 s on (77000 delayTime, derived); the shards fly 30 m in 3 s (77005-77031, derived). '
+                          'Inevitable Destruction: one cast at 10% (guess: ours, a tester asks for a health step); twelve rings of Summoned Bombs (68079, 76992 summons it) from the edge inward, one every 1.5 s (76991\'s twelve summon phases 1.5 s apart, derived), a bomb every 10 m of a ring (guess); everyone dies when it completes (76994: 200%, derived; ' + T + ')'),
             },
         },
     }
 
 
 def flameling_kit():
+    # 'loot': 'none': Flamelings dropped nothing on retail (a tester, 2026-12-09); Zone.Loot reads it
+    return {**_flameling_kit(), 'loot': 'none'}
+
+
+def _flameling_kit():
     return kit('flameling', 'Flameling', nv(67977, 71229),
                [('Burn', 76774, 1500, 2500, 'target', 'derived (spell: phys 0.25 / 1.2) / guess (cadence)')],
-               tuning={N: {'health': 2500, 'damage_scale': DAMAGE_SCALE_NORMAL}, V: {'health': 20000}},
-               auto=False, note='Creature2 67977 / 71229 "e4346 - Room 3 - Boss - Fire Add"; health a guess; it detonates (Spell4 76781, "Adds (Detonate)") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s')
+               tuning={N: {'health': 11300}, V: {'health': 20000}},
+               auto=False, note='Creature2 67977 / 71229 "e4346 - Room 3 - Boss - Fire Add"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran a guess; it detonates (Spell4 76781, "Adds (Detonate)") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s')
 
 
 def kit(tid, name, ids, spells, armor=None, note=None, tuning=None, stationary=False, auto=True, invulnerable=False, leash=60.0, events=False, untargetable=False):
@@ -712,6 +739,7 @@ def kit(tid, name, ids, spells, armor=None, note=None, tuning=None, stationary=F
         enc['on_spawn'] = [{'flags': {'invulnerable': True, 'passive': True, **({'untargetable': True} if untargetable else {})}}]
     if tuning:
         enc['tuning'] = tuning
+    enc['helpers_inherit'] = True
     return {
         'id': tid, 'name': name, 'role': 'trash', 'creature_id': ids, 'source': 'derived',
         'basis': note or 'Creature2 %s' % json.dumps(ids),

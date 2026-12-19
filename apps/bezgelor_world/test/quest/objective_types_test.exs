@@ -312,7 +312,9 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     guid = enter(zone, @durek_camp)
 
     Instance.zone_entered(zone, guid, 496)
-    assert %{quest_id: 3165, index: 0, completed: 1} = receive_packet(:server_quest_objective_update)
+    # (The update follows the cast in 1.1 to 2.0 s on a test lease, past the 1 s default wait.)
+    assert %{quest_id: 3165, index: 0, completed: 1} =
+             receive_packet(:server_quest_objective_update, 3_000)
     # (Call 3458 there delivers a Dominion quest: not deliverable to an Exile.)
     refute_receive {:sent, :server_communicator_message, _}, 200
 
@@ -431,8 +433,9 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
       info = info([%{id: 3797, state: 1, objectives: [0]}])
       {info, out} = PlayerQuests.creature_killed(info, 11945)
       assert sent_types(out) == [:server_quest_objective_update]
-      # Dynamic (per mille): 1 of 8.
-      assert [%{objectives: [125]}] = QuestLog.active(info.quests)
+      # Dynamic (per mille), weighted by rank (`BezgelorWorld.Quest.KillCredit`): the creature
+      # 11945 is a Challenger (XpMultiplier 1.0): 1.0 / (0.27 * 8) = 463 per mille.
+      assert [%{objectives: [463]}] = QuestLog.active(info.quests)
     end
 
     test "TargetGroup type 9 lists creatures: Rescue Trapped Aurin (A Fiery Escape 6671, 11515)" do

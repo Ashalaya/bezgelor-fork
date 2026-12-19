@@ -126,12 +126,14 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
     end
 
     test "it picks out a scene's displays, not the units a player uses" do
-      # Deceased Deadstar, Mysterious Apparition, Megadroid Pulverizer: nothing to use.
-      for id <- [16_880, 56_143, 59_407], do: assert(SceneProps.scene_prop?(id))
+      # Deceased Deadstar, Mysterious Apparition, Megadroid Pulverizer: nothing to use. The incubating Silverscale
+      # flavour creature (26561) was a scan target only by a name guess; the archived scan lists (#1016) do not name
+      # it and no client table makes it a target, so it is decor (docs/design/designed-values.md, scene props).
+      for id <- [16_880, 56_143, 59_407, 26_561], do: assert(SceneProps.scene_prop?(id))
 
-      # Units with an activate spell (a plague victim, a dead soldier, a prisoner), a scan
-      # target (Incubating Silverscale Tidebreaker) and the SWAT beacon are left alone.
-      for id <- [25_264, 39_905, 52_802, 26_561, 53_559], do: refute(SceneProps.scene_prop?(id))
+      # Units with an activate spell (a plague victim, a dead soldier, a prisoner) and the SWAT
+      # beacon are left alone.
+      for id <- [25_264, 39_905, 52_802, 53_559], do: refute(SceneProps.scene_prop?(id))
     end
 
     test "no Soldier beacon, holdout unit, scan target, datacube or resource node is a scene prop" do
@@ -165,11 +167,7 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
       refute SceneProps.scene_prop?(13_098)
     end
 
-    test "with :scene_props_unit_objects false it is a fighting unit, as before; a floor pod spawner never changes" do
-      Application.put_env(:bezgelor_world, :scene_props_unit_objects, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :scene_props_unit_objects) end)
-      refute SceneProps.scene_prop?(@interface)
-      Application.delete_env(:bezgelor_world, :scene_props_unit_objects)
+    test "a floor pod spawner never changes" do
       assert SceneProps.scene_prop?(@interface)
       # Eldan floor pod spawner of 4987: archetype 29, creation type 0, but a path scan unit
       refute SceneProps.scene_prop?(23_566)

@@ -38,6 +38,14 @@ defmodule BezgelorProtocol.Connection do
   ## Ranch Protocol
 
   This module implements the Ranch protocol behaviour for TCP connections.
+
+  ## Without a socket
+
+  `start_local/1` starts a world connection that has no socket, for a bot (docs/plans/2026-12-14-player-bots-spec.md,
+  section 4.2). The process that starts it plays the client: it hands over client messages with
+  `client_message/3`, as they are after decryption, and receives `{:server_message, pid, opcode, payload}`
+  for each message a client would be sent, before encryption. Everything between the two is the code a
+  player's connection runs: the rate limits, the state checks, the handlers, the logout.
   """
 
   use GenServer
@@ -58,6 +66,7 @@ defmodule BezgelorProtocol.Connection do
   @connection_type_auth 3
   # What the client accepts of a message that has no entry in its size table (most have none)
   @client_default_message_limit 131_070
+  @ability_entry_timeout_ms :timer.minutes(3)
 
   defstruct [
     :socket,
@@ -69,7 +78,9 @@ defmodule BezgelorProtocol.Connection do
     :session_data,
     :quest_persist_timer,
     # When data last arrived (monotonic ms), for the idle timeout.
-    :last_recv_at
+    :last_recv_at,
+    # The process that plays the client of a connection without a socket (start_local/1), else nil.
+    :client
   ]
 
   @type connection_type :: :auth | :world
@@ -82,7 +93,8 @@ defmodule BezgelorProtocol.Connection do
           buffer: binary(),
           encryption: PacketCrypt.t() | nil,
           state: connection_state(),
-          session_data: map()
+          session_data: map(),
+          client: pid() | nil
         }
 
   # Ranch protocol callback
@@ -92,9 +104,89 @@ defmodule BezgelorProtocol.Connection do
     {:ok, pid}
   end
 
-  # GenServer init - not used since we use Ranch's spawn_link pattern
+  @doc """
+  Start a world connection without a socket for `account_id`, linked to the caller, which plays its
+  client (see "Without a socket" above). The caller's exit logs the character out, as a closed socket does.
+
+  Only for an account of kind `"bot"` (`BezgelorDb.Bots`) that is not suspended: there is no password or
+  session key here, so a person's account must never get in this way. `{:error, :not_a_bot_account}` otherwise.
+  """
+  @spec start_local(integer()) ::
+          {:ok, pid()} | {:error, :not_a_bot_account | :account_banned | :account_suspended}
+  def start_local(account_id) when is_integer(account_id) do
+    with {:ok, account} <- local_account(account_id),
+         do: GenServer.start_link(__MODULE__, {:local, account, self()})
+  end
+
+  @doc "A client message for a connection started by `start_local/1`: the opcode's number or name and the bytes after it."
+  @spec client_message(pid(), non_neg_integer() | atom(), binary()) :: :ok
+  def client_message(pid, opcode, payload) when is_binary(payload) do
+    opcode = if is_atom(opcode), do: Opcode.to_integer(opcode), else: opcode
+    send(pid, {:client_message, opcode, payload})
+    :ok
+  end
+
+  defp local_account(account_id) do
+    with %{kind: "bot", deleted_at: nil} = account <- BezgelorDb.Accounts.get_by_id(account_id),
+         :ok <- BezgelorDb.Accounts.check_suspension(account) do
+      {:ok, account}
+    else
+      {:error, :account_banned} -> {:error, :account_banned}
+      {:error, {:account_suspended, _days}} -> {:error, :account_suspended}
+      _ -> {:error, :not_a_bot_account}
+    end
+  end
+
+  # Only start_local/1 starts a connection this way; a player's uses Ranch's spawn_link pattern.
   @impl GenServer
+  def init({:local, account, client}) do
+    ConnectionLimits.set_heap_ceiling(:game)
+    Process.flag(:trap_exit, true)
+    Logger.metadata(conn_id: generate_conn_id("bot"), account: account.id)
+
+    # What the world server's authentication leaves behind (Handler.WorldAuthHandler), so that a ban
+    # finds this connection as it finds a player's.
+    if Process.whereis(BezgelorWorld.AccountConnections),
+      do: Registry.register(BezgelorWorld.AccountConnections, account.id, nil)
+
+    state =
+      nil
+      |> new_state(nil, :world, "bot", nil)
+      |> Map.put(:client, client)
+      |> update_in(
+        [Access.key!(:session_data)],
+        &Map.merge(&1, %{account_id: account.id, bot: true})
+      )
+
+    watch_idle()
+    {:ok, state}
+  end
+
   def init(_), do: {:stop, :not_used}
+
+  defp watch_idle do
+    idle_ms = ConnectionLimits.get(:game, :idle_timeout_ms)
+    Process.send_after(self(), {:idle_check, idle_ms}, idle_ms)
+  end
+
+  defp new_state(socket, transport, connection_type, client_addr, client_ip) do
+    %__MODULE__{
+      socket: socket,
+      transport: transport,
+      connection_type: connection_type,
+      buffer: <<>>,
+      encryption: nil,
+      state: :connected,
+      last_recv_at: System.monotonic_time(:millisecond),
+      session_data: %{
+        active_quests: %{},
+        completed_quest_ids: MapSet.new(),
+        quest_dirty: false,
+        client_addr: client_addr,
+        client_ip: client_ip
+      }
+    }
+  end
 
   @doc false
   def ranch_init({ref, transport, opts}) do
@@ -139,22 +231,7 @@ defmodule BezgelorProtocol.Connection do
     Logger.info("[#{server_name(connection_type)}] New connection from #{client_addr}")
     Bezgelor.Events.emit(:session_connected, %{server: connection_type, ip: client_ip, conn_id: conn_id})
 
-    state = %__MODULE__{
-      socket: socket,
-      transport: transport,
-      connection_type: connection_type,
-      buffer: <<>>,
-      encryption: nil,
-      state: :connected,
-      last_recv_at: System.monotonic_time(:millisecond),
-      session_data: %{
-        active_quests: %{},
-        completed_quest_ids: MapSet.new(),
-        quest_dirty: false,
-        client_addr: client_addr,
-        client_ip: client_ip
-      }
-    }
+    state = new_state(socket, transport, connection_type, client_addr, client_ip)
 
     # Initialize encryption with auth build key
     auth_key = PacketCrypt.key_from_auth_build()
@@ -166,8 +243,7 @@ defmodule BezgelorProtocol.Connection do
 
     # A connection must authenticate in time and may not stay silent (ConnectionLimits).
     Process.send_after(self(), :auth_deadline, ConnectionLimits.get(:game, :auth_deadline_ms))
-    idle_ms = ConnectionLimits.get(:game, :idle_timeout_ms)
-    Process.send_after(self(), {:idle_check, idle_ms}, idle_ms)
+    watch_idle()
 
     :gen_server.enter_loop(__MODULE__, [], state)
   end
@@ -182,6 +258,18 @@ defmodule BezgelorProtocol.Connection do
     state = %{state | buffer: new_buffer, last_recv_at: System.monotonic_time(:millisecond)}
 
     case check_buffer_size(state) |> process_buffer() do
+      {:ok, state} ->
+        {:noreply, state}
+
+      {:error, reason} ->
+        Logger.warning("Packet processing error: #{inspect(reason)}")
+        {:stop, :normal, disconnect_reason(state, :packet_error)}
+    end
+  end
+
+  # The same for a connection without a socket (start_local/1): one message, already decrypted.
+  def handle_info({:client_message, opcode, payload}, %{client: client} = state) when is_pid(client) do
+    case handle_packet(opcode, payload, %{state | last_recv_at: System.monotonic_time(:millisecond)}) do
       {:ok, state} ->
         {:noreply, state}
 
@@ -238,6 +326,16 @@ defmodule BezgelorProtocol.Connection do
       {:noreply, state}
     end
   end
+
+  def handle_info(
+        {:timeout, timer, :ability_entry},
+        %{session_data: %{ability_entry: %{timer: timer}}} = state
+      ) do
+    state = abandon_ability_entry(state)
+    {:stop, :normal, disconnect_reason(%{state | state: :disconnected}, :ability_entry_timeout)}
+  end
+
+  def handle_info({:timeout, _timer, :ability_entry}, state), do: {:noreply, state}
 
   # Handle packets sent as structs (from handlers)
   def handle_info({:send_packet, packet}, state) when is_struct(packet) do
@@ -386,21 +484,18 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, state}
   end
 
-  # Abilities granted in play (level up): their Ability bag indexes follow the
-  # ones sent at entry (see AbilityPackets.level_up_packets/2).
-  def handle_info({:abilities_added, spell4_base_ids}, state) do
-    {:noreply, update_in(state.session_data[:abilities], &((&1 || []) ++ spell4_base_ids))}
+  # A portal can rebuild the ability inventory before the outgoing zone's
+  # messages reach this mailbox. Discard both its slots and its packets.
+  def handle_info(
+        {:ability_slots_changed, ref, slots, packets},
+        %{session_data: %{map_entry_ref: ref}} = state
+      )
+      when is_reference(ref) do
+    state = if is_nil(slots), do: state, else: put_in(state.session_data[:abilities], slots)
+    {:noreply, Enum.reduce(packets, state, fn {opcode, payload}, acc -> deliver(acc, opcode, payload) end)}
   end
 
-  # Abilities taken away in play (an AMP removed): their Ability slots stay, empty, so the
-  # bag indexes of the others do not move; a cast from such a slot is ignored.
-  def handle_info({:abilities_removed, spell4_base_ids}, state) do
-    {:noreply,
-     update_in(
-       state.session_data[:abilities],
-       &BezgelorProtocol.AbilityPackets.drop_abilities(&1 || [], spell4_base_ids)
-     )}
-  end
+  def handle_info({:ability_slots_changed, _ref, _slots, _packets}, state), do: {:noreply, state}
 
   # The player levelled up in play (the zone's experience): the session's character, loaded at
   # world entry, takes the new level, which the instance portals check
@@ -575,6 +670,13 @@ defmodule BezgelorProtocol.Connection do
     GenServer.cast(pid, {:send_packet, opcode, payload})
   end
 
+  @doc "Publish ability slots and their packets together for one map entry."
+  @spec update_ability_slots(pid(), reference() | nil, list() | nil, [{atom(), binary()}]) :: :ok
+  def update_ability_slots(pid, ref, slots, packets) do
+    send(pid, {:ability_slots_changed, ref, slots, packets})
+    :ok
+  end
+
   @impl GenServer
   def handle_cast({:send_packet, opcode, payload}, state) do
     if stale_creature_command?(opcode, payload, state) do
@@ -676,6 +778,11 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  defp do_send_packet(%{client: client} = state, opcode, payload) when is_pid(client) do
+    send(client, {:server_message, self(), opcode, payload})
+    state
+  end
+
   defp do_send_packet(
          %{socket: socket, transport: transport, connection_type: conn_type} = state,
          opcode,
@@ -730,6 +837,12 @@ defmodule BezgelorProtocol.Connection do
       {:ok, opcode_int} -> do_send_encrypted_world_packet(state, opcode_int, payload)
       :error -> state
     end
+  end
+
+  defp do_send_encrypted_world_packet(%{client: client} = state, opcode, payload)
+       when is_pid(client) do
+    send(client, {:server_message, self(), opcode, payload})
+    state
   end
 
   defp do_send_encrypted_world_packet(
@@ -1137,7 +1250,11 @@ defmodule BezgelorProtocol.Connection do
     reason = get_in(state.session_data, [:disconnect_reason]) || :disconnect
     # Time played is saved here too: a disconnect on a loading screen leaves no unit to leave with.
     state = save_played(state)
-    _state = leave_world(state, reason)
+    _state = state |> leave_world(reason) |> flush_latency()
+
+    # The live round-trip row goes with the connection, whether or not there was a character to
+    # store it for (#2498).
+    BezgelorProtocol.Latency.Table.delete(self())
 
     if state.connection_type == :world do
       Bezgelor.Events.emit(:session_disconnected, %{
@@ -1157,6 +1274,45 @@ defmodule BezgelorProtocol.Connection do
 
     :ok
   end
+
+  @doc "Reserve a character's build until the connection admits it or the loading timer expires."
+  @spec start_ability_entry(map(), non_neg_integer()) ::
+          {:ok, map()} | {:error, :busy | :ability_entry_expired}
+  def start_ability_entry(state, character_id) do
+    cond do
+      ability_entry_expired?(state) ->
+        {:error, :ability_entry_expired}
+
+      match?(%{character_id: ^character_id}, state.session_data[:ability_entry]) ->
+        # A repeated selection must not extend the original deadline.
+        {:ok, state}
+
+      true ->
+        with :ok <- BezgelorProtocol.AbilityEntryGuard.claim(character_id) do
+          state = abandon_ability_entry(state)
+          timer = :erlang.start_timer(@ability_entry_timeout_ms, self(), :ability_entry)
+          {:ok, put_in(state.session_data[:ability_entry], %{character_id: character_id, timer: timer})}
+        end
+    end
+  end
+
+  @doc "A pending initial entry has run out of loading time, even if its timer message is still queued."
+  @spec ability_entry_expired?(map()) :: boolean()
+  def ability_entry_expired?(%{session_data: %{ability_entry: %{timer: timer}}}),
+    do: Process.read_timer(timer) in [false, 0]
+
+  def ability_entry_expired?(_state), do: false
+
+  @doc "Cancel the pending timer and release the claim after admitting the character to its zone."
+  @spec finish_ability_entry(map()) :: map()
+  def finish_ability_entry(%{session_data: %{ability_entry: entry} = session} = state) do
+    state = %{state | session_data: Map.delete(session, :ability_entry)}
+    Process.cancel_timer(entry.timer)
+    BezgelorProtocol.AbilityEntryGuard.release(entry.character_id)
+    state
+  end
+
+  def finish_ability_entry(state), do: state
 
   @doc """
   Take the connection's player out of the world: on logout back to character
@@ -1188,8 +1344,10 @@ defmodule BezgelorProtocol.Connection do
       character = get_in(state.session_data, [:character])
 
       # The player's progression tracker (achievements, titles, reputation) ends
-      # with the session; its changes were written as they happened.
-      if character && character.id, do: BezgelorWorld.Progress.stop(character.id)
+      # with the session; its changes were written as they happened. A newer
+      # connection for the character (back in the game before this one dropped)
+      # has taken it over, and keeps it.
+      if character && character.id, do: BezgelorWorld.Progress.stop(character.id, self())
 
       if character && character.id do
         # What the zone queued for the character (loot, experience, quest
@@ -1212,6 +1370,12 @@ defmodule BezgelorProtocol.Connection do
 
     BezgelorProtocol.CreatureView.clear(state.session_data)
 
+    # The round trips the client reported become one row (#2498) while the character is still
+    # known; the next character on this connection starts with none.
+    state = flush_latency(state)
+
+    state = abandon_ability_entry(state)
+
     update_in(
       state.session_data,
       &Map.drop(&1, [
@@ -1220,6 +1384,8 @@ defmodule BezgelorProtocol.Connection do
         :world_id,
         :instance_id,
         :zone_key,
+        :map_entry_ref,
+        :entered_map_entry_ref,
         :visible_creatures,
         :hidden_creatures,
         :last_view_sync,
@@ -1232,6 +1398,29 @@ defmodule BezgelorProtocol.Connection do
   end
 
   def leave_world(state, _reason), do: state
+
+  # The connection's round trips, stored once and cleared (BezgelorProtocol.Latency.Flush). Runs
+  # on leaving the world and when the connection ends: either may come second, and the second
+  # finds nothing left. A connection with no character has nothing to store.
+  defp flush_latency(%{connection_type: :world} = state) do
+    if is_integer(get_in(state.session_data, [:character_id])) do
+      %{state | session_data: BezgelorProtocol.Latency.Flush.flush(state.session_data)}
+    else
+      state
+    end
+  end
+
+  defp flush_latency(state), do: state
+
+  defp abandon_ability_entry(%{session_data: %{ability_entry: _} = session} = state) do
+    # A queued ClientEnteredWorld must not be able to join the old map after another owner edits it.
+    session =
+      Map.drop(session, [:character, :character_id, :character_name, :spawn_location, :map_entry_ref])
+
+    finish_ability_entry(%{state | session_data: session})
+  end
+
+  defp abandon_ability_entry(state), do: state
 
   # Why the connection ends, for the event stream's session.logout / session.disconnected.
   defp disconnect_reason(state, reason) do
@@ -1278,8 +1467,10 @@ defmodule BezgelorProtocol.Connection do
          # The zone says, in the call that drops the player, whether a fall was still under way
          # (the window was closed before landing): then the place is mid-air, and the logout write
          # must not store it. One call, so a busy zone cannot turn an answer into "mid-air".
+         # Only the player this connection entered: after a relog on a new connection the
+         # zone holds the new one's (Zone.Instance.leave_status/3).
          {:ok, entity, airborne} <-
-           BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid) do
+           BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
       state = put_in(state.session_data[:airborne_on_leave], airborne)
       put_in(state.session_data[:entity], entity)
     else

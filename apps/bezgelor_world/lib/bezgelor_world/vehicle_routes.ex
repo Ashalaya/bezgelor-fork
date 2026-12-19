@@ -21,14 +21,23 @@ defmodule BezgelorWorld.VehicleRoutes do
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
   for the others. Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
+
+  The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
+  lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
+  rider as it gets there (`lines/2`).
   """
 
+  alias BezgelorCore.Spline
   alias BezgelorData.Store
   alias BezgelorWorld.Taxi
 
   # A route starts beside its vehicle (the generator's START_RANGE, and some slack): another
   # spawn of the same creature elsewhere has none.
   @start_range 40.0
+
+  # A stop's second line follows the first by the stop of a single line: the tours' nodes wait 8 s
+  # for one line and 12 to 20 s for two (Spline2Node `delay`).
+  @next_line_ms 8_000
 
   @doc """
   The taxi flight (`BezgelorProtocol.TaxiFlight.start/2`) for riding `unit`, a world vehicle
@@ -43,6 +52,7 @@ defmodule BezgelorWorld.VehicleRoutes do
          {:ok, [_ | _] = hops} <- hops(route) do
       %{
         splines: hops,
+        lines: lines(route, hops),
         origin: %{position: unit.position, rotation: Map.get(unit, :rotation)},
         destination: %{
           world_id: world_id,
@@ -63,6 +73,23 @@ defmodule BezgelorWorld.VehicleRoutes do
     end
   end
 
+  @doc """
+  The route in world `world_id` boarded by using Creature2 `creature_id`, the vehicle's twin
+  (`boarded_from`: a unit with an activate spell whose vehicle, of the same name, model and display,
+  has no spawn and no activate spell of its own; `tools/vehicle_routes/generate.py`). Lukov's Speeder
+  of "The Reaper's Harvest" (6901): using 32821 seats the rider in 33812. `:error` when none.
+  """
+  @spec boarded_from(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
+  def boarded_from(creature_id, world_id) do
+    case Enum.find(
+           Store.list(:vehicle_routes),
+           &match?(%{boarded_from: ^creature_id, world_id: ^world_id}, &1)
+         ) do
+      nil -> :error
+      route -> {:ok, route}
+    end
+  end
+
   defp beside?(%{at: [x, _y, z]}, {ux, _uy, uz}),
     do: :math.sqrt((x - ux) ** 2 + (z - uz) ** 2) <= @start_range
 
@@ -79,6 +106,32 @@ defmodule BezgelorWorld.VehicleRoutes do
       speed when is_number(speed) and speed > 0 -> speed / 1
       _ -> Taxi.flight_speed()
     end
+  end
+
+  # What the vehicle says on the way: `{ms from the start of the route's spline, LocalizedText id}`, in
+  # order. A numbered node's lines start as the vehicle reaches it.
+  defp lines(%{lines: [_ | _] = lines, spline_ids: [spline_id]}, [%Spline{} = spline]) do
+    reached = reached(spline_id, spline)
+
+    Enum.sort(
+      for %{event: event, text_ids: text_ids} <- lines,
+          ms <- List.wrap(reached[event]),
+          {text_id, index} <- Enum.with_index(text_ids),
+          do: {ms + index * @next_line_ms, text_id}
+    )
+  end
+
+  defp lines(_route, _hops), do: []
+
+  # When the vehicle reaches each numbered node of its spline (the first and the last node are the
+  # curve's control points: `BezgelorCore.Spline`).
+  defp reached(spline_id, spline) do
+    {:ok, %{nodes: nodes}} = Store.get_spline(spline_id)
+
+    for {%{event_id: event}, arrive} <- Enum.zip(Enum.slice(nodes, 1..-2//1), spline.arrive),
+        is_integer(event) and event > 0,
+        into: %{},
+        do: {event, round(arrive * spline.cycle_ms)}
   end
 
   # The route's hops: its client splines (one-shot at the route's speed, as a taxi route's at the

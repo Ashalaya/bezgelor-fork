@@ -1,6 +1,6 @@
 # Scientist scans: targets are a name-match guess (design note, server gap)
 
-Status: **not changed**. The day-one bot plays Scan (2), ScanChecklist (14), FieldStudy (20) and SpecimenSurvey (23)
+Status: the target lists changed for the archived missions (see item 1); the rest is unchanged. The day-one bot plays Scan (2), ScanChecklist (14), FieldStudy (20) and SpecimenSurvey (23)
 missions (`DayOne.ScientistPlan`) and reports the ones the data cannot satisfy as `path_mission_unsupported` with
 "server gap" in the detail. Evidence: the first Scientist path-interleave run (Exile and Dominion Medic, levels
 15 to 22, episodes 50, 121 and 35, 16), where all 39 + 34 offered missions came back `unsupported` because the bot
@@ -17,9 +17,11 @@ had no driver; 17 to 18 per lane were Scan missions.
 
 ## What is a guess
 
-1. **Which creatures are targets.** No table links a creature to a scan mission. `path_mission_targets.json`
-   names them by the creature name matching the mission title's first capitalised word ("guess (name holds
-   'Pollen')"). Of the 67 scan-type missions the run saw (types 2, 14, 20, 23), 60 are `guess`, 7 `derived`
+1. **Which creatures are targets.** No table links a creature to a scan mission. Where no creature is tagged with
+   the mission and Jabbithole's archive records its creatures, with enough of them near the mission place, the
+   archived list is the mission's list, exactly (113 of 245 scan missions; designed-values "Scan targets"). The
+   untagged rest of `path_mission_targets.json` names them by the creature name matching the mission title's first
+   capitalised word ("guess (name holds 'Pollen')"). Of the 67 scan-type missions the run saw (types 2, 14, 20, 23), 60 are `guess`, 7 `derived`
    (the report notes the basis per mission: "targets: guess (name holds 'X')"). A wrong guess is invisible to the bot:
    it scans what the server says and is credited, or is not.
 2. **Mission 778** (Exile, Whitevale 121): no creature is derived at all. Reported as a gap.

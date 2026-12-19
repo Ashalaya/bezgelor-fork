@@ -1,0 +1,62 @@
+defmodule BezgelorData.NodeHealthSteps do
+  @moduledoc """
+  The health steps of mining and relic nodes, per Creature2 id, from
+  `priv/data/harvest_node_health_steps.json`.
+
+  Retail spawned each ore and relic node with a health that is a whole multiple of a step
+  of its own: 2, 3 or 4 steps for an ore node, 2 to 5 for a relic node, about equally
+  often (NexusForever's captured spawns: an Iron Node 1,540, 2,310 or 3,080, a step of 770;
+  a Standard Relic Node 1,232 to 3,080, a step of 616). Their harvesting data are the same;
+  the chunks (`BezgelorWorld.Harvest.Yields`) and the stone a dug-in node starts with
+  (`BezgelorData.BurrowedNodes.start_stage/2`) follow the steps. The step is the greatest common divisor of a node's captured
+  health values (derived). `multiple/2` says how many steps a node has.
+  """
+
+  @file_name "harvest_node_health_steps.json"
+
+  @doc "A node's health step, or nil when none is known."
+  @spec step(non_neg_integer() | nil) :: pos_integer() | nil
+  def step(creature_id), do: Map.get(all(), creature_id)
+
+  @doc """
+  How many steps a node of `creature_id` with `max_health` has (2 to 5), or nil when
+  its step is unknown or the health is no such multiple.
+  """
+  @spec multiple(non_neg_integer() | nil, number() | nil) :: 2..5 | nil
+  def multiple(creature_id, max_health) when is_number(max_health) and max_health > 0 do
+    with step when is_integer(step) <- step(creature_id),
+         k when k in 2..5 <- round(max_health / step),
+         true <- abs(max_health - k * step) <= step / 10 do
+      k
+    else
+      _ -> nil
+    end
+  end
+
+  def multiple(_creature_id, _max_health), do: nil
+
+  @doc "Every listed node: `%{creature_id => step}`."
+  @spec all() :: %{non_neg_integer() => pos_integer()}
+  def all do
+    case :persistent_term.get({__MODULE__, :all}, nil) do
+      nil ->
+        all = load()
+        :persistent_term.put({__MODULE__, :all}, all)
+        all
+
+      all ->
+        all
+    end
+  end
+
+  defp load do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"health_steps" => steps}} when is_map(steps) <- Jason.decode(body) do
+      for {id, step} <- steps, is_integer(step), into: %{}, do: {String.to_integer(id), step}
+    else
+      _ -> %{}
+    end
+  end
+end

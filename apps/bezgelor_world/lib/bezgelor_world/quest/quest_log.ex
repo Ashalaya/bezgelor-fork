@@ -25,6 +25,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * Dynamic (per mille) kill objectives complete on the `count`-th kill.
       NexusForever adds `(uint)(1/count * 1000)` per kill, which never reaches
       1000 when 1000 isn't a multiple of `count` (3 kills: 333, 666, 999).
+      A kill of a creature with an XpMultiplier adds by that weight instead
+      (`BezgelorWorld.Quest.KillCredit`: tougher creatures advance the objective
+      more, as on retail).
     * A quest without objectives is Achieved as soon as it's accepted.
       NexusForever accepts it and achieves it on the player's next objective
       event of any kind.
@@ -44,7 +47,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations, StarterItems}
+  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -408,7 +411,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   `:faction`, `:race`, `:class`, `:level`), whatever else the quest asks for?
   """
   @spec suits?(Info.t(), map()) :: boolean()
-  def suits?(info, ctx) do
+  def suits?(info, ctx), do: identity_suits?(info, ctx) and level_met?(info, ctx)
+
+  defp identity_suits?(info, ctx) do
     faction = Map.get(ctx, :faction)
     faction_enum = Info.field(info, :questPlayerFactionEnum)
     race = Info.field(info, :preq_race)
@@ -419,16 +424,26 @@ defmodule BezgelorWorld.Quest.QuestLog do
       faction_enum == 1 and faction != @dominion -> false
       race != 0 and Map.get(ctx, :race) != race -> false
       class != 0 and Map.get(ctx, :class) != class -> false
-      Map.get(ctx, :level, 1) < Info.field(info, :preq_level) -> false
       true -> true
     end
   end
 
+  defp level_met?(info, ctx), do: Map.get(ctx, :level, 1) >= Info.field(info, :preq_level)
+
+  @doc """
+  Does the quest's Quest2 `preq_flags` have bit 1 (value 2): its level *or* its previous quests
+  suffice? The client's quest check (FUN_140552550) fails the level only when the player is below
+  `preq_level` and the previous quests (FUN_140552a70) are not met; without the bit the two are
+  separate checks. "Ghost Intel" (6981): level 11, or "Caretaker Showdown" (6972) done.
+  """
+  @spec level_or_previous_quests?(Info.t()) :: boolean()
+  def level_or_previous_quests?(info), do: (Info.field(info, :preq_flags) &&& 2) != 0
+
   @doc false
   def meets_prerequisites?(log, info, ctx) do
     cond do
-      not suits?(info, ctx) -> false
-      not prerequisite_quests_met?(log, info) -> false
+      not identity_suits?(info, ctx) -> false
+      not level_and_previous_met?(log, info, ctx) -> false
       excluded?(log, info) -> false
       not prerequisite_met?(info, ctx) -> false
       not Info.contract?(info) and counted_active(log) >= max_active_quests() -> false
@@ -449,6 +464,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
         other -> quest_state(log, other) in [@accepted, @achieved, @completed]
       end
     end)
+  end
+
+  defp level_and_previous_met?(log, info, ctx) do
+    if level_or_previous_quests?(info),
+      do: level_met?(info, ctx) or prerequisite_quests_met?(log, info),
+      else: level_met?(info, ctx) and prerequisite_quests_met?(log, info)
   end
 
   defp prerequisite_quests_met?(_log, %Info{prerequisite_quests: []}), do: true
@@ -580,13 +601,20 @@ defmodule BezgelorWorld.Quest.QuestLog do
     )
   end
 
+  @typedoc """
+  What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
+  except on a dynamic kill objective, where the creature's difficulty sets its per mille
+  (`BezgelorWorld.Quest.KillCredit`).
+  """
+  @type progress :: integer() | {:kill, non_neg_integer()}
+
   @doc """
   Progress every active quest objective for which `match?.(quest_id, objective)`
   is true by `progress`, at most once per objective (NexusForever
   `ObjectiveUpdate(type, data)` generalised to the rules in
   `BezgelorWorld.Quest.ObjectiveRules`, and `ObjectiveUpdate(id, progress)`).
   """
-  @spec objective_update_matching(t(), (non_neg_integer(), map() -> boolean()), integer()) ::
+  @spec objective_update_matching(t(), (non_neg_integer(), map() -> boolean()), progress()) ::
           {:ok, t(), [event()]}
   def objective_update_matching(log, match?, progress) do
     update_active(log, fn quest, info ->
@@ -606,7 +634,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
   Nothing is recorded: a unit dies once a life.
   """
-  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), integer(), term()) ::
+  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), progress(), term()) ::
           {:ok, t(), [event()]}
   def objective_update_unless_used(log, match?, progress, nil),
     do: objective_update_matching(log, match?, progress)
@@ -640,7 +668,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec objective_update_by_unit(
           t(),
           (non_neg_integer(), map() -> boolean()),
-          integer(),
+          progress(),
           term(),
           non_neg_integer() | nil
         ) :: {:ok, t(), [event()]}
@@ -969,6 +997,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)
+
+  # A kill of `creature_id`: a dynamic objective adds the kill's weight in per mille
+  # (`KillCredit.permille/2`, tougher creatures more); otherwise it is one unit.
+  defp apply_progress(objective, current, {:kill, creature_id}) do
+    case Info.dynamic?(objective) and KillCredit.permille(objective, creature_id) do
+      permille when is_integer(permille) -> min(current + permille, 1000)
+      _ -> apply_progress(objective, current, 1)
+    end
+  end
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do

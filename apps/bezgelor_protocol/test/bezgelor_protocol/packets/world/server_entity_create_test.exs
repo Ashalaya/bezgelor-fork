@@ -110,12 +110,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       end
     end
 
-    test "the hover mode can be turned off (:hover_creature_mode false)" do
-      Application.put_env(:bezgelor_world, :hover_creature_mode, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :hover_creature_mode) end)
+    test "a spawn placed tipped over keeps its own mode (3, Free), in which the client applies pitch and roll" do
+      packet = ServerEntityCreate.from_creature(creature_state(%{mode: 3}))
+      assert List.last(commands(packet)) == {27, [3]}
 
-      state = Map.put(creature_state(), :creature_row, %{flags: 0x1886, creature2ArcheTypeId: 17})
-      assert List.last(command_ids(ServerEntityCreate.from_creature(state))) == 29
+      packet = ServerEntityCreate.from_creature(creature_state(%{mode: 3, keep_height: true}))
+      assert List.last(commands(packet)) == {27, [3]}
     end
 
     test "the explicit initial commands (players) are unchanged" do

@@ -69,8 +69,7 @@ spell pressed gets ServerSpellConfirmCast to the caster and ServerSpellStart to 
 (`Caster.start_packets/5`). Threshold taps, ChargeRelease stages and Spell Surge alternates (another
 spell than the client predicted), ClientCastSpellContinuous (no client id), proxies, procs and every
 other cast keep ServerSpellStart. A queued press is confirmed when it is cast (the client made its
-object for the Queued result too). `config :bezgelor_world, confirm_own_casts: false` restores
-ServerSpellStart for comparison in the client. Oracle: ConfirmCast accepted whole, rejected cut short,
+object for the Queued result too). Oracle: ConfirmCast accepted whole, rejected cut short,
 and the client's struct holds the client id, server id, target, position and yaw at their offsets.
 
 ## #392: ServerSpellFinish for ordinary casts
@@ -150,5 +149,3 @@ As Exile Warrior "Tester", level 3, Northern Wilds:
    creatures (no stuck glow, telegraph or cast bar). Buff icons (a self buff, a debuff on a creature)
    should stay for their full time and go when they run out.
 6. **Leap** at a creature 15-20 m away: the jump and the landing play to their end as before.
-7. If anything in 3 looks worse than before, compare with `confirm_own_casts: false` in
-   `config/config.exs` and note which.

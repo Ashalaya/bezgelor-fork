@@ -6,6 +6,9 @@ defmodule BezgelorWorld.Death.Commands do
       /c death kill            die now (to try the dialog)
       /c death revive          wake up where you lie, at full health, free
       /c death cooldown        end your Wake Here cooldown
+      /c death god [on|off]    god mode for you: incoming damage leaves your health as it is
+                               (scripted wipes too; `/c death kill` still kills), until you log
+                               out or the server restarts
       /c death mode gentle     switch the whole server to the gentle values
       /c death mode retail     ... or to the retail ones (until the next restart)
       /c death fall            fall damage's mode (`BezgelorWorld.Zone.FallDamage`)
@@ -18,21 +21,24 @@ defmodule BezgelorWorld.Death.Commands do
 
   require Logger
 
+  alias BezgelorWorld.GodMode
   alias BezgelorWorld.Zone.{FallDamage, Instance}
 
   @doc "Run `/c death <args>`; returns lines of text for the player."
   @spec run([String.t()], map()) :: [String.t()]
   def run(args, session) do
     case args do
-      [] -> admin(session, :status)
-      ["status"] -> admin(session, :status)
+      [] -> status(session)
+      ["status"] -> status(session)
       ["kill"] -> admin(session, :kill)
       ["revive"] -> admin(session, :revive)
       ["cooldown" | _] -> admin(session, :clear_cooldown)
+      ["god"] -> god(session, nil)
+      ["god", mode] when mode in ["on", "off"] -> god(session, mode == "on")
       ["mode", mode] when mode in ["gentle", "retail"] -> set_mode(String.to_existing_atom(mode), session)
       ["fall"] -> [fall_status()]
       ["fall", mode] when mode in ["off", "log", "on"] -> set_fall(String.to_existing_atom(mode), session)
-      _ -> ["Usage: /c death [status | kill | revive | cooldown | mode gentle|retail | fall [off|log|on]]"]
+      _ -> ["Usage: /c death [status | kill | revive | cooldown | god [on|off] | mode gentle|retail | fall [off|log|on]]"]
     end
   end
 
@@ -64,6 +70,34 @@ defmodule BezgelorWorld.Death.Commands do
     end
   catch
     :exit, _ -> {:error, :no_answer}
+  end
+
+  # The death rules, and a line when this player is in god mode (a state that outlives the zone, so
+  # `status` is where a GM looks to find out).
+  defp status(session) do
+    lines = admin(session, :status)
+
+    if is_integer(session[:entity_guid]) and GodMode.on?(session[:entity_guid]),
+      do: lines ++ ["God mode: on (/c death god off ends it; logging out does too)."],
+      else: lines
+  end
+
+  # God mode (a test tool): `on` nil toggles. Keyed by the player's entity guid, which comes
+  # from its character id and so holds across zones and instances.
+  defp god(session, on) do
+    case session[:entity_guid] do
+      guid when is_integer(guid) ->
+        on = if on == nil, do: not GodMode.on?(guid), else: on
+        GodMode.set(guid, on)
+        Logger.info("[Death] GM #{session[:character_name]} god mode #{if on, do: "on", else: "off"}")
+
+        if on,
+          do: ["God mode on (GM): damage leaves your health as it is, until /c death god off or you log out."],
+          else: ["God mode off (GM)."]
+
+      _ ->
+        ["/c death: you are not in the world"]
+    end
   end
 
   defp set_mode(mode, session) do

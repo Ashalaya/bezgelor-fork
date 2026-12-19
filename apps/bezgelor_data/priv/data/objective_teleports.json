@@ -297,6 +297,26 @@
    "derived": "WorldLocation2 18684, the surface marker the client's PathExplorerDoorEntrance 44 names for this entrance (worldLocation2IdSurfaceRevealed), 8.6 m from the surface geyser (Creature2 24927). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 22819,
+   "quest": null,
+   "label": "Reclaiming the Lower Levels (5349): the outer 'Teleport Pad' (Localized Matter Transfer Pod 01) in the Abandoned XAS Research Cave, to the pod beside its power controls",
+   "to": {
+    "world_location": 16492
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 16492, the map marker of 5349's 'Repair the Localized Matter Transfer Pod' (7935), 0.7 m above the captured Pod 02 (Creature2 22820). The power controls to repair (22858) stand 10 m beyond that pod; the client's line for the step is 'I need you to restore power on the other side of this Localized Matter Transfer Pod' (text 193047), and the pod's lit look (prerequisite 7471) asks for the quest's first objective, Find Inventor Tazzo, not for the repair. Its activate spell (Spell4 1817) is Activate only. It has no activation prerequisite, so no quest gate."
+  },
+  {
+   "creature": 22820,
+   "quest": null,
+   "label": "The Abandoned XAS Research Cave's lower levels, the way back: the inner 'Teleport Pad' (Localized Matter Transfer Pod 02)",
+   "to": {
+    "world_location": 16491
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 16491, the map marker of 5349's 'Find Inventor Tazzo' (7933), 0.7 m above the captured Pod 01 (Creature2 22819). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
    "creature": 47690,
    "quest": null,
    "label": "Invading Arachnids (8842) and Silk Prison (8853): the 'Spider Burrow' into Shadow Queen's Den (The Verdant Vale)",
@@ -1067,6 +1087,36 @@
    "provenance": "guess",
    "basis": "The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094.",
    "derived": "As 75392."
+  },
+  {
+   "creature": 21688,
+   "quest": 5263,
+   "label": "The Emissary: Special Agent Boyd near Chronicle House ('Q5263 NPC Ep 1', Creature2 21688), whose 'Go to Avra's Lair? - Yes/No' (Spell4 40565) takes a player on the quest to the Black Hoods Secret Hideout",
+   "to": {
+    "world_location": 20731
+   },
+   "provenance": "derived",
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): its exit marker, WorldLocation2 20731, which is also a marker of the quest's 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954 at the same spot). The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
+  },
+  {
+   "creature": 27100,
+   "quest": 5263,
+   "label": "The Emissary: Special Agent Boyd near Locus Dawn ('Q5263 NPC Ep 2', Creature2 27100), whose 'Go to Avra's Lair? - Yes/No' (Spell4 40565) takes a player on the quest to the Black Hoods Secret Hideout",
+   "to": {
+    "world_location": 20731
+   },
+   "provenance": "derived",
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): its exit marker, WorldLocation2 20731, which is also a marker of the quest's 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954 at the same spot). The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
+  },
+  {
+   "creature": 27101,
+   "quest": 5263,
+   "label": "The Emissary: Special Agent Boyd near Snowfade Grounds ('Q5263 NPC Ep 3', Creature2 27101), whose 'Go to Avra's Lair? - Yes/No' (Spell4 40565) takes a player on the quest to the Black Hoods Secret Hideout",
+   "to": {
+    "world_location": 20731
+   },
+   "provenance": "derived",
+   "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): its exit marker, WorldLocation2 20731, which is also a marker of the quest's 'Leave Black Hoods Secret Hideout' (15610, WorldLocation2 15954 at the same spot). The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181)."
   }
  ],
  "skipped": [
@@ -1218,7 +1268,7 @@
    "quest": 6794,
    "by": "eldan",
    "ids": [
-    "cr31897-wl24444-wl24445:out"
+    "water-temple:in"
    ]
   },
   {

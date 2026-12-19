@@ -24,7 +24,14 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `events` - `%{"213" => %{"on_success" => %{"start" => 214, "teleport" => 24756}}}`: what the end of an event before the
       mission's own does;
     * `teleports` - `%{"2" => wl}`: the group is taken to a WorldLocation2 when a phase begins;
-    * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins (the Skeech ambush's root);
+    * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins;
+    * `phase_traps` - `%{"2" => [%{creature, spell, linger_ms, lift}]}`: when a phase begins a unit of `creature` appears at every live
+      player (raised `lift` metres, as its model reaches below its origin) and casts `spell` at them, and goes after `linger_ms` (Fragment Zero's Skeech ambush: a Bone Trap roots each player;
+      the root is a crowd control, which a player's cast on themselves does not land, `Spell.AuraEffects`);
+    * `phase_activates` - `%{"4" => [%{event, objective}]}`: objectives a phase activates (an optional objective that is not one of the
+      event's `bonus` ones from the start: Fragment Zero's Cargo Crates come when the first wing is done);
+    * `objective_activates` - `[%{on: %{event, objective, status}, activate: [%{event, objective}]}]`: objectives another
+      objective's status activates (Fragment Zero's wings' optional objectives show once the group is inside the wing);
     * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
     * `activate_spawns` - `[%{creatures, spawn, count, radius, aggro}]`: what comes out of a unit a player uses, once per unit:
@@ -35,14 +42,27 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       `gap_ms` after the one before is dead; `waves` is a list of waves, each a list of `%{creature, count}`; `variants` is a list of such
       lists, one of which is drawn when the holdout begins); each wave cleared advances `advance`'s objective (Space Madness's
       lab waves and air scrubbers);
-    * `auras` - `[%{id, points, range, spell, every_ms, start, stop}]`: every `every_ms` each player within `range` of a point gets the
-      spell, from `start` until `stop` (Infestation's open vents: Bio Contamination);
+    * `auras` - `[%{id, points, range, spell, every_ms, start, stop}]`: every `every_ms` a player who has come within `range` of a point
+      gets the spell and one who has left loses it, from `start` until `stop`, when it comes off everybody (Infestation's open
+      vents: Bio Contamination, which lasts until removed);
     * `escort` - a creature that runs along a path, waits for the group and is met by waves on the way (Captain Hugo);
     * `guide` - the same walk for a creature the phase already spawned (`adopt`), which stays where it ends (Fragment Zero's
       friendly Skeech leads the group to the ambush, the objective that starts the ambush counts the group there);
     * `projections` - `[%{creature, at, yaw, start, stop}]`: a unit that stands at a WorldLocation2 from `start` until `stop`
       (Fragment Zero's Life-Overseer projections, which the group follows from the ambush to each wing); one of each at a
-      time, and none is left when the event ends.
+      time, and none is left when the event ends;
+    * `rings` - the same for an objective's ring (`%{creature, at, start, stop, lift, entity_type}`): the blue circle the client
+      shows at a trigger-volume objective while the objective is active (the ring's Creature2 visibility prerequisite), raised
+      `lift` metres, as its model reaches below its origin (Fragment Zero's "Objective Ring - Shiphand Level 6" units); `floor`, when
+      given, is the ground's height measured in game, used instead of the anchor's;
+    * `beams` - `%{creature, spell, repeat_ms, radius, speed, step, points, sources, projector, start, stop}`: from `start` until `stop`
+      a unit of `creature` stands at each of `points` and holds `spell` on itself (one cast held on, its last execution again
+      every `repeat_ms`), and wanders slowly and at random (`speed` m/s): with `tracks` (one list of ground points per
+      point) from one point of its track to another at least `step` m away, else in legs of up to `step` m within `radius` m
+      of its point; `sources` (`[%{creature, at, yaw}]`) are units that only stand where the beams come from; `projector`
+      (`%{creature, height}`) is a unit that floats `height` m above each beam and follows it, from which the client draws
+      the laser itself (its Creature2ActionSet) (Fragment Zero's defence lasers, which the three panels of objective 4635
+      switch off).
 
   Logging `[Shiphand]`; telemetry `[:bezgelor, :shiphand, :started | :finished | :wave | :escort]`; event stream `instance.completed`.
   """
@@ -290,7 +310,10 @@ defmodule BezgelorWorld.Scripts.Shiphand do
              Map.put(auras, a["id"], %{running: true})}
 
           trigger?(a["stop"], event, objective, status) and state.running ->
-            {acc ++ [{:cancel_timer, {:aura, a["id"]}}],
+            # (the spell lasts until removed: it comes off whoever still has it)
+            off = for guid <- Map.get(state, :inside, []), do: {:remove_aura, guid, a["spell"]}
+
+            {acc ++ [{:cancel_timer, {:aura, a["id"]}}] ++ off,
              Map.put(auras, a["id"], %{running: false})}
 
           true ->
@@ -322,11 +345,20 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       escort_trigger(ctx, world, :guide, cfg["guide"], event, objective, status, s[:guide])
 
     {projection_actions, standing} =
-      projections(ctx, world, cfg["projections"], event, objective, status, s[:projections])
+      projections(ctx, world, standing_units(cfg), event, objective, status, s[:projections])
+
+    {beam_actions, beams} = beams(ctx, world, cfg["beams"], event, objective, status, s[:beams])
+
+    activate_actions =
+      for a <- cfg["objective_activates"] || [],
+          trigger?(a["on"], event, objective, status),
+          o <- a["activate"] || [],
+          do: {:public_event, :activate, o["event"], o["objective"]}
 
     result =
       actions ++
-        aura_actions ++ holdout_actions ++ escort_actions ++ guide_actions ++ projection_actions
+        aura_actions ++
+        holdout_actions ++ escort_actions ++ guide_actions ++ projection_actions ++ beam_actions ++ activate_actions
 
     if result == [] and waves == s[:waves] and escort == s[:escort] and guide == s[:guide],
       do: :ok,
@@ -338,7 +370,8 @@ defmodule BezgelorWorld.Scripts.Shiphand do
            holdouts: holdouts,
            escort: escort,
            guide: guide,
-           projections: standing
+           projections: standing,
+           beams: beams
          })}
   end
 
@@ -354,10 +387,13 @@ defmodule BezgelorWorld.Scripts.Shiphand do
 
       cond do
         trigger?(p["start"], event, objective, status) and not MapSet.member?(standing, id) ->
+          {x, y, z} = position(p["at"])
+
           spawn =
-            {:spawn, creature(id, difficulty(ctx)), position(p["at"]),
+            {:spawn, creature(id, difficulty(ctx)), {x, (p["floor"] || y) + (p["lift"] || 0.0), z},
              %{tag: tag, aggro: false, yaw: (p["yaw"] || 0.0) / 1}
              |> then(&if(p["faction"], do: Map.put(&1, :faction, p["faction"]), else: &1))
+             |> then(&if(p["entity_type"], do: Map.put(&1, :entity_type, p["entity_type"]), else: &1))
              |> then(&if(l = level(world, ctx), do: Map.put(&1, :level, l), else: &1))}
 
           {acc ++ [spawn], MapSet.put(standing, id)}
@@ -371,11 +407,143 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     end)
   end
 
-  # The event is over (done, failed or reset): no projection is left standing.
+  # The event is over (done, failed or reset): no projection or ring is left standing.
   defp projections_down(world) do
-    for p <- config(world)["projections"] || [],
+    for p <- standing_units(config(world)),
         do: {:despawn, {:spawned, {:projection, p["creature"]}}}
   end
+
+  # -- beams ----------------------------------------------------------------------------
+
+  # The defence beams (`beams`): from their `start` a unit at each point holds the beam spell on itself and wanders about the
+  # point; at their `stop` they all go. `running`: whether they are up.
+  defp beams(_ctx, _world, nil, _event, _objective, _status, state), do: {[], state}
+
+  defp beams(ctx, world, b, event, objective, status, state) do
+    running = match?(%{running: true}, state)
+
+    cond do
+      trigger?(b["start"], event, objective, status) and not running ->
+        level = level(world, ctx)
+        opts = fn tag, yaw -> %{tag: tag, aggro: false, yaw: yaw / 1} |> then(&if(level, do: Map.put(&1, :level, level), else: &1)) end
+
+        sources =
+          for {src, k} <- Enum.with_index(b["sources"] || []),
+              do: {:spawn, src["creature"], position(src["at"]), opts.({:beam_source, k}, src["yaw"] || 0.0)}
+
+        flags = %{passive: true, stationary: true, untargetable: true, invulnerable: true}
+
+        movers =
+          for {point, i} <- Enum.with_index(b["points"] || []), tag = {:beam, i}, action <- [
+                {:spawn, b["creature"], position(point), opts.(tag, 0.0)},
+                {:set_flags, {:spawned, tag}, flags},
+                {:cast, {:spawned, tag}, b["spell"], :self, [repeat_ms: b["repeat_ms"] || 250]},
+                {:timer, {:beam, i}, 1_000 + 250 * i}
+              ],
+              do: action
+
+        # The projector above each beam: the client draws the laser from it (its Creature2ActionSet), the server sends nothing.
+        projectors =
+          case b["projector"] do
+            %{"creature" => cid} = pr ->
+              for {point, i} <- Enum.with_index(b["points"] || []), tag = {:beam_projector, i}, action <- [
+                    {:spawn, cid, above(position(point), pr), opts.(tag, 0.0)},
+                    {:set_flags, {:spawned, tag}, flags}
+                  ],
+                  do: action
+
+            _ ->
+              []
+          end
+
+        {sources ++ movers ++ projectors, %{running: true}}
+
+      trigger?(b["stop"], event, objective, status) and running ->
+        {beams_down(world), %{running: false}}
+
+      true ->
+        {[], state}
+    end
+  end
+
+  defp beams_down(world) do
+    case config(world)["beams"] do
+      %{} = b ->
+        for(i <- 0..(length(b["points"] || []) - 1)//1,
+            action <- [{:cancel_timer, {:beam, i}}, {:despawn, {:spawned, {:beam, i}}}, {:despawn, {:spawned, {:beam_projector, i}}}],
+            do: action) ++
+          for {_src, k} <- Enum.with_index(b["sources"] || []), do: {:despawn, {:spawned, {:beam_source, k}}}
+
+      _ ->
+        []
+    end
+  end
+
+  # A beam's next leg: to a random point of its `track` when it has one, else a short way within `radius` of its point; the
+  # next step comes when the leg is walked.
+  defp beam_step(ctx, world, i) do
+    s = Context.state(ctx) || %{}
+
+    with %{running: true} <- s[:beams],
+         %{} = b <- config(world)["beams"],
+         point when is_list(point) <- Enum.at(b["points"] || [], i),
+         [guid | _] <- Context.spawned(ctx, {:beam, i}),
+         %{position: {x, y, z}} <- Context.creature(ctx, guid) do
+      speed = (b["speed"] || 1.5) / 1
+
+      {nx, hy, nz} =
+        case Enum.at(b["tracks"] || [], i) do
+          [_ | _] = track -> track_step(track, {x, z}, (b["step"] || 5.0) / 1)
+          _ -> circle_step(point, b, {x, z})
+        end
+
+      walked = :math.sqrt((nx - x) * (nx - x) + (nz - z) * (nz - z))
+      ms = max(round(walked / speed * 1000), 500)
+      _ = y
+
+      projector =
+        case b["projector"] do
+          %{} = pr -> [{:move_to, {:spawned, {:beam_projector, i}}, above({nx, hy, nz}, pr), speed}]
+          _ -> []
+        end
+
+      {[{:move_to, {:spawned, {:beam, i}}, {nx, hy, nz}, speed}] ++ projector ++ [{:timer, {:beam, i}, ms}], s}
+    else
+      _ -> :ok
+    end
+  end
+
+  # Within `radius` of the point: a short way in a random direction (a leg that would leave the circle aims at a random spot
+  # inside it instead).
+  defp circle_step(point, b, {x, z}) do
+    {hx, hy, hz} = position(point)
+    radius = (b["radius"] || 15.0) / 1
+    step = (b["step"] || 5.0) / 1
+    a = :rand.uniform() * 2 * :math.pi()
+    d = step * (0.5 + :rand.uniform() / 2)
+    {nx, nz} = {x + d * :math.cos(a), z + d * :math.sin(a)}
+
+    if :math.sqrt((nx - hx) * (nx - hx) + (nz - hz) * (nz - hz)) <= radius do
+      {nx, hy, nz}
+    else
+      a = :rand.uniform() * 2 * :math.pi()
+      r = radius * 0.8 * :math.sqrt(:rand.uniform())
+      {hx + r * :math.cos(a), hy, hz + r * :math.sin(a)}
+    end
+  end
+
+  # Along its track (the ground points where the beam was seen): to a random one of them at least `step` m away, so the beam
+  # roams the whole of the ground it covered in retail, at the height of that point.
+  defp track_step(track, {x, z}, step) do
+    points = Enum.map(track, &position/1)
+    away = Enum.filter(points, fn {px, _, pz} -> :math.sqrt((px - x) * (px - x) + (pz - z) * (pz - z)) >= step end)
+    Enum.random(if away == [], do: points, else: away)
+  end
+
+  defp above({x, y, z}, projector), do: {x, y + (projector["height"] || 18.0) / 1, z}
+
+  # The projections and the objectives' rings: units that stand at a place from a start until a stop.
+  defp standing_units(cfg), do: (cfg["projections"] || []) ++ (cfg["rings"] || [])
 
   defp trigger?(%{"event" => e, "objective" => o, "status" => st}, event, objective, status),
     do: e == event and o == objective and st == to_string(status)
@@ -386,6 +554,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   def timer(ctx, world, {:wave, id}, _data), do: wave(ctx, world, id)
   def timer(ctx, world, {:aura, id}, _data), do: aura(ctx, world, id)
   def timer(ctx, world, {:holdout, id}, _data), do: holdout(ctx, world, id)
+  def timer(ctx, world, {:beam, i}, _data), do: beam_step(ctx, world, i)
 
   def timer(ctx, world, :escort, _data),
     do: escort_tick(ctx, world, :escort, config(world)["escort"])
@@ -527,13 +696,22 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       points = Enum.map(a["points"], &position/1)
       range = (a["range"] || 10.0) / 1
 
-      hit =
+      # The spell lasts until removed (Bio Contamination, 42376: until-removed rows that tick every second):
+      # a player gets it on coming within range and loses it on leaving (or dying, or when the aura stops).
+      was = MapSet.new(get_in(s, [:auras, id, :inside]) || [])
+
+      now_in =
         for p <- Context.players(ctx),
             p.alive?,
             Enum.any?(points, &(Context.distance(p.position, &1) <= range)),
-            do: {:apply_aura, p.guid, a["spell"]}
+            into: MapSet.new(),
+            do: p.guid
 
-      {hit ++ [{:timer, {:aura, id}, a["every_ms"]}], s}
+      on = for guid <- MapSet.difference(now_in, was), do: {:apply_aura, guid, a["spell"]}
+      off = for guid <- MapSet.difference(was, now_in), do: {:remove_aura, guid, a["spell"]}
+      s = put_in(s, [:auras, id], %{running: true, inside: MapSet.to_list(now_in)})
+
+      {on ++ off ++ [{:timer, {:aura, id}, a["every_ms"]}], s}
     else
       _ -> :ok
     end
@@ -729,7 +907,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       zone_id: world
     )
 
-    {projections_down(world) ++ exit_ship(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
+    {projections_down(world) ++ beams_down(world) ++ exit_ship(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
      Map.put(s, :projections, MapSet.new())}
   end
 
@@ -767,7 +945,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
 
   @doc """
   The actions that begin a phase: its creatures (the instance document's spawns of that phase at the instance's difficulty,
-  `Scripts.Expedition.phase_actions/3`), the block's teleport and auras.
+  `Scripts.Expedition.phase_actions/3`), the block's teleport, auras, traps and the objectives it activates.
   """
   def phase(world, phase, ctx) do
     cfg = config(world)
@@ -776,8 +954,32 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     Expedition.phase_actions(world, phase, difficulty(ctx)) ++
       ((cfg["teleports"][key] && [{:teleport, :players, {:world_location, cfg["teleports"][key]}}]) ||
          []) ++
-      for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell})
+      for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell}) ++
+      traps(cfg["phase_traps"][key] || [], ctx) ++
+      for(a <- cfg["phase_activates"][key] || [], do: {:public_event, :activate, a["event"], a["objective"]})
   end
+
+  # A trap unit at each live player, which casts its spell at that player and goes after `linger_ms`.
+  defp traps(traps, ctx) do
+    for t <- traps, p <- Context.players(ctx), p.alive?, action <- trap(t, p), do: action
+  end
+
+  defp trap(t, player) do
+    tag = {:trap, t["creature"], player.guid}
+    {x, y, z} = player.position
+
+    [
+      # birth: the client plays the trap's OnBirth action (Creature2ActionSet 3852, "OnBirth - Trap Sping": Default_Birth),
+      # the trap snapping shut, only when the unit is created with UseDefaultBirthSequence
+      {:spawn, t["creature"], {x, y + (t["lift"] || 0.0), z},
+       [tag: tag, birth: true] ++ if(t["faction"], do: [faction: t["faction"]], else: [])},
+      {:apply_aura, player.guid, t["spell"], {:spawned, tag}},
+      {:timer, {:trap_gone, tag}, t["linger_ms"] || 6_500}
+    ]
+  end
+
+  @doc "A trap's time is up (`phase_traps`)."
+  def trap_gone(tag), do: [{:despawn, {:spawned, tag}}]
 
   @doc "`:normal` or `:veteran`."
   def difficulty(ctx) do
@@ -838,6 +1040,10 @@ defmodule BezgelorWorld.Scripts.Shiphand.Phases do
       @impl true
       def on_public_event_phase(phase, ctx),
         do: BezgelorWorld.Scripts.Shiphand.phase(unquote(world), phase, ctx)
+
+      @impl true
+      def on_timer({:trap_gone, tag}, _data, _ctx), do: BezgelorWorld.Scripts.Shiphand.trap_gone(tag)
+      def on_timer(_name, _data, _ctx), do: :ok
     end
   end
 end

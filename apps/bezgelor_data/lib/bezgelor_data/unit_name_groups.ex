@@ -20,7 +20,14 @@ defmodule BezgelorData.UnitNameGroups do
   The reading does not hold for every group: 790 members being Creature2 ids is about what chance
   gives (69 % of the ids below the largest member, 68,917, are Creature2 rows), and some groups list
   creatures that have nothing to do with their objective. Where an archived page records the units
-  the client marked for such an objective, those units are the group's as well (`recorded_units/1`).
+  the client marked for such an objective, those units count for the group: besides its members
+  (`@recorded_units`), or in their place where the objective's own text names them too
+  (`@stated_units`). `units/1` gives the creatures a group stands for.
+  The reading fails where the group lists a unit name id that is not the creature's id. "The
+  Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
+  Graveyard wheelbarrow, while its text names the Calmwater Lightningchanter, Creature2 34846.
+  Where a TalkToTargetGroup objective's type 9 group lists one id and its text names one other
+  creature, that creature carries the id (`alias_of/1`, `name_id/1`). Designed.
   """
 
   alias BezgelorData.Store
@@ -36,23 +43,154 @@ defmodule BezgelorData.UnitNameGroups do
   # "NPCs involved", each with the target frame's active-quest icon: Ridgepaw Sniffer 56489, Spineridge
   # Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, the
   # "Spineridge Agents and their minions" of the text, all spawned in the Corrupted Installation.
+  #
+  # 2362, "Kill Truthbound cultists" (5397 objective 7941): its members are a Settler Depot 23051, a
+  # Gallow Miner 22890, a Deradune Soldier holdout 22807, a Moodie 22809 and three deleted creatures.
+  # The Jabbithole page purging-the-truthbound-5397 (snapshot 2016-04-09T03:53:42Z) lists, with the
+  # active-quest icon and the zone Whitevale, the Truthbound Sentinel, Evocator, Vindicator and Convert
+  # (its other rows are the Truthbound Ascendancy instance's, of quest 5398). Their Whitevale Tract 2
+  # rows are spawned in the Truthbound Encampment, the objective's marker: Convert 22456, 23656, 23657,
+  # Evocator 22458, 23658, Vindicator 22460, 23660 and Sentinel 23519.
   @recorded_units %{
-    7090 => [56_489, 38_079, 38_083, 56_490, 38_082]
+    7090 => [56_489, 38_079, 38_083, 56_490, 38_082],
+    2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519]
+  }
+
+  # Type 9 group => the creatures that take the place of its members, because the objective's text and
+  # its archived Jabbithole page both name them and the members are units of something else. Only for
+  # type 9, where reading the members as creature ids is our own choice: a type 1 group that disagrees
+  # with a text is kept. Each group is used by the one objective named here.
+  @stated_units %{
+    # "Toxin Feeders" (5347 objective 7898) and "Neurotoxin Samples" (5348 objective 7911): Toxic Fraz
+    # and Toxic Frizlet, at the markers, not Blackfrost Security 22680 and Blackfrost Analyst 22681,
+    # units of other quests some 700 m away.
+    2351 => [23_301, 23_302],
+    6209 => [23_301, 23_302],
+    # "Yeti Extermination" (4536 objective 6176): Icemaw Alpha, Mauler and Frostclaw, not the three
+    # "Cave Entrance" discovery units 16040-16042.
+    1584 => [16_630, 16_631, 16_632],
+    # "Securing the Area" (3797 objective 4918) kills through group 1177, a group of groups. Its type 1
+    # groups 1891 and 6406 list the Rootbrutes and yetis of the text and the page. The type 9 groups
+    # beside them add only units of other content (a Captive Exile Soldier 12537 the player frees for
+    # another quest, a hoverbike, a transmitter, deleted creatures), so they stand for nothing.
+    959 => [],
+    1113 => [],
+    1159 => []
   }
 
   @doc """
-  The creatures recorded as the units of type 9 TargetGroup `group_id` besides its own members
-  (`[]` for any other group).
+  The creatures TargetGroup `group` (a row of type 9) stands for: its stated units where it has some
+  recorded, else its members and the units recorded besides them.
   """
-  @spec recorded_units(non_neg_integer()) :: [non_neg_integer()]
-  def recorded_units(group_id), do: Map.get(@recorded_units, group_id, [])
+  @spec units(map()) :: [non_neg_integer()]
+  def units(%{id: id} = group) do
+    case @stated_units do
+      %{^id => units} -> units
+      _ -> listed(group) ++ Map.get(@recorded_units, id, [])
+    end
+  end
 
-  @doc "Whether `creature_id` is listed in a TargetGroup of type 9."
+  # The members the row itself lists.
+  defp listed(group),
+    do: for(i <- 0..6, id = Map.get(group, :"data#{i}", 0), is_integer(id) and id > 0, do: id)
+
+  @doc """
+  Whether `creature_id` is listed in a TargetGroup of type 9. The members of a group whose units are
+  stated instead (`units/1`) do not count: the client must not mark them for its objective.
+  """
   @spec member?(non_neg_integer()) :: boolean()
   def member?(creature_id) when is_integer(creature_id), do: MapSet.member?(members(), creature_id)
   def member?(_creature_id), do: false
 
-  @doc "The creature ids of every type 9 group."
+  @talk_to_target_group 18
+
+  @doc """
+  The unit name id a creature sends in its entity-create packet: its own id where a type 9 group
+  lists it, the id its objective's group lists in its place (`alias_of/1`), else 0.
+  """
+  @spec name_id(non_neg_integer()) :: non_neg_integer()
+  def name_id(creature_id) when is_integer(creature_id) do
+    if member?(creature_id), do: creature_id, else: Map.get(aliases(), creature_id, 0)
+  end
+
+  def name_id(_creature_id), do: 0
+
+  @doc "The unit name id a text-named creature takes from its objective's type 9 group, if any."
+  @spec alias_of(non_neg_integer()) :: non_neg_integer() | nil
+  def alias_of(creature_id), do: Map.get(aliases(), creature_id)
+
+  @doc """
+  creature id => unit name id, for the creatures a TalkToTargetGroup objective's text names where
+  its type 9 group lists one id that is not that creature's.
+  """
+  @spec aliases() :: %{non_neg_integer() => non_neg_integer()}
+  def aliases do
+    case :persistent_term.get({__MODULE__, :aliases}, nil) do
+      nil ->
+        case build_aliases(Store.list(:quest_objectives)) do
+          {:ok, map} ->
+            :persistent_term.put({__MODULE__, :aliases}, map)
+            map
+
+          # Static data not loaded yet: no aliases, and nothing cached.
+          :unavailable ->
+            %{}
+        end
+
+      map ->
+        map
+    end
+  end
+
+  defp build_aliases([]), do: :unavailable
+
+  defp build_aliases(objectives) do
+    if :ets.whereis(:bezgelor_data_texts) == :undefined do
+      :unavailable
+    else
+      {:ok,
+       for(
+         %{type: @talk_to_target_group} = objective <- objectives,
+         [member] <- [type_9_members(objective)],
+         [creature] <- [text_creatures(objective)],
+         creature != member,
+         match?({:ok, _}, Store.get_creature_full(creature)),
+         into: %{},
+         do: {creature, member}
+       )}
+    end
+  rescue
+    # a table dropped between the check and the read
+    ArgumentError -> :unavailable
+  end
+
+  defp type_9_members(objective) do
+    group_id = Map.get(objective, :targetGroupIdRewardPane, 0)
+    group_id = if group_id in [0, nil], do: Map.get(objective, :data, 0), else: group_id
+
+    case Store.get(:target_groups, group_id) do
+      {:ok, %{type: @type_9} = group} ->
+        for i <- 0..6, id = Map.get(group, :"data#{i}", 0), is_integer(id) and id != 0, do: id
+
+      _ ->
+        []
+    end
+  end
+
+  defp text_creatures(objective) do
+    case BezgelorData.get_text(Map.get(objective, :localizedTextIdFull) || 0) do
+      {:ok, text} when is_binary(text) ->
+        ~r/\$[mp]?\(?creature=(\d+)/
+        |> Regex.scan(text)
+        |> Enum.map(fn [_, id] -> String.to_integer(id) end)
+        |> Enum.uniq()
+
+      _ ->
+        []
+    end
+  end
+
+  @doc "The creature ids the type 9 groups list, less those of the groups whose units are stated instead."
   @spec members() :: MapSet.t()
   def members do
     case :persistent_term.get({__MODULE__, :members}, nil) do
@@ -61,9 +199,8 @@ defmodule BezgelorData.UnitNameGroups do
 
         ids =
           for %{type: @type_9} = group <- groups,
-              i <- 0..6,
-              id = Map.get(group, :"data#{i}", 0),
-              is_integer(id) and id != 0,
+              not is_map_key(@stated_units, group.id),
+              id <- listed(group),
               into: MapSet.new(),
               do: id
 
@@ -80,6 +217,7 @@ defmodule BezgelorData.UnitNameGroups do
   @spec reset() :: :ok
   def reset do
     :persistent_term.erase({__MODULE__, :members})
+    :persistent_term.erase({__MODULE__, :aliases})
     :ok
   end
 end

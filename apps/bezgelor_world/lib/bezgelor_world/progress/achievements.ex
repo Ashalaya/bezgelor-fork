@@ -71,6 +71,40 @@ defmodule BezgelorWorld.Progress.Achievements do
   def client_entry(id, row),
     do: %{achievement_id: id, data0: row.data0, data1: row.data1, date_completed: row.completed_at}
 
+  @doc """
+  The rows the client is told, lower tiers first: all of them, or those of `ids`.
+
+  A chain of tiers (`achievementIdParentTier`: 100, 250, 1000 kills) counts on every tier here, but
+  the client expects the current one only. It shows the count of the tier below for a tier without
+  one (GetNumCompleted, 0x14048c3d0), and its Achievements window raises a Lua error when the first
+  tier is updated after a higher one (#2170). So an unfinished tier waits while the tier below it is
+  counting.
+  """
+  @spec client_entries(t(), [non_neg_integer()] | nil) :: [map()]
+  def client_entries(state, ids \\ nil) do
+    (ids || Map.keys(state.rows))
+    |> Enum.filter(&(completed?(state, &1) or not counting?(state, lower_tier(&1))))
+    |> Enum.sort_by(&{tiers_below(&1), &1})
+    |> Enum.map(&client_entry(&1, Map.fetch!(state.rows, &1)))
+  end
+
+  defp counting?(state, id), do: match?(%{completed_at: nil}, Map.get(state.rows, id))
+
+  # The achievement id of the tier below, 0 for a first tier or an achievement without tiers.
+  defp lower_tier(id) do
+    case Store.get_achievement(id) do
+      {:ok, a} -> Map.get(a, :achievementIdParentTier, 0)
+      :error -> 0
+    end
+  end
+
+  defp tiers_below(id) do
+    case lower_tier(id) do
+      0 -> 0
+      lower -> 1 + tiers_below(lower)
+    end
+  end
+
   @doc "Has the achievement been completed?"
   @spec completed?(t(), non_neg_integer()) :: boolean()
   def completed?(state, id), do: match?(%{completed_at: %DateTime{}}, Map.get(state.rows, id))

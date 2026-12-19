@@ -23,9 +23,22 @@ defmodule BezgelorWorld.Shiphand.EscortWiringTest do
     {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
-  # The escort's block: the path of the Fragment Zero data (49299 the door, 48719 the first anchor, 49225 the next).
-  defp path_1, do: wl(48_719)
-  defp path_2, do: wl(49_225)
+  # The escort's block in the Fragment Zero data: its path (the door, the points of the way, the ship) and the points
+  # where a wave meets Hugo. The first wave's point is `path_1`, the point after it `path_2`.
+  defp escort_config, do: BezgelorData.Instances.for_world(@world)["shiphand"]["escort"]
+
+  defp point(i) do
+    case Enum.at(escort_config()["path"], i) do
+      [x, y, z] -> {x / 1, y / 1, z / 1}
+      id when is_integer(id) -> wl(id)
+    end
+  end
+
+  # The path index of the first wave: Hugo arrives there from leg `first_wave() - 1` and holds as leg `first_wave()`.
+  defp first_wave, do: escort_config()["waves"] |> Map.keys() |> Enum.map(&String.to_integer/1) |> Enum.min()
+  defp wave_tag, do: :"escort_wave_#{first_wave()}"
+  defp path_1, do: point(first_wave())
+  defp path_2, do: point(first_wave() + 1)
 
   defp creature(guid, creature_id, position, ai_state) do
     %{
@@ -80,7 +93,7 @@ defmodule BezgelorWorld.Shiphand.EscortWiringTest do
       zone_creatures: struct(Creatures, creatures: creatures)
     }
 
-    spawned = if wave, do: %{escort_wave_1: [@wave_guid]}, else: %{}
+    spawned = if wave, do: %{wave_tag() => [@wave_guid]}, else: %{}
     Context.new(zone, :fragment_zero, nil, state, nil, spawned, Keyword.fetch!(opts, :now))
   end
 
@@ -89,31 +102,34 @@ defmodule BezgelorWorld.Shiphand.EscortWiringTest do
   describe "arrival at the first anchor, on a wave leg with wait_for_waves" do
     test "the wave spawns, Hugo is stopped and not sent on, and the state holds the wave" do
       {actions, state} =
-        Shiphand.timer(ctx(%{escort: %{leg: 0}}, now: 1_000), @world, :escort, nil)
+        Shiphand.timer(ctx(%{escort: %{leg: first_wave() - 1}}, now: 1_000), @world, :escort, nil)
 
       spawns = for {:spawn, creature_id, _pos, _opts} <- actions, do: creature_id
       assert Enum.sort(spawns) == [69_062, 69_064]
       assert {:stop, escort_ref()} in actions
       refute Enum.any?(actions, &match?({:move_to, _, _, _}, &1))
 
-      assert %{leg: 1, hold: %{tag: :escort_wave_1, since: 1_000}} = state.escort
+      leg = first_wave()
+      tag = wave_tag()
+      assert %{leg: ^leg, hold: %{tag: ^tag, since: 1_000}} = state.escort
     end
   end
 
   describe "the next tick" do
     test "with a living wave guid in spawned, the action is stop, and the hold stays" do
-      state = %{escort: %{leg: 1, hold: %{tag: :escort_wave_1, since: 1_000}}}
+      state = %{escort: %{leg: first_wave(), hold: %{tag: wave_tag(), since: 1_000}}}
 
       {actions, new_state} =
         Shiphand.timer(ctx(state, wave: :idle, now: 2_000), @world, :escort, nil)
 
       assert {:stop, escort_ref()} in actions
       refute Enum.any?(actions, &match?({:move_to, _, _, _}, &1))
-      assert %{hold: %{tag: :escort_wave_1}} = new_state.escort
+      tag = wave_tag()
+      assert %{hold: %{tag: ^tag}} = new_state.escort
     end
 
     test "with the wave dead, Hugo walks on to path[next+1] and the hold is gone" do
-      state = %{escort: %{leg: 1, hold: %{tag: :escort_wave_1, since: 1_000}}}
+      state = %{escort: %{leg: first_wave(), hold: %{tag: wave_tag(), since: 1_000}}}
 
       {actions, new_state} =
         Shiphand.timer(ctx(state, wave: :dead, now: 2_000), @world, :escort, nil)
@@ -123,7 +139,7 @@ defmodule BezgelorWorld.Shiphand.EscortWiringTest do
     end
 
     test "past wave_wait_max_ms with the wave still alive, Hugo walks on and the hold is gone" do
-      state = %{escort: %{leg: 1, hold: %{tag: :escort_wave_1, since: 1_000}}}
+      state = %{escort: %{leg: first_wave(), hold: %{tag: wave_tag(), since: 1_000}}}
 
       {actions, new_state} =
         Shiphand.timer(ctx(state, wave: :idle, now: 1_000 + @hold_ms), @world, :escort, nil)

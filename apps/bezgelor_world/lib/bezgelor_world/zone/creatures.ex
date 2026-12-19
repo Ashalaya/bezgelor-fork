@@ -20,12 +20,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.{CreatureViewers, WorldManager}
-  alias BezgelorWorld.Spell.{AuraPackets, Auras, InterruptArmor}
+  alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
   alias BezgelorWorld.Zone.{
     CorpseFall,
     CreatureActivity,
     CreatureCombat,
     CreatureIndex,
+    CreatureRest,
     Hazards,
     SpawnOverlap,
     Sparring
@@ -134,7 +135,18 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:ok, defs, designed} ->
         # A designed spawn on a captured one of its creature, or a capture twice, would be two
         # units in one place (SpawnOverlap): the data test keeps the files clean, this is the net.
-        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs)
+        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
+        {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
+
+        if variants != [] do
+          dropped =
+            variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
+
+          Logger.info(
+            "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
+              "two copies of one NPC (#{dropped} dropped, one kept)"
+          )
+        end
 
         for {kept, dropped, distance} <- overlaps do
           Logger.warning(
@@ -158,6 +170,54 @@ defmodule BezgelorWorld.Zone.Creatures do
       :error ->
         Logger.debug("No spawn data found for world #{world_id}")
         {0, %{cs | loaded: true}}
+    end
+  end
+
+  defp variant_pair?({kept, dropped, _distance}), do: kept.creature_id != dropped.creature_id
+
+  # `variant_key/1` of each creature of the world's spawns, looked up once per creature.
+  defp variant_lookup(defs) do
+    keys =
+      defs
+      |> Enum.map(& &1.creature_id)
+      |> Enum.uniq()
+      |> Map.new(&{&1, variant_key(&1)})
+
+    &Map.get(keys, &1)
+  end
+
+  @giver_receiver_keys for kind <- ["questIdGiven", "questIdReceive"],
+                           i <- 0..24,
+                           do: :"#{kind}#{String.pad_leading(Integer.to_string(i), 2, "0")}"
+  @activate_keys [
+    :spell4IdActivate00,
+    :spell4IdActivate01,
+    :spell4IdActivate02,
+    :spell4IdActivate03
+  ]
+
+  @doc """
+  The key under which captured spawns of different creatures at one spot are copies of one NPC
+  (`BezgelorWorld.Zone.SpawnOverlap`): the creature's name, when it has a name from the client's
+  text, no visibility gate (its own Creature2 `prerequisiteIdVisibility` or a server gate,
+  `Zone.VisibilityGates`), gives or takes in no quest and has no activate spell. Else nil: a
+  quest-state copy of an NPC, a unit to use or talk to, or a unit without client text is never
+  merged with another. The Levian Bay soldiers of "Q5865 - Moving Dominion Soldier", Human 47165
+  and Mechari 47167, are captured three times on one spot and one patrol path each (report 2003,
+  #1300): both are "Levian Expedition Soldier", with none of these roles.
+  """
+  @spec variant_key(non_neg_integer()) :: String.t() | nil
+  def variant_key(creature_id) do
+    with {:ok, row} <- Store.get_creature_full(creature_id),
+         0 <- Map.get(row, :prerequisiteIdVisibility) || 0,
+         nil <- BezgelorWorld.Zone.VisibilityGates.gate(creature_id),
+         false <-
+           Enum.any?(@giver_receiver_keys ++ @activate_keys, &((Map.get(row, &1) || 0) > 0)),
+         text_id when is_integer(text_id) and text_id > 0 <- Map.get(row, :localizedTextIdName),
+         name when is_binary(name) and name != "" <- BezgelorData.Names.text(text_id) do
+      name
+    else
+      _ -> nil
     end
   end
 
@@ -282,9 +342,48 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Exo-Lab 729: its entrance (11276, BezgelorWorld.Scripts.ExoLab729Entrance) and the Scientist
   # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), and First Strike Mine's Explorer Door (17462,
   # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite
-  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), and Whitevale's
-  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor).
-  @scripted_doors [11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_455, 59_086]
+  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), Whitevale's
+  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor), the Deradune
+  # Rock Doors (10772: Witchrock Passage and Bloodtalon Perch, opened by their switches,
+  # BezgelorWorld.Scripts.DeraduneRockDoors), the Star-Comm Station Door of Levian Bay's Elder Vault (48216,
+  # opened by the Platform Control Panel, BezgelorWorld.Scripts.ElderVaultDoor), and Crimson Isle's Exo-Lab 22
+  # Dreg Room Door (33410, opened by its keypad and inner panel, BezgelorWorld.Scripts.ExoLab22Door), and the
+  # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
+  # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
+  # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors).
+  @scripted_doors [
+    10_772,
+    11_276,
+    16_799,
+    17_462,
+    18_671,
+    20_359,
+    23_263,
+    23_715,
+    23_716,
+    23_717,
+    31_974,
+    33_410,
+    33_455,
+    36_236,
+    48_216,
+    59_086
+  ]
+  # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
+  # prerequisite that reads the quest log only (`VisibilityGates.quest_gate?/1`). The client's data
+  # says the door is open for a player in that quest state; a door's StandState is one for all who
+  # see it, so the door is spawned open (`quest_door?/1`). The Eldan Door of Research Station
+  # Tideborn (30885, prerequisite 13048: Knock Knock 6734 taken), in front of the quest's teleporter
+  # into the tower (#996), is the one such door of the captures. Designed
+  # (docs/design/designed-values.md, "Research Station Tideborn").
+  # Doors whose frame holds a portal of the map, spawned open: the Eldan Door on the bed of Lake Larallen (31358,
+  # "Q6785"), whose frame holds the map's instance_portal_flat_GRY prop (1608899), the way into the Water Temple of
+  # "Boon of Hydris" (6785) and "The Sunken Temple" (6794), issue 1029. Nothing in the client's data opens it (no
+  # activate spell, no prerequisite) and it is the one captured door with a portal in its frame; the portal is the
+  # designed teleporter "water-temple:in" (eldan_teleporters.json). Designed (docs/design/designed-values.md,
+  # "The Water Temple's way in").
+  @portal_doors [31_358]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
@@ -330,7 +429,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or crafting_station?(s) or open_state_prop?(s),
+          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or open_state_prop?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -340,12 +439,32 @@ defmodule BezgelorWorld.Zone.Creatures do
       crafting_station?(s) -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       open_state_prop?(s) -> Map.merge(s, %{plain: true, keep_height: true})
+      quest_door?(s) -> Map.put(s, :door_open, true)
+      portal_door?(s) -> Map.put(s, :door_open, true)
       true -> s
     end
   end
 
   defp scripted_door?(%{entity_type: @door, creature_id: id}), do: id in @scripted_doors
   defp scripted_door?(_), do: false
+
+  defp quest_door?(%{entity_type: @door, creature_id: id}) when id not in @scripted_doors do
+    case Store.get_creature_full(id) do
+      {:ok, creature} ->
+        Enum.all?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) == 0)) and
+          BezgelorWorld.Zone.VisibilityGates.quest_gate?(
+            Map.get(creature, :prerequisiteIdAnimState) || 0
+          )
+
+      _ ->
+        false
+    end
+  end
+
+  defp quest_door?(_), do: false
+
+  defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
+  defp portal_door?(_), do: false
 
   defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
   defp open_state_prop?(_), do: false
@@ -414,10 +533,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   (scripted adds, world bosses). `respawn_time_ms` 0 (the default) means it
   doesn't come back after death. Other spawn_def keys as static spawns:
   `faction1`, `faction2`, `entity_type`, `stat_overrides`, `rotation`.
+
+  A spawn that names no `entity_type` is a NonPlayer unit (0), except a creature whose
+  Creature2 is a CollectableUnit (CreationTypeEnum 8), which is created as one, as the
+  captured CollectableUnits are (`dynamic_entity_type/1`).
   """
   @spec spawn_dynamic(t(), map()) :: {{:ok, non_neg_integer()} | {:error, term()}, t()}
   def spawn_dynamic(%__MODULE__{} = cs, spawn_def) do
-    spawn_def = Map.merge(%{respawn_time_ms: 0, entity_type: 0}, spawn_def)
+    spawn_def =
+      Map.merge(
+        %{respawn_time_ms: 0, entity_type: dynamic_entity_type(spawn_def[:creature_id])},
+        spawn_def
+      )
 
     case spawn_creature_from_def(spawn_def, cs.world_id) do
       {:ok, creature_state} ->
@@ -569,6 +696,31 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       if AI.distance(current, position) <= range,
         do: put_in(creature_state.entity.position, current)
+    end
+  end
+
+  @doc """
+  A creature's state as a player's connection needs it to create the creature
+  (`BezgelorProtocol.CreatureView.packets_for/1`): the state without its patrol's waypoint list, in
+  its AI and in its spawn definition. A reply leaves the zone by copy, and the copy does not share:
+  a long patrol's waypoints are tens of thousands of words, held twice, which a view of a populated
+  zone multiplied past a connection's heap limit (#2490). The packets are the same: they read the
+  path the creature is on now (`movement_path`), not the patrol's list.
+  """
+  @spec view_state(creature_state()) :: creature_state()
+  def view_state(%{} = creature_state) do
+    creature_state
+    |> drop_waypoints(:ai)
+    |> drop_waypoints(:spawn_def)
+  end
+
+  defp drop_waypoints(creature_state, key) do
+    case Map.get(creature_state, key) do
+      %{patrol_waypoints: [_ | _]} = part ->
+        Map.put(creature_state, key, %{part | patrol_waypoints: []})
+
+      _ ->
+        creature_state
     end
   end
 
@@ -829,7 +981,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     entity = creature_state.entity
     health = max((entity.health || 0) - amount, 0)
     creature_state = %{creature_state | entity: %{entity | health: health}}
-    broadcast_to_viewers(guid, health_update(guid, health))
+
+    # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
+    # the crab's Default_Death): it is gathered and goes (`node_stage/2`, `quiet_death?/1`).
+    creature_state = creature_state |> node_stage(health) |> scurry_roll(health, now)
+    unless health == 0 and quiet_death?(creature_state), do: broadcast_to_viewers(guid, health_update(guid, health))
 
     info = %{
       remaining_health: health,
@@ -936,9 +1092,15 @@ defmodule BezgelorWorld.Zone.Creatures do
               threat_sent: nil,
               # Its abilities' timers start again (Zone.CreatureAbilityRotation).
               ability_ready: nil,
-              ability_last_at: nil
+              ability_last_at: nil,
+              # A node comes back with its whole stone (`node_stage/2`).
+              node_display: nil,
+              scurry_rolled: nil,
+              scurried: nil
             }
           )
+          # A resting creature comes back standing and lies down (Zone.CreatureRest).
+          |> CreatureRest.disturbed()
         )
     end
   end
@@ -1062,6 +1224,12 @@ defmodule BezgelorWorld.Zone.Creatures do
           died_at
       end
 
+    # Its auras end with it, on its viewers' clients too: a crowd control still on it held the corpse in that state's
+    # pose (Wrathbone killed in his Moment of Opportunity stood in its pose, legs running, with no death animation: a
+    # tester, 2026-12-10).
+    ended = for {_, aura} <- Map.get(creature_state, :auras, %{}), do: {:removed, aura, :death}
+    for packet <- BezgelorWorld.Spell.AuraPackets.for_events(guid, ended, %{}), do: broadcast_to_viewers(guid, packet)
+
     creature_state =
       creature_state
       |> CreatureCombat.clear_hostility()
@@ -1069,13 +1237,12 @@ defmodule BezgelorWorld.Zone.Creatures do
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
       |> Map.drop([:threat_seen, :threat_sent])
 
-    broadcast_to_viewers(guid, death_state(guid, true, 0))
+    # Its threat list is cleared, so it leaves combat (NexusForever OnDeath), before it dies, and with no stance: the
+    # out-of-combat StandState (State0) sent after ServerEntityDeathState took the corpse out of its death pose (Wrathbone
+    # sat up in it: a tester, 2026-12-10).
+    if AI.in_combat?(creature_state.ai), do: broadcast_to_viewers(guid, combat_state(guid, false))
 
-    # Its threat list is cleared, so it leaves combat (NexusForever OnDeath).
-    if AI.in_combat?(creature_state.ai) do
-      broadcast_to_viewers(guid, combat_state(guid, false))
-      CreatureCombat.combat_stance(creature_state, false)
-    end
+    unless quiet_death?(creature_state), do: broadcast_to_viewers(guid, death_state(guid, true, 0))
 
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
     # The importer's 300 s placeholder becomes a random time by rank (Zone.Respawn).
@@ -1093,8 +1260,13 @@ defmodule BezgelorWorld.Zone.Creatures do
       if is_integer(respawn_ms) and respawn_ms > 0,
         do: Process.send_after(self(), {:respawn_creature, guid}, respawn_ms)
 
-    # The corpse goes well before the respawn, so nobody sees it stand up.
-    Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms(respawn_ms))
+    # The corpse goes well before the respawn, so nobody sees it stand up. A HarvestUnit leaves
+    # none: its model has no death animation, so its corpse stood as it was alive (A Fiery
+    # Escape's Fallen Trees kept blocking the Embertrees' entrances, #1022). It goes at once, as a
+    # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer.
+    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: corpse_ms(respawn_ms)
+
+    Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms)
 
     %{creature_state | ai: AI.set_dead(creature_state.ai), respawn_timer: timer}
   end
@@ -1158,11 +1330,16 @@ defmodule BezgelorWorld.Zone.Creatures do
   replaced applications, stack counts), and crowd control stops a moving
   creature.
   """
-  @spec apply_aura(t(), non_neg_integer(), map(), integer()) :: t()
-  def apply_aura(%__MODULE__{} = cs, guid, aura, now) do
-    case Map.get(cs.creatures, guid) do
-      %{ai: %{state: state}} = c when state not in [:dead, :evade] ->
-        apply_diminished(cs, c, guid, aura, now)
+  @spec apply_aura(t(), non_neg_integer(), map(), integer(), (non_neg_integer() -> boolean())) :: t()
+  def apply_aura(%__MODULE__{} = cs, guid, aura, now, eligible_threat? \\ fn _ -> false end) do
+    case {Map.get(cs.creatures, guid), aura} do
+      {%{ai: %{state: state}, script_flags: %{taunt_immune: true}}, %{cc_state: 13}}
+      when state not in [:dead, :evade] ->
+        refuse_cc(guid, aura, AuraPackets.cc_result(:target_immune))
+        cs
+
+      {%{ai: %{state: state}} = c, _aura} when state not in [:dead, :evade] ->
+        apply_diminished(cs, c, guid, aura, now, eligible_threat?)
 
       _ ->
         cs
@@ -1170,15 +1347,14 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # Taunt and Pacify diminish (Spell.DiminishingReturns).
-  defp apply_diminished(cs, c, guid, aura, now) do
-    case BezgelorWorld.Spell.DiminishingReturns.apply(Map.get(c, :cc_dr, %{}), aura[:cc_state], now) do
+  defp apply_diminished(cs, c, guid, aura, now, eligible_threat?) do
+    case DiminishingReturns.apply_aura(Map.get(c, :cc_dr, %{}), aura, now) do
       {:immune, dr} ->
         refuse_cc(guid, aura, AuraPackets.cc_result(:diminishing_returns_trigger_cap))
         put(cs, Map.put(c, :cc_dr, dr))
 
-      {:ok, factor, dr} ->
-        aura = if factor < 1.0, do: Map.update(aura, :duration, 0, &trunc(&1 * factor)), else: aura
-        add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now)
+      {:ok, aura, dr} ->
+        add_aura(cs, Map.put(c, :cc_dr, dr), guid, aura, now, eligible_threat?)
     end
   end
 
@@ -1188,7 +1364,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp refuse_cc(_guid, _aura, _result), do: :ok
 
-  defp add_aura(cs, c, guid, aura, now) do
+  defp add_aura(cs, c, guid, aura, now, eligible_threat?) do
     {auras, events} = Auras.add(Map.get(c, :auras, %{}), aura, now)
     announce(guid, events, auras)
 
@@ -1200,8 +1376,31 @@ defmodule BezgelorWorld.Zone.Creatures do
         do: CreatureCombat.held(c, now),
         else: c
 
+    c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?))
     %{put(cs, c) | aura_holders: MapSet.put(cs.aura_holders, guid)}
   end
+
+  defp match_threat({:added, %{threat_match: true, caster_guid: caster}}, c, now, eligible_threat?) do
+    # Dead or departed players may still be listed until the next creature tick.
+    if caster != c.entity.guid and eligible_threat?.(caster) do
+      highest =
+        Enum.reduce(c.ai.threat_table, 0, fn {guid, threat}, highest ->
+          if threat > highest and eligible_threat?.(guid), do: threat, else: highest
+        end)
+
+      if highest > 0 do
+        # A match changes aggro, not the creature's list of players who dealt damage.
+        c = put_in(c.ai.threat_table[caster], highest)
+        CreatureCombat.touch(c, caster, now)
+      else
+        c
+      end
+    else
+      c
+    end
+  end
+
+  defp match_threat(_event, c, _now, _eligible_threat?), do: c
 
   @doc """
   Remove a creature's auras that `selector` picks (`Spell.Auras.selector/1`:
@@ -1326,17 +1525,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   @doc """
-  An interrupting CC hit a creature: a point of armor goes (`:blocked`; its
-  viewers get Stat 21) or it had none (`:applies`).
+  An interrupting CC that destroys `points` armor (`InterruptArmor.points/1`) hit a creature:
+  up to that many points go (`:blocked`; its viewers get Stat 21) or it had none (`:applies`).
   """
-  @spec interrupt_armor_hit(t(), non_neg_integer()) :: {:blocked | :applies, t()}
-  def interrupt_armor_hit(%__MODULE__{} = cs, guid) do
+  @spec interrupt_armor_hit(t(), non_neg_integer(), pos_integer()) :: {:blocked | :applies, t()}
+  def interrupt_armor_hit(%__MODULE__{} = cs, guid, points \\ 1) do
     case Map.get(cs.creatures, guid) do
       nil ->
         {:applies, cs}
 
       c ->
-        case InterruptArmor.hit(base_armor(c), Map.get(c, :auras, %{})) do
+        case InterruptArmor.hit(base_armor(c), Map.get(c, :auras, %{}), points) do
           {:blocked, base, auras} ->
             c =
               c
@@ -1759,7 +1958,11 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       active?(creature_state.ai) ->
         before = creature_state.ai.state
-        creature_state = creature_state |> Map.drop([:next_emote_at, :emote_ends_at]) |> recharge_armor(now)
+        creature_state =
+          creature_state
+          |> Map.drop([:next_emote_at, :emote_ends_at])
+          |> CreatureRest.disturbed()
+          |> recharge_armor(now)
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
         cs = put(cs, creature_state)
 
@@ -1870,6 +2073,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     cs
     |> idle_ai_tick(creature_state, players, now, scan?)
     |> ambient_emote(creature_state.entity.guid, now)
+    |> rest(creature_state.entity.guid, now)
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
@@ -1878,6 +2082,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
     not scan? and not ai.patrol_enabled and not ai.wander_enabled and not Map.has_key?(c, :spar_partner) and
+      not CreatureRest.rests?(c) and
       not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
          BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
@@ -1963,6 +2168,26 @@ defmodule BezgelorWorld.Zone.Creatures do
       if next_at == Map.get(c, :next_emote_at) and what != :play,
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
+    else
+      _ -> cs
+    end
+  end
+
+  # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
+  defp rest(cs, guid, now) do
+    with %{} = c <- Map.get(cs.creatures, guid),
+         {action, c} <- CreatureRest.step(c, now, may_emote?(c, now)) do
+      c =
+        case action do
+          {:walk, path} ->
+            broadcast_entity_commands(guid, CreatureMovement.path_commands(path, c.ai.wander_speed))
+            %{c | entity: path_end(c.entity, path)}
+
+          _ ->
+            c
+        end
+
+      put(cs, c)
     else
       _ -> cs
     end
@@ -2203,11 +2428,12 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # A door spawned open (an instance document's `open`: Fragment Zero's iris doors) is
         # created with StandState State1, as a script's `{:door, _, :open}` leaves it.
-        {:ok,
-         if(spawn_def[:door_open] == true,
-           do: Map.put(creature_state, :door_open, true),
-           else: creature_state
-         )}
+        creature_state =
+          if spawn_def[:door_open] == true,
+            do: Map.put(creature_state, :door_open, true),
+            else: creature_state
+
+        {:ok, CreatureRest.spawned(creature_state)}
     end
   end
 
@@ -2616,6 +2842,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp archetype_to_ai_type(31), do: :defensive
   defp archetype_to_ai_type(_), do: :aggressive
 
+  # The entity type of a dynamic spawn that names none. The client gives a unit whose Creature2
+  # CreationTypeEnum is 8 its Collect activation (WildStar64.exe 0x140479560; also a Settler's
+  # activationFlags 0x40), and that activation's handler (0x14039d640 -> 0x14039d0f0) casts the
+  # unit's activate spell only when the unit is a Chest or a CollectableUnit (0x1403a6440, the
+  # unit's EntityType 1 or 8) or has loot. Sent as a NonPlayer unit, it did nothing: the Settler
+  # resource nodes (Salvaged Machine Parts 25492 and the other 24 "Common Settler Resource"
+  # creatures, all CreationTypeEnum 8) were walked to and never used.
+  defp dynamic_entity_type(creature_id) when is_integer(creature_id) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{CreationTypeEnum: @collectable_unit}} -> @collectable_unit
+      _ -> 0
+    end
+  end
+
+  defp dynamic_entity_type(_creature_id), do: 0
+
   # The Faction2 of the creature's own Creature2 row, for a spawn that names none
   # (a script's wave, an event's units): without it the entity had faction 0, which
   # `ServerEntityCreate.creature_factions/1` turns into 219, friendly to everyone:
@@ -2696,7 +2938,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   def autonomous?(%{ai: %AI{} = ai, entity: %{creature_id: creature_id}} = c) do
     ai.state in [:patrol, :wandering] or ai.patrol_enabled or ai.wander_enabled or
       Map.has_key?(c, :script_flags) or Map.has_key?(c, :spar_partner) or Hazards.hazard?(c) or
-      BezgelorData.AmbientEmotes.get(creature_id) != nil
+      BezgelorData.AmbientEmotes.get(creature_id) != nil or CreatureRest.rests?(c)
   end
 
   def autonomous?(_c), do: true
@@ -2930,6 +3172,257 @@ defmodule BezgelorWorld.Zone.Creatures do
        rez_health: rez_health
      })}
   end
+
+  # A mining or relic node that sits dug in (BezgelorData.BurrowedNodes). Its model has no dug-in death: the
+  # client stood the crab up and let it fall over. Such a node broken by a hit is gathered and destroyed
+  # (Zone.Harvest.destroyed/4), so the client is not told it died; it is only removed.
+  # (One that dug itself out and ran, `scurry_roll/3`, dies as a crab: Default_Death.)
+  defp quiet_death?(%{scurried: true}), do: false
+
+  defp quiet_death?(%{spawn_def: %{entity_type: @harvest_unit}, entity: %{creature_id: creature_id}}),
+    do: BezgelorData.BurrowedNodes.burrowed?(creature_id)
+
+  defp quiet_death?(_creature_state), do: false
+
+  # A dug-in node's stone stage for its health (BezgelorData.BurrowedNodes.stage_display/3): a new one is
+  # shown to its viewers (ServerEntityVisualUpdate, then its dug-in pose again, which a new model drops)
+  # and kept as `:node_display`, for whoever sees it later (CreatureView.packets_for/1). Its spawn keeps
+  # its own display, so it comes back whole.
+  defp node_stage(%{spawn_def: %{entity_type: @harvest_unit}, entity: entity} = creature_state, health)
+       when health > 0 do
+    case BezgelorData.BurrowedNodes.stage_display(entity.creature_id, health, entity.max_health) do
+      display when is_integer(display) ->
+        # (Unchanged from the stone it shows: its own stage, or the smaller one it started with.)
+        shown =
+          Map.get(creature_state, :node_display) ||
+            BezgelorData.BurrowedNodes.stage_display(entity.creature_id, entity.max_health, entity.max_health)
+
+        if display == shown,
+          do: creature_state,
+          else: show_node_display(creature_state, display)
+
+      _ ->
+        creature_state
+    end
+  end
+
+  defp node_stage(creature_state, _health), do: creature_state
+
+  @doc """
+  Show a dug-in node's stone at `display` (a stage of BezgelorData.BurrowedNodes) to everyone who sees it,
+  and keep it as the node's `:node_display`. Does nothing for an unknown unit.
+  """
+  @spec show_node_stage(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def show_node_stage(%__MODULE__{} = cs, guid, display) do
+    case Map.get(cs.creatures, guid) do
+      %{node_display: ^display} -> cs
+      nil -> cs
+      creature_state -> put(cs, show_node_display(creature_state, display))
+    end
+  end
+
+  defp show_node_display(%{entity: entity} = creature_state, display) do
+    guid = entity.guid
+
+    broadcast_to_viewers(
+      guid,
+      {:server_entity_visual_update,
+       encode_packet(%BezgelorProtocol.Packets.World.ServerEntityVisualUpdate{
+         unit_id: guid,
+         creature_id: entity.creature_id,
+         display_info: display
+       })}
+    )
+
+    case BezgelorData.BurrowedNodes.pose(entity.creature_id) do
+      {stand_state, emote} ->
+        broadcast_to_viewers(
+          guid,
+          {:server_entity_stand_state,
+           encode_packet(%BezgelorProtocol.Packets.World.ServerEntityStandState{
+             unit_id: guid,
+             stand_state: stand_state,
+             emote_id: emote
+           })}
+        )
+
+      nil ->
+        :ok
+    end
+
+    Map.put(creature_state, :node_display, display)
+  end
+
+  # -- a node that runs away ---------------------------------------------------------------------------------
+
+  # Rarely a dug-in node is a crab that digs itself out when it is first hit or pressed, and runs (retail: a
+  # tester's recording, youtu.be/3bTTZ3HxRVE at 6:06-6:16; the crab stood up and was mined on where it stopped).
+  # The chance is 2 % (designed, not a setting); the roll is made once per spawn.
+  @scurry_chance 2
+  # Emotes 165: Default_Cast_Burrow_Up (821, 1.17 s in the model), then the crab stands.
+  @burrow_up_emote 165
+  @burrow_up_ms 1_200
+  # How far it runs (metres, designed): the first of these its way allows.
+  @scurry_distances [15.0, 10.0, 6.0]
+  # The directions tried (a full turn in this many steps), the nearest to straight away from the player first.
+  @scurry_directions 16
+  # Its way over the terrain (BezgelorData.Terrain), sampled this often (metres): a rise or drop of more than
+  # @scurry_step between two samples is a wall or a cliff, and the ground may stray no more than
+  # @scurry_bump from the straight line it runs (a hump it would run through). It stands on the terrain
+  # when within @scurry_on_ground of it; otherwise (a cave, a structure) the terrain does not describe
+  # its ground.
+  @scurry_sample 1.5
+  @scurry_step 1.2
+  @scurry_bump 1.0
+  @scurry_on_ground 2.0
+
+  @doc "The chance (percent) that a dug-in node runs away when first hit or pressed: 2, designed."
+  @spec scurry_chance() :: number()
+  def scurry_chance, do: @scurry_chance
+
+  @doc """
+  The draw (0.0 to 100.0) a dug-in node's scurry roll is made with. A test fixes it with
+  `put_scurry_roll/1`: 0.0 makes every dug-in node run, 100.0 none (test/test_helper.exs, so that no
+  other test meets a running node by chance). Not a server setting.
+  """
+  @spec scurry_draw() :: float()
+  def scurry_draw do
+    case :persistent_term.get({__MODULE__, :scurry_roll}, nil) do
+      nil -> :rand.uniform() * 100
+      fixed -> fixed
+    end
+  end
+
+  @doc false
+  # Test seam (`scurry_draw/0`): a fixed draw, or nil for a random one again.
+  def put_scurry_roll(nil), do: :persistent_term.erase({__MODULE__, :scurry_roll})
+  def put_scurry_roll(roll) when is_number(roll), do: :persistent_term.put({__MODULE__, :scurry_roll}, roll * 1.0)
+
+  @doc """
+  A dug-in node `guid` is first hit or pressed: roll once whether it digs itself out and runs
+  (`scurry_chance/0`). Returns `{true, cs}` when it does (its viewers see it stand up, and the zone gets
+  `{:node_scurry_run, guid}` to start it running), else `{false, cs}`.
+  """
+  @spec maybe_scurry(t(), non_neg_integer(), integer()) :: {boolean(), t()}
+  def maybe_scurry(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        {false, cs}
+
+      creature_state ->
+        creature_state = scurry_roll(creature_state, creature_state.entity.health || 1, now)
+        {Map.get(creature_state, :scurried) == true, put(cs, creature_state)}
+    end
+  end
+
+  defp scurry_roll(%{scurry_rolled: true} = creature_state, _health, _now), do: creature_state
+
+  defp scurry_roll(%{spawn_def: %{entity_type: @harvest_unit}, entity: entity} = creature_state, health, _now)
+       when health > 0 do
+    creature_state = Map.put(creature_state, :scurry_rolled, true)
+
+    if BezgelorData.BurrowedNodes.burrowed?(entity.creature_id) and scurry_draw() < @scurry_chance do
+      broadcast_to_viewers(
+        entity.guid,
+        {:server_entity_stand_state,
+         encode_packet(%BezgelorProtocol.Packets.World.ServerEntityStandState{
+           unit_id: entity.guid,
+           stand_state: 0,
+           emote_id: @burrow_up_emote
+         })}
+      )
+
+      Process.send_after(self(), {:node_scurry_run, entity.guid}, @burrow_up_ms)
+      Map.put(creature_state, :scurried, true)
+    else
+      creature_state
+    end
+  end
+
+  defp scurry_roll(creature_state, _health, _now), do: creature_state
+
+  @doc """
+  A node that dug itself out (`maybe_scurry/3`) runs away from `away` (the nearest player's position, or
+  nil) at its run speed, and stays standing where it stops. Its way is checked over the terrain
+  (`scurry_target/4`): where no way is clear, or the terrain is unknown there, it stays where it stood up.
+  Nothing for a unit that is gone or dead.
+  """
+  @spec scurry_run(t(), non_neg_integer(), integer(), {number(), number(), number()} | nil) :: t()
+  def scurry_run(%__MODULE__{} = cs, guid, now, away \\ nil) do
+    case Map.get(cs.creatures, guid) do
+      %{scurried: true, ai: %{state: state}} = creature_state when state != :dead ->
+        from = CreatureCombat.current_position(creature_state, now)
+
+        case scurry_target(cs.world_id, from, away, :rand.uniform() - 0.5) do
+          {:ok, to} -> put(cs, CreatureCombat.script_move(creature_state, to, nil, now))
+          :stay -> cs
+        end
+
+      _ ->
+        cs
+    end
+  end
+
+  @doc """
+  Where a crab at `from` in world `world_id` runs, away from `away` (or in a direction set by `jitter`,
+  -0.5..0.5 of a turn, without one): `{:ok, to}` on the terrain, or `:stay`.
+
+  The server knows only the terrain (`BezgelorData.Terrain`, the client's heightmaps), not buildings,
+  props or rocks placed on it. A way is clear when every #{@scurry_sample} m of it rises or drops no more
+  than #{@scurry_step} m (a wall of rock, a cliff) and the ground keeps within #{@scurry_bump} m of the
+  straight line run. The directions are tried the nearest to straight away first (a turn in
+  #{@scurry_directions} steps), each #{inspect(@scurry_distances)} m far. `:stay` with no terrain file,
+  where the crab does not stand on the terrain (a cave, a structure), or where no way is clear.
+  """
+  @spec scurry_target(non_neg_integer() | nil, {number(), number(), number()}, {number(), number(), number()} | nil, float()) ::
+          {:ok, {float(), float(), float()}} | :stay
+  def scurry_target(world_id, {x, y, z} = from, away, jitter) do
+    with map when is_binary(map) <- is_integer(world_id) && BezgelorData.Terrain.map_name(world_id),
+         [ground] when is_number(ground) <- BezgelorData.Terrain.heights(map, [{x, z}]),
+         true <- abs(y - ground) <= @scurry_on_ground do
+      step = 2 * :math.pi() / @scurry_directions
+      straight = scurry_away_angle(from, away, jitter)
+
+      # 0, +1, -1, +2, -2, ... steps off straight away.
+      offsets = [0 | Enum.flat_map(1..div(@scurry_directions, 2), &[&1, -&1])] |> Enum.uniq_by(&rem(&1 + @scurry_directions, @scurry_directions))
+
+      Enum.find_value(offsets, :stay, fn o ->
+        angle = straight + o * step
+        Enum.find_value(@scurry_distances, &scurry_way(map, {x, ground, z}, angle, &1))
+      end)
+    else
+      _ -> :stay
+    end
+  end
+
+  defp scurry_away_angle({x, _, z}, {ax, _, az}, _jitter) when ax != x or az != z,
+    do: :math.atan2(x - ax, z - az)
+
+  defp scurry_away_angle(_from, _away, jitter), do: jitter * 2 * :math.pi()
+
+  # `{:ok, to}` when the way `distance` m along `angle` (x grows with its sine, z with its cosine) is clear.
+  defp scurry_way(map, {x, ground, z}, angle, distance) do
+    n = max(round(distance / @scurry_sample), 1)
+    {dx, dz} = {:math.sin(angle), :math.cos(angle)}
+    points = for i <- 1..n, do: {x + dx * distance * i / n, z + dz * distance * i / n}
+    heights = BezgelorData.Terrain.heights(map, points)
+
+    with true <- Enum.all?(heights, &is_number/1),
+         last = List.last(heights),
+         true <- scurry_steps_ok?([ground | heights]),
+         true <-
+           heights
+           |> Enum.with_index(1)
+           |> Enum.all?(fn {h, i} -> abs(h - (ground + (last - ground) * i / n)) <= @scurry_bump end) do
+      {tx, tz} = List.last(points)
+      {:ok, {tx, last, tz}}
+    else
+      _ -> nil
+    end
+  end
+
+  defp scurry_steps_ok?(heights),
+    do: heights |> Enum.chunk_every(2, 1, :discard) |> Enum.all?(fn [a, b] -> abs(b - a) <= @scurry_step end)
 
   defp encode_packet(%module{} = packet) do
     {:ok, writer} = module.write(packet, BezgelorProtocol.PacketWriter.new())

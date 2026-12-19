@@ -14,7 +14,9 @@ defmodule BezgelorWorld.DesignedSpawnsGroundTest do
   stands 0.5 m or more away from, and where the terrain at the unit lies within that distance
   of the marker's height (no cliff, and a height map with a floor there), the unit stands
   within 1 m of the terrain. A marker off the terrain (a building, a bridge, a cave) is not
-  judged: the terrain is not its floor.
+  judged: the terrain is not its floor. Nor is a unit the generator's `CORRECTED_PLACES` stood by
+  hand (its label says "corrected by hand"): it no longer stands on the ring, and its spot is the
+  one the correction gives, such as Exo-Lab 14's units in the lab 160 m under their door marker.
   """
   use ExUnit.Case, async: true
 
@@ -56,6 +58,7 @@ defmodule BezgelorWorld.DesignedSpawnsGroundTest do
   defp judged do
     for {world_id, spawns} <- DesignedSpawns.all(),
         s <- spawns,
+        not String.contains?(s.label || "", "corrected by hand"),
         [_, id] <- [Regex.run(~r/WorldLocation2 (\d+)/, s.label || "")],
         {:ok, %{worldId: ^world_id} = m} <- [Store.get_world_location(String.to_integer(id))],
         [x, y, z] = s.position,

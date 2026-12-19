@@ -1,0 +1,122 @@
+{
+ "_comment": [
+  "The XpMultiplier (UnitProperty2 131) that is one of a Combat challenge's count (BezgelorWorld.Challenge.weight_per_count/1).",
+  "A kill counts the creature's XpMultiplier over this number. In retail recordings it differs from challenge to challenge,",
+  "and no client table was found that gives it: it is fitted to the HUD, which shows the percentage of the medal being worked on.",
+  "A challenge not listed here has 0.52 (docs/design/designed-values.md, Challenges).",
+  "Each number is fitted to the percentages one recording shows kill by kill, with the creatures named by the target frame or",
+  "the name plate, through the client's own arithmetic (WildStar64.exe 0x14048f9f0) and the tiers of ChallengeTier.tbl: so it is",
+  "derived, not read. `basis` gives the readings and the range that fits. The client cannot draw the readings of 77, 211, 459",
+  "and 487 from those tiers, which points to other goals on the retail server; their numbers are the nearest.",
+  "tools/research/challenge_kill_scales.py holds the runs and finds the ranges; its --check fails when a number is outside its range.",
+  "BezgelorWorld.ChallengeKillWeightsTest replays one run of each challenge with the number kept. Add a challenge, with its run",
+  "there, when a retail recording shows its percentage after kills of known creatures."
+ ],
+ "challenges": [
+  {
+   "id": 48,
+   "name": "Buzz Off",
+   "weight_per_count": 0.52,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-28, https://www.youtube.com/watch?v=bMhf3yv4yYI&t=457. The HUD showed 82% of bronze on a Whimwood Barbtail (Superior), bronze and 15% of silver on a Whimwood Stinger (Grunt). Of the scales tried in steps of 0.005, 0.515 to 0.52 come nearest (84%, 15%)."
+  },
+  {
+   "id": 50,
+   "name": "Bleeder of the Pack",
+   "weight_per_count": 0.455,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-28, https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1550. The HUD showed 24% of bronze on a Vishal-Dagh Pup (Minion), 93% on a Mongrel (Challenger), bronze with the HUD at 100% of silver on a Mutilator (Superior), silver and 51% of gold on an Alpha (0.4 of its own), 93% on two Pups, gold on the next. Of the scales tried in steps of 0.005, 0.455 gives all of it but the first reading (21%)."
+  },
+  {
+   "id": 77,
+   "name": "Grinding Up Gronyx",
+   "weight_per_count": 1.275,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=3518. The HUD showed 25%, 51% and 76% of bronze on three Augmented Slateforms (Challenger). Of the scales tried in steps of 0.005, 1.255 to 1.29 come nearest (24%, 50%, 77%)."
+  },
+  {
+   "id": 105,
+   "name": "Rootbrute Slayer",
+   "weight_per_count": 0.585,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-21, https://www.youtube.com/watch?v=8erG0E3TwxI&t=1765. The HUD showed 34%, 68% and done on three Rootbrute Grimspores (Challenger). Of the scales tried in steps of 0.005, 0.58 to 0.585 give all three."
+  },
+  {
+   "id": 178,
+   "name": "Pummel the Pumera",
+   "weight_per_count": 0.5,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-12-02, https://www.youtube.com/watch?v=docx-U2J2H0&t=1360. The HUD showed 14% of bronze on a Frost-Striped Pumera (Minion), 45% on two more, bronze and 64% of silver on an Ice-Claw Predator (Superior), silver and 77% of gold on a second, of a level more. Of the scales tried in steps of 0.005, 0.495 to 0.5 give the first three; the last is 70% with them."
+  },
+  {
+   "id": 206,
+   "name": "Bot Basher",
+   "weight_per_count": 0.52,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-28, https://www.youtube.com/watch?v=i_Qe1iHPViY&t=317. The HUD showed 24%, 48%, 72% and 96% of bronze, then bronze and 39% of silver, on five Crimson Spiderbots (Grunt). Of the scales tried in steps of 0.005, 0.515 to 0.52 give all five."
+  },
+  {
+   "id": 211,
+   "name": "Subvert the Scientists",
+   "weight_per_count": 0.425,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=1425. The HUD showed 31%, 63% and bronze on three Snowshadow Scientists (Challenger). Of the scales tried in steps of 0.005, 0.42 to 0.425 come nearest (30%, 65%, bronze)."
+  },
+  {
+   "id": 252,
+   "name": "Arachnicide",
+   "weight_per_count": 3.75,
+   "provenance": "derived",
+   "basis": "Retail recording: FlamingGnats, 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=121. The HUD showed about 3 points on each Venombite Spider (Grunt): 6%, 9%, 13%, 16%, 19%, 22%. Of the scales tried in steps of 0.005, 3.68 to 3.845 give these."
+  },
+  {
+   "id": 268,
+   "name": "Ice the Icetooths",
+   "weight_per_count": 0.725,
+   "provenance": "derived",
+   "basis": "Retail recording: FlamingGnats, 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1257. The HUD showed 33% of bronze on one Icetooth Piranha (Challenger). Of the scales tried in steps of 0.005, 0.695 to 0.755 give it."
+  },
+  {
+   "id": 454,
+   "name": "Snoglug Squasher",
+   "weight_per_count": 0.605,
+   "provenance": "derived",
+   "basis": "Retail recording: Mirta, 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6165. The HUD showed 21% on a Marshgrass Snoglug (Challenger), 56% on a Marshgrass Slimer (Superior), 75% on three Marshpond Snoglugs (Minion) at once. Of the scales tried in steps of 0.005, 0.605 gives the last two, with 19% for the first."
+  },
+  {
+   "id": 459,
+   "name": "Satisfying Crunch",
+   "weight_per_count": 0.73,
+   "provenance": "derived",
+   "basis": "Retail recording: Mirta, 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6613. The HUD showed 10% of bronze on one Ravenok Egg (Minion). Of the scales tried in steps of 0.005, one reading: 0.63 to 0.83 come nearest (9%)."
+  },
+  {
+   "id": 487,
+   "name": "Fell the Forge Thralls",
+   "weight_per_count": 0.785,
+   "provenance": "derived",
+   "basis": "Retail recording: FlamingGnats, 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. The HUD showed 12% of bronze on one Forge Thrall (Minion). Of the scales tried in steps of 0.005, one reading: 0.615 to 0.855 come nearest (11% or 13%). Mirta, 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=2446, shows 17 to 19 points of silver on single Thralls, 0.79 to 0.88. The number kept lies in the first range, just under the second."
+  },
+  {
+   "id": 520,
+   "name": "Lifeglade Kills",
+   "weight_per_count": 0.375,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1782. The HUD showed 88% of bronze, then bronze with the HUD at 100% of silver, silver with the HUD at 100% of gold, and gold, on four Lifeglade Gliders (Challenger). Of the scales tried in steps of 0.005, 0.37 to 0.375 give all four."
+  },
+  {
+   "id": 1044,
+   "name": "Skittering Slaughter",
+   "weight_per_count": 0.475,
+   "provenance": "derived",
+   "basis": "Retail recording: Menelamdir, 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=6153. The HUD showed 6 to 7 points of bronze on each of four Fresh Hatchlings (Fodder). Of the scales tried in steps of 0.005, 0.445 to 0.5 give this."
+  },
+  {
+   "id": 1086,
+   "name": "Face Off",
+   "weight_per_count": 0.525,
+   "provenance": "derived",
+   "basis": "Retail recording: FlamingGnats, 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. The HUD showed 16% of bronze on two Derelict Silo Squirgs (Fodder, levels 33 and 34) at once, 32% on an Overseer (Grunt), 39% on another Squirg. Of the scales tried in steps of 0.005, 0.505 to 0.55 give the last two, with 12% for the first."
+  }
+ ]
+}

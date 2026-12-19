@@ -10,40 +10,33 @@
       "scope": "instance",
       "medal": "bonus",
       "bonus": [
-        1006,
-        231,
-        4699,
-        4703
+        4703,
+        1006
       ],
       "hold_unless_failed": [],
       "enter": [],
       "counts": {
-        "229": 4,
+        "229": 6,
         "231": 4,
         "1006": 1,
         "1500": 1
       },
       "sequence": [
         [
-          1005,
+          1005
+        ],
+        [
           228
-        ],
-        [
-          1007
-        ],
-        [
-          229
-        ],
-        [
-          230
         ],
         [
           1438
         ],
         [
-          4698
+          230
         ],
         [
+          231,
+          229,
           1500
         ]
       ],
@@ -68,35 +61,16 @@
             69871,
             69023
           ]
-        },
-        "231": {
-          "activate": [
-            23837
-          ]
-        },
-        "1006": {
-          "activate": [
-            36852,
-            69089
-          ]
         }
       },
       "phase_on": [
         {
-          "phase": 1,
-          "on": "active:1007"
-        },
-        {
-          "phase": 2,
-          "on": "active:229"
+          "phase": 7,
+          "on": "active:228"
         },
         {
           "phase": 3,
-          "on": "active:230"
-        },
-        {
-          "phase": 4,
-          "on": "active:1438"
+          "on": "active:231"
         },
         {
           "phase": 5,
@@ -110,8 +84,27 @@
       "locations": {
         "1438": 16400
       },
+      "not_required": [
+        4698
+      ],
+      "centers": {
+        "1005": [
+          0.03,
+          -499.88,
+          26.0
+        ],
+        "1438": [
+          -34.41,
+          -522.47,
+          87.21
+        ]
+      },
+      "radii": {
+        "1005": 5.0,
+        "1438": 6.0
+      },
       "provenance": "guess",
-      "basis": "designed. The 12 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); no objective carries the completes-the-event flag, so the event ends when every main objective has succeeded (the rule of the client's event table); the order (vents and boarding, the hull breaches, the lumbering parasites, the medical supplies, the medical bay, the attack on the medbay, the Cyclopean Parasite) follows the objective texts and the ship's geography (the anchors run from the Blue Sparrow through the Cargo Dock, Cargo Bay and Medical Hallway to the Medical Bay) (guess). The creature that completes each objective is read from the target groups (derived) or named in credit (guess); the gold medal needs the rescue, the healing, the cargo and the 18 minute timer 4703"
+      "basis": "designed. The 12 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); no objective carries the completes-the-event flag, so the event ends when every main objective has succeeded (the rule of the client's event table); the order (vents and boarding, the hull breaches, the lumbering parasites, the medical supplies, the medical bay, the attack on the medbay, the Cyclopean Parasite) follows the objective texts and the ship's geography (the anchors run from the Blue Sparrow through the Cargo Dock, Cargo Bay and Medical Hallway to the Medical Bay) (guess). The creature that completes each objective is read from the target groups (derived) or named in credit (guess); the gold medal needs the rescue, the healing, the cargo and the 18 minute timer 4703; the rescue 1006 is on the tracker from the start and goes from it once a shiphand is lost (a retail player on reddit: https://www.reddit.com/r/WildStar/s/HNt6eXvEEt)"
     },
     {
       "id": 108,
@@ -121,7 +114,8 @@
       },
       "scope": "instance",
       "medal": "bonus",
-      "bonus": [
+      "bonus": [],
+      "script_activates": [
         4702,
         252
       ],
@@ -131,6 +125,19 @@
       "enter": [
         1439
       ],
+      "early_kills": [
+        256
+      ],
+      "centers": {
+        "5134": [
+          -382.42,
+          -500.52,
+          136.91
+        ]
+      },
+      "radii": {
+        "5134": 5.0
+      },
       "counts": {
         "1441": 1,
         "1440": 1,
@@ -144,7 +151,9 @@
           1442
         ],
         [
-          253,
+          253
+        ],
+        [
           254
         ],
         [
@@ -167,7 +176,9 @@
           1439
         ],
         [
-          256,
+          256
+        ],
+        [
           257
         ],
         [
@@ -229,8 +240,19 @@
           "kill": [
             23536,
             23514,
-            23500
-          ]
+            23500,
+            69080,
+            69079,
+            69077
+          ],
+          "amounts": {
+            "23536": 5,
+            "69080": 5,
+            "23514": 3,
+            "69079": 3,
+            "23500": 1,
+            "69077": 1
+          }
         },
         "257": {
           "kill": [
@@ -253,16 +275,20 @@
           "on": "active:4697"
         },
         {
-          "phase": 4,
-          "on": "active:256"
-        },
-        {
           "phase": 5,
           "on": "active:257"
         },
         {
           "phase": 6,
           "on": "active:5134"
+        },
+        {
+          "phase": 7,
+          "on": "succeeded:253"
+        },
+        {
+          "phase": 8,
+          "on": "active:1439"
         }
       ],
       "provenance": "guess",
@@ -957,10 +983,6 @@
       "medal": "bonus",
       "bonus": [
         4416,
-        4431,
-        4448,
-        4632,
-        4635,
         4690
       ],
       "hold_unless_failed": [],
@@ -1147,7 +1169,8 @@
         4423,
         4449,
         4450,
-        4417
+        4417,
+        4444
       ],
       "provenance": "guess",
       "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (\"continue the search\", then \"search for Captain Hugo\": the last wing is the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)"

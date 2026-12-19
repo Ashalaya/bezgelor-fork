@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
       `CanAutoSalvage` and asks the server, which answers with a
       ServerItemDelete (item update reason Salvage, 5) and the loot.
 
-  No table says what a salvage gives, so the yield is **designed** from the
+  No table says what a salvage gives, so the material yield is **designed** from the
   materials the client's supply satchel holds (`docs/design/designed-values.md`,
   "Salvage"):
 
@@ -33,6 +33,11 @@ defmodule BezgelorWorld.Crafting.Salvage do
   Primary: 1 or 2, plus 1 for excellent items and better; secondary 30%, rare
   5%, 1 each; a crit (the quality's chance) doubles every count.
 
+  **Power cores.** Gear (not decor, a container or a cloth salvageable) also
+  holds at most one power core: the client's texts name salvage as their main
+  source (481383, 521656, 521657), and the chances are those of the archived
+  item pages (`core/3`).
+
   Salvaging is one atomic order like a craft: the item (one of a stack) goes,
   the materials arrive in the supply satchel while it has room and in the bags
   after, and nothing changes if the bags have no room for the rest.
@@ -43,7 +48,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   character has the bag's required level. A loot bag type with no designed
   contents is never salvaged into materials: it is refused (`:not_openable`)
   and stays in the bags. The same holds for the other items that are not
-  gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer, a dye collection).
+  gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
+  quality (`LootBags.dye_collection/1`).
   Gear, the cloth salvageables and the containers the client lists as salvageable (supply
   bags, scrap boxes, carcasses) roll the generic materials yield above.
 
@@ -89,6 +95,15 @@ defmodule BezgelorWorld.Crafting.Salvage do
     3 => {81_845, 81_846, 81_847},
     4 => {81_854, 81_855, 81_856},
     5 => {81_863, 81_864, 81_865}
+  }
+
+  # The Basic and Advanced power core of each material tier (good and excellent items of Item2Category 143)
+  @cores %{
+    1 => {82_659, 82_660},
+    2 => {82_661, 82_662},
+    3 => {82_663, 82_664},
+    4 => {82_665, 82_666},
+    5 => {82_667, 82_668}
   }
 
   @secondary_chance 0.30
@@ -145,10 +160,34 @@ defmodule BezgelorWorld.Crafting.Salvage do
     [
       {primary, count * multiplier},
       if(secondary && rand.() < @secondary_chance, do: {secondary, multiplier}),
-      if(rare && rand.() < @rare_chance, do: {rare, multiplier})
+      if(rare && rand.() < @rare_chance, do: {rare, multiplier}),
+      if(core = holds_core?(type) && core(tier_for_level(level), quality, rand.()), do: {core, multiplier})
     ]
     |> Enum.reject(&is_nil/1)
   end
+
+  @doc """
+  The power core a piece of gear of a tier and quality holds for a roll in [0, 1), or nil: the tier's Basic
+  core, or above that chance its Advanced one. The chances are the share of salvage results that were a power
+  core on the archived item pages (docs/design/designed-values.md, "Salvage").
+  """
+  @spec core(1..5, non_neg_integer(), float()) :: non_neg_integer() | nil
+  def core(tier, quality, roll) do
+    {basic, advanced} = Map.fetch!(@cores, tier)
+    {basic_chance, advanced_chance} = core_chances(quality)
+
+    cond do
+      roll < basic_chance -> basic
+      roll < basic_chance + advanced_chance -> advanced
+      true -> nil
+    end
+  end
+
+  defp core_chances(quality) when quality > @excellent, do: {0.18, 0.02}
+  defp core_chances(@excellent), do: {0.15, 0.01}
+  defp core_chances(_good_or_lower), do: {0.11, 0.0}
+
+  defp holds_core?(type), do: type != @decor and Data.salvage_type?(type)
 
   @doc "The quality's salvage crit chance (ItemQuality.salvageCritChance)."
   @spec crit_chance(non_neg_integer()) :: float()
@@ -332,6 +371,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
       case spec do
         :any -> Unlocks.learnable_entry_ids()
         {:named, ramps} -> for ramp <- ramps, entry = Unlocks.entry_for_ramp(ramp), do: entry
+        {:cost, cost} -> Unlocks.learnable_entry_ids(cost)
       end
 
     case pool do

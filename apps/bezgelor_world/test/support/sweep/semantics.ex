@@ -19,7 +19,11 @@ defmodule BezgelorWorld.Sweep.Semantics do
 
   @doc "The context `route/2` needs: group members, QuestAdvanceObjective-named objectives, event definitions."
   def context do
-    %{members: group_members(), effects: advanced_by_spell_effects(), events: BezgelorWorld.PublicEvent.Definitions.all()}
+    %{
+      members: group_members(),
+      effects: advanced_by_spell_effects(),
+      events: BezgelorWorld.PublicEvent.Definitions.all()
+    }
   end
 
   def group_members do
@@ -98,8 +102,12 @@ defmodule BezgelorWorld.Sweep.Semantics do
         :escort
 
       # A ride: done when its quest vehicle's route sets the rider down.
-      (vehicle = BezgelorWorld.Escorts.ride_vehicle(o.id)) && match?({:ok, _}, Store.get_vehicle_route(vehicle)) ->
+      (vehicle = BezgelorWorld.Escorts.ride_vehicle(o.id)) &&
+          match?({:ok, _}, Store.get_vehicle_route(vehicle)) ->
         :ride
+
+      BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(o.id) ->
+        :quest_script
 
       o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         :quest_script
@@ -107,11 +115,25 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.ExoLab14Defence.handles?(o.id) ->
         :quest_script
 
+      o.type == @complete_event and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
+        :quest_script
+
+      o.type == @complete_event and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
+        :quest_script
+
+      o.type == @complete_event and BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(o.id) ->
+        :quest_script
+
+      o.type == @complete_event and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
+        :quest_script
+
       o.type == @complete_event and
-          (Map.has_key?(ctx.events, o.data) or ObjectiveRules.event_stand_in?(o) or ObjectiveRules.paired_event?(o)) ->
+          (Map.has_key?(ctx.events, o.data) or ObjectiveRules.event_stand_in?(o) or
+             ObjectiveRules.paired_event?(o)) ->
         :public_event
 
-      ObjectiveRules.location_objective?(o) and Enum.any?(o.locations, &exists?(:world_locations, &1)) ->
+      ObjectiveRules.location_objective?(o) and
+          Enum.any?(o.locations, &exists?(:world_locations, &1)) ->
         :location
 
       # "Equip the $(item=12631)": done when the item its text names is equipped (ObjectiveRules.equip_item/1).
@@ -155,13 +177,15 @@ defmodule BezgelorWorld.Sweep.Semantics do
   defp event_route(o, ctx) do
     # A kill objective (8, 16) may name a FactionIdGroup: the creatures of its factions
     # (Relations.faction_group_creatures/1; "Unfortunate Force" 6577, group 3513, the Stormseeker Pell).
-    faction_members = if o.type in [8, 16], do: Relations.faction_group_creatures(o.data), else: []
+    faction_members =
+      if o.type in [8, 16], do: Relations.faction_group_creatures(o.data), else: []
 
     candidates =
       ([o.data] ++
          Map.get(ctx.members, o.data, []) ++
          Map.get(ctx.members, Map.get(o, :target_group, 0), []) ++
          ObjectiveRules.virtual_collect_text_units(o) ++
+         (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
          faction_members ++ ObjectiveRules.event_use_units(o))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
@@ -233,6 +257,9 @@ defmodule BezgelorWorld.Sweep.Semantics do
       costume_unlocks: [],
       path_level: 1,
       path_missions: %{},
+      path_episode: 0,
+      path_completed: MapSet.new(),
+      path_faction: nil,
       sex: 0,
       position: {0.0, 0.0, 0.0},
       equipped_items: MapSet.new(),

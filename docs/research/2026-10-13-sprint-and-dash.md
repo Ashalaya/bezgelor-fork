@@ -132,7 +132,7 @@ sprint, without tiring"), so Endurance stays full. Retail looked the same. Detai
 
 ## Hoverboard sprint and trail (2026-12-08)
 
-The server shows the trail only (`hoverboard_trail`, on by default): it casts 82298 itself and
+The server shows the trail only: it casts 82298 itself and
 neither sprint, so a board's speed (the permanent Mount Sprint 80530) and Endurance are unchanged.
 
 * The client takes column 1 of GameFormula 415 / 1227 when the ridden UnitVehicle's `vehicleTypeEnum`

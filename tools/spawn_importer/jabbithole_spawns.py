@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Farside's spawns from the Jabbithole archive's retail sightings.
+"""Spawns of the worlds NexusForever never captured, from the Jabbithole archive's retail sightings.
 
-NexusForever's WorldDatabase has no capture of Farside (world 1421), so the
-zone had no creatures. The Jabbithole addon (2014 to 2016) logged where its
+NexusForever's WorldDatabase has no capture of Farside (world 1421) or of Star-Comm
+Basin (world 2979), so those zones had no creatures. The Jabbithole addon (2014 to 2016) logged where its
 users saw each creature: the archive's `coordinates` table keeps one row per
 creature and place, with x, y and z in whole metres (cut toward zero, so a
 height of -925.6 is stored as -925) and no rotation or phase. This tool turns
 those sightings into `apps/bezgelor_data/priv/data/creature_spawns_jabbithole.json`,
 which the server reads after `creature_spawns.json` (the NexusForever capture, which this
-tool never touches).
+tool never touches). One run places one world (`--world`, Farside by default) and
+leaves the file's other worlds as they are.
 
 Input: an extract of the archive (made on a machine with the archive and the
 client tables; neither is part of this repository), a gzip JSON with
 
   * `sightings`: coordinates rows (`location_type`, `location_id`, `x`, `y`,
-    `z`, `bounds_zone_id`, the smallest Farside zone box that holds the point,
-    null outside all of them, and `last_seen_in`, the archive's game version);
+    `z`, `bounds_zone_id`, the smallest zone box of the world that holds the
+    point, null outside all of them, and `last_seen_in`, the archive's game
+    version);
   * `jh_creatures`: the archive's creatures rows;
   * `creature2`: per archive creature, the client's Creature2 rows of the same
     English name (`candidates`, ids and numbers only);
-  * `farside_quest_creatures`: the Creature2 ids Farside's quests and public
-    events name (`creature2_id`, `role`, `quest_id`).
+  * `quest_creatures` (`farside_quest_creatures` in Farside's extract): the
+    Creature2 ids the world's quests and public events name (`creature2_id`,
+    `role`, `quest_id`).
 
 and optionally a second file (`--resolve`) whose `resolved` list gives, for an
 archive creature whose name the client no longer has (renamed, or with a typo),
@@ -45,7 +48,8 @@ units per captured spawn there):
      that is not a veteran (level 50) twin, then one a Farside quest or public
      event names (giver, receiver or target), then the one whose levels match the
      archive, then the one whose creation type matches the archive's creature
-     type, then the one with a display, then the lowest id (this picks the
+     type, then the one with a display, then the lowest id (a quest of the
+     world being placed: for Star-Comm Basin, its own quests) (this picks the
      captured row for 76% of such names in Whitevale and Ellevar).
   4. Left out (`skipped` in the output, with the reason): what players or
      scripts brought (Settler buildings, Vendbots, portals, summoned,
@@ -62,6 +66,7 @@ chosen by its weight from the spawn's position (two runs give the same file).
 Usage (from the repository root):
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz
+    python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Python 3.8+ standard library only.
 """
@@ -172,14 +177,15 @@ def skip_reason(jh, candidate):
     return None
 
 
-def build(extract, resolved=()):
+def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
     jh = {int(c["id"]): c for c in extract["jh_creatures"]}
     matched = {m["jh_id"]: m for m in extract["creature2"]}
     for r in resolved:
         if r.get("best") and r.get("best_confidence") in ("high", "medium"):
             best = [c for c in r["candidates"] if c["id"] == r["best"]]
             matched.setdefault(r["jh_id"], {"jh_id": r["jh_id"], "candidates": best})
-    needed = frozenset(q["creature2_id"] for q in extract.get("farside_quest_creatures", []))
+    quests = extract.get("quest_creatures", extract.get("farside_quest_creatures", []))
+    needed = frozenset(q["creature2_id"] for q in quests)
 
     seen = collections.defaultdict(list)
     for s in extract["sightings"]:
@@ -194,12 +200,13 @@ def build(extract, resolved=()):
     for jh_id in sorted(seen):
         c = jh[jh_id]
         if jh_id not in matched:
-            skipped.append({"jh_id": jh_id, "name": c["name"], "reason": "no Creature2 row"})
+            skipped.append(tag({"jh_id": jh_id, "name": c["name"], "reason": "no Creature2 row"}, world_id))
             continue
         candidate = choose(matched[jh_id]["candidates"], c, needed)
         reason = skip_reason(c, candidate)
         if reason:
-            skipped.append({"jh_id": jh_id, "name": c["name"], "creature_id": candidate["id"], "reason": reason})
+            skipped.append(tag({"jh_id": jh_id, "name": c["name"], "creature_id": candidate["id"], "reason": reason},
+                               world_id))
             continue
         etype = entity_type(candidate)
         for p in places(seen[jh_id], NODE_SPACING if etype in NODE_TYPES else SPACING):
@@ -233,8 +240,8 @@ def build(extract, resolved=()):
                     "entity_type": etype,
                 })
     zone = {
-        "world_id": WORLD_ID,
-        "zone_name": ZONE_NAME,
+        "world_id": world_id,
+        "zone_name": zone_name,
         "creature_spawns": creature_spawns,
         "resource_spawns": [],
         "object_spawns": object_spawns,
@@ -242,11 +249,26 @@ def build(extract, resolved=()):
     return zone, skipped
 
 
+def tag(entry, world_id):
+    """A left-out entry names its world, Farside's excepted (its list predates the others)."""
+    return entry if world_id == WORLD_ID else dict(entry, world_id=world_id)
+
+
+def merge(doc, zone, skipped):
+    """`doc` (the output file as it is, or None) with `zone` and its left-out list in place of that world's."""
+    world_id = zone["world_id"]
+    zones = [z for z in (doc or {}).get("zone_spawns", []) if z["world_id"] != world_id] + [zone]
+    kept = [e for e in (doc or {}).get("skipped", []) if e.get("world_id", WORLD_ID) != world_id]
+    return sorted(zones, key=lambda z: z["world_id"]), kept + skipped
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", help="the archive extract (gzip JSON)")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
+    ap.add_argument("--zone-name", default=ZONE_NAME)
     args = ap.parse_args()
     extract = json.load(gzip.open(args.extract))
     resolved = []
@@ -254,7 +276,9 @@ def main():
         more = json.load(gzip.open(args.resolve))
         resolved = more.get("resolved", [])
         extract.setdefault("farside_quest_creatures", more.get("farside_quest_creatures", []))
-    zone, skipped = build(extract, resolved)
+    zone, skipped = build(extract, resolved, args.world, args.zone_name)
+    out = Path(args.out)
+    zones, skipped = merge(json.loads(out.read_text()) if out.exists() else None, zone, skipped)
     doc = {
         "comment": [
             "Worlds NexusForever's WorldDatabase has no capture of, placed from the Jabbithole archive's retail",
@@ -263,12 +287,13 @@ def main():
         ],
         "provenance": "derived",
         "basis": BASIS,
-        "zone_spawns": [zone],
+        "zone_spawns": zones,
         "skipped": skipped,
     }
-    Path(args.out).write_text(json.dumps(doc, indent=1) + "\n")
+    out.write_text(json.dumps(doc, indent=1) + "\n")
     print("world %d: %d creature spawns, %d object spawns, %d archive creatures left out"
-          % (WORLD_ID, len(zone["creature_spawns"]), len(zone["object_spawns"]), len(skipped)))
+          % (args.world, len(zone["creature_spawns"]), len(zone["object_spawns"]),
+             sum(1 for e in skipped if e.get("world_id", WORLD_ID) == args.world)))
 
 
 if __name__ == "__main__":

@@ -29,6 +29,15 @@ defmodule BezgelorWorld.Appearance.Costumes do
   that slot (see `BezgelorProtocol.Appearance`), so they are checked against the
   equipped item's display and priced as its dyes.
 
+  A dye the costume already has on a channel the shown item lacks is kept, not
+  refused, and costs nothing. The client builds the costume it sends from the
+  saved one: a slot without a costume item keeps its saved dyes
+  (`0x14073f5c0`), the editor disables the channels the shown piece lacks
+  (`GetAvailableDyeChannel`), and its price leaves those channels out
+  (`GetCostOfChanges`). So after the gear under such a slot changed, the dye
+  could not be removed and every save was refused. A new dye on a missing
+  channel is still InvalidDye.
+
   **Wear** (ClientCostumeSet): the index is -1 (none) or below the character's
   slots, and at least 15 s after the previous change (the client counts the same
   cooldown; NexusForever throws on a violation). The client has already switched
@@ -100,8 +109,8 @@ defmodule BezgelorWorld.Appearance.Costumes do
 
     with :ok <- check_type(request.type),
          :ok <- check_index(ctx, request.index),
-         {:ok, pieces} <- check_pieces(ctx, request),
          previous = Costumes.get(character.id, request.index),
+         {:ok, pieces} <- check_pieces(ctx, request, previous),
          {:ok, cost} <- price(ctx, pieces, previous),
          {:ok, charged, charge_effects} <- charge(ctx, cost, request.use_service_token) do
       items =
@@ -127,14 +136,14 @@ defmodule BezgelorWorld.Appearance.Costumes do
   defp check_index(ctx, index), do: if(index >= cap(ctx), do: {:error, :costume_index_not_unlocked}, else: :ok)
 
   # Seven validated pieces: %{item2_id, dye_ramp_ids, ramp_indexes, dye_data, item_slot}.
-  defp check_pieces(ctx, request) do
+  defp check_pieces(ctx, request, previous) do
     equipped = equipped_by_item_slot(ctx.character.id)
     known_ramps = Unlocks.known_ramp_ids(ctx.account_id)
 
     request.parts
     |> Enum.with_index()
     |> Enum.reduce_while({:ok, []}, fn {part, slot}, {:ok, acc} ->
-      case check_piece(ctx, slot, part, equipped, known_ramps) do
+      case check_piece(ctx, slot, part, equipped, known_ramps, previous_indexes(previous, slot)) do
         {:ok, piece} -> {:cont, {:ok, [piece | acc]}}
         {:error, result} -> {:halt, {:error, result}}
       end
@@ -145,11 +154,11 @@ defmodule BezgelorWorld.Appearance.Costumes do
     end
   end
 
-  defp check_piece(ctx, slot, %{item2_id: item_id, dye_ramp_ids: ramp_ids}, equipped, known_ramps) do
+  defp check_piece(ctx, slot, %{item2_id: item_id, dye_ramp_ids: ramp_ids}, equipped, known_ramps, saved) do
     item_slot = Appearance.item_slot(slot)
 
     with {:ok, shown_item} <- check_item(ctx, item_id, item_slot, equipped),
-         {:ok, indexes} <- check_dyes(ramp_ids, shown_item, known_ramps) do
+         {:ok, indexes} <- check_dyes(ramp_ids, shown_item, known_ramps, saved) do
       {:ok,
        %{
          item2_id: item_id,
@@ -181,9 +190,11 @@ defmodule BezgelorWorld.Appearance.Costumes do
     end
   end
 
-  # Ramp indexes per channel (0 for none). Every dyed channel needs a dye channel on
-  # the shown item's display, a real ramp and an unlocked dye.
-  defp check_dyes(ramp_ids, shown_item, known_ramps) do
+  # Ramp indexes per channel (0 for none). Every dyed channel needs a real ramp, a
+  # dye channel on the shown item's display (unless the saved costume has that dye
+  # there already: see the module doc) and an unlocked dye. `saved` is the saved
+  # costume's ramp indexes for the slot.
+  defp check_dyes(ramp_ids, shown_item, known_ramps, saved) do
     channels = if shown_item, do: Store.item_display_dye_channels(Store.get_item_display_id(shown_item)), else: 0
 
     ramp_ids
@@ -193,8 +204,10 @@ defmodule BezgelorWorld.Appearance.Costumes do
         {:cont, {:ok, [0 | acc]}}
 
       {ramp_id, channel}, {:ok, acc} ->
-        with true <- Bitwise.band(channels, Bitwise.bsl(1, channel)) != 0 or {:error, :invalid_dye},
-             {:ok, %{rampIndex: index}} <- Store.get_dye_color_ramp(ramp_id) |> or_invalid_dye(),
+        with {:ok, %{rampIndex: index}} <- Store.get_dye_color_ramp(ramp_id) |> or_invalid_dye(),
+             true <-
+               Bitwise.band(channels, Bitwise.bsl(1, channel)) != 0 or index == Enum.at(saved, channel) or
+                 {:error, :invalid_dye},
              true <- MapSet.member?(known_ramps, ramp_id) or {:error, :dye_not_unlocked} do
           {:cont, {:ok, [index | acc]}}
         else

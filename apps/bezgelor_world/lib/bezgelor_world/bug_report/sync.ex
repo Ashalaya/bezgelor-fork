@@ -165,7 +165,9 @@ defmodule BezgelorWorld.BugReport.Sync do
 
   defp mirror_one(summary, report, bead, opts) do
     status = Status.from_bead(bead)
-    needs_note? = status in Status.notify() and not told?(report.notified_status, status)
+    # A report with no character (a client crash upload) has nobody to tell.
+    needs_note? =
+      report.character_id != nil and status in Status.notify() and not told?(report.notified_status, status)
     note = if needs_note?, do: note_for(bead, opts)
 
     fix = fix_attrs(status, bead, report)

@@ -67,8 +67,11 @@ defmodule BezgelorPortal.MixProject do
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
+      # HTTP client (the Discord link, BezgelorPortal.Discord); already in the umbrella's lock
+      {:req, "~> 0.7"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
+      {:peep, "~> 6.0"},
 
       # Umbrella dependencies (all servers must be listed to start them)
       {:bezgelor_db, in_umbrella: true},
@@ -77,6 +80,7 @@ defmodule BezgelorPortal.MixProject do
       {:bezgelor_auth, in_umbrella: true},
       {:bezgelor_realm, in_umbrella: true},
       {:bezgelor_world, in_umbrella: true},
+      {:bezgelor_bots, in_umbrella: true},
       {:bezgelor_data, in_umbrella: true},
 
       # Authentication & Security

@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
   alias BezgelorWorld.Zone.SpeedPads
 
   # The Big Waterspout's 100 m arc clears the floating islands (about -709 to -726 m) from its ground
-  # (-798.7 m); the smaller spout's 50 m arc is the nearest existing pad arc below the 64 m of 36349.
+  # (-798.7 m); the smaller spout's is the same 100 m arc, the smallest existing pad arc at or above the
+  # 64 m of its own trampoline 36349.
   @big {34_306, 82_854, 100.0}
-  @small {33_102, 82_554, 50.0}
+  @small {33_102, 82_854, 100.0}
 
   defp jump_row(spell4_id),
     do: Enum.find(Store.get_spell4_effects(spell4_id), &(&1.effectType == 3))
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
              SpeedPads.record(34_306)
 
     # TargetGroup 7664 of QuestObjective 13659 holds only 34306, so the smaller spout credits nothing.
-    assert %{spell4_id: 82_554, kind: "waterspout", on_foot: true} = SpeedPads.record(33_102)
+    assert %{spell4_id: 82_854, kind: "waterspout", on_foot: true} = SpeedPads.record(33_102)
     refute Map.get(SpeedPads.record(33_102), :activates)
   end
 
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
   end
 
   test "the re-trigger cooldown is the spell's longest effect duration" do
-    assert {SpeedPads.cooldown(82_854), SpeedPads.cooldown(82_554)} == {1_000, 1_000}
+    assert SpeedPads.cooldown(82_854) == 1_000
   end
 
   test "a rider's own kind 11 row of a waterspout spell lifts the rider, as a pad's jump does" do
@@ -62,6 +63,38 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
 
       assert {[%{effects: [%{entry: ^effect}]}], [], []} =
                SupportEffects.apply(3, effect, 1, target, 0, %{id: spell}, rider, [], acc)
+    end
+  end
+
+  # #951, Auger Enhancements (6978) and Godwood Ascension (6979): the smaller spouts stand on the floor of
+  # The Pools of Vitara and on the terrace above it, and are the way up to the next level. Retail's own
+  # trampoline of each spout (36349 for 33102, 38247 for 34306) gives the height it was made to lift.
+  defp height(%{position: [_x, y, _z]}), do: y
+  defp height(%{position: {_x, y, _z}}), do: y
+
+  defp arc(spell4_id) do
+    %{dataBits06: bits} = jump_row(spell4_id)
+    float(bits)
+  end
+
+  test "each waterspout's launch is at least as high as the spout's own trampoline" do
+    for {creature, trampoline} <- [{34_306, 38_247}, {33_102, 36_349}] do
+      assert arc(SpeedPads.record(creature).spell4_id) >= arc(trampoline),
+             "Waterspout #{creature} arcs lower than its trampoline #{trampoline}"
+    end
+  end
+
+  test "a Pools of Vitara waterspout launches a rider above the Auger Enhancements drills' terrace" do
+    launch = arc(SpeedPads.record(33_102).spell4_id)
+    # The Primal Siphoning Drills of 6978's objective 12672 (TargetGroup 7997 = Creature2 52860).
+    drills = Enum.map(Store.get_spawns_for_creature(52_860), &height/1)
+    floor_spouts = Store.get_spawns_for_creature(33_102) |> Enum.filter(&(height(&1) < -900.0))
+
+    assert drills != [] and floor_spouts != []
+
+    for spout <- floor_spouts do
+      assert height(spout) + launch > Enum.max(drills),
+             "a launch from #{height(spout)} m tops out under the drills' terrace (#{Enum.max(drills)} m)"
     end
   end
 

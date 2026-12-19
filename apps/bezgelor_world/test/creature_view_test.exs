@@ -174,17 +174,16 @@ defmodule BezgelorWorld.CreatureViewTest do
     {:ok, guid} = CreatureManager.spawn_creature(1, {15_000.0, 0.0, 15_000.0}, @world)
     {_packets, session} = CreatureView.enter_world(%{}, @world, {15_000.0, 0.0, 15_000.0})
     {:ok, :killed, _} = CreatureManager.damage_creature(@world, guid, 12_345, 100_000)
-    # Its viewers (this "connection") are told it fought and died.
-    # Each combat change comes with the combat stance (StandState, Sheathed).
+    # Its viewers (this "connection") are told it fought and died. Entering combat comes with the combat stance
+    # (StandState, Sheathed). It leaves combat before it dies and with no stance: an out-of-combat StandState sent
+    # after ServerEntityDeathState took the corpse out of its death pose (Wrathbone sat up in it, #1809).
     assert [
              :server_unit_entered_combat,
              :server_entity_stand_state,
              :server_entity_stat_update_integer,
              :server_entity_health_update,
-             :server_entity_death_state,
              :server_unit_entered_combat,
-             :server_entity_stand_state,
-             :server_entity_stat_update_integer
+             :server_entity_death_state
            ] = receive_sent()
 
     # A later re-sync (in-client, a second after the kill) used to destroy it.

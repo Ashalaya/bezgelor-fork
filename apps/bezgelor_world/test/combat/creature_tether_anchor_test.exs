@@ -11,12 +11,9 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorTest do
   held the player within 8 m of a creature that digs into the ground: players were taken under
   the terrain with it (Discord report of 2026-12-07, every Shoveljaw Boulderback).
 
-  The server places such anchors (`Zone.TetherAnchors`,
-  `config :bezgelor_world, :creature_tether_anchors`, on by default): the ability is cast again.
-  Switched off, the stopgap of 1.1.5 comes back: the ability is held back. A Tether naming a unit
-  that is no Creature2 is held back either way.
+  The server places such anchors (`Zone.TetherAnchors`): the ability is cast. A Tether naming a unit
+  that is no Creature2 is held back.
   """
-  # The switch is global.
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store
@@ -25,10 +22,6 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorTest do
   @boulderback 2409
   @crusher 61554
   @loftite_lob 53275
-
-  setup do
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :creature_tether_anchors) end)
-  end
 
   defp casts(id),
     do: for(a <- CreatureAbilityRotation.for_creature(id, CreatureCombat.auto_attacks(id)), do: a.spell4_id)
@@ -47,27 +40,11 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorTest do
     end
   end
 
-  test "switched off (the stopgap), the Shoveljaw Boulderback and Crusher do not cast Loftite Lob" do
-    Application.put_env(:bezgelor_world, :creature_tether_anchors, false)
-    {:ok, lob} = Store.get(:spells, @loftite_lob)
-    assert CreatureAbilityRotation.anchor_missing?(lob)
-
-    for id <- [@boulderback, @crusher] do
-      refute @loftite_lob in casts(id), "creature #{id} casts Loftite Lob"
-      assert @loftite_lob in CreatureAbilityRotation.held_back(id, CreatureCombat.auto_attacks(id))
-      # Its other abilities stay.
-      assert casts(id) != [], "creature #{id} lost every ability"
-    end
-  end
-
   test "a tether with no anchor unit named (Tether Mine, row 193) is not held back" do
     # Tether Mine's tether 38861 (its row 84111): Tether, CCStateAdditionalData 193 (dataInt00 0, 3 m).
     assert %{dataInt00: 0} = Store.cc_state_additional_data(193)
     {:ok, mine} = Store.get(:spells, 38_861)
 
-    for on <- [true, false] do
-      Application.put_env(:bezgelor_world, :creature_tether_anchors, on)
-      refute CreatureAbilityRotation.anchor_missing?(mine)
-    end
+    refute CreatureAbilityRotation.anchor_missing?(mine)
   end
 end

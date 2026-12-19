@@ -269,6 +269,24 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       assert Prerequisite.met?(2670, %{path_missions: %{33 => mission.(0, false, 1)}})
     end
 
+    test "types 53 and 61: the current path episode, and how many of an episode's missions are complete" do
+      # 53 (3328, OR): the current episode is 28 or 29.
+      assert Prerequisite.met?(3328, %{path_episode: 28})
+      assert Prerequisite.met?(3328, %{path_episode: 29})
+      refute Prerequisite.met?(3328, %{path_episode: 30})
+      refute Prerequisite.met?(3328, %{path_episode: nil})
+
+      # 61 (3661): exactly one mission of episode 41 (Exile) complete, and path 2.
+      unit = fn completed -> %{path: 2, path_completed: MapSet.new(completed), path_faction: 167, path_episode: 0} end
+      assert Prerequisite.met?(3661, unit.([201]))
+      refute Prerequisite.met?(3661, unit.([]))
+      refute Prerequisite.met?(3661, unit.([201, 218]))
+      # Episode 41's missions are Exile ones: a Dominion player has none of them.
+      refute Prerequisite.met?(3661, %{unit.([201]) | path_faction: 166})
+      # A mission of another episode doesn't count.
+      refute Prerequisite.met?(3661, unit.([860]))
+    end
+
     test "types 10, 13, 51, 196 and 215 (community table of the client's processors, read in the client)" do
       # 1917: display gender 1; 20: gender 0.
       assert Prerequisite.met?(1917, %{type: :player, sex: 1})

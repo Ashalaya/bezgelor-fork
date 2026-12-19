@@ -68,7 +68,8 @@ defmodule BezgelorWorld.CommandPermissions do
        {["status"], "characters.view"},
        {["kill"], "characters.kill"},
        {["revive"], "characters.revive"},
-       {["cooldown"], "characters.revive"}
+       {["cooldown"], "characters.revive"},
+       {["god"], "world.death_rules"}
      ]},
     {"mount", "collections.grant_mounts", []},
     {"achievement", "collections.grant_achievements",
@@ -180,6 +181,7 @@ defmodule BezgelorWorld.CommandPermissions do
      ]},
 
     # Debugging
+    {"latency", "server.view_metrics", []},
     {"script", "world.scripts",
      [
        {["list"], "server.view_logs"},

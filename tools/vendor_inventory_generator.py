@@ -454,20 +454,21 @@ def archived_basis(fact_rec, count):
 
 
 def archived_from_facts(vendors, facts, items_by_id):
-    """vendor id -> (basis, items) for the vendors with an archived page, and the count of unknown items."""
+    """creature id -> (basis, items) for the vendors with an archived page, and the count of unknown items."""
     out, dropped = {}, 0
     for vendor in vendors:
         fact_rec = facts.get(str(vendor['creature_id']))
         if fact_rec and fact_rec.get('stock', {}).get('value'):
             items, unknown = retail_record(fact_rec, items_by_id)
             dropped += unknown
-            out[vendor['id']] = (archived_basis(fact_rec, len(items)), items)
+            out[vendor['creature_id']] = (archived_basis(fact_rec, len(items)), items)
     return out, dropped
 
 
 def archived_from_stock(document):
-    """The same, read back from the archived pages' `reference` records of a committed vendor_stock.json."""
-    return {r['vendor_id']: (r['basis'], r['items'])
+    """The same, read back from the archived pages' `reference` records of a committed vendor_stock.json.
+    Keyed by creature, not by `vendor_id`: a vendor added to npc_vendors.json shifts the ids after it."""
+    return {r['creature_id']: (r['basis'], r['items'])
             for r in document.get('vendor_stock', [])
             if r['provenance'] == 'reference' and not r['basis'].startswith(DATABASE_BASIS)}
 
@@ -481,7 +482,7 @@ def database_basis(rec, count):
 
 
 def database_from_dump(vendors, records, items_by_id):
-    """vendor id -> (basis, items) for the vendors Jabbithole's database matched, and the count of unknown items."""
+    """creature id -> (basis, items) for the vendors Jabbithole's database matched, and the count of unknown items."""
     out, dropped = {}, 0
     for vendor in vendors:
         rec = records.get(str(vendor['creature_id']))
@@ -490,13 +491,13 @@ def database_from_dump(vendors, records, items_by_id):
         items, unknown = retail_record({'stock': {'value': rec['items']}}, items_by_id)
         dropped += unknown
         if items:
-            out[vendor['id']] = (database_basis(rec, len(items)), items)
+            out[vendor['creature_id']] = (database_basis(rec, len(items)), items)
     return out, dropped
 
 
 def database_from_stock(document):
-    """The same, read back from the database's `reference` records of a committed vendor_stock.json."""
-    return {r['vendor_id']: (r['basis'], r['items']) for r in document.get('vendor_stock', [])
+    """The same, read back from the database's `reference` records of a committed vendor_stock.json (by creature)."""
+    return {r['creature_id']: (r['basis'], r['items']) for r in document.get('vendor_stock', [])
             if r['provenance'] == 'reference' and r['basis'].startswith(DATABASE_BASIS)}
 
 
@@ -519,7 +520,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
                 formula, database=None):
     """Every vendor's record: NexusForever's captured row (`derived`), else its archived page (`reference`),
     else its list in Jabbithole's database (`reference`), else the list the rules choose (`guess`).
-    `archived` and `database` map a vendor id to that list's (basis, items).
+    `archived` and `database` map a creature id to that list's (basis, items).
     """
     database = database or {}
     items_by_id = {i['id']: i for i in items}
@@ -547,14 +548,14 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
             record['provenance'] = 'derived'
             record['basis'] = entity_vendor_basis(name or 'creature %d' % vendor['creature_id'],
                                                   len(entity['items']))
-        elif vendor['id'] in archived:
+        elif vendor['creature_id'] in archived:
             record['provenance'] = 'reference'
-            record['basis'], record['items'] = archived[vendor['id']]
+            record['basis'], record['items'] = archived[vendor['creature_id']]
             stock.append(record)
             continue
-        elif vendor['id'] in database:
+        elif vendor['creature_id'] in database:
             record['provenance'] = 'reference'
-            record['basis'], record['items'] = database[vendor['id']]
+            record['basis'], record['items'] = database[vendor['creature_id']]
             stock.append(record)
             continue
         else:

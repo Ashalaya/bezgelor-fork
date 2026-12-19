@@ -20,6 +20,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestClient
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag :database
   @moduletag timeout: 600_000
@@ -41,7 +42,20 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   # Gallow is busy: its creatures are checked by other tests.
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
+  # The worlds these tests stand in: Gallow and its armorer (51), Northern Wilds (426) and
+  # Bloodfire and Lightreach (22).
+  @worlds [51, 426, 22]
+
   setup_all do
+    # A cold world loads its spawns longer than world entry waits (an `enter` of 2.5 s and more
+    # timed the connection out), and a test that looks a world's units up before any player
+    # has entered it finds no zone. Start each one first, as a live server has them.
+    for world <- @worlds, is_nil(GenServer.whereis(Instance.via_tuple(world, 1))) do
+      {:ok, zone} = InstanceSupervisor.start_instance(world, 1)
+      on_exit(fn -> InstanceSupervisor.stop_instance(world, 1) end)
+      :sys.get_state(zone, 120_000)
+    end
+
     {:ok, _} =
       TcpListener.start_link(
         port: 0,
@@ -117,6 +131,19 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
       durability: Keyword.get(opts, :durability, 100)
     })
     |> Repo.insert!()
+  end
+
+  # Closes the client and waits until the server has logged the character out: the session leaves
+  # the WorldManager last, after the logout has saved the position. A test that moves the character
+  # for its next login must not race that save (it put the character back where it was, and the
+  # vendor or terminal was then out of reach).
+  defp close_and_wait(client, p) do
+    TestClient.close(client)
+
+    BezgelorWorld.TestHelpers.wait_until(
+      fn -> BezgelorWorld.WorldManager.get_session(p.account.id) == nil end,
+      30_000
+    )
   end
 
   defp enter(port, p) do
@@ -318,10 +345,10 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     :ok = BezgelorWorld.Zone.Instance.update_entity(zone, player_guid, &%{&1 | health: 1})
     {client, _} = TestClient.expect(client, :server_entity_death_state, 60_000)
 
-    # Both items lose 10%: ServerItemDurabilityUpdate each, then the combat log line.
+    # Both items lose 5%: ServerItemDurabilityUpdate each, then the combat log line.
     {client, update} = TestClient.expect(client, :server_item_durability_update, 30_000)
     assert <<id::little-64, durability::little-float-32>> = update
-    assert_in_delta durability, 0.9, 1.0e-6
+    assert_in_delta durability, 0.95, 1.0e-6
     assert id in [chest.id, sword.id]
     {client, _} = TestClient.expect(client, :server_item_durability_update, 30_000)
 
@@ -329,8 +356,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     types = for {:server_combat_log, log} <- packets, do: Bitwise.band(:binary.first(log), 0x3F)
     assert 29 in types
 
-    assert [90, 90] = Db.get_items(p.character.id, :equipped) |> Enum.map(& &1.durability)
-    TestClient.close(client)
+    assert [95, 95] = Db.get_items(p.character.id, :equipped) |> Enum.map(& &1.durability)
+    close_and_wait(client, p)
 
     # Repair at Gallow's armorer: first the sword alone, then everything.
     {:ok, _} = Db.set_durabilities([{chest.id, 0}, {sword.id, 50}])
@@ -345,7 +372,6 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
       })
 
     p = %{p | zone: 21}
-    Process.sleep(1_000)
 
     client = enter(ctx.port, p)
     armorer = unit(51, @armorer, 21_264)
@@ -457,7 +483,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     {client, bind} = TestClient.expect(client, :server_bind_point)
     assert <<6::little-16>> = bind
     assert CharacterServices.get(p.character.id).bind_point_id == 6
-    TestClient.close(client)
+    close_and_wait(client, p)
 
     # Back at the vendors, 120 units away: Recall (10 second cast).
     {x, y, z} = @far
@@ -468,8 +494,6 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
         location_y: y,
         location_z: z
       })
-
-    Process.sleep(1_000)
 
     client = enter(ctx.port, p)
     client = stuck(client, 1, 9)
@@ -486,11 +510,10 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
                     4.0
 
     assert c.recall_ready_at != nil
-    TestClient.close(client)
+    close_and_wait(client, p)
 
     # The cooldown is still there after a relog: the client's cooldown list
     # carries the recall spell, and a second recall is refused by the server.
-    Process.sleep(1_000)
     client = enter(ctx.port, %{p | zone: 21})
     client = stuck(client, 1, 11)
     {client, packets} = TestClient.collect(client, 1_500)
@@ -553,7 +576,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
         client
       end)
 
-    TestClient.close(client)
+    close_and_wait(client, p)
 
     {x, y, z} = @far
 
@@ -563,8 +586,6 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
         location_y: y,
         location_z: z
       })
-
-    Process.sleep(1_000)
 
     # The Recall button casts from Ability slot 500: the 10 second Recall - Transmat
     # (Spell4 8568), then the player is at the terminal.

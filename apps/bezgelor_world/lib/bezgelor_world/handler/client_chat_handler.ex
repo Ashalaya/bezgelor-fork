@@ -554,6 +554,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["currency" | args] ->
         currency(args, state)
 
+      # Every connection's round trips, worst first (BezgelorWorld.Latency.Commands, #2498).
+      ["latency" | _] ->
+        {Enum.flat_map(BezgelorWorld.Latency.Commands.lines(), &system/1), state}
+
       # The event stream's debug tier (F12): BezgelorWorld.EventStreamCommands.
       ["events" | args] ->
         reply(state, BezgelorWorld.EventStreamCommands.run(args, state.session_data))

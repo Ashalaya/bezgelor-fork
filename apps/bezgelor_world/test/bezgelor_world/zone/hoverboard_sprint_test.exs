@@ -39,22 +39,10 @@ defmodule BezgelorWorld.Zone.HoverboardSprintTest do
     assert BoardTrail.wanted?(during, true)
   end
 
-  test "only a hoverboard, with the switch on, has the trail; its riding spells are as before" do
-    before = Application.get_env(:bezgelor_world, :hoverboard_trail)
-
-    on_exit(fn ->
-      if before == nil,
-        do: Application.delete_env(:bezgelor_world, :hoverboard_trail),
-        else: Application.put_env(:bezgelor_world, :hoverboard_trail, before)
-    end)
-
-    Application.put_env(:bezgelor_world, :hoverboard_trail, true)
+  test "only a hoverboard has the trail; its riding spells are as before" do
     assert Mounts.trail?(%{vehicle_id: 411})
     refute Mounts.trail?(%{vehicle_id: 0})
     refute Mounts.trail?(nil)
     assert Mounts.riding_spells() == [52_539, 80_530]
-
-    Application.put_env(:bezgelor_world, :hoverboard_trail, false)
-    refute Mounts.trail?(%{vehicle_id: 411})
   end
 end

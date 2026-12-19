@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Portal do
   the audit log.
   """
 
-  alias BezgelorProtocol.{PacketWriter, Teleport}
+  alias BezgelorProtocol.{AbilityEntryGuard, PacketWriter, Teleport}
   alias BezgelorProtocol.Packets.World.ServerRealmBroadcast
   alias BezgelorWorld.{Services, WorldManager}
   alias BezgelorWorld.Zone.InstanceSupervisor
@@ -48,12 +48,13 @@ defmodule BezgelorWorld.Portal do
         zone_id: session.zone_id,
         instance_id: session.instance_id,
         entity_guid: session.entity_guid,
-        connection_pid: session.connection_pid
+        connection_pid: session.connection_pid,
+        bot: session.bot
       }
     end)
   end
 
-  @doc "Number of online players."
+  @doc "Number of online players. Bots are not counted."
   @spec online_player_count() :: non_neg_integer()
   def online_player_count, do: WorldManager.session_count()
 
@@ -440,36 +441,33 @@ defmodule BezgelorWorld.Portal do
   playing. What an online character holds is saved as it changes, so the
   stored state is current either way.
   """
-  @spec ability_state(non_neg_integer()) :: {:ok, map(), boolean()} | {:error, :no_character}
+  @spec ability_state(non_neg_integer()) ::
+          {:ok, map(), boolean()} | {:error, :no_character | :storage_unavailable}
   def ability_state(character_id) do
     case BezgelorDb.Characters.get_character(character_id) do
       nil ->
         {:error, :no_character}
 
       character ->
-        character = %{id: character.id, class: character.class, level: character.level || 1}
-        state = BezgelorWorld.Ability.Persistence.load(character)
-        {:ok, BezgelorWorld.Ability.View.summary(state, character), online_session(character_id) != nil}
+        character = %{character | level: character.level || 1}
+
+        with {:ok, state} <- BezgelorWorld.Ability.Persistence.fetch(character) do
+          {:ok, BezgelorWorld.Ability.View.summary(state, character),
+           WorldManager.get_session_by_character(character_id) != nil}
+        end
     end
   end
 
   @doc """
-  Change a character's action sets (`BezgelorWorld.Zone.SpecHooks.admin/3`
+  Change a character's action sets (`BezgelorWorld.Zone.SpecHooks.admin/4`
   has the actions: `{:reset, :amps | :tiers | :sets}`, `{:unlock_spec, n}`,
   `{:lock_spec, n}`, `{:bonus, power, tier_points}`, `{:unlock_amp, id}`). An online player's client is told at once; an offline
-  character's stored state is edited. The LiveView writes the audit log.
+  character's stored state is edited. An edit that overlaps login is refused.
+  The LiveView writes the audit log.
   """
   @spec ability_command(non_neg_integer(), term()) :: :ok | {:error, term()}
   def ability_command(character_id, action) do
-    result =
-      with {:session, %{zone_id: zone_id, entity_guid: guid} = session}
-           when is_integer(zone_id) and is_integer(guid) <- {:session, online_session(character_id)},
-           :ok <-
-             BezgelorWorld.Zone.Instance.spec_admin({zone_id, Map.get(session, :instance_id) || 1}, guid, action) do
-        :ok
-      else
-        _ -> offline_ability_command(character_id, action)
-      end
+    result = guarded_ability_command(character_id, action)
 
     Logger.info("[Portal] Ability #{inspect(action)} for character #{character_id}: #{inspect(result)}")
 
@@ -482,25 +480,46 @@ defmodule BezgelorWorld.Portal do
     result
   end
 
-  defp offline_ability_command(character_id, action) do
-    case BezgelorDb.Characters.get_character(character_id) do
-      nil ->
-        {:error, :no_character}
+  defp guarded_ability_command(character_id, action) do
+    case AbilityEntryGuard.claim(character_id) do
+      :ok ->
+        try do
+          with %{} = character <- BezgelorDb.Characters.get_character(character_id) do
+            character = %{character | level: character.level || 1}
 
-      character ->
-        character = %{id: character.id, class: character.class, level: character.level || 1}
-        state = BezgelorWorld.Ability.Persistence.load(character)
-        new = BezgelorWorld.Zone.SpecHooks.admin_change(state, action)
-        BezgelorWorld.Ability.Persistence.save(character_id, new)
+            case WorldManager.get_session_by_character(character_id) do
+              nil -> BezgelorWorld.Zone.SpecHooks.admin_offline(character, action)
+              session -> online_ability_command(session, action, character.level)
+            end
+          else
+            nil -> {:error, :no_character}
+          end
+        after
+          AbilityEntryGuard.release(character_id)
+        end
+
+      {:error, :busy} ->
+        {:error, :zone_unavailable}
     end
   end
 
-  defp online_session(character_id) do
-    case WorldManager.get_session_by_character(character_id) do
-      %{zone_id: zone_id, entity_guid: guid} = session when is_integer(zone_id) and is_integer(guid) -> session
-      _ -> nil
-    end
+  defp online_ability_command(
+         %{zone_id: zone_id, entity_guid: guid} = session,
+         action,
+         stored_level
+       )
+       when is_integer(zone_id) and is_integer(guid) do
+    BezgelorWorld.Zone.Instance.spec_admin(
+      {zone_id, Map.get(session, :instance_id) || 1},
+      guid,
+      action,
+      stored_level
+    )
+  catch
+    :exit, _ -> {:error, :zone_unavailable}
   end
+
+  defp online_ability_command(_session, _action, _stored_level), do: {:error, :zone_unavailable}
 
   # ============================================================================
   # Player-to-player trades (BezgelorWorld.Trade; the log is the event stream)

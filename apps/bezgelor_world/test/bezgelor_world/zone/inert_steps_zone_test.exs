@@ -93,6 +93,24 @@ defmodule BezgelorWorld.Zone.InertStepsZoneTest do
     assert approach_jayna(id, [1, 1, 0, 0, 0, 0]) == [1, 1, 0, 0, 0, 0]
   end
 
+  # Issue 974: reports 1457 to 2645 stood at XAS Forward Camp with the three breaches done and "Check on
+  # Research Assistant Jayna" (6159) at 0/1, on builds before the listed approach steps became the rule.
+  # No configuration: the default server.
+  test "Taken Away: coming up to Jayna counts on the default server (issue 974)", %{id: id} do
+    save(id, 4508, [1, 1, 1, 0, 0, 0])
+    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    # Report 2539, 0 m from Jayna; report 1457 stood outside her reach.
+    at_jayna = {5602.5, -1012.1, -2424.3}
+    outside = {5619.4, -1013.1, -2426.4}
+    assert [_] = creatures_of(zone, 16_595, at_jayna, 5.0)
+
+    guid = enter(zone, connection(), id: id, position: outside, character: [level: 22])
+    walk(zone, guid, outside, at_jayna)
+
+    assert objectives(id, 4508) == [1, 1, 1, 1, 0, 0],
+           "coming up to Research Assistant Jayna did not count"
+  end
+
   defp approach_jayna(id, progress) do
     # The zone indexes listed approach units when it starts.
     previous = Application.fetch_env(:bezgelor_world, :inert_steps_listed)

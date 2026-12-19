@@ -126,6 +126,72 @@ defmodule BezgelorWorld.Quest.VitalHarvestTest do
     end
   end
 
+  describe "the reported situation (issue 961)" do
+    # Report 1735: a level 18 Dominion player at the Bingberry Distillery, 9447 at 0/6, targeting a
+    # Famished Farmer 1 m away. Six different farmers of both kinds (27490, 27491) are fed in turn
+    # (creature_spawns.json, world 22; each more than 5 m from the others).
+    @reported_at {-1698.3, -921.8, -1107.7}
+    @toss_cooldown 8_100
+    @farmers [
+      {27_490, {-1699.059, -921.7319, -1107.807}},
+      {27_491, {-1674.087, -921.0126, -1105.563}},
+      {27_491, {-1723.858, -921.7015, -1107.925}},
+      {27_490, {-1697.284, -921.5264, -1135.514}},
+      {27_491, {-1740.167, -922.4572, -1083.502}},
+      {27_490, {-1719.652, -923.8984, -1067.557}}
+    ]
+
+    setup do
+      id = 75_000 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+
+      MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [1, 0], reset: nil})
+
+      zone = start_zone(world_id: 22, instance_id: 842_000 + System.unique_integer([:positive]))
+      {:ok, id: id, zone: zone}
+    end
+
+    @tag timeout: 120_000
+    test "tossing to six farmers in turn feeds each and achieves the quest", %{id: id, zone: zone} do
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @reported_at,
+          character: [level: 18, faction_id: 166]
+        )
+
+      collect_packets(200)
+
+      @farmers
+      |> Enum.with_index(1)
+      |> Enum.each(fn {{creature_id, {x, y, z} = at}, fed} ->
+        assert [farmer] = creatures_of(zone, creature_id, at, 1.0)
+
+        if fed > 1 do
+          # The toss has an 8 s cooldown (spells.json 32541). The distillery is on a battlefront,
+          # and a test player standing idle there that long is killed, so the player waits it out
+          # 400 m away, then steps up to the next farmer.
+          Instance.player_moved(zone, guid, {x + 400.0, y, z}, nil)
+          Process.sleep(@toss_cooldown)
+          Instance.player_moved(zone, guid, {x + 2.0, y, z}, nil)
+        end
+
+        Instance.cast_objective_ability(zone, guid, %{
+          spell4_id: @toss,
+          target_id: farmer.entity.guid,
+          client_cast_id: 20 + fed
+        })
+
+        assert eventually(fn -> objectives(id) == [1, fed] end, 3_000),
+               "farmer #{fed} (#{creature_id} at #{inspect(at)}) was not fed: #{inspect(objectives(id))}"
+      end)
+
+      assert (id |> MemoryStore.dump() |> get_in([:quests, @quest]))[:state] ==
+               QuestLog.state(:achieved)
+    end
+  end
+
   defp press(zone, guid, client_cast_id \\ 7) do
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: @toss,

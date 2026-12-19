@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Quest.BlueSparrowTransportTest do
   1158 (the Blue Sparrow). The way in is the click on the transport (Creature2 22988, InstancePortal
   7, type 1), which the Infestation data lists as an entrance; the arrival the client reports as
   zone 1158 is inside 1157, so it credits the objective. The quest is handed in to Captain Tolben
-  (71764), who is beside the giver in Galeras.
+  (71764), who stands at the start of the Infestation (instances/infestation.json): retail has
+  nobody beside the giver in Galeras.
   """
   use BezgelorDb.DataCase
 

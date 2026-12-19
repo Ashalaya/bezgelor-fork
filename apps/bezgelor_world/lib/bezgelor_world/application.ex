@@ -48,6 +48,8 @@ defmodule BezgelorWorld.Application do
     # Online characters' achievements, titles and tradeskill tiers for the player spell unit
     # (Progress.PlayerCache).
     BezgelorWorld.Progress.PlayerCache.init()
+    # The players in god mode (`/c death god`, a test tool).
+    BezgelorWorld.GodMode.init()
 
     # Realm-wide processes; each zone instance owns its own players and creatures.
     base_children = [

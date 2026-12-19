@@ -163,10 +163,29 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
   def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
+    if no_loot?(state, creature.guid),
+      do: forget(state, creature.guid),
+      else: roll(state, killer, guids, creature)
+  end
+
+  def killed(state, _killer, _guids, _creature), do: state
+
+  # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
+  # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
+  # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
+  # nothing. docs/design/designed-values.md ("Loot").
+  defp no_loot?(state, guid),
+    do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
+
+  defp forget(state, guid) do
     l = loot(state)
-    tag = Map.get(l.tags, creature.guid)
-    state = put_loot(state, %{l | tags: Map.delete(l.tags, creature.guid)})
-    state = %{state | zone_creatures: Creatures.update(state.zone_creatures, creature.guid, &Map.delete(&1, :tag))}
+    state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}
+  end
+
+  defp roll(state, killer, guids, %Entity{creature_id: creature_id} = creature) do
+    tag = Map.get(loot(state).tags, creature.guid)
+    state = forget(state, creature.guid)
     config = Config.get()
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
 
@@ -181,8 +200,6 @@ defmodule BezgelorWorld.Zone.Loot do
       Logger.warning("[Loot] Loot for #{creature.guid} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
       state
   end
-
-  def killed(state, _killer, _guids, _creature), do: state
 
   # Designed: an add drops nothing. A creature another unit put into the world (a SummonCreature spell's
   # `summon`, a creature script's spawn: its spawn def's `add_of`) goes with its summoner, so it is
@@ -211,9 +228,43 @@ defmodule BezgelorWorld.Zone.Loot do
   # docs/design/designed-values.md ("Loot").
   @add_tiers %{group_boss: :group_trash, raid_boss: :raid_trash}
 
-  defp instance_add(%Profile{tier: tier, creature_id: id} = profile, state) when is_map_key(@add_tiers, tier) do
+  # A kit unit whose instance entry says `"loot": "none"` drops nothing at all: Wrathbone's Flamelings dropped
+  # nothing on retail (a tester, 2026-12-09); as group trash they still dropped junk and materials.
+  defp instance_add(%Profile{creature_id: id} = profile, state) when is_integer(id) do
+    doc = BezgelorData.Instances.for_world(Map.get(state, :zone_id))
+
+    if is_map(doc) and MapSet.member?(lootless(doc), id),
+      do: %{profile | tier: nil},
+      else: instance_add_tier(profile, doc)
+  end
+
+  defp instance_add(profile, _state), do: profile
+
+  @doc """
+  Is `creature_id` a kit unit of this zone's instance whose entry says `"loot": "none"`? Such a unit gives no kill
+  experience either, and so no OmniBits: Wrathbone's Flamelings gave neither on retail (a tester, 2026-12-10).
+  """
+  @spec rewardless?(map(), integer()) :: boolean()
+  def rewardless?(state, creature_id) when is_integer(creature_id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{"kind" => kind} = doc when kind != "world_boss" ->
+      doc when is_map(doc) -> MapSet.member?(lootless(doc), creature_id)
+      _ -> false
+    end
+  end
+
+  def rewardless?(_state, _creature_id), do: false
+
+  defp lootless(doc) do
+    for %{"loot" => "none", "creature_id" => c} <- List.wrap(doc["trash"]),
+        id <- if(is_map(c), do: Map.values(c), else: [c]),
+        is_integer(id),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
+    case doc do
+      %{"kind" => kind} when kind != "world_boss" ->
         bosses = instance_bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
@@ -222,7 +273,7 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp instance_add(profile, _state), do: profile
+  defp instance_add_tier(profile, _doc), do: profile
 
   defp instance_bosses(doc) do
     named =
@@ -756,6 +807,9 @@ defmodule BezgelorWorld.Zone.Loot do
   defp in_reach?(%{drop: %{kind: :cash}}, _position, _config, :vacuum), do: true
   defp in_reach?(entry, position, config, _how), do: distance(position, entry.position) <= config.loot_range
 
+  @doc "Whether `loot_id` names a drop of this instance."
+  def drop?(state, loot_id), do: Map.has_key?(loot(state).drops, loot_id)
+
   defp fetch(state, loot_id) do
     case Map.fetch(loot(state).drops, loot_id) do
       {:ok, entry} -> {:ok, entry}
@@ -866,17 +920,11 @@ defmodule BezgelorWorld.Zone.Loot do
       # gathering and looting fill the satchel); the rest to the bags.
       {count, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
       Enum.each(satchel_packets, &send_packet(conn, &1))
-      model = BezgelorWorld.Inventory.load(cid)
+      reason = if Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot
 
       result =
         with true <- count > 0 || :satchel,
-             {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :loot),
-             {:ok, packets} <-
-               BezgelorWorld.Inventory.commit(model,
-                 reason: if(Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot),
-                 # The client is told now; the bags are written behind (bez-7pn).
-                 write_behind: true
-               ) do
+             {:ok, packets} <- BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason) do
           Enum.each(packets, &send_packet(conn, &1))
           open_trade_windows(state, entry, {recipient, cid}, packets, conn)
           :bag

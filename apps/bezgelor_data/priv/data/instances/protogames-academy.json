@@ -1894,12 +1894,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Invulnotron",
-    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 49350,
-       "damage_scale": 0.08
+       "health": 49350
       },
       "veteran": {
        "health": 394800
@@ -1917,6 +1916,7 @@
      },
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "moo_spell": 76107,
      "on_aggro": [
       {
@@ -1979,8 +1979,7 @@
          "normal": 10,
          "veteran": 50
         },
-        "faction": 691,
-        "damage_scale": 0.08
+        "faction": "owner"
        },
        "difficulty": "veteran",
        "basis": "derived (spell: a 2 m circle) / guess (cadence; veteran adds Unstable Energy 71101); Spell4 81669 / 81670 \"e4342 - Invulnotron - Unstable Energy (V)\"; a unit on the player casts the circle",
@@ -1996,9 +1995,6 @@
         "veteran": 5000
        },
        "retry_ms": 5000,
-       "fail_share": [
-        1.0
-       ],
        "later": {
         "above_pct": 33,
         "above": "2",
@@ -2019,21 +2015,11 @@
         ],
         "half_width_m": 20.0
        },
-       "pushback": {
-        "by_m": 20.0,
-        "ms": 1400,
-        "height_m": 10.0,
-        "reset_cooldowns": true
-       },
        "variants": {
         "1": {
          "spell": {
-          "normal": 76101,
+          "normal": 76164,
           "veteran": 81673
-         },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
          }
         },
         "2": {
@@ -2041,11 +2027,6 @@
           "normal": 76109,
           "veteran": 81673
          },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
-         },
-         "pushback": true,
          "hold": {
           "kind": "anchor",
           "aura": 76110,
@@ -2057,21 +2038,19 @@
           "normal": 76111,
           "veteran": 81673
          },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
-         },
-         "pushback": true,
          "hold": {
           "kind": "weapon",
           "aura": 76112,
           "away_m": 16.0
          }
         }
-       }
+       },
+       "after_fail_share": 2.0,
+       "dispel": 76104
       },
-      "basis": "armor 3: Shielded 76103 (derived). The first cast 1 s after he appears, a plain cast; every later cast begins when the Moment of Opportunity ends (10 s, veteran 5 s: Spell4 76107), throws the group back, and tethers above a third of his health (Tether 76110) or disarms below it (Subdue 76112); a cast that completes kills everyone; the basic cast 76164 is not used (guess: a tester's review of reference videos, 2026-12-05; the third is that tester's estimate). The tether and the Subdue last until removed (derived: Spell4Effects 197107 and 197112, flag 2). The tether is measured from a Tether Anchor, Creature2 33916, and the weapon is a Disarmed Weapon, Creature2 60075 (derived: GameFormula 646 and 608 name them); destroying the anchor ends the tether and walking to within 2 m of the weapon, which lies 16 m away in any direction, ends the Subdue (guess: https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/, pick the weapon up \"by following the white line\"). The throw: 20 m further from him over 1.5 s (derived: ForcedMove rows 197103 and 197108, 20.0 and 1500), 3 m high (guess); always away from him, from where the player stands, and never nearer to him (a tester, 2026-12-06); the players are not knocked down and move again as soon as they land, so the Knockdown 76102 of the encounter's spells is not used (a tester's review of reference videos, 2026-12-06). Nobody and no weapon lands outside the arena: a rectangle about the Launcher's place in the middle of the platform, its long axis towards the ready circle, from 50 m behind the middle to 55 m in front of it and 20 m to either side (guess: where a tester stood on the platform, 2026-12-06, and where the ground rose; the fence itself is not measured). He stands still for the whole fight (a tester, 2026-12-06)"
-     }
+      "basis": "The casts' own rows (derived: Script.SpellRows reads them from Spell4, Spell4Effects and SpellPhase): 30 s each (veteran 25 s); the Basic cast 76164 shields him at once with Shielded 76103, whose 3 points of interrupt armor open 1 s later (its UnitPropertyModifier of property 44, delayTime 1000); the Tether (76109) and Subdue (76111) casts throw the group 20 m over 1.5 s, 10 m high, as they begin (ForcedMove rows 197103 and 197108: dataBits01, dataBits03, dataBits06; nobody casts during the flight, as their 1.5 s AbilityRestriction rows say), shield him 0.5 s in and open the armor 1 s after that, and proxy the Tether 76110 1.85 s in and the Subdue 76112 1.6 s in; every cast resets the group's cooldowns as it begins (its Proxy of 76329); a completed cast takes half of each player's maximum health (its Damage row, parameterType 7, 0.5) and throws whoever is left back 20 m (the last phase's ForcedMove); his Dispel 76104 ends Shielded. After the fight's first failure every completed cast kills (after_fail_share 2.0; designed: the group has one failure, no 200% cast is in his normal kit). The first cast is the Basic one and the Knockdown cast 76101 is not used (guess: a tester's review of reference videos, 2026-12-12: seen once in early footage, never in later footage). The first cast 1 s after he appears; every later cast begins when the Moment of Opportunity ends (10 s, veteran 5 s: Spell4 76107) and tethers above a third of his health or disarms below it (guess: a tester's review of reference videos, 2026-12-05; the third is that tester's estimate). The tether and the Subdue last until removed (derived: Spell4Effects 197107 and 197112, flag 2). The tether is measured from a Tether Anchor, Creature2 33916, and the weapon is a Disarmed Weapon, Creature2 60075 (derived: GameFormula 646 and 608 name them); destroying the anchor ends the tether and walking to within 2 m of the weapon, which lies 16 m away in any direction, ends the Subdue (guess: https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/, pick the weapon up \"by following the white line\"). A throw always goes away from him, from where the player stands, and never nearer to him (a tester, 2026-12-06); the players are not knocked down and move again as soon as they land (a tester's review of reference videos, 2026-12-06). Nobody and no weapon lands outside the arena: a rectangle about the Launcher's place in the middle of the platform, its long axis towards the ready circle, from 50 m behind the middle to 55 m in front of it and 20 m to either side (guess: where a tester stood on the platform, 2026-12-06, and where the ground rose; the fence itself is not measured). He stands still for the whole fight (a tester, 2026-12-06). Veteran (not reviewed) runs 81673's rows: a 30 m throw over 1.75 s as each cast begins, 5 times the maximum health when it completes, and the armor's 3 points at once (its Impenetrable Field 81672 gives no armor)"
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -2716,12 +2695,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Gromka",
-    "basis": "derived (spells, telegraphs, teleport anchors, interrupt armor) / reference (health, the three stages, totems and waves) / guess (cadence, stage thresholds); Spell4 \"e4496 - Gromka - ...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy (35 s, interrupt armor 3, a 5 s Moment of Opportunity); the fight starts with Fire Totems spinning cones, then she teleports to the other end with red Flame Waves crossing the room, then both at once. https://wildstar.fandom.com/wiki/Patch_03/03/2015 and https://wildstar.fandom.com/wiki/Patch_09/29/2015: totems no longer rotate in the final phase and Flame Waves come slightly less often. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/gromka-the-flamewitch-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, teleport anchors, interrupt armor) / reference (health, the three stages, totems and waves) / guess (cadence, stage thresholds); Spell4 \"e4496 - Gromka - ...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy (35 s, interrupt armor 3, a 5 s Moment of Opportunity); the fight starts with Fire Totems spinning cones, then she teleports to the other end with red Flame Waves crossing the room, then both at once. https://wildstar.fandom.com/wiki/Patch_03/03/2015 and https://wildstar.fandom.com/wiki/Patch_09/29/2015: totems no longer rotate in the final phase and Flame Waves come slightly less often. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/gromka-the-flamewitch-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 65690,
-       "damage_scale": 0.08
+       "health": 65690
       },
       "veteran": {
        "health": 525520
@@ -2735,6 +2713,7 @@
      "stationary": true,
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "moo_spell": 76204,
      "on_aggro": [
       {
@@ -2819,8 +2798,7 @@
          "normal": 10,
          "veteran": 50
         },
-        "faction": 691,
-        "damage_scale": 0.08
+        "faction": "owner"
        },
        "difficulty": "veteran",
        "basis": "derived (spell: 8 m circle, 3 s cast, dmg magic 2.5, forced move; veteran) / guess (cadence; the Demon's Step units 71446 / Inferno 71906 are not built); Spell4 82164 \"e4496 - Gromka - Demon's Step - Base\"",
@@ -2829,42 +2807,26 @@
      ],
      "extra": {
       "cycle": {
-       "armor": 3,
        "first_ms": 1000,
        "gap_ms": 3000,
        "retry_ms": 5000,
-       "fail_share": [
-        1.0
-       ],
        "variants": {
         "1": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         },
         "2": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         },
         "3": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         }
        },
@@ -3029,16 +2991,6 @@
        "top": 76207,
        "bottom": 76206
       },
-      "spin": {
-       "turns": {
-        "normal": 0.3202,
-        "veteran": 1.5
-       },
-       "ms": {
-        "normal": 29000,
-        "veteran": 60000
-       }
-      },
       "wave": {
        "creature": 67620,
        "rows": [
@@ -3133,17 +3085,11 @@
        },
        "faction": 1322
       },
-      "teleport_at": {
-       "bottom": [
-        -24513.94,
-        -974.71,
-        -28865.23
-       ]
-      },
       "opening_ms": 8000,
       "attack_range": 5.0,
-      "basis": "she teleports by casting Teleport (Top) 76207 and (Bottom) 76206, whose WorldLocations 48386 and 48385 are the two ends of her room (derived), and lands at the bottom where a tester saw her stand, 4.5 m from 48385 (teleport_at, a tester 2026-12-07); an interrupt that gets through ends the shield with her Dispel 76203 (derived: SpellForceRemove of Shielded 76202) and takes away that cast's totems and waves (a tester, 2026-12-07); she auto-attacks only after an interrupt, never before her first cast (a tester, 2026-12-07); a Shield and Destroy that completes kills everyone (guess: a tester's review of reference videos); the totems hold their Flamethrower (76209, damage every 0.5 s until removed) on and turn all the time (derived: its proxy Random Spin 76210 picks Spin Left 76211 or Spin Right 76212 at 50 / 50; tester: constantly); on normal they turn 0.3202 of a turn in 29 s (a tester's marking on the client, 2026-12-07: the top left totem, which turns from the pull, at 2.012 rad, 115 degrees, past its first facing 20 s into her first cast bar, 29 s after the totems light as her opening line begins (the line's 8 s, then her cast 1 s after the pull); 34% slower than the 3 turns in 180 s of the ForcedMove rows' dataBits08 and dataBits03 read as turns in ms); on veteran 1.5 turns in 60 s, that reading (derived; the reading of dataBits08 as whole turns is ours: the housing Proto Hazard crosses, a half turn in 6 s, and Gloomclaw's beams, a quarter turn in 2 s, fit it); the script casts the cone again and turns each totem a step every 0.5 s (designed); in the last stage the totems no longer turn (reference: https://wildstar.fandom.com/wiki/Patch_09/29/2015; a tester's review of reference videos, 2026-12-07); eight totems stand in fixed places, two at each side of the room's bottom, middle and top and two on its axis between, each facing as placed and turning anticlockwise from above but the two on the right of the middle and of the top as seen from the bottom end, which turn clockwise (a tester's placing on the client with /c script mark, 2026-12-07); in stage 3 the same but for the bottom left and middle right ones, six (a tester's review of reference videos, 2026-12-07), each facing as a tester marked it on the client but the top right one, which faces as in stage 1 (2026-12-07); the bottom right one faces at the start of stage 1 10 degrees clockwise of its stage 3 mark (a tester, 2026-12-07: it stood too far anticlockwise, and at the mark its flame came a little too close to the ready circle); the Flame Waves come in stages 2 and 3 from the moment she begins her Teleport until the stage's Shield and Destroy ends: seven rows across the room, 15.4 m apart along it and starting on alternate sides 34.6 m from its axis, each send a wave every 3.8 s straight across (20% more often than the 4.75 s first read off the reference videos: a tester on the client, 2026-12-07) (a tester's review of reference videos and the row places measured on the client, 2026-12-07: the first row's start at -24479.53, -972.9, -28882.72, the last's at -24411.18, -972.91, -28820.69; 4.5 to 5 s between the waves of a row, at most three in a row at once, none crossing another; the same in stage 3, though https://wildstar.fandom.com/wiki/Patch_09/29/2015 has them slightly less often, guess); a wave walks at the speed of Flame Wave (Move) 76222, 100 m in 15 s (derived), for 12.75 s, 85 m, to the far wall (a tester: 12.5 to 13 s), and is gone; it stands on the floor, at a height between those of her two Teleport anchors, as the field reaches 0.5 m up and down (TelegraphDamage 14068; derived); health thresholds 66% and 33% (guess); the first time she appears she waits for Phineas's line as her assessment opens to end (CommunicatorMessages 7439, \"... there's a new challenge: Don't stand in the red!\", played as her objective 4496 opens) before she attacks the nearest player, unless someone strikes her or comes within her aggro range first, her totems lit and turning from the line's start (a tester on the client, 2026-12-07; opening_ms, the line's 8 s, is a guess: no table gives a voice-over's length); for each Shield and Destroy she turns to the middle of her room and holds that facing, wherever her Teleport left her (cycle face: the middle wave row's midpoint, on the room's axis, derived from the measured rows; a tester on the client, 2026-12-08); her swings (76199, 76200) reach 5 m, not their Spell4's max range of 200 m, a nominal one: with it she struck players across her room whom she does not chase (a tester on the client, 2026-12-07; the 5 m, the reach of a creature's melee swing, is a guess)"
-     }
+      "basis": "she teleports by casting Teleport (Top) 76207 and (Bottom) 76206, whose WorldLocations 48386 and 48385 are the two ends of her room, and she lands on them; the stage goes on when the Teleport's phases are over, 1.25 s (derived: SpellPhase 19951-19954; a tester saw her stand 4.5 m from 48385 at the bottom, 2026-12-07, and the client's location is used); an interrupt that gets through ends the shield with her Dispel 76203 (derived: SpellForceRemove of Shielded 76202) and takes away that cast's totems and waves (a tester, 2026-12-07); she auto-attacks only after an interrupt, never before her first cast (a tester, 2026-12-07); a Shield and Destroy that completes takes half of each player's maximum health (derived: 76201's Damage row, parameterType 7, 0.5), and every cast resets the group's cooldowns as it begins (derived: its Proxy of 76329); its 35 s and the 3 points of interrupt armor are its rows' (derived); the totems hold their Flamethrower (76209, damage every 0.5 s until removed) on and turn all the time (derived: its proxy Random Spin 76210 picks Spin Left 76211 or Spin Right 76212 at 50 / 50; tester: constantly); on normal they turn 3 times round in 180 s and on veteran 1.5 times in 60 s, the ForcedMove rows of the instance's difficulty, dataBits08 and dataBits03 read as turns in ms (derived; a tester's marking of the reference videos had the normal totems 34% slower, 0.3202 of a turn in 29 s, 2026-12-07, and the rows are used; the reading of dataBits08 as whole turns is ours: the housing Proto Hazard crosses, a half turn in 6 s, and Gloomclaw's beams, a quarter turn in 2 s, fit it); the script casts the cone again and turns each totem a step every 0.5 s (designed); in the last stage the totems no longer turn (reference: https://wildstar.fandom.com/wiki/Patch_09/29/2015; a tester's review of reference videos, 2026-12-07); eight totems stand in fixed places, two at each side of the room's bottom, middle and top and two on its axis between, each facing as placed and turning anticlockwise from above but the two on the right of the middle and of the top as seen from the bottom end, which turn clockwise (a tester's placing on the client with /c script mark, 2026-12-07); in stage 3 the same but for the bottom left and middle right ones, six (a tester's review of reference videos, 2026-12-07), each facing as a tester marked it on the client but the top right one, which faces as in stage 1 (2026-12-07); the bottom right one faces at the start of stage 1 10 degrees clockwise of its stage 3 mark (a tester, 2026-12-07: it stood too far anticlockwise, and at the mark its flame came a little too close to the ready circle); the Flame Waves come in stages 2 and 3 from the moment she begins her Teleport until the stage's Shield and Destroy ends: seven rows across the room, 15.4 m apart along it and starting on alternate sides 34.6 m from its axis, each send a wave every 3.8 s straight across (20% more often than the 4.75 s first read off the reference videos: a tester on the client, 2026-12-07) (a tester's review of reference videos and the row places measured on the client, 2026-12-07: the first row's start at -24479.53, -972.9, -28882.72, the last's at -24411.18, -972.91, -28820.69; 4.5 to 5 s between the waves of a row, at most three in a row at once, none crossing another; the same in stage 3, though https://wildstar.fandom.com/wiki/Patch_09/29/2015 has them slightly less often, guess); a wave walks at the speed of Flame Wave (Move) 76222, 90 m in 15 s (derived: dataBits01 and dataBits03), the 85 m to the far wall, about 14.2 s, and is gone (a tester timed 12.5 to 13 s in the reference videos; the row is used); it stands on the floor, at a height between those of her two Teleport anchors, as the field reaches 0.5 m up and down (TelegraphDamage 14068; derived); health thresholds 66% and 33% (guess); the first time she appears she waits for Phineas's line as her assessment opens to end (CommunicatorMessages 7439, \"... there's a new challenge: Don't stand in the red!\", played as her objective 4496 opens) before she attacks the nearest player, unless someone strikes her or comes within her aggro range first, her totems lit and turning from the line's start (a tester on the client, 2026-12-07; opening_ms, the line's 8 s, is a guess: no table gives a voice-over's length); for each Shield and Destroy she turns to the middle of her room and holds that facing, wherever her Teleport left her (cycle face: the middle wave row's midpoint, on the room's axis, derived from the measured rows; a tester on the client, 2026-12-08); her swings (Firebolt 76199, 76200) reach their Spell4's 200 m (derived), so she strikes players across her room, whom she does not chase; she does not swing while she teleports, her auto-attack off from each stage's start until an interrupt gets through (a tester on the client, 2026-12-07)"
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -3157,7 +3103,7 @@
     "normal": 67663,
     "veteran": 71538
    },
-   "notes": "IA 2; Annihilate (10 s, room red except a safe bubble from the Shield Generator 67690); Meteor Fire follows each player (reference https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Objective: \"interrupting him and running to the safe zone\" (derived).",
+   "notes": "IA 2; Annihilate (10 s, room red except a safe bubble from a Donut Anchor 67690; the Shield Generator is 68957); Meteor Fire follows each player (reference https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Objective: \"interrupting him and running to the safe zone\" (derived).",
    "abilities": [
     {
      "name": "Energy Bolt",
@@ -4314,12 +4260,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Iruki",
-    "basis": "derived (spells, telegraphs, interrupt armor, Moment of Opportunity, donut casts, Meteor Fire's chain) / reference (health, Annihilate, Meteor Fire, Shield and Destroy) / guess (the order and thresholds, the safe places, the timings: a tester's review of reference videos, 2026-12-08); Spell4 \"e4495 - Iruki -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Annihilate shields him and a safe bubble appears while the rest of the room fills red and wipes everyone outside; Meteor Fire follows each player, then stays and lands; Shield and Destroy 15 s, interrupt armor 2. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/iruki-boldbeard-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, interrupt armor, Moment of Opportunity, donut casts, Meteor Fire's chain) / reference (health, Annihilate, Meteor Fire, Shield and Destroy) / guess (the order and thresholds, the safe places, the timings: a tester's review of reference videos, 2026-12-08); Spell4 \"e4495 - Iruki -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Annihilate shields him and a safe bubble appears while the rest of the room fills red and wipes everyone outside; Meteor Fire follows each player, then stays and lands; Shield and Destroy 15 s, interrupt armor 2. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/iruki-boldbeard-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 65690,
-       "damage_scale": 0.08
+       "health": 65690
       },
       "veteran": {
        "health": 525520
@@ -4337,6 +4282,7 @@
      },
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "moo_spell": 76303,
      "on_aggro": [
       {
@@ -4388,23 +4334,15 @@
      "abilities": [],
      "extra": {
       "cycle": {
-       "armor": 2,
        "first_ms": 3000,
        "gap_ms": 4000,
        "retry_ms": 6000,
-       "fail_share": [
-        1.0
-       ],
        "dispel": 76302,
        "variants": {
         "1": {
          "spell": {
           "normal": 76300,
           "veteran": 82272
-         },
-         "cast_ms": {
-          "normal": 15000,
-          "veteran": 8000
          }
         }
        }
@@ -4415,10 +4353,6 @@
        "spell": {
         "normal": 76328,
         "veteran": 82235
-       },
-       "cast_ms": {
-        "normal": 10000,
-        "veteran": 20000
        },
        "spots": [
         [
@@ -4433,28 +4367,24 @@
         ]
        ]
       },
-      "basis": "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (guess: tester's stopwatch; derived: 76328 is the 10 s donut row). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player, and it stops 5.5 s after the start (guess: tester's stopwatch; the first 0.6 s stands in for the boss's 0.7 s selection cast 76268, which he cannot cast while he casts Shield and Destroy); the meteor lands 2.75 s later (guess: tester's stopwatch; no client value) and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76271 lasts 20 s, 76278 proxies 76532 every 1,000 ms; tester: 20 s). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.5 s its caster goes, 0.1 s before the 5 s cast that began at 0.6 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy wipes the group (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203).",
+      "basis": "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (derived: 76328 is the 10 s donut row; the 19, 16 and 13 s rows are not used, as the reference videos show only the 10 s one, a tester 2026-12-12); he is untouchable for 9.5 s of it (derived: 76328's UnitPropertyModifier rows on the caster). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player 0.7 s after the start, when the boss's selection cast 76268 proxies it (derived; he cannot cast 76268 himself while he casts Shield and Destroy), and the meteor lands when the field 76271 proxies its ground 76278, 2.5 s after the circle stops (derived: SpellPhase), and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76278 lasts 20 s and proxies 76532 every 1,000 ms; tester: 20 s). Its selection reaches 100 m in the client's rows (Spell4AoeTargetConstraints), not the 200 m range used (a difference kept: the room is smaller than either). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.6 s its caster goes, 0.1 s before the 5 s cast that began at 0.7 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy (15 s, 2 points of interrupt armor) takes half of each player's maximum health (derived: 76300's Damage row, parameterType 7, 0.5) and every cast resets the group's cooldowns as it begins (derived: its Proxy of 76329). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203). The Donut Anchor is Creature2 67690; the Shield Generator is 68957.",
       "meteor_fire": {
        "creature": 67838,
+       "select": 76268,
        "spell": 76269,
        "field_spell": 76271,
        "damage_spell": 76532,
        "targets": 5,
        "range": 200.0,
        "radius": 6.0,
-       "cast_after_ms": 600,
-       "follow_ms": 5500,
-       "drop_ms": 2750,
-       "field_ms": 20000,
-       "tick_ms": 1000,
        "level": {
         "normal": 10,
         "veteran": 50
        },
-       "faction": 691,
-       "damage_scale": 0.08
+       "faction": 691
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -4929,12 +4859,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.SeekNSlaughter",
-    "basis": "derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage); Spell4 \"e4497 - Seek-N-Slaughter -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: a tank-and-spank with Barrage (8 s, interrupt armor 2, aimed at the tank), a red circle that fills twice on one player, and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/seek-n-slaughter-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage); Spell4 \"e4497 - Seek-N-Slaughter -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: a tank-and-spank with Barrage (8 s, interrupt armor 2, aimed at the tank), a red circle that fills twice on one player, and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/seek-n-slaughter-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 105000,
-       "damage_scale": 0.08
+       "health": 105000
       },
       "veteran": {
        "health": 840000
@@ -4953,6 +4882,7 @@
      },
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "on_aggro": [
       {
        "signal": "map",
@@ -5029,8 +4959,7 @@
          "normal": 10,
          "veteran": 50
         },
-        "faction": 691,
-        "damage_scale": 0.08,
+        "faction": "owner",
         "cast_at": "player"
        },
        "basis": "derived (spell 76282: a 5 m circle, 6 s cast, filled twice; veteran 81702: 12 m, 3.5 s) / reference (one player gets a filling circle, anyone alive in the group within the spell's 60 m maxRange (target_range: spell; the tester, 2026-12-09); cadence: the tester's reference videos, 2026-12-09, the first 10 s into the fight, then every 25 s); Spell4 76282 / 76287 / 76304 \"e4497 - Seek-N-Slaughter - Missile\"; a unit casts the circle at the player (TelegraphDamage 14093 / 15325 has neither 0x1000 nor 0x4000, so the client places it by its targetTypeFlags 2 on the cast's primary target), so it goes where they go and its chain hurts whoever stands within 5 m of them when it fills: the player carries it out of the group (tester's checklist, 2026-12-05)",
@@ -5083,7 +5012,8 @@
        "veteran": 5400
       },
       "basis": "interrupt armor 2 only while Barrage is cast (reference: \"Interrupt Armor: 2\", \"only interruptable during Barrage\"); barrage_every_ms: the next Barrage 25 s after the cast finishes or from the moment his Moment of Opportunity starts (the tester's reference videos, 2026-12-09); the rest of the time none can be broken (infinite), like Octog's Shred (Skullcano); bomb_at_health: the health percentages at which he puts down a Bomb-O-Tron in place of a swing (the tester's reference videos, 2026-12-09); he appears out of combat, every time, and waits for an ordinary pull (the tester's reference videos, 2026-12-09)"
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -5640,12 +5570,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Icebox",
-    "basis": "derived (spells, telegraphs, Frost Machine, Melee Mechs) / reference (health, challenges) / guess (the fight as a tester read it from reference videos, 2026-12-05, 2026-12-08 and 2026-12-09; the Blast cadence, where the machine stands and how its quadrants lie are ours); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Frost Machine, Melee Mechs) / reference (health, challenges) / guess (the fight as a tester read it from reference videos, 2026-12-05, 2026-12-08 and 2026-12-09; the Blast cadence, where the machine stands and how its quadrants lie are ours); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 105000,
-       "damage_scale": 0.08
+       "health": 105000
       },
       "veteran": {
        "health": 840000
@@ -5658,6 +5587,7 @@
      ],
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "on_aggro": [
       {
        "signal": "map",
@@ -5784,7 +5714,8 @@
        }
       },
       "basis": "one Frost Machine (Creature2 67738 / 71207) stands in the arena from when he appears and casts Frost Blast from 18 s after the pull (first_ms) until he dies; each cast leaves one quadrant safe and hits the other three; the next cast starts as the aura of the last one ends (gap_ms 0: 10 s cast, 10 s aura, a 20 s cycle), toward a quadrant chosen at random but never the last one (a tester's review of reference videos, 2026-12-05, 2026-12-08 and 2026-12-09, of the fight as it was after an update: the older footage had a 10 s pause). mechs: three Melee Mechs (Creature2 68242 / 71208) come out of the machine as each cast begins, from the second cast on (from_cast); a wave is skipped while a mech of an earlier wave lives, and after 3 skipped waves in the fight (chances) every wave comes, alive or not, until a wipe or his death (tester, 2026-12-09). alert_text: \"Beware! The Frost Machine has activated!\" (text 635000, derived: the client's text) as each cast begins, in the client's warning panel, a themed frame with a warning symbol (tester, 2026-12-09; sent as ServerStoryPanelCustomShow of the urgent type, 5 s: designed, no table we have names the panel for this text). lines: Phineas A. Rotostar (Creature2 68342) says 642039 \"The contestants are up against another dangerous area!\" at the first cast, and from the second cast 642041 (\"These new challengers are extra deadly...\") and 642040 (\"Additional enemies can target anyone...\") in turn every 7 casts: casts 2, 9, 16... (tester, 2026-12-09; the texts are the client's, derived). The machine appears with him (the map script's phase 5 spawn) and first casts 18 s after the pull (tester, 2026-12-09; it was at 90% of his health before). Frost Blast is the client's normal row 79253 (derived: \"Frost Blast - Base - Normal\", a 10 s cast; veteran 79254, 5 s) whose telegraph TelegraphDamage 14208 is a Pie (shape 5, 90 m, 90 degrees), which takes everything within 90 m but the 90 degree wedge the caster faces (NexusForever's hit test for the shape, ours too): a 270 degree attack whose safe quadrant is the way the machine faces; as the cast ends it proxies the Frost Blast Aura 76576 (aura_ms: its 10 s duration, with its own cast bar; aura_telegraphs: its Pie 14164 and 8 m circle 14207; tick_ms: its tickTime, 1 s). The frost is a field: every second of the aura, whoever stands in its telegraphs then takes damage_spell, 77408 \"Frost Machine - Damage\" (derived: an instant hit at the primary target, physical 2.0; the aura's own row is magic 2.0), cast by the machine, the first as the cast ends (designed: the script's, because the spell pipeline makes the aura's periodic row a damage over time on whoever stood in it as it began; Scripts.ProtogamesAcademy.Icebox). The Frost Blast cast spares every player and keeps its aura open for its 10 s (keep_aura_open), so the aura shows, telegraphs and all, and hurts nobody. The rows 79255 / 79256 (\"Frost Blast - 180 / 270\", proxies 76593 / 76594, damage 77408) are marked [UNUSED] and their telegraphs are rings (65-90 m, 21.5-35 m, 36.5-50 m), not wedges, so they are not used (derived). at: the middle of the arena, WorldLocation2 50174 (r 48.7) of objective 4498, where he also appears (guess: the tester did not give its place, and found ours right on the client, 2026-12-09; the four quadrants then split the arena; place it with /c script mark). safe_yaw_degrees: the machine faces between the world axes, yaw 45 / 135 / 225 / 315 degrees (yaw 0 faces -Z) (a tester on the client, 2026-12-09: the world's axes were 45 degrees off; nothing in the data orients the room's quadrants). The machine cannot be attacked and attacks nobody (guess: it casts until he dies). The mechs stand 4 m from it (guess)."
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -6221,12 +6152,11 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.SuperInvulnotron",
-    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester's review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars' places, the Botherbots' speed); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 76981 / 77139, Tower Signal 78985, Botherbot Smashy 77081 and Force Move 77084). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. From a tester's review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room's four quadrants, for the last in its middle; the tank brings him to the pillar, which explodes on him (Electrical Field 78985's proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; one Botherbot comes 10 s into the fight and two more as each Moment of Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester's review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars' places, the Botherbots' speed); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 76981 / 77139, Tower Signal 78985, Botherbot Smashy 77081 and Force Move 77084). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. From a tester's review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room's four quadrants, for the last in its middle; the tank brings him to the pillar, which explodes on him (Electrical Field 78985's proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step's pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 110000,
-       "damage_scale": 0.08
+       "health": 110000
       },
       "veteran": {
        "health": 880000
@@ -6240,6 +6170,7 @@
      ],
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "cc_immune": true,
      "moo_spell": 77002,
      "on_aggro": [
       {
@@ -6375,12 +6306,12 @@
         "normal": 68101,
         "veteran": 71213
        },
-       "count": 2,
+       "count": 3,
        "faction": 1322,
        "speed": 10.0,
        "edge_m": 2.5,
        "first_ms": 10000,
-       "first_count": 1
+       "first_count": 2
       },
       "texts": {
        "first_bots": 635016,
@@ -6427,8 +6358,9 @@
        ],
        "y": -946.84
       },
-      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); one Botherbot (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms) and two more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10: one at the start, seven at the end); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
-     }
+      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); two Botherbots (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms) and three more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10, and of retail footage, 2026-12-12: two at the start, three with each later wave); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -7706,12 +7638,12 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Wrathbone",
-    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (thresholds, cadence, shard movement, bombs); Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room's edge, the fireball rings; `ability_gap_ms`: 3 s between the end of one ability and the next, so they never run into each other; the abilities' first times, cooldowns (`every_ms`) and times after a transition (`resume_ms`) (a tester's timed fight, 2026-12-10: Flame Breath at 10, 32, 65, 140, 168, 252, 275 s; Ground and Pound at 20, 52, 85, 150, 179, 241 s, each interrupted 5-9 s in; Magma Rock at 40, 73, 134, 160, 188, 236, 258 s; 66% at 96 s, 33% at 195 s; one simulation of cooldowns, gap and a 4 s Moment of Opportunity fitted to it: Flame Breath 23 s, Magma Rock 28 s, Ground and Pound 33 s, gap 3 s, Magma Rock first 4 s after a transition; mean error about 2 s)); his Moment of Opportunity when an interrupt breaks Ground and Pound's armor is 5 s (reference: a tester's review of the reference videos, 2026-12-12), the client's generic dungeon Moment of Opportunity of that length, \"[Dungeon] MoO - 5s - Ignore CC\" (Spell4 54211: Vulnerability and its visual for 5 s, as the 4 s default 30334 he had before; derived). The cadence above was fitted with 4 s and was not refitted; Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)",
     "encounter": {
+     "helpers_inherit": true,
      "tuning": {
       "normal": {
-       "health": 130690,
-       "damage_scale": 0.08
+       "health": 130690
       },
       "veteran": {
        "health": 1045520
@@ -7724,6 +7656,10 @@
      ],
      "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
+     "ability_gap_ms": 3000,
+     "abilities_on_swing": true,
+     "cc_immune": true,
+     "moo_spell": 54211,
      "on_aggro": [
       {
        "signal": "map",
@@ -7751,7 +7687,7 @@
        "despawn": "shards"
       },
       {
-       "despawn": "bombs"
+       "despawn": "fireballs"
       }
      ],
      "on_death": [
@@ -7772,7 +7708,7 @@
        "despawn": "shards"
       },
       {
-       "despawn": "bombs"
+       "despawn": "fireballs"
       }
      ],
      "phases": [
@@ -7784,138 +7720,32 @@
       },
       {
        "id": "S1",
-       "health_below": 66,
-       "basis": "reference (Elemental Swarm 76982 / 82201: a 33 s cast that shields him and brings Flamelings) / guess (66%); Transition: he leaps to the middle (https://wildstar.fandom.com/wiki/Patch_09/29/2015), is untouchable while the Flamelings live (33 s at most) and they detonate if they live when it ends (Spell4 76781)",
-       "on_enter": [
-        {
-         "flags": {
-          "invulnerable": true
-         }
-        },
-        {
-         "cast": {
-          "normal": 76982,
-          "veteran": 82201
-         },
-         "target": "self"
-        },
-        {
-         "signal": {
-          "normal": 67944,
-          "veteran": 71226
-         },
-         "name": "leap",
-         "data": {}
-        },
-        {
-         "spawn": {
-          "normal": 67977,
-          "veteran": 71229
-         },
-         "tag": "flamelings",
-         "level": {
-          "normal": 10,
-          "veteran": 50
-         },
-         "count": {
-          "normal": 6,
-          "veteran": 10
-         },
-         "radius": 14.0,
-         "faction": 1322,
-         "attack": true
-        },
-        {
-         "set_phase_after": 33000,
-         "phase": "P2"
-        }
-       ],
+       "health_below": 0.0,
+       "basis": "reference (Meteor Storm 76975 / 82201: a 30 s cast that shields him; nobody is disarmed (a tester, 2026-12-10)) / guess (66%: `extra.transitions.storm`); Transition: he leaps to his spawn point facing the room's middle (https://wildstar.fandom.com/wiki/Patch_09/29/2015; a tester's review of reference videos, 2026-12-08), and meteors fall at random points of the room while it lasts. The module enters it",
        "provenance": "guess"
       },
       {
        "id": "P2",
        "health_below": 0.0,
-       "basis": "After the Flamelings: the same attacks, faster",
-       "on_enter": [
-        {
-         "flags": {
-          "invulnerable": false
-         }
-        },
-        {
-         "signal": {
-          "normal": 67977,
-          "veteran": 71229
-         },
-         "name": "detonate",
-         "data": {}
-        },
-        {
-         "threat_reset": true
-        }
-       ],
+       "basis": "After the meteors: the same attacks",
        "provenance": "reference"
       },
       {
        "id": "S2",
-       "health_below": 33,
-       "basis": "reference (Meteor Storm 76975 / Elemental Storm 82213: a 30-33 s cast) / guess (33%); Transition: the middle again, untouchable for 30 s while meteors fall (veteran: the Flamelings and rocks too)",
-       "on_enter": [
-        {
-         "flags": {
-          "invulnerable": true
-         }
-        },
-        {
-         "cast": {
-          "normal": 76975,
-          "veteran": 82213
-         },
-         "target": "self"
-        },
-        {
-         "signal": {
-          "normal": 67944,
-          "veteran": 71226
-         },
-         "name": "leap",
-         "data": {}
-        },
-        {
-         "set_phase_after": 30000,
-         "phase": "P3"
-        }
-       ],
+       "health_below": 0.0,
+       "basis": "reference (Elemental Swarm 76982 / 82213: a 33 s cast that shields him and brings Flamelings) / guess (33%: `extra.transitions.swarm`); Transition: the leap again; the Flamelings must die before it ends or they detonate (Spell4 76781). The module enters it",
        "provenance": "guess"
       },
       {
        "id": "P3",
        "health_below": 0.0,
-       "basis": "After the meteors: the same attacks, faster still",
-       "on_enter": [
-        {
-         "flags": {
-          "invulnerable": false
-         }
-        },
-        {
-         "signal": {
-          "normal": 67977,
-          "veteran": 71229
-         },
-         "name": "detonate",
-         "data": {}
-        },
-        {
-         "threat_reset": true
-        }
-       ],
+       "basis": "After the Flamelings: the same attacks",
        "provenance": "reference"
       },
       {
        "id": "F",
-       "health_below": 12,
-       "basis": "derived (Inevitable Destruction 76991: an 18 s cast that summons bombs, Growing Weary 83872 after) / guess (12%); The last phase: Inevitable Destruction",
+       "health_below": 0.0,
+       "basis": "derived (Inevitable Destruction 76991: one 18 s cast) / guess (15%: `extra.destruction`); The hard enrage. The module enters it",
        "provenance": "guess"
       }
      ],
@@ -7923,42 +7753,35 @@
       {
        "name": "Flame Breath",
        "spell4_id": 76762,
-       "first_ms": 6000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
+       "first_ms": 10000,
+       "every_ms": 23000,
+       "jitter_ms": 0,
+       "resume_ms": 6000,
        "target": "target",
        "phases": [
         "P1",
         "P2",
-        "P3",
-        "F"
+        "P3"
        ],
-       "basis": "derived (spell: two 40 m 35 degree cones and two 6 m circles, 3.4 s cast) / guess (cadence); Spell4 76762 \"e4346 - Room 3 - Boss - Breath\"",
+       "tracks_target": true,
+       "stands_through_phases": true,
+       "basis": "derived (spell: two 40 m 35 degree cones and two 6 m circles, 3.4 s cast) / reference (it aims at the tank and follows them: a tester) / derived (first time, cooldown and time after a transition: fitted to one fight a tester timed, 2026-12-10, see the script's basis) / guess (no jitter); Spell4 76762 \"e4346 - Room 3 - Boss - Breath\"; `tracks_target`: he turns with the tank through the cast and the cones are placed where they stand when it goes off; `stands_through_phases`: he does not move until the breath is over, its phases 1.1 s past the bar (76762's SpellPhase rows, derived; a tester's review of reference videos, 2026-12-11)",
        "provenance": "guess"
       },
       {
        "name": "Magma Rock",
        "spell4_id": 76999,
-       "first_ms": 10000,
-       "every_ms": 20000,
-       "jitter_ms": 2000,
+       "first_ms": 40000,
+       "every_ms": 28000,
+       "jitter_ms": 0,
+       "resume_ms": 4000,
        "target": "random_player",
        "phases": [
         "P1",
         "P2",
         "P3"
        ],
-       "hazard": {
-        "creature": 68086,
-        "linger_ms": 5400,
-        "level": {
-         "normal": 10,
-         "veteran": 50
-        },
-        "faction": 691,
-        "damage_scale": 0.08
-       },
-       "basis": "derived (spell: a 5 m circle, 5 s cast; it lands for 77003 and throws eight Magma Shards 77006) / reference (challenge 4487: nobody hit by Magma Rock or Magma Shard) / guess (cadence); Spell4 76998 / 76999 / 77000 / 77003 \"e4346 - Room 3 - Boss - Rock\"; a unit on the player casts the circle; the eight shards are Creature2 68095 units that fly outward (Scripts.ProtogamesAcademy.Shrapnel)",
+       "basis": "derived (spell 76999: a 5 m circle on the player, its telegraph 2.5 s; the landing 77000, 77003 when the rock gets there: 2.95 s after the circle stops (77000's second phase at 2.5 s and ClientMissile 11124's 450 ms client delay, derived) and its flight at the missile's 75 m/s from him (derived; a tester, 2026-12-10, saw about 3.1 s; a fixed 3.1 s cut the circle's fill short for a far player, 2026-12-11), and eight Magma Shards 77006) / reference (challenge 4487: nobody hit by Magma Rock or Magma Shard) / derived (first time, cooldown and time after a transition: fitted to one fight a tester timed, 2026-12-10, see the script's basis) / guess (no jitter); Spell4 76998 / 76999 / 77000 / 77003 \"e4346 - Room 3 - Boss - Rock\"; the module has a unit on the player cast the circle, the landing where it stops, and eight shards (Creature2 68095, Scripts.ProtogamesAcademy.Shrapnel) fly straight out",
        "provenance": "guess"
       },
       {
@@ -7968,52 +7791,17 @@
         "veteran": 82381
        },
        "first_ms": 20000,
-       "every_ms": 40000,
-       "jitter_ms": 2000,
+       "every_ms": 33000,
+       "jitter_ms": 0,
+       "resume_ms": 6000,
        "target": "self",
        "phases": [
         "P1",
         "P2",
         "P3"
        ],
-       "basis": "derived (spell 76742: a 30 s channel, phys 0.75; veteran 82381: 15 s, phys 1; interrupt armor 2, veteran 5: Spell4 81837) / reference (Ground and Pound can be interrupted) / guess (cadence); Spell4 76742 / 82381 \"e4346 - Room 3 - Boss - Channel\"; the module opens the interrupt armor for the channel only",
-       "provenance": "guess"
-      },
-      {
-       "name": "Meteor Strike",
-       "spell4_id": 76820,
-       "first_ms": 3000,
-       "every_ms": 2200,
-       "jitter_ms": 300,
-       "target": "random_player",
-       "phases": [
-        "S2"
-       ],
-       "hazard": {
-        "creature": 68025,
-        "linger_ms": 1700,
-        "level": {
-         "normal": 10,
-         "veteran": 50
-        },
-        "faction": 691,
-        "damage_scale": 0.08
-       },
-       "while_casting": true,
-       "basis": "derived (spell: a 5 m circle, 1.5 s cast, phys 0.75; veteran 81726) / reference (the Dance transition) / guess (cadence); Spell4 76820 / 81726 \"e4346 - Room 3 - Meteor Add - Meteor\"; a unit on the player casts it",
-       "provenance": "guess"
-      },
-      {
-       "name": "Inevitable Destruction",
-       "spell4_id": 76991,
-       "first_ms": 4000,
-       "every_ms": 40000,
-       "jitter_ms": 0,
-       "target": "self",
-       "phases": [
-        "F"
-       ],
-       "basis": "derived (spell: an 18 s cast that summons Summoned Bombs 68079 at the players and detonates them, then Growing Weary 83872) / guess (cadence); Spell4 76991 / 76992 / 76994 / 76995 \"e4346 - Room 3 - Boss - Burn Down\"; the module places a bomb on each player and detonates them with the cast",
+       "around_m": 200.0,
+       "basis": "derived (spell 76742: a 30 s channel, phys 0.75; veteran 82381: 15 s, phys 1; interrupt armor 2, veteran 5: Spell4 81837) / reference (Ground and Pound can be interrupted) / derived (first time, cooldown and time after a transition: fitted to one fight a tester timed, 2026-12-10, see the script's basis) / guess (no jitter); Spell4 76742 / 82381 \"e4346 - Room 3 - Boss - Channel\"; the module opens the interrupt armor for the channel only; `around_m`: each slam hurts every player within 200 m of him, the spell's range (the whole room: the spell has no telegraph and no AoE constraints, and a tester saw every slam hurt the whole party; 40 m left the far side of the room untouched, a tester, 2026-12-10)",
        "provenance": "guess"
       }
      ],
@@ -8028,26 +7816,1063 @@
         "veteran": 15000
        }
       },
-      "swarm_ms": 33000,
-      "storm_ms": {
-       "normal": 30000,
-       "veteran": 33000
+      "room": {
+       "center": [
+        -15784.86,
+        -900.2,
+        -29617.43
+       ],
+       "radius": 50.4,
+       "points": [
+        [
+         -15784.7,
+         -29678.89
+        ],
+        [
+         -15786.33,
+         -29679.3
+        ],
+        [
+         -15789.82,
+         -29680.19
+        ],
+        [
+         -15791.75,
+         -29680.67
+        ],
+        [
+         -15793.82,
+         -29681.03
+        ],
+        [
+         -15797.93,
+         -29681.28
+        ],
+        [
+         -15799.81,
+         -29680.9
+        ],
+        [
+         -15801.54,
+         -29680.12
+        ],
+        [
+         -15803.28,
+         -29679.34
+        ],
+        [
+         -15804.21,
+         -29678.92
+        ],
+        [
+         -15806.1,
+         -29678.07
+        ],
+        [
+         -15807.87,
+         -29677.24
+        ],
+        [
+         -15809.43,
+         -29676.26
+        ],
+        [
+         -15809.63,
+         -29675.15
+        ],
+        [
+         -15809.65,
+         -29674.14
+        ],
+        [
+         -15809.93,
+         -29672.97
+        ],
+        [
+         -15811.24,
+         -29671.51
+        ],
+        [
+         -15812.58,
+         -29670.02
+        ],
+        [
+         -15813.63,
+         -29668.38
+        ],
+        [
+         -15817.22,
+         -29660.68
+        ],
+        [
+         -15817.94,
+         -29658.36
+        ],
+        [
+         -15820.82,
+         -29655.69
+        ],
+        [
+         -15824.06,
+         -29650.87
+        ],
+        [
+         -15826.14,
+         -29647.37
+        ],
+        [
+         -15827.71,
+         -29645.01
+        ],
+        [
+         -15829.81,
+         -29641.67
+        ],
+        [
+         -15831.82,
+         -29638.18
+        ],
+        [
+         -15832.72,
+         -29634.33
+        ],
+        [
+         -15833.1,
+         -29630.4
+        ],
+        [
+         -15833.18,
+         -29627.54
+        ],
+        [
+         -15833.28,
+         -29622.79
+        ],
+        [
+         -15833.17,
+         -29619.69
+        ],
+        [
+         -15832.75,
+         -29616.21
+        ],
+        [
+         -15831.63,
+         -29613.07
+        ],
+        [
+         -15830.25,
+         -29610.73
+        ],
+        [
+         -15828.82,
+         -29609.33
+        ],
+        [
+         -15829.99,
+         -29604.17
+        ],
+        [
+         -15826.66,
+         -29604.5
+        ],
+        [
+         -15823.74,
+         -29604.77
+        ],
+        [
+         -15819.82,
+         -29605.15
+        ],
+        [
+         -15815.88,
+         -29605.53
+        ],
+        [
+         -15812.37,
+         -29606.08
+        ],
+        [
+         -15811.35,
+         -29603.49
+        ],
+        [
+         -15812.27,
+         -29602.0
+        ],
+        [
+         -15814.2,
+         -29601.95
+        ],
+        [
+         -15813.26,
+         -29600.73
+        ],
+        [
+         -15812.4,
+         -29599.62
+        ],
+        [
+         -15810.33,
+         -29596.94
+        ],
+        [
+         -15809.25,
+         -29595.52
+        ],
+        [
+         -15807.07,
+         -29592.7
+        ],
+        [
+         -15805.28,
+         -29590.38
+        ],
+        [
+         -15802.49,
+         -29588.92
+        ],
+        [
+         -15800.18,
+         -29585.95
+        ],
+        [
+         -15799.47,
+         -29585.03
+        ],
+        [
+         -15796.34,
+         -29582.99
+        ],
+        [
+         -15793.7,
+         -29581.35
+        ],
+        [
+         -15792.02,
+         -29580.39
+        ],
+        [
+         -15789.06,
+         -29579.77
+        ],
+        [
+         -15785.5,
+         -29578.74
+        ],
+        [
+         -15782.31,
+         -29578.53
+        ],
+        [
+         -15780.46,
+         -29578.09
+        ],
+        [
+         -15777.97,
+         -29577.85
+        ],
+        [
+         -15774.01,
+         -29576.62
+        ],
+        [
+         -15770.69,
+         -29577.54
+        ],
+        [
+         -15768.62,
+         -29579.51
+        ],
+        [
+         -15765.14,
+         -29580.67
+        ],
+        [
+         -15762.09,
+         -29582.29
+        ],
+        [
+         -15759.8,
+         -29583.9
+        ],
+        [
+         -15756.76,
+         -29586.36
+        ],
+        [
+         -15752.33,
+         -29590.66
+        ],
+        [
+         -15750.16,
+         -29594.06
+        ],
+        [
+         -15749.53,
+         -29598.52
+        ],
+        [
+         -15749.02,
+         -29602.22
+        ],
+        [
+         -15748.4,
+         -29605.92
+        ],
+        [
+         -15747.32,
+         -29609.76
+        ],
+        [
+         -15745.61,
+         -29613.54
+        ],
+        [
+         -15743.5,
+         -29616.8
+        ],
+        [
+         -15740.84,
+         -29619.9
+        ],
+        [
+         -15739.77,
+         -29623.53
+        ],
+        [
+         -15739.83,
+         -29626.78
+        ],
+        [
+         -15739.85,
+         -29628.32
+        ],
+        [
+         -15740.88,
+         -29629.9
+        ],
+        [
+         -15741.33,
+         -29631.28
+        ],
+        [
+         -15741.79,
+         -29634.75
+        ],
+        [
+         -15742.4,
+         -29637.42
+        ],
+        [
+         -15743.6,
+         -29639.78
+        ],
+        [
+         -15743.75,
+         -29642.66
+        ],
+        [
+         -15744.48,
+         -29646.4
+        ],
+        [
+         -15745.7,
+         -29649.95
+        ],
+        [
+         -15747.3,
+         -29653.47
+        ],
+        [
+         -15749.39,
+         -29655.95
+        ],
+        [
+         -15751.28,
+         -29658.54
+        ],
+        [
+         -15752.6,
+         -29664.04
+        ],
+        [
+         -15755.05,
+         -29666.33
+        ],
+        [
+         -15755.81,
+         -29666.97
+        ],
+        [
+         -15759.5,
+         -29669.86
+        ],
+        [
+         -15762.79,
+         -29671.83
+        ],
+        [
+         -15764.57,
+         -29672.52
+        ],
+        [
+         -15767.39,
+         -29673.49
+        ],
+        [
+         -15771.17,
+         -29674.4
+        ],
+        [
+         -15774.91,
+         -29674.81
+        ],
+        [
+         -15778.81,
+         -29675.85
+        ],
+        [
+         -15780.59,
+         -29676.02
+        ]
+       ],
+       "margin_m": 2.0,
+       "landing": [
+        -15781.29,
+        -905.86,
+        -29638.05
+       ]
       },
-      "leap_speed": 60.0,
+      "transitions": {
+       "storm": {
+        "health_below": 66,
+        "phase": "S1",
+        "after": "P2",
+        "spell": {
+         "normal": 76975,
+         "veteran": 82201
+        },
+        "cast_ms": {
+         "normal": 30000,
+         "veteran": 33000
+        }
+       },
+       "swarm": {
+        "health_below": 33,
+        "phase": "S2",
+        "after": "P3",
+        "spell": {
+         "normal": 76982,
+         "veteran": 82213
+        },
+        "cast_ms": 33000
+       },
+       "leap_spell": 76806,
+       "leap_cast_ms": 1000,
+       "leap_ms": 1000,
+       "leap_height": 15.0,
+       "leap_target": {
+        "creature": 68009,
+        "at": [
+         -15812.69,
+         -899.46,
+         -29595.08
+        ],
+        "yaw": -0.691
+       }
+      },
+      "swarm": {
+       "creature": {
+        "normal": 67977,
+        "veteran": 71229
+       },
+       "count": {
+        "normal": 6,
+        "veteran": 10
+       },
+       "faction": 1322,
+       "level": {
+        "normal": 10,
+        "veteran": 50
+       },
+       "instability": {
+        "spell": {
+         "normal": 76777,
+         "veteran": 82246
+        },
+        "first_ms": 6000,
+        "every_ms": 3000,
+        "count": 9,
+        "grow": 1.1
+       },
+       "warn_before_ms": 6000,
+       "ring_m": 35.0,
+       "cleared_ms": 2000
+      },
+      "magma_rock": {
+       "spell": 76999,
+       "landing_spell": 77000,
+       "follow_ms": 2500,
+       "throw_ms": 2950,
+       "phase_ms": 2500,
+       "missile_mps": 75,
+       "linger_ms": 400,
+       "level": {
+        "normal": 10,
+        "veteran": 50
+       },
+       "impact_spell": 77003,
+       "spot": 68086
+      },
       "shards": {
        "count": 8,
        "creature": 68095,
-       "distance": 24.0,
-       "speed": 4.0,
-       "spell": 77004
+       "start_m": 5.0,
+       "spells": [
+        77004,
+        77018,
+        77020,
+        77022,
+        77024,
+        77026,
+        77028,
+        77030
+       ]
       },
-      "burn_down": {
-       "bomb": 68079,
+      "destruction": {
+       "health_below": 15,
+       "phase": "F",
+       "spell": 76991,
        "cast_ms": 18000,
-       "detonate": 76994,
-       "weary": 83872
+       "creature": 68079,
+       "rings": 12,
+       "first_ring_ms": 0,
+       "ring_ms": 1500,
+       "total": 91,
+       "positions": [
+        [
+         [
+          -15745.51,
+          -903.6,
+          -29638.05
+         ],
+         [
+          -15743.51,
+          -899.49,
+          -29619.86
+         ],
+         [
+          -15751.29,
+          -900.1,
+          -29600.43
+         ],
+         [
+          -15768.57,
+          -902.19,
+          -29582.32
+         ],
+         [
+          -15793.69,
+          -900.57,
+          -29583.7
+         ],
+         [
+          -15809.08,
+          -901.21,
+          -29603.2
+         ],
+         [
+          -15830.04,
+          -899.87,
+          -29614.57
+         ],
+         [
+          -15829.59,
+          -903.16,
+          -29638.05
+         ],
+         [
+          -15817.89,
+          -903.78,
+          -29655.68
+         ],
+         [
+          -15808.17,
+          -904.66,
+          -29671.75
+         ],
+         [
+          -15790.47,
+          -901.16,
+          -29678.29
+         ],
+         [
+          -15773.4,
+          -902.47,
+          -29672.63
+         ],
+         [
+          -15758.54,
+          -901.5,
+          -29666.57
+         ],
+         [
+          -15749.85,
+          -904.37,
+          -29653.19
+         ]
+        ],
+        [
+         [
+          -15811.56,
+          -900.5,
+          -29610.32
+         ],
+         [
+          -15827.07,
+          -903.05,
+          -29625.95
+         ],
+         [
+          -15819.99,
+          -904.46,
+          -29646.91
+         ],
+         [
+          -15810.29,
+          -903.48,
+          -29662.89
+         ],
+         [
+          -15796.34,
+          -901.46,
+          -29675.83
+         ],
+         [
+          -15777.9,
+          -902.99,
+          -29670.5
+         ],
+         [
+          -15762.73,
+          -901.77,
+          -29665.92
+         ],
+         [
+          -15753.44,
+          -904.0,
+          -29653.26
+         ],
+         [
+          -15748.52,
+          -903.93,
+          -29638.6
+         ],
+         [
+          -15747.31,
+          -901.65,
+          -29620.93
+         ],
+         [
+          -15754.25,
+          -901.67,
+          -29600.24
+         ],
+         [
+          -15773.79,
+          -903.38,
+          -29583.87
+         ],
+         [
+          -15797.8,
+          -900.94,
+          -29592.24
+         ]
+        ],
+        [
+         [
+          -15778.69,
+          -903.29,
+          -29667.68
+         ],
+         [
+          -15763.82,
+          -902.47,
+          -29662.98
+         ],
+         [
+          -15754.74,
+          -904.37,
+          -29650.42
+         ],
+         [
+          -15750.09,
+          -903.84,
+          -29635.31
+         ],
+         [
+          -15753.1,
+          -902.81,
+          -29618.3
+         ],
+         [
+          -15761.85,
+          -903.75,
+          -29596.33
+         ],
+         [
+          -15785.46,
+          -903.39,
+          -29590.55
+         ],
+         [
+          -15804.38,
+          -901.72,
+          -29605.09
+         ],
+         [
+          -15822.11,
+          -902.43,
+          -29619.03
+         ],
+         [
+          -15819.54,
+          -904.82,
+          -29641.41
+         ],
+         [
+          -15809.1,
+          -904.06,
+          -29657.53
+         ],
+         [
+          -15797.02,
+          -902.74,
+          -29671.8
+         ]
+        ],
+        [
+         [
+          -15758.92,
+          -904.05,
+          -29608.87
+         ],
+         [
+          -15780.17,
+          -904.36,
+          -29594.54
+         ],
+         [
+          -15801.88,
+          -902.53,
+          -29608.12
+         ],
+         [
+          -15818.72,
+          -903.6,
+          -29624.81
+         ],
+         [
+          -15811.92,
+          -904.93,
+          -29647.14
+         ],
+         [
+          -15801.08,
+          -904.07,
+          -29663.87
+         ],
+         [
+          -15781.99,
+          -903.73,
+          -29665.14
+         ],
+         [
+          -15765.75,
+          -903.34,
+          -29660.63
+         ],
+         [
+          -15756.22,
+          -904.76,
+          -29646.92
+         ],
+         [
+          -15751.69,
+          -904.89,
+          -29629.27
+         ]
+        ],
+        [
+         [
+          -15810.28,
+          -905.11,
+          -29643.18
+         ],
+         [
+          -15799.73,
+          -904.76,
+          -29660.06
+         ],
+         [
+          -15781.28,
+          -904.24,
+          -29662.05
+         ],
+         [
+          -15765.64,
+          -904.12,
+          -29656.68
+         ],
+         [
+          -15757.83,
+          -904.88,
+          -29642.17
+         ],
+         [
+          -15757.5,
+          -904.92,
+          -29624.3
+         ],
+         [
+          -15768.4,
+          -904.96,
+          -29602.57
+         ],
+         [
+          -15793.39,
+          -903.05,
+          -29604.86
+         ],
+         [
+          -15812.34,
+          -903.33,
+          -29620.15
+         ]
+        ],
+        [
+         [
+          -15764.66,
+          -904.79,
+          -29648.63
+         ],
+         [
+          -15759.29,
+          -904.96,
+          -29635.14
+         ],
+         [
+          -15763.51,
+          -904.94,
+          -29618.62
+         ],
+         [
+          -15779.84,
+          -904.78,
+          -29604.31
+         ],
+         [
+          -15798.24,
+          -904.09,
+          -29615.99
+         ],
+         [
+          -15810.4,
+          -904.23,
+          -29631.62
+         ],
+         [
+          -15801.8,
+          -905.39,
+          -29648.75
+         ],
+         [
+          -15791.21,
+          -904.44,
+          -29662.03
+         ],
+         [
+          -15775.0,
+          -904.38,
+          -29657.96
+         ]
+        ],
+        [
+         [
+          -15788.44,
+          -904.79,
+          -29611.47
+         ],
+         [
+          -15806.01,
+          -903.83,
+          -29627.29
+         ],
+         [
+          -15798.84,
+          -905.49,
+          -29647.34
+         ],
+         [
+          -15785.04,
+          -904.95,
+          -29657.96
+         ],
+         [
+          -15769.37,
+          -904.98,
+          -29651.88
+         ],
+         [
+          -15762.78,
+          -905.0,
+          -29637.34
+         ],
+         [
+          -15766.47,
+          -905.34,
+          -29617.93
+         ]
+        ],
+        [
+         [
+          -15789.88,
+          -905.58,
+          -29654.6
+         ],
+         [
+          -15770.59,
+          -905.38,
+          -29648.91
+         ],
+         [
+          -15765.81,
+          -905.24,
+          -29630.31
+         ],
+         [
+          -15784.8,
+          -905.27,
+          -29614.71
+         ],
+         [
+          -15802.05,
+          -904.53,
+          -29634.6
+         ]
+        ],
+        [
+         [
+          -15768.13,
+          -905.43,
+          -29633.25
+         ],
+         [
+          -15781.98,
+          -905.69,
+          -29618.98
+         ],
+         [
+          -15797.95,
+          -904.83,
+          -29633.29
+         ],
+         [
+          -15789.72,
+          -905.88,
+          -29650.58
+         ],
+         [
+          -15773.79,
+          -905.42,
+          -29647.62
+         ]
+        ],
+        [
+         [
+          -15793.69,
+          -905.16,
+          -29632.93
+         ],
+         [
+          -15785.53,
+          -905.67,
+          -29648.33
+         ],
+         [
+          -15773.12,
+          -905.29,
+          -29641.42
+         ],
+         [
+          -15775.95,
+          -906.18,
+          -29625.13
+         ]
+        ],
+        [
+         [
+          -15778.73,
+          -905.4,
+          -29643.52
+         ],
+         [
+          -15784.92,
+          -906.12,
+          -29630.29
+         ]
+        ],
+        [
+         [
+          -15779.86,
+          -906.03,
+          -29633.5
+         ]
+        ]
+       ],
+       "weary_spell": 83872,
+       "weary_first_ms": 6000,
+       "weary_every_ms": 1500,
+       "weary_count": 6,
+       "radius_m": 50.0,
+       "detonate_spell": 76994,
+       "kill_ms": 500
       },
-      "basis": "Ground and Pound's interrupt armor is only up during the channel (81837 \"IA [DNT]\": 2 normal, 5 veteran); the shards fly outward at 4 m/s for 6 s from a Magma Rock and cast their 2 m circles (guess: the retail units moved 10 s along eight angles, 77005-77031); one bomb per player falls at the start of Inevitable Destruction and goes off when the cast ends (guess)"
+      "basis": "He is immune to crowd control (`cc_immune`): an interrupt that gets past his armor interrupts him and earns his Moment of Opportunity, and its state (a Knockdown, a Root, a Pull) does not land (a tester's review of reference videos, 2026-12-11: only the Moment of Opportunity's standing pose is seen). Ground and Pound's interrupt armor is only up during the channel (81837 \"IA [DNT]\": 2 normal, 5 veteran). The room: a circle from his spawn point (the back wall, where he leaps back to) to the gate (a tester's mark 12 at the farthest point a player can walk, beside Creature2 68396, 2026-12-10): its middle halfway, its radius half the 100.9 m between them, and its walls (`points`, 103 corners in order: a tester's walk along the wall, marks 24 to 129, 2026-12-11; the walls are buildings, not in the terrain heights) for the Magma Shards' edge, the meteors' spots and the rings of Inevitable Destruction (guess, the circle: the side walls were not marked; objective 4346's 37.2 m volume, WorldLocation2 50175, covered only the spawn's end). Transitions: Meteor Storm at 66% and Elemental Swarm at 33% (a tester's review of reference videos, 2026-12-08: the order; the steps a guess); the leap is Spell4 76806 (1 s cast, derived), its 15 m arc our reading of its ForcedMove (dataBits06 15.0, derived reading); nobody is disarmed (a tester, 2026-12-10: 76975 proxies Subdue 76112 at 15 s, but it is not seen in the live fight). At each transition he leaps to his Leap Target (Creature2 68009, derived), which stands on his perch (`leap_target.at`: 80% of the way from where he gets up to a tester's mark 141, as far into the crevice behind him as a player reaches; the tester's call, 2026-12-11), facing as he faced the room's middle from where he gets up (`leap_target.yaw`, the same tester's call), and after it to the room's middle (a tester, 2026-12-10; [P0929] 'jumps to the centre'). Meteor Storm: a meteor (Meteor Unit 68025 casting Meteor Strike 76820, veteran 81726: a 5 m circle, 1.5 s cast, derived) at a random point of the room every 0.1 s from 0.5 s to 28 s (a tester, 2026-12-10: random places around the room, the cadence to tune; the bounds are 76975's two signals at 0.5 s and 28 s, and the veteran storm 81723's meteors run for 28 s from its start, derived). Lines: Phineas says 657166 'Let's see how you handle this!' as the storm's leap begins (a tester, 2026-12-11; it was 657165 'Dodge this!'), 657170 'Another challenger appears!' as the swarm's does, 657168 'This should make things more interesting.' as Inevitable Destruction begins; the urgent panel shows 633488, 633490, 633837 (6 s before the swarm's end, 76982's signal at 27 s) and 633491 (a tester, 2026-12-10). Instability (76777, veteran 82246) on the Flamelings every 3 s from 6 s to 30 s (76982's phases, derived; 'Once the Flameling reaches 10 stacks it will explode!', 633450). Magma Rock: the circle follows for 2.5 s (TelegraphDamage 14202 telegraphTimeEndMs, derived), the landing hurts 3.1 s after the circle stops (a tester, 2026-12-10; 77000's phase at 2.5 s and its 0.45 s delay read 2.95 s, derived reading); the shards start on the edge of the rock's circle, each centred on it (`shards.start_m`: 77000's circle, 5 m, derived; a tester's review of reference footage, 2026-12-11), and fly 30 m from there in 3 s (77005-77031, derived). Inevitable Destruction: one cast at 15% (a tester saw it cast between 18.6k and 15.7k of 130.7k health, 14.2% to 12.0%: the step is at or above 14.2%, and 15% the nearest round one; guess); Growing Weary (83872, 5% more damage taken for 10 s) on him every 1.5 s from 6 s, six times (76991's phases, derived); twelve rings of Summoned Bombs (68079, 76992 summons it) from the edge inward, one every 1.5 s from the start, the last 1.5 s before the end (76991's twelve summon phases, 0 s to 16.5 s, derived; a tester's choice, 2026-12-12, over the earlier reading of the reference videos, about nine waves from about 13 s left), 91 bombs in all, just enough that their 1.1% each comes to all of a player's health (a tester's choice, 2026-12-11: about two hundred were too many), each ring's share by its radius (designed); each ring the share (rings - k) / rings of the way from the middle to the walls less 2 m, turned by the golden angle from the one before (designed); their places worked out once (`positions`, ring by ring, outermost first: x, ground height, z), from the walls and the map's terrain heights (derived; the generator is the script's own `ring_count/3` and `ring_angle/3` with `BezgelorCore.Arena.leg/4` and `BezgelorData.Terrain`); everyone dies when it completes (a tester's review of reference videos, 2026-12-08): as it completes it proxies Burn Down (Detonate - Targets) 76995, which proxies Burn Down (Detonate - AOE) 76994 (derived), whose rows take 1.1% and, 0.5 s later, 200% of the target's maximum health (DamageCalculator parameter type 7, derived); a screen of small hits, then dead (a tester's review of reference videos, 2026-12-11). The script has every fireball cast 76994 at once at every player in the instance, with no search round each one (a tester's review of reference videos, 2026-12-11: all the hits at once, then dead; guess: which units 76995 takes is not settled), and 0.5 s later (the 200% row's delayTime, derived) kills whoever still stands, past anything that would save them (a tester: the 200% catches one-shot survival, a tank's AMP or a medic's probe; guess: that row's target is not settled) Where he lands after each transition (`room.landing`): a tester's mark 13 (2026-12-10); he faces it through the transition casts. Magma Rock is his own cast (76999, 5 s: its cast time, derived): he stands through it. When its circle stops (its second phase, 2.5 s; SpellEffect phase masks name phases by bit, derived) it proxies the throw (77000) in the data; the script starts it then as his cast's proxy, aimed at a unit where the player stood (the Rock 68086, 77000's creature2IdPositionalAoe, no model), not at the player: 77000's circle marks the spot and its rock (ClientMissile 11124, phaseFlags 2) leaves his hand at 77000's second phase, as his cast ends (a tester, 2026-12-10: thrown at the end of the second circle, at where the player left the first; a unit casting 76999 at the spot drew a rock there, and a throw cast anew at 5 s stuck in his hand). Each Instability stack draws a Flameling 1.1 times larger (its Scale row's 1.1, derived, taken once per stack: a guess; a tester, 2026-12-10, saw them stay the same size with the aura alone); the script sends the size. A step his health reaches (a transition, Inevitable Destruction) waits until he is not casting, channelling or held, then begins on his next swing, in its place (a tester, 2026-12-10: as the other bosses). Meteor Strike plays its hit visuals only at its second phase, when it hurts (`meteors.hit_phases`): its first, 0.5 s in, lands only a Fluff on who stands in the circle, and the hit reaction it played there looked like a hit not yet taken (a tester, 2026-12-10). The Flamelings appear evenly spread on a ring 35 m round the middle of the room (`room.landing`, a tester's mark) from a random start, and Inevitable Destruction's rings close in on that middle from 50 m (a tester, 2026-12-10: both centred on the mark, the Flamelings a little in from the walls; the radii are ours: the mark is about 38 m from the gate and 68 m from his spawn point).",
+      "lines": {
+       "speaker": 68342,
+       "storm": 657166,
+       "swarm": 657170,
+       "destruction": 657168
+      },
+      "texts": {
+       "storm": 633488,
+       "swarm": 633490,
+       "swarm_detonate": 633837,
+       "destruction": 633491
+      },
+      "meteors": {
+       "creature": 68025,
+       "spell": {
+        "normal": 76820,
+        "veteran": 81726
+       },
+       "first_ms": 500,
+       "every_ms": 100,
+       "last_ms": 28000,
+       "gone_ms": 2000,
+       "slots": 32,
+       "level": {
+        "normal": 10,
+        "veteran": 50
+       },
+       "faction": 691,
+       "margin_m": 0.0,
+       "hit_phases": [
+        1
+       ]
+      }
      }
     },
     "provenance": "guess"
@@ -8119,13 +8944,13 @@
      ],
      "tuning": {
       "normal": {
-       "health": 40000,
-       "damage_scale": 0.08
+       "health": 40000
       },
       "veteran": {
        "health": 320000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8178,13 +9003,13 @@
      "stationary": true,
      "tuning": {
       "normal": {
-       "health": 5000,
-       "damage_scale": 0.08
+       "health": 5000
       },
       "veteran": {
        "health": 60000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8217,8 +9042,7 @@
      "stationary": true,
      "tuning": {
       "normal": {
-       "health": 40000,
-       "damage_scale": 0.08
+       "health": 40000
       },
       "veteran": {
        "health": 320000
@@ -8232,7 +9056,8 @@
         "untargetable": true
        }
       }
-     ]
+     ],
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8246,7 +9071,7 @@
     "normal": 68242,
     "veteran": 71208
    },
-   "basis": "Creature2 68242 / 71208 \"e4498 - Icebox Mk. 2 - Probe\"; health a guess",
+   "basis": "Creature2 68242 / 71208 \"e4498 - Icebox Mk. 2 - Probe\"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran a guess",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -8285,13 +9110,13 @@
      ],
      "tuning": {
       "normal": {
-       "health": 3500,
-       "damage_scale": 0.08
+       "health": 7300
       },
       "veteran": {
        "health": 30000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8323,13 +9148,13 @@
      ],
      "tuning": {
       "normal": {
-       "health": 6000,
-       "damage_scale": 0.08
+       "health": 6000
       },
       "veteran": {
        "health": 50000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8361,13 +9186,13 @@
      "stationary": true,
      "tuning": {
       "normal": {
-       "health": 12000,
-       "damage_scale": 0.08
+       "health": 12000
       },
       "veteran": {
        "health": 100000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },
@@ -8377,29 +9202,22 @@
    "id": "flameling",
    "name": "Flameling",
    "role": "trash",
+   "loot": "none",
    "creature_id": {
     "normal": 67977,
     "veteran": 71229
    },
-   "basis": "Creature2 67977 / 71229 \"e4346 - Room 3 - Boss - Fire Add\"; health a guess; it detonates (Spell4 76781, \"Adds (Detonate)\") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s",
+   "basis": "Creature2 67977 / 71229 \"e4346 - Room 3 - Boss - Fire Add\"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran a guess; it detonates (Spell4 76781, \"Adds (Detonate)\") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s",
    "script": {
-    "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
+    "basis": "derived (spells) / reference (kit) / guess (health); its swings are Burn, Spell4 76774 / 76776 (auto-attacks #1 and #2, 7 m, phys 0.25 / 1.2, derived), so it reaches only as far as they do (a tester, 2026-12-10: cast as a timed ability it hit from across the room); leash 200 m, the whole room (a tester, 2026-12-10: at 60 m it reset when pulled away from where it appeared)",
     "encounter": {
-     "leash_range": 60.0,
-     "auto_attack": false,
-     "events": false,
-     "abilities": [
-      {
-       "name": "Burn",
-       "spell4_id": 76774,
-       "first_ms": 1500,
-       "every_ms": 2500,
-       "jitter_ms": 1000,
-       "target": "target",
-       "basis": "derived (spell: phys 0.25 / 1.2) / guess (cadence); Spell4 76774; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
-       "provenance": "guess"
-      }
+     "leash_range": 200.0,
+     "auto_attack": [
+      76774,
+      76776
      ],
+     "events": false,
+     "abilities": [],
      "phases": [
       {
        "id": 1,
@@ -8410,13 +9228,13 @@
      ],
      "tuning": {
       "normal": {
-       "health": 2500,
-       "damage_scale": 0.08
+       "health": 11300
       },
       "veteran": {
        "health": 20000
       }
-     }
+     },
+     "helpers_inherit": true
     },
     "provenance": "guess"
    },

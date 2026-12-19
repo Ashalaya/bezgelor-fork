@@ -142,7 +142,7 @@ def instance_creatures():
     """creature_id -> list of (instance slug, role) for every creature id found in instances/*.json."""
     out = collections.defaultdict(list)
     d = os.path.join(g.DATA, 'instances')
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         data = json.load(open(os.path.join(d, f)))
         slug = data.get('slug') or f[:-5]
 

@@ -108,11 +108,13 @@ defmodule BezgelorWorld.Guild.Types do
   def channels(type), do: Map.get(@channels, type)
 
   @doc """
-  Whether members must share the faction of the guild: everything but circles
-  (circles are the social groups that cross factions). Designed.
+  Whether members must share the faction of the guild. Circles and guilds never
+  are; war parties, arena teams and communities always are (PvP between the
+  factions, housing). Designed: retail kept guilds to one faction.
   """
   @spec faction_locked?(integer()) :: boolean()
-  def faction_locked?(type), do: type != @circle
+  def faction_locked?(type) when type in [@circle, @guild], do: false
+  def faction_locked?(_type), do: true
 
   @doc "Minimum level to register: GameFormula 1044 (guild), 872 (war party); none for the rest."
   @spec min_level(integer()) :: non_neg_integer()

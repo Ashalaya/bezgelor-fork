@@ -20,14 +20,15 @@ defmodule BezgelorWorld.Zone.Harvest do
   (`refused/4`). A pet or a creature never damages a node.
 
   Units of the same type without a gathering tradeskill (the Fallen Trees of "A
-  Fiery Escape") are quest objects: they are damaged and die as creatures do.
+  Fiery Escape") are quest objects: they are damaged and die as creatures do,
+  but leave no corpse: they go at once and come back on their respawn timer
+  (`Zone.Creatures`).
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
   (`BezgelorWorld.Interaction.range/0`), under the same tier and level rules
   and, for a tradeskill that has tools, with a matching tool of the node's tier
-  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`; off with
-  `config :bezgelor_world, :require_gathering_tool, false`). Breaking a node needs
+  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`). Breaking a node needs
   no tool. The client builds its "F" prompt from an activate spell that a node's
   creature lacks, so each node has an invisible companion unit carrying it
   (`Zone.Creatures`, `harvest_companion`); pressing the companion gathers the node
@@ -128,6 +129,8 @@ defmodule BezgelorWorld.Zone.Harvest do
 
   # The node goes, its yield drops for the gatherer and the tradeskill gets its XP.
   defp gather(state, guid, cid, character, conn, node, spawn_def, info) do
+    # What is left of a yield rolled while it was mined (`damaged/4`), read before the node goes.
+    mined = get_in(state.zone_creatures.creatures, [node.guid, :mined_drops])
     zone_creatures = Creatures.remove(state.zone_creatures, node.guid)
 
     # The invisible unit that gave the node its "F" prompt goes with it, or it stays behind offering a
@@ -142,7 +145,9 @@ defmodule BezgelorWorld.Zone.Harvest do
     schedule_respawn(spawn_def)
 
     # A node on a residence's plot: a neighbour's yield is split with the owner.
-    drops = state |> HousingPlugs.harvested(guid, spawn_def, Yields.roll(info))
+    # (An ore or relic node's yield follows its health: `Yields.table/1`.)
+    # (Chunks already dropped while it was mined, `damaged/4`, are not dropped again.)
+    drops = state |> HousingPlugs.harvested(guid, spawn_def, mined || Yields.roll(info && Map.put(info, :max_health, node.max_health)))
     state = Loot.harvested(state, guid, node, drops)
 
     {ts, tier} = if info, do: {info.tradeskill_id, info.tier}, else: {nil, nil}
@@ -170,6 +175,50 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     state
   end
+
+  @doc """
+  A gathering node `target_guid` was hit by `attacker_guid`'s damage and lives on, from `health_before`.
+  An ore or relic node whose health steps are known (`BezgelorData.NodeHealthSteps`) drops a chunk of its
+  ore each time its health falls past a step, as retail did while it was mined (a community tester): its
+  yield is rolled at the first such chunk (`Yields.roll/2`, by its health) and kept, and what is left of
+  it drops when it breaks (`destroyed/4`). A node on a residence's plot keeps its yield to the end
+  (`HousingPlugs` splits it there). Anything else is left alone.
+  """
+  @spec damaged(map(), non_neg_integer(), non_neg_integer(), number()) :: map()
+  def damaged(state, attacker_guid, target_guid, health_before) do
+    with {node, spawn_def, info} <- node_at(state, target_guid),
+         false <- Map.has_key?(spawn_def, :housing),
+         step when is_integer(step) <- BezgelorData.NodeHealthSteps.step(node.creature_id),
+         %{} <- state.player_info[attacker_guid],
+         crossed when crossed > 0 <- steps_lost(node, step, node.health) - steps_lost(node, step, health_before) do
+      creature = Map.fetch!(state.zone_creatures.creatures, target_guid)
+      drops = Map.get(creature, :mined_drops) || Yields.roll(Map.put(info, :max_health, node.max_health))
+
+      {now, left} =
+        case drops do
+          [%{count: n} = primary | rest] when n > 0 ->
+            now = min(crossed, n)
+            {[%{primary | count: now}], if(n - now > 0, do: [%{primary | count: n - now} | rest], else: rest)}
+
+          _ ->
+            {[], drops}
+        end
+
+      # (Kept on the node itself, so it goes with it: a respawned node rolls anew.)
+      zone_creatures = Creatures.update(state.zone_creatures, target_guid, &Map.put(&1, :mined_drops, left))
+      state = %{state | zone_creatures: zone_creatures}
+      Loot.harvested(state, attacker_guid, node, now)
+    else
+      _ -> state
+    end
+  rescue
+    error ->
+      Logger.error("[Harvest] #{target_guid} hit by #{attacker_guid} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
+      state
+  end
+
+  # Whole health steps a node of its maximum has lost at `health`.
+  defp steps_lost(node, step, health), do: div(trunc(node.max_health - max(health, 0)), step)
 
   @doc """
   The harvest data (`BezgelorData.Tradeskills.harvest_node/1`) of a gathering
@@ -264,16 +313,12 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # The tool in the Tool slot must be one for the node's tradeskill, of its tier
-  # (BezgelorWorld.Harvest.Tools; off with `:require_gathering_tool` false).
+  # (BezgelorWorld.Harvest.Tools).
   defp tool_check(_cid, nil), do: :ok
 
   defp tool_check(cid, info) do
-    if Tools.required?() do
-      equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
-      Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
-    else
-      :ok
-    end
+    equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
+    Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
   end
 
   @doc """

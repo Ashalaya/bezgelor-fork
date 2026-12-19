@@ -137,7 +137,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
     end
 
     test "the basis says when the targets are a guess" do
-      assert ScientistPlan.basis(mission(3159)) =~ "guess"
+      assert ScientistPlan.basis(mission(1887)) =~ "guess"
       assert ScientistPlan.basis(mission(1251)) == "derived"
     end
 

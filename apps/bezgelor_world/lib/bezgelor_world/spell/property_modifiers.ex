@@ -16,11 +16,16 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       (`Spell.FoodBuffs`, 32 effects of 16 spells): the rule is confirmed
       from the client code, but the other type 18 modifiers (187 effects)
       are not yet released and stay as they were;
+    * tank stance effect 220114 adds a share of the caster's Support Power
+      (parameter type 13) to Strikethrough. The stance's periodic proxy
+      refreshes the amount when it reapplies the aura;
     * a modifier is flat (plus level scaling) when dataBits03 or an item
-      budget amount is set, else a percentage when dataBits02 is; level
-      scaling applies alongside either.
+      budget or Support Power amount is set, else a percentage when
+      dataBits02 is; level scaling applies alongside either.
 
-  Unlike NexusForever (whose removal is a TODO), modifiers end with their aura.
+  The class rating conversions (type 145) add a fraction of one effective
+  rating to another without reducing the source. Like type 11 modifiers, they
+  end with their aura.
   """
 
   alias BezgelorData.Store
@@ -28,21 +33,118 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
 
   # SpellEffectParameterType ItemBudget
   @item_budget 18
+  @support_power 13
+  @unit_property_conversion 0x91
 
-  @doc "The modifier fields an aura needs, from its Spell4Effects row."
+  # Build 16042 class tooltips with explicit per-stack amounts. The stack
+  # group sets the cap, not the modifier rule (docs/design/designed-values.md).
+  @verified_stack_flats [
+    91_462,
+    138_554,
+    138_560,
+    138_561,
+    145_187,
+    147_730,
+    147_783,
+    148_057,
+    148_058,
+    148_059,
+    149_167,
+    178_585,
+    209_925,
+    209_926,
+    209_927,
+    217_975,
+    229_864,
+    229_865,
+    229_866,
+    229_930
+  ]
+  @verified_stack_multipliers [137_162, 137_224, 137_226, 217_981, 221_395]
+
+  # Siege Morale's six auras write their one outgoing damage penalty to both
+  # attack categories and damage types. Keep the category auras but count
+  # only the matching damage-type penalty.
+  @redundant_morale_category_rows [
+    126_428,
+    126_429,
+    126_430,
+    126_438,
+    126_439,
+    126_440,
+    126_448,
+    126_449,
+    126_450,
+    126_462,
+    126_463,
+    126_464,
+    126_472,
+    126_473,
+    126_474,
+    126_482,
+    126_483,
+    126_484
+  ]
+
+  @doc "The modifier fields an aura needs, from its Spell4Effects row and the caster's current properties."
   @spec from_effect(map()) :: map()
-  def from_effect(effect) do
+  @spec from_effect(map(), map()) :: map()
+  def from_effect(effect, caster \\ %{}) do
     property = Map.get(effect, :dataBits00, 0)
 
     %{
       property: property,
       priority: Map.get(effect, :dataBits01, 0),
-      percentage: float(Map.get(effect, :dataBits02, 0)),
-      flat: float(Map.get(effect, :dataBits03, 0)),
+      percentage: percentage(effect),
+      flat: float(Map.get(effect, :dataBits03, 0)) + support_amount(effect, caster),
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
   end
+
+  @doc "A supported type 145 rating conversion, or nil for an unverified row."
+  @spec conversion_from_effect(map()) :: map() | nil
+  def conversion_from_effect(%{
+        id: id,
+        effectType: @unit_property_conversion,
+        dataBits00: 47,
+        dataBits01: 60,
+        dataBits02: bits
+      })
+      when id in [157_947, 229_304] do
+    # Power Converter (tooltip 533141) and Eradicate (450095).
+    case float(bits) do
+      fraction when fraction > 0.0 ->
+        %{
+          property: 60,
+          priority: 0,
+          percentage: 0.0,
+          flat: 0.0,
+          per_level: 0.0,
+          budget: 0.0,
+          conversion: {47, fraction}
+        }
+
+      _ ->
+        nil
+    end
+  end
+
+  def conversion_from_effect(_effect), do: nil
+
+  defp percentage(%{id: id}) when id in @redundant_morale_category_rows, do: 0.0
+  defp percentage(effect), do: float(Map.get(effect, :dataBits02, 0))
+
+  # Build 16042 tooltip 733241 and row 220114 agree on Support Power, not raw rating.
+  # Other property auras with parameter 13 do not share this verified interpretation.
+  defp support_amount(
+         %{id: 220_114, parameterType00: @support_power, parameterValue00: scale},
+         caster
+       )
+       when is_number(scale),
+       do: DamageCalculator.support_power(caster) * scale
+
+  defp support_amount(_effect, _caster), do: 0.0
 
   # valuePerPoint x the summed ItemBudget parameter values (0.0 without one).
   # Limited to the food buff spells: the general rule (client 0x1404de840)
@@ -74,9 +176,13 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   """
   @spec apply(map(), [map()], pos_integer(), (non_neg_integer() -> number())) :: map()
   def apply(properties, auras, level, default \\ fn _ -> 0.0 end) do
-    auras
-    |> Enum.filter(&match?(%{modifier: %{}}, &1))
-    |> Enum.map(&stacked/1)
+    {conversions, ordinary} =
+      auras
+      |> Enum.filter(&match?(%{modifier: %{}}, &1))
+      |> Enum.map(&stacked/1)
+      |> Enum.split_with(&Map.has_key?(&1, :conversion))
+
+    ordinary
     |> Enum.sort_by(& &1.priority, :desc)
     |> Enum.reduce(properties, fn m, props ->
       value = Map.get_lazy(props, m.property, fn -> default.(m.property) end) / 1
@@ -92,14 +198,33 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       value = if m.per_level != 0.0, do: value + m.per_level * level, else: value
       Map.put(props, m.property, value)
     end)
+    |> then(fn effective ->
+      Enum.reduce(conversions, effective, fn %{
+                                               property: destination,
+                                               conversion: {source, fraction}
+                                             },
+                                             props ->
+        amount = Map.get_lazy(effective, source, fn -> default.(source) end) * fraction
+        Map.update(props, destination, default.(destination) + amount, &(&1 + amount))
+      end)
+    end)
   end
 
   # The Explorer Trailblazing buff (46279) "can stack up to five times": each stack adds its
   # percentage, so n stacks of x1.3 give x(1 + 0.3 n). Designed (docs/design/designed-values.md):
-  # no client or retail source says how stacks combine. Other stacking spells keep one application
+  # no client or retail source says how its stacks combine. Other unverified buffs keep one application
   # of their modifier until `:stack_property_modifiers` is `:all` (1,302 spells have a stack cap
   # above 1 and a property modifier); `:off` turns it off for the buff too.
   @trailblazing 46_279
+
+  defp stacked(%{effect_id: id, modifier: modifier, stacks: stacks})
+       when id in @verified_stack_flats and is_integer(stacks) and stacks > 1,
+       do: %{modifier | flat: modifier.flat * stacks}
+
+  # Add the percentage bonus, not the whole multiplier.
+  defp stacked(%{effect_id: id, modifier: modifier, stacks: stacks})
+       when id in @verified_stack_multipliers and is_integer(stacks) and stacks > 1,
+       do: %{modifier | percentage: 1.0 + (modifier.percentage - 1.0) * stacks}
 
   defp stacked(%{modifier: m} = aura) do
     n = Map.get(aura, :stacks, 1) || 1

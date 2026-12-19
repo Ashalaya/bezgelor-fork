@@ -57,6 +57,47 @@ defmodule BezgelorWorld.Combat.MissileImpactTest do
     assert_consistent(ctx.zone)
   end
 
+  test "Mind Burst finishes after impact even if its caster dies in flight", %{zone: zone} do
+    caster = enter_player(zone, 1, class: 3, level: 15, position: @pos)
+    target = enter_player(zone, 2, level: 15, position: ahead(@pos, 0.0, 15.0), faction: 167)
+
+    # A single hit against a player who cannot deflect it.
+    :ok = Instance.update_entity(zone, caster, &Map.put(&1, :properties, %{154 => 0.0}))
+    :ok = Instance.update_entity(zone, target, &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0}))
+
+    Instance.pvp(zone, {
+      :setup,
+      %{
+        match_id: 61,
+        map_id: 27,
+        world_id: 797,
+        teams: %{1 => 0, 2 => 1},
+        names: %{1 => "Esper", 2 => "Enemy"},
+        prep_ms: 1_000,
+        match_ms: 60_000,
+        wave_ms: 30_000
+      }
+    })
+
+    Instance.pvp(zone, {:state, :in_progress})
+    Instance.change_vital(zone, caster, 6, 1)
+    flush_sent()
+    cast(zone, caster, @mind_burst, target)
+
+    assert_receive {:sent, 1, :server_spell_go, <<cast_id::little-32, _::binary>>}, 2_000
+    assert %{impact_results: 1} = zone_state(zone).player_info[caster].caster.finishing[cast_id]
+    assert {:ok, :killed} = Instance.death_admin(zone, caster, :kill)
+    assert zone_state(zone).player_info[caster].ghost
+
+    assert_receive {:sent, 1, opcode, <<^cast_id::little-32, _::binary>>}
+                   when opcode in [:server_spell_effect_result_announce, :server_spell_finish],
+                   3_000
+
+    assert opcode == :server_spell_effect_result_announce
+    assert_receive {:sent, 1, :server_spell_finish, <<^cast_id::little-32>>}, 2_000
+    refute Map.has_key?(zone_state(zone).player_info[caster].caster.finishing, cast_id)
+  end
+
   test "a creature that dies before the missile arrives takes nothing; no crash", ctx do
     yaw = 0.0
 

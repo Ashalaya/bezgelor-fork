@@ -35,7 +35,7 @@ housing, guilds, social, mail, accounts, server, portal) and to one of six **ris
 
 ### The roles
 
-The server comes with eight roles. Each is a rule over the tiers and domains, so a permission added in a later
+The server comes with ten roles. Each is a rule over the tiers and domains, so a permission added in a later
 version reaches the right roles by itself.
 
 | Role | Gets | In practice |
@@ -43,11 +43,13 @@ version reaches the right roles by itself.
 | **Player** | No staff permissions (only the Signature account features) | Every account has it |
 | **Tester** | The tester tools (`tester.tools`), on your own character only | Quest info, list, setup and the quest shortcuts, teleports to a quest, its next step or a creature, level, experience, revive and die, and killing the creature you target: the Field Kit's tester forms. Not staff: no admin pages and no other command. Every account on a testing instance has it ([Server instances](../../design/instances.md)) |
 | **PTR Tester** | Entry to the test world (`testing.enter`), nothing else | Lets an account select the test world in Change Realm on the live server and enter it, when the test world's realm row requires that permission; everyone else sees it listed but cannot enter ([Test world](../../design/test-world.md)). Not staff: no admin pages and no command on live. Super Admin holds `testing.enter` too; the other staff roles do not, so give staff who test this role as well |
+| **Bot User** | Running bots of their own (`bots.run`), nothing else | Makes a key on the website and connects a bot program with it ([Bots](../../design/bot-link.md)). Not staff |
+| **Bot Companions** | `bots.run` and `bots.companions` | For the account of the server's own bot program: its bots may also fill a player's group. Not staff |
 | **Moderator** | `read` in every domain, and everything in the social domain | Looks at everything; mutes, kicks, bans, reads chat logs, sends announcements, handles bug reports and player ideas. No commands but the ones that only show something |
 | **Game Master** | `read`, `assist` and `character` everywhere | Teleports, revives, sets levels, runs quests, grants titles and reputation. Cannot create currency or items, or change the world |
 | **Senior GM** | The Game Master's tiers, and `economy` and `world` | Also grants currency, items and mounts, runs the store, starts events, uses the script and loot test aids |
 | **Admin** | Every tier | Everything, including bans, accounts and server settings, except managing roles |
-| **Super Admin** | Everything | Including giving roles, creating and editing them, and a few dangerous switches (system mail to everyone, maintenance mode) |
+| **Super Admin** | Everything | Including giving roles, creating and editing them, a few dangerous switches (system mail to everyone, maintenance mode) and Grafana administration (`server.manage_monitoring`) |
 
 The built-in roles cannot be deleted and their rules cannot be changed on the website: the server sets them at
 every start.
@@ -194,6 +196,7 @@ From NexusForever's character commands.
 | `/c death kill` | `characters.kill` | Die now, to try the death dialog |
 | `/c death revive` | `characters.revive` | Wake up where you lie, at full health, free |
 | `/c death cooldown` | `characters.revive` | End your Wake Here cooldown |
+| `/c death god [on or off]` | `world.death_rules` | God mode for you, to test with: incoming damage (swings, spells, falls, scripted wipes) leaves your health as it is, until you log out or the server restarts; no argument toggles it, and `/c death status` says when it is on. `/c death kill` still kills |
 | `/c death mode <gentle or retail>` | `world.death_rules` | Switch the whole server to the gentle or the retail death values, until it restarts |
 | `/c death fall` | `world.death_rules` | Fall damage's mode on this server: `on` (the default: falls take health, a long one kills, and each is written to the server log; a tester who dies of a fall comes back with `/c death revive`), `log` (each fall is written to the server log with what it would cost, nothing is taken) or `off` |
 | `/c death fall <off, log or on>` | `world.death_rules` | Switch fall damage on this server until it restarts; `FALL_DAMAGE=off`, `log` or `on` in the server's environment sets it at the start. A test world on its own node switches alone |
@@ -496,6 +499,12 @@ is the guild you belong to, or else your first circle.
 
 ## Debugging
 
+### Connection round trips
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c latency` | `server.view_metrics` | Every player connection that has reported network statistics, one line each: character name, sample count, and the p50, p95 and maximum round trip in milliseconds, worst p95 first (at most 40 lines, then how many are left). Records are kept per character session: a line is logged at logout and one row is written to `connection_latency` with the player's network prefix, never the address. Nothing in the game reads it |
+
 ### Scripts and creatures
 
 From NexusForever's script commands (`reload`), with testing aids added.
@@ -508,8 +517,10 @@ From NexusForever's script commands (`reload`), with testing aids added.
 | `/c script signal <name> [boss]` | `world.scripts` | Send a signal to your zone's map scripts; world bosses answer `summon`, `spawn_now` and `despawn` (`boss` picks one where a world has several) |
 | `/c script cinematic <name>` | `world.scripts` | Play a cinematic to yourself: northern_wilds, everstar, crimson, levian or tutorial |
 | `/c script damage <percent>` | `world.scripts` | Your target loses that share of its maximum health, dealt by you |
+| `/c script interrupt` | `world.scripts` | Your target's cast stops as if an interrupt got through its armor (a Moment of Opportunity, and a boss script hears it: a shield breaks) |
+| `/c script aura <spell id>`, `aura off <spell id>` | `world.scripts` | A spell's aura on yourself, as a script's `aura` / `unaura` puts it on, to try a scene's buff before writing it into a stage |
 | `/c script mark [label]`, `marks`, `marks show [creature id]`, `marks hide`, `mark clear` | `world.scripts` | Note where you stand and how you face in a list for this world, written to a file for the instance data; `marks` shows the list and `mark clear` empties it; `marks show` stands a creature (the kind of your target, or the one named) on each mark, facing as marked, and `marks hide` removes them |
-| `/c place show`, `here`, `set <x> <y> <z> [yaw]`, `nudge <x or y or z or yaw> <by>`, `near [metres]`, `pick [unit]`, `list`, `forget` | `world.scripts` | Put your target (a console, a button, a prop) where you stand or at a position, turn it (yaw in degrees), and list what was placed in this world; `near` lists the creatures around you with their unit ids and `pick <unit>` places that unit instead of your target, for a unit that cannot be selected (`pick` alone returns to the target); placings last as long as the unit and are written to a file for the instance data |
+| `/c place show`, `here`, `set <x> <y> <z> [yaw]`, `nudge <x or y or z or yaw or pitch or roll> <by>`, `state <n>`, `near [metres]`, `pick [unit]`, `list`, `forget` | `world.scripts` | Put your target (a console, a button, a prop) where you stand or at a position, turn it (angles in degrees; pitch and roll tip it, and it keeps the tilt through the other words), send its stand state (`state <n>`: which look a state number gives), and list what was placed in this world; `near` lists the creatures around you with their unit ids and `pick <unit>` places that unit instead of your target, for a unit that cannot be selected (`pick` alone returns to the target); placings last as long as the unit and are written to a file for the instance data (a tipped unit's `pitch` and `roll`, in degrees, are written with its position and yaw; `state` is not written) |
 | `/c scene <words>` | `world.scripts` | Play, pause, wind and change a staged scene of your zone while you watch it (Protogames Academy's welcome): `play [ms]`, `pause`, `seek <ms>`, `step <ms>`, `rate <x>`, `stop`, `show`, `set <path> <value>`, `nudge <path> <delta>`, `shift <from> <to> <delta> [u1,p,end]`, `here <u1.key2> pos\|look`, `addkey <u1> <ms>`, `delkey <u1.key2>`, `addev <u1\|p> <ms> <spell4\|v<visual>>`, `delev <u1.ev0>`, `try <u1\|p> <spell4\|v<visual>>`, `clear [spell4]`, `reset`, `dump`. Paths: `u<N>.key<I>.at\|x\|y\|z\|lx\|ly\|lz`, `u<N>.ev<J>`, `p.ev<J>`, `...ev<J>.spell`, `end_ms` |
 | `/c creature attack <spell4Id>` | `world.creatures` | Your target attacks with this spell from now on; 0 gives it back its own |
 | `/c creature turn [sweep or snap]` | `world.creatures` | How creatures turn to the player they fight on this server, until it restarts: `snap` at once (the default), `sweep` through the headings between over half a second (`CREATURE_TURN` sets it at the start); with no word, shows it |

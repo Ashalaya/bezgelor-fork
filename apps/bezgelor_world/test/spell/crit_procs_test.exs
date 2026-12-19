@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties, Prerequisite, Procs}
+  alias BezgelorWorld.Spell.{Auras, Caster, ForcedAction, PlayerProperties, Prerequisite, Procs}
   alias BezgelorWorld.Zone.SpecHooks
 
   @pos {100.0, 0.0, 100.0}
@@ -18,6 +18,9 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
   @kick 38_017
   @on_start 46_707
   @breaching_fluff 54_378
+  @spellslinger_start 69_704
+  @flame_burst 30_666
+  @flame_fluff 69_706
 
   defp warrior(auras, crit_rating \\ 100_000.0) do
     %{
@@ -120,8 +123,88 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
     assert crits(actions) == []
   end
 
+  test "Lethal's first stealth attack crits through Shred's damage proxy after stealth breaks" do
+    foe = enemy()
+
+    me =
+      warrior([45_057], 0.0)
+      |> Map.merge(%{
+        class: 5,
+        stealthed?: true,
+        properties: PlayerProperties.base(5, 10) |> Map.put(34, 0.0)
+      })
+
+    {_c, passive} = cast_and_execute(me, %{spell4_id: 45_057, user_initiated: false}, foe, 9_999)
+
+    assert [listener] =
+             for(
+               {:apply_aura, guid, %{effect_id: 147_119} = aura} <- passive,
+               guid == me.guid,
+               do: aura
+             )
+
+    {stance_auras, _events} = Auras.add(%{}, listener, 0)
+    assert {^stance_auras, [], []} = Procs.fire(stance_auras, :left_stealth, me.guid, nil, 0)
+
+    assert {_auras, _events, [{holder, %{spell4_id: 60_724} = proc_request}]} =
+             Procs.fire(stance_auras, :entered_stealth, me.guid, nil, 0, random: fn -> 0.0 end)
+
+    assert holder == me.guid
+    {_c, buff} = cast_and_execute(me, proc_request, foe, 9_999)
+
+    assert [aura] =
+             for(
+               {:apply_aura, guid, %{effect_id: 146_910} = aura} <- buff,
+               guid == me.guid,
+               do: aura
+             )
+
+    {auras, _events} = Auras.add(%{}, aura, 0)
+    me = Map.put(me, :forced_actions, ForcedAction.auras(auras))
+
+    # Shred's parent 38765 is not in direct-attack group 333. Its damage child 38767 is.
+    refute 333 in Store.get_spell4_groups(38_765)
+    assert 333 in Store.get_spell4_groups(38_767)
+    request = %{spell4_id: 38_765, target_id: foe.guid}
+
+    {caster, start} = Caster.cast(Caster.new(), request, me, 0)
+    assert {:cast_started, me.guid, 38_765, true} in start
+
+    visible = %{me | stealthed?: false}
+    after_break = %{visible | forced_actions: %{}}
+    {_caster, actions} = run(caster, start, after_break, world([foe], 9_999), start)
+
+    # The child has one damage row, 83788, enabled in all three of its SpellPhase rows.
+    target = foe.guid
+    source = %{spell4_id: 38_767, root_spell4_id: 38_765}
+
+    damage = fn actions ->
+      for {:damage, ^target, amount, ^source} <- landed(actions), do: amount
+    end
+
+    assert crits(actions) == List.duplicate({:dealt_crit, me.guid, target, source}, 3)
+    forced_damage = damage.(actions)
+    assert length(forced_damage) == 3
+
+    for {unit, press} <- [
+          {visible, request},
+          {%{me | forced_actions: %{}}, request},
+          {me, Map.put(request, :periodic_origin, true)}
+        ] do
+      {caster, start} = Caster.cast(Caster.new(), press, unit, 0)
+      {_caster, actions} = run(caster, start, after_break, world([foe], 9_999), start)
+      assert crits(actions) == []
+      ordinary_damage = damage.(actions)
+      assert length(ordinary_damage) == 3
+
+      assert Enum.all?(Enum.zip(forced_damage, ordinary_damage), fn {forced, ordinary} ->
+               ordinary > 0 and forced > ordinary
+             end)
+    end
+  end
+
   # The client checks Breaching Strikes' cast prerequisite 22726 (type 15, under spell 54378)
-  # itself and only lights the ability while the Fluff is on the player; the server does not.
+  # and only lights the ability while the Fluff is on the player.
   test "Breaching Strikes asks for the Fluff; the proc's cast puts it on the Warrior for 6 s" do
     {:ok, %{prerequisiteTypeId0: 15, value0: @breaching_fluff}} = Store.get_prerequisite(22_726)
     {:ok, %{base_spell_id: _}} = Store.get(:spells, 32_353)
@@ -149,11 +232,12 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
       }
     end
 
-    # The Engineer's and Medic's are cast for their Multi-Hit rows only (multi_hit_test.exs), the
-    # Spellslinger's for Flame Burst's Crit Fluff (flame_burst_crit_test.exs).
-    test "the Warrior's is cast, those with a Multi-Hit row, and the Spellslinger's" do
-      for cast <- [@on_start, 58_450, 52_081, 69_704], do: assert(SpecHooks.class_start_passive?(cast))
-      for other <- [75_261, 70_634], do: refute(SpecHooks.class_start_passive?(other))
+    # The Engineer's and Medic's are cast for their Multi-Hit rows only (multi_hit_test.exs).
+    test "only class passives with supported rows are cast" do
+      for cast <- [@on_start, 58_450, 52_081, 70_634, @spellslinger_start],
+          do: assert(SpecHooks.class_start_passive?(cast))
+
+      refute SpecHooks.class_start_passive?(75_261)
     end
 
     test "its crit proc gives the Fluff on every critical, past its 60 'charges'" do
@@ -177,5 +261,54 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
       assert {left, [], [_]} = Procs.fire(auras, :dealt_crit, 7, 9, 250)
       assert [_] = Auras.procs(left, 145)
     end
+  end
+
+  test "a Quick Draw crit readies slotted Flame Burst on the Spellslinger once every 500 ms" do
+    holder = %{warrior([]) | class: 7}
+    foe = enemy()
+
+    start_spells =
+      SpecHooks.aura_spells(%{class: 7}, BezgelorDb.ActionSets.new_state(), holder.level)
+
+    assert @spellslinger_start in start_spells
+
+    startup = %{spell4_id: @spellslinger_start, user_initiated: false}
+    {_caster, actions} = cast_and_execute(holder, startup, foe, 10_000)
+
+    crit_auras =
+      for {:apply_aura, guid, %{proc: %{trigger: 145}} = aura} <- actions,
+          guid == holder.guid,
+          do: aura
+
+    assert [%{effect_id: 175_756} = proc] = crit_auras
+    {auras, _} = Auras.add(%{}, proc, 0)
+
+    fire = fn auras, unit, spell, root, at ->
+      Procs.fire(auras, :dealt_crit, unit.guid, foe.guid, at,
+        source: %{spell4_id: spell, root_spell4_id: root},
+        met?: fn id, guid, other ->
+          assert {guid, other} == {unit.guid, foe.guid}
+          Prerequisite.met?(id, unit, foe)
+        end
+      )
+    end
+
+    assert {_, [], []} = fire.(auras, holder, 43_498, 43_468, 0)
+
+    slotted = %{holder | action_set: [@flame_burst]}
+    # Quick Draw's impact belongs to group 333. Ignite's initiating spell does not.
+    assert {_, [], []} = fire.(auras, slotted, 34_756, 0, 0)
+    assert {auras, [], [{caster_guid, request}]} = fire.(auras, slotted, 43_498, 43_468, 0)
+    assert caster_guid == slotted.guid
+    # Procs.fire names the unit the proc is cast at, the caster itself included (#2206, PR #2285).
+    assert request == %{spell4_id: @flame_fluff, target_id: caster_guid, user_initiated: false}
+
+    {_caster, actions} = cast_and_execute(slotted, request, foe, 10_000)
+
+    applied = Enum.filter(actions, &match?({:apply_aura, _, _}, &1))
+    assert [{:apply_aura, ^caster_guid, %{spell4_id: @flame_fluff, duration: 5_000}}] = applied
+
+    assert {_, [], []} = fire.(auras, slotted, 43_498, 43_468, 499)
+    assert {_, [], [{^caster_guid, ^request}]} = fire.(auras, slotted, 43_498, 43_468, 500)
   end
 end

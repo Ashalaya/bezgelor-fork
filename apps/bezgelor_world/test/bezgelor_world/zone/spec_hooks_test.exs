@@ -10,11 +10,15 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorData.Abilities
   alias BezgelorDb.ActionSets
+  alias BezgelorProtocol.AbilityPackets
+  alias BezgelorProtocol.Handler.CastSpellHandler
   alias BezgelorProtocol.Packets.World.{ClientCommitAmpSpec, ClientNonSpellActionSetChanges}
   alias BezgelorProtocol.Packets.World.{ClientRequestActionSetChanges, ClientRespecAmps}
   alias BezgelorWorld.Ability.{Loadout, Persistence, Wallet}
+  alias BezgelorWorld.AmpWire
   alias BezgelorWorld.Spell.PropertyModifiers
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.TestHelpers
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerResources}
 
   # Warrior abilities: Emergency Reserves (self cast, 9 tiers), Relentless Strikes, Kick
   @reserves 18585
@@ -43,7 +47,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     {:ok, zone: {world_id, 1}, pid: pid}
   end
 
-  # A fake connection reporting every packet sent to it as {:sent, opcode, data}.
+  # A fake connection reporting packets and ability-slot updates in arrival order.
   defp connection do
     test = self()
 
@@ -51,6 +55,12 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       loop = fn loop ->
         receive do
           {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {:sent, opcode, data})
+
+          {:ability_slots_changed, entry_ref, slots, packets} ->
+            if is_reference(entry_ref), do: send(test, {:map_entry_packets, entry_ref, packets})
+            if slots, do: send(test, {:sent, :ability_slots_changed, slots})
+            for {opcode, data} <- packets, do: send(test, {:sent, opcode, data})
+
           _ -> :ok
         end
 
@@ -61,7 +71,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     end)
   end
 
-  defp enter(zone, level \\ 15) do
+  defp enter(zone, level \\ 15, class \\ 1, map_entry_ref \\ nil) do
     conn = connection()
 
     player = %Entity{
@@ -75,8 +85,16 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       max_health: 1000
     }
 
-    character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: level, faction_id: 167}
-    :ok = Instance.enter(zone, player, character, conn)
+    character = %{
+      id: @id,
+      name: "Spec",
+      race: 1,
+      sex: 0,
+      class: class,
+      level: level,
+      faction_id: 167
+    }
+    :ok = Instance.enter(zone, player, character, conn, %{}, map_entry_ref)
     conn
   end
 
@@ -123,6 +141,12 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     a + b * 256 + Bitwise.band(c, 3) * 65_536
   end
 
+  # A passive shield can also start while the requested cast is being processed.
+  defp reserves_casts do
+    ranks = for tier <- 1..Abilities.max_tier(@reserves), do: Abilities.tier_spell4(@reserves, tier)
+    for {:server_spell_start, data} <- sent(), id = spell_start_id(data), id in ranks, do: id
+  end
+
   describe "ability tiers" do
     test "a tier 3 ability casts its tier 3 Spell4; tier 1 casts the base one", %{zone: zone, pid: pid} do
       _conn = enter(zone)
@@ -132,7 +156,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       Instance.cast_spell(zone, @guid, %{spell4_base_id: @reserves, tier: 1, target_id: 0})
       flush(pid)
-      assert [id | _] = for({:server_spell_start, d} <- sent(), do: spell_start_id(d))
+      assert [id] = reserves_casts()
       assert id == Abilities.tier_spell4(@reserves, 1)
       assert id == 32358
 
@@ -150,7 +174,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       Instance.cast_spell(zone, @guid, %{spell4_base_id: @reserves, tier: 1, target_id: 0})
       flush(pid)
-      assert [id | _] = for({:server_spell_start, d} <- sent(), do: spell_start_id(d))
+      assert [id] = reserves_casts()
       assert id == Abilities.tier_spell4(@reserves, 3)
       assert id != 32358
     end
@@ -249,6 +273,11 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     # switching the active set is the in-play change of the active AMPs.
     @tremor_base 21806
     @tremor_amp 40
+    @mirage 33_366
+    @mirage_base 19_362
+
+    # Assault Power I–III, Power Hitter and Laceration open Tremor on distinct Warrior nodes.
+    defp tremor_allocation, do: [35, 36, 37, 30, 38, @tremor_amp]
 
     defp clear_switch_cooldown(pid),
       do:
@@ -267,24 +296,80 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
         )
     end
 
+    test "Mirage is never cast by an AMP commit, switch or re-entry", %{zone: zone, pid: pid} do
+      amps = [51, 207, 354, 816, 941]
+      state = %{ActionSets.new_state() | bonus_power: 1}
+      :ok = Persistence.save(@id, state)
+      enter(zone, 15, 3)
+      initial_vitals = info(pid).vitals
+
+      Instance.spec_request(zone, @guid, {:commit_amps, %ClientCommitAmpSpec{amps: amps}})
+      assert_mirage_idle(pid, false)
+      assert info(pid).spec.sets[0].amps == amps
+      assert info(pid).vitals == initial_vitals
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      flush(pid)
+      assert info(pid).spec.active == 1
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 0})
+      assert_mirage_idle(pid, false)
+      assert info(pid).spec.active == 0
+      assert info(pid).vitals == initial_vitals
+
+      Instance.leave(zone, @guid)
+      enter(zone, 15, 3)
+      assert info(pid).spec.sets[0].amps == amps
+      assert_mirage_idle(pid, false)
+      assert info(pid).vitals == initial_vitals
+
+      Instance.leave(zone, @guid)
+      enter(zone, 16, 3)
+      assert_mirage_idle(pid, true)
+
+      Instance.cast_spell(zone, @guid, %{spell4_base_id: @mirage_base, target_id: @guid})
+      TestHelpers.wait_until(fn ->
+        Enum.any?(BezgelorWorld.Zone.Traps.traps(flush(pid)), fn {_guid, trap} ->
+          trap.source_spell4_id == @mirage
+        end)
+      end)
+      assert @mirage in for({:server_spell_start, data} <- sent(), do: spell_start_id(data))
+    end
+
+    defp assert_mirage_idle(pid, known?) do
+      settle(pid)
+      state = flush(pid)
+      player = state.player_info[@guid]
+      known = @mirage_base in AbilityPackets.present(player.spells.abilities)
+      assert known == known?
+      refute Map.has_key?(player.caster.cooldowns, @mirage)
+      refute @mirage in aura_spells(pid)
+      assert BezgelorWorld.Zone.Traps.traps(state) == %{}
+      refute @mirage in for({:server_spell_start, data} <- sent(), do: spell_start_id(data))
+    end
+
     test "switching to the set with the AMP puts the ability in the book; switching away takes it out",
          %{zone: zone, pid: pid} do
       save_set_with_tremor()
       enter(zone, 25)
       settle(pid)
-      refute @tremor_base in info(pid).spells.abilities
+      known = info(pid).spells.abilities
+      refute @tremor_base in known
+
+      # Leave only the last learned slot available to exercise the reserved-slot boundary.
+      slot = AbilityPackets.mount_slot_base() - 1
+      slots_before = known ++ Enum.take(200_000..200_255, slot - length(known))
+      :sys.replace_state(pid, &put_in(&1.player_info[@guid].spells.abilities, slots_before))
+      granted_slots = slots_before ++ [@tremor_base]
+      empty_slots = slots_before ++ [{:vacant, @tremor_base}]
       _ = sent()
 
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
       info = info(pid)
-      assert @tremor_base in info.spells.abilities
-      slot = Enum.find_index(info.spells.abilities, &(&1 == @tremor_base))
+      assert info.spells.abilities == granted_slots
 
-      assert BezgelorProtocol.Handler.CastSpellHandler.ability_at(
-               %{abilities: info.spells.abilities},
-               slot
-             ) == @tremor_base
+      assert CastSpellHandler.ability_at(%{abilities: info.spells.abilities}, slot) == @tremor_base
 
       added = sent()
       assert :server_item_add in opcodes(added)
@@ -295,19 +380,10 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       Instance.spec_request(zone, @guid, {:set_spec, 0})
       settle(pid)
       info = info(pid)
-      refute @tremor_base in BezgelorProtocol.AbilityPackets.present(info.spells.abilities)
-      assert Enum.at(info.spells.abilities, slot) == nil
-
-      assert info.spells.abilities ==
-               BezgelorProtocol.AbilityPackets.drop_abilities(info.spells.abilities, [
-                 @tremor_base
-               ])
+      assert info.spells.abilities == empty_slots
 
       # the client's Ability slot is empty now: a press from it is ignored
-      assert BezgelorProtocol.Handler.CastSpellHandler.ability_at(
-               %{abilities: info.spells.abilities},
-               slot
-             ) == nil
+      assert CastSpellHandler.ability_at(%{abilities: info.spells.abilities}, slot) == nil
 
       # The client keeps ability items apart from its other items: ServerItemDelete would leave
       # the item in its Ability slot and the client would go on casting from that slot, which
@@ -316,26 +392,74 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       removed = sent()
       refute :server_item_delete in opcodes(removed)
       assert [data] = for({:server_ability_remove, data} <- removed, do: data)
-      assert ability_remove_fields(data) == {4, slot}
+      assert ability_location_fields(BezgelorProtocol.PacketReader.new(data)) == {4, slot}
       # ServerAbilityBook only adds entries: the ability is unlearned in every set (index 4), or
       # the builder would go on offering it and a set saved with it would be refused.
       assert {@tremor_base, 0, 4, false} in for({:server_spell_update, d} <- removed, do: spell_update_fields(d))
       assert :server_ability_book in opcodes(removed)
       assert :server_action_set in opcodes(removed)
 
-      # back to the set with the AMP: the ability returns in a new slot after the empty one
-      clear_switch_cooldown(pid)
+      # Switching repeatedly fills the same hole without moving any other spell's slot.
+      for _ <- 1..3 do
+        clear_switch_cooldown(pid)
+        Instance.spec_request(zone, @guid, {:set_spec, 1})
+        settle(pid)
+        regranted_slots = info(pid).spells.abilities
+
+        assert CastSpellHandler.ability_at(%{abilities: regranted_slots}, slot) == @tremor_base
+
+        assert regranted_slots == granted_slots
+        assert_tremor_added(sent(), granted_slots, slot)
+
+        clear_switch_cooldown(pid)
+        Instance.spec_request(zone, @guid, {:set_spec, 0})
+        settle(pid)
+        assert info(pid).spells.abilities == empty_slots
+        assert {:ability_slots_changed, empty_slots} in sent()
+      end
+    end
+
+    test "switching directly to a different AMP ability leaves casts from the retired slot invalid",
+         %{zone: zone, pid: pid} do
+      power_link = AbilityPackets.spell4_base(53_599)
+      assert is_integer(power_link)
+      character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 25, faction_id: 167}
+      spec = Persistence.load(character)
+      spec = put_in(spec.sets[0], %{Loadout.set(spec, 0) | amps: [@tremor_amp]})
+      spec = put_in(spec.sets[1], %{Loadout.set(spec, 1) | amps: [98]})
+      :ok = Persistence.save(@id, spec)
+
+      enter(zone, 25)
+      settle(pid)
+      slots = info(pid).spells.abilities
+      old_slot = Enum.find_index(slots, &(&1 == @tremor_base))
+      assert is_integer(old_slot)
+      refute power_link in slots
+      _ = sent()
+
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
-      info = info(pid)
-      assert @tremor_base in info.spells.abilities
-      new_slot = Enum.find_index(info.spells.abilities, &(&1 == @tremor_base))
-      assert new_slot == length(info.spells.abilities) - 1
+      swapped = info(pid).spells.abilities
+      power_link_slot = length(slots)
+      assert swapped == List.replace_at(slots, old_slot, {:vacant, @tremor_base}) ++ [power_link]
+      assert CastSpellHandler.ability_at(%{abilities: swapped}, old_slot) == nil
+      assert CastSpellHandler.ability_at(%{abilities: swapped}, power_link_slot) == power_link
 
-      assert BezgelorProtocol.Handler.CastSpellHandler.ability_at(
-               %{abilities: info.spells.abilities},
-               new_slot
-             ) == @tremor_base
+      packets = sent()
+
+      assert [server_ability_remove: removed, server_item_add: added] =
+               Enum.filter(packets, fn {opcode, _} -> opcode in [:server_ability_remove, :server_item_add] end)
+
+      assert ability_location_fields(BezgelorProtocol.PacketReader.new(removed)) == {4, old_slot}
+      assert ability_item_fields(added) == {power_link, {4, power_link_slot}}
+
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 0})
+      settle(pid)
+      restored = info(pid).spells.abilities
+      assert restored == slots ++ [{:vacant, power_link}]
+      assert CastSpellHandler.ability_at(%{abilities: restored}, old_slot) == @tremor_base
+      assert CastSpellHandler.ability_at(%{abilities: restored}, power_link_slot) == nil
     end
 
     test "the builder keeps the ability listed, locked, while the active set's AMPs do not unlock it",
@@ -424,7 +548,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       refute :server_spell_start in opcodes(packets)
     end
 
-    test "switching to a set that holds the ability at its charged tier tells the client its charges",
+    test "switching to a charged tier tells the client its charges for the current map entry",
          %{zone: zone, pid: pid} do
       save_tremor(4)
       character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 50, faction_id: 167}
@@ -432,14 +556,51 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       charged = %{state.sets[0] | tiers: %{@tremor_base => 5}}
       :ok = Persistence.save(@id, put_in(state.sets[1], charged))
 
-      enter(zone, 50)
+      entry_ref = make_ref()
+      enter(zone, 50, 1, entry_ref)
       settle(pid)
       assert Enum.filter(charges(sent()), &(elem(&1, 0) == @tremor_base)) == []
 
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
       assert info(pid).spec.active == 1
-      assert {@tremor_base, 2} in charges(sent())
+      assert_receive {:map_entry_packets, ^entry_ref, [{:server_spell_ability_charges, _} | _] = packets}, 1_000
+      assert {@tremor_base, 2} in charges(packets)
+    end
+
+    test "switching between charged ranks reports the same spends under the new cap", %{zone: zone, pid: pid} do
+      blade = 28756
+      character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 3, level: 50, faction_id: 167}
+      spec = Persistence.load(character)
+      set = %{spec.sets[0] | slots: %{0 => blade}, tiers: %{blade => 9}}
+      spec = put_in(spec.sets[0], set)
+      :ok = Persistence.save(@id, put_in(spec.sets[1], %{set | tiers: %{blade => 5}}))
+
+      entry_ref = make_ref()
+      enter(zone, 50, 3, entry_ref)
+      settle(pid)
+      assert {blade, 3} in charges(sent())
+
+      Instance.cast_spell(zone, @guid, %{spell4_base_id: blade, target_id: 0})
+      settle(pid)
+      assert {blade, 2} in charges(sent(300))
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      settle(pid)
+      assert info(pid).spec.active == 1
+      assert_receive {:map_entry_packets, ^entry_ref, [{:server_spell_ability_charges, _} | _] = packets}, 1_000
+      assert {blade, 1} in charges(packets)
+      _ = sent()
+
+      Instance.cast_spell(zone, @guid, %{spell4_base_id: blade, target_id: 0})
+      settle(pid)
+      assert {blade, 0} in charges(sent(300))
+
+      Instance.cast_spell(zone, @guid, %{spell4_base_id: blade, target_id: 0, client_cast_id: 44})
+      settle(pid)
+      packets = sent()
+      assert :server_spell_cast_result in opcodes(packets)
+      refute :server_spell_start in opcodes(packets)
     end
 
     test "a level 15 character gets no gated ability with the AMP (levels 1-15 unchanged)", %{
@@ -494,24 +655,174 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       assert Loadout.available_tier_points(info.spec, 1, 25) == Abilities.tier_points(25) - 1
     end
 
-    test "respeccing the AMP out of a set takes its ability off that set's bar", %{zone: zone, pid: pid} do
-      character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 25, faction_id: 167}
-      state = Persistence.load(character)
-      set1 = %{Loadout.set(state, 1) | amps: [@tremor_amp], slots: %{0 => @tremor_base}, tiers: %{@tremor_base => 2}}
-      :ok = Persistence.save(@id, %{put_in(state.sets[1], set1) | active: 1})
+    test "one save can buy an AMP and tier the spell it places", %{zone: zone, pid: pid} do
+      enter(zone, 25)
+      refute @tremor_base in info(pid).spells.abilities
+      amps = tremor_allocation()
+
+      request(zone, [@tremor_base], amps: amps, tiers: [{@tremor_base, 2}])
+      flush(pid)
+
+      assert_receive {:sent, :server_action_set, data}
+      assert {0, 1, 0x01} = action_set_fields(data)
+      assert_receive {:sent, :server_amp_list, amp_data}
+      assert {0, ^amps} = AmpWire.decode_amp_list(amp_data)
+      info = info(pid)
+
+      assert %{amps: ^amps, slots: %{0 => @tremor_base}, tiers: %{@tremor_base => 2}} =
+               info.spec.sets[0]
+
+      assert @tremor_base in info.spells.abilities
+      assert Persistence.load(info.character).sets[0] == info.spec.sets[0]
+    end
+
+    test "an inactive set can tier a spell from its own AMPs", %{zone: zone, pid: pid} do
+      character = %{id: @id, class: 1, level: 25}
+      spec = Persistence.load(character)
+      set1 = %{Loadout.set(spec, 1) | amps: tremor_allocation()}
+      :ok = Persistence.save(@id, put_in(spec.sets[1], set1))
+
+      enter(zone, 25)
+      refute @tremor_base in info(pid).spells.abilities
+
+      request(zone, [@tremor_base], spec: 1, tiers: [{@tremor_base, 2}])
+      flush(pid)
+
+      assert_receive {:sent, :server_action_set, data}
+      assert {1, 1, 0x01} = action_set_fields(data)
+      expected = %{set1 | slots: %{0 => @tremor_base}, tiers: %{@tremor_base => 2}}
+      assert info(pid).spec.sets[1] == expected
+      assert info(pid).spec.sets[0] == spec.sets[0]
+      refute @tremor_base in info(pid).spells.abilities
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      flush(pid)
+      assert info(pid).spells.action_set == [@tremor_base]
+      assert Loadout.tier(info(pid).spec, @tremor_base) == 2
+
+      Instance.leave(zone, @guid)
+      flush(pid)
+      enter(zone, 25)
+      assert info(pid).spec.active == 1
+      assert info(pid).spec.sets[1] == expected
+      assert info(pid).spells.action_set == [@tremor_base]
+    end
+
+    test "an inactive set cannot use the active set's AMP grant", %{zone: zone, pid: pid} do
+      character = %{id: @id, class: 1, level: 25}
+      spec = Persistence.load(character)
+      set0 = %{Loadout.set(spec, 0) | amps: tremor_allocation()}
+      :ok = Persistence.save(@id, put_in(spec.sets[0], set0))
+
+      enter(zone, 25)
+      assert @tremor_base in info(pid).spells.abilities
+      before = info(pid).spec
+
+      request(zone, [@tremor_base], spec: 1, amps: [@crit_amp], tiers: [{@tremor_base, 2}])
+      flush(pid)
+
+      assert_receive {:sent, :server_action_set, data}
+      assert {1, 1, 0x03} = action_set_fields(data)
+      assert info(pid).spec == before
+      assert Persistence.load(character) == before
+    end
+
+    defp tiered_tremor(set, tier) do
+      %{
+        set
+        | amps: [@tremor_amp],
+          slots: %{0 => @tremor_base, 1 => @reserves},
+          tiers: %{@tremor_base => tier}
+      }
+    end
+
+    for {kind, request} <- [
+          respec: {:respec, %ClientRespecAmps{spec_index: 1, respec_type: 2, value: @tremor_amp}},
+          commit: {:commit_amps, %ClientCommitAmpSpec{amps: []}}
+        ] do
+      test "an active AMP #{kind} republishes the pruned bar and refunded points", %{
+        zone: zone,
+        pid: pid
+      } do
+        character = %{id: @id, class: 1, level: 25}
+        state = Persistence.load(character)
+        set1 = tiered_tremor(Loadout.set(state, 1), 2)
+        :ok = Persistence.save(@id, %{put_in(state.sets[1], set1) | active: 1})
+        Wallet.set_memory(@id, 1_000_000)
+
+        enter(zone, 25)
+        assert @tremor_base in info(pid).spells.action_set
+        total = Abilities.tier_points(25)
+        assert Loadout.available_tier_points(info(pid).spec, 1, 25) == total - 1
+        _ = sent()
+
+        Instance.spec_request(zone, @guid, unquote(Macro.escape(request)))
+        flush(pid)
+        packets = sent()
+        info = info(pid)
+        expected = %{set1 | amps: [], slots: %{1 => @reserves}, tiers: %{}}
+        assert info.spec.sets[1] == expected
+        assert Persistence.load(character).sets[1] == expected
+        refute @tremor_base in AbilityPackets.present(info.spells.abilities)
+
+        bar = AbilityPackets.encode(AbilityPackets.action_set_packet(info.spec, 1, 25))
+        assert Enum.count(packets, &(&1 == bar)) == 1
+        assert points(packets) == [{total, total}]
+      end
+    end
+
+    test "an inactive AMP respec refreshes only its bar without changing the active balance", %{
+      zone: zone,
+      pid: pid
+    } do
+      character = %{id: @id, class: 1, level: 25}
+      spec = Persistence.load(character)
+      set0 = tiered_tremor(Loadout.set(spec, 0), 3)
+      set1 = tiered_tremor(Loadout.set(spec, 1), 2)
+      :ok = Persistence.save(@id, %{spec | sets: %{0 => set0, 1 => set1}})
       Wallet.set_memory(@id, 1_000_000)
 
       enter(zone, 25)
-      settle(pid)
-      assert info(pid).spells.action_set == [@tremor_base]
+      before = info(pid)
+      assert @tremor_base in before.spells.abilities
+      _ = sent()
 
-      Instance.spec_request(zone, @guid, {:respec, %ClientRespecAmps{spec_index: 1, respec_type: 2, value: @tremor_amp}})
-      settle(pid)
+      Instance.spec_request(
+        zone,
+        @guid,
+        {:respec, %ClientRespecAmps{spec_index: 1, respec_type: 2, value: @tremor_amp}}
+      )
+
+      flush(pid)
       info = info(pid)
-      assert info.spec.sets[1].amps == []
-      assert info.spec.sets[1].slots == %{}
-      assert info.spec.sets[1].tiers == %{}
-      refute @tremor_base in BezgelorProtocol.AbilityPackets.present(info.spells.abilities)
+      expected = %{set1 | amps: [], slots: %{1 => @reserves}, tiers: %{}}
+      assert info.spec.sets[1] == expected
+      assert info.spec.sets[0] == set0
+      assert info.spells.abilities == before.spells.abilities
+
+      packets = sent()
+      bar = AbilityPackets.encode(AbilityPackets.action_set_packet(info.spec, 1, 25))
+      assert Enum.filter(packets, &(elem(&1, 0) == :server_action_set)) == [bar]
+      refute :server_ability_book in opcodes(packets)
+      assert points(packets) == []
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      flush(pid)
+      total = Abilities.tier_points(25)
+      assert points(sent()) == [{total, total}]
+      assert info(pid).spells.action_set == [@reserves]
+
+      Instance.leave(zone, @guid)
+      flush(pid)
+      enter(zone, 25)
+      assert info(pid).spec.active == 1
+      assert info(pid).spec.sets[0] == set0
+      assert info(pid).spec.sets[1] == expected
+      assert info(pid).spells.action_set == [@reserves]
+    end
+
+    defp points(packets) do
+      for {:server_ability_points, data} <- packets, do: AmpWire.decode_ability_points(data)
     end
   end
 
@@ -561,7 +872,143 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     end
   end
 
+  describe "class rating conversion auras (effect 145)" do
+    @power_converter 727
+    @power_converter_spell 58_994
+    @eradicate 45_000
+    @crit_severity 47
+    @multihit_severity 60
+
+    defp set_source_ratings(pid, crit_severity) do
+      :sys.replace_state(pid, fn state ->
+        update_in(
+          state.player_info[@guid].properties,
+          &Map.merge(&1, %{@crit_severity => crit_severity, @multihit_severity => 40.0})
+        )
+      end)
+    end
+
+    defp rating_with_conversion(pid) do
+      properties = PlayerResources.effective_properties(info(pid))
+      {properties[@crit_severity], properties[@multihit_severity]}
+    end
+
+    test "purchasing Power Converter adds half the source rating only in its active set", %{
+      zone: zone,
+      pid: pid
+    } do
+      enter(zone, 50, 4)
+      set_source_ratings(pid, 200.0)
+      assert rating_with_conversion(pid) == {200.0, 40.0}
+
+      # Critical Hit III supplies the required three first-ring points via its rank chain.
+      amps = AmpWire.cheapest_set(4, [628, @power_converter])
+      assert @power_converter in amps
+      Instance.spec_request(zone, @guid, {:commit_amps, %ClientCommitAmpSpec{amps: amps}})
+      TestHelpers.wait_until(fn -> @power_converter_spell in aura_spells(pid) end)
+      assert @power_converter in info(pid).spec.sets[0].amps
+      assert rating_with_conversion(pid) == {200.0, 140.0}
+
+      # A conversion follows a changed source rating without recasting the AMP.
+      set_source_ratings(pid, 300.0)
+      assert rating_with_conversion(pid) == {300.0, 190.0}
+
+      Instance.spec_request(zone, @guid, {:set_spec, 1})
+      TestHelpers.wait_until(fn -> @power_converter_spell not in aura_spells(pid) end)
+      assert info(pid).spec.active == 1
+      assert rating_with_conversion(pid) == {300.0, 40.0}
+
+      clear_switch_cooldown(pid)
+      Instance.spec_request(zone, @guid, {:set_spec, 0})
+      TestHelpers.wait_until(fn -> @power_converter_spell in aura_spells(pid) end)
+      assert info(pid).spec.active == 0
+      assert rating_with_conversion(pid) == {300.0, 190.0}
+    end
+
+    test "Eradicate adds a quarter of the source rating until switching out", %{
+      zone: zone,
+      pid: pid
+    } do
+      enter(zone, 15, 2)
+      set_source_ratings(pid, 200.0)
+      TestHelpers.wait_until(fn -> rating_with_conversion(pid) == {200.0, 90.0} end)
+      assert @eradicate in aura_spells(pid)
+
+      Instance.spec_request(zone, @guid, {:set_stance, 1})
+      TestHelpers.wait_until(fn -> @eradicate not in aura_spells(pid) end)
+      assert rating_with_conversion(pid) == {200.0, 40.0}
+
+      Instance.spec_request(zone, @guid, {:set_stance, 0})
+      TestHelpers.wait_until(fn -> rating_with_conversion(pid) == {200.0, 90.0} end)
+      assert @eradicate in aura_spells(pid)
+    end
+  end
+
   describe "stance" do
+    for {class, stance, starting_passive, tank_passive} <- [
+          {1, "Juggernaut", 44_926, 44_932},
+          {2, "Provoke", 45_000, 41_504},
+          {5, "Evasive", 45_057, 45_058}
+        ] do
+      test "#{stance} grants Strikethrough from Support Power until switching out", %{
+        zone: zone,
+        pid: pid
+      } do
+        enter(zone, 15, unquote(class))
+        starting_passive = unquote(starting_passive)
+        tank_passive = unquote(tank_passive)
+        TestHelpers.wait_until(fn -> starting_passive in aura_spells(pid) end)
+
+        :sys.replace_state(pid, fn state ->
+          update_in(state.player_info[@guid].properties, &Map.merge(&1, %{32 => 10.0, 36 => 400.0}))
+        end)
+
+        assert PlayerResources.effective_properties(info(pid))[32] == 10.0
+        Instance.spec_request(zone, @guid, {:set_stance, 1})
+
+        periodic_aura = fn ->
+          Enum.find(Map.values(info(pid).auras), fn aura ->
+            match?(%{spell4_id: ^tank_passive, periodic: %{kind: :proxy, spell4_id: 83_330}}, aura)
+          end)
+        end
+
+        TestHelpers.wait_until(fn -> periodic_aura.() != nil end)
+
+        assert %{
+                 effect_unique_id: id,
+                 applied_at: applied_at,
+                 next_tick_at: next_tick_at,
+                 periodic: %{tick_ms: 5_000}
+               } = periodic_aura.()
+
+        assert next_tick_at == applied_at + 5_000
+
+        # Make the real stance aura due, then let the zone run its normal
+        # periodic dispatch and cast the buff instead of waiting on wall time.
+        :sys.replace_state(pid, fn state ->
+          now = System.monotonic_time(:millisecond)
+          state = put_in(state.player_info[@guid].auras[id].next_tick_at, now)
+          {:noreply, state} = Instance.handle_info({:creature_tick, 1}, state)
+          state
+        end)
+
+        TestHelpers.wait_until(fn -> 83_330 in aura_spells(pid) end)
+
+        props = PlayerResources.effective_properties(info(pid))
+        assert_in_delta props[32], 10.0 + props[36] * 0.25 * 0.8, 0.0001
+
+        Instance.spec_request(zone, @guid, {:set_stance, 0})
+
+        TestHelpers.wait_until(fn ->
+          spells = aura_spells(pid)
+          starting_passive in spells and tank_passive not in spells and 83_330 not in spells
+        end)
+
+        assert info(pid).spec.innate == 0
+        assert PlayerResources.effective_properties(info(pid))[32] == 10.0
+      end
+    end
+
     test "the stance passive is on at entry; choosing another swaps it", %{zone: zone, pid: pid} do
       enter(zone)
       settle(pid)
@@ -654,7 +1101,32 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       flush(pid)
       assert info(pid).spec.sets[0].shortcuts == %{12 => {3, 26}}
-      assert Persistence.load(%{id: @id, class: 1, level: 15}).sets[0].shortcuts == %{12 => {3, 26}}
+
+      assert Persistence.load(%{id: @id, class: 1, level: 15}).sets[0].shortcuts == %{
+               12 => {3, 26}
+             }
+    end
+
+    test "a shortcut edit cannot change the saved bar of a locked set", %{zone: zone, pid: pid} do
+      enter(zone)
+      before = info(pid).spec
+      character = %{id: @id, class: 1, level: 15}
+      saved = Persistence.load(character)
+
+      Instance.spec_request(
+        zone,
+        @guid,
+        {:shortcut,
+         %ClientNonSpellActionSetChanges{
+           action_bar_index: 12,
+           shortcut_type: 3,
+           object_id: 26,
+           spec_index: 2
+         }}
+      )
+
+      assert info(pid).spec == before
+      assert Persistence.load(character) == saved
     end
   end
 
@@ -713,9 +1185,23 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     for {^base, spec, tier} <- entries, do: {spec, tier}
   end
 
-  # ServerAbilityRemove: Location 9 bits, then BagIndex 32 bits (LSB first).
-  defp ability_remove_fields(data) do
-    reader = BezgelorProtocol.PacketReader.new(data)
+  defp assert_tremor_added(packets, slots, slot) do
+    assert [{:ability_slots_changed, ^slots}, {:server_item_add, payload}] =
+             Enum.filter(packets, fn {kind, _} -> kind in [:ability_slots_changed, :server_item_add] end)
+
+    assert ability_item_fields(payload) == {@tremor_base, {4, slot}}
+  end
+
+  defp ability_item_fields(payload) do
+    reader = BezgelorProtocol.PacketReader.new(payload)
+    {:ok, _guid, reader} = BezgelorProtocol.PacketReader.read_uint64(reader)
+    {:ok, _unused, reader} = BezgelorProtocol.PacketReader.read_uint64(reader)
+    {:ok, base, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 18)
+    {base, ability_location_fields(reader)}
+  end
+
+  # Ability items and ServerAbilityRemove both encode Location 9 bits, then BagIndex 32 bits.
+  defp ability_location_fields(reader) do
     {:ok, location, reader} = BezgelorProtocol.PacketReader.read_bits(reader, 9)
     {:ok, index, _reader} = BezgelorProtocol.PacketReader.read_bits(reader, 32)
     {location, index}
