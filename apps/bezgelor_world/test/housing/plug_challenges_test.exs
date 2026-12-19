@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
 
   alias BezgelorWorld.Challenge
   alias BezgelorWorld.Housing.PlugChallenges
-  alias BezgelorWorld.Scripts.Housing.GoldGrab
+  alias BezgelorWorld.Scripts.Housing.{GoldGrab, RiderOnTheStorm}
 
   @gold_grab 963
   @hooch 649
@@ -127,6 +127,23 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
       assert Enum.any?(circles, fn {{_, _, z}, _} -> z < mid - 10 end)
       assert Enum.any?(circles, fn {{_, _, z}, _} -> z > mid + 10 end)
     end
+  end
+
+  describe "the Whirlwind's launch" do
+    test "Dust Devil Swoop's kind 11 row, a 40 m arc, doubled by its GravityMultiplier, is the launch's height" do
+      rows = BezgelorData.Store.get_spell4_effects(RiderOnTheStorm.swoop())
+      assert %{dataBits06: arc} = Enum.find(rows, &(&1.effectType == 3 and &1.dataBits00 == 11))
+
+      assert %{dataBits02: gravity} =
+               Enum.find(rows, &(&1.effectType == 11 and &1.dataBits00 == 130))
+
+      assert float(arc) / float(gravity) == RiderOnTheStorm.launch_apex()
+    end
+  end
+
+  defp float(bits) do
+    <<value::float-32>> = <<bits::32>>
+    value
   end
 end
 
@@ -314,15 +331,8 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert length(crystals) == 24
       assert Enum.all?(crystals, &match?({37_718, _}, &1))
 
-      # Dust Devil Swoop's launch: a kind 11 ForcedMove row of a 40 m arc, which its
-      # GravityMultiplier (property 130) doubles; it clears the funnel.
-      rows = BezgelorData.Store.get_spell4_effects(RiderOnTheStorm.swoop())
-      assert %{dataBits06: arc} = Enum.find(rows, &(&1.effectType == 3 and &1.dataBits00 == 11))
-
-      assert %{dataBits02: gravity} =
-               Enum.find(rows, &(&1.effectType == 11 and &1.dataBits00 == 130))
-
-      assert float(arc) / float(gravity) == RiderOnTheStorm.launch_apex()
+      # Dust Devil Swoop's launch clears the funnel (its height from the spell's rows:
+      # BezgelorWorld.Housing.PlugChallengesTest, which has the client tables).
       assert RiderOnTheStorm.launch_apex() > RiderOnTheStorm.funnel_height()
 
       for {_, {dx, dy, dz}} <- crystals do
@@ -379,10 +389,5 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
         assert :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) >= 8.0
       end
     end
-  end
-
-  defp float(bits) do
-    <<value::float-32>> = <<bits::32>>
-    value
   end
 end
