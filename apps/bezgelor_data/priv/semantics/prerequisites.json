@@ -6804,6 +6804,7 @@
    "special_cases": [],
    "status": "established",
    "tests": [
+    "apps/bezgelor_world/test/spell/map_type_cast_test.exs",
     "apps/bezgelor_world/test/spell/prerequisite_map_type_test.exs"
    ]
   },

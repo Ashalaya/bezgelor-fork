@@ -364,9 +364,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_achievement_objective 201
   @type_public_event_objective_count 123
   @type_creature_within_range 31
-
-  # The map's type has a rule below, and is not in `@handled_types`: the casts whose prerequisite holds it (Air
-  # Brakes in a dungeon, the vendbot on a PvP map) are let through as before.
   @type_map_type 240
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
@@ -475,7 +472,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_objective,
                    @type_achievement_objective,
                    @type_public_event_objective_count,
-                   @type_creature_within_range
+                   @type_creature_within_range,
+                   @type_map_type
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe

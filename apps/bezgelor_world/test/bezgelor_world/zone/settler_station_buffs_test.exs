@@ -143,6 +143,26 @@ defmodule BezgelorWorld.Zone.SettlerStationBuffsTest do
     assert earned(zone, guid, 100) == 140
   end
 
+  test "the buff stays on a player whose sub-zone is not known yet, or who is in none" do
+    zone = start_zone(world_id: @northern_wilds, instance_id: unique())
+
+    guid =
+      enter(zone, connection(),
+        id: unique(),
+        position: {0.0, 0.0, 0.0},
+        character: [world_zone_id: 0]
+      )
+
+    Instance.cast_spell(zone, guid, %{
+      spell4_id: @health_buff,
+      target_id: guid,
+      user_initiated: false
+    })
+
+    Process.sleep(1_000)
+    assert [_one] = buffs(zone, guid, @health_buff)
+  end
+
   # Whether the buff is there a second (four checks) after it was cast on a player in the map.
   for {name, world, held?} <- [
         {"the open world", 426, true},
