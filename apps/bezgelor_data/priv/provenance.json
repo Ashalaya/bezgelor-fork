@@ -78,6 +78,13 @@
     "spawns"
    ]
   },
+  "wurm_tunnels.json": {
+   "area": "Open world and spawns: Wurm Tunnels",
+   "sections": [
+    "tunnels",
+    "spawns"
+   ]
+  },
   "designed_scenery.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [

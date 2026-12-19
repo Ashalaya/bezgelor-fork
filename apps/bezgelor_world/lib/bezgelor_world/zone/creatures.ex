@@ -2022,6 +2022,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp plain_object?(%{spawn_def: %{plain: true}}), do: true
 
+  # An ore wurm (Zone.OreWurms) is a HarvestUnit that fights back: it has the AI tick.
+  defp plain_object?(%{spawn_def: %{ore_wurm: _}}), do: false
+
   defp plain_object?(%{spawn_def: %{entity_type: type}}) when type in @plain_object_types,
     do: true
 
@@ -3207,6 +3210,61 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp node_stage(creature_state, _health), do: creature_state
+
+  @doc """
+  A unit that lay hidden under the ground (an ore wurm, `BezgelorWorld.Zone.OreWurms`) bursts up: its
+  viewers see its own `display`, its nameplate back (its shown unit flags,
+  `BezgelorData.UnitFlags.shown/2`) and Default_Cast_Burrow_Up (StandState 7 with Emotes 151, sequence 821, as
+  a resting Shoveljaw comes up); the caller stands it (`show_stand_state/4`) once that is played. Without the
+  emote the new model came up in its standing pose (a community tester, 2026-12-15).
+  """
+  @burst_up_pose {7, 151}
+
+  @spec show_burst_up(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def show_burst_up(%__MODULE__{} = cs, guid, display) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        cs
+
+      %{entity: entity} ->
+        cs = show_node_stage(cs, guid, display)
+
+        case BezgelorData.UnitFlags.shown(entity.creature_id) do
+          {flags, ui_flags} ->
+            broadcast_to_viewers(
+              guid,
+              {:server_unit_flags,
+               encode_packet(%BezgelorProtocol.Packets.World.ServerUnitFlags{
+                 unit_id: guid,
+                 flags: flags,
+                 ui_flags: ui_flags
+               })}
+            )
+
+          nil ->
+            :ok
+        end
+
+        {stand_state, emote} = @burst_up_pose
+        show_stand_state(cs, guid, stand_state, emote)
+    end
+  end
+
+  @doc "Tell everyone who sees unit `guid` its StandState and emote (ServerEntityStandState)."
+  @spec show_stand_state(t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: t()
+  def show_stand_state(%__MODULE__{} = cs, guid, stand_state, emote) do
+    broadcast_to_viewers(
+      guid,
+      {:server_entity_stand_state,
+       encode_packet(%BezgelorProtocol.Packets.World.ServerEntityStandState{
+         unit_id: guid,
+         stand_state: stand_state,
+         emote_id: emote
+       })}
+    )
+
+    cs
+  end
 
   @doc """
   Show a dug-in node's stone at `display` (a stage of BezgelorData.BurrowedNodes) to everyone who sees it,

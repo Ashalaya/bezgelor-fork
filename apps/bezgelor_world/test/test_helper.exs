@@ -43,6 +43,10 @@ for app <- umbrella_apps,
     is_list(modules),
     do: Code.ensure_all_loaded(modules)
 
+# No ore wurm comes up from a gathered node unless a test asks for one (BezgelorWorld.Zone.OreWurms,
+# a 1 % roll): a gathering test would now and then find its ore replaced by a wurm.
+BezgelorWorld.Zone.OreWurms.put_roll(1.0)
+
 # No dug-in ore or relic node digs itself out and runs unless a test asks for it
 # (BezgelorWorld.Zone.Creatures.scurry_draw/0, a 2 % roll).
 BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0)

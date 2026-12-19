@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3169, WorldZone 4364, WorldLocation2 48331, 48332, 48333, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-crimson-badlands",
+ "name": "Wurm Tunnel (Crimson Badlands)",
+ "kind": "micro",
+ "world_id": 3169,
+ "zone_ids": [
+  4364
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3169,
+   "world_location_id": 48331,
+   "position": [
+    11.485,
+    -1208.64,
+    -96.451
+   ],
+   "yaw": -154.93,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48331, one of world 3169's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3169,
+   "world_location_id": 48332,
+   "position": [
+    43.918,
+    -1209.375,
+    31.887
+   ],
+   "yaw": 170.21,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48332, one of world 3169's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3169,
+   "world_location_id": 48333,
+   "position": [
+    -92.511,
+    -1224.544,
+    198.753
+   ],
+   "yaw": -109.31,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48333, one of world 3169's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Crimson Badlands (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

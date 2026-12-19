@@ -17100,7 +17100,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     test. Not verified in a client.
   * **The "DISABLED" banner** is the hold: Spell4Effects 90878 is the client table's own row (CCState, state 12,
     7.5 s, targetFlags 1), so the retail client shows it for the same row; kept.
-  The 1 m hop of the same spell (108601) stays the client's. Where: `Spell.SupportEffects` (`forced_move_action/7`),
+  The 1 m hop of the same spell (108601) stays the client's. Where: `Spell.SupportEffects` (`forced_move_action/8`),
   `Spell.LaunchLanding`, `Spell.AuraEffects.holds_caster_at?/2`. Status: designed; the landing is not checked in a client since this change.
 
 ## Holotable
@@ -17977,3 +17977,65 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   `BezgelorDb.BotTokens`. Status: designed.
 - **A bot's name is a given name in the manner of its race and a surname, from our own lists.** Where:
   `BezgelorBots.Names`. Status: designed.
+
+## Ore wurms and Wurm Tunnels (2026-12-15)
+
+- **A gathered mining node sends up an ore wurm instead of its ore 1 % of the time** (`Zone.OreWurms`
+  `@chance`, not a setting; tests fix the draw with `OreWurms.put_roll/1`, none in other tests). The wurm is the Epic Node of the node's mining tier
+  (Iron 22763, Titanium 34004, Platinum 34006, Xenocite 34007, Galactium 34008) and stands where the node stood; the
+  node gives nothing that time. Not in a Wurm Tunnel and not from a housing plug. Basis: the chance is a community
+  estimate (no retail number known); the node-or-wurm rule is a community tester's account of retail. Where:
+  `Zone.OreWurms.wurm_instead?/4`, `Zone.Harvest.gather/8`. Status: designed, to tune.
+- **The wurm fights: Iron Wurm 2,888 health at level 10** (Titanium 5,930/15, Platinum 12,953/25, Xenocite
+  19,561/35, Galactium 29,941/45), Slam (its auto-attack, 30015) and Epicenter (70417) for the Iron Wurm, Undermine (40572) and Spew <Ore> (40577,
+  40580, 40583, 40586) for the others. It comes
+  up in combat with the player who dug it up, stays where it came up, strikes with Slam within 35 m of where it stands
+  (the client's range for Slam, bodies included), lets its proxies land after their delays (Spew Ore's 15 points over 4.5 s), drops a chunk of its ore each time it loses a quarter of its health,
+  and what is left of its yield when it dies. It despawns after 300 s untouched, not while it fights. Basis:
+  Jabbithole's archive for health, level and spells (Datacube creatures/6641, 7249, 7257, 14991, 9946); a community tester's account of
+  retail (killed with normal damage, chunks fell during the fight); the quarter steps are our choice. Where:
+  `Zone.OreWurms`, `Zone.Harvest.damaged/4`, `creature_abilities.json`. Status: reference for the stats, designed for
+  the chunks.
+- **How a wurm opens and how its Spew lands.** The Iron Wurm comes up seen, facing the miner, and casts Epicenter
+  1.5 s later; the bigger wurms stay under the ground (the invisible display 21780, no nameplate: UI flag 0x20) and
+  cast Undermine 1.5 s after they spawn. Undermine's circle follows the player while it is cast; its ForcedMove puts
+  the wurm there at once, which then shows its own display, plays Burrow_Up (StandState 7, Emotes 151) and stands
+  1.2 s later. Spew's 15 points land at random all round the wurm, 3 to 12 m out (the client's rows place them in a
+  fixed fan in front). Basis: a retail recording (youtu.be/WtqwdO1ejnI at 0:40) and a community tester's account for
+  the openers and the spread; the 1.5 s, 1.2 s and 12 m are our choice. Where: `Zone.OreWurms`,
+  `Zone.CreatureCombat`, `Zone.Creatures.show_burst_up/3`. Status: designed.
+- **A node decides at its first chunk whether it sends up a wurm**: one that will drops no chunk while it is mined,
+  so it gives its chunks or a wurm, never both. Basis: a community tester's account of retail. Status: designed.
+- **A killed wurm opens a Wurm Tunnel (35379) for the miner who dug it up only, for 120 s**, where the zone has a
+  tunnel in `wurm_tunnels.json`. Another miner who lands the last hit does not get it; when the digger has left the
+  zone, the killer does, and only when the killer can mine it. Anyone may fight the wurm (unlike a node, which only a
+  miner can hit); its chunks and ore go to its digger too. Using it takes the player into a fresh solo instance of the zone's tunnel world
+  at one of its three starts, chosen at random. Basis: patch notes 2014-07-31 (solo instance, escape ropes at each
+  start); the digger-only rule, the 120 s and the random start are our choice. Where: `Zone.OreWurms`,
+  `Instances.Rules.solo?/1`. Status: designed, to check against retail.
+- **The tunnel's timer is Hazard 103, counting down from its max (119 s)**; at zero the bar goes and the nodes left
+  despawn, the player stays. The escape ropes (67438, InstancePortal 154) take the player back to where they entered.
+  Basis: client tables (Hazard 103, spell 39229 "Spelunker" 121 s), patch notes 2014-07-31 ("unharvested nodes within
+  the tunnel will despawn"). Where: `Scripts.WurmTunnel`. Status: reference for the timer, designed for what happens.
+- **Known issue: the escape ropes hang near the floor below each start**, so they look too low (most of the rope in
+  the floor; at the x -108 start not visible at all: the floor heights differ per start and are not measured). The
+  client checks the F press against the rope's anchor at its top; hung higher, F worked only with a double jump (5 m
+  above the start) or rarely (10 m). Players can leave by command until this is fixed. Where: `wurm_tunnels.json`.
+  Status: known issue.
+- **The Algoroc tunnel's 27 iron nodes (24518) stand at Jabbithole's Iron Node sightings between y -1190 and -1145.**
+  Jabbithole's coordinates carry no world, so the height band is a guess at which sightings were in this tunnel.
+  Basis: guess. Where: `wurm_tunnels.json`. Status: guessed.
+- **The other 14 tunnels** (Celestion, Ellevar, Deradune, Galeras, Auroria, Whitevale, Farside, Wilderrun, Malgrave,
+  Grimvault, Crimson Badlands, Northern Wastes, Halon Ring for world 3187 'MiningMicroLevianBay', Arcterra) have a
+  rope 6 m below each start and 9 to 52 nodes. Jabbithole's tunnel node sightings carry no world and the caves overlap
+  in space, so each sighting goes to the tunnel whose start is nearest (height weighted 4x) among the tunnels of its
+  ore's tier (gems with their tier's metal); the cave's maps hold no ground to check against (the caves are built of
+  props). Each tunnel has one underground node of its zone's tier (Iron 24518, Titanium 24582/27968, Platinum
+  24682/34066, Xenocite 34068/34071, Galactium 34073/34076) at the lowest captured health. 34066 and 34076 have one
+  captured spawn each, so their health step is their open-world counterpart's of the same level (34065: 4,459;
+  34074: 10,177; `harvest_node_health_steps.json`); without a step a tunnel node dropped all its chunks at the end.
+  Basis: guess. Where:
+  `wurm_tunnels.json`, `instances/wurm-tunnel-*.json`. Status: guessed, to check in the client.
+- **Known issue: the Arcterra tunnel (3457) has no nodes.** It came after Jabbithole's data, so there are no
+  sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
+  at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.

@@ -57,6 +57,28 @@ defmodule BezgelorData.UnitFlags do
 
   def get(_creature_id), do: nil
 
+  # Creature2 uiFlags 0x20: the client shows no nameplate (`Unit:ShouldShowNamePlate`).
+  @no_nameplate 0x20
+
+  @doc """
+  `{flags, ui_flags}` the creature is shown with (`get/1`, else its own columns), or nil without
+  a table row. With `nameplate: false` the UI flags also hide its nameplate (0x20).
+  """
+  @spec shown(non_neg_integer() | nil, keyword()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def shown(creature_id, opts \\ []) do
+    flags =
+      get(creature_id) ||
+        case is_integer(creature_id) && Store.get_creature_full(creature_id) do
+          {:ok, row} -> {Map.get(row, :flags) || 0, Map.get(row, :uiFlags) || 0}
+          _ -> nil
+        end
+
+    case {flags, Keyword.get(opts, :nameplate, true)} do
+      {{f, ui}, false} -> {f, ui ||| @no_nameplate}
+      {flags, _} -> flags
+    end
+  end
+
   defp combine(column, add, remove), do: ((column || 0) ||| add) &&& bnot(remove) &&& 0xFFFFFFFF
 
   @doc "Every entry: `%{creature_id => [add, remove, ui_add, ui_remove]}`."
