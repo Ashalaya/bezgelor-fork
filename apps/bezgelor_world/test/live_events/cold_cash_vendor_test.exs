@@ -126,6 +126,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   defp cold_cash(character_id), do: Map.get(Inventory.money(character_id), @cold_cash, 0)
 
+  # priv/data, the files' home (BezgelorData.DataDir.designed/0). Read as data, not resolved through
+  # the extracted directory: no client table has these names.
+  defp designed_path(file), do: Path.join(BezgelorData.DataDir.designed(), file)
+
   describe "the stock" do
     test "the salesbot sells exactly the 67 items the client prices in ColdCash" do
       # The stock record is the designed list (`designed_vendor_stock.json`).
@@ -154,10 +158,6 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       assert addition["basis"] =~ "ColdCash"
       assert addition["item_ids"] == @stock
     end
-
-    # priv/data, the file's home (BezgelorData.DataDir.designed/0). Read as data, not resolved
-    # through the extracted directory: no client table has this name.
-    defp designed_path(file), do: Path.join(BezgelorData.DataDir.designed(), file)
 
     test "every item it sells costs the client's ColdCash price" do
       for item <- @stock do
