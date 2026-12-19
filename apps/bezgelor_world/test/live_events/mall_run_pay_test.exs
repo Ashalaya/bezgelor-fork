@@ -200,7 +200,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
   test "the amounts are the data's: a completed run's pay follows the number of stations won" do
     assert Run.payout(definition(), 0) == {:currency, @cold_cash, 25}
-    assert Run.payout(definition(), 2) == {:currency, @cold_cash, 35}
+    assert Run.payout(definition(), 1) == {:currency, @cold_cash, 35}
+    assert Run.payout(definition(), 2) == {:currency, @cold_cash, 45}
     assert Run.payout(definition(), 5) == {:currency, @cold_cash, 75}
 
     reward = definition().run.reward
