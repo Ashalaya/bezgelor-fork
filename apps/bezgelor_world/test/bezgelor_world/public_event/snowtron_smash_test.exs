@@ -317,6 +317,31 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "a player's own cast of Toss Snowball starts, and the hit it lands drains the meter" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      unit = snowtron(zone, d)
+      max = BezgelorWorld.Scripts.SnowtronSmash.health(1)
+
+      assert eventually(fn -> meter(zone, 4868) == {max, max} end, 5_000)
+
+      # the client's cast of the spell: its ServerSpellStart goes out as the 0.25 s cast begins
+      :ok =
+        Instance.cast_spell(zone, player, %{
+          spell4_id: 80_191,
+          target_id: unit.entity.guid,
+          client_cast_id: 1
+        })
+
+      await_spell_start(80_191)
+
+      assert eventually(fn -> meter(zone, 4868) == {max - 1, max} end, 5_000)
+      assert await_objective_update(4868) == {4868, max - 1, max}
+      assert script_errors(zone) == []
+    end
+
     test "the five minutes run out: the Snowtron leaves and the event is lost" do
       zone = event_zone()
       d = Definitions.get(733)
