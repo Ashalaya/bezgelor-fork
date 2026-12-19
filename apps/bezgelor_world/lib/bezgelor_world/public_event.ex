@@ -40,6 +40,7 @@ defmodule BezgelorWorld.PublicEvent do
   import Bitwise
 
   alias BezgelorProtocol.Packets.World
+  alias BezgelorWorld.PublicEvent.Run
 
   # PublicEventRemoveReason
   @reason_logout 0
@@ -143,12 +144,16 @@ defmodule BezgelorWorld.PublicEvent do
     initial =
       for o <- template.objectives, o.initial?, o.id not in held, do: o.id
 
-    initial = initial ++ List.first(Map.get(event.definition, :sequence, []), []) ++ Map.get(event.definition, :bonus, [])
+    initial =
+      initial ++
+        List.first(Map.get(event.definition, :sequence, []), []) ++
+        Map.get(event.definition, :bonus, [])
 
     event_spawns = for spec <- Map.get(event.definition, :spawns, []), do: {:spawn, nil, spec}
 
     {event, out} =
-      Enum.reduce(Enum.uniq(initial), {event, [{:transition, {:started}} | event_spawns]}, fn id, acc ->
+      Enum.reduce(Enum.uniq(initial), {event, [{:transition, {:started}} | event_spawns]}, fn id,
+                                                                                              acc ->
         then_activate(acc, id, now)
       end)
 
@@ -159,8 +164,11 @@ defmodule BezgelorWorld.PublicEvent do
   # The objectives the definition's `omit` lists are not built: the event has none of them, so no packet names them.
   defp without_omitted(template, definition) do
     case definition && Map.get(definition, :omit, []) do
-      [_ | _] = omitted -> %{template | objectives: Enum.reject(template.objectives, &(&1.id in omitted))}
-      _ -> template
+      [_ | _] = omitted ->
+        %{template | objectives: Enum.reject(template.objectives, &(&1.id in omitted))}
+
+      _ ->
+        template
     end
   end
 
@@ -168,8 +176,11 @@ defmodule BezgelorWorld.PublicEvent do
   # scores them from the definition's `points` map (`objective id => points`, designed).
   defp with_points(o, definition) do
     case definition && Map.get(definition, :points, %{}) do
-      %{} = points when map_size(points) > 0 -> if Map.has_key?(points, o.id), do: %{o | medal_points: points[o.id]}, else: o
-      _ -> o
+      %{} = points when map_size(points) > 0 ->
+        if Map.has_key?(points, o.id), do: %{o | medal_points: points[o.id]}, else: o
+
+      _ ->
+        o
     end
   end
 
@@ -177,8 +188,11 @@ defmodule BezgelorWorld.PublicEvent do
   # id): the Hycrest Insurrection's "Go into the Basement" is a gather objective with no anchor of its own.
   defp with_location(o, definition) do
     case definition && Map.get(definition, :locations, %{}) do
-      %{} = locations when map_size(locations) > 0 -> if Map.has_key?(locations, o.id), do: %{o | location: locations[o.id]}, else: o
-      _ -> o
+      %{} = locations when map_size(locations) > 0 ->
+        if Map.has_key?(locations, o.id), do: %{o | location: locations[o.id]}, else: o
+
+      _ ->
+        o
     end
   end
 
@@ -188,7 +202,9 @@ defmodule BezgelorWorld.PublicEvent do
   # called SetPhase from the same moments).
   defp event_phases(e, out, trigger) do
     phases =
-      for %{phase: phase, on: on} <- Map.get(e.definition, :phase_on, []), on == trigger, do: phase
+      for %{phase: phase, on: on} <- Map.get(e.definition, :phase_on, []),
+          on == trigger,
+          do: phase
 
     Enum.reduce(phases, {e, out}, fn phase, {e, out} ->
       {e, more} = set_phase(e, phase)
@@ -245,7 +261,20 @@ defmodule BezgelorWorld.PublicEvent do
       dynamic_max?: false
     }
 
-    o = %{id: id, def: def, status: :active, count: 0, dynamic_max: 0, ratio: 0.0, activated_at: e.started_at, finished_at: nil, busy: false, mode: 0, health: nil}
+    o = %{
+      id: id,
+      def: def,
+      status: :active,
+      count: 0,
+      dynamic_max: 0,
+      ratio: 0.0,
+      activated_at: e.started_at,
+      finished_at: nil,
+      busy: false,
+      mode: 0,
+      health: nil
+    }
+
     %{e | objectives: Map.put(e.objectives, id, o)}
   end
 
@@ -290,7 +319,13 @@ defmodule BezgelorWorld.PublicEvent do
           })
 
         participant = %{participant | unit_id: player.guid, team: team}
-        participant = Map.put(participant, :rookie, Map.get(player, :rookie, Map.get(participant, :rookie, false)))
+
+        participant =
+          Map.put(
+            participant,
+            :rookie,
+            Map.get(player, :rookie, Map.get(participant, :rookie, false))
+          )
 
         e = %{
           e
@@ -390,7 +425,9 @@ defmodule BezgelorWorld.PublicEvent do
 
       {_character_id, members} ->
         code = if reason == :logout, do: @reason_logout, else: @reason_left_area
-        {%{e | members: members}, [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
+
+        {%{e | members: members},
+         [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
     end
   end
 
@@ -424,7 +461,15 @@ defmodule BezgelorWorld.PublicEvent do
   """
   @spec add_unit(t(), non_neg_integer(), non_neg_integer() | nil, map()) :: {t(), out()}
   def add_unit(%__MODULE__{} = e, guid, objective_id, unit \\ %{}) do
-    e = %{e | units: Map.put(e.units, guid, %{objective: objective_id, creature_id: unit[:creature_id], spawned: unit[:spawned] || false})}
+    e = %{
+      e
+      | units:
+          Map.put(e.units, guid, %{
+            objective: objective_id,
+            creature_id: unit[:creature_id],
+            spawned: unit[:spawned] || false
+          })
+    }
 
     e =
       case objective_id && e.objectives[objective_id] do
@@ -446,9 +491,23 @@ defmodule BezgelorWorld.PublicEvent do
       end
 
     ops =
-      [{:members, %World.ServerPublicEventUnitUpdate{unit_id: guid, object_id: e.id, operation: @op_add_event}}] ++
+      [
+        {:members,
+         %World.ServerPublicEventUnitUpdate{
+           unit_id: guid,
+           object_id: e.id,
+           operation: @op_add_event
+         }}
+      ] ++
         if objective_id,
-          do: [{:members, %World.ServerPublicEventUnitUpdate{unit_id: guid, object_id: objective_id, operation: @op_add_objective}}],
+          do: [
+            {:members,
+             %World.ServerPublicEventUnitUpdate{
+               unit_id: guid,
+               object_id: objective_id,
+               operation: @op_add_objective
+             }}
+          ],
           else: []
 
     {e, ops}
@@ -473,7 +532,10 @@ defmodule BezgelorWorld.PublicEvent do
 
       units ->
         for {unit, u} <- units do
-          ops = [{e.id, @op_add_event}] ++ if(u.objective, do: [{u.objective, @op_add_objective}], else: [])
+          ops =
+            [{e.id, @op_add_event}] ++
+              if(u.objective, do: [{u.objective, @op_add_objective}], else: [])
+
           {:send, guid, %World.ServerPublicEventUnitAdd{unit_id: unit, operations: ops}}
         end
     end
@@ -490,17 +552,30 @@ defmodule BezgelorWorld.PublicEvent do
   (a member's guid or nil) gets the contribution. `groups`: the creature's
   TargetGroups.
   """
-  @spec unit_killed(t(), non_neg_integer(), non_neg_integer(), [non_neg_integer()], non_neg_integer() | nil, integer()) ::
+  @spec unit_killed(
+          t(),
+          non_neg_integer(),
+          non_neg_integer(),
+          [non_neg_integer()],
+          non_neg_integer() | nil,
+          integer()
+        ) ::
           {t(), out()}
   def unit_killed(%__MODULE__{status: :active} = e, unit_guid, creature_id, groups, killer, now) do
     {unit, units} = Map.pop(e.units, unit_guid)
     e = %{e | units: units}
 
-    e = if unit, do: add_stat(e, killer, :kills, 1) |> add_contribution(killer, @kill_points), else: e
+    e =
+      if unit,
+        do: add_stat(e, killer, :kills, 1) |> add_contribution(killer, @kill_points),
+        else: e
+
     group_set = MapSet.new(groups)
 
     matches =
-      for {id, o} <- e.objectives, o.status == :active, kill_matches?(e, o, unit, creature_id, group_set) do
+      for {id, o} <- e.objectives,
+          o.status == :active,
+          kill_matches?(e, o, unit, creature_id, group_set) do
         {id, kill_amount(e, id, creature_id)}
       end
 
@@ -512,7 +587,11 @@ defmodule BezgelorWorld.PublicEvent do
       end
 
     e = keep_early_kills(e, unit, creature_id, group_set)
-    {e, out} = Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
+
+    {e, out} =
+      Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
+
+    {e, out} = run_pay(e, out, matches, killer, now, :success)
 
     # A defend objective loses a unit.
     {e, out} =
@@ -539,7 +618,10 @@ defmodule BezgelorWorld.PublicEvent do
         case e.objectives[id] do
           %{status: :inactive} = o ->
             if kill_matches?(e, o, unit, creature_id, groups),
-              do: %{e | objectives: Map.put(e.objectives, id, Map.update(o, :early, 1, &(&1 + 1)))},
+              do: %{
+                e
+                | objectives: Map.put(e.objectives, id, Map.update(o, :early, 1, &(&1 + 1)))
+              },
               else: e
 
           _ ->
@@ -575,7 +657,9 @@ defmodule BezgelorWorld.PublicEvent do
         unit != nil and unit.objective == d.id
 
       d.type in [:kill_event_unit, :kill_cluster_event_unit, :exterminate] ->
-        unit != nil and (unit.objective == d.id or (unit.objective == nil and (d.object_id == 0 or MapSet.member?(groups, d.object_id))))
+        unit != nil and
+          (unit.objective == d.id or
+             (unit.objective == nil and (d.object_id == 0 or MapSet.member?(groups, d.object_id))))
 
       true ->
         false
@@ -595,12 +679,21 @@ defmodule BezgelorWorld.PublicEvent do
   # Hive Pod is 10 % and a Hive Infector 17 % of the 30), else the objective's `amount` for the extra kills
   # it names, else 1.
   defp kill_amount(e, objective_id, creature_id) do
-    amounts = e.definition |> Map.get(:credit, %{}) |> Map.get(objective_id, %{}) |> Map.get(:amounts, %{})
+    amounts =
+      e.definition
+      |> Map.get(:credit, %{})
+      |> Map.get(objective_id, %{})
+      |> Map.get(:amounts, %{})
 
     cond do
-      is_integer(amounts[creature_id]) -> amounts[creature_id]
-      creature_id in definition_credit(e, objective_id, :kill) -> credit_multiplier(e, objective_id)
-      true -> 1
+      is_integer(amounts[creature_id]) ->
+        amounts[creature_id]
+
+      creature_id in definition_credit(e, objective_id, :kill) ->
+        credit_multiplier(e, objective_id)
+
+      true ->
+        1
     end
   end
 
@@ -619,7 +712,8 @@ defmodule BezgelorWorld.PublicEvent do
   objective keeps the bits of the entries done (`:entries`) and the client is sent those
   (`status_view/1`); without one it is sent as many low bits as entries done, as before.
   """
-  @spec credit(t(), non_neg_integer() | nil, tuple(), integer(), [non_neg_integer()], 0..31 | nil) :: {t(), out()}
+  @spec credit(t(), non_neg_integer() | nil, tuple(), integer(), [non_neg_integer()], 0..31 | nil) ::
+          {t(), out()}
   def credit(e, guid, what, now, except \\ [], entry \\ nil)
 
   def credit(%__MODULE__{status: :active} = e, guid, what, now, except, entry) do
@@ -642,7 +736,8 @@ defmodule BezgelorWorld.PublicEvent do
   # The entry's bit in a checklist objective (before its progress, so the transition sent carries it).
   defp mark_entry(e, id, entry) when is_integer(entry) and entry in 0..31 do
     case e.objectives[id] do
-      %{status: :active, busy: false, def: %{type: type}} = o when type in [:activate_target_group_checklist, :talk_to_checklist] ->
+      %{status: :active, busy: false, def: %{type: type}} = o
+      when type in [:activate_target_group_checklist, :talk_to_checklist] ->
         o = Map.put(o, :entries, bor(Map.get(o, :entries, 0), 1 <<< entry))
         %{e | objectives: Map.put(e.objectives, id, o)}
 
@@ -654,52 +749,79 @@ defmodule BezgelorWorld.PublicEvent do
   defp mark_entry(e, _id, _entry), do: e
 
   # An entry already done counts once for the whole group: the second player at a closed vent adds nothing.
-  defp entry_done?(o, entry) when is_integer(entry) and entry in 0..31, do: (Map.get(o, :entries, 0) &&& 1 <<< entry) != 0
+  defp entry_done?(o, entry) when is_integer(entry) and entry in 0..31,
+    do: (Map.get(o, :entries, 0) &&& 1 <<< entry) != 0
+
   defp entry_done?(_o, _entry), do: false
 
   @doc "The ids of the active objectives that `what` (as for `credit/5`) would advance."
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
-    do: for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+    do:
+      for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
 
   def crediting(_e, _what), do: []
 
   defp credit_amount(e, d, {:activate, creature_id, groups}) do
     cond do
-      creature_id in definition_credit(e, d.id, :activate) -> 1
-      d.type in [:activate_target_group, :activate_target_group_checklist] and d.object_id in groups -> 1
-      true -> 0
+      creature_id in definition_credit(e, d.id, :activate) ->
+        1
+
+      d.type in [:activate_target_group, :activate_target_group_checklist] and
+          d.object_id in groups ->
+        1
+
+      true ->
+        0
     end
   end
 
   defp credit_amount(e, d, {:interact, creature_id, groups}) do
     cond do
-      creature_id in definition_credit(e, d.id, :interact) -> 1
-      d.type in [:talk_to, :talk_to_checklist] and (d.object_id in groups or d.object_id == creature_id) -> 1
-      true -> 0
+      creature_id in definition_credit(e, d.id, :interact) ->
+        1
+
+      d.type in [:talk_to, :talk_to_checklist] and
+          (d.object_id in groups or d.object_id == creature_id) ->
+        1
+
+      true ->
+        0
     end
   end
 
-  defp credit_amount(_e, %{type: :collect_item, object_id: item}, {:collect, item, count}), do: count
-  defp credit_amount(e, d, {:collect, item, count}), do: if(item in definition_credit(e, d.id, :collect), do: count, else: 0)
+  defp credit_amount(_e, %{type: :collect_item, object_id: item}, {:collect, item, count}),
+    do: count
 
-  defp credit_amount(_e, %{type: :interact_depot} = d, {:depot, depot_id}) when depot_id == d.object_id, do: 1
+  defp credit_amount(e, d, {:collect, item, count}),
+    do: if(item in definition_credit(e, d.id, :collect), do: count, else: 0)
+
+  defp credit_amount(_e, %{type: :interact_depot} = d, {:depot, depot_id})
+       when depot_id == d.object_id, do: 1
+
   defp credit_amount(_e, _d, _what), do: 0
 
   @doc "A script, GM or the portal advances an objective (NF `UpdateObjective(id, count)`)."
-  @spec advance(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) :: {t(), out()}
+  @spec advance(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) ::
+          {t(), out()}
   def advance(event, objective_id, amount, now, guid \\ nil)
 
   def advance(%__MODULE__{status: :active} = e, objective_id, amount, now, guid) do
-    e = if e.objectives[objective_id] == nil and synthetic?(e), do: ad_hoc_objective(e, objective_id), else: e
+    e =
+      if e.objectives[objective_id] == nil and synthetic?(e),
+        do: ad_hoc_objective(e, objective_id),
+        else: e
 
     case e.objectives[objective_id] do
-      %{status: :active} -> then_progress({e, []}, objective_id, amount, guid, now)
+      %{status: :active} ->
+        then_progress({e, []}, objective_id, amount, guid, now)
+
       %{status: :inactive} ->
         {e, out} = then_activate({e, []}, objective_id, now)
         then_progress({e, out}, objective_id, amount, guid, now)
 
-      _ -> {e, []}
+      _ ->
+        {e, []}
     end
   end
 
@@ -769,7 +891,12 @@ defmodule BezgelorWorld.PublicEvent do
     case e.objectives[objective_id] do
       %{status: :active} = o ->
         o = %{o | status: :inactive}
-        e = %{e | objectives: Map.put(e.objectives, objective_id, o), dirty: MapSet.delete(e.dirty, objective_id)}
+
+        e = %{
+          e
+          | objectives: Map.put(e.objectives, objective_id, o),
+            dirty: MapSet.delete(e.dirty, objective_id)
+        }
 
         {e,
          [
@@ -797,8 +924,11 @@ defmodule BezgelorWorld.PublicEvent do
   @spec succeed(t(), non_neg_integer(), integer()) :: {t(), out()}
   def succeed(%__MODULE__{status: :active} = e, objective_id, now) do
     case e.objectives[objective_id] do
-      %{status: status} when status in [:active, :inactive] -> then_status({e, []}, objective_id, :succeeded, now)
-      _ -> {e, []}
+      %{status: status} when status in [:active, :inactive] ->
+        then_status({e, []}, objective_id, :succeeded, now)
+
+      _ ->
+        {e, []}
     end
   end
 
@@ -808,8 +938,11 @@ defmodule BezgelorWorld.PublicEvent do
   @spec fail(t(), non_neg_integer(), integer()) :: {t(), out()}
   def fail(%__MODULE__{status: :active} = e, objective_id, now) do
     case e.objectives[objective_id] do
-      %{status: status} when status in [:active, :inactive] -> then_status({e, []}, objective_id, :failed, now)
-      _ -> {e, []}
+      %{status: status} when status in [:active, :inactive] ->
+        then_status({e, []}, objective_id, :failed, now)
+
+      _ ->
+        {e, []}
     end
   end
 
@@ -817,7 +950,10 @@ defmodule BezgelorWorld.PublicEvent do
 
   @doc "Set the event's phase (NF `SetPhase`): the definition's phase spawns."
   def set_phase(%__MODULE__{} = e, phase) do
-    spawns = for spec <- e.definition |> Map.get(:phase_spawns, %{}) |> Map.get(phase, []), do: {:spawn, nil, spec}
+    spawns =
+      for spec <- e.definition |> Map.get(:phase_spawns, %{}) |> Map.get(phase, []),
+          do: {:spawn, nil, spec}
+
     {%{e | phase: phase}, [{:transition, {:phase, phase}} | spawns]}
   end
 
@@ -827,7 +963,13 @@ defmodule BezgelorWorld.PublicEvent do
   A member hit a creature: damage stat, contribution for event units (1 point
   per percent of the unit's health), and the health of health-bar objectives.
   """
-  @spec damaged(t(), non_neg_integer() | nil, non_neg_integer(), non_neg_integer(), {integer(), integer()} | nil) :: t()
+  @spec damaged(
+          t(),
+          non_neg_integer() | nil,
+          non_neg_integer(),
+          non_neg_integer(),
+          {integer(), integer()} | nil
+        ) :: t()
   def damaged(%__MODULE__{status: :active} = e, attacker, unit_guid, amount, health) do
     e = if member?(e, attacker), do: add_stat(e, attacker, :damage, amount), else: e
 
@@ -870,7 +1012,9 @@ defmodule BezgelorWorld.PublicEvent do
         e
 
       cid ->
-        update_participant(e, cid, fn p -> %{p | stats: Map.update(p.stats, stat, amount, &(&1 + amount))} end)
+        update_participant(e, cid, fn p ->
+          %{p | stats: Map.update(p.stats, stat, amount, &(&1 + amount))}
+        end)
     end
   end
 
@@ -930,7 +1074,12 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp bonus_tier(e) do
-    bonus = Enum.filter(Map.values(e.objectives), &(&1.def.category in [:optional, :challenge] and &1.status != :inactive))
+    bonus =
+      Enum.filter(
+        Map.values(e.objectives),
+        &(&1.def.category in [:optional, :challenge] and &1.status != :inactive)
+      )
+
     passed = Enum.count(bonus, &(&1.status == :succeeded))
 
     cond do
@@ -969,10 +1118,12 @@ defmodule BezgelorWorld.PublicEvent do
           o.status != :active or o.busy or e.status != :active ->
             {e, out}
 
-          o.def.type == :timed_win and o.def.failure_ms > 0 and now - o.activated_at >= o.def.failure_ms ->
+          o.def.type == :timed_win and o.def.failure_ms > 0 and
+              now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :succeeded, now)
 
-          o.def.failure_ms > 0 and o.def.type != :timed_win and now - o.activated_at >= o.def.failure_ms ->
+          o.def.failure_ms > 0 and o.def.type != :timed_win and
+              now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :failed, now)
 
           o.def.type == :participants_in_trigger_volume ->
@@ -987,7 +1138,13 @@ defmodule BezgelorWorld.PublicEvent do
                 else: e
 
             if n != o.count or o.dynamic_max != need do
-              e = update_objective(e, o.id, &%{&1 | count: n, ratio: if(need > 0, do: min(n / need, 1.0), else: 0.0)}) |> mark(o.id)
+              e =
+                update_objective(
+                  e,
+                  o.id,
+                  &%{&1 | count: n, ratio: if(need > 0, do: min(n / need, 1.0), else: 0.0)}
+                )
+                |> mark(o.id)
 
               if need > 0 and n >= need,
                 do: then_status({e, out}, o.id, :succeeded, now),
@@ -1007,9 +1164,10 @@ defmodule BezgelorWorld.PublicEvent do
       end)
 
     {e, out} =
-      if e.status == :active and e.template.failure_ms > 0 and now - e.started_at >= e.template.failure_ms,
-        do: finish_out({e, out}, :failure, now),
-        else: {e, out}
+      if e.status == :active and e.template.failure_ms > 0 and
+           now - e.started_at >= e.template.failure_ms,
+         do: finish_out({e, out}, :failure, now),
+         else: {e, out}
 
     flush({e, out})
   end
@@ -1081,18 +1239,26 @@ defmodule BezgelorWorld.PublicEvent do
     case e.objectives[id] do
       %{status: :inactive} = o ->
         o = %{o | status: :active, activated_at: now}
-        o = %{o | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)}
-        o = case Map.get(Map.get(e.definition, :counts, %{}), id) do
-          n when is_integer(n) -> %{o | dynamic_max: n}
-          _ -> o
-        end
+
+        o = %{
+          o
+          | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)
+        }
+
+        o =
+          case Map.get(Map.get(e.definition, :counts, %{}), id) do
+            n when is_integer(n) -> %{o | dynamic_max: n}
+            _ -> o
+          end
+
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
         # A spec with `if_missing` spawns only when no unit of the objective is standing (the final boss a player
         # already killed while the earlier steps ran, which would leave the step unwinnable).
         spawns =
           for spec <- e.definition |> Map.get(:objective_spawns, %{}) |> Map.get(id, []),
-              not (Map.get(spec, :if_missing, false) and Enum.any?(e.units, fn {_g, u} -> u.objective == id end)),
+              not (Map.get(spec, :if_missing, false) and
+                     Enum.any?(e.units, fn {_g, u} -> u.objective == id end)),
               do: {:spawn, id, spec}
 
         # The client shows the start message only when the objective has one.
@@ -1105,7 +1271,8 @@ defmodule BezgelorWorld.PublicEvent do
           e,
           out ++
             [
-              {:members, %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, o, now)}}
+              {:members,
+               %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, o, now)}}
               | start
             ] ++ spawns ++ [{:transition, {:objective, id, :active, o.count}}],
           {:active, id}
@@ -1146,7 +1313,15 @@ defmodule BezgelorWorld.PublicEvent do
 
         e =
           if amount > 0,
-            do: add_contribution(e, guid, if(o.def.medal_points > 0, do: o.def.medal_points * amount, else: @credit_points * amount)),
+            do:
+              add_contribution(
+                e,
+                guid,
+                if(o.def.medal_points > 0,
+                  do: o.def.medal_points * amount,
+                  else: @credit_points * amount
+                )
+              ),
             else: e
 
         e = mark(e, id)
@@ -1177,7 +1352,8 @@ defmodule BezgelorWorld.PublicEvent do
     out =
       out ++
         [
-          {:members, %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
+          {:members,
+           %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
           {:transition, {:objective, id, status, o.count}}
         ]
 
@@ -1203,6 +1379,7 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :succeeded, now) do
+    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, now, :success)
     {e, out} = event_phases(e, out, {:succeeded, o.id})
 
     cond do
@@ -1216,6 +1393,35 @@ defmodule BezgelorWorld.PublicEvent do
         {e, out} = advance_with({e, out}, o.id, now)
         {e, out} = next_step({e, out}, now)
         if all_required_done?(e), do: finish_out({e, out}, :success, now), else: {e, out}
+    end
+  end
+
+  # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that was just completed or
+  # failed, for the members who did it, as `{:run_step, guid, character_id, objective_id, result}`. What it
+  # pays is the zone's business (`PublicEvent.Run.reward/5`, the database's paid-today set): this module stays
+  # pure. An event without a `run` reports nothing.
+  defp run_pay(e, out, steps, guid, now, result) do
+    run = Map.get(e.definition, :run)
+
+    if run == nil or Map.get(run, :reward) == nil do
+      {e, out}
+    else
+      recipients =
+        case guid do
+          nil -> Map.keys(e.members)
+          g -> if member?(e, g), do: [g], else: []
+        end
+
+      added =
+        for g <- recipients,
+            cid = Map.get(e.members, g),
+            is_integer(cid),
+            {id, _count} <- steps,
+            id in (Run.station_steps(e.definition) ++ [Run.main_objective(run)]) do
+          {:run_step, g, cid, id, result}
+        end
+
+      {e, out ++ added}
     end
   end
 
@@ -1234,9 +1440,13 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :failed, now) do
-    if e.status == :active and o.def.category == :main and o.id not in Map.get(e.definition, :may_fail, []),
-      do: finish_out({e, out}, :failure, now),
-      else: {e, out}
+    # (a step of the run that failed: the run's pay pays nothing for it)
+    {e, out} = run_pay(e, out, [{o.id, o.count}], nil, now, :failure)
+
+    if e.status == :active and o.def.category == :main and
+         o.id not in Map.get(e.definition, :may_fail, []),
+       do: finish_out({e, out}, :failure, now),
+       else: {e, out}
   end
 
   # The definition's sequence: when every objective of a step has succeeded,
@@ -1244,7 +1454,9 @@ defmodule BezgelorWorld.PublicEvent do
   defp next_step({e, out}, now) do
     sequence = Map.get(e.definition, :sequence, [])
 
-    case Enum.find(sequence, fn step -> Enum.any?(step, &(e.objectives[&1] && e.objectives[&1].status == :inactive)) end) do
+    case Enum.find(sequence, fn step ->
+           Enum.any?(step, &(e.objectives[&1] && e.objectives[&1].status == :inactive))
+         end) do
       nil ->
         {e, out}
 
@@ -1276,7 +1488,8 @@ defmodule BezgelorWorld.PublicEvent do
       required =
         Enum.filter(
           objectives,
-          &(&1.def.category == :main and (&1.def.flags &&& @flag_optional_progress) == 0 and &1.id not in skipped)
+          &(&1.def.category == :main and (&1.def.flags &&& @flag_optional_progress) == 0 and
+              &1.id not in skipped)
         )
 
       required != [] and Enum.all?(required, &(&1.status == :succeeded))
@@ -1286,14 +1499,18 @@ defmodule BezgelorWorld.PublicEvent do
   # An objective with the flag 0x10 wins the event when it succeeds, unless the definition's `no_complete` lists it (a script that
   # plays the event as a chain of steps ends it when the chain does: the Crimelords of Whitevale sub-events).
   defp completes?(e, o),
-    do: (o.def.flags &&& @flag_completes) != 0 and o.def.category == :main and o.id not in Map.get(e.definition, :no_complete, [])
+    do:
+      (o.def.flags &&& @flag_completes) != 0 and o.def.category == :main and
+        o.id not in Map.get(e.definition, :no_complete, [])
 
   defp defend_lost(e, out, id, now) do
     o = e.objectives[id]
     alive = Enum.count(e.units, fn {_g, u} -> u.objective == id end)
     e = e |> update_objective(id, &%{&1 | count: alive}) |> mark(id)
 
-    if alive == 0 and o.status == :active, do: then_status({e, out}, id, :failed, now), else: {e, out}
+    if alive == 0 and o.status == :active,
+      do: then_status({e, out}, id, :failed, now),
+      else: {e, out}
   end
 
   # -- finishing ----------------------------------------------------------------------
@@ -1440,7 +1657,8 @@ defmodule BezgelorWorld.PublicEvent do
     {e,
      out ++
        [
-         {:members, %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
+         {:members,
+          %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
          {:transition, {:objective, id, :succeeded, o.count}}
        ]}
   end
@@ -1452,7 +1670,11 @@ defmodule BezgelorWorld.PublicEvent do
     |> Map.values()
     |> Enum.group_by(& &1.team)
     |> Enum.map(fn {team, ps} ->
-      stats = Enum.reduce(ps, %{}, fn p, acc -> Map.merge(acc, int_stats(p.stats), fn _k, a, b -> a + b end) end)
+      stats =
+        Enum.reduce(ps, %{}, fn p, acc ->
+          Map.merge(acc, int_stats(p.stats), fn _k, a, b -> a + b end)
+        end)
+
       %{team: team, stats: stats}
     end)
   end
@@ -1479,8 +1701,15 @@ defmodule BezgelorWorld.PublicEvent do
   @doc "End without packets or rewards (the zone stops, or nobody stayed): units go."
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
-    leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
-    {%{e | status: :failure, finished_at: now, members: %{}, units: %{}}, leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
+
+    leaves =
+      for {guid, _} <- e.members,
+          do:
+            {:send, guid,
+             %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
+
+    {%{e | status: :failure, finished_at: now, members: %{}, units: %{}},
+     leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
   end
 
   # -- votes ---------------------------------------------------------------------------
@@ -1490,12 +1719,30 @@ defmodule BezgelorWorld.PublicEvent do
   (duration, options); the default choice wins when nobody votes.
   """
   def start_vote(%__MODULE__{vote: nil} = e, vote, default_choice, now) do
-    v = %{id: vote.id, options: vote.options, duration_ms: vote.duration_ms, started_at: now, default: default_choice, choices: %{}}
+    v = %{
+      id: vote.id,
+      options: vote.options,
+      duration_ms: vote.duration_ms,
+      started_at: now,
+      default: default_choice,
+      choices: %{}
+    }
+
     e = %{e | vote: v}
     team = hd(e.template.teams)
 
     {e,
-     [{:members, %World.ServerPublicEventDetailedVoteInitiate{event_id: e.id, vote_id: v.id, team: team, tallies: [], can_vote: true, elapsed_ms: 0}}]}
+     [
+       {:members,
+        %World.ServerPublicEventDetailedVoteInitiate{
+          event_id: e.id,
+          vote_id: v.id,
+          team: team,
+          tallies: [],
+          can_vote: true,
+          elapsed_ms: 0
+        }}
+     ]}
   end
 
   def start_vote(e, _vote, _default, _now), do: {e, []}
@@ -1503,13 +1750,18 @@ defmodule BezgelorWorld.PublicEvent do
   @doc "A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it."
   def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, now) do
     cond do
-      vote_id != v.id or not member?(e, guid) or choice not in v.options or Map.has_key?(v.choices, guid) ->
+      vote_id != v.id or not member?(e, guid) or choice not in v.options or
+          Map.has_key?(v.choices, guid) ->
         {e, []}
 
       true ->
         v = %{v | choices: Map.put(v.choices, guid, choice)}
         e = %{e | vote: v}
-        out = [{:members, %World.ServerPublicEventVoteTally{event_id: e.id, vote_id: v.id, choice: choice}}]
+
+        out = [
+          {:members,
+           %World.ServerPublicEventVoteTally{event_id: e.id, vote_id: v.id, choice: choice}}
+        ]
 
         if map_size(v.choices) >= map_size(e.members) do
           {e, more} = end_vote(e, now)
@@ -1613,25 +1865,28 @@ defmodule BezgelorWorld.PublicEvent do
 
   # A capture point objective carries its owning team as status data (type 2,
   # `PublicEventData`): 0 nobody, 6 Red, 7 Blue (Warplots.lua, MatchTracker.lua).
-  defp status_view(%{def: %{type: type}} = o) when type in [:capture_point, :capture_point_defend],
-    do: %{
-      status: o.status,
-      count: o.count,
-      dynamic_max: o.dynamic_max,
-      ratio: o.ratio,
-      data_type: if(type == :capture_point, do: 2, else: 1),
-      team: Map.get(o, :owner) || 0
-    }
+  defp status_view(%{def: %{type: type}} = o)
+       when type in [:capture_point, :capture_point_defend],
+       do: %{
+         status: o.status,
+         count: o.count,
+         dynamic_max: o.dynamic_max,
+         ratio: o.ratio,
+         data_type: if(type == :capture_point, do: 2, else: 1),
+         team: Map.get(o, :owner) || 0
+       }
 
   # A checklist objective (types 4 and 18) carries a bitmask of the entries done: the
   # client's GetCount counts its set bits (WildStar64.exe 1.7.8.16042, objective vtable
   # +0x98 = 0x1405F76F0, for types 4 and 18 only). The engine counts the entries done, so
   # send that many low bits; a plain count of 3 would read as 2 entries, 4 as 1.
   # Where the units that counted had their own entries (`credit/6`), those entries' bits.
-  defp status_view(%{def: %{type: type}} = o) when type in [:activate_target_group_checklist, :talk_to_checklist],
-    do: %{status: o.status, count: entries_mask(o), dynamic_max: o.dynamic_max, ratio: o.ratio}
+  defp status_view(%{def: %{type: type}} = o)
+       when type in [:activate_target_group_checklist, :talk_to_checklist],
+       do: %{status: o.status, count: entries_mask(o), dynamic_max: o.dynamic_max, ratio: o.ratio}
 
-  defp status_view(o), do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
+  defp status_view(o),
+    do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
 
   # `n` entries done as a bitmask (at most 32 bits: the status field is a u32).
   @doc false
@@ -1691,8 +1946,18 @@ defmodule BezgelorWorld.PublicEvent do
             entries: Map.get(&1, :entries, 0)
           }
         ),
-      contributions: Map.new(e.participants, fn {cid, p} -> {cid, trunc(Map.get(p.stats, :contributions, 0))} end),
-      medals: if(e.status == :success, do: Map.new(e.participants, fn {cid, p} -> {cid, medal_tier(e, trunc(Map.get(p.stats, :contributions, 0)))} end), else: %{}),
+      contributions:
+        Map.new(e.participants, fn {cid, p} ->
+          {cid, trunc(Map.get(p.stats, :contributions, 0))}
+        end),
+      medals:
+        if(e.status == :success,
+          do:
+            Map.new(e.participants, fn {cid, p} ->
+              {cid, medal_tier(e, trunc(Map.get(p.stats, :contributions, 0)))}
+            end),
+          else: %{}
+        ),
       bonus:
         e.objectives
         |> Map.values()
