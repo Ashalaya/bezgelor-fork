@@ -80,7 +80,7 @@ defmodule BezgelorWorld.CreatureManager do
   @spec hidden_units(non_neg_integer() | {non_neg_integer(), non_neg_integer()}, non_neg_integer()) :: MapSet.t()
   def hidden_units(world_id, player_guid), do: Instance.hidden_units(zone(world_id), player_guid)
 
-  @doc "A unit of any zone as a caller on a player's path reads it (`Zone.Instance.get_unit/2`), or nil."
+  @doc "A unit of any zone as a handler reads it (`Zone.Instance.get_unit/2`), or nil."
   @spec get_unit(non_neg_integer()) :: map() | nil
   def get_unit(guid) do
     Enum.find_value(zones(), fn zone -> Instance.get_unit(zone, guid) end)

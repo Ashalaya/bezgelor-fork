@@ -150,7 +150,10 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     # a death record, threat, effects on its entity): none of it is read by the packets of its view (#2551).
     defp played(creature) do
       caster = %{creature | auras: Enum.to_list(1..50), scripts: %{ctx: Enum.to_list(1..2_000)}}
-      deep = Enum.reduce(1..8, caster, fn _, acc -> %{creature | auras: [%{caster: acc, id: 1}], pvp: acc} end)
+      deep =
+        Enum.reduce(1..8, caster, fn _, acc ->
+          %{creature | auras: [%{caster: acc, id: 1}], pvp: acc}
+        end)
 
       deep
       |> Map.put(:script_flags, %{big: Enum.to_list(1..5_000)})
@@ -159,7 +162,11 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       |> Map.put(:player_views, %{1 => Enum.to_list(1..1_000)})
       |> Map.update!(:entity, &%{&1 | active_effects: %{1 => Enum.to_list(1..2_000)}})
       |> Map.update!(:ai, fn ai ->
-        %{ai | threat_table: Map.new(1..500, &{&1, &1 * 1.0}), combat_participants: MapSet.new(1..500)}
+        %{
+          ai
+          | threat_table: Map.new(1..500, &{&1, &1 * 1.0}),
+            combat_participants: MapSet.new(1..500)
+        }
       end)
     end
 
@@ -171,7 +178,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       assert_bounded([Creatures.view_state(bloated)])
     end
 
-    test "its packets are those of the creature before it was played, for the creatures of world 22", ctx do
+    test "its packets are those of the creature before it was played, on world 22", ctx do
       for creature <- Enum.take_every(ctx.all, 7) do
         creature = Map.merge(%{auras: nil, scripts: nil, pvp: nil}, creature)
 
@@ -187,12 +194,13 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   end
 
   describe "a unit looked up by a handler" do
-    test "get_unit/2 is small however much the creature has collected, and has what the handlers read", ctx do
+    test "get_unit/2 is small, with what the handlers read", ctx do
       guid = ctx.heaviest.entity.guid
       before = Instance.get_creature(@zone, guid)
       # (The zone is shared by the module's tests: the creature is put back as it was.)
       on_exit(fn -> Instance.update_creature(@zone, guid, fn _ -> before end) end)
-      :ok = Instance.update_creature(@zone, guid, &played(Map.merge(%{auras: nil, scripts: nil, pvp: nil}, &1)))
+      bloat = &played(Map.merge(%{auras: nil, scripts: nil, pvp: nil}, &1))
+      :ok = Instance.update_creature(@zone, guid, bloat)
 
       unit = Instance.get_unit(@zone, guid)
       full = Instance.get_creature(@zone, guid)

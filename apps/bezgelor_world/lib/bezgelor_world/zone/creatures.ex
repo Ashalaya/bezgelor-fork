@@ -701,7 +701,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # What `BezgelorProtocol.CreatureView` reads of a creature (`packets_for/1`, `shown_to?/2`, and the guid of
   # `enter_world/3`), listed here so that nothing else goes to a connection. A field the view starts to read
-  # must be added to the list (`Creatures.ViewStateTest` builds creatures with state of every kind and
+  # must be added to the list (`BoundedZoneRepliesTest` builds creatures with state of every kind and
   # compares the packets).
   @view_keys [
     :entity,
@@ -772,7 +772,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   share: whatever a creature's state points at (auras, a script's context, a caster, a patrol's waypoint
   list) arrives whole, once for every place that holds it. A view of a populated zone multiplied past a
   connection's heap limit (134,217,728 words, 1 GiB) in #2490 and again in #2551. The packets are the same:
-  `Creatures.ViewStateTest` compares them byte for byte.
+  `BoundedZoneRepliesTest` compares them byte for byte.
   """
   @spec view_state(creature_state()) :: creature_state()
   def view_state(%{} = creature_state) do
@@ -831,16 +831,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp put_threat(%{} = ai, top), do: Map.put(ai, :threat_table, top)
   defp put_threat(ai, _top), do: ai
 
-  defp project_part(%{__struct__: module} = part, keys), do: Map.merge(struct(module), Map.take(part, keys))
+  defp project_part(%{__struct__: module} = part, keys),
+    do: Map.merge(struct(module), Map.take(part, keys))
   defp project_part(%{} = part, keys), do: Map.take(part, keys)
   defp project_part(other, _keys), do: other
 
   # A struct keeps its type (the view matches on `%AI{}`); the fields left out take their defaults.
   defp project(view, key, keys) do
     case Map.get(view, key) do
-      %{__struct__: module} = part -> Map.put(view, key, Map.merge(struct(module), Map.take(part, keys)))
-      %{} = part -> Map.put(view, key, Map.take(part, keys))
-      _ -> view
+      %{__struct__: module} = part ->
+        Map.put(view, key, Map.merge(struct(module), Map.take(part, keys)))
+
+      %{} = part ->
+        Map.put(view, key, Map.take(part, keys))
+
+      _ ->
+        view
     end
   end
 
