@@ -1207,8 +1207,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:45` | event objective id in a content script `@objective %{0 => 775, 1 => 776}` | 775, 776 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:32` | event objective id in a content script `@plushies 4485` | 4485 | bez-29nn |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:33` | event objective id in a content script `@gate 4608` | 4608 | bez-29nn |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:26` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:27` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:29` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:30` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
 
 ### Client differential
 

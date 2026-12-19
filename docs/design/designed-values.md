@@ -18137,13 +18137,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 
 - **The station's gather step opens its three objectives** (2026-12-19). The client's rows do not say which objective
   opens which: 4567 ("Everyone gather outside at the Ferris Wheel Heights", type 6) counts the group at
-  WorldLocation2 49035, and 4488, 4489 and 4566 are the work done there. The 679 definition lists 4567 in `bonus`, so
-  it is active from the run's start beside the steps instead of holding one up, and
-  `BezgelorWorld.Scripts.Winterfest.FerrisWheel` activates the three objectives when the gather step succeeds
-  (`on_public_event_objective/5`). A group that spends its time at the mall's other stores therefore gets the whole
-  station window rather than finding its 140 s and 60 s timers already run down. `4567` and `4566` are also in
-  `not_required`: both are Main in the client's rows, and neither should end the mall run on its own (4567 is a gather
-  step, 4566 a bonus count beside the mall's own steps). Provenance `guess`. Status: designed.
+  WorldLocation2 49035, and 4488, 4489 and 4566 are the work done there. The station is one of the run's stations
+  (`run.stations`, `run.finished`), so its gather is a step of the run like the Bargain Basement's 4609 and opens when
+  the run comes to it, and `BezgelorWorld.Scripts.Winterfest.FerrisWheel` activates the three objectives when the
+  gather step succeeds (`on_public_event_objective/5`). A group that arrives at the Ferris Wheel Heights therefore
+  gets the whole station window rather than finding its 140 s and 60 s timers already run down. The station's steps
+  are Main in the client's rows and are not listed in `not_required`: like the Bargain Basement's, they are the
+  run's own steps, and the run ends at the Main Event's completing objective. Provenance `guess`. Status: designed.
 - **The capture abilities** (2026-12-19). The Festive Catcher is not a table-granted spell, so the definition's
   `abilities` names the client's own rows: Spell4 77191 ("WF14 - PE679 W3094 - Festive Slank PO4478 - Throw") for the
   Festive Slank 68121 and Nest Slank 72562 of 4566, and again for the unique Mall Slank 68123 of 4489. The Festive
@@ -18219,19 +18219,25 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `Run.station_won/2`, `PublicEvent.run_step_won/2` and `Zone.PublicEvents` (`{:run_pay, ...}` to the player's
   ordinary reward path). Status: designed.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
-  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement)
-  only: the Ferris Wheel Heights (4567) stands beside the run, its gather open from the start (`bonus` in the 679
-  entry, `Scripts.Winterfest.FerrisWheel`), so it is not a step a run draws and pays nothing as a station; making
-  it one means taking its gather out of `bonus` and adding its steps to `run.stations`. A run has as many stations as are finished, up to `run.draw` (5), then the Main
-  Event; a station that is not finished is never drawn, so it leaves no unit, prompt or objective in a run, and the
-  run completes and pays without it. A station joins the draw with its id added to `run.finished` once it is done.
-  The client does not say which stations a retail run drew; the order and the draw are ours. Status: designed.
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement) and
+  4567 (Ferris Wheel Heights). The Ferris Wheel Heights is a station like the others: its gather (4567) and its
+  capture step (4566) are its two steps in the pool, and the gather opens when the run comes to it, after the
+  stations drawn before it (`Scripts.Winterfest.FerrisWheel`). The client's rows say so: 4567 (type 6, the group at
+  WorldLocation2 49035) and 4566 (type 5, count 20, flags 128) are Main objectives exactly as the Bargain Basement's
+  4609 and 4485 are, and nothing in the table makes the station a bonus beside the run. A run has as many stations
+  as are finished, up to `run.draw` (5), then the Main Event; a station that is not finished is never drawn, so it
+  leaves no unit, prompt or objective in a run, and the run completes and pays without it. A station joins the draw
+  with its id added to `run.finished` once it is done. The client does not say which stations a retail run drew; the
+  order and the draw are ours. Status: designed.
 - **The medal of a run: points, with thresholds of our own** (2026-12-19): the 679 entry names `"medal": "points"`,
   as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue` of each objective
   that succeeded: 100 for a station's goal or a bonus, 200 for some bonuses, 300 for the Main Event) and not one
   player's contribution, which gave gold for a single click. `thresholds` are `[400, 600, 800]` (bronze, silver,
-  gold) for the Bargain Basement and the Ferris Wheel Heights beside it: a run that wins the Bargain Basement and
-  the Main Event is bronze (500 points), and gold needs the Ferris Wheel Heights' slanks and both its bonuses (800). Our design; each station that
+  gold) for the two finished stations: a run that wins the Bargain Basement and the Ferris Wheel Heights and then
+  the Main Event scores the Main Event's 300, the Ferris Wheel's capture step 4566 at 100, and the Bargain Basement's
+  four-minute goal 4608 and bobbleheads 4572 at 100 each (both open and succeed with the forty plushies, whose own
+  row 4485 scores nothing), so the run is silver (600 points). Gold needs the Ferris Wheel's nests 4488 and its
+  unique Mall Slank 4489, 100 each: with both the run is gold (800). Our design; each station that
   joins `run.finished` adds its points, so its thresholds are revisited with it
   (`mall_run_pay_test.exs` fails if a run without bonuses reaches gold). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
