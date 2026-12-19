@@ -66,7 +66,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - In An Eerie Eldan Glow, the Recombinated Canimid now waits in the Prototype Recombination Wing, so the quest can be finished. (Reported by players)
 - In Breaching Security, the Avatar Control Panel can be used while the Security Avatar Shutdown event runs; the event no longer places a second panel on top of it. (Reported by players)
 - In Blademother's Refuge, the final trial is now fought against three waves of Tresayne's Torine warriors instead of completing at the arena crystal. (Reported by players)
-- Outing the Mole: the communications specialists turn hostile only after you scan them, so the quest can be finished. (Reported by players)
+- Outing the Mole: the communications specialists no longer turn hostile as soon as you take the quest. (Reported by players)
 - Hold the Line: Stormwing Strikers now attack in three waves after you talk to Trooper Vog, and the quest no longer completes on the talk alone. (Reported by players)
 - Sylvan Test of Heart: the Primal Life Energy stays visible after the first pickup, until all ten are delivered. (Reported by players)
 - Where Have All the Groomsmen Gone?: the four groomsmen now wait at their own places around Softsnow Meadows instead of standing together in one spot. (Reported by players)
