@@ -17552,6 +17552,18 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ([the announcement](https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1)).
   Status: designed.
 
+### The Ferris Wheel station's units (SuperMall, 2026-12-19)
+
+- **Where the Ferris Wheel's units stand.** The client names the units the station counts (TargetGroups 12343,
+  12344 and 12400) but no table or capture records where they stood. They are placed in
+  `instances/protostar-supermall.json` inside the objectives' area, WorldLocation2 48814 (centre
+  `[172.5, -863.6, 257.8]`, radius 120 m), at the height of the gather point WorldLocation2 49035: the gather marker
+  (creature 68397) on that point, 14 Festive Slank Nests (68124, 68140, 68141: five, five and four, the count of
+  objective 4488), 14 Festive Slanks (68121) and 10 Nest Slanks (72562) on rings 15 to 95 m from the centre (24
+  capturable units for the 20 that objective 4566 counts), and the unique Mall Slank (68123) by the centre. The ring
+  order is our choice. Provenance `guess`. Status: designed. A retail recording of the Ferris Wheel Heights would
+  settle it.
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where

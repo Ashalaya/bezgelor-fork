@@ -18934,6 +18934,566 @@
    "faction2": 219,
    "provenance": "reference",
    "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
+  },
+  {
+   "id": "ferris-gather-marker",
+   "creature_id": 68397,
+   "position": [
+    203.34,
+    -863.588867,
+    258.24
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "The gather marker of PublicEventObjective 4567 (creature 68397) stands at the objective's gather point. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-a-1",
+   "creature_id": 68124,
+   "position": [
+    197.52,
+    -863.588867,
+    257.8
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68124) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-a-2",
+   "creature_id": 68124,
+   "position": [
+    191.06,
+    -863.588867,
+    314.87
+   ],
+   "yaw": 72.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68124) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-a-3",
+   "creature_id": 68124,
+   "position": [
+    95.66,
+    -863.588867,
+    313.64
+   ],
+   "yaw": 144.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68124) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-a-4",
+   "creature_id": 68124,
+   "position": [
+    138.13,
+    -863.588867,
+    232.82
+   ],
+   "yaw": -144.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68124) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-a-5",
+   "creature_id": 68124,
+   "position": [
+    196.46,
+    -863.588867,
+    184.1
+   ],
+   "yaw": -72.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68124) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-b-1",
+   "creature_id": 68140,
+   "position": [
+    195.76,
+    -863.588867,
+    267.01
+   ],
+   "yaw": 21.6,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68140) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-b-2",
+   "creature_id": 68140,
+   "position": [
+    168.75,
+    -863.588867,
+    317.68
+   ],
+   "yaw": 93.6,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68140) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-b-3",
+   "creature_id": 68140,
+   "position": [
+    80.5,
+    -863.588867,
+    281.43
+   ],
+   "yaw": 165.6,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68140) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-b-4",
+   "creature_id": 68140,
+   "position": [
+    149.74,
+    -863.588867,
+    221.92
+   ],
+   "yaw": -122.4,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68140) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-b-5",
+   "creature_id": 68140,
+   "position": [
+    221.92,
+    -863.588867,
+    198.09
+   ],
+   "yaw": -50.4,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68140) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-c-1",
+   "creature_id": 68141,
+   "position": [
+    187.21,
+    -863.588867,
+    278.03
+   ],
+   "yaw": 54.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68141) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-c-2",
+   "creature_id": 68141,
+   "position": [
+    95.66,
+    -863.588867,
+    313.64
+   ],
+   "yaw": 144.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68141) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-c-3",
+   "creature_id": 68141,
+   "position": [
+    130.39,
+    -863.588867,
+    199.82
+   ],
+   "yaw": -126.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68141) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-c-4",
+   "creature_id": 68141,
+   "position": [
+    211.62,
+    -863.588867,
+    229.39
+   ],
+   "yaw": -36.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank Nest (creature 68141) of TargetGroup 12343, which objective 4488 (count 14) destroys. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-1",
+   "creature_id": 68121,
+   "position": [
+    187.48,
+    -863.588867,
+    258.81
+   ],
+   "yaw": 3.9,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-2",
+   "creature_id": 68121,
+   "position": [
+    220.69,
+    -863.588867,
+    285.14
+   ],
+   "yaw": 29.6,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-3",
+   "creature_id": 68121,
+   "position": [
+    181.06,
+    -863.588867,
+    270.13
+   ],
+   "yaw": 55.3,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-4",
+   "creature_id": 68121,
+   "position": [
+    181.18,
+    -863.588867,
+    312.51
+   ],
+   "yaw": 81.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-5",
+   "creature_id": 68121,
+   "position": [
+    168.2,
+    -863.588867,
+    272.17
+   ],
+   "yaw": 106.7,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-6",
+   "creature_id": 68121,
+   "position": [
+    135.15,
+    -863.588867,
+    298.68
+   ],
+   "yaw": 132.4,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-7",
+   "creature_id": 68121,
+   "position": [
+    158.59,
+    -863.588867,
+    263.39
+   ],
+   "yaw": 158.1,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-8",
+   "creature_id": 68121,
+   "position": [
+    117.26,
+    -863.588867,
+    254.08
+   ],
+   "yaw": -176.1,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-9",
+   "creature_id": 68121,
+   "position": [
+    159.47,
+    -863.588867,
+    250.4
+   ],
+   "yaw": -150.4,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-10",
+   "creature_id": 68121,
+   "position": [
+    140.98,
+    -863.588867,
+    212.28
+   ],
+   "yaw": -124.7,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-11",
+   "creature_id": 68121,
+   "position": [
+    170.17,
+    -863.588867,
+    242.99
+   ],
+   "yaw": -99.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-12",
+   "creature_id": 68121,
+   "position": [
+    188.44,
+    -863.588867,
+    204.76
+   ],
+   "yaw": -73.3,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-13",
+   "creature_id": 68121,
+   "position": [
+    182.64,
+    -863.588867,
+    246.73
+   ],
+   "yaw": -47.6,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-slank-14",
+   "creature_id": 68121,
+   "position": [
+    223.92,
+    -863.588867,
+    237.18
+   ],
+   "yaw": -21.9,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Festive Slank (creature 68121) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-1",
+   "creature_id": 72562,
+   "position": [
+    191.72,
+    -863.588867,
+    263.38
+   ],
+   "yaw": 16.2,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-2",
+   "creature_id": 72562,
+   "position": [
+    215.76,
+    -863.588867,
+    313.55
+   ],
+   "yaw": 52.2,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-3",
+   "creature_id": 72562,
+   "position": [
+    174.05,
+    -863.588867,
+    306.67
+   ],
+   "yaw": 88.2,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-4",
+   "creature_id": 72562,
+   "position": [
+    157.22,
+    -863.588867,
+    280.32
+   ],
+   "yaw": 124.2,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-5",
+   "creature_id": 72562,
+   "position": [
+    99.34,
+    -863.588867,
+    284.15
+   ],
+   "yaw": 160.2,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-6",
+   "creature_id": 72562,
+   "position": [
+    118.63,
+    -863.588867,
+    242.15
+   ],
+   "yaw": -163.8,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-7",
+   "creature_id": 72562,
+   "position": [
+    151.4,
+    -863.588867,
+    230.59
+   ],
+   "yaw": -127.8,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-8",
+   "creature_id": 72562,
+   "position": [
+    169.85,
+    -863.588867,
+    172.84
+   ],
+   "yaw": -91.8,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-9",
+   "creature_id": 72562,
+   "position": [
+    208.11,
+    -863.588867,
+    205.42
+   ],
+   "yaw": -55.8,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-nest-slank-10",
+   "creature_id": 72562,
+   "position": [
+    211.72,
+    -863.588867,
+    243.69
+   ],
+   "yaw": -19.8,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "A Nest Slank (creature 72562) of TargetGroup 12344, which objective 4566 (count 20) captures. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "ferris-mall-slank",
+   "creature_id": 68123,
+   "position": [
+    182.52,
+    -863.588867,
+    265.8
+   ],
+   "yaw": 90.0,
+   "level": 50,
+   "entity_type": 0,
+   "provenance": "guess",
+   "basis": "The unique Mall Slank (creature 68123), TargetGroup 12400 of objective 4489 and a member of 12344, wanders around the Ferris Wheel; it stands near the wheel's centre. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
   }
  ],
  "encounters": []
