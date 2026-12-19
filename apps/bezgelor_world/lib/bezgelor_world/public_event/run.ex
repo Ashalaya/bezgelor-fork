@@ -164,6 +164,18 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The line the announcer says as the Main Event stage counting `objective` opens (a LocalizedText
+  id, `LiveEventStages.line/2`), or nil.
+  """
+  @spec stage_line(map(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def stage_line(definition, event_id, objective) do
+    case get_in(definition, [:run, :main_event_data]) do
+      nil -> nil
+      _file -> LiveEventStages.line(event_id, objective)
+    end
+  end
+
+  @doc """
   The run's Main Event as `%{steps, gather, objective, stages}`: the sequence steps it plays, the
   showroom gather before it and its completing objective, and the stages (the stage data's, when the
   definition names a `main_event_data`).

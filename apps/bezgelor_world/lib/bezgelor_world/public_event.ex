@@ -1274,7 +1274,8 @@ defmodule BezgelorWorld.PublicEvent do
               {:members,
                %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, o, now)}}
               | start
-            ] ++ spawns ++ [{:transition, {:objective, id, :active, o.count}}],
+            ] ++
+            spawns ++ stage_line(e, id) ++ [{:transition, {:objective, id, :active, o.count}}],
           {:active, id}
         )
         |> apply_early(id, now)
@@ -1283,6 +1284,19 @@ defmodule BezgelorWorld.PublicEvent do
 
       _ ->
         {e, out}
+    end
+  end
+
+  # A Main Event stage that opens is announced with the line the client's data gives it
+  # (`run.main_event_data`, `BezgelorData.LiveEventStages.line/2`): ServerStoryTextUnit carries the
+  # LocalizedText id, whose voice-over and visual the client plays itself.
+  defp stage_line(e, id) do
+    case Run.stage_line(e.definition, e.id, id) do
+      nil ->
+        []
+
+      line ->
+        [{:members, %World.ServerStoryTextUnit{text_id: line, unit_id: 0, text_bubble: false}}]
     end
   end
 

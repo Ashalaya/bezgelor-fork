@@ -183,6 +183,38 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
         do: assert(id in known, "objective #{id} is not event #{@event}'s")
   end
 
+  test "each stage is announced with the line the client's data gives it" do
+    e = event() |> to_main_event()
+
+    # The gather's success opens the first stage, and the stage's line goes out with it.
+    {_e, out} = PublicEvent.succeed(e, @gather, 20)
+
+    # The first stage opens with its line (637568, the Proto-Turret sales pitch), sent to the members.
+    assert {:ok, text} = BezgelorData.get_text(637_568)
+    assert text =~ "Proto"
+
+    assert Enum.any?(
+             out,
+             &match?(
+               {:members,
+                %BezgelorProtocol.Packets.World.ServerStoryTextUnit{
+                  text_id: 637_568,
+                  text_bubble: false
+                }},
+               &1
+             )
+           ),
+           "the first stage was not announced: #{inspect(out, limit: 8)}"
+
+    # Each stage's own line, in the stage data as the client has it.
+    assert LiveEventStages.line(@event, 5060) == 637_568
+    assert LiveEventStages.line(@event, 5061) == 637_567
+    assert LiveEventStages.line(@event, 5062) == 637_566
+
+    for line <- [637_567, 637_566], do: assert({:ok, _} = BezgelorData.get_text(line))
+    assert LiveEventStages.text(637_566) =~ "Proto-Probes"
+  end
+
   test "the run's payment is data: ColdCash, 10 a station and 25 for the Main Event, a day" do
     # (the JSON file's own keys: the amounts are the data's, not the code's)
     assert run().reward == %{
