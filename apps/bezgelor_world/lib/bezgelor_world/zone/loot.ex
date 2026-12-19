@@ -459,7 +459,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
       ids ->
         party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
+        drops =
+          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
+
         profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
         place_drops(state, party, drops, unit, Config.get(), profile)
     end
