@@ -114,6 +114,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
   # The run from the entry to the Main Event's last kill, as one player plays it.
   defp play_run(zone, player) do
+    play_until_showroom(zone, player)
+    play_main_event(zone, player)
+  end
+
+  # The greeting and the Bargain Basement, then up to the showroom's gather (not yet done).
+  defp play_until_showroom(zone, player) do
     move(zone, player, wl(@entry))
     await_status(zone, @greeter, :active)
 
@@ -141,8 +147,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert status(zone, 4608) == :succeeded,
            "the four minutes were not met: #{inspect(running(zone))}"
 
-    # The Main Event: the gather in the showroom, then the stages one after the other.
     await_status(zone, @showroom_gather, :active)
+  end
+
+  # The showroom's gather, then the stages one after the other, to the probe's death.
+  defp play_main_event(zone, player) do
     move(zone, player, wl(@showroom))
     await_status(zone, @showroom_gather, :succeeded)
     await_status(zone, @main, :active)
@@ -153,6 +162,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     assert eventually(fn -> running(zone) == nil end, 8_000) ||
              flunk("the Main Event's last kill did not end the run: #{inspect(running(zone))}")
+  end
+
+  # Another player of the test, with a store of their own.
+  defp another_player(zone, n) do
+    id = 975_900_000 + n * 1_000_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {id, enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])}
+  end
+
+  # One of several players leaves: the run goes on for the rest.
+  defp leave_only(zone, player) do
+    assert {:ok, _entity} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+    assert running(zone) != nil, "the run ended with one player still in the mall"
   end
 
   defp leave(zone, player) do
@@ -211,6 +235,49 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     leave(zone, player)
     assert cold_cash(id) == 70
+    assert script_errors(zone) == []
+  end
+
+  test "a group of three is paid 35 each, once", %{id: id} do
+    zone = zone()
+    a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    {id_b, _b} = another_player(zone, 1)
+    {id_c, _c} = another_player(zone, 2)
+
+    # One of the three plays the run; the others stand in the mall, members of it.
+    play_run(zone, a)
+
+    for who <- [id, id_b, id_c] do
+      assert eventually(fn -> cold_cash(who) == 35 end, 5_000) ||
+               flunk("player #{who} was paid #{cold_cash(who)}, not 35")
+    end
+
+    Process.sleep(500)
+    assert Enum.map([id, id_b, id_c], &cold_cash/1) == [35, 35, 35]
+    assert script_errors(zone) == []
+  end
+
+  test "a late arrival is paid for the Main Event only, and someone who left earlier is paid nothing",
+       %{id: id} do
+    zone = zone()
+    a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    {id_leaver, leaver} = another_player(zone, 1)
+
+    play_until_showroom(zone, a)
+
+    # One leaves after the Bargain Basement, another arrives for the showroom.
+    leave_only(zone, leaver)
+    {id_late, _late} = another_player(zone, 2)
+
+    play_main_event(zone, a)
+
+    assert eventually(fn -> cold_cash(id) == 35 end, 5_000) ||
+             flunk("the player who played it was paid #{cold_cash(id)}, not 35")
+
+    assert eventually(fn -> cold_cash(id_late) == 25 end, 5_000) ||
+             flunk("the late arrival was paid #{cold_cash(id_late)}, not 25")
+
+    assert cold_cash(id_leaver) == 0, "someone who left before the end was paid"
     assert script_errors(zone) == []
   end
 end
