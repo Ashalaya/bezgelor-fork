@@ -808,7 +808,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> Enum.with_index()
       |> Enum.any?(fn {o, index} ->
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
-          not QuestLog.unit_used?(quest, o.id, unit_key) and
+          (Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
           ObjectiveRules.emote_matches?(o, creature_id, emote_id, groups)
       end)
     end)
@@ -2168,7 +2168,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       item: nil,
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
-      now: DateTime.utc_now()
+      # The day the accept is judged on: the caller's (a test picks the day the holiday rotation
+      # offers the quest, `Quest.HolidayDailies`), else now.
+      now: Map.get(ctx, :now) || DateTime.utc_now()
     }
   end
 
@@ -2715,7 +2717,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         |> Enum.any?(fn {o, index} ->
           Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
             not Info.checklist_follower?(o, info_q.objectives) and
-            ((not QuestLog.unit_used?(quest, o.id, unit_key) and
+            (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
                kill_wanted_now?(log(info), quest.id, index, o, creature_id))

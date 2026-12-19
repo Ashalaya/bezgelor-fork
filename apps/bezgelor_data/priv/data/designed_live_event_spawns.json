@@ -537,7 +537,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (1 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (1 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -556,7 +557,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (2 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (2 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -575,7 +577,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (3 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (3 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -594,7 +597,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (4 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (4 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -613,7 +617,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (5 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (5 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -632,7 +637,8 @@
      "area_id": 2194,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21083 marker WorldLocation2 50987 (6 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21083 marker WorldLocation2 50987 (6 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -670,7 +676,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (1 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (1 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -689,7 +696,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (2 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (2 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -708,7 +716,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (3 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (3 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -727,7 +736,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (4 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (4 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -746,7 +756,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (5 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (5 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -765,7 +776,8 @@
      "area_id": 2547,
      "level": 1,
      "provenance": "derived",
-     "basis": "objective 21094 marker WorldLocation2 51192 (6 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21094 marker WorldLocation2 51192 (6 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: a caught plushie is caught with its own activate spell (Spell4 83219), whose DespawnUnit row takes it out of the world, and the step counts 8 catches of 6 plushies in a capital (QuestObjective 21083/21094, flag 0x4), so it comes back",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -803,7 +815,8 @@
      "area_id": 2192,
      "level": 15,
      "provenance": "derived",
-     "basis": "objective 21095 marker WorldLocation2 51030 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21095 marker WorldLocation2 51030 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: the conversion spell (Spell4 83225 Illium / 83244 Thayd \"Call Educational Hologram\") has its proxy (83227 / 83245) take the unit it converted out of the world 12 s after the cast (DespawnUnit, Spell4Effects 219771 / 219837, delayTime 12000), while the step asks for 6 conversions of the 3 proselytizers in Illium and of the 1 Concerned Wood Watcher in Thayd, so the unit has to come back; no client row says when",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -822,7 +835,8 @@
      "area_id": 2192,
      "level": 15,
      "provenance": "derived",
-     "basis": "objective 21095 marker WorldLocation2 51256 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21095 marker WorldLocation2 51256 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: the conversion spell (Spell4 83225 Illium / 83244 Thayd \"Call Educational Hologram\") has its proxy (83227 / 83245) take the unit it converted out of the world 12 s after the cast (DespawnUnit, Spell4Effects 219771 / 219837, delayTime 12000), while the step asks for 6 conversions of the 3 proselytizers in Illium and of the 1 Concerned Wood Watcher in Thayd, so the unit has to come back; no client row says when",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,
@@ -841,7 +855,8 @@
      "area_id": 2192,
      "level": 15,
      "provenance": "derived",
-     "basis": "objective 21095 marker WorldLocation2 51257 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21095 marker WorldLocation2 51257 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: the conversion spell (Spell4 83225 Illium / 83244 Thayd \"Call Educational Hologram\") has its proxy (83227 / 83245) take the unit it converted out of the world 12 s after the cast (DespawnUnit, Spell4Effects 219771 / 219837, delayTime 12000), while the step asks for 6 conversions of the 3 proselytizers in Illium and of the 1 Concerned Wood Watcher in Thayd, so the unit has to come back; no client row says when",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 51,
@@ -879,7 +894,8 @@
      "area_id": 2545,
      "level": 15,
      "provenance": "derived",
-     "basis": "objective 21096 marker WorldLocation2 51189 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21096 marker WorldLocation2 51189 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. respawn_time_ms 3000 is designed: the conversion spell (Spell4 83225 Illium / 83244 Thayd \"Call Educational Hologram\") has its proxy (83227 / 83245) take the unit it converted out of the world 12 s after the cast (DespawnUnit, Spell4Effects 219771 / 219837, delayTime 12000), while the step asks for 6 conversions of the 3 proselytizers in Illium and of the 1 Concerned Wood Watcher in Thayd, so the unit has to come back; no client row says when",
+     "respawn_time_ms": 3000
     },
     {
      "world_id": 22,

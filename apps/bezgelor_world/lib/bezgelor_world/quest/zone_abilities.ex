@@ -90,6 +90,28 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
   # The airman is not used up (`@aimed`).
   #
+  # Winterfest's four city dailies (Quest2 10414-10448; W5): their steps name units no client table gives the
+  # player a way to use.
+  #
+  # Consumerism Converts (10416 Illium / 10417 Thayd, QuestObjective 21095 / 21096: ActivateEntity, data
+  # 72383, TargetGroup 14184 = the Vigilant Proselytizer 72248 / 14193 = the Concerned Wood Watcher 72257,
+  # count 6, flag 0x4). The `data` is Spell4 72383 "SE14 - Illium - Rotten Egg Toss - Q9591", another quest's
+  # spell, and no table grants any spell to convert the proselytizer with. Spell4 83225 / 83244 "WF14 - Illium
+  # / Thayd - Call Educational Hologram - Q10416 / Q10417" is tagged with the quest, is granted by no table
+  # (no item, creature, action bar set or Proxy effect of another spell names it) and summons the Educational
+  # Hologram (Creature2 72252 / 72259, a SummonCreature row of 7000 ms), whose own Proxy (83227 / 83245)
+  # advances the quest. Reach: its targetMaxRange, 20 m.
+  #
+  # Rising Returns (10418 Illium / 10432 Thayd, QuestObjective 21097 / 21115: ActivateEntity, data 0,
+  # TargetGroup 14202 = the Illium Failed Delivery 72269 / 14208 = Thayd's 72283, count 8, flag 0x4). Spell4
+  # 83263 "Q10418/Q10419 - WF14 - Package Collection" is tagged with the quest, granted by no table and its
+  # QuestAdvanceObjective rows advance both quests' steps. Reach: its targetMaxRange, 20 m.
+  #
+  # Plushie Panic (10414 / 10415, QuestObjective 21083 / 21094: ActivateTargetGroup on the Runaway Plushies,
+  # count 8) needs no link: each plushie's own activate spell is Spell4 83219, which the client offers.
+  # Skinflint Savings (10447 / 10448, 21135 / 21136) needs none either: its text names the /makeitrain emote
+  # (`ObjectiveRules.emote_ids/1`).
+  #
   # "Catch Escaped Ravenok using Splorg Bait at Mistymurk Shore and return them to Dio" (Raving Ravenok 6597,
   # QuestObjective 12876, GitHub #2260: ActivateEntity, data 0, TargetGroup 4305 = Escaped Ravenok 33483, no activate
   # spell). Spell4 36683 "Throw Splorg Bait - Q6597 Obj0" (1 s, tooltip "Throw Splorg Bait to lure and capture an
@@ -97,6 +119,10 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # targetMaxRange, 30 m. The step is its script's (`BezgelorWorld.Scripts.RavingRavenok`), so no activation of a
   # ravenok counts for it and the cast's units are named here (`@designed_targets`).
   @designed %{
+    21_095 => {83_225, 20.0},
+    21_096 => {83_244, 20.0},
+    21_097 => {83_263, 20.0},
+    21_115 => {83_263, 20.0},
     6_342 => {26_541, 10.0},
     7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
@@ -125,7 +151,18 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   # `{quest id, objective index}` of the linked steps whose spell also advances them itself (72901 casts
   # Spell4 76765/76771, a QuestAdvanceObjective row each): the unit the cast was for counts, once.
-  @counted_by_unit [{6629, 0}, {9588, 0}, {9589, 0}]
+  @counted_by_unit [
+    {6629, 0},
+    {9588, 0},
+    {9589, 0},
+    # Winterfest's conversion and package steps: the spell's own QuestAdvanceObjective (83227/83245
+    # on the caster, 83263 on its target) would count them, but the step counts the unit
+    # (`Info.counts_again?/1`), so the cast's unit is the count.
+    {10_416, 0},
+    {10_417, 0},
+    {10_418, 0},
+    {10_432, 0}
+  ]
 
   @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()

@@ -3520,6 +3520,54 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   while Winterfest is on (`BezgelorWorld.LiveEvents.active?/1`). "Commercial Caroling" (10459, 10460) is Quest2 category
   52 and no group, and "To the Lofty Outlet" (9829, 9830) has no group either: neither is in the rotation.
 
+- **Winterfest's four city dailies: the flag 0x4 reading, the respawns and the reaches** (2026-12-18, task W5 of the
+  1.2.7 Winterfest work: Plushie Panic 10414 / 10415, Consumerism Converts 10416 / 10417, Rising Returns 10418 /
+  10432, Skinflint Savings 10447 / 10448).
+  * *QuestObjective flag 0x4 means the step counts a unit again, and only these objectives read it.* The four dailies'
+    eight steps (QuestObjective 21083, 21094, 21095, 21096, 21097, 21115, 21135, 21136) ask for more uses (8 or 6)
+    than the world places units of the step (6 plushies, 3 proselytizers in Illium and 1 watcher in Thayd, 1 Failed
+    Delivery, 3 customers), and each carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
+    $m(creature=24251)", quest 5593, the mine 24251) carries the same flag and the recorded behaviour of that quest is
+    one count per mine ("ActivateEntity counts a unit once per player", above), so reading it for every quest with the
+    flag regressed quest 5593 and its tests. The reading is scoped to the objective ids in
+    `apps/bezgelor_data/priv/data/designed_counts_again.json` (`BezgelorWorld.Quest.CountsAgain`,
+    `Info.counts_again?/1`); every other quest keeps the once-per-unit rule. Nobody states the flag's meaning: it is
+    our reading of these eight rows, with the 8247 counter-example keeping it out of every other quest. Status: guess
+    for the meaning, derived for the list.
+  * *A unit a quest step takes out of the world comes back in 3000 ms.* A caught Runaway Plushie is caught with its own
+    activate spell (Spell4 83219), whose DespawnUnit row (Spell4Effects 219737, type 97, delayTime 100) takes it out;
+    the conversion's proxied spell (83227 Illium / 83245 Thayd) carries a DespawnUnit row on the unit it converted
+    (Spell4Effects 219771 / 219837, delayTime 12000); and the package spell 83263 takes its delivery out after 500 ms
+    (219891). None of them makes the unit come back, and a step that needs more uses of fewer units than the world
+    places could never be finished. The spawns of the 6 plushies in each capital, of the 3 proselytizers, and of the
+    Concerned Wood Watcher therefore carry `respawn_time_ms` 3000 (`designed_live_event_spawns.json`), a value of ours:
+    long enough for the DespawnUnit to have taken the unit and short enough for a player to wait it out, and matched to
+    the conversion spell's own 5 s cooldown. No client row states a respawn; a replacement unit and a unit that stays
+    converted are both possible in retail, and the data names neither. Status: designed.
+  * *The conversion and package abilities reach 20 m.* No table grants the player the conversion spell (Spell4 83225 /
+    83244 "Call Educational Hologram") or the package spell (83263 "Package Collection"); they are put on the quest
+    tracker for the steps 21095 / 21096 / 21097 / 21115 (`Quest.ZoneAbilities` `@designed`), and their reach is each
+    spell's own `targetMaxRange`, 20 m. Status: derived (the spells, the reaches).
+  * *Presentation.* The server sends what the client tables give it: the plushie catch's ServerSpellGo (83219's own
+    confirm and go), the Educational Hologram the conversion summons (Creature2 72252 / 72259, the SummonCreature row of
+    83225 / 83244) and the package spell's ServerSpellGo. **Not found:** no Spell4 row is tagged with 10447 or 10448, no
+    objective of those two quests names a spell in `data`, and the client tables carry no spell for the `/makeitrain`
+    emote (404) that the Skinflint Savings steps count (21135 / 21136): the rain is the client's own emote animation, so
+    the server has nothing to send for it. The Failed Delivery's own pickup visual is likewise the package spell's
+    (83263, a QuestAdvanceObjective and an Activate), with no separate effect row to send.
+  * *Objective type 10 stays a hypothesis in the registry.* QuestObjectiveType 10 is a per-unit checklist in the client
+    (`Info.checklist?/1`: types 10, 13, 14 and 18), and its `data` is a TargetGroup where it is not 0; that is what
+    the test in `test/live_events/winterfest_dailies_b_play_test.exs` checks. It does not settle the type for every
+    row: 37 of 52 type-10 rows have `data` 0 and are
+    scripted counters or name their units in `targetGroupIdRewardPane`, so
+    `apps/bezgelor_data/priv/semantics/quest_objectives.json` keeps type 10 at `hypothesis` (the checklist half is
+    medium confidence, a script-driven counter is the other). Nothing in this change gives a retail source for the rest
+    of it, so the entry is left as it is.
+  Where: `apps/bezgelor_data/priv/data/designed_counts_again.json`, `designed_live_event_spawns.json`,
+  `apps/bezgelor_world/lib/bezgelor_world/quest/counts_again.ex`, `quest/info.ex` (`counts_again?/1`),
+  `quest/quest_log.ex`, `quest/zone_abilities.ex` (`@designed`, `@counted_by_unit`). Tests:
+  `test/live_events/winterfest_dailies_b_test.exs`, `test/live_events/winterfest_dailies_b_play_test.exs`.
+
 - **Catch and Release: a Saved critter appears at the player on each release** (2026-12-14, issue 1101, quest 6674,
   owner decision "option B"). Spell4 34448 "Q6674 Releasing Critters" (SpellSuccess 10349) has only client signals; retail
   gave the release its Saved critter in a server script, which the data does not carry. Ours: each successful release
