@@ -118,7 +118,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
              Enum.map(run.opening, &List.flatten/1) ++ Enum.map(run.main_event, &List.flatten/1)
   end
 
-  test "five different stations are drawn once seven are finished" do
+  test "five different stations are drawn once every station is finished" do
     drawn = Run.draw(all_finished(), 424_242)
 
     assert length(drawn.stations) == 5

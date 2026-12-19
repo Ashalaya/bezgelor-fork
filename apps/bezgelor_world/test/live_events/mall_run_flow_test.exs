@@ -233,7 +233,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     second = run_view(zone)
     assert second.seed != first.seed, "the second run reused the first run's seed"
-    # (with two finished stations the drawn order can come out the same: the draw is the seed's)
+    # (with one finished station the drawn order can come out the same: the draw is the seed's)
   end
 
   test "leaving through the Mall Exit Portal ends the run, and a second entry starts a fresh one" do
