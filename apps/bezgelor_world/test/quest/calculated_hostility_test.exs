@@ -15,9 +15,10 @@ defmodule BezgelorWorld.Quest.CalculatedHostilityTest do
   (`Zone.AbductionBeamsTest`) covers 5833's own step; this one covers 6025's fight over the same
   employees, with both quests accepted.
 
-  The employees of the quest's own area (the nine spawns of Creature2 26138 in Whitevale, world 51)
-  are the units at risk: an area attack aimed at an Ikthian standing a few metres from one must not
-  touch it, and a direct attack on one must do nothing, with 6025 accepted and with 5833 accepted.
+  The employees in Whitevale (world 51) are the units at risk. The zone tests place an employee and an
+  Ikthian a few metres apart in a test zone (not the Whitevale map): an area attack aimed at the Ikthian
+  must not touch the employee, and a direct attack on the employee must do nothing, with 6025 and 5833
+  accepted. The data test checks the nine Whitevale spawns of Creature2 26138.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -125,7 +126,7 @@ defmodule BezgelorWorld.Quest.CalculatedHostilityTest do
     end
   end
 
-  describe "in Whitevale, with 6025 and 5833 accepted" do
+  describe "in a test zone, with 6025 and 5833 accepted" do
     setup do
       id = 74_000 + System.unique_integer([:positive])
       MemoryStore.reset(id)
