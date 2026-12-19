@@ -183,6 +183,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     assert <<^player::little-32, _::binary>> = death
     {client, _} = TestClient.expect(client, :server_resurrection_show)
 
+    # The countdown (500 ms here): the client's dialog has no choice to press until it is over.
+    Process.sleep(600)
+
     # Wake Here (ClientResurrectAccept, ResurrectionType 1).
     client =
       TestClient.send_packet(client, :client_resurrect_accept, Wire.resurrect_accept(player, 1))
