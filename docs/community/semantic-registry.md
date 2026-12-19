@@ -136,10 +136,10 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2373` | id list attribute `@communique_steps` | 9_998 | #972 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2387` | id list attribute `@shard_charges` | 18_011 | #2484 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:99` | id list attribute `@designed` | 6_342, 26_541 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:114` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:118` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:120` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:128` | id list attribute `@counted_by_unit` | 6629, 9588, 9589 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:115` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:119` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:121` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:134` | id list attribute `@counted_by_unit` | 6629, 9588, 9589 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:760` | map keyed by ids `%{18_341 =>` | 18_341 | #1775 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:912` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:912` | comparison with an id `id == 12_905` | 12_905 | #1778 |
