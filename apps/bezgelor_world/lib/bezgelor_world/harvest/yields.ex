@@ -118,18 +118,22 @@ defmodule BezgelorWorld.Harvest.Yields do
 
   @doc """
   Roll a node's yield: `[%{kind: :item, item_id, count, quality, source: :harvest}]`.
-  `rand` returns a float in [0, 1).
+  `rand` returns a float in [0, 1). `opts` may set another `primary_range` (`{low, high}`) and
+  `secondary_chance` (an active relic node's, `BezgelorWorld.Zone.ActiveRelicNodes`).
   """
-  @spec roll(map() | nil, (-> float())) :: [map()]
-  def roll(node, rand \\ &:rand.uniform/0) do
+  @spec roll(map() | nil, (-> float()), keyword()) :: [map()]
+  def roll(node, rand \\ &:rand.uniform/0, opts \\ []) do
     case table(node) do
       nil ->
         []
 
-      {primary, secondary, rare, {low, high}} ->
+      {primary, secondary, rare, range} ->
+        {low, high} = Keyword.get(opts, :primary_range, range)
+        secondary_chance = Keyword.get(opts, :secondary_chance, @secondary_chance)
+
         [
           drop(primary, low + trunc(rand.() * (high - low + 1))),
-          if(secondary && rand.() < @secondary_chance, do: drop(secondary, 1)),
+          if(secondary && rand.() < secondary_chance, do: drop(secondary, 1)),
           if(rare && rand.() < @rare_chance, do: drop(rare, 1))
         ]
         |> Enum.reject(&is_nil/1)

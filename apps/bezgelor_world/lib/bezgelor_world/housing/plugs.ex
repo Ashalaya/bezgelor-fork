@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   import Bitwise
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorWorld.CreatureProperties
 
   # plug id => {kind, tier}. HousingPlugItem names: "Mineral Deposit Tier 1..4",
   # "Elite Mineral Deposit", ... (checked against the table in the tests).
@@ -159,11 +160,13 @@ defmodule BezgelorWorld.Housing.Plugs do
             area_id: 0,
             display_info: display_info,
             outfit_info: 0,
-            faction1: 0,
-            faction2: 0,
+            # No faction of our own: the node has its Creature2 faction ("Mining Node" 876, "Tree Node"
+            # 995, "Relic Node" 996), as a captured node does; the client accepts a gathering tool only
+            # on a node of its tradeskill's faction.
             respawn_time_ms: 0,
             patrol_path_id: nil,
             designed: true,
+            stat_overrides: node_stats(creature_id),
             housing: %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: kind, tier: tier}
           }
         end
@@ -171,6 +174,20 @@ defmodule BezgelorWorld.Housing.Plugs do
   end
 
   defp node(kind, tier, _i), do: @nodes |> Map.fetch!(kind) |> Map.fetch!(tier)
+
+  # The Health (stat 0) and Level (stat 10) a gathering node is sent with, as every captured node has
+  # them: a HarvestUnit without them is sent as a plain entity with no health
+  # (`ServerEntityCreate.from_creature/1`), which the client draws dead, lying on the ground, and
+  # plays no gathering animation on. The values are the creature's own: a level of its Creature2
+  # minLevel..maxLevel and its BaseHealth there, what the zone computes for a node without them.
+  defp node_stats(creature_id) do
+    level = CreatureProperties.level(creature_id) || 1
+
+    [
+      %{stat_id: 0, value: CreatureProperties.max_health(creature_id, level) / 1},
+      %{stat_id: 10, value: level / 1}
+    ]
+  end
 
   @doc """
   The anchor (world position) of plot `index` of property `property_id`: the
@@ -233,11 +250,11 @@ defmodule BezgelorWorld.Housing.Plugs do
       | entity_type: if(stage == 2, do: 5, else: 0),
         creature_id: creature,
         display_info: 0,
-        faction1: 0,
-        faction2: 0,
         housing: Map.merge(ground.housing, %{kind: if(stage == 2, do: :plant, else: :growing), ground: ground})
     }
-    |> Map.drop([:socket_id, :health])
+    # Not the ground's faction: the plant has its Creature2 faction ("Farming Node" 994 when grown).
+    |> Map.drop([:socket_id, :health, :faction1, :faction2])
+    |> then(&if(stage == 2, do: Map.put(&1, :stat_overrides, node_stats(creature)), else: &1))
   end
 
   @doc "WorldSocket id of plot `index` of property `property_id`, or 0."

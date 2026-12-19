@@ -502,9 +502,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     _ -> nil
   end
 
-  # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil.
+  # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil. One
+  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are.
   defp boarding_vehicle(%{id: objective_id}) when is_integer(objective_id) do
     Enum.find_value(Store.list(:vehicle_routes), fn
+      %{boarded_from: _twin} -> nil
       %{objective_id: ^objective_id, creature_id: creature_id} -> creature_id
       _ -> nil
     end)

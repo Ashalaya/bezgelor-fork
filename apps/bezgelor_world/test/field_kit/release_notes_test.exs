@@ -121,7 +121,9 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
         keys = Enum.map(e.sections, & &1.key)
         assert keys == Enum.filter([:new, :improved, :fixed, :known_issues], &(&1 in keys))
         for s <- e.sections, do: assert(s.items != [])
-        assert length(items(e)) == length(e.server) + length(e.field_kit)
+        # (the News tab's server lines also carry the hotfixes' lines)
+        hotfix_lines = e.point_releases |> Enum.map(&length(&1.items)) |> Enum.sum()
+        assert length(items(e)) + hotfix_lines == length(e.server) + length(e.field_kit)
       end
     end
 
@@ -208,6 +210,208 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
 
   defp page_group(%{field_kit: version}) when is_binary(version), do: "Field Kit #{version}"
   defp page_group(item), do: item.group
+
+  describe "point releases" do
+    defp hotfix(attrs \\ %{}) do
+      Map.merge(
+        %{"version" => "1.2.5.1", "date" => "2026-12-18", "fixed" => ["A hotfix line."]},
+        attrs
+      )
+    end
+
+    defp with_hotfixes(point_releases, attrs \\ %{}) do
+      file([
+        entry(
+          Map.merge(
+            %{"date" => "2026-12-18", "version" => "1.2.5", "point_releases" => point_releases},
+            attrs
+          )
+        )
+      ])
+    end
+
+    test "an entry may carry point releases: version, date and lines, kept apart from its sections" do
+      json =
+        with_hotfixes([
+          hotfix(%{
+            "version" => "1.2.5.2",
+            "date" => "2026-12-20",
+            "fixed" => ["Second.", %{"text" => "Third.", "credit" => "Reported by players"}]
+          }),
+          hotfix()
+        ])
+
+      assert {:ok, [e]} = ReleaseNotes.parse(json)
+
+      assert [
+               %{
+                 version: "1.2.5.2",
+                 date: "2026-12-20",
+                 items: [
+                   %{text: "Second.", credit: nil},
+                   %{text: "Third.", credit: "Reported by players"}
+                 ]
+               },
+               %{version: "1.2.5.1", date: "2026-12-18", items: [%{text: "A hotfix line."}]}
+             ] = e.point_releases
+
+      # the home page reads the title and the sections: a hotfix is in neither
+      assert [%{key: :fixed, items: [%{text: "A fix."}]}] = e.sections
+      assert e.title == "A release"
+    end
+
+    test "an entry without point releases has none" do
+      assert {:ok, [%{point_releases: []}]} = ReleaseNotes.parse(file([entry(%{})]))
+    end
+
+    test "the News tab's lines and the plain body list the hotfix after the entry's own" do
+      assert {:ok, [e]} =
+               ReleaseNotes.parse(
+                 with_hotfixes([
+                   hotfix(%{
+                     "fixed" => ["One.", %{"text" => "Two.", "credit" => "Reported by players"}]
+                   })
+                 ])
+               )
+
+      assert e.server == [
+               "A fix.",
+               "Hotfix 1.2.5.1: One.",
+               "Hotfix 1.2.5.1: Two. (Reported by players)"
+             ]
+
+      assert ReleaseNotes.body(e) ==
+               "Fixes:\n- A fix.\nHotfix 1.2.5.1 (2026-12-18):\n- One.\n- Two. (Reported by players)"
+
+      [merged] = News.merge([], [e], 8)
+      assert merged.server == e.server
+      assert merged.body == ReleaseNotes.body(e)
+    end
+
+    test "the hotfix may be dated the entry's day or later" do
+      assert {:ok, _} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"date" => "2026-12-18"})]))
+      assert {:ok, _} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"date" => "2027-01-02"})]))
+    end
+
+    test "a hotfix dated before its release is refused" do
+      assert {:error, reason} =
+               ReleaseNotes.parse(with_hotfixes([hotfix(%{"date" => "2026-12-17"})]))
+
+      assert reason =~ "is before the entry's 2026-12-18"
+    end
+
+    test "a version that does not extend the release's own is refused" do
+      for bad <- [
+            "1.2.5",
+            "1.2.6.1",
+            "1.2.50.1",
+            "1.2.4.1",
+            "1.2.5.1.1",
+            "1.2.5.x",
+            "1.2.5.",
+            "1.2.5.1-rc",
+            1
+          ] do
+        assert {:error, reason} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"version" => bad})])),
+               inspect(bad)
+
+        assert reason =~ "must be the entry's 1.2.5 with one more number", inspect(bad)
+      end
+
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([Map.delete(hotfix(), "version")]))
+    end
+
+    test "an entry without a version cannot have a hotfix" do
+      json = file([entry(%{"point_releases" => [hotfix()]})])
+      assert {:error, reason} = ReleaseNotes.parse(json)
+      assert reason =~ "need the entry to have a version"
+    end
+
+    test "a hotfix needs at least one line, each one checked like any other" do
+      assert {:error, reason} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"fixed" => []})]))
+      assert reason =~ "needs at least one line"
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([Map.delete(hotfix(), "fixed")]))
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"fixed" => [""]})]))
+
+      assert {:error, reason} =
+               ReleaseNotes.parse(with_hotfixes([hotfix(%{"fixed" => ["See <b>this</b>."]})]))
+
+      assert reason =~ "markup characters"
+
+      assert {:error, reason} =
+               ReleaseNotes.parse(with_hotfixes([hotfix(%{"fixed" => ["Fixed in abc1234."]})]))
+
+      assert reason =~ "commit hash"
+
+      assert {:error, _} =
+               ReleaseNotes.parse(
+                 with_hotfixes([
+                   hotfix(%{"fixed" => [%{"text" => "A line.", "group" => "Everyone"}]})
+                 ])
+               )
+    end
+
+    test "only version, date and fixed are keys of a hotfix, and a date must be a date" do
+      assert {:error, reason} = ReleaseNotes.parse(with_hotfixes([hotfix(%{"new" => ["x"]})]))
+      assert reason =~ "unknown keys new"
+
+      assert {:error, reason} =
+               ReleaseNotes.parse(with_hotfixes([hotfix(%{"date" => "18 December"})]))
+
+      assert reason =~ "ISO 8601"
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([Map.delete(hotfix(), "date")]))
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes(["1.2.5.1"]))
+    end
+
+    test "point releases are a non-empty list, newest first, one per version" do
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([]))
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes(hotfix()))
+
+      older = hotfix()
+      newer = hotfix(%{"version" => "1.2.5.2", "date" => "2026-12-19"})
+      assert {:ok, _} = ReleaseNotes.parse(with_hotfixes([newer, older]))
+      assert {:error, reason} = ReleaseNotes.parse(with_hotfixes([older, newer]))
+      assert reason =~ "newest first"
+      assert {:error, _} = ReleaseNotes.parse(with_hotfixes([older, older]))
+    end
+
+    test "a hotfix does not make an entry: one entry per date still holds, and the entry needs its own items" do
+      only_hotfix =
+        file([
+          %{
+            "date" => "2026-12-18",
+            "title" => "T",
+            "version" => "1.2.5",
+            "point_releases" => [hotfix()]
+          }
+        ])
+
+      assert {:error, reason} = ReleaseNotes.parse(only_hotfix)
+      assert reason =~ "at least one item"
+
+      assert {:error, reason} =
+               ReleaseNotes.parse(
+                 file([
+                   entry(%{
+                     "date" => "2026-12-18",
+                     "version" => "1.2.5",
+                     "point_releases" => [hotfix()]
+                   }),
+                   entry(%{"date" => "2026-12-18", "version" => "1.2.4"})
+                 ])
+               )
+
+      assert reason =~ "one per date"
+    end
+
+    test "the shipped hotfixes follow the same rules" do
+      for e <- ReleaseNotes.entries(), r <- e.point_releases do
+        assert String.starts_with?(r.version, e.version <> ".")
+        assert r.date >= e.date
+        assert r.items != []
+      end
+    end
+  end
 
   describe "malformed files are rejected" do
     test "not JSON, and not an array" do

@@ -16,15 +16,15 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
       a powerful weapon..." (158145).
     * **A threat** near the airman (`Threats`): five phantoms of the threat's creature (Phantom Jabbit
       17645, Girrok 17646, Buzzbing 17648, Gronyx 17647) run about the airman for 6 s; 3 s after the cast
-      the airman answers (158161, 158162, 158176, 158177: he laughs at three, cowers at the buzzbing),
+      the airman answers (158161, 158162, 158176, 158177: he laughs at three, cries at the buzzbing),
       and 7 s after it Radu judges (158186 "inaccurate", or for the buzzbing 158185 "You have divined his
       greatest fear!", which does step 1). The buzzbing takes the bar away at once.
     * **The capture** (`Capture`, 26751): the caught buzzbing goes from the player's view, and the Captive
       Honeysting Buzzbing 18400 takes its place, follows the player (`follow_ms/0`, 3 m behind as a pet
       walks) on the leash beam 26753 ("Controlling Buzzbing (Leash) - Beam Visual Fluff").
     * **The return**: within `return_reach/0` of the airman, step 3 is done; then the airman confesses
-      (158431, 3 s), Radu answers (158432, 8 s, and the captive goes), and sends the player to Commander
-      Kriton (177403, 12 s); step 4 is done 14.5 s after the return.
+      (158431, 3 s, crying again), Radu answers (158432, 8 s, and the captive goes), and sends the player
+      to Commander Kriton (177403, 12 s); step 4 is done 14.5 s after the return.
 
   A player who comes back into the zone holding step 3 gets a captive at their side again; one holding step
   4 gets it done (the lines were missed). Abandoning the quest takes the bar, the captive and the phantoms
@@ -62,17 +62,17 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   @fine_work 158_432
   @take_info 177_403
 
-  # Emotes: 29 laugh, 239 cower.
+  # Emotes: 29 laugh, 31 cry. Both play once and end with him standing. The recording shows the cry twice, each
+  # time with his line (0:38 and 1:03): a hand to his head, his arms spread, down on his knees, up again after 8 s.
+  # Cower (239) is another animation and holds its pose until the unit's stand state changes.
   @laugh 29
-  @cower 239
+  @cry 31
 
   # From the recording (the chat log's lines at a quarter second): Radu's second line 5 s after his first; a
   # threat answered 3 s after the cast and judged 7 s after it; the phantoms about the airman for 6 s; after
   # the return the airman at 3 s, Radu at 8 s (the captive gone) and 12 s, the last step at 14.5 s.
   @ask_ms 5_000
   @reaction_ms 3_000
-  # The airman cowers 5.5 s after the buzzbing (recording 0:35.0 to 0:40.5).
-  @cower_ms 5_500
   @verdict_ms 7_000
   @phantoms_ms 6_000
   @confess_ms 3_000
@@ -109,7 +109,6 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
     do: %{
       ask: @ask_ms,
       reaction: @reaction_ms,
-      cower: @cower_ms,
       verdict: @verdict_ms,
       phantoms: @phantoms_ms,
       confess: @confess_ms,
@@ -151,11 +150,9 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   def on_signal(:threat, %{player: player, spell: spell}, ctx) do
     with true <- open_step?(ctx, player, @fear_index),
          %{position: at} <- airman_near(ctx, player, @airman_reach) do
-      # The buzzbing, his greatest fear: the bar goes at once, and he cowers.
+      # The buzzbing, his greatest fear: the bar goes at once.
       fear =
-        if spell == @buzzbing_threat,
-          do: [{:remove_aura, player, @project_fears}, {:timer, {:cower, player}, @cower_ms}],
-          else: []
+        if spell == @buzzbing_threat, do: [{:remove_aura, player, @project_fears}], else: []
 
       phantoms(player, Map.fetch!(@phantom_of, spell), at) ++
         [
@@ -203,18 +200,14 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
         do: {:despawn, {:spawned, {:phantom, player, i}}}
       )
 
-  def on_timer({:reaction, _player}, spell, _ctx),
-    do:
-      [
-        {:say, {:creature_id, @airman}, {:text_id, Map.fetch!(@reaction_of, spell)}}
-      ] ++
-        if(spell == @buzzbing_threat,
-          do: [],
-          else: [{:emote, {:creature_id, @airman}, @laugh, :silent}]
-        )
+  def on_timer({:reaction, _player}, spell, _ctx) do
+    emote = if spell == @buzzbing_threat, do: @cry, else: @laugh
 
-  def on_timer({:cower, _player}, _data, _ctx),
-    do: [{:emote, {:creature_id, @airman}, @cower, :silent}]
+    [
+      {:say, {:creature_id, @airman}, {:text_id, Map.fetch!(@reaction_of, spell)}},
+      {:emote, {:creature_id, @airman}, emote, :silent}
+    ]
+  end
 
   def on_timer({:verdict, player}, @buzzbing_threat, ctx) do
     [{:say, {:creature_id, @radu}, {:text_id, @right}}] ++
@@ -253,7 +246,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   def on_timer({:confess, _player}, _data, _ctx),
     do: [
       {:say, {:creature_id, @airman}, {:text_id, @confess}},
-      {:emote, {:creature_id, @airman}, @cower, :silent}
+      {:emote, {:creature_id, @airman}, @cry, :silent}
     ]
 
   def on_timer({:fine_work, player}, _data, ctx) do
@@ -313,7 +306,6 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
       for name <- [
             :ask,
             :reaction,
-            :cower,
             :verdict,
             :phantoms_gone,
             :follow,

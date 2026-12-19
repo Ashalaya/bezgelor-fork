@@ -77,7 +77,9 @@ defmodule BezgelorWorld.VehicleRoutes do
   The route in world `world_id` boarded by using Creature2 `creature_id`, the vehicle's twin
   (`boarded_from`: a unit with an activate spell whose vehicle, of the same name, model and display,
   has no spawn and no activate spell of its own; `tools/vehicle_routes/generate.py`). Lukov's Speeder
-  of "The Reaper's Harvest" (6901): using 32821 seats the rider in 33812. `:error` when none.
+  of "The Reaper's Harvest" (6901): using 32821 seats the rider in 33812. The seven Protostar Trams of
+  "Housing of the Future" (9159, 9160) are boarded so too: 54143 seats the rider in 56215. `:error`
+  when none.
   """
   @spec boarded_from(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
   def boarded_from(creature_id, world_id) do
@@ -98,11 +100,13 @@ defmodule BezgelorWorld.VehicleRoutes do
   @doc """
   The speed a route is flown at, units/s: the route's `speed` (the vehicle model's Creature2ModelInfo
   runLand on the ground, runAir in the air: `tools/vehicle_routes/generate.py`), else the taxi speed.
+  -1 plays a client spline by its nodes' own times (`BezgelorCore.Spline`): the housing trams' rides.
   `config :bezgelor_world, vehicle_route_speed: n` overrides both (tests).
   """
   @spec speed(map()) :: float()
   def speed(route) do
     case Application.get_env(:bezgelor_world, :vehicle_route_speed) || route[:speed] do
+      speed when speed == -1 -> -1.0
       speed when is_number(speed) and speed > 0 -> speed / 1
       _ -> Taxi.flight_speed()
     end

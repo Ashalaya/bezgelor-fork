@@ -111,6 +111,15 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
 
     assert Enum.sort(for {_world, pad} <- within, do: pad.creature_id) == [14_032, 17_855]
 
+    # (Doors the client offers no press for travel by their exit entry: walk_in_doors_test.exs.)
+    {doors, all} =
+      Enum.split_with(all, fn {_world, pad} -> PortalPads.walk_in_door?(pad.creature_id) end)
+
+    for {_world, pad} <- doors do
+      assert %{quest: nil, to: %{position: {_, _, _}}} =
+               BezgelorWorld.ObjectiveTeleports.exit_unit(pad.creature_id, nil)
+    end
+
     for {world, pad} <- within do
       assert {:ok, %{direction: :travel, to: %{world_id: ^world}}} = Instances.portal(pad.creature_id)
     end
@@ -182,6 +191,9 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         # about: the zone sees a move only when the position changes, and its first sight of the
         # player arms the pads it is outside of.
         {bx, by, bz} = beside
+        # From 100 m above: a step that long is never a crossing. (The pads come in map order, and the walk
+        # from 71123 to the point beside 71124 goes 0.1 m from 71124's centre.)
+        Instance.player_moved(zone, guid, {bx, by + 100.0, bz}, nil)
         Instance.player_moved(zone, guid, beside, nil)
         Instance.player_moved(zone, guid, {bx, by + 0.25, bz}, nil)
         refute_receive {:use_portal, _}, 100, where

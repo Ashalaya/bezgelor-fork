@@ -174,8 +174,8 @@ defmodule BezgelorWorld.Instances do
     cid = session[:character_id]
     world_id = location.world_id
     difficulty = Rules.difficulty(Map.get(opts, :difficulty, 0))
-    # A tutorial is the player's own, grouped or not.
-    group_id = if Rules.tutorial?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
+    # A tutorial, and any instance of one player (a Wurm Tunnel), is the player's own, grouped or not.
+    group_id = if Rules.solo?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
 
     req = %{
       character_id: cid,
@@ -489,7 +489,9 @@ defmodule BezgelorWorld.Instances do
     session = state.session_data
 
     with {:ok, unit} <- BezgelorWorld.Interaction.unit(session, unit_id),
-         true <- BezgelorWorld.Interaction.in_range?(session, unit.position) || {:error, :too_far},
+         true <-
+           (BezgelorWorld.Interaction.in_range?(session, unit.position) or
+              BezgelorWorld.Zone.OreWurms.rope_in_reach?(session, unit)) || {:error, :too_far},
          {:ok, portal} <- portal_or_exit_unit(unit.creature_id) do
       use_portal(state, unit_id, portal)
     else
@@ -549,7 +551,7 @@ defmodule BezgelorWorld.Instances do
            dialog: Map.get(known, :dialog, true),
            direction: :enter,
            world_id: known.world_id,
-           levels: Rules.portal_levels(portal_id || known.instance_portal_id)
+           levels: Rules.entrance_levels(portal_id || known.instance_portal_id, creature_id)
          }}
 
       ship = BezgelorWorld.TransportShips.get(creature_id) ->
@@ -570,6 +572,15 @@ defmodule BezgelorWorld.Instances do
         case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
           %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
           _ -> refused
+        end
+
+      # A door the client offers no press for, walked into (Zone.PortalPads, "Doors without a press").
+      {:error, :not_a_portal} = refused ->
+        if BezgelorWorld.Zone.PortalPads.walk_in_door?(creature_id) do
+          %{to: to} = BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil)
+          {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+        else
+          refused
         end
 
       result ->

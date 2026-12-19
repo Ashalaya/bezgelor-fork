@@ -24,7 +24,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
     # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
     # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
-    # the units they lack.
+    # the units they lack. The Wurm Tunnels (3158-3170, 3187, 3457) stand on their escape ropes and nodes
+    # (wurm_tunnels.json) and the Omni-Plasm Laboratories (3262, 3284, 3300-3302) on their relic nodes (relic_labs.json).
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
       assert world in [
                426,
@@ -40,7 +41,27 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
                1658,
                2979,
                2997,
+               3158,
+               3159,
+               3160,
+               3161,
+               3162,
+               3163,
+               3164,
+               3165,
+               3166,
+               3167,
+               3168,
+               3169,
+               3170,
+               3187,
+               3262,
+               3284,
+               3300,
+               3301,
+               3302,
                3335,
+               3457,
                3460
              ]
 

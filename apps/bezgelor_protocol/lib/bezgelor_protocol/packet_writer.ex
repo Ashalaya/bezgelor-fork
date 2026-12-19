@@ -89,6 +89,16 @@ defmodule BezgelorProtocol.PacketWriter do
     put_binary(writer, <<value::little-float-32>>)
   end
 
+  @doc """
+  Write elapsed days as a client timestamp relative to now. Zero means online.
+  Build 16042 adds the offset to now (0x1401e82f0). Full player info
+  discards nonnegative offsets (0x140400f22), and the friendship callback
+  copies that timestamp over any earlier update (0x1405e2b17).
+  """
+  @spec write_last_online_days(t(), number()) :: t()
+  def write_last_online_days(writer, days) when days == 0, do: write_float32(writer, 0.0)
+  def write_last_online_days(writer, days) when days > 0, do: write_float32(writer, -days * 1.0)
+
   @doc "Write raw bytes, 8 bits each, continuing the current bit position."
   @spec write_bytes(t(), binary()) :: t()
   def write_bytes(%__MODULE__{} = writer, bytes) when is_binary(bytes) do

@@ -693,6 +693,16 @@
 }
 .site .credit { color: var(--gold); border: 1px solid rgba(244, 195, 79, 0.45); }
 .site .kit { margin: 0 6px 0 0; color: var(--eldan); border: 1px solid rgba(79, 227, 207, 0.45); }
+/* A point release (hotfix): a quiet box under the release's title, in the Fixes colour. */
+.site .rel-hotfix { margin-top: -6px; padding: 10px 14px 12px; background: var(--plate); border: 1px solid var(--rule); border-left: 3px solid var(--exile); max-width: 46rem; }
+.site .rel-hotfix-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 6px; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dust); }
+.site .rel-hotfix-icon { color: var(--exile); }
+.site .rel-hotfix-term { font-weight: 700; color: var(--exile); }
+.site .rel-hotfix-ver { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.site .rel-hotfix-date { color: var(--dust); }
+.site .rel-hotfix ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.site .rel-hotfix li { position: relative; padding-left: 18px; color: var(--ink); font-size: 0.95rem; }
+.site .rel-hotfix li::before { content: ""; position: absolute; left: 2px; top: 0.78em; width: 8px; height: 2px; background: var(--faint); }
 .site .earlier-releases > summary { font-family: var(--f-hud); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 
 /* ---------- Sign-in pages (Layouts.auth) ---------- */

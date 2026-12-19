@@ -36,6 +36,13 @@ class Text(unittest.TestCase):
         self.assertIsNone(self.kind('Ride your hoverboard to the Starting Line and wait for the race to start'))
         self.assertIsNone(self.kind('Commune with the $(creature=30920) and wait for a $(creature=31245) in a Burrow'))
 
+    def test_a_protect_as_he_objective_is_an_escort(self):
+        # "Truffle Sniffer" (5064): "Protect $(creature=19936) as he digs for truffles" (7237), whose quest
+        # has the walker "Pathing Mr. Wiggles Q5064" (Creature2 20357).
+        self.assertEqual(
+            self.kind('Protect $(creature=19936) as he digs for truffles near Snowfade Grounds'), 'escort')
+        self.assertEqual(self.kind('Defend $(creature=19936) while she digs'), None)
+
     def test_not_escorts(self):
         self.assertIsNone(self.kind('Follow the Scent Trail from the poacher camp to the den'))
         self.assertIsNone(self.kind('Follow the power cables that lead north'))
@@ -88,15 +95,44 @@ class RealData(unittest.TestCase):
             15832: (8816, 'escort', 46664, None),     # Myyn Longweed: no spline, designed
             16462: (9087, 'escort', 53147, [17362]),  # Rogum's tour of Woodhaven
             16591: (9170, 'escort', 54707, [17712]),  # Demydra's tour of Bloodfire Village
+            # "Truffle Sniffer" (5064): Mr. Wiggles' "Pathing" unit walks a loop out of the camp.
+            7237: (5064, 'escort', 20357, [5502]),
         })
         for o, r in self.records.items():
             if r.get('spline_ids'):
                 self.assertEqual(r['provenance'], 'derived', o)
 
+    def test_truffle_sniffers_escort_names_its_attacker(self):
+        # "Truffle Sniffer" (5064): "Protect $(creature=19936) as he digs for truffles" (7237). The walker is
+        # the quest's "Pathing" copy (20357), the first unit of the objective whose name the quest marks; the
+        # quest's other named unit that is not the walker's copy, the item's or a giver's is the attacker.
+        r = self.records[7237]
+        self.assertEqual(r['creature_id'], 20357)
+        self.assertEqual(r['attackers']['creature_ids'], [20914])
+        self.assertEqual(r['attackers']['group'], gen.ATTACKER_GROUP)
+        self.assertGreaterEqual(len(r['attackers']['nodes']), 1)
+        # The truffles are the collect step's unit, dug up at points along the route.
+        self.assertEqual((r['truffles']['creature_id'], r['truffles']['objective_id']), (20356, 7238))
+        self.assertEqual(len(r['truffles']['nodes']), min(r['truffles']['count'], len(gen.TRUFFLE_FRACTIONS)))
+
+    def test_the_whole_list_of_protect_escorts_above_the_band_is_quest_5064(self):
+        # The rule was written for "Truffle Sniffer" and is meant to stay a rule, not a one-off: every quest
+        # above MAX_LEVEL whose protect-text objective it reads is listed here, one row each. It is the list
+        # the rule adds, and it is short because the client has few "protect <unit> as he ..." objectives
+        # with a "Pathing <unit> - Q<quest>" walker row for them ("Nexus Foretold" 9011, level 40, has one
+        # but says "Follow ... as she scans"). A quest appearing here is a quest the generator now ships.
+        t = gen.Tables(gen.vr.data_dir(None))
+        boarding = {r['objective_id'] for r in gen.vehicle_records()}
+        added = [qid for qid in sorted(t.quests)
+                 if (t.quests[qid].get('conLevel') or 0) > gen.MAX_LEVEL and gen.in_band(t, qid, boarding)]
+        self.assertEqual(added, [5064])
+
     def test_the_rides(self):
         rides = {o: r['vehicle_creature_id'] for o, r in self.records.items() if r['kind'] == 'ride'}
-        self.assertEqual(rides, {11579: 31734, 12984: 34026, 12986: 34027, 18896: 69653, 18898: 69654,
-                                 18900: 69655, 18913: 69791, 18915: 69795, 18917: 69796})
+        # 12933 and 16393 joined with the Reaper's Harvest speeder and the hoverboard routes (7f249fd26).
+        self.assertEqual(rides, {11579: 31734, 12933: 33812, 12984: 34026, 12986: 34027, 16393: 34531,
+                                 18896: 69653, 18898: 69654, 18900: 69655, 18913: 69791, 18915: 69795,
+                                 18917: 69796})
 
     def test_calidors_node_events_check_off_the_five_strange_panels(self):
         events = self.records[12598]['events']

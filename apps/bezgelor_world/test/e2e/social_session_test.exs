@@ -301,7 +301,7 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
     TestClient.close(b)
     {a, offline} = TestClient.expect(a, :server_friendship_last_online_update)
     assert {^beta_id, days} = parse_last_online(offline)
-    assert days > 0.0
+    assert days < 0.0
     refute Presence.online?(beta.id)
 
     # ...and online again when it returns.
