@@ -412,6 +412,26 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert {_, []} = PublicEvent.drain(event, 424_242, 1, 3)
     end
 
+    test "a hit on the unit the pool names moves the meter with it, without any script" do
+      d = Definitions.get(733)
+      {event, _out} = PublicEvent.new(EventData.template(733), d, 0)
+      {event, _out} = PublicEvent.activate(event, 4868, 0)
+
+      {event, _out} =
+        PublicEvent.add_unit(event, 9001, 4868, %{
+          creature_id: 70_852,
+          health: 40,
+          max_health: 40,
+          spawned: true
+        })
+
+      event = PublicEvent.damaged(event, 77_701, 9001, 4, {36, 40})
+      assert %{health: {36, 40}, count: 36, dynamic_max: 40, ratio: 0.9} = event.objectives[4868]
+
+      assert %{status: :active, count: 36, dynamic_max: 40} =
+               PublicEvent.objective_view(event, event.objectives[4868], 1).status
+    end
+
     test "its status reaches the client as the meter's Count and DynamicMax" do
       d = Definitions.get(733)
       {event, _out} = PublicEvent.new(EventData.template(733), d, 0)
