@@ -1108,6 +1108,44 @@
      "level": 15,
      "provenance": "derived",
      "basis": "objective 21136 marker WorldLocation2 51191 (3 of 8). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 67507,
+     "entity_type": 0,
+     "position": [
+      -3463.77,
+      -884.964,
+      -981.279
+     ],
+     "rotation": [
+      0.1386,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "contributor data from PR #408 (Quantica), source unconfirmed"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 67507,
+     "entity_type": 0,
+     "position": [
+      3744.45,
+      -837.42,
+      -1661.4
+     ],
+     "rotation": [
+      2.2813,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 15,
+     "provenance": "derived",
+     "basis": "contributor data from PR #408 (Quantica), source unconfirmed"
     }
    ]
   }

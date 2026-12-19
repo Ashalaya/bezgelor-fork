@@ -17561,6 +17561,24 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
+- **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
+  Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
+  does not offer, and no spawn file placed it: the quest's steps stand in neither capital's row set. It is the one
+  creature id of the 42 the contributor data of PR #408 (Quantica) puts in Illium and Thayd that our file did not
+  already place; the other 41 are the 12 dailies' units, which stand from the client's own rows and are not copied.
+  Illium's place is the contributor's, `[-3463.77, -884.964, -981.279]` at WorldLocation2 51203 (quest 10459's
+  receiver marker, area 2196); Thayd's is theirs too, `[3744.45, -837.42, -1661.4]` (area 4408), which is 7.2 m
+  from WorldLocation2 48353, the height quest 10460's receiver marker carries. The Thayd height is 3.2 m over the
+  bare terrain, and is kept: the plaza's floor there is a raised structure the terrain files do not hold, and the
+  client's own marker rows on it (48354, 46768, 48356 and others within 30 m) stand up to 3.6 m over the ground in
+  the same way, so a unit put at the terrain height would stand inside the floor. Rotation and area are the
+  contributor's; the level (15) is the Creature2 row's own. Where: `designed_live_event_spawns.json`,
+  `events.winterfest.spawns`, provenance derived with the basis "contributor data from PR #408 (Quantica), source
+  unconfirmed". Status: derived from the contributor's account, which no client table or capture we have states; a
+  retail recording of either capital in Winterfest would settle it. It comes and goes with the event through
+  `BezgelorWorld.LiveEvents`, like the daily units above. The client holds no idle animation or ambient emote for
+  67507 (no `modelSequenceIdAnimationPriority00-04` row, no `creature_ambient_emotes.json` entry), so there is
+  nothing for the server to send and none is sent.
 
 ## Default way back of the one-way ships (2026-12-05)
 
