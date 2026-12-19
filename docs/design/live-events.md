@@ -76,7 +76,20 @@ Phineas' hologram in the mall (designed). It pays 50 ColdCash.
 
 Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies three a day for each faction
 (`Quest.HolidayDailies`, the day changes at the daily reset, 10:00 UTC; the draw is a function of the date).
-The givers' units are not in the cities yet.
+
+The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
+Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
+`designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
+while the event is on. Each pair is Dominion/Exile:
+
+| Quest | | What the player does |
+|---|---|---|
+| Dicey Deliveries | 9759 / 9758 | Outfits in the Delivery Worker's Uniform, then delivers packages to the package recipients |
+| Snowblower Stoppage | 10034 / 10035 | Equips the Snowblower Power Suit and jumpstarts the stalled Snowblowers |
+| Plushie Panic | 10414 / 10415 | Catches the Runaway Plushies |
+| Consumerism Converts | 10416 / 10417 | Converts the Vigilant Proselytizer / the Concerned Wood Watcher |
+| Rising Returns | 10418 / 10432 | Gathers the Failed Deliveries |
+| Skinflint Savings | 10447 / 10448 | Performs `/makeitrain` on the Hesitant Customers |
 
 ### The vendor
 
@@ -95,7 +108,7 @@ the same file). The Sky Remodel (85125) and the second Orbitron (92114) are not 
 contents either: what retail put on it is not in any table, so the list is the priced goods of the holiday and those
 two, 69 goods in all.
 
-Not built: the mall's events, the dailies' givers and objects in the cities, city decoration.
+Not built: the mall's events, city decoration.
 
 ## Not Winterfest
 
