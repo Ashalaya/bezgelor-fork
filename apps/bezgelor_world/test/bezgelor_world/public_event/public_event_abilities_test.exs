@@ -131,6 +131,40 @@ defmodule BezgelorWorld.PublicEvent.AbilitiesTest do
     assert e.objectives[774].status == :inactive
   end
 
+  test "one spell on two active objectives: each has its shortcut, and the cast credits both" do
+    both =
+      definition(%{
+        "abilities" => %{
+          "773" => %{"spell4_id" => @medicine, "creatures" => [@contractor]},
+          "774" => %{"spell4_id" => @medicine, "creatures" => [@contractor]}
+        },
+        "alongside" => %{"773" => [774]}
+      })
+
+    {e, out} = PublicEvent.new(Data.template(142), both, 0)
+    assert e.objectives[774].status == :active
+    assert Enum.sort(shortcuts(out)) == [{@medicine, 3, 773, true}, {@medicine, 3, 774, true}]
+
+    # The zone accepts the cast while an objective with the spell is active, whichever one the definition lists
+    # first; with none active it is refused.
+    assert PublicEvent.ability_cast?(e, @medicine)
+    # 773 done, 774 still active: the spell stays acceptable, from the objective that is left.
+    {one_left, _} = PublicEvent.succeed(e, 773, 20)
+    assert one_left.objectives[774].status == :active
+    assert PublicEvent.ability_cast?(one_left, @medicine)
+    {none_left, _} = PublicEvent.succeed(one_left, 774, 30)
+    refute PublicEvent.ability_cast?(none_left, @medicine)
+
+    {both_active, _} = PublicEvent.new(Data.template(142), both, 0)
+    {both_active, _} = PublicEvent.join(both_active, @player, 0)
+
+    {both_active, _} =
+      PublicEvent.ability_cast(both_active, @player.guid, @medicine, [@contractor], 10)
+
+    assert both_active.objectives[773].count == 1
+    assert both_active.objectives[774].count == 1
+  end
+
   test "a member who joins while the objective is active is sent the shortcut" do
     {e, _} = PublicEvent.new(Data.template(142), ability_definition(), 0)
     {_e, out} = PublicEvent.join(e, @player, 10)

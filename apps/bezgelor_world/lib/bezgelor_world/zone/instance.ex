@@ -2461,11 +2461,11 @@ defmodule BezgelorWorld.Zone.Instance do
       info != nil and BezgelorWorld.Zone.PlayerChallenges.ability_cast?(state, guid, spell4_id)
 
     # ... or a public event objective's ability: one a script put on the tracker (`{:event_ability, ...}`), or
-    # one the engine put there for the definition's `abilities` (`Zone.PublicEvents.ability_objective/3`)
+    # one the engine put there for the definition's `abilities` (`Zone.PublicEvents.ability_cast?/3`)
     event_ability? =
       info != nil and
         (MapSet.member?(Map.get(info, :event_abilities, MapSet.new()), spell4_id) or
-           BezgelorWorld.Zone.PublicEvents.ability_objective(state, guid, spell4_id) != nil)
+           BezgelorWorld.Zone.PublicEvents.ability_cast?(state, guid, spell4_id))
 
     allowed =
       info != nil and

@@ -614,15 +614,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   @doc """
-  The id of an active objective of a running event `guid` is a member of whose ability is Spell4 `spell4_id`
-  (`abilities`; nil when there is none): the cast may be made with the quest ability key.
+  Is `guid` a member of a running event that has an active objective whose ability is Spell4 `spell4_id`
+  (`abilities`)? If so the cast may be made with the quest ability key besides quest and path abilities.
   """
-  @spec ability_objective(map(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
-  def ability_objective(state, guid, spell4_id) do
-    Enum.find_value(Map.values(get(state).events), fn e ->
-      if PublicEvent.active?(e) and PublicEvent.member?(e, guid),
-        do: PublicEvent.ability_objective(e, spell4_id),
-        else: nil
+  @spec ability_cast?(map(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def ability_cast?(state, guid, spell4_id) do
+    Enum.any?(Map.values(get(state).events), fn e ->
+      PublicEvent.active?(e) and PublicEvent.member?(e, guid) and
+        PublicEvent.ability_cast?(e, spell4_id)
     end)
   end
 

@@ -369,17 +369,15 @@ defmodule BezgelorWorld.PublicEvent do
   def ability_cast(e, _guid, _spell4_id, _creature_ids, _now), do: {e, []}
 
   @doc """
-  The id of an objective whose ability (`abilities`) is Spell4 `spell4_id` and that is active (nil when none is):
-  the cast of that spell may be made with the quest ability key while the objective is on the tracker.
+  Is an objective of this event whose ability (`abilities`) is Spell4 `spell4_id` active, so that the cast of that
+  spell may be made with the quest ability key while the objective is on the tracker? Every active objective with
+  the spell counts: one spell may be given to two objectives that are active together, and each is credited.
   """
-  @spec ability_objective(t(), non_neg_integer()) :: non_neg_integer() | nil
-  def ability_objective(%__MODULE__{} = e, spell4_id) do
-    Enum.find_value(Map.get(e.definition, :abilities, %{}), fn
-      {id, %{spell4_id: ^spell4_id}} ->
-        if match?(%{status: :active}, e.objectives[id]), do: id, else: nil
-
-      _ ->
-        nil
+  @spec ability_cast?(t(), non_neg_integer()) :: boolean()
+  def ability_cast?(%__MODULE__{} = e, spell4_id) do
+    Enum.any?(Map.get(e.definition, :abilities, %{}), fn
+      {id, %{spell4_id: ^spell4_id}} -> match?(%{status: :active}, e.objectives[id])
+      _ -> false
     end)
   end
 
