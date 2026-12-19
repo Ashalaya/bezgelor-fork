@@ -8977,6 +8977,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   the creature, get full kill XP (no split) and quest credit. Loot follows
   the group's loot rules (see Loot). Where: `group/zone_hooks.ex`
   `@credit_range`. Status: designed, to tune.
+- **In an instance the whole party takes a kill's quest credit** (2026-12-17,
+  GitHub #1584, report 2637). Inside an instance every group member in it gets
+  the quest and path-mission credit of a kill, dead or alive, near or far. The
+  kill's experience and loot keep the rule above (alive, within 100 units), in
+  instances as in the open world; the open world is unchanged. Basis: no retail
+  capture says how a member out of the fight was credited; a dungeon's arena can
+  be wider than 100 units (the Protogames Academy's Review Zone is 137 m from the
+  group's landing to where it fights) and a member that died at the pull is still
+  on the run. Quest credit is split from experience on purpose: the report is a
+  quest award missed at a boss ("Academy Award", 9777, at 0/1 after Wrathbone
+  fell), and the split mends it without changing the experience and loot of
+  every instance kill. Where: `group/zone_hooks.ex` `quest_credited/3`,
+  `zone/instance.ex` `credit_kill/3`. Status: designed.
 - **A one-member group disbands** when its only invite is declined or
   expires (NF keeps it). Where: `group/core.ex`. Status: NF deviation.
 - **Groups live in memory:** they survive logout (member flagged

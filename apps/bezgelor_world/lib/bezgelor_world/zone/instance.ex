@@ -5420,16 +5420,22 @@ defmodule BezgelorWorld.Zone.Instance do
     state = if node?, do: state, else: Loot.killed(state, killer, guids, creature)
     state = ActivityHooks.killed(state, guids, creature, &script_effect/2)
 
-    # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks).
+    # Group members near the kill share it (BezgelorWorld.Group.ZoneHooks). In an instance the
+    # whole party there takes its quest credit; its experience stays with `credited`.
     credited =
       state
       |> GroupHooks.credited(Enum.uniq(guids), creature)
       |> Enum.filter(&Map.has_key?(state.player_info, &1))
 
+    quest_credited =
+      state
+      |> GroupHooks.quest_credited(Enum.uniq(guids), creature)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
     # combat.kill on the event stream; achievements count it for every credited player (Progress.Feed).
     BezgelorWorld.Zone.EventHooks.killed(state, killer, credited, creature)
 
-    Enum.reduce(credited, state, fn guid, state ->
+    Enum.reduce(quest_credited, state, fn guid, state ->
       key = unit_key(state, creature.guid, creature_id)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
       state = refresh_imbued(state, guid)
@@ -5437,7 +5443,9 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
       # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      if node? or Loot.rewardless?(state, creature_id), do: state, else: grant_kill_experience(state, guid, creature)
+      if node? or guid not in credited or Loot.rewardless?(state, creature_id),
+        do: state,
+        else: grant_kill_experience(state, guid, creature)
     end)
   end
 
