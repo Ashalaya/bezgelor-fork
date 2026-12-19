@@ -250,18 +250,16 @@ defmodule BezgelorWorld.Quest.CalculatedHostilityTest do
 
   defp poll(fun, deadline, message) do
     case fun.() do
-      result when result not in [nil, false] ->
-        result
-
-      _ ->
-        if System.monotonic_time(:millisecond) > deadline,
-          do: flunk(message),
-          else:
-            (
-              Process.sleep(50)
-              poll(fun, deadline, message)
-            )
+      result when result not in [nil, false] -> result
+      _ -> retry(fun, deadline, message)
     end
+  end
+
+  defp retry(fun, deadline, message) do
+    if System.monotonic_time(:millisecond) > deadline, do: flunk(message)
+
+    Process.sleep(50)
+    poll(fun, deadline, message)
   end
 
   defp cast_spell(zone, guid, base, target, n \\ 1),
