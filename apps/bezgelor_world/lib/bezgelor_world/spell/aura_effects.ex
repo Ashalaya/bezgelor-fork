@@ -93,6 +93,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   """
 
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
   alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
   alias BezgelorWorld.Spell.ThreatControl
@@ -343,15 +344,32 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   Nullifier's 6 s field) lasts that long; only spells without one (stance
   passives, toggles) last until removed. The caster bounds the periodic
   Damage rows of such fields the same way (Telekinetic Storm's 7 s).
+
+  A Settler improvement's spell is cast again and again on whoever is near
+  (`BezgelorWorld.Path.Settler`): its effects hold from one cast to the next
+  (`Settler.hold_ms/0`) and end when the player leaves or the improvement
+  ends. Its AggroImmune row is not taken in (`aggro_immune_row?/1`).
   """
   @spec bounded(map(), map()) :: map()
   def bounded(effect, spell4) do
     spell_duration = Map.get(spell4, :duration) || 0
 
-    if (Map.get(effect, :durationTime) || 0) == 0 and spell_duration > 0 and
-         Bitwise.band(Map.get(effect, :flags) || 0, @flag_until_removed) != 0,
-       do: Map.put(effect, :durationTime, spell_duration),
-       else: effect
+    cond do
+      (Map.get(effect, :durationTime) || 0) != 0 or
+          Bitwise.band(Map.get(effect, :flags) || 0, @flag_until_removed) == 0 ->
+        effect
+
+      spell_duration in [0, @endless_duration] and
+          Map.get(effect, :effectType) != @effect_aggro_immune and
+          Settler.held_spell?(Map.get(spell4, :id)) ->
+        Map.put(effect, :durationTime, Settler.hold_ms())
+
+      spell_duration > 0 ->
+        Map.put(effect, :durationTime, spell_duration)
+
+      true ->
+        effect
+    end
   end
 
   # -- lasting --------------------------------------------------------------------
