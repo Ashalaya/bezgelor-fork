@@ -42,17 +42,10 @@ defmodule BezgelorData.UnitFlags do
   # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
   # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
   # it is its own activation spell.
-  #
-  # Designed likewise (docs/design/designed-values.md, "Tresayne's Late Arrival (7759): the Primal Capacitors are
-  # selectable units"): the Primal Capacitor (Creature2 58867), the unit of "Charge the Primal Capacitor" (18011,
-  # TargetGroup 8911), loses uiFlags 0x80 only. Its row (uiFlags 0xAF, no AnimState prerequisite, no quest step, no
-  # activation) makes the mouse pick skip it, so the client never sent the plain press (ClientActivateUnit) that
-  # counts it (#2484). Flags bit 0 stays: the press is not a cast.
   @designed %{
     25_165 => [0, 1, 0, 0x80],
     24_352 => [0, 1, 0, 0x80],
-    17_195 => [0, 0, 0, 0x80],
-    58_867 => [0, 0, 0, 0x80]
+    17_195 => [0, 0, 0, 0x80]
   }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."

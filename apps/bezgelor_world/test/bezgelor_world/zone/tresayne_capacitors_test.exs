@@ -15,30 +15,18 @@ defmodule BezgelorWorld.Zone.TresayneCapacitorsTest do
     * 18011, ActivateTargetGroupChecklist (14), `data` TargetGroup 8911 = the Primal Capacitor
       58867, count 3, flags 8 (Hidden), short text "First Capacitor", marker 44922.
 
-  The Primal Capacitor has no activate spell (`spell4IdActivate00-03` 0) and a prompt id whose
-  text is empty (`localizedTextIdActivateSpellText` 558959), so the client uses it with
-  ClientActivateUnit, the plain press, as it uses the Murdered Aurin of "Stitched Together"
-  (`ObjectiveRules.spell_less?/1`, which the server counts).
+  No player can press a capacitor. It has no activate spell, and the client offers the plain press
+  (ClientActivateUnit) for a quest only on a unit an unfinished ActivateEntity2 (9) objective names
+  (WildStar64 0x140479560 -> 0x1405fc900 -> 0x140553230); 18011 is type 14. Sent selectable (uiFlags
+  less 0x80), it could be targeted and still not used (the 1.2.6 client test).
 
-  Two things stopped the step. First, the server never offered the capacitors to a live client: the
-  client's mouse pick skips a unit whose row has uiFlags 0x80, no AnimState prerequisite, no quest
-  step (`questAnimStateId`) and no activation flag (WildStar64 0x1403a2290 -> 0x14046c6a0, the rule
-  that sent the Snow Mound, the Squirg Egg and the Mark IX Rocket Bike through `BezgelorData.UnitFlags`).
-  The Primary Complex Charger names the quest's own step (`questAnimStateId` 7759) and so is picked;
-  the capacitors name nothing, so the client offered no cursor and no F prompt and sent no
-  ClientActivateUnit at all. Second, the rule that decides which units a quest counts read the
-  capacitors' `data` as a Creature2 id whenever one existed: Creature2 8911 is an unrelated row
-  ("[PH] Image of High Sentinel Namriel"), so TargetGroup 8911's one member, 58867, was never read
-  and nothing knew a quest counted the capacitors.
-
-  The capacitors are sent with uiFlags 0x80 cleared (`BezgelorData.UnitFlags`), as the Snow Mound is.
-  This file pins the three capacitors, the press, and the three steps in order.
+  The step the player does see says what charges them: 18016, "Jump through the Eldan Energy Shards to
+  charge the Primal Capacitor in the Strange Glade". So the hidden 18011 is done with 18016
+  (`ObjectiveRules.shard_charge?/1`). Designed (docs/design/designed-values.md, Quests).
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  import Bitwise
-
-  alias BezgelorWorld.Quest.{Info, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Zone.Creatures
 
   @moduletag timeout: 120_000
@@ -91,54 +79,35 @@ defmodule BezgelorWorld.Zone.TresayneCapacitorsTest do
     assert bits == [0, 1, 2], "the capacitors' checklist indices are #{inspect(bits)}"
   end
 
-  # The client's mouse pick skips a unit of the object archetype (uiFlags 0x80) that carries no
-  # prerequisite for the client to read (0x1403a2290 -> 0x14046c6a0): a row with no AnimState
-  # prerequisite, no quest step and no activation of its own. Such a unit cannot be pressed at all.
-  defp pickable?(row) do
-    (row.uiFlags &&& 0x80) == 0 or Map.get(row, :prerequisiteIdAnimState, 0) != 0 or
-      Map.get(row, :questAnimStateId, 0) != 0 or Map.get(row, :activationFlags, 0) != 0
+  test "the hidden capacitor step is the only one that follows the shards, and the capacitor is sent as its row is" do
+    {:ok, info} = Info.get(@quest)
+    assert [charger, shards, capacitors] = info.objectives
+    assert {charger.id, shards.id, capacitors.id} == {14_247, 18_016, 18_011}
+    assert Info.hidden?(capacitors) and not Info.hidden?(shards)
+
+    assert ObjectiveRules.shard_charge?(capacitors)
+    refute ObjectiveRules.shard_charge?(charger) or ObjectiveRules.shard_charge?(shards)
+
+    # Nothing to press, so nothing to select either.
+    assert BezgelorData.UnitFlags.get(@capacitor) == nil
   end
 
-  test "the client can pick the Primal Capacitor, so its plain press reaches the server" do
-    {:ok, row} = BezgelorData.Store.get_creature_full(@capacitor)
-    # The row is the reason: the object's display flags, and nothing the client could offer.
-    assert (row.uiFlags &&& 0x80) != 0
-    assert Map.get(row, :prerequisiteIdAnimState, 0) == 0
-    assert Map.get(row, :questAnimStateId, 0) == 0
-    assert Map.get(row, :activationFlags, 0) == 0
+  test "a character saved with the shards done and the capacitors at 0/3 finishes at its next zone entry" do
+    log =
+      QuestLog.new([%{id: @quest, state: 1, flags: 2, objectives: [1, 5, 0], reset: nil}])
 
-    packets = merge_unit_flags(@capacitor, 100)
-    assert {_flags, ui_flags} = packets
-
-    assert (ui_flags &&& 0x80) == 0,
-           "the capacitor keeps uiFlags 0x80: the client never offers it"
-
-    assert pickable?(row |> Map.put(:uiFlags, ui_flags))
+    # What entering a zone runs (`PlayerQuests.zone_entered/4`): no objective of 7759 matches.
+    assert {:ok, log, events} = QuestLog.objective_update_matching(log, fn _q, _o -> false end, 1)
+    assert %{state: 2, objectives: [1, 5, 3]} = log.quests[@quest]
+    assert Enum.any?(events, &match?({:save, %{id: @quest, state: 2}}, &1))
   end
 
-  # The unit as the server sends it: its Creature2 row with the bits `BezgelorData.UnitFlags` adds
-  # or takes away.
-  defp merge_unit_flags(creature_id, guid) do
-    case BezgelorData.UnitFlags.get(creature_id) do
-      nil ->
-        :none
+  test "with shards still to go the capacitor step stays open" do
+    log =
+      QuestLog.new([%{id: @quest, state: 1, flags: 2, objectives: [1, 4, 0], reset: nil}])
 
-      {flags, ui_flags} ->
-        {:ok, bin} =
-          BezgelorProtocol.Packets.World.ServerUnitFlags.write(
-            %BezgelorProtocol.Packets.World.ServerUnitFlags{
-              unit_id: guid,
-              flags: flags,
-              ui_flags: ui_flags
-            },
-            BezgelorProtocol.PacketWriter.new()
-          )
-
-        <<^guid::little-32, flags::little-32, ui_flags::little-32>> =
-          BezgelorProtocol.PacketWriter.to_binary(bin)
-
-        {flags, ui_flags}
-    end
+    assert {:ok, log, []} = QuestLog.objective_update_matching(log, fn _q, _o -> false end, 1)
+    assert %{state: 1, objectives: [1, 4, 0]} = log.quests[@quest]
   end
 
   describe "the three steps in order" do
@@ -181,15 +150,7 @@ defmodule BezgelorWorld.Zone.TresayneCapacitorsTest do
       guid
     end
 
-    defp use(zone, guid, unit) do
-      {x, y, z} = unit.entity.position
-      Instance.player_moved(zone, guid, {x + 1.0, y, z + 1.0}, nil)
-      _ = Instance.info(zone)
-      Instance.activate_unit(zone, guid, unit.entity.guid, :plain)
-      _ = Instance.info(zone)
-    end
-
-    test "the client is sent the capacitor step after 18016, and the three presses finish 18011 at 3/3",
+    test "the fifth shard charges the three capacitors and the quest is ready to hand in",
          %{id: id, zone: zone} do
       {[cx, cy, cz], _radius} = @marker
 
@@ -215,65 +176,18 @@ defmodule BezgelorWorld.Zone.TresayneCapacitorsTest do
         _ = Instance.info(zone)
       end
 
-      assert eventually(fn -> Enum.at(objectives(id), 1) == 5 end, 10_000),
-             "the shards did not count: #{inspect(quest(id))}"
-
-      # The step after 18016 is 18011, and the client is sent it: the quest log packet of the
-      # update carries the quest's objectives in order, and 18011's is still offered.
-      assert (quest(id) || %{})[:state] == 1,
-             "the quest finished with 18011 at 0/3: #{inspect(quest(id))}"
-
-      {:ok, info} = Info.get(@quest)
-      assert Enum.at(info.objectives, 2).id == 18_011
-      log = QuestLog.new([quest(id)])
-      assert QuestLog.objective_active?(log, @quest, 2), "18011 is not offered after 18016"
-
-      # The objective update the client gets for 18016 is the one that opens 18011, and the quest
-      # list it re-reads carries 18011's own progress (0, before the presses).
-      packets = sent_quest_packets()
-
-      assert Enum.any?(packets, &objective_update?(&1, 1)),
-             "no objective update for 18016 was sent: #{inspect(packets)}"
-
-      %{active: [active]} = QuestLog.init_packet(log)
-      assert length(active.objectives) == 3
-      assert Enum.at(active.objectives, 2) == 0
-
-      # "Charge the Primal Capacitor": the plain press, as the client sends it for a unit with
-      # no activate spell.
-      capacitors = creatures_of(zone, @capacitor, {cx, cy, cz}, 60.0)
-      assert length(capacitors) == 3, "#{length(capacitors)} capacitors in the glade"
-
-      # Each capacitor is sent pickable first: no uiFlags 0x80, so the client's mouse pick offers it.
-      for capacitor <- capacitors do
-        assert {_flags, ui_flags} =
-                 capacitor
-                 |> BezgelorProtocol.CreatureView.packets_for()
-                 |> unit_flags_of(capacitor.entity.guid)
-
-        assert (ui_flags &&& 0x80) == 0, "the capacitor is sent unpickable: no press can arrive"
-      end
-
-      for capacitor <- capacitors, do: use(zone, guid, capacitor)
-
-      assert eventually(fn -> Enum.at(objectives(id), 2) == 3 end, 10_000),
-             "the capacitors did not count: #{inspect(quest(id))}"
+      assert eventually(fn -> objectives(id) == [1, 5, 3] end, 10_000),
+             "the shards did not charge the capacitors: #{inspect(quest(id))}"
 
       assert (quest(id) || %{})[:state] == 2,
              "the quest is not ready to hand in: #{inspect(quest(id))}"
 
+      # The client is told of both steps: its log shows the hand-in, not a blank step.
+      packets = sent_quest_packets()
+      assert Enum.any?(packets, &objective_update?(&1, 1)), inspect(packets)
+      assert Enum.any?(packets, &objective_update?(&1, 2)), inspect(packets)
+
       assert script_errors(zone) == []
-    end
-
-    defp unit_flags_of(packets, guid) do
-      case List.keyfind(packets, :server_unit_flags, 0) do
-        {:server_unit_flags, bin} ->
-          <<^guid::little-32, flags::little-32, ui_flags::little-32>> = bin
-          {flags, ui_flags}
-
-        nil ->
-          :none
-      end
     end
 
     defp sent_quest_packets do

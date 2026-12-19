@@ -57,7 +57,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Show and Tell: the captured airman reacts to the buzzbing with the same animation as in the original game, and stands up again afterwards. (Community contribution)
 - Truffle Sniffer: Mr. Wiggles now walks out to dig up truffles while Frost-striped Hunter Pumera attack, and the truffles no longer lie on the ground before the escort starts.
 - A Loftite Crystal gives one Pure Loftite Fragment, however often the player crosses it.
-- In Tresayne's Late Arrival, the Primal Capacitors can be charged again, and the quest can be finished.
+- In Tresayne's Late Arrival, jumping through the Eldan Energy Shards charges the Primal Capacitors, and the quest can be finished.
 - In Housing of the Future, the Protostar Trams carry you to the exhibit again.
 
 **Instances**
