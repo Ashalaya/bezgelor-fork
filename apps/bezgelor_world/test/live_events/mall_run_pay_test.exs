@@ -272,16 +272,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     |> then(fn acc -> Enum.reduce(rest -- [4609, 4485], acc, &step(&2, &1)) end)
   end
 
-  test "a station that ran out of time is not won: the run pays the Main Event only" do
+  test "a station that ran out of time is not won: the run pays the Main Event and the other station" do
     {e, out} = start(424_242, [@a]) |> lost_on_time()
     assert e.objectives[4608].status == :failed
     assert e.objectives[4485].status == :succeeded, "the run did not move on"
-    assert e.run_wins == %{}, "a lost station was counted as won"
+
+    assert e.run_wins[@a.character_id] == [@ferris],
+           "a lost station was counted as won: #{inspect(e.run_wins)}"
 
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 25}}]
+    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
   end
 
   test "running out of time does not hand over the bobbleheads' medal points" do
@@ -290,10 +292,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     refute e.objectives[4572].status == :succeeded,
            "4572 (five bobbleheads) succeeded with none found"
 
-    assert PublicEvent.medal_points(e) == 300
-
-    assert PublicEvent.medal_tier(e, 0) == 0,
-           "a medal for a run that won nothing but the Main Event"
+    # The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the lost Basement
+    # or the bobbleheads.
+    assert PublicEvent.medal_points(e) == 400
+    assert PublicEvent.medal_tier(e, 0) == 1
   end
 
   describe "the medal" do
