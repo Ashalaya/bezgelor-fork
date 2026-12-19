@@ -587,6 +587,16 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Spells: auras and effects
 
+- **A tier counter's Proxy counts the stack its own tick adds** (2026-12-19, GitHub #2588: Discharge's fourth tier
+  gave no extra hit, Emission's eighth no extra heal tick). Each tick of the ability casts its counter at the target,
+  Discharge's "T4 Counter" (59980) and Emission's "T8 Counter/Heal" (52223): a 600 ms Fluff stack (cap 3) and a Proxy
+  whose target prerequisite asks for 3 of the counter's own stacks from the caster (15245, 17058: type 60, Equal,
+  3), which casts the bonus (41254, 80392). They are the only two Proxy rows whose type 60 prerequisite names their
+  own spell. Read before the tick's stack lands, the count stayed one short on the last tick. Ours: such a check
+  counts the stack this execution adds, up to the stack cap (`Spell.Caster`, `with_own_stack/4`). Basis: the
+  tooltips' "after landing a hit with all ticks"; in which order retail resolved the two rows is not in the data.
+  Status: designed, not checked in a client.
+
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
   (`dataBits07`) of the same state; every such row names in `dataInt00` a "Generic Knockback / Pushback / Pull" spell
