@@ -262,7 +262,8 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
   test "a slow upload is ended after its time, though it keeps sending, and its whole parts are kept" do
     body = body()
     {cut, _} = :binary.match(body, "MDMP")
-    socket = begin(small_site(), binary_part(body, 0, cut), byte_size(body))
+    # Some of the dump goes too: the read the end cuts short loses its kilobyte.
+    socket = begin(small_site(), binary_part(body, 0, cut + 50_000), byte_size(body))
     assert taken?(1)
 
     # A byte every 20 ms: no single read waits long.
