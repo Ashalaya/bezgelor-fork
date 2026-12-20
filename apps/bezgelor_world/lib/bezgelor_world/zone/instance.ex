@@ -2826,6 +2826,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # Read the cast's unit before the update runs it (an instant cast leaves
     # the pending table when it executes).
     unit_id = if answer == :succeeded, do: pending_activation_unit(state, guid, cast_id)
+    asked = if answer != :started, do: waiting_interaction(state, guid, cast_id)
 
     state =
       update_caster(state, guid, fn caster, unit ->
@@ -2853,6 +2854,11 @@ defmodule BezgelorWorld.Zone.Instance do
             )
           end)
       end
+
+    state =
+      if asked,
+        do: ScriptHooks.interaction_answered(state, guid, asked, answer, &script_effect/2),
+        else: state
 
     {:noreply, state}
   end
@@ -2886,6 +2892,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp follow_up_spell_for(_, _), do: nil
+
+  # The Spell4 id of the cast whose window waits for this answer, or nil (a late or repeated answer).
+  defp waiting_interaction(state, guid, cast_id) do
+    with %{caster: caster} <- Map.get(state.player_info, guid),
+         %{csi: :waiting, spell4: %{id: spell4_id}} <- Map.get(caster.pending, cast_id) do
+      spell4_id
+    else
+      _ -> nil
+    end
+  end
 
   # The unit a pending cast was started from (`activate_unit` in its request):
   # the follow-up spell after a ClientSideInteraction answer is cast on it.

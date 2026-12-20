@@ -599,7 +599,9 @@ ACTIVATE_GROUP = (14, 23)
 # fire elemental, while each marker stands on the real unit (Mailbox 47108, Taxi Kiosk 33199, Transmat Terminal
 # 34955, all in the world data). Placing the creatures put a stray power crystal and fire elemental in Lightreach
 # Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
-NOT_UNIT_DATA = {16585, 16586, 16587}
+# The security questions of Logical Security (17753 of 9282, 18821 of 9839): `data` 8582 is a placeholder Skeledroid
+# Production Unit, which stood between the Caretakers (#2744; the questions are `Scripts.LogicalSecurity`).
+NOT_UNIT_DATA = {16585, 16586, 16587, 17753, 18821}
 
 
 def display_entries(client_db):

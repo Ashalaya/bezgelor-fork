@@ -6007,6 +6007,21 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Creature2 rows name the quest. The number of waves and of units, and the ranges, are ours (guess). Where:
   `scripts/buzzbing_onslaught.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
   `test/bezgelor_world/script/buzzbing_onslaught_test.exs`. Status: guess, not checked in a client.
+- **Logical Security's questions** (2026-12-20, GitHub #2744). "Answer all of the security questions correctly" (Logical
+  Security 9282 and 9839, The Defile, QuestObjectives 17753 and 18821) had nothing that asked them. Once the player has
+  talked to the Caretaker (57123), the five questions now open one after the other in the client's yes/no window.
+  Basis (derived): the questions and their order are Spell4 72849 to 72853 ("Q9282 - OBj 2 Question 1" to "5",
+  ClientSideInteraction 1130 to 1134), the five minutes `maxTimeAllowedMS` of 17753, the Caretaker's lines 591566,
+  590987, 591219 and 591803, and the death of a player who fails Spell4 73044 ("Q9282 - Eldan Security Prison - Kill
+  Player", 1.5 times the player's health). The right answers are ours, read from the client's own texts: five primal
+  elements, no (it names six); the Archon is Omechron, no (a Primeval); the snoglug is back where it started, no (halfway
+  back from halfway round is a quarter of the way round); the six orders, yes (the Eldan museum's quest names them);
+  "Are you a god?", yes (no client text says; a search engine's summary of the quest's Jabbithole page gives these same
+  five answers, the page itself could not be opened). Also ours (guess): the questions begin within 10 m of the marker,
+  stop without a penalty beyond 30 m or when the window is cancelled, and begin again from the first on coming back. Not
+  built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
+  the hold during the questions (72905). Where: `scripts/logical_security.ex`. Test:
+  `test/bezgelor_world/script/logical_security_test.exs`. Status: designed, not checked in a client.
 - **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
   Hollow" (Strange Idol 5323, Galeras, QuestObjective 8098) is the CompleteEvent of public event 139, which
   PublicEvent.tbl does not have, so its marker stood in for the event and the quest was achieved on arrival. A

@@ -103,6 +103,10 @@ defmodule BezgelorWorld.Script do
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
 
+  Map (an extension of NF): `on_interaction_answer(player_guid, spell4_id, answer, ctx)` when a player
+  answered the window a castMethod 5 spell opened (`BezgelorWorld.Zone.ClientSideInteractions`): `:succeeded`
+  (a yes), `:failed` (a no, or the window's time limit) or `:cancelled`. `on_cast` hears only a yes.
+
   Spell (NF ISpellScript, which has no hooks yet): `on_cast(caster_guid,
   spell4_id, target_guids, ctx)` when a player's cast of the spell executes. For a
   quest's zone ability (`BezgelorWorld.Quest.ZoneAbilities`) whose cast found its unit,
@@ -192,6 +196,13 @@ defmodule BezgelorWorld.Script do
   @callback on_cast(non_neg_integer(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_interaction_answer(
+              non_neg_integer(),
+              non_neg_integer(),
+              :succeeded | :failed | :cancelled,
+              Context.t()
+            ) :: result()
+
   @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) ::
               result()
 
@@ -239,6 +250,7 @@ defmodule BezgelorWorld.Script do
                       on_objective_update: 5,
                       on_cast: 4,
                       on_activate: 4,
+                      on_interaction_answer: 4,
                       on_public_event_status: 2,
                       on_public_event_phase: 2,
                       on_objective_status: 3,

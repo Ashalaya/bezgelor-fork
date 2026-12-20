@@ -828,6 +828,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Scripts.any?(s, :spell) and MapSet.member?(Scripts.bound_ids(s, :spell), spell4_id)
   end
 
+  @doc """
+  A player answered the window of spell `spell4_id` (castMethod 5): the map scripts'
+  `on_interaction_answer(player_guid, spell4_id, answer, ctx)`, a no included.
+  """
+  def interaction_answered(state, guid, spell4_id, answer, effect) do
+    for {:map, module, _} = key <- Scripts.keys(scripts(state), :map),
+        function_exported?(module, :on_interaction_answer, 4),
+        reduce: state do
+      state -> fire(state, key, :on_interaction_answer, [guid, spell4_id, answer], effect)
+    end
+  end
+
   @doc "A player's cast of `spell4_id` executed: the spell's scripts' `on_cast`."
   def spell_cast(state, caster, spell4_id, hit, effect) do
     s = scripts(state)
