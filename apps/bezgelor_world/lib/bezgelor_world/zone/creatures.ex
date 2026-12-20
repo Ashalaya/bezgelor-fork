@@ -1038,6 +1038,39 @@ defmodule BezgelorWorld.Zone.Creatures do
         do: target
   end
 
+  @doc """
+  Every creature takes `unit` off its threat list (Void Slip). Only a fighter has one (combat, or an evade on its
+  way home), so only the fighters are asked; a set without their index is walked.
+  """
+  @spec forget(t(), non_neg_integer()) :: t()
+  def forget(%__MODULE__{creatures: creatures} = cs, unit) do
+    for guid <- Map.keys(Map.get(cs, :active) || creatures),
+        %{ai: %{threat_table: %{^unit => _}}} <- [Map.get(creatures, guid)],
+        reduce: cs do
+      cs -> update(cs, guid, fn c -> update_in(c.ai.threat_table, &Map.delete(&1, unit)) end)
+    end
+  end
+
+  @doc """
+  Threat handed over by a ThreatTransfer aura: `unit` goes onto the creature's list (as a healer does) if it is
+  not on it. Only while the creature fights: one killed by the hit, or one that never fights, has no list.
+  """
+  @spec transfer_threat(t(), non_neg_integer(), non_neg_integer(), non_neg_integer(), integer()) ::
+          t()
+  def transfer_threat(%__MODULE__{} = cs, guid, unit, amount, now) do
+    update(cs, guid, fn
+      %{ai: %{state: :combat}} = c ->
+        c
+        |> update_in([Access.key(:ai), Access.key(:threat_table)], fn list ->
+          Map.update(list, unit, amount, &(&1 + amount))
+        end)
+        |> CreatureCombat.touch(unit, now)
+
+      c ->
+        c
+    end)
+  end
+
   @doc "Is the creature alive (targetable)?"
   @spec targetable?(t(), non_neg_integer()) :: boolean()
   def targetable?(%__MODULE__{} = cs, guid) do
