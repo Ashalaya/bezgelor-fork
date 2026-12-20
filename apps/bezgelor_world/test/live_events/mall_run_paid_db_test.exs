@@ -22,9 +22,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   this test (`BezgelorWorld.Quest.DbStore`), so the pay is written where a live server writes it.
   Expected: 0, then 45 after the first run, 45 after leaving, then 90 after the second run.
   """
-  use BezgelorDb.DataCase, async: false
+  use BezgelorWorld.ScriptCase, async: false
 
-  import BezgelorWorld.ScriptCase
+  import BezgelorDb.DataCase, only: [account_with_character: 1]
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorDb.Inventory
@@ -52,6 +52,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   @probe 68_468
 
   setup do
+    # The zone's writes and the test's are one database connection, shared as the mall's own tests share it.
+    :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)
+    Ecto.Adapters.SQL.Sandbox.mode(BezgelorDb.Repo, {:shared, self()})
+
     previous = Application.fetch_env(:bezgelor_world, :quest_store)
     Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
 
