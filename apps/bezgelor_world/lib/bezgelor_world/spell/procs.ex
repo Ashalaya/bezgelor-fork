@@ -57,6 +57,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
   | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
+  | 154 | the holder's shield changed (a hit on it, a shield heal, its regeneration; `Zone.Instance`) | the rows read the shield in their conditions: Fortify's buffs "While Shields are active" (prerequisite 7216, Vital Shield), Energy Banks' heal and Boost's Empower "While above ? shields" (14946 and 37078, at least 50% of the shield), the rune sets' and shield specials' rows. Only the three class AMPs listen (`@shield_amps`); Tech Shield (shared, its buff deprecated), the item specials and rune sets stay off |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -125,6 +126,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @dashed 124
   @killed_foe 1
   @cc_break 153
+  @shield_changed 154
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -179,7 +181,21 @@ defmodule BezgelorWorld.Spell.Procs do
     # Engineer, Bust and Move: "Performing a CC Break grants a Swiftness for 5s" (row 98743)
     43_210
   ]
+  # Trigger 154 (the holder's shield changed) is open to the three class AMPs that hold a buff while
+  # the shield is up; the other 16 rows (Tech Shield's deprecated buff, the Advantage and Protection item
+  # specials, the Energized Destruction rune set, Acute Mending) stay off.
+  @shield_amps [
+    # Warrior, Fortify: "While Shields are active gain a Defense" (row 141807 casts the proxy holder
+    # 78219, which picks the Defense by the shield's level and removes the others)
+    59_143,
+    # Warrior, Energy Banks: "While above ? shields, restore 100% health every ?s" (row 211144, at
+    # least 50% of the shield)
+    59_209,
+    # Stalker, Boost: "While above ? shields gain an Empower" (row 148323, at least 50% of the shield)
+    59_443
+  ]
   @only_spells %{
+    @shield_changed => @shield_amps,
     @cc_break => @cc_break_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
@@ -276,7 +292,8 @@ defmodule BezgelorWorld.Spell.Procs do
       stopped: @stopped,
       dashed: @dashed,
       killed_foe: @killed_foe,
-      cc_break: @cc_break
+      cc_break: @cc_break,
+      shield_changed: @shield_changed
     }
 
   @doc """
@@ -295,6 +312,14 @@ defmodule BezgelorWorld.Spell.Procs do
   @spec watches_vital_changes?(Auras.t()) :: boolean()
   def watches_vital_changes?(auras),
     do: Enum.any?(auras, fn {_id, aura} -> enabled?(aura, @vital_changed) end)
+
+  @doc "Does a proc in `auras` listen for the holder's shield changing (trigger 154)?"
+  @spec watches_shield_changes?(Auras.t()) :: boolean()
+  def watches_shield_changes?(auras),
+    do:
+      Enum.any?(auras, fn {_id, aura} ->
+        match?(%{proc: %{trigger: @shield_changed}}, aura) and event_allowed?(:shield_changed, @shield_changed, aura)
+      end)
 
   @doc """
   `trigger` (an atom of `triggers/0`) happened to the unit `holder` (guid)

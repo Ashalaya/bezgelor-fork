@@ -1,0 +1,95 @@
+defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
+  @moduledoc """
+  AMPs that hold a buff while the shield is up (Proc trigger 154, `Spell.Procs` `@shield_amps`), in a
+  real zone instance: the AMP's augment spell is put on the player as `Zone.SpecHooks` puts it, the
+  shield is emptied, and as it regenerates (`Zone.PlayerResources.regen_shield/4`) the AMP's buff
+  comes back once the shield passes its condition.
+  """
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.CombatCase
+
+  alias BezgelorData.Amps
+  alias BezgelorWorld.Spell.Procs
+  alias BezgelorWorld.Zone.Instance
+
+  @moduletag timeout: 120_000
+
+  @pos {1000.0, 10.0, 1000.0}
+  @stalker 5
+
+  # Boost (Stalker AMP 904): augment 59443, row 148323 casts its Empower 61051 while the shield is at
+  # least 50% (condition 37078) ("While above ? shields gain an Empower").
+  @boost 904
+  @boost_empower 61_051
+
+  setup do
+    packet_log()
+    {zone, world_id} = start_zone()
+    {:ok, zone: zone, world_id: world_id}
+  end
+
+  defp via({world_id, instance}), do: GenServer.whereis(Instance.via_tuple(world_id, instance))
+
+  defp stalker(ctx, id, amp) do
+    player = enter_player(ctx.zone, id, class: @stalker, level: 50, position: @pos)
+
+    if amp do
+      {:ok, %{spell4IdAugment: augment}} = Amps.get(amp)
+      send(via(ctx.zone), {:spec_auras, player, [], [augment]})
+
+      eventually(
+        fn -> Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == augment and is_map(&1[:proc]))) end,
+        5_000,
+        "AMP #{amp}'s augment spell #{augment} never put its proc on the player"
+      )
+    end
+
+    player
+  end
+
+  defp info(ctx, player), do: zone_state(ctx.zone).player_info[player]
+  defp auras(ctx, player), do: Map.get(info(ctx, player), :auras) || %{}
+  defp has?(ctx, player, spell4), do: Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
+  defp ids(ctx, player), do: auras(ctx, player) |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.sort()
+
+  # An empty shield, free to regenerate at once, and without the buff.
+  defp empty_shield(ctx, player, without) do
+    :sys.replace_state(via(ctx.zone), fn state ->
+      update_in(state.player_info[player], fn info ->
+        auras = info.auras |> Enum.reject(fn {_id, aura} -> aura.spell4_id == without end) |> Map.new()
+        info |> Map.put(:shield, 0) |> Map.delete(:shield_hit_at) |> Map.put(:auras, auras)
+      end)
+    end)
+  end
+
+  test "Boost listens for the shield changing" do
+    {:ok, %{spell4IdAugment: augment}} = Amps.get(@boost)
+    assert augment == 59_443
+    aura = %{spell4_id: augment, effect_id: 148_323, proc: %{trigger: 154}}
+    assert Procs.listens?(aura)
+    assert Procs.watches_shield_changes?(%{1 => aura})
+  end
+
+  test "Boost: the Empower comes back as the shield regenerates past half", ctx do
+    player = stalker(ctx, 971, @boost)
+    empty_shield(ctx, player, @boost_empower)
+    refute has?(ctx, player, @boost_empower)
+
+    eventually(
+      fn -> has?(ctx, player, @boost_empower) end,
+      20_000,
+      "no Empower (#{@boost_empower}) while the shield regenerated (#{info(ctx, player).shield}); " <>
+        "the player's auras: #{inspect(ids(ctx, player))}"
+    )
+  end
+
+  test "without the AMP the shield's regeneration grants nothing", ctx do
+    player = stalker(ctx, 972, nil)
+    empty_shield(ctx, player, @boost_empower)
+
+    eventually(fn -> info(ctx, player).shield > 0 end, 20_000, "the shield never regenerated")
+    Process.sleep(500)
+    refute has?(ctx, player, @boost_empower)
+  end
+end

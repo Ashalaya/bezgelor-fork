@@ -7414,10 +7414,14 @@ defmodule BezgelorWorld.Zone.Instance do
     state
     |> change_player_resources(target, &PlayerResources.consume_shield(&1, target, amount, at))
     |> absorbed_pvp_hit(target, guid, spent)
+    |> shield_procs(target)
   end
 
-  defp aura_action(state, _guid, {:heal_shield, target, amount}),
-    do: change_player_resources(state, target, &PlayerResources.heal_shield(&1, target, amount))
+  defp aura_action(state, _guid, {:heal_shield, target, amount}) do
+    state
+    |> change_player_resources(target, &PlayerResources.heal_shield(&1, target, amount))
+    |> shield_procs(target)
+  end
 
   defp aura_action(state, guid, {:resolve_shield_heal, target, {effect, spell4, caster, opts}}) do
     case unit_of(state, target, now()) do
@@ -8522,12 +8526,26 @@ defmodule BezgelorWorld.Zone.Instance do
 
           {info, outbound} ->
             deliver(state, guid, outbound)
-            put_in(state.player_info[guid], info)
+            state |> put_in([Access.key(:player_info), guid], info) |> shield_procs(guid)
         end
 
       _, state ->
         state
     end)
+  end
+
+  # The player's shield changed (a hit on it, a shield heal, its regeneration): the AMPs that hold a
+  # buff while the shield is up check it again (proc trigger 154, `Spell.Procs` `@shield_amps`).
+  defp shield_procs(state, guid) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches_shield_changes?(auras),
+          do: fire_player_procs(state, guid, :shield_changed, nil),
+          else: state
+
+      _ ->
+        state
+    end
   end
 
   # Send zone output to all players, the holder, or all other players.
