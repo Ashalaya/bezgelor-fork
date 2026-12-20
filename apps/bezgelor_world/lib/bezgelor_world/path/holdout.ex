@@ -143,6 +143,33 @@ defmodule BezgelorWorld.Path.Holdout do
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
   end
 
+  @abreast_m 2.5
+
+  @doc """
+  A wave's attackers with those from one point side by side there, #{@abreast_m} m apart, across their way to `place`:
+  the canimid of "Hazard Pay" come as a pack. (Ours, as is the distance: at one point they would stand in each other.)
+  """
+  @spec abreast([{pos_integer(), tuple() | nil}], {number(), number(), number()}) :: [{pos_integer(), tuple() | nil}]
+  def abreast(attackers, {cx, _, cz}) do
+    count = attackers |> Enum.map(&elem(&1, 1)) |> Enum.frequencies()
+
+    {placed, _seen} =
+      Enum.map_reduce(attackers, %{}, fn {creature, point}, seen ->
+        nth = Map.get(seen, point, 0)
+        side = (nth - (count[point] - 1) / 2) * @abreast_m
+        {{creature, if(point && count[point] > 1, do: beside(point, side, cx, cz), else: point)}, Map.put(seen, point, nth + 1)}
+      end)
+
+    placed
+  end
+
+  defp beside(point, side, cx, cz) do
+    {x, z} = {elem(point, 0), elem(point, tuple_size(point) - 1)}
+    way = max(:math.sqrt((cx - x) ** 2 + (cz - z) ** 2), 0.1)
+    {x, z} = {x - (cz - z) / way * side, z + (cx - x) / way * side}
+    if tuple_size(point) == 2, do: {x, z}, else: {x, elem(point, 1), z}
+  end
+
   @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
   def wave_delay_ms(plan, wave_index) do
     case Enum.at(plan.waves, wave_index) do

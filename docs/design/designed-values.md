@@ -5826,6 +5826,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
     recordings (a used unit with nothing left for the player goes from their view otherwise).
   Where: as above. Status: designed (the two designed points), the rest from the client and the recording.
+- **Quest holdout "Hazard Pay" (2026-12-20, #2040):** "Protect the Assistant Jr. Field Marketing Agent from attacking
+  canimid" of 7166 (step 13251, event 355) runs as the quest holdouts above. Walking up to the rock did the step until
+  then; the assistant was not there.
+  - From the client: the kind, the first wave's delay (2 s), the time between waves (32 s), the limit (240 s), the five
+    waves, the attackers' rows ("Q7166 - Witherdust ..."), the assistant (34967, "Holdout Version") and his lines (texts
+    320982 and 390660): reference.
+  - From a recording ([Kaos Sverige, 2015](https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369), read at 1 to 5 frames a
+    second): he stands on the rock at the step's marker, WorldLocation2 27410; talking to him starts it; a Yearling and a
+    Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts; the next wave 5 s after a wave is
+    dead, four times: reference.
+  - Each wave comes as a pack from another of WorldLocation2 27403 to 27407, five rows in a row 26 to 48 m from the rock:
+    derived (the directions compared in the client).
+  - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
+    holdout); which way the assistant faces; that the canimid go for the players only (in the recording they hurt the
+    assistant a little, and nothing came of it).
+  Where: `designed_quest_holdouts.json`, `designed_scenery.json`, the rest as above. Status: the client and the recording,
+  designed (as listed).
 - **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
   holdouts above. Coming to the pool did the step until then.
   - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four

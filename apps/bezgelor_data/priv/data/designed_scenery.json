@@ -3143,6 +3143,31 @@
    "role": "scenery",
    "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 34967,
+   "entity_type": 0,
+   "position": [
+    953.82,
+    -962.538,
+    3915.019
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1856,
+   "display_info": 21339,
+   "faction1": 255,
+   "faction2": 255,
+   "level": 42,
+   "respawn_time_ms": 60000,
+   "quest_id": 7166,
+   "role": "talk",
+   "basis": "The Assistant Jr. Field Marketing Agent of \"Hazard Pay\" (7166), Creature2 34967 \"... Malgrave - Holdout Version\" (questAnimStateId 7166), whom the step \"Protect the Assistant Jr. Field Marketing Agent from attacking canimid\" (QuestObjective 13251) names by its text only, so that no rule placed him and no capture has him. At the step's marker WorldLocation2 27410, the top of the rock, where a recording of the retail quest shows him before and while he is defended (Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1, 2015, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369). Display, faction and level of his own rows, as the capture of his superior (34790) has them. Which way he faces is a guess.",
+   "provenance": "reference"
   }
  ]
 }

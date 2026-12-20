@@ -20,7 +20,8 @@ defmodule BezgelorData.QuestHoldouts do
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
       (4853) are fought round the consoles they start with, the marker is the building's entrance;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
-      on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
+      on the ground, or `[x, y, z]` where the terrain is not the floor; several from one stand side by side there), else
+      close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a

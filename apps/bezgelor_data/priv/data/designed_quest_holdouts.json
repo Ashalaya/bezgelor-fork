@@ -256,6 +256,45 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 13251,
+   "quest_id": 7166,
+   "name": "Hazard Pay",
+   "start": {
+    "on": "talk",
+    "creature_id": 34967
+   },
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "south": [969.5, 3956.9],
+    "east": [979.6, 3913.3],
+    "west": [919.0, 3904.8],
+    "southwest": [912.7, 3940.0],
+    "southeast": [988.0, 3946.7]
+   },
+   "waves": [
+    [[57036, 1, "south"], [57035, 1, "south"]],
+    [[57035, 3, "east"]],
+    [[57036, 1, "west"], [57035, 2, "west"]],
+    [[57035, 5, "southwest"]],
+    [[57038, 1, "southeast"], [57035, 2, "southeast"]]
+   ],
+   "lines": [
+    { "creature_id": 34967, "text_id": 320982, "at_ms": 400 },
+    { "creature_id": 34967, "text_id": 390660, "at_ms": 6400 }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "lines": "reference",
+    "ring": "derived"
+   },
+   "provenance": "derived",
+   "basis": "A recording of the released game, read at 1 to 5 frames a second: Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1 (2015), https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369 (39:29 to 40:47). The holdout starts as the Assistant Jr. Field Marketing Agent (34967) is talked to on top of the rock; he says two lines, 0.4 s and 6.4 s later. Five waves, by the name plates and their health (Runt 11.8k, Yearling 15.8k, Burrower 24.3k: the rows described \"Q7166 - Witherdust ...\"): a Yearling and a Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts. The next wave came 4.7 to 5.0 s after a wave was dead, four times. Each wave comes as a pack from one side, and no two from the same: the five directions, read against the cacti and the ridge of the rock and compared with the same view in the client, are those of WorldLocation2 27404 (south), 27403 (east), 27405 (west), 27407 (south-west) and 27406 (south-east), five rows in a row, 26 to 48 m from the rock, that no other step names. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 12725,
    "quest_id": 6956,
    "name": "The Lifeblood Pool",
