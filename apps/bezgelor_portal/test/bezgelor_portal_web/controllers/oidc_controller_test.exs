@@ -644,6 +644,17 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
       assert conn |> next(ip) |> get("/oauth/consent") |> html_response(200) =~ account.email
     end
 
+    test "a yes is kept for what the site gets, not for a scope it asks for in vain",
+         %{account: account, ip: ip} do
+      page = asked(ip, account, %{"scope" => "openid profile email"})
+      conn = page |> next(ip) |> protected() |> post("/oauth/consent", decision(page, "continue"))
+      assert returned(conn)["code"]
+
+      # Once `profile` gives something, this yes does not cover it, and the player is asked again.
+      assert [%{consent_scope: "openid email"}] = Repo.all(OidcSubject)
+      refute Store.consented?(account.id, @client_id, "openid profile email")
+    end
+
     test "a yes holds for that site and those scopes only", %{account: account, ip: ip} do
       :ok = Store.consent(account.id, @client_id, "openid")
       assert asked(ip, account)
