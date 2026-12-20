@@ -211,6 +211,39 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert script_errors(zone) == []
   end
 
+  # The level rule (BezgelorWorld.LevelScaling): a level 10 is boosted to 50 in the mall, and the run
+  # still pays its ColdCash (the run's pay, as for any player), once.
+  test "a boosted level 10 plays the run and is paid its ColdCash once", %{id: id, pay: pay} do
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 10])
+    assert cold_cash(id) == 0
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the boosted run paid #{cold_cash(id)} ColdCash, not #{pay}")
+
+    leave(zone, player)
+    assert cold_cash(id) == pay
+    assert script_errors(zone) == []
+  end
+
+  # The unboosted control: a real level 50 is not boosted and is paid the same ColdCash once.
+  test "a real level 50 (not boosted) plays the run and is paid the same ColdCash once", %{
+    id: id,
+    pay: pay
+  } do
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+    assert cold_cash(id) == 0
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the unboosted run paid #{cold_cash(id)} ColdCash, not #{pay}")
+
+    leave(zone, player)
+    assert cold_cash(id) == pay
+  end
+
   test "a second run in the same zone has its turrets, can be finished, and pays again", %{
     id: id,
     pay: pay

@@ -116,7 +116,7 @@
               "faction1": 218,
               "faction2": 218,
               "provenance": "guess",
-              "basis": "The Holiday Hyper-Defense Bot spawns when the second stage opens (the client's [DEV] Kill second group, 5061), west of the showroom gather marker (WorldLocation2 49113); the client has its Creature2 row and no capture of the mall places it, and PR #408's instance document placed it from the start, which showed it before the turrets were cleared. Faction 218 (Hates Player), level 50, display 23475 (its own Creature2 group 26062)"
+              "basis": "The Holiday Hyper-Defense Bot spawns when the second stage opens (the client's [DEV] Kill second group, 5061), west of the showroom gather marker (WorldLocation2 49113); the client has its Creature2 row and no capture of the mall places it, and PR #408's instance document placed it from the start, which showed it before the turrets were cleared. Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 23475 (its own Creature2 group 26062)"
             },
             {
               "creature_id": 68472,
@@ -133,7 +133,7 @@
               "faction1": 218,
               "faction2": 218,
               "provenance": "guess",
-              "basis": "The Holiday Hyper-Hammer Bot spawns when 5061 opens, east of the gather marker facing the Defense Bot across it; the spot is ours as its twin's (68469). Faction 218 (Hates Player), level 50, display 23476 (its own Creature2 group 26063)"
+              "basis": "The Holiday Hyper-Hammer Bot spawns when 5061 opens, east of the gather marker facing the Defense Bot across it; the spot is ours as its twin's (68469). Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 23476 (its own Creature2 group 26063)"
             }
           ],
           "provenance": "derived",
@@ -162,7 +162,7 @@
               "faction1": 218,
               "faction2": 218,
               "provenance": "guess",
-              "basis": "The Patent Pending Proto-Probe spawns on the showroom gather marker (WorldLocation2 49113, 319.97 -862.49 272.65) when the last stage opens (the client's [DEV] Kill third group, 5062); its death ends the run. Faction 218 (Hates Player), level 50, display 38099 (its own Creature2 group 39298)"
+              "basis": "The Patent Pending Proto-Probe spawns on the showroom gather marker (WorldLocation2 49113, 319.97 -862.49 272.65) when the last stage opens (the client's [DEV] Kill third group, 5062); its death ends the run. Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 38099 (its own Creature2 group 39298)"
             }
           ],
           "provenance": "derived",
