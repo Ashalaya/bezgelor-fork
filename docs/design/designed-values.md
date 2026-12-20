@@ -18498,6 +18498,16 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
   the spells, guess for playing them on the picker.
+- **The engine's fan-out to running events holds for the Shop** (2026-12-20): `Zone.ScriptHooks.unit_used/5` calls
+  `on_activate/4` of every running public event's script that exports it, for every unit a player uses in the zone, and
+  `player_died/4` calls `on_death/3` of every running event script. The engine does not filter by owner, so a script must
+  ignore what is not its own, and the other public-event scripts that export the hook do: Outpost M13's `on_activate/4`
+  acts on its own miners and door controls and returns `:ok` for any other unit; Shiphand's `activated/5` returns `:ok`
+  unless the unit is one of its configured creatures. Among the public-event scripts only the Shop exports `on_death/3`
+  (the others' death hooks take two arguments and are not called). The Shop's own `on_activate/4` acts on the three gifts
+  and the chest and returns nothing for any other unit: `winterfest_shop_till_you_drop_zone_test.exs` checks it with a
+  Bargain Basement plushie. A script that is not the Shop and gets a foreign unit is still called; the hold depends on its
+  own filter, not on the engine. Provenance: derived from the code and the test (an engine fact, not retail).
 - **Not done, and what the player does not get from this station**:
   - the speed-boost units (68923, three of them) do nothing at runtime: no table says what touching one does, and nothing
     applies its aura 80273;
