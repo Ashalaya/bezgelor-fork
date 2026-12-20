@@ -55,7 +55,12 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemGiftsTest do
 
   setup do
     zone = start_zone(scripts: [{:map, :all, Store, nil}], public_events: [definition()])
-    player = enter(zone, connection(), position: {0.0, 0.0, 0.0}, health: 100_000_000)
+    # (a character of the test's own: the kills' writes of the test before are not waited for)
+    id = 976_900_000 + System.unique_integer([:positive])
+
+    player =
+      enter(zone, connection(), id: id, position: {0.0, 0.0, 0.0}, health: 100_000_000)
+
     assert :ok = activity(zone, {:start, @event, :gm})
     await_packet(:server_public_event_start, 3_000)
     assert :ok = activity(zone, {:activate, @event, @objective})

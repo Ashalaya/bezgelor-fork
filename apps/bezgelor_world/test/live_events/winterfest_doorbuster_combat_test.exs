@@ -36,6 +36,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
     entity.health
   end
 
+  # A shopper of its own for each unit: Kick's cost and cooldown are the caster's.
+  defp shopper(zone, faction) do
+    enter(zone, connection(),
+      id: 976_700_000 + System.unique_integer([:positive]),
+      position: {552.8, -907.5, 400.0},
+      luck: false,
+      health: 100_000,
+      character: [level: 50, faction_id: faction]
+    )
+  end
+
   # Kick covers seven metres in front of the caster: stand two metres off and face the unit.
   defp kick(zone, player, unit) do
     {x, y, z} = unit.entity.position
@@ -58,28 +69,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
           instance: %{kind: :expedition, difficulty: 0, defeated: []}
         )
 
-      player =
-        enter(zone, connection(),
-          position: {552.8, -907.5, 400.0},
-          luck: false,
-          health: 100_000,
-          character: [level: 50, faction_id: unquote(faction)]
-        )
-
-      _ = Instance.info(zone)
-      own = player_health(zone, player)
-
       hurt =
         for creature <- @doors ++ @presents do
+          player = shopper(zone, unquote(faction))
           unit = unit(zone, creature)
+          own = player_health(zone, player)
           before = health(zone, creature, unit.entity.guid)
 
-          # Kick has a cooldown, so press it again until it lands (or ten seconds have passed).
-          hit? =
-            Enum.any?(1..10, fn _ ->
-              kick(zone, player, unit)
-              eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 1_000)
-            end)
+          kick(zone, player, unit)
+          hit? = eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 3_000)
+
+          # The stores do not fight back.
+          assert player_health(zone, player) >= own
 
           {creature, hit?, before, health(zone, creature, unit.entity.guid)}
         end
@@ -87,8 +88,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
       assert for({creature, false, _, _} <- hurt, do: creature) == [],
              "a player's Kick did nothing to these: #{inspect(hurt)}"
 
-      # Nothing in the stores fights back.
-      assert player_health(zone, player) >= own
+      # The recordings show doors of 21.6k health and presents of 7.2k.
+      for {creature, _, before, _} <- hurt do
+        shown = if creature in @doors, do: 21.6, else: 7.2
+        assert_in_delta before / 1_000, shown, 0.05, "creature #{creature} has #{before} health"
+      end
     end
   end
 end
