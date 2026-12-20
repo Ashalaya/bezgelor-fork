@@ -21,7 +21,10 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   `priv/data/settler_structure_sightings.json`, written by
   `tools/ground_truth/jabbithole_settler_structures.py` (Quartermaster Dorne 35745 beside the Pikefall
   Expedition depot in Algoroc). Each unit stands at its sighting, on the terrain where that is within
-  2 units of the sighting's height; a tier the file has no units for at this depot puts up nothing.
+  2 units of the sighting's height. A tier the file has no units for at this depot puts up the unit
+  every sighted tier of its display spell was, where they all agree (the file's `display_spells`: the
+  Settler Digital Bank Box 18838 of all 41 sighted banks, display spell 40755), on the ring below; else
+  nothing.
 
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
@@ -51,8 +54,14 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         ]
   def units(group, tier, faction_id \\ nil) do
     case Map.get(overrides(), group.id) do
-      nil -> derived(group, tier, faction_id)
-      units -> units
+      nil ->
+        case derived(group, tier, faction_id) do
+          [] -> agreed(group, tier)
+          units -> units
+        end
+
+      units ->
+        units
     end
   end
 
@@ -165,16 +174,36 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   # -- the derived rule ------------------------------------------------------------------------
 
   defp derived(group, tier, faction_id) do
-    with key when is_atom(key) <- tier_key(tier),
-         improvement_id when is_integer(improvement_id) and improvement_id > 0 <-
-           Map.get(group, key),
-         {:ok, improvement} <- Store.get(:path_settler_improvements, improvement_id),
-         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay),
+    with spell when is_integer(spell) <- display_spell(group, tier),
          [_ | _] = candidates <- Map.get(index(), spell, []) do
       [pick(candidates, tier, faction_id)]
       |> Enum.map(&{&1, 0, 0})
     else
       _ -> []
+    end
+  end
+
+  # The unit every sighted tier of the display spell was (the sightings file's "display_spells"), for a
+  # tier no one saw beside its depot: the Settler Digital Bank Box 18838 of "Bank Box - Settler
+  # Improvement - JGP - Tier 1" (40755), seen as that box at all 41 sighted depots.
+  defp agreed(group, tier) do
+    with spell when is_integer(spell) <- display_spell(group, tier),
+         creature when is_integer(creature) <- Map.get(display_spells(), spell) do
+      [{creature, 0, 0}]
+    else
+      _ -> []
+    end
+  end
+
+  defp display_spell(group, tier) do
+    with key when is_atom(key) <- tier_key(tier),
+         improvement_id when is_integer(improvement_id) and improvement_id > 0 <-
+           Map.get(group, key),
+         {:ok, improvement} <- Store.get(:path_settler_improvements, improvement_id),
+         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay) do
+      spell
+    else
+      _ -> nil
     end
   end
 
@@ -268,6 +297,35 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         sightings
     end
   end
+
+  # display spell -> creature_id, from the sightings file's "display_spells"
+  defp display_spells do
+    key = {__MODULE__, :display_spells}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        spells =
+          with {:ok, body} <- File.read(sightings_path()),
+               {:ok, %{"display_spells" => rows}} <- Jason.decode(body) do
+            Map.new(rows, &{&1["display_spell"], &1["creature_id"]})
+          else
+            _ -> %{}
+          end
+
+        :persistent_term.put(key, spells)
+        spells
+
+      spells ->
+        spells
+    end
+  end
+
+  defp sightings_path,
+    do:
+      Path.join(
+        Application.app_dir(:bezgelor_data, "priv/data"),
+        "settler_structure_sightings.json"
+      )
 
   defp overrides do
     key = {__MODULE__, :overrides}

@@ -7834,9 +7834,13 @@ messages; everything below is ours.
   or telling word), which Creature2 row of a name (the tier it names, then
   the depot's zone words, then the lowest id), the median of the sightings
   as the place, the terrain height when within 2 units of the sighting's,
-  each unit facing the depot. A tier with no matching sighting still puts up
-  nothing; the file lists those under "unmatched". Status: reference
-  (positions), designed (matching). `Path.SettlerStructures.stand/6`.
+  each unit facing the depot. A tier with no matching sighting puts up the
+  unit every sighted tier of its display spell was, when at least 3 were seen
+  and all agree (the file's "display_spells": the Settler Digital Bank Box
+  18838 of all 41 sighted banks, the Settler Mailbox 18829 of all 32 sighted
+  mailboxes), on the ring; else nothing, listed under "unmatched". Status:
+  reference (positions, units), designed (matching, the agreement rule).
+  `Path.SettlerStructures.stand/6`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the

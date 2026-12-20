@@ -46,6 +46,24 @@ class Tiers(unittest.TestCase):
         self.assertEqual(s.pick_row({43630, 14226}, creatures, 0, depot), 14226)
 
 
+class DisplaySpells(unittest.TestCase):
+    @staticmethod
+    def tier(group, *creatures):
+        return {"group_id": group, "tier": 0, "units": [{"creature_id": c} for c in creatures]}
+
+    def test_a_spell_all_of_whose_tiers_were_one_unit_names_it(self):
+        found = [self.tier(1, 18838), self.tier(2, 18838), self.tier(3, 18838)]
+        display = {(1, 0): 40755, (2, 0): 40755, (3, 0): 40755}
+        self.assertEqual(s.agreed(found, display, {40755: "Bank Box"}),
+                         [{"display_spell": 40755, "description": "Bank Box", "creature_id": 18838, "tiers": 3}])
+
+    def test_disagreement_too_few_tiers_or_several_units_name_nothing(self):
+        display = {(g, 0): 40746 for g in range(1, 5)}
+        self.assertEqual(s.agreed([self.tier(1, 5), self.tier(2, 5), self.tier(3, 6)], display, {}), [])
+        self.assertEqual(s.agreed([self.tier(1, 5), self.tier(2, 5)], display, {}), [])
+        self.assertEqual(s.agreed([self.tier(g, 5, 6) for g in (1, 2, 3)], display, {}), [])
+
+
 class Names(unittest.TestCase):
     def test_the_plural_form_is_not_part_of_the_name(self):
         self.assertEqual(s.name_of("Settler Mailbox{p:Settler Mailboxes}"), "Settler Mailbox")

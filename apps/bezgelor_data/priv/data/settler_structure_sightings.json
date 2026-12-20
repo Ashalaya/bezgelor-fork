@@ -9109,6 +9109,44 @@
    ]
   }
  ],
+ "display_spells": [
+  {
+   "display_spell": 27380,
+   "description": "Settler Template - Improvement - HP Regen Aura Buff - dmarsh/KLW - Tier 1",
+   "creature_id": 25442,
+   "tiers": 12
+  },
+  {
+   "display_spell": 31165,
+   "description": "Settler Template - Improvement - Sanctuary Aura Buff - Aggro Immune - dmarsh/KLW - Tier 1",
+   "creature_id": 25450,
+   "tiers": 39
+  },
+  {
+   "display_spell": 40752,
+   "description": "Mailbox - Settler Improvemnt  - JGP - Tier 1",
+   "creature_id": 18829,
+   "tiers": 32
+  },
+  {
+   "display_spell": 40755,
+   "description": "Bank Box - Settler Improvement - JGP - Tier 1",
+   "creature_id": 18838,
+   "tiers": 41
+  },
+  {
+   "display_spell": 69071,
+   "description": "Sprinkler -  Path Crossing - Settler - JGP - Tier 1",
+   "creature_id": 58735,
+   "tiers": 7
+  },
+  {
+   "display_spell": 69377,
+   "description": "Relic Swap Meet - Settler Improvemnt - JGP - Tier 1",
+   "creature_id": 58741,
+   "tiers": 10
+  }
+ ],
  "unmatched": [
   {
    "group_id": 9,

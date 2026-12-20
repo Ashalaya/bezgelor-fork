@@ -39,8 +39,12 @@ captured spawn of the group's depot:
     and "Enhanced Eldan Tech Vendor" were all seen beside one depot);
   * it stands at the median of its sightings near the depot (Jabbithole rounds to the unit).
 
+A display spell whose sighted tiers (AGREE or more) all put up the same one unit is listed under
+"display_spells" with that unit: every sighted "Bank Box - Settler Improvement - JGP - Tier 1" (40755)
+was the Settler Digital Bank Box 18838, so a bank no one saw beside its depot gets that box too.
+
 What no candidate matches is listed under "unmatched" (the group, the tier, the depot), so the
-gaps are known; the server puts nothing up for those, as before.
+gaps are known; the server puts nothing up for those unless "display_spells" names their spell.
 """
 import argparse
 import collections
@@ -58,6 +62,8 @@ DATA = ROOT / "apps/bezgelor_data/priv/data"
 OUT = DATA / "settler_structure_sightings.json"
 TABLES = ("creatures", "coordinates")
 RADIUS = 40.0
+# A display spell stands for one unit everywhere once this many tiers of it were all seen as that unit.
+AGREE = 3
 MAX_UNITS = 6
 
 # The kinds of structure, each a pattern read from both sides (group and creature). A group is of the
@@ -214,6 +220,7 @@ def build(dump, data_dir, hand_groups):
 
     # depot creature -> [(group, tier, display spell description)] the client names no structure for
     lacking = collections.defaultdict(list)
+    display = {}
     for g in sorted(groups.values(), key=lambda g: g["ID"]):
         if not g.get("pathSettlerHubId") or g["ID"] in hand_groups:
             continue
@@ -221,6 +228,7 @@ def build(dump, data_dir, hand_groups):
             imp = improvements.get(g.get(f"pathSettlerImprovementIdTier0{tier}") or 0)
             if imp and imp.get("spell4IdDisplay", 0) not in derived:
                 lacking[g["creature2IdDepot"]].append((g, tier, spells.get(imp.get("spell4IdDisplay", 0), "")))
+                display[(g["ID"], tier)] = imp.get("spell4IdDisplay", 0)
 
     found, unmatched = [], []
     for depot in sorted(lacking):
@@ -285,8 +293,22 @@ def build(dump, data_dir, hand_groups):
         "provenance": "reference",
         "radius": RADIUS,
         "groups": found,
+        "display_spells": agreed(found, display, spells),
         "unmatched": unmatched,
     }
+
+
+def agreed(found, display, spells):
+    """The display spells every sighted tier of which (AGREE or more) put up the same one unit: that unit is
+    the spell's structure beside a depot where no one saw it (the Settler Digital Bank Box 18838 of all 41
+    sighted tiers of "Bank Box - Settler Improvement - JGP - Tier 1", 40755)."""
+    seen = collections.defaultdict(list)
+    for f in found:
+        seen[display[(f["group_id"], f["tier"])]].append(tuple(sorted({u["creature_id"] for u in f["units"]})))
+    return [{"display_spell": spell, "description": spells.get(spell, ""), "creature_id": units[0][0],
+             "tiers": len(units)}
+            for spell, units in sorted(seen.items())
+            if len(units) >= AGREE and len(set(units)) == 1 and len(units[0]) == 1]
 
 
 def main():

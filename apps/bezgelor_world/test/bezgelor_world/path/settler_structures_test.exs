@@ -70,4 +70,20 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     {dx, _, dz} = @pikefall
     assert_in_delta yaw, :math.atan2(dx - x, dz - z), 1.0e-6
   end
+
+  test "a bank no one saw beside its depot gets the box every sighted bank was" do
+    # Digitally Linked Banking Box at Zin's Landing (Auroria, depot 26351): no sighting there, but all
+    # 41 sighted tiers of its display spell (40755, "Bank Box - Settler Improvement") were box 18838.
+    zins_landing = {-3482.01, -977.092, -6071.55}
+    assert [] = SettlerStructures.sighted(2620, 0, 1387, zins_landing)
+    assert [{18_838, 0, 0}] = SettlerStructures.units(group(2620), 0)
+
+    groups = Paths.improvement_groups_for_depot(26_351)
+
+    assert [{18_838, {_, _, _}, _yaw}] =
+             SettlerStructures.stand(group(2620), 0, 167, groups, zins_landing, 1387)
+
+    # The Royal Collegium Camp beside it has neither a creature nor an agreed unit: nothing goes up.
+    assert [] = SettlerStructures.units(group(468), 0)
+  end
 end
