@@ -37,9 +37,10 @@ defmodule BezgelorWorld.PublicEvent.Run do
   ## The pay
 
   The run pays once, when it is completed (the step `main_event_objective` succeeds), to each member of
-  the event present at that moment: the amount of the run's medal (`run.reward`: bronze, silver or gold,
-  in ColdCash). The retail amounts are gold 30 and silver 20, seen on the recorded scoreboards; the
-  bronze 10 is a guess (no recording shows a bronze pay). The medal is the run's group medal points
+  the event present at that moment: the pay of the run's medal (`run.reward`, read by `payout/2`): ColdCash
+  by medal, one OmniBit by medal, and Renown 7 for silver. The retail ColdCash amounts are gold 30 and silver
+  20, seen on the recorded scoreboards; the bronze 10 is a guess (no recording shows a bronze pay). No bag is
+  given yet (`items` is empty). The medal is the run's group medal points
   against the definition's thresholds, so nobody wins a quick station, leaves and starts over for it.
   `payout/2` reads the amount; someone who arrives for the Main Event is paid the same amount, and
   someone who is not in the event when it completes is paid nothing, and neither is anyone in a run
