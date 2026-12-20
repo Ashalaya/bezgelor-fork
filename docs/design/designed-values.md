@@ -5800,11 +5800,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - From a recording ([Kirsti, 2015](https://www.youtube.com/watch?v=hT6By_uK4Sc&t=385), read at 2 to 20 frames a second):
     using the Thumper (34831) starts it; three Rockshell Skitters; a Blitzer and a Skitter; a Blitzer and two Skitters;
     Vile Mineral, a Blitzer and two Skitters; the next wave 5 s after a wave is dead, three times: reference. The
-    Rockshells are Creature2 34721 and 34720, whose health is the one on the recording's plates: derived.
-  - The first wave runs in from the west, WorldLocation2 27154, 34 m off; the others appear within 5 m of the Thumper:
-    derived (one recording, the direction compared in the client). That the first three stand 2.5 m apart is ours.
-  - Not the server's: the recording's whole screen turns red for half a second 2.5 s after "Holdout starting!" and with and
-    2 s after every "Incoming!". Those are the times of the holdout window's own messages (`PathSoldierMissions.lua`,
+    Rockshells are Creature2 34721 and 34720, whose health is the one on the recording's plates: derived. (The rows
+    "... Spawns from Sandstone", 34962 and 34961, would look and fight the same: which of the two pairs it was is ours.)
+  - The first wave runs in from the west, WorldLocation2 27154, 34 m off; the others come up out of the ground 5 to 8 m
+    from the player by the Thumper: derived (one recording, the direction compared in the client). That the first three
+    stand 2.5 m apart is ours, and so is the ring (Creature2 16585): a green circle lies round the foot of the Thumper,
+    which the recording does not show to be the holdout's ring.
+  - Not the server's: the recording's whole screen turns red for half a second three times after "Holdout starting!", 2.5 s
+    apart, and twice with every wave, as "Incoming!" appears and 2 s later. Those are the times of the holdout window's own messages (`PathSoldierMissions.lua`,
     `IncomingWarning`, which ends with the sound `PlayUISoldierHoldoutScreenFlashes`): the interface of 2015 flashed there,
     the last client's only makes the sound.
   Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).

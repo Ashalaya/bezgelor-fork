@@ -101,6 +101,7 @@ defmodule BezgelorWorld.Quest.UndergroundEvilTest do
 
       # (the first wave comes by itself, 5 s later; the others when the test says so, however slow the machine)
       hold_timers(zone, run.id, 5_500)
+      assert hd(wave_timers(zone)) == 5_000
 
       for {wave, i} <- Enum.with_index(@waves) do
         if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
@@ -109,14 +110,16 @@ defmodule BezgelorWorld.Quest.UndergroundEvilTest do
         units = living(zone, wave)
         assert List.last(objectives(id)) == 0
         hold_timers(zone, run.id, 4_000)
+        before = wave_timers(zone)
         for c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000)
 
-        if i < 3,
-          do:
-            assert(
-              eventually(fn -> length(pauses(zone)) == i + 1 end, @patience),
-              inspect(pauses(zone))
-            )
+        # (the pause after this wave: the newest of the run's :wave timers, set by its last death)
+        if i < 3 do
+          assert eventually(fn -> wave_timers(zone) != before end, @patience),
+                 "no pause after wave #{i + 1}"
+
+          assert List.last(wave_timers(zone)) == 5_000, inspect(wave_timers(zone))
+        end
       end
 
       assert ending() == {@event, @success}
@@ -124,22 +127,26 @@ defmodule BezgelorWorld.Quest.UndergroundEvilTest do
       assert script_errors(zone) == []
     end
 
-    test "being at the Thumper does neither step", %{id: id, zone: zone} do
-      at_thumper(zone, id, [0, 0])
+    test "walking up to the Thumper without using it does neither step", %{id: id, zone: zone} do
       {:ok, info} = Info.get(@quest)
-
       for o <- info.objectives, do: refute(ObjectiveRules.location_objective?(o))
+
+      {x, y, z} = @beside
+      guid = at_thumper(zone, id, [0, 0], {x + 25.0, y, z})
+      Instance.player_moved(zone, guid, @thumper_at, {0.0, 0.0, 0.0})
+      # (longer than the 2 s of the check that looks for who stands there)
+      Process.sleep(2_500)
       assert objectives(id) == [0, 0]
       assert script(zone, "PathHoldout") == nil
     end
 
-    test "who lost it fights again by standing there", %{id: id, zone: zone} do
+    test "who has used the Thumper starts it by standing there", %{id: id, zone: zone} do
       at_thumper(zone, id, [1, 0])
       assert next_wave() == {@event, 1}
     end
   end
 
-  defp at_thumper(zone, id, progress) do
+  defp at_thumper(zone, id, progress, position \\ @beside) do
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: 1,
@@ -152,7 +159,7 @@ defmodule BezgelorWorld.Quest.UndergroundEvilTest do
     guid =
       enter(zone, connection(),
         id: id,
-        position: @beside,
+        position: position,
         character: [level: 43],
         health: 5_000_000
       )
@@ -183,9 +190,8 @@ defmodule BezgelorWorld.Quest.UndergroundEvilTest do
     ours.()
   end
 
-  # The waits from a wave's death to the next: 5 s, as the first wave's, which is the first of them.
-  defp pauses(zone),
-    do: for({_, {:timer, :wave, 5_000}} <- actions(zone), do: 5_000) |> Enum.drop(1)
+  # The times of the run's :wave timers, in the order they were set (the zone keeps its last 100 actions: read soon).
+  defp wave_timers(zone), do: for({_, {:timer, :wave, ms}} <- actions(zone), do: ms)
 
   defp objectives(id),
     do: Enum.find_value(MemoryStore.load(id), &(&1.id == @quest && &1.objectives))

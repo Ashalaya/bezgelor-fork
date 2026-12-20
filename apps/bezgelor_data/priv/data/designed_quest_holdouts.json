@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows, most of them described with the quest's number, such as \"Q4954 Holdout\" or \"Q4853 - Holdout\"; a record's basis names the others); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -247,13 +247,13 @@
    ],
    "field_provenance": {
     "start": "reference",
-    "waves": "reference",
+    "waves": "derived",
     "points": "derived",
     "clear_pause_ms": "reference",
     "ring": "derived"
    },
-   "provenance": "derived",
-   "basis": "A recording of the released game, read at 2 to 20 frames a second: Kirsti, Let's Play WildStar [Part 111] - Listen to the Music (2015), https://www.youtube.com/watch?v=hT6By_uK4Sc&t=385 (6:25 to 8:35). The holdout starts as the Thumper (34831) is used; three Rockshell Skitters, then a Blitzer and a Skitter, then a Blitzer and two Skitters, then Vile Mineral (34802, \"Q7145 ... Holdout Boss\") with a Blitzer and two Skitters, by the name plates and the health bars. The Rockshells are those of the quest before it (34721 and 34720, \"Q7144\"): the health on the plates, 16.4k for a Skitter and 20.5k or 21.3k for a Blitzer, is theirs at level 42 and 43 to the decimal. The next wave came 5 s after a wave was dead, three times. The first wave runs in from the west, past the three Rockshells that stand there: WorldLocation2 27154, the first of four rows in a row 28 to 34 m from the Thumper (27154 to 27157) that no other step names; seen in the client from the same spot. They come side by side: the 2.5 m between them are ours. The others appear within 5 m of the Thumper. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "provenance": "guess",
+   "basis": "A recording of the released game, read at 2 to 20 frames a second: Kirsti, Let's Play WildStar [Part 111] - Listen to the Music (2015), https://www.youtube.com/watch?v=hT6By_uK4Sc&t=385 (6:25 to 8:35). The holdout starts as the Thumper (34831) is used; three Rockshell Skitters, then a Blitzer and a Skitter, then a Blitzer and two Skitters, then Vile Mineral (34802, \"Q7145 ... Holdout Boss\") with a Blitzer and two Skitters, by the name plates and the health bars. The Rockshells are those of the quest before it (34721 and 34720, \"Q7144\"): the health on the plates, 16.4k for a Skitter and 20.5k or 21.3k for a Blitzer, is theirs at level 42 and 43 to the decimal. The next wave came 5 s after a wave was dead, three times. The first wave runs in from the west, past the three Rockshells that stand there: WorldLocation2 27154, the first of four rows in a row 28 to 34 m from the Thumper (27154 to 27157) that no other step names; seen in the client from the same spot. They come side by side: the 2.5 m between them are ours. The others come up out of the ground 5 to 8 m from the player by the Thumper (7:11, 7:30 and 8:05, read again at 2 frames a second in 720p), not from the other three rows. The rows \"Q7144 - Rockshell Skitter/Blitzer - ... Spawns from Sandstone\" (34962, 34961), which have no spawn, would look and fight the same: that the waves are 34721 and 34720 is ours. A green circle lies round the foot of the Thumper the whole time; whether it is the holdout's ring or the mark of a unit to use is not seen, nor whether the holdout window marks Vile Mineral's wave as a boss wave (360 to 720 lines). The ring is Creature2 16585, as in \"Ravenous Dusk\": ours."
   },
   {
    "objective_id": 7260,

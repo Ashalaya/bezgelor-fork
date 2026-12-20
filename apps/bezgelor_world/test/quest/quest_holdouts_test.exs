@@ -105,9 +105,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
     end
 
-    test "the attackers are the rows the client's tables describe as the quest's holdout" do
+    test "the attackers are creatures described with the quest's number, named in its basis, or named for the quest elsewhere" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
+
+        # (a creature, not a prop: the Thumper's Lopp Hookah, "Q7145 Flavor", is CreationTypeEnum 10)
+        assert row[:CreationTypeEnum] == 0, "#{h.name}: #{creature} is no creature"
 
         # (a row that does not name the quest: the record's basis names the row and says why it is that one)
         assert row.description =~ ~r/Q#{h.quest_id}\b/ or h.basis =~ ~r/\b#{creature}\b/ or
@@ -115,6 +118,18 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                "#{h.name}: #{creature}"
 
         assert count > 0
+      end
+    end
+
+    test "no attacker is the unit its record starts with, its ring, or one who takes a pose, walks or leaves in it" do
+      for h <- QuestHoldouts.all() do
+        others =
+          [QuestHoldouts.starter(h), h.ring] ++
+            Enum.map(h.poses ++ h.walks ++ h.leavers, & &1.creature_id)
+
+        for %{spawns: spawns} <- h.waves,
+            {creature, _} <- spawns,
+            do: assert(creature not in others, "#{h.name}: #{creature}")
       end
     end
 
