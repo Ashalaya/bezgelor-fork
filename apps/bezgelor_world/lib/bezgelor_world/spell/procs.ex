@@ -58,6 +58,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
   | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
   | 154 | the holder's shield changed (a hit on it, a shield heal, its regeneration; `Zone.Instance`) | the rows read the shield in their conditions: Fortify's buffs "While Shields are active" (prerequisite 7216, Vital Shield), Energy Banks' heal and Boost's Empower "While above ? shields" (14946 and 37078, at least 50% of the shield), the rune sets' and shield specials' rows. Only the three class AMPs listen (`@shield_amps`); Tech Shield (shared, its buff deprecated), the item specials and rune sets stay off |
+  | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Only these nine AMPs listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -127,6 +128,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @killed_foe 1
   @cc_break 153
   @shield_changed 154
+  @health_changed 40
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -194,8 +196,39 @@ defmodule BezgelorWorld.Spell.Procs do
     # Stalker, Boost: "While above ? shields gain an Empower" (row 148323, at least 50% of the shield)
     59_443
   ]
+  # Trigger 40 (the holder's health changed) is open to the nine AMPs whose tooltip names a health
+  # threshold; the other 53 rows on it (the class resurrections, old tier and milestone rows, the
+  # crafted item specials, the rune specials and the Levian Bay adventure's copies) stay off.
+  @health_amps [
+    # Spellslinger, Danger Danger: "Grants a Swiftness for 8s when below ? health" (row 135418,
+    # 9307: health at most 30%; once in 30 s)
+    56_716,
+    # Spellslinger (shared AMP 613), "Series A4": a heal over time while at most 30% health (row 135771,
+    # 9307; the heal 56944 lasts while 9307 holds)
+    56_940,
+    # Esper, Superiority: "While above ? Health, gain Empower" (row 135903, 28628: at least 70%)
+    57_012,
+    # Esper, Stand Strong: "When dropping below ? health you gain a Defense" (row 136647, 2287: at
+    # most 35%; the Defense lasts 6 s)
+    57_295,
+    # Engineer, Hardened Resolve: "While below ? health gain a Defense and Stalwart" (rows 137087 at
+    # most 30% without the buff and 137088 at least 30% with it, which removes it)
+    57_395,
+    # Medic, Stay With Me: "While below ? health gain an Empower" (rows 155093 at most 30% without
+    # the buff 62966 and 186818 above 30% with it, which removes it)
+    58_892,
+    # Medic, Energy Pulse: "When dropping below ? health deal 100% technology damage every ?s"
+    # (row 141632, 29118: health below 30% and the pulse not yet running)
+    59_016,
+    # Stalker, Brutality Mastery: "While above ? health gain an Empower" (row 147284, 2811: at least 50%)
+    59_298,
+    # Stalker, That's All You Got?: "While above ? health gain a Defense" (row 92096, without the
+    # Defense 41141; its persistence 30606 is health at least 70%)
+    41_139
+  ]
   @only_spells %{
     @shield_changed => @shield_amps,
+    @health_changed => @health_amps,
     @cc_break => @cc_break_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
@@ -293,7 +326,8 @@ defmodule BezgelorWorld.Spell.Procs do
       dashed: @dashed,
       killed_foe: @killed_foe,
       cc_break: @cc_break,
-      shield_changed: @shield_changed
+      shield_changed: @shield_changed,
+      health_changed: @health_changed
     }
 
   @doc """
@@ -319,6 +353,14 @@ defmodule BezgelorWorld.Spell.Procs do
     do:
       Enum.any?(auras, fn {_id, aura} ->
         match?(%{proc: %{trigger: @shield_changed}}, aura) and event_allowed?(:shield_changed, @shield_changed, aura)
+      end)
+
+  @doc "Does a proc in `auras` listen for the holder's health changing (trigger 40)?"
+  @spec watches_health_changes?(Auras.t()) :: boolean()
+  def watches_health_changes?(auras),
+    do:
+      Enum.any?(auras, fn {_id, aura} ->
+        match?(%{proc: %{trigger: @health_changed}}, aura) and event_allowed?(:health_changed, @health_changed, aura)
       end)
 
   @doc """
@@ -355,6 +397,7 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.filter(&(Auras.proc_ready?(&1, now) and source_matches?(trigger, &1.proc, source)))
     |> Enum.reject(&source_excluded?(&1, source))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
+    |> Enum.filter(&(trigger != :health_changed or worth_casting?(&1, auras, holder, other, met?, now)))
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
 
@@ -498,4 +541,35 @@ defmodule BezgelorWorld.Spell.Procs do
   @spec proc_target(map(), non_neg_integer(), non_neg_integer() | nil) :: non_neg_integer()
   def proc_target(%{proc: %{target: t}}, _holder, other) when t in @targets_other and is_integer(other), do: other
   def proc_target(_aura, holder, _other), do: holder
+
+  # A health proc casts its spell only when that changes something (designed; the client tables say
+  # nothing about how often the server ran these checks):
+  #
+  #   * not while the holder already has the spell's lasting aura (no end) from the same caster.
+  #     Superiority (57013), Brutality Mastery (60812), Energy Pulse's pulse (79284) and the Series A4
+  #     heal (56944) last until their persistence fails, and their rows do not check that the buff is
+  #     already on, so every hit would cast them again (a refresh that changes nothing but resends the
+  #     buff);
+  #   * not when the spell's own persistence (Spell4Aura) would take it off at once. That's All You
+  #     Got? (row 92096) checks only that its Defense 41141 is not on; the Defense's caster
+  #     persistence 30606 (health at least 70%) is what makes it "While above ? health". Without the
+  #     check every health change below 70% would put the Defense on and the next persistence sweep
+  #     (250 ms) would take it off again.
+  defp worth_casting?(%{proc: %{spell4_id: spell4_id}} = aura, auras, holder, other, met?, now) do
+    target = proc_target(aura, holder, other)
+    row = BezgelorData.Store.get_spell4_aura(spell4_id) || %{}
+
+    held? =
+      target == holder and
+        Enum.any?(auras, fn {_id, held} ->
+          Map.get(held, :spell4_id) == spell4_id and Map.get(held, :caster_guid) == aura.caster_guid and
+            is_nil(Map.get(held, :expires_at)) and not Auras.expired?(held, now)
+        end)
+
+    not held? and
+      Enum.all?(
+        [Map.get(row, :prerequisiteIdCasterPersistence, 0), Map.get(row, :prerequisiteIdTargetPersistence, 0)],
+        &condition_met?(&1, target, holder, met?)
+      )
+  end
 end

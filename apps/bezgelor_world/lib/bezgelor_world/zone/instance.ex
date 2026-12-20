@@ -7589,7 +7589,7 @@ defmodule BezgelorWorld.Zone.Instance do
           guid
         )
 
-        state
+        health_procs(state, guid)
       else
         _ -> state
       end
@@ -7889,6 +7889,9 @@ defmodule BezgelorWorld.Zone.Instance do
                   state
                   |> player_died(guid, attacker)
                   |> award_killing_blow_charges(attacker, source)
+
+                health != entity.health ->
+                  health_procs(state, guid)
 
                 true ->
                   state
@@ -8548,6 +8551,20 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The player's health changed (a hit, a heal, its regeneration) and it is still alive: the AMPs that
+  # act on a health threshold check it again (proc trigger 40, `Spell.Procs` `@health_amps`).
+  defp health_procs(state, guid) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches_health_changes?(auras),
+          do: fire_player_procs(state, guid, :health_changed, nil),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
   # Send zone output to all players, the holder, or all other players.
   defp deliver(state, guid, outbound) do
     Enum.each(outbound, fn
@@ -8625,7 +8642,7 @@ defmodule BezgelorWorld.Zone.Instance do
           guid
         )
 
-        state
+        if health != entity.health, do: health_procs(state, guid), else: state
 
       _ ->
         state
