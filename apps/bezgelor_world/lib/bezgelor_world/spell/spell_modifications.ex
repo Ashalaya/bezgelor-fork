@@ -12,15 +12,15 @@ defmodule BezgelorWorld.Spell.SpellModifications do
     * Which spells a row changes: `dataBits00` a Spell4Base (every tier), else `dataBits01` a
       spell group (Spell4GroupList). "Decreases the cooldown on your Path action by 17%" (57796:
       group 458, the path abilities); "Suit Power costs are reduced by 2%" (59386: group 327,
-      the Stalker abilities that cost Suit Power).
+      the Stalker abilities that cost Suit Power). Both are shared AMPs that no class wheel shows.
     * Type 0: `old x data00 + data01`. `data03` 1 makes `data02` a floor (0 when unset, so a cast
       time never goes negative); `data03` 0 with a non-zero `data02` makes it a ceiling ("Increases
       the range of Impact and Barrage by 5m": +5, at most 1000). Type 1: `old x data00` (0.98 for
       the 2 % above).
     * Parameters: 0 cast time (ms), 2 range (m), 3 cooldown (ms), 8 innate cost.
 
-  Only the rows in `@rows` are applied; each one sits on an AMP and its tooltip prints its
-  numbers. Other rows stay inert as before: the legacy "Lower Cast Time" item rows (13461-13628)
+  Only the rows in `@rows` are applied; each one sits on an AMP of a class wheel and its tooltip
+  prints its numbers. Other rows stay inert as before: the legacy "Lower Cast Time" item rows (13461-13628)
   do not fit the reading above, type 2 (threat, "Running on Empty") is not understood, and the
   ability tier rows are left for their own checks. Nano Field's (188986) and Barrier's (228563)
   rows keep their own handling in `Spell.Vital` and `Spell.Caster`.
@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.SpellModifications do
   @effect_modify_spell 55
 
   # Focus follows its own modifier (UnitProperty2 135, `Spell.Vital`); the cost rows here name a
-  # class resource ("Suit Power costs").
+  # class resource ("Suit Power").
   @focus 15
 
   # The applied rows, by their 55 Spell4Effects id, with the parameter each is applied for.
@@ -39,12 +39,9 @@ defmodule BezgelorWorld.Spell.SpellModifications do
     # Inspirational Charge's Empower 57753 (Esper AMP 443): "The Cast time of Telekinetic Strike
     # and Mind Over Body are reduced by ?s for 5s"; group 609, -250 ms.
     208_792 => 0,
-    # AMP 277 (57796): "Decreases the cooldown on your Path action by 17%"; group 458, x0.83.
-    148_947 => 3,
-    # AMPs 852-854 (59386-59388): "Suit Power costs are reduced by 2%" (4 %, 6 %); group 327.
-    148_031 => 8,
-    148_050 => 8,
-    148_054 => 8
+    # Unfair Advantage's stealth buff 60985 (Stalker AMP 865, cast on entering stealth, trigger 217):
+    # "Attacks that consume Suit Power when used from Stealth cost ? less Suit Power"; group 327, -8, at least 1.
+    148_126 => 8
   }
 
   @doc "Is `effect` one of the applied ModifySpell rows?"

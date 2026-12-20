@@ -3,27 +3,28 @@ defmodule BezgelorWorld.Spell.SpellModificationsTest do
   ModifySpell (55) rows read from Spell4Modification (`Spell.SpellModifications`, #2590). Each
   applied row is checked against the tooltip that prints its numbers (build 16042):
 
-    * AMP 277 (57796): "Decreases the cooldown on your Path action by 17%".
-    * Inspirational Charge's Empower 57753 (AMP 443): Telekinetic Strike and Mind Over Body cast
-      0.25 s faster.
-    * AMPs 852-854 (59386-59388): "Suit Power costs are reduced by 2%" (4 %, 6 %).
+    * Inspirational Charge's Empower 57753 (Esper AMP 443): Telekinetic Strike and Mind Over Body
+      cast 0.25 s faster.
+    * Unfair Advantage's stealth buff 60985 (Stalker AMP 865): "Attacks that consume Suit Power when
+      used from Stealth cost ? less Suit Power" (8, at least 1).
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.{AuraEffects, SpellModifications, Vital}
 
-  @path_row 148_947
   @tk_cast_row 208_792
-  @suit_power_rows [148_031, 148_050, 148_054]
+  @unfair_row 148_126
+  # Shared AMP rows no class wheel shows (277, 852): left inert.
+  @path_row 148_947
+  @suit_power_row 148_031
 
-  # Explorer's Safe Fall, a path ability (group 458): 10 s cooldown.
-  @safe_fall 57_781
   # Esper Telekinetic Strike and Mind Over Body (group 609): 1.25 s casts.
   @tk_strike 32_893
   @mind_over_body 32_820
-  # Stalker Ruin (group 327): 40 Suit Power.
+  # Stalker Ruin and Phlebotomize (group 327): 40 and 5 Suit Power.
   @ruin 38_841
+  @phlebotomize 38_899
   @suit_power 8
 
   defp row(spell4, id), do: Enum.find(Store.get_spell4_effects(spell4), &(&1.id == id))
@@ -50,23 +51,14 @@ defmodule BezgelorWorld.Spell.SpellModificationsTest do
   end
 
   test "every applied row is a lasting ModifySpell row with its Spell4Modification numbers" do
-    for {spell4, id} <- [{57_796, @path_row}, {57_753, @tk_cast_row} | Enum.zip(59_386..59_388, @suit_power_rows)] do
+    for {spell4, id} <- [{57_753, @tk_cast_row}, {60_985, @unfair_row}] do
       effect = row(spell4, id)
       assert effect.effectType == 55
       assert AuraEffects.lasting?(effect)
       assert [_ | _] = SpellModifications.from_effect(effect).rows, "row #{id} has no Spell4Modification rows"
     end
 
-    assert Enum.sort(SpellModifications.rows()) == Enum.sort([@path_row, @tk_cast_row | @suit_power_rows])
-  end
-
-  test "AMP 277 shortens the path ability cooldown by 17% and leaves other spells alone" do
-    unit = holder([{57_796, @path_row}])
-
-    assert spell(@safe_fall).cooldown == 10_000
-    assert SpellModifications.modify_spell(spell(@safe_fall), unit).cooldown == 8_300
-    assert SpellModifications.modify_spell(spell(@tk_strike), unit) == spell(@tk_strike)
-    assert SpellModifications.modify_spell(spell(@safe_fall), %{guid: 1}) == spell(@safe_fall)
+    assert Enum.sort(SpellModifications.rows()) == Enum.sort([@tk_cast_row, @unfair_row])
   end
 
   test "Inspirational Charge's Empower casts Telekinetic Strike and Mind Over Body 0.25 s faster" do
@@ -78,21 +70,29 @@ defmodule BezgelorWorld.Spell.SpellModificationsTest do
       assert modified.cast_time == 1_000
       assert modified.cooldown == spell(id).cooldown
     end
+
+    assert SpellModifications.modify_spell(spell(@ruin), holder([{57_753, @tk_cast_row}])) == spell(@ruin)
+    assert SpellModifications.modify_spell(spell(@tk_strike), %{guid: 1}) == spell(@tk_strike)
   end
 
-  test "the Suit Power ranks cut Suit Power costs by 2, 4 and 6 percent" do
-    assert [%{vital: @suit_power, amount: 40}] = Vital.costs(@ruin, %{guid: 1, properties: %{}, auras: []})
+  test "Unfair Advantage takes 8 off Suit Power costs, never below 1" do
+    plain = %{guid: 1, properties: %{}, auras: []}
+    assert [%{vital: @suit_power, amount: 40}] = Vital.costs(@ruin, plain)
+    assert [%{vital: @suit_power, amount: 5}] = Vital.costs(@phlebotomize, plain)
 
-    for {{spell4, id}, factor} <- Enum.zip(Enum.zip(59_386..59_388, @suit_power_rows), [0.98, 0.96, 0.94]) do
-      assert [%{vital: @suit_power, amount: amount}] = Vital.costs(@ruin, holder([{spell4, id}]))
-      assert_in_delta amount, 40 * factor, 0.001
-    end
+    unit = holder([{60_985, @unfair_row}])
+    assert [%{vital: @suit_power, amount: ruin}] = Vital.costs(@ruin, unit)
+    assert_in_delta ruin, 32, 0.001
+    assert [%{vital: @suit_power, amount: phlebotomize}] = Vital.costs(@phlebotomize, unit)
+    assert_in_delta phlebotomize, 1, 0.001
   end
 
   test "rows without a tooltip check stay inert; Nano Field's own row keeps its handling" do
     # A legacy "Lower Cast Time - DOT Spells" item row (15 s): x0.05 would not be "lower".
     refute AuraEffects.handles?(row(13_461, 22_305))
     refute SpellModifications.handles?(row(13_461, 22_305))
+    refute AuraEffects.handles?(row(57_796, @path_row))
+    refute AuraEffects.handles?(row(59_386, @suit_power_row))
     assert AuraEffects.handles?(row(73_025, 188_986))
     refute SpellModifications.handles?(row(73_025, 188_986))
   end
