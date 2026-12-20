@@ -342,6 +342,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBogoTest do
 
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @station)) end, 5_000)
 
+    assert :ok = activity(zone, {:stop, @event, :success})
     assert :ok = trigger(zone, "Bogo", :on_public_event_finish, [@event, :success])
 
     open(zone)

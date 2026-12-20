@@ -352,6 +352,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
 
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @station)) end, 4_000)
 
+    assert :ok = activity(zone, {:stop, @event, :success})
     assert :ok = trigger(zone, "Batteries", :on_public_event_finish, [@event, :success])
 
     assert eventually(fn -> not has_aura?(Instance.spell_state(zone, player), @boost) end, 3_000),
