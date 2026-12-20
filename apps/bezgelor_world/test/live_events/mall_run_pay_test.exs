@@ -134,7 +134,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     run = Run.draw(definition(), 3)
     [first | _] = run.stations
     [gather | rest] = Enum.map(first, &hd/1)
-    {middle, [last]} = Enum.split(rest, -1)
+
+    # A station is won when every step of its last group has succeeded (AutoMania's last group is two
+    # steps), so the final move steps the whole group.
+    {middle, [_last]} = Enum.split(rest, -1)
+    last = List.last(first)
 
     {e, out} = step({e, out}, hd(List.flatten(run.sequence)))
     {e, out} = step({e, out}, gather)
@@ -147,7 +151,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.run_wins == %{}, "a step in the middle of a station was counted as a win"
     assert pays(out) == []
 
-    {e, _out} = step({e, out}, last)
+    {e, _out} = Enum.reduce(last, {e, out}, &step(&2, &1))
     assert e.run_wins == %{@a.character_id => MapSet.new([Run.station_id(run, first)])}
 
     # A kill is progress, never a win: the Main Event's units dying pay nothing until 4577 succeeds.

@@ -240,15 +240,17 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     open_station(zone, [player])
   end
 
-  # A station named to the zone: its gather, then its count (the Bargain's time goal succeeds with it).
+  # A station named to the zone: its gather, then its other steps (the Bargain's time goal succeeds with its count).
   defp succeed_station(zone, [gather | _] = station) do
     await_status(zone, gather, :active)
     trigger(zone, "Steps", :on_signal, [:succeed, {@event, gather}])
     await_status(zone, gather, :succeeded)
 
-    count = Enum.find(station, &(&1 != gather))
-    trigger(zone, "Steps", :on_signal, [:succeed, {@event, count}])
-    await_status(zone, count, :succeeded)
+    # Every other step of the station (AutoMania's last group is two steps: the displays and Chua).
+    for step <- station, step != gather do
+      trigger(zone, "Steps", :on_signal, [:succeed, {@event, step}])
+      await_status(zone, step, :succeeded)
+    end
   end
 
   # Eighty gifts banked: each round picks up the light gifts on the floor (they always fit) and banks
