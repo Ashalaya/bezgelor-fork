@@ -36,13 +36,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
   def info(state) do
     %{
       instance: instance(state),
-      occupants:
-        Map.new(
-          for(
-            {_guid, %{character: %{id: cid}, connection: pid}} <- state.player_info,
-            do: {cid, pid}
-          )
-        )
+      occupants: Map.new(for({_guid, %{character: %{id: cid}, connection: pid}} <- state.player_info, do: {cid, pid}))
     }
   end
 
@@ -92,10 +86,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         opts =
           if doc != nil and not Data.world_spawns?(doc) and Data.spawns(doc, :normal) != [] do
-            [
-              spawns: spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0)),
-              exclude: exclude
-            ]
+            [spawns: spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0)), exclude: exclude]
           else
             [exclude: exclude]
           end
@@ -106,10 +97,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         Logger.info(
           "[Instance] #{state.zone_id}/#{state.instance_id} (#{instance[:kind]}) spawned #{count} creatures" <>
-            if(MapSet.size(exclude) > 0,
-              do: ", #{MapSet.size(exclude)} defeated bosses left out",
-              else: ""
-            )
+            if(MapSet.size(exclude) > 0, do: ", #{MapSet.size(exclude)} defeated bosses left out", else: "")
         )
 
         {count, creatures}
@@ -181,33 +169,20 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
       end
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
-    |> then(
-      &if(is_integer(s[:quest_checklist_idx]),
-        do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]),
-        else: &1
-      )
-    )
+    |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
-    |> then(
-      &if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001,
-        do: Map.put(&1, :mode, 3),
-        else: &1
-      )
-    )
+    |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.
-      case s.faction1 ||
-             (s.entity_type in [nil, 0] && BezgelorWorld.CreatureProperties.faction(s.creature_id)) do
+      case s.faction1 || (s.entity_type in [nil, 0] && BezgelorWorld.CreatureProperties.faction(s.creature_id)) do
         f when is_integer(f) -> Map.merge(d, %{faction1: f, faction2: s.faction2 || f})
         _ -> d
       end
     end)
   end
 
-  defp creature_level(doc, :veteran),
-    do: get_in(doc, ["level", "veteran_creature_level"]) || creature_level(doc, :normal)
-
+  defp creature_level(doc, :veteran), do: get_in(doc, ["level", "veteran_creature_level"]) || creature_level(doc, :normal)
   defp creature_level(doc, _), do: get_in(doc, ["level", "normal_creature_level"])
 
   @doc """
@@ -219,10 +194,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     with %{} <- instance(state),
          encounter when is_binary(encounter) <-
            Data.encounter_creatures(Data.for_world(state.zone_id))[creature_id] do
-      Logger.info(
-        "[Instance] #{state.zone_id}/#{state.instance_id}: encounter #{encounter} defeated (creature #{creature_id})"
-      )
-
+      Logger.info("[Instance] #{state.zone_id}/#{state.instance_id}: encounter #{encounter} defeated (creature #{creature_id})")
       Manager.cast({:encounter_defeated, {state.zone_id, state.instance_id}, encounter})
     end
 
