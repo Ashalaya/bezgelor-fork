@@ -14656,6 +14656,37 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   room; no table references it. The airlock door (map prop 7024525) and the
   shuttle's door (7024528) stay unbound and shut. Where:
   `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
+- **Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps.** Reference: two retail
+  recordings, YouTube 6EhTLSa2Va0 (the hall step, about 29:30) and eIv9lrzi5eg (the bridge step, about 8:20): organisms stand round each portal, joined to it by beams; the player
+  fights the organisms, never the portal; the tracker reads "Kill the Tethered Organisms to destroy the portal(s)" and the
+  bridge's bar counts the portals (33%, 66%, done); no respawn was seen. Our choice: 3 organisms round the hall portal and
+  4 round each of the three bridge portals, on a circle of 6 m (no capture or table gives their number or places); a portal
+  dies when the last of its organisms is gone, killed or taken out of the zone in any other way, so it cannot stay up for
+  good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
+  organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
+  and 19), `Scripts.EvilFromTheEther`. Status: guess.
+- **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
+  tracker of three retail recordings (YouTube 6EhTLSa2Va0, MoZML8Iff-I and RrIAwoKSI70) shows "Restore Teleporter
+  functions", then "Find the Teleporter", then "Defeat the Etheric Organisms", then "Teleport to the upper deck"; a fourth
+  (eIv9lrzi5eg) shows "Restore Teleporter functions" before the teleport. The objectives' order in the client table is
+  4976, 4977, 4978. The captured door between the crew quarters and the Auxiliary Power Plant (71266, phase 11)
+  comes with the controls step too, so the old order asked for the teleporter before that door was opened.
+  Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference.
+- **Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m.** The location
+  is a 1 m marker at the top of the stairs into the teleporter's room; in a recording the step is done as the player
+  comes into the room, and the organisms then stand at the pad in front of them. The room is wide enough to walk past a
+  5 m circle: issue 2594's player stood 10.7 m from the marker, in the room, with nothing to fight and a pad that did
+  nothing. 36 m takes in the pad itself (32.6 m away), so nobody in the room can miss it, and not the controls (65 m).
+  Where: event 781, `radii`. Status: guess (the size).
+- **Evil from the Ether: where a dead player wakes, and the way back to the group.** No walk leads from Captain Weir's ship
+  to the Shade's Medical Bay or upper deck; the event moves the group there once. A dead player wakes at the nearest place
+  the group has reached: the ship, the Medical Bay (after 4908), the Crew Quarters (4974), the teleporter's room (4976) or the
+  upper deck (4979; the places below no longer count then, as no walk leads up), each at the marker the step already uses (WorldLocation2 50210, 50688, 50622, 50623, 50343). A player who
+  enters the map on the ship once the group has left (one who joins late), or who steps into the ship's airlock, is taken to
+  the last place reached: 2 s after they enter, 10 s after the group was moved at the earliest, at most once in 15 s. Not once
+  the group is back on the ship. No source shows a death or a late arrival in this expedition. Where:
+  `instances/evil-from-the-ether.json` (`routes.holocrypts`, `after`), `BezgelorWorld.HoloCrypt`, `Scripts.EvilFromTheEther`.
+  Status: guess.
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
   their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000
