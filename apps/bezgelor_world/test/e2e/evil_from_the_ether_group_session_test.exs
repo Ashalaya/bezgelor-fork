@@ -96,10 +96,15 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
           counted? = Enum.any?(1..150, fn _ -> progress(zone, objective) > before || (Process.sleep(100) && false) end)
           {leader, answers} = TestClient.collect(leader, 200)
 
+          casts =
+            for {op, data} <- answers, op in [:server_spell_cast_result, :server_spell_start] do
+              {op, binary_part(data, 0, min(byte_size(data), 12))}
+            end
+
           counted? ||
             flunk("""
             objective #{objective} does not count unit #{n} of #{id}: #{inspect(progress(zone, objective))}
-            cast results: #{inspect(for {op, data} <- answers, op in [:server_spell_cast_result, :server_spell_start], do: {op, binary_part(data, 0, min(byte_size(data), 12))}, limit: 20)}
+            cast results: #{inspect(casts, limit: 40)}
             packets: #{inspect(Enum.frequencies_by(answers, &elem(&1, 0)), limit: :infinity)}
             """)
 
