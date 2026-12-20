@@ -20,11 +20,13 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
   @class 3
   @gear Kit.gear(@class, 10, :quest)
 
-  setup do
+  # Created in the test, after its zone has started: the sandbox checkout happens in start_zone, so
+  # a character made in a setup block is out of the test process's ownership.
+  defp character! do
     {_account, character} = DataCase.account_with_character(%{level: 10, total_xp: 1_000})
     MemoryStore.reset(character.id)
     on_exit(fn -> MemoryStore.reset(character.id) end)
-    {:ok, character: character}
+    character
   end
 
   defp zone(instance_id) do
@@ -61,10 +63,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     |> PlayerProperties.max_health()
   end
 
-  test "entering boosted: the maximum is the capped value and the player enters at full health", %{
-    character: character
-  } do
+  test "entering boosted: the maximum is the capped value and the player enters at full health" do
     zone = zone(4_631)
+    character = character!()
     player = enter_player(zone, character)
 
     {:ok, entity} = Instance.get_entity(zone, player)
@@ -75,10 +76,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     assert entity.health == entity.max_health, "entered at #{entity.health} of #{entity.max_health}"
   end
 
-  test "leaving: the real maximum comes back, and the health stays at its percentage", %{
-    character: character
-  } do
+  test "leaving: the real maximum comes back, and the health stays at its percentage" do
     zone = zone(4_632)
+    character = character!()
     player = enter_player(zone, character)
     assert {:ok, entity} = Instance.leave(zone, player)
 
@@ -88,10 +88,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     assert entity.health == entity.max_health, "left at #{entity.health} of #{entity.max_health}"
   end
 
-  test "dying ends the boost: the maximum is the real one and the player is at zero health", %{
-    character: character
-  } do
+  test "dying ends the boost: the maximum is the real one and the player is at zero health" do
     zone = zone(4_633)
+    character = character!()
     player = enter_player(zone, character)
 
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
@@ -102,8 +101,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
            "dead with max health #{entity.max_health}, not the real level 10 value #{own_max()}"
   end
 
-  test "a relog: the boost is back at the cap and nothing boosted is saved", %{character: character} do
+  test "a relog: the boost is back at the cap and nothing boosted is saved" do
     zone = zone(4_634)
+    character = character!()
     player = enter_player(zone, character)
     assert {:ok, _} = Instance.leave(zone, player)
 
