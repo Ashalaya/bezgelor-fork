@@ -18,6 +18,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
@@ -127,6 +128,19 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
   defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
+
+  # The medal the zone's event has now, computed from its points against its thresholds
+  # (`PublicEvent.medal_tier/2`), and the amount that medal pays. A run with no medal fails here.
+  defp medal_pay(zone) do
+    %{public_events: pe} = :sys.get_state(zone)
+    e = Map.fetch!(pe.events, @event)
+    tier = PublicEvent.medal_tier(e, 0)
+
+    assert tier >= 1,
+           "the run has no medal: #{PublicEvent.medal_points(e)} points, thresholds #{inspect(e.thresholds)}"
+
+    {tier, Stations.pay(Stations.definition(), Enum.at([:bronze, :silver, :gold], tier - 1))}
+  end
   defp full_pay, do: pay(nil)
 
   # The showroom's gather and the stage kills, as in the run test, up to the stage `until` (the run ends
@@ -437,7 +451,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         for s <- after_it, do: Stations.win(zone, s, a, [])
 
         play_main_event(zone, a)
-        paid(id, full_pay(), "a run with a late #{unquote(name)}")
+        {medal, amount} = medal_pay(zone)
+        paid(id, amount, "a run with a late #{unquote(name)} (medal #{medal})")
         assert script_errors(zone) == []
       end
     end
