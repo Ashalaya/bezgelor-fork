@@ -451,6 +451,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     end
 
     test "each person answers a real player in a real zone, in each city" do
+      # Papa Phineas' 9829 is the SuperMall's quest (supermall): the people answer with the mall on.
+      LiveEvents.override("supermall", :on)
+
       for world <- [@illium, @thayd] do
         key = start_zone(world_id: world, instance_id: 1, load_timeout: 240_000)
 
@@ -490,6 +493,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       test "#{giver} gives #{quest}, #{what}" do
         giver = unquote(giver)
         quest = unquote(quest)
+        # 9829 is the SuperMall's quest (supermall, off in 1.2.7): the mall's quest is offered with it on.
+        LiveEvents.override("supermall", :on)
 
         assert quest in Relations.given_by(giver),
                "#{giver} #{name(giver)} does not give #{quest}"
