@@ -325,7 +325,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       ctx =
         Map.merge(ctx, %{
           mentioned?: match?(%{state: @mentioned}, quest),
-          called_before?: called_before?(quest, quest_id),
+          called_before?: called_before?(quest, info),
           held: log
         })
 
@@ -382,14 +382,20 @@ defmodule BezgelorWorld.Quest.QuestLog do
     Enum.any?(Info.starter_items(info), fn {item_id, _count} -> holds?.(item_id) end)
   end
 
-  # A quest of a communicator call that the player dismissed (Ignored), failed (Botched) or finished and may
-  # take again (`check_repeatable/3` has let it through). The client's quest log has a button to call the
+  # A quest of a communicator call that the player dismissed (Ignored) or failed (Botched), or a daily or weekly
+  # one whose period is over (`check_repeatable/3` has let it through). The client's quest log has a button to call the
   # contact back for a quest in state Ignored or Botched (QuestLog.lua `ktValidCallButtonStats`, QuestRestartBtn)
   # and then sends ClientQuestAccept. `offers?/2` cannot answer it: a call is for a quest not in the log.
-  defp called_before?(%{state: state}, quest_id) when state in [@ignored, @botched, @completed],
-    do: Communicator.delivered?(quest_id) or DesignedCalls.quest?(quest_id)
+  #
+  # Not one that can be taken again at once (Quest2 flag 0x20, no period): "Chosen of the Eldan" (9201, 9202)
+  # has no step and pays a choice of Legendary gauntlets, and its call rows (8181 to 8183) ask for "not
+  # completed" (Prerequisite 44544, 44545), so no call offers it twice.
+  defp called_before?(%{state: state}, info) when state in [@ignored, @botched, @completed] do
+    (state != @completed or Info.repeat_period(info) != 0) and
+      (Communicator.delivered?(info.id) or DesignedCalls.quest?(info.id))
+  end
 
-  defp called_before?(_quest, _quest_id), do: false
+  defp called_before?(_quest, _info), do: false
 
   # The player must see a quest giver, or have been offered the quest by a
   # communicator call (NexusForever: "in range of a quest giver or eligible for
@@ -418,10 +424,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   # A call's quest with nobody in view: what keeps it away. The level, faction, earlier quests or the full
-  # log (`:prerequisites`, whose words name it), else its giver, or for a quest with none the call itself.
+  # log (`:prerequisites`, whose words name it), else its giver, or the call itself for a quest with none and
+  # for one already finished.
   defp no_call(info, ctx) do
-    with :ok <- check_prerequisites(Map.get(ctx, :held) || new(), info, ctx) do
-      if Relations.givers(info.id) == [],
+    log = Map.get(ctx, :held) || new()
+
+    with :ok <- check_prerequisites(log, info, ctx) do
+      if Relations.givers(info.id) == [] or quest_state(log, info.id) == @completed,
         do: {:error, :no_call},
         else: {:error, :no_quest_giver}
     end

@@ -266,11 +266,27 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
       assert {:error, :no_quest_giver} = QuestLog.accept(held(3667, 7), 3667, far(50))
     end
 
-    # 9201: Quest2 flag 0x20 and no repeat period, so it can be taken again at once; its giver stands nowhere.
-    test "a finished one that can be taken again is, and one that cannot is not" do
-      log = QuestLog.new([quest(9201, 3), quest(10_607, 3)])
-      assert {:ok, _log, _events} = QuestLog.accept(log, 9201, far(50))
+    # "Assemble Your Crew" (9318) is a daily that a call delivers.
+    test "a finished daily is taken again after its reset, not before" do
+      daily = &QuestLog.new([%{quest(9318, 3) | reset: &1}])
+
+      assert {:ok, _log, _events} =
+               QuestLog.accept(daily.(~U[2026-12-20 10:00:00Z]), 9318, far(50))
+
+      assert {:error, :not_reset} =
+               QuestLog.accept(daily.(~U[2026-12-21 10:00:00Z]), 9318, far(50))
+
       assert {:error, :already_completed} = QuestLog.accept(held(4969, 3), 4969, far(50))
+    end
+
+    # 9201 has no step and pays a choice of Legendary gauntlets; Quest2 flag 0x20 lets it be taken again at once,
+    # but its call asks for "not completed". Run over and over from afar it would be a farm.
+    test "a finished quest with no period is not offered again by its call" do
+      log = QuestLog.new([quest(9201, 3), quest(10_607, 3)])
+      assert {:error, :no_call} = QuestLog.accept(log, 9201, far(50))
+
+      dismissed = QuestLog.new([quest(9201, 7), quest(10_607, 3)])
+      assert {:ok, _log, _events} = QuestLog.accept(dismissed, 9201, far(50))
     end
 
     test "a quest not in the log names what keeps its call away" do
