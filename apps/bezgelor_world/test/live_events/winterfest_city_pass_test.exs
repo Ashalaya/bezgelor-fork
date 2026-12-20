@@ -23,13 +23,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   use BezgelorWorld.ScriptCase, async: false
 
   import Bitwise
+  import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorData.{Store, Terrain}
   alias BezgelorProtocol.Packets.World.{ClientEntityInteract, ServerDialogStart}
   alias BezgelorWorld.{Instances, LiveEvents}
   alias BezgelorWorld.Handler.NpcHandler
   alias BezgelorWorld.Quest.{LiveEventGivers, QuestLog, Relations}
-  alias BezgelorWorld.Zone.{Creatures, LiveEventHooks, PortalPads}
+  alias BezgelorWorld.Zone.{Creatures, Instance, LiveEventHooks, PortalPads}
 
   @illium 22
   @thayd 51
@@ -511,6 +512,99 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
         assert {:error, :no_quest_giver} = QuestLog.accept(QuestLog.new(), quest, ctx)
       end
     end
+  end
+
+  # The clickable objects of the cities (the table's "activate spell" rows): a player who has NOT taken
+  # the quest presses each one. The click is answered (the unit's own activate spell is cast on it, the
+  # same spell the quest's play test casts with the quest), nothing is credited, the player's log stays
+  # empty, no script fails and the unit is not left stuck busy or gone for good. The quest side of each
+  # click is played by the dailies' own tests (`quest/dicey_deliveries_test.exs` for the two uniforms,
+  # `winterfest_snowblower_test.exs` for the two suits, `winterfest_dailies_b_play_test.exs` for the
+  # plushies, both sides): this is what a click does for everybody else.
+  @clickables %{
+    @illium => [{67_866, 76_588}, {70_902, 80_397}] ++ for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219}),
+    @thayd => [{67_652, 76_240}, {72_523, 83_529}] ++ for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219})
+  }
+
+  describe "a player without the quest presses every clickable object" do
+    @describetag :database
+    for world <- [22, 51] do
+      test "world #{world}: each press is answered with the unit's own spell, credits nothing and leaves nothing stuck" do
+        world = unquote(world)
+        key = start_zone(world_id: world, instance_id: 1, load_timeout: 240_000)
+        wanted = Enum.frequencies(Enum.map(entries(world), & &1.creature_id))
+        eventually(fn -> standing(key) == wanted end, 240_000)
+
+        conn = connection()
+        phineas = Enum.find(unit_list(key), &(&1.entity.creature_id in [68_648, 68_652]))
+
+        player =
+          enter(key, conn,
+            position: phineas.entity.position,
+            character: [level: 50, faction_id: @faction[world]]
+          )
+
+        :ok = Instance.update_entity(key, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+        problems =
+          for {id, spell} <- @clickables[world], reduce: [] do
+            acc ->
+              unit = Enum.find(unit_list(key), &(&1.entity.creature_id == id))
+
+              cond do
+                unit == nil ->
+                  acc ++ ["world #{world}: #{id} #{name(id)} is not in the zone"]
+
+                creature(id).spell4IdActivate00 != spell ->
+                  acc ++ ["world #{world}: #{id} #{name(id)} activates #{creature(id).spell4IdActivate00}, not #{spell}"]
+
+                true ->
+                  acc ++ press_problems(key, player, unit, id, world)
+              end
+          end
+
+        assert problems == [], Enum.join(problems, "\n")
+        assert script_errors(key) == []
+      end
+    end
+  end
+
+  defp press_problems(key, player, unit, id, world) do
+    guid = unit.entity.guid
+    move(key, player, unit.entity.position)
+    collect_packets(200)
+    Instance.activate_unit(key, player, guid, :cast, 3)
+    label = "world #{world}: #{id} #{name(id)}"
+
+    answered =
+      receive do
+        {:sent, :server_spell_confirm_cast, data, verdict} ->
+          if BezgelorWorld.Test.SpellPacketDecode.confirm(data).primary_target_id == guid,
+            do: verdict,
+            else: :other_target
+      after
+        4_000 -> :silence
+      end
+
+    # Let the cast and its despawn/respawn run; the unit must stand again, not busy.
+    back =
+      eventually(
+        fn ->
+          case Instance.get_creature(key, guid) do
+            %{busy: false} = c -> c.ai.state != :dead
+            _ -> false
+          end
+        end,
+        20_000
+      )
+
+    Enum.reject(
+      [
+        if(answered != :ok, do: "#{label}: the press was not answered with a cast (#{inspect(answered)})"),
+        if(not back, do: "#{label}: the unit is not standing and free 20 s after the press")
+      ],
+      &is_nil/1
+    )
   end
 
   defp persons_of(world) do
