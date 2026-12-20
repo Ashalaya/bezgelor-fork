@@ -102,7 +102,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Quest.ObjectiveRules
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Zone.Arrival
-  alias BezgelorWorld.Quest.{PrimalLifeEnergy, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{LiveEventGivers, PrimalLifeEnergy, QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
   alias BezgelorWorld.Zone.QuestFoes
   alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
@@ -11650,7 +11650,8 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(info, :quests) do
       %QuestLog{} = log ->
         Enum.any?(Relations.given_by(creature_id), fn quest_id ->
-          QuestLog.quest_state(log, quest_id) in [nil, QuestLog.state(:mentioned)]
+          QuestLog.quest_state(log, quest_id) in [nil, QuestLog.state(:mentioned)] and
+            LiveEventGivers.offerable?(quest_id)
         end)
 
       _ ->

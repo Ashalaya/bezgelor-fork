@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{HolidayDailies, Info, Relations}
+  alias BezgelorWorld.Quest.{HolidayDailies, Info, LiveEventGivers, Relations}
 
   @accepted 1
   @achieved 2
@@ -118,6 +118,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
     case Info.get(quest_id) do
       {:ok, info} ->
         (state != nil or not Info.needs_mention?(info)) and
+          LiveEventGivers.offerable?(quest_id) and
           Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed)) and
           not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states)) and
           HolidayDailies.offered?(quest_id, BezgelorCore.WallClock.now())

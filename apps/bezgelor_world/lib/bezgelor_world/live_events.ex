@@ -40,7 +40,8 @@ defmodule BezgelorWorld.LiveEvents do
           public_event_ids: [non_neg_integer()],
           world_ids: [non_neg_integer()],
           vendor_tags: [String.t()],
-          store_tags: [String.t()]
+          store_tags: [String.t()],
+          quest_ids: [non_neg_integer()]
         }
   @type override :: :on | :off | :auto
 
@@ -231,7 +232,8 @@ defmodule BezgelorWorld.LiveEvents do
         public_event_ids: e["public_event_ids"] || [],
         world_ids: e["world_ids"] || [],
         vendor_tags: e["vendor_tags"] || [],
-        store_tags: e["store_tags"] || []
+        store_tags: e["store_tags"] || [],
+        quest_ids: e["quest_ids"] || []
       }
     end
   end
