@@ -318,22 +318,26 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a shopper at the limit cannot pick a gift up; the gift stays on the floor", %{id: id} do
+  test "a shopper at the limit (25 units) cannot pick a gift up; the gift stays on the floor", %{
+    id: id
+  } do
     zone = zone(4_305)
     player = enter_player(zone, id)
     open_shop(zone, player)
 
-    [heavy, heavy2 | _] = floor(zone, @heavy)
-    pick_up(zone, player, @heavy, heavy)
+    # Six heavy gifts (18), two normal (4) and three light (3) fill the meter to 25 units.
+    assert pick_up_some(zone, player, @heavy, 6) == 6
+    assert pick_up_some(zone, player, @normal, 2) == 2
+    assert pick_up_some(zone, player, @light, 3) == 3
 
-    # Room for four weight with empty hands, and five with one heavy gift (4) in hand: the second heavy
-    # gift (4 + 4 > 5) is the one refused.
-    move(zone, player, heavy2.entity.position)
-    Instance.activate_unit(zone, player, heavy2.entity.guid, :plain)
+    # The next light gift (26 > 25) is the one refused.
+    [light | _] = floor(zone, @light)
+    move(zone, player, light.entity.position)
+    Instance.activate_unit(zone, player, light.entity.guid, :plain)
     Process.sleep(300)
 
-    assert Enum.any?(floor(zone, @heavy), &(&1.entity.guid == heavy2.entity.guid)),
-           "a second heavy gift left the floor for a load that had no room"
+    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid)),
+           "a light gift left the floor for a load at the limit"
 
     assert script_errors(zone) == []
   end
@@ -351,7 +355,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     pick_up(zone, player, @light, light)
     assert count(zone, @shop_count) == 0
 
-    bank_and_wait(zone, player, 2)
+    # The chest banks by weight: a heavy gift (3) and a light one (1) are four of the eighty.
+    bank_and_wait(zone, player, 4)
 
     assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
 
@@ -379,7 +384,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "the station is LOST when its goal runs out: it closes with what was banked, and the run goes on",
+  test "the clock running out costs only the bonus: the station goes on to eighty, with its goal failed",
        %{id: id} do
     zone = zone(4_308)
     player = enter_player(zone, id)
@@ -390,15 +395,18 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_timer}])
     await_status(zone, @shop_timer, :failed)
-    await_status(zone, @shop_count, :succeeded)
+    Process.sleep(300)
+
+    # The clock closed nothing: the count runs on and takes what is banked after the clock.
+    assert status(zone, @shop_count) == :active,
+           "the clock closed the station at #{count(zone, @shop_count)}"
+
     assert count(zone, @shop_count) == 3
 
-    # A closed station takes no more gifts.
-    [light | _] = floor(zone, @light)
-    move(zone, player, light.entity.position)
-    Instance.activate_unit(zone, player, light.entity.guid, :plain)
-    Process.sleep(300)
-    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid))
+    win(zone, player)
+
+    assert status(zone, @shop_count) == :succeeded
+    assert status(zone, @shop_timer) == :failed
     assert script_errors(zone) == []
   end
 
@@ -564,7 +572,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     pick_up(zone, player, @normal, normal)
     await_spell_start(77_917)
 
-    bank_and_wait(zone, player, 2)
+    bank_and_wait(zone, player, 3)
 
     [heavy | _] = floor(zone, @heavy)
     pick_up(zone, player, @heavy, heavy)

@@ -157,25 +157,37 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     assert e.objectives[@count].count == 0
   end
 
-  test "the weight rule: heavy gifts weigh more, and the carry limit grows with the gifts" do
+  test "the weight rule: gifts weigh 1, 2 and 3 (the meter's steps), and the meter holds 25 units" do
     # The client's three gifts: Tiny Trinket (light), Natural Novelty (normal), Heavy Hardware (heavy).
     assert Station.weight(@light) == 1
     assert Station.weight(@normal) == 2
-    assert Station.weight(@heavy) == 4
+    assert Station.weight(@heavy) == 3
     assert Station.weight(1_234) == 1
 
     # A shopper starts with room for light gifts only, and each gift picked up makes room for more.
-    assert Station.capacity([]) == Station.base_capacity()
-    assert Station.capacity([@light]) == Station.base_capacity() + Station.capacity_growth()
-    assert Station.capacity([@light, @light, @light]) > Station.capacity([@light])
-    assert Station.capacity(Enum.map(1..80, fn _ -> @light end)) >= 80 * Station.weight(@light)
+    assert Station.capacity() == 25
+    assert Station.load(List.duplicate(@heavy, 8)) == 24
   end
 
   test "the weight rule: a load over the limit cannot be picked up, and a heavy load slows" do
     # A heavy Hardware fills a shopper's first hands, and the second one has no room: the chest is
     # the way to make room.
     assert {:carried, [@heavy]} = Station.carry([], @heavy)
-    assert Station.carry([@heavy], @heavy) == {:full, [@heavy]}
+    assert {:carried, [@heavy, @heavy]} = Station.carry([@heavy], @heavy)
+
+    # Six heavy (18), two normal (4) and three light (3) fill the meter; the next light gift is refused.
+    full =
+      Enum.reduce(
+        List.duplicate(@heavy, 6) ++ [@normal, @normal, @light, @light, @light],
+        [],
+        fn gift, carried ->
+          {:carried, now} = Station.carry(carried, gift)
+          now
+        end
+      )
+
+    assert Station.load(full) == 25
+    assert Station.carry(full, @light) == {:full, full}
     # A light gift still fits beside it.
     assert {:carried, [@heavy, @light]} = Station.carry([@heavy], @light)
     # Room for a light gift: it is taken.
@@ -207,7 +219,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   test "the drop-off chest banks what is carried and leaves nothing behind" do
     carried = Enum.map(1..5, fn _ -> @light end) ++ [@heavy]
 
-    assert Station.banked(carried) == length(carried)
+    # By weight: five light (1 each) and a heavy (3) are eight of the eighty.
+    assert Station.banked(carried) == 8
     assert Station.after_banking(carried) == []
     # An empty pair of hands banks nothing.
     assert Station.banked([]) == 0
