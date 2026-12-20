@@ -14319,7 +14319,7 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   shuttle's door (7024528) stay unbound and shut. Where:
   `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
 - **Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps.** Reference: two retail
-  recordings (the hall step and the bridge step): organisms stand round each portal, joined to it by beams; the player
+  recordings, YouTube 6EhTLSa2Va0 (the hall step, about 29:30) and eIv9lrzi5eg (the bridge step, about 8:20): organisms stand round each portal, joined to it by beams; the player
   fights the organisms, never the portal; the tracker reads "Kill the Tethered Organisms to destroy the portal(s)" and the
   bridge's bar counts the portals (33%, 66%, done); no respawn was seen. Our choice: 3 organisms round the hall portal and
   4 round each of the three bridge portals, on a circle of 6 m (no capture or table gives their number or places); a portal
@@ -14328,9 +14328,10 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
   and 19), `Scripts.EvilFromTheEther`. Status: guess.
 - **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
-  tracker of two retail recordings shows "Restore Teleporter functions", then the gather ("Waiting for 1 more"), then
-  "Defeat the Etheric Organisms", then the teleport; the objectives' order in the client table is 4976, 4977, 4978.
-  Three recordings agree. The captured door between the crew quarters and the Auxiliary Power Plant (71266, phase 11)
+  tracker of three retail recordings (YouTube 6EhTLSa2Va0, MoZML8Iff-I and RrIAwoKSI70) shows "Restore Teleporter
+  functions", then "Find the Teleporter", then "Defeat the Etheric Organisms", then "Teleport to the upper deck"; a fourth
+  (eIv9lrzi5eg) shows "Restore Teleporter functions" before the teleport. The objectives' order in the client table is
+  4976, 4977, 4978. The captured door between the crew quarters and the Auxiliary Power Plant (71266, phase 11)
   comes with the controls step too, so the old order asked for the teleporter before that door was opened.
   Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference.
 - **Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m.** The location

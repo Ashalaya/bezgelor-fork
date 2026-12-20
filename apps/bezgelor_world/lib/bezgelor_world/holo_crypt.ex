@@ -143,16 +143,23 @@ defmodule BezgelorWorld.HoloCrypt do
           [x, y, z] <- [o["position"]],
           do: {{x / 1, y / 1, z / 1}, location(ctx.world_id, {x / 1, y / 1, z / 1}, 0.0), "a Holo-Crypt of this place"}
 
-    stations(doc, ctx, succeeded?) || nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
+    stations(doc, ctx, succeeded?) ||
+      nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
   end
 
   # The Holo-Crypts the instance's data places (`routes.holocrypts`): the nearest, `wake_m` in front
   # of it and facing away from it (the model's forward is -Z).
-  defp stations(%{"routes" => %{"holocrypts" => %{"stations" => [_ | _] = stations} = crypts}}, ctx, succeeded?) do
+  defp stations(
+         %{"routes" => %{"holocrypts" => %{"stations" => [_ | _] = stations} = crypts}},
+         ctx,
+         succeeded?
+       ) do
     ahead = (crypts["wake_m"] || 0) / 1
 
     candidates =
-      for %{"position" => [x, y, z]} = s <- stations, s["after"] == nil or succeeded?.(s["after"]), s["until"] == nil or not succeeded?.(s["until"]) do
+      for %{"position" => [x, y, z]} = s <- stations,
+          s["after"] == nil or succeeded?.(s["after"]),
+          s["until"] == nil or not succeeded?.(s["until"]) do
         yaw = (s["yaw"] || 0) / 1
         at = {Float.round(x - :math.sin(yaw) * ahead, 2), y / 1, Float.round(z - :math.cos(yaw) * ahead, 2)}
         {{x / 1, y / 1, z / 1}, location(ctx.world_id, at, yaw), "the Holo-Crypt of this place"}
