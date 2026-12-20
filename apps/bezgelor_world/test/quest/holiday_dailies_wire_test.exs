@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Quest.HolidayDailiesWireTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerQuestList
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.{HolidayDailies, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{HolidayDailies, MemoryStore, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @dominion 166
@@ -48,9 +48,10 @@ defmodule BezgelorWorld.Quest.HolidayDailiesWireTest do
     WallClock.put_offset!(DateTime.diff(target, DateTime.utc_now(), :millisecond))
   end
 
-  defp ctx(faction, now) do
+  # The player stands with the quest's own giver in view, as the client's ClientQuestAccept needs.
+  defp ctx(faction, now, quest_id) do
     %{
-      visible_creatures: MapSet.new(),
+      visible_creatures: MapSet.new(Relations.givers(quest_id)),
       level: 50,
       race: 1,
       class: 1,
@@ -96,7 +97,7 @@ defmodule BezgelorWorld.Quest.HolidayDailiesWireTest do
     assert offered == Enum.sort(expected), "offered #{inspect(offered)} on 23 December"
 
     Enum.reduce(offered, zone_log, fn quest_id, log ->
-      assert {:ok, log, _events} = QuestLog.accept(log, quest_id, ctx(faction, now)),
+      assert {:ok, log, _events} = QuestLog.accept(log, quest_id, ctx(faction, now, quest_id)),
              "#{quest_id} is offered to a player who logged in on 22 December and is refused"
 
       log
