@@ -3769,6 +3769,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Status: designed (to tune: whether retail made every trophy a guaranteed drop the first time). The item drops
   only for a character who can take the quest: its faction, race and class (a Dominion character gets no Exile
   trophy), so a trophy of a quest nobody of that character's kind can take never fills a bag slot for good (bez-f9c).
+  It also drops only when the quest's Prerequisite entry, if that asks for the state of other quests and nothing else,
+  was met before the kill (GitHub #2350, 2026-12-20). Some bounties are two quests with one name: 9041 from the
+  wanted board and 9042 from the Crazed Zubblehead's tooth. 9042 asks that 9041 is not Accepted; the kill made 9041
+  Achieved and the tooth dropped at once, so one kill paid both. Where: `starter_open?/2`. The entries allow the other
+  half after the bounty is handed in, with a new kill, and that stays. Basis: the quests' own entries; that the check
+  belongs to the drop is ours. Status: designed.
 
 - **Abandoning a quest takes its quest items back, as completing it does.** The items a quest pushed on accept, the
   ones its CollectItem objectives gathered, its starter item and a supplied activation item leave the bags when the
