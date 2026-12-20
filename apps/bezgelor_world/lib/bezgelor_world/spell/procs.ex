@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 57 | the holder entered combat (`Zone.Instance` `update_players_in_combat/1`) | the item special "Ardor - Chance on entering combat to gain a buff to AP" (22826 -> 22827); the AMPs' tooltips: "Upon entering combat, and every ?s thereafter while in combat, grant an Empower" (Locked and Loaded), "Restores 100% health every ?s while in combat" (Regenerator), "While remaining in combat for ?s you restore 20 focus ..." (Attrition), "While in combat and Spell Surge is inactive, restore an additional 3 Spell Power every ?s" (Readiness); each AMP's spell lasts while its holder is in combat (Prerequisite 903, type 28). Only the seven AMPs listen (`@combat_amps`); Ardor, the Shield Modulator item specials and an unnamed test row stay off |
   | 146 | the holder took a critical hit (a direct hit, `Spell.Caster`; the other unit is the attacker) | the item specials "Restore Hope" and "Head Strong", the rune specials "Bulwark" and "Shrug it off"; the AMPs' tooltips: "Taking damage from a Critical Hit, you have a 25% chance to restore 100% health" (Bounce Back), "Taking critical damage grants you a 100% absorb for 5s" (Survival Instincts), "While above ? Volatility, taking critical damage causes you to deal technology damage to ? foes" (Blast Back), "Taking a Critical Hit grants a 20% chance to create a Health Probe" (Health Probes), "Taking a Critical Hit reduces the cooldown of Barrier, Flash, Urgency, and Calm" (Defense Mechanism). Only the six AMPs listen (`@took_crit_amps`); the item and rune specials, item sets and deprecated rows stay off |
+  | 52 | the holder's attack was deflected (a direct hit the other unit avoided, `Zone.Instance`; the other unit is the one that deflected) | the AMPs' tooltips: "When your attack is Deflected gain an Empower. If your attack is Deflected while under Riposte you will gain 10 Suit Power" (Riposte, two rows: the Empower 61031 and, under it, "Riposte Regen" 79258), "Whenever a Finisher is Deflected, gain 3 Psi Points" (Refund, group 252), "Atomize also becomes usable when a foe Deflects one of your attacks" (Weakness into Strength, the Atomize Fluff 54913). Only these three AMPs listen (`@deflected_amps`); the shared Engineer row 137156 (no tooltip), the Warrior item sets, adventure copies and deprecated rows stay off |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
@@ -138,6 +139,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @absorb_broken 131
   @entered_combat 57
   @took_crit 146
+  @attack_deflected 52
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -303,7 +305,20 @@ defmodule BezgelorWorld.Spell.Procs do
     # and Calm" (row 141590)
     58_980
   ]
+  # Trigger 52 (the holder's attack was deflected) is open to the three class AMPs whose tooltips say so.
+  @deflected_amps [
+    # Esper, Refund: "Whenever a Finisher is Deflected, gain 3 Psi Points" (row 135922, finishers:
+    # group 252)
+    57_019,
+    # Medic, Weakness into Strength: "Atomize also becomes usable when a foe Deflects one of your
+    # attacks" (row 141471, while Atomize is on the bar: prerequisite 23997)
+    58_879,
+    # Stalker, Riposte: "When your attack is Deflected gain an Empower. If your attack is Deflected
+    # while under Riposte you will gain 10 Suit Power" (rows 148234 and 208372, direct hits: group 333)
+    59_438
+  ]
   @only_spells %{
+    @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
     @shield_changed => @shield_amps,
     @health_changed => @health_amps,
@@ -414,7 +429,8 @@ defmodule BezgelorWorld.Spell.Procs do
       absorb_hit: @absorb_hit,
       absorb_broken: @absorb_broken,
       entered_combat: @entered_combat,
-      took_crit: @took_crit
+      took_crit: @took_crit,
+      attack_deflected: @attack_deflected
     }
 
   @doc """
