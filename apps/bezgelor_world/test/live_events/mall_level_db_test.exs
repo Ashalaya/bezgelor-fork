@@ -59,8 +59,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   end
 
   test "a boosted level 10 earns no kill experience for a turret, and the saved row keeps 1000 XP" do
-    character = character!()
     zone = zone(4_601)
+    character = character!()
     player = enter_boosted(zone, character)
 
     t = turret(zone)
@@ -76,8 +76,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   end
 
   test "leaving (a logout, or a disconnect that leaves the zone) saves the real level and XP" do
-    character = character!()
     zone = zone(4_602)
+    character = character!()
     player = enter_boosted(zone, character)
     assert {:ok, _entity, _airborne?} = Instance.leave_status(zone, player)
 
@@ -87,8 +87,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   end
 
   test "after a death in the mall the saved row is the real level and XP" do
-    character = character!()
     zone = zone(4_603)
+    character = character!()
     player = enter_boosted(zone, character)
 
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
