@@ -15,11 +15,11 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
   @pos {1000.0, 10.0, 1000.0}
 
-  # Killing Spree (Warrior AMP 148): "Killing a foe restores 100% health" (row 141788 casts 60979,
-  # a 100% heal on the holder).
+  # Killing Spree (Warrior AMP 148): "Killing a foe restores 100% health" (row 141788 casts 60979 on
+  # the holder). The "100%" is the heal row's multiplier (dataBits00 1.0); its amount is the formula's,
+  # 0.5 x Assault Power + 32.86 per level (parameter types 12 and 10), not the whole health bar.
   @killing_spree 148
   @spree_row 141_788
-  @spree_heal 60_979
 
   setup do
     packet_log()
@@ -50,7 +50,9 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
   # Half the player's own max health (its level's, not a test value above it).
   defp half_health(ctx, player) do
-    set_player_health(ctx.zone, player, div(player(ctx.zone, player).max_health, 2))
+    half = div(player(ctx.zone, player).max_health, 2)
+    set_player_health(ctx.zone, player, half)
+    half
   end
 
   # Kill a 1-health creature in front of the player with its default attack.
@@ -63,9 +65,9 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
     Process.sleep(500)
   end
 
-  test "Killing Spree: a kill restores the holder's health to full", ctx do
+  test "Killing Spree: a kill heals the holder", ctx do
     player = warrior(ctx, 1, @killing_spree)
-    half_health(ctx, player)
+    half = half_health(ctx, player)
 
     kill(ctx, player)
 
@@ -74,31 +76,18 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
     assert proc && Map.get(proc.proc, :fired, 0) >= 1, "the kill did not set off Killing Spree's proc: #{inspect(proc)}"
 
     eventually(
-      fn -> player(ctx.zone, player).health == player(ctx.zone, player).max_health end,
+      fn -> player(ctx.zone, player).health >= half + 32 * 50 end,
       2_000,
-      "the kill did not restore the player's health (#{player(ctx.zone, player).health})"
-    )
-  end
-
-  test "Killing Spree's heal (60979) cast on its own heals the holder to full", ctx do
-    player = warrior(ctx, 3, nil)
-    half_health(ctx, player)
-
-    cast(ctx.zone, player, {:spell4, @spree_heal}, player)
-
-    eventually(
-      fn -> player(ctx.zone, player).health == player(ctx.zone, player).max_health end,
-      2_000,
-      "the heal on its own did not restore the player's health (#{player(ctx.zone, player).health})"
+      "the kill did not heal the player (#{player(ctx.zone, player).health} of #{half})"
     )
   end
 
   test "without the AMP a kill heals nothing", ctx do
     player = warrior(ctx, 2, nil)
-    half_health(ctx, player)
+    half = half_health(ctx, player)
 
     kill(ctx, player)
 
-    assert player(ctx.zone, player).health < player(ctx.zone, player).max_health
+    assert player(ctx.zone, player).health <= half
   end
 end
