@@ -53,12 +53,21 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
   defp has?(ctx, player, spell4), do: Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
   defp ids(ctx, player), do: auras(ctx, player) |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.sort()
 
-  # An empty shield, free to regenerate at once, and without the buff.
+  # A shield of 1,000 (property 41, ShieldCapacityMax: a test character wears no shield), empty, free
+  # to regenerate at once, and without the buff.
   defp empty_shield(ctx, player, without) do
     :sys.replace_state(via(ctx.zone), fn state ->
       update_in(state.player_info[player], fn info ->
-        auras = info.auras |> Enum.reject(fn {_id, aura} -> aura.spell4_id == without end) |> Map.new()
-        info |> Map.put(:shield, 0) |> Map.delete(:shield_hit_at) |> Map.put(:auras, auras)
+        auras =
+          (Map.get(info, :auras) || %{}) |> Enum.reject(fn {_id, aura} -> aura.spell4_id == without end) |> Map.new()
+
+        properties = Map.put(Map.get(info, :properties) || %{}, 41, 1000.0)
+
+        info
+        |> Map.put(:shield, 0)
+        |> Map.delete(:shield_hit_at)
+        |> Map.put(:auras, auras)
+        |> Map.put(:properties, properties)
       end)
     end)
   end
