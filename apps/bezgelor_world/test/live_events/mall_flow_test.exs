@@ -135,7 +135,8 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     state: state
   } do
     state = log_in(state, character)
-    assert unit({@thayd, 1}, 68_654) == nil
+    # The previous test's teleporter is taken down by the zone a moment after its event closes.
+    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
     assert updates(mailbox()) == []
 
     # Switched on with the player standing there: the teleporter and Papa Phineas appear, the
