@@ -13166,11 +13166,47 @@ Nexus Survival Kit, had been salvaged into materials).
   it. It was refused and kept before. Where: `Crafting.LootBags.level_bag/1` and
   `for_level/2`, `Crafting.Salvage`. Status: items reference (a pre-launch PTR
   report); the step by the opener's level a designed guess.
+- **The Assorted Runecrafting Bag (83667) rolls as the challenge Runecrafting
+  Bag of the opener's rune tier.** A Daily Rewards bag (DailyLoginReward
+  through AccountItem 245) on login day 14 and every ten days after. Its
+  tooltip ("Contains a random assortment of runecrafting supplies.") names no
+  item, and no archived page or report gives its contents. It rolls as the
+  Runecrafting Bag of the highest rune tier the opener can use (above, Lesser
+  83755 to Superb 83760). The client's runes of each tier require levels 0, 10,
+  20, 30, 40 and 50 (Item2, for example the Fire Rune: Critical Hit of each
+  tier, 78240 to 78320), so the bag rolls as the Lesser bag below level 10, the
+  Refined bag at 30-39 and the Superb bag from 50. It was refused and kept
+  before (report 3374). Where: `Crafting.LootBags.level_bag/1` and
+  `for_level/2`, `Crafting.Salvage`. Status: designed guess (the tier levels
+  derived); retail contents unknown.
+- **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
+  item.** They are the PathReward items of path levels 15 (49993-49996) and 30
+  (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,
+  Explorer), with empty tooltips. The archived Jabbithole pages of the
+  Soldier's, Scientist's and Explorer's kits (snapshots of 17 March 2015:
+  [49993](https://web.archive.org/web/20150317173020/http://www.jabbithole.com/items/soldiers-upgrade-kit-49993),
+  [49997](https://web.archive.org/web/20150317182454/http://www.jabbithole.com/items/soldiers-upgrade-kit-49997),
+  [49995](https://web.archive.org/web/20150317162324/http://www.jabbithole.com/items/scientists-upgrade-kit-49995),
+  [49999](https://web.archive.org/web/20150317151858/http://www.jabbithole.com/items/scientists-upgrade-kit-49999),
+  [49996](https://web.archive.org/web/20150317202537/http://www.jabbithole.com/items/explorers-upgrade-kit-49996),
+  [50000](https://web.archive.org/web/20150317200002/http://www.jabbithole.com/items/explorers-upgrade-kit-50000))
+  record two items per kit, each in half of the kit's recorded openings (from
+  17 of 34 to 57 of 114), so every open gives both. At level 15 they are the
+  path's AMP Power Upgrade (49985-49988) and a Festival Tier 3 FABkit (20587);
+  at level 30 the path's Ability Tier Point Unlock (49989-49992) and its 14-slot
+  bag (The Colonel's Satchel 19274, The Doctor's Baggage 19276, The Founder's
+  Suitcase 19277). The Settler's two kits have no archived page. They give the
+  Settler's items of the same Item2 blocks: the Settler's AMP Power Upgrade
+  (49986) with the FABkit, and the Settler's Ability Tier Point Unlock (49990)
+  with The Mayor's Briefcase (19275). They were refused and kept before (report
+  3374). Where: `Crafting.LootBags.path_kit/1`, `Crafting.Salvage`. Status:
+  reference (archived Jabbithole pages); the Settler's kits derived.
 - **Not designed, so refused:** the other loot bags of the login days
   (Crafting Vouchers, Elder Gem
-  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
-  Runecrafting Bag, Crafting Material Bag, Phageform Mount
-  Customization; the Housing Decor Bag now opens, below; the Plump Purse and the Nexus Survival Kit now open, above).
+  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Crafting
+  Material Bag, Phageform Mount Customization; the Housing Decor Bag now opens, below; the Plump
+  Purse, the Nexus Survival Kit and the Assorted Runecrafting Bag now open,
+  above).
   Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
