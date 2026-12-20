@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
   @impl true
   def on_public_event_finish(@event, _result, ctx),
-    do: {stop(), %{Context.state(ctx) | open: nil}}
+    do: {[], %{Context.state(ctx) | open: nil}}
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
@@ -102,6 +102,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
+  # A timer set in a store that is done, or in a run that was left, finds another step open and does nothing.
   @impl true
   def on_timer(:clock, _data, ctx) do
     if Context.state(ctx).open in @steps and status(ctx, @clock) == :inactive,
@@ -122,7 +123,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
   # -- the steps ------------------------------------------------------------------------------
 
-  defp opened(@greeter, ctx), do: stop() ++ Enum.flat_map(@steps, &open_for_business(&1, ctx))
+  defp opened(@greeter, ctx), do: Enum.flat_map(@steps, &open_for_business(&1, ctx))
   defp opened(@gather, _ctx), do: [say(@gather_line)]
 
   defp opened(step, ctx) do
@@ -135,13 +136,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
     if step == @last do
       line = if status(ctx, @clock) == :failed, do: @late_line, else: @in_time_line
-      stop() ++ burst ++ [say(line)]
+      burst ++ [say(line)]
     else
-      [{:cancel_timer, :refill} | burst]
+      burst
     end
   end
-
-  defp stop, do: [{:cancel_timer, :clock}, {:cancel_timer, :refill}]
 
   defp say(line), do: {:talking_head, :players, {:text, line, @announcer}}
 
@@ -151,8 +150,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
     stock([door, present], ctx) ++ [{:door, {:creature_id, wall}, :close}]
   end
 
-  # Puts back the placed units of `ids` that are broken. What they drop is the station's gift and no
-  # ordinary loot.
+  # Puts back the placed units of `ids` that are broken. None drops ordinary loot, and only a present holds
+  # a gift: the rows' TargetGroups list the doors as well, and the client's text for a gift is "a prize found
+  # in a Doorbuster present you broke open".
   defp stock(ids, ctx) do
     standing =
       for id <- ids, c <- Context.creatures(ctx, id), do: {id, c.spawn_position || c.position}
@@ -172,7 +172,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
              display_info: spawn.display_info,
              outfit_info: spawn.outfit_info}
 
-    missing ++ for(id <- ids, do: {:set_flags, {:creature_id, id}, %{no_loot: true}})
+    flags =
+      for id <- ids,
+          do: {:set_flags, {:creature_id, id}, %{no_loot: true, no_gift: is_map_key(@doors, id)}}
+
+    missing ++ flags
   end
 
   defp status(ctx, objective) do

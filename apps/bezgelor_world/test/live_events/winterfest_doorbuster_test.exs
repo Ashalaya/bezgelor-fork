@@ -167,6 +167,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     :ok
   end
 
+  # What lies on the mall's floor: `{kind, item}`.
+  defp gifts({world_id, instance_id}) do
+    drops = Instance.loot_list(GenServer.whereis(Instance.via_tuple(world_id, instance_id))).drops
+    for d <- drops, do: {d.drop.kind, d.drop[:item_id]}
+  end
+
   defp empty(zone, player, {step, door, _wall, present, _item}) do
     await_status(zone, step, :active)
     break_door(zone, player, door)
@@ -303,16 +309,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     gather(zone, [player])
     {step, door, _wall, present, item} = @first_store
     break_door(zone, player, door)
+    assert gifts(zone) == [], "a broken door left a gift"
 
     for unit <- Enum.take(alive(zone, present), 5), do: break(zone, player, unit)
     _ = Instance.info(zone)
     assert count(zone, step) == 0, "a broken present counted before its gift was taken"
 
-    {world_id, instance_id} = zone
-    drops = Instance.loot_list(GenServer.whereis(Instance.via_tuple(world_id, instance_id))).drops
-
-    assert for(d <- drops, do: {d.drop.kind, d.drop[:item_id]}) ==
-             List.duplicate({:virtual, item}, 5)
+    assert gifts(zone) == List.duplicate({:virtual, item}, 5)
 
     Instance.loot(zone, player, :vacuum)
     _ = Instance.info(zone)
@@ -430,8 +433,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     await_status(zone, @greeter, :active)
     assert_whole(zone)
 
-    # The clock of the run that was left does not start in the new one.
-    refute eventually(fn -> status(zone, @clock) != :inactive end, 9_000)
+    # The clock of the run that was left does not start in the new one, which is still at the greeter.
+    refute eventually(fn -> status(zone, @clock) != :inactive end, 9_000),
+           "the clock of the run before started in this one"
 
     gather(zone, [player])
     for store <- @stores, do: empty(zone, player, store)
