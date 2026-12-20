@@ -9,6 +9,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest.Steps do
   def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
 
+  # A goal the test makes fail (the 210 s gate, whose own clock is too long to wait for here).
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -331,6 +335,46 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@gate].status == :failed
   end
 
+  # A station that ran out of time is closed and not won: the 210 s gate is the station's time goal
+  # (`run.time_goals`), so examining the displays after it failed does not win the station.
+  defp stations_won(e), do: e.run_wins |> Map.get(1, MapSet.new()) |> MapSet.size()
+
+  test "displays examined in time win the station" do
+    e = at_the_station()
+    {e, _} = examine_all(e)
+    assert e.objectives[@displays].status == :succeeded
+    assert stations_won(e) == 1
+  end
+
+  test "displays examined after the 210-second gate ran out do not win the station" do
+    e = at_the_station()
+    activated_at = e.objectives[@gate].activated_at
+    {e, _} = PublicEvent.tick(e, activated_at + 210_001, %{@gather => 3})
+    assert e.objectives[@gate].status == :failed
+
+    {e, _} = examine_all(e)
+    assert e.objectives[@displays].status == :succeeded
+
+    assert stations_won(e) == 0,
+           "the station was won after its gate failed: #{inspect(e.run_wins)}"
+  end
+
+  test "the Chua display alone is not the station: it is won only with the whole display step" do
+    e = at_the_station()
+    e = examine(e, @player.guid, @chua_display)
+    assert e.objectives[@chua].status == :succeeded
+    assert e.objectives[@displays].status == :active
+    assert stations_won(e) == 0, "the Chua display alone won the station: #{inspect(e.run_wins)}"
+
+    {e, _} = examine_all(e)
+    assert e.objectives[@displays].status == :succeeded
+    assert stations_won(e) == 1
+  end
+
+  test "the station's time goal is its gate" do
+    assert BezgelorWorld.PublicEvent.Run.time_goal(definition(), @gather) == @gate
+  end
+
   defp transitions(out), do: for({:transition, t} <- out, do: t)
 
   # -- the station's script ---------------------------------------------------------------
@@ -510,6 +554,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.Winterfest.AutoMania
   alias BezgelorWorld.Test.SpellPacketDecode
 
@@ -957,5 +1002,376 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     assert Enum.all?(found, &(&1.ai.patrol_enabled == false)), "a bot is still on the circuit"
     refute Enum.any?(found, &(&1.ai.state in [:patrol, :wandering])), "a bot walks on"
     for c <- found, do: assert(c.ai.spawn_position == c.entity.position)
+  end
+
+  # -- how the station ends, in a real mall zone ---------------------------------------------
+  #
+  # Lost (the 210 s gate runs out), left (a member goes), died, joined late, and a second run in the
+  # same zone after the last player's real leave. Each ends with what the station leaves behind: the
+  # bots stood down on the mall's faction with no circuit, and a run that goes on and pays what the
+  # rule says (25 for the Main Event and 10 for each station won while a member).
+
+  @cold_cash 9
+  @showroom_gather 4578
+  @main 4577
+
+  defp cold_cash(id), do: get_in(MemoryStore.dump(id), [:currency, @cold_cash]) || 0
+
+  defp status(zone, id), do: (objective(zone, id) || %{})[:status]
+
+  defp await_status(zone, id, status, ms \\ 10_000) do
+    eventually(fn -> status(zone, id) == status end, ms) ||
+      flunk(
+        "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
+  end
+
+  # Another player of the test, with a store of their own, standing in the store.
+  defp another_player(zone, n, opts \\ []) do
+    id = 975_700_000 + n * 1_000_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    guid =
+      enter(zone, connection(), [id: id, position: @store, character: [level: 20]] ++ opts)
+
+    # The bots are level 50: the zone recomputes a level 20 maximum, so the player is given health the
+    # fight cannot take (as the first player of each test is).
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+    {id, guid}
+  end
+
+  # The player as the zone holds them (health), or nil when they are not in it.
+  defp player_health(zone, guid) do
+    pid = GenServer.whereis({:via, Registry, {BezgelorWorld.ZoneRegistry, zone}})
+
+    case :sys.get_state(pid).entities[guid] do
+      nil -> nil
+      entity -> entity.health
+    end
+  end
+
+  # The bots stand where the mall left them: on the friendly faction, idle, off any circuit.
+  defp bots_stood_down?(zone) do
+    found = bots(zone)
+
+    length(found) == 5 and
+      Enum.all?(found, fn c ->
+        c.entity.faction == @friendly and not c.ai.patrol_enabled and
+          c.ai.state not in [:patrol, :wandering] and c.ai.state != :combat
+      end)
+  end
+
+  defp bots_out?(zone) do
+    found = bots(zone)
+
+    length(found) == 5 and
+      Enum.all?(found, &(&1.entity.faction == @hostile and &1.ai.patrol_enabled))
+  end
+
+  # A press by a player who came after the first one (or came back): the caster of a player who has
+  # only just entered answers a little after `enter/3` returns, so the press is made again, up to three
+  # times, until the cast is confirmed; what the player's connection received is named when it never is.
+  defp press_when_ready(zone, guid, unit, attempts \\ 3) do
+    Instance.activate_unit(zone, guid, unit, :cast, 1)
+
+    receive do
+      {:sent, :server_spell_confirm_cast, data, verdict} ->
+        assert verdict == :ok, "the client rejects the display's cast: #{inspect(verdict)}"
+        assert SpellPacketDecode.confirm(data).primary_target_id == unit
+    after
+      2_500 ->
+        if attempts > 1 do
+          _ = collect_packets_for(500)
+          press_when_ready(zone, guid, unit, attempts - 1)
+        else
+          got = for {:sent, op, _data, _verdict} <- collect_packets_for(500), do: op
+
+          flunk(
+            "no ServerSpellConfirmCast for display #{unit} in three presses; the connection got " <>
+              "#{inspect(Enum.uniq(got))}, the player's health is #{inspect(player_health(zone, guid))}"
+          )
+        end
+    end
+  end
+
+  # Examine `units` as `guid`, one press each, waiting for the zone to count each.
+  defp examine_units(zone, guid, units) do
+    for unit <- units do
+      before = object_count(zone, @displays) || 0
+      press_when_ready(zone, guid, unit)
+
+      assert eventually(fn -> (object_count(zone, @displays) || 0) > before end, 5_000) ||
+               flunk("a display did not count: #{inspect(objective(zone, @displays))}")
+    end
+  end
+
+  defp display_units(zone) do
+    units =
+      for id <- @display_ids, c <- creatures_of(zone, id, @store, 40.0), do: c.entity.guid
+
+    assert length(units) == 6, "the store holds #{length(units)} of the six displays"
+    units
+  end
+
+  # Succeed an objective of the run as a group would, once the run has come to it.
+  defp succeed(zone, id) do
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, id}])
+    await_status(zone, id, :succeeded)
+  end
+
+  # The rest of the drawn run after the AutoMania station, to the Main Event's completing objective:
+  # each later step succeeded as a group would, then the showroom's gather and the Main Event.
+  defp finish_run(zone) do
+    after_steps =
+      running(zone).run.sequence
+      |> Enum.drop_while(&(@displays not in &1))
+      |> Enum.drop(1)
+      |> Enum.take_while(&(@showroom_gather not in &1))
+
+    for step <- after_steps, id <- step, do: succeed(zone, id)
+    succeed(zone, @showroom_gather)
+    await_status(zone, @main, :active)
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @main}])
+    assert eventually(fn -> running(zone) == nil end, 10_000) || flunk("the run did not end")
+  end
+
+  # The stations the drawn run plays from AutoMania's on (what a member present at AutoMania's start
+  # is paid ten for each of, when they are won).
+  defp stations_from_automania(zone) do
+    stations = running(zone).run.stations
+    index = Enum.find_index(stations, fn st -> @displays in List.flatten(st) end)
+    length(stations) - index
+  end
+
+  setup do
+    for id <- [7_701], do: MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(7_701) end)
+    :ok
+  end
+
+  describe "LOST: the gate runs out" do
+    test "the station is closed, the run goes on, nothing is paid for it and the bots stand down" do
+      zone = zone()
+      player = at_the_station(zone)
+
+      :ok =
+        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      assert bots_out?(zone)
+
+      assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @gate}])
+      await_status(zone, @gate, :failed)
+
+      # The station that ran out of time is closed: the display count and the Chua display are done
+      # for the run's purposes, and the run moves on to the next step.
+      await_status(zone, @displays, :succeeded)
+      await_status(zone, @chua, :succeeded)
+      next = next_step(zone)
+
+      if next != nil do
+        assert eventually(fn -> match?(%{status: :active}, objective(zone, next)) end, 10_000) ||
+                 flunk("the run did not go on: #{inspect(running(zone))}")
+      end
+
+      # The bots are the mall's cast again, with no circuit.
+      assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
+               flunk(
+                 "the bots: #{inspect(Enum.map(bots(zone), &{&1.entity.faction, &1.ai.state}))}"
+               )
+
+      # The run goes to its end and pays 25 and ten for each station that was won: AutoMania's is
+      # not one of them, the others of the run (and the run's own count) are.
+      finish_run(zone)
+      stations = 3
+
+      assert eventually(fn -> cold_cash(7_701) == 25 + 10 * (stations - 1) end, 5_000) ||
+               flunk(
+                 "a run that lost AutoMania paid #{cold_cash(7_701)}, not #{25 + 10 * (stations - 1)}"
+               )
+
+      assert script_errors(zone) == []
+    end
+
+    test "the displays examined after the gate ran out do not win the station" do
+      zone = zone()
+      player = at_the_station(zone)
+
+      :ok =
+        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @gate}])
+      await_status(zone, @displays, :succeeded)
+
+      # A player who still presses the displays adds nothing to the closed station.
+      for unit <- display_units(zone), do: press(zone, player, unit)
+      finish_run(zone)
+
+      assert eventually(fn -> cold_cash(7_701) == 45 end, 5_000) ||
+               flunk("a lost AutoMania paid #{cold_cash(7_701)}, not 25 + 10 + 10")
+    end
+  end
+
+  describe "WON, for the pay the lost station is compared with" do
+    test "a won station pays ten more: 55 for the three stations" do
+      zone = zone()
+      player = at_the_station(zone)
+
+      :ok =
+        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      examine_units(zone, player, display_units(zone))
+      await_status(zone, @displays, :succeeded)
+      finish_run(zone)
+
+      assert eventually(fn -> cold_cash(7_701) == 55 end, 5_000) ||
+               flunk("a run with three stations won paid #{cold_cash(7_701)}, not 55")
+    end
+  end
+
+  describe "LEFT: a member goes" do
+    test "the station goes on for the one who stays, and the one who left is paid nothing" do
+      zone = zone()
+      a = at_the_station(zone)
+      {id_b, b} = another_player(zone, 1)
+      :ok = Instance.update_entity(zone, a, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+      :ok = Instance.update_entity(zone, b, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      assert {:ok, _entity} = Instance.leave(zone, a)
+      _ = Instance.info(zone)
+      assert running(zone) != nil, "the run ended with one player still in the mall"
+
+      # The bots are still out, the gate still runs, the count still waits for the one who stayed.
+      assert bots_out?(zone)
+      assert status(zone, @gate) == :active
+      assert status(zone, @displays) == :active
+
+      examine_units(zone, b, display_units(zone))
+      await_status(zone, @displays, :succeeded)
+
+      assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
+               flunk("the bots did not stand down")
+
+      # The one who stayed joined at AutoMania: ten for each station from it, and the Main Event's 25.
+      owed = 25 + 10 * stations_from_automania(zone)
+      finish_run(zone)
+
+      assert eventually(fn -> cold_cash(id_b) == owed end, 5_000) ||
+               flunk("the one who stayed was paid #{cold_cash(id_b)}, not #{owed}")
+
+      assert cold_cash(7_701) == 0
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "DIED: a player is killed in the store" do
+    test "a level 10 player the level 50 bots kill: the station and the run stand, the bots stand down at the end" do
+      zone = zone()
+      # A player of level 10 (the mall admits level 10 and up) with the health the test builds.
+      MemoryStore.reset(7_701)
+
+      player =
+        enter(zone, connection(),
+          position: @store,
+          character: [level: 10],
+          health: 1_000
+        )
+
+      assert eventually(fn -> running(zone) != nil end, 10_000) || flunk("no run")
+      play_steps_before_displays(zone)
+      assert eventually(fn -> bots_out?(zone) end, 10_000) || flunk("the bots did not come out")
+
+      # The bots, level 50 and hostile, kill the level 10 player where they stand among them.
+      assert eventually(fn -> (player_health(zone, player) || 0) <= 0 end, 60_000) ||
+               flunk(
+                 "the bots did not kill the level 10 player: #{inspect(player_health(zone, player))}"
+               )
+
+      # The station is not failed by it: the gate runs on, the count waits, the run stands.
+      assert status(zone, @displays) == :active
+      assert status(zone, @gate) == :active
+      assert running(zone) != nil
+
+      # The bots drop the dead player and go on with the station (still out for the count).
+      assert bots_out?(zone)
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "JOINED LATE: a player arrives while the station runs" do
+    test "they count towards the six, are paid for the station and the bots are out for them too" do
+      zone = zone()
+      a = at_the_station(zone)
+      :ok = Instance.update_entity(zone, a, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+      units = display_units(zone)
+      examine_units(zone, a, Enum.take(units, 3))
+      assert object_count(zone, @displays) == 3
+
+      {id_b, b} = another_player(zone, 2)
+      assert bots_out?(zone)
+
+      # The late arrival has every display to themselves too: their three more make the six.
+      examine_units(zone, b, Enum.take(units, 3))
+      await_status(zone, @displays, :succeeded)
+      assert status(zone, @gate) == :succeeded
+
+      # Present from AutoMania on: ten for each station from it, and the Main Event's 25.
+      owed = 25 + 10 * stations_from_automania(zone)
+      finish_run(zone)
+
+      assert eventually(fn -> cold_cash(id_b) == owed end, 5_000) ||
+               flunk("the late arrival was paid #{cold_cash(id_b)}, not #{owed}")
+
+      assert cold_cash(7_701) == 55
+    end
+  end
+
+  describe "a second run in the same zone" do
+    test "the last player's leave cleans the station up, and the next run plays it again" do
+      zone = zone()
+      player = at_the_station(zone)
+
+      :ok =
+        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      units = display_units(zone)
+      examine_units(zone, player, Enum.take(units, 3))
+
+      # The only player leaves for real: the run is reset, the bots are the mall's cast again.
+      assert {:ok, _entity} = Instance.leave(zone, player)
+      _ = Instance.info(zone)
+
+      assert eventually(fn -> running(zone) == nil end, 10_000) ||
+               flunk("the run outlived its player")
+
+      assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
+               flunk(
+                 "the bots: #{inspect(Enum.map(bots(zone), &{&1.entity.faction, &1.ai.state}))}"
+               )
+
+      Process.sleep(2_500)
+      assert bots_stood_down?(zone), "a bot walked on after the run ended"
+
+      # The same player comes back: a new run, the station plays from its start, the count is at 0 and
+      # the displays are theirs again.
+      player = at_the_station(zone)
+
+      :ok =
+        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+      assert match?(%{required: 6, count: 0}, objective(zone, @displays))
+      assert bots_out?(zone)
+
+      examine_units(zone, player, display_units(zone))
+      await_status(zone, @displays, :succeeded)
+      assert eventually(fn -> bots_stood_down?(zone) end, 10_000) || flunk("the bots stayed out")
+      finish_run(zone)
+
+      assert eventually(fn -> cold_cash(7_701) == 55 end, 5_000) ||
+               flunk("the second run paid #{cold_cash(7_701)}, not 55")
+
+      assert script_errors(zone) == []
+    end
   end
 end
