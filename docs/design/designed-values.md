@@ -18374,8 +18374,9 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
 - **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
   2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
-  station won (the 679 entry's `run.time_goals` names a station's time goal only for the Bargain Basement, 4608,
-  which still closes with its plushies). A station is won when every objective of its last step has succeeded
+  station won (the 679 entry's `run.time_goals` names a station's time goal only for the stations whose clock closes
+  them: the Bargain Basement, 4609 by 4608, which still closes with its plushies, and the Shop Till You Drop,
+  4603 by 4602). A station is won when every objective of its last step has succeeded
   (AutoMania's display count 4568 and the Chua display 5102). AutoMania's 210 s gate (4527) is not a time goal: when
   it runs out it fails, its 100 medal points are not scored, and the station goes on with its bots in the room until
   the count is done; the station is then won and paid as if done in time. Basis: the recordings of AutoMania C and E
@@ -18436,6 +18437,13 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
   AutoMania store is upstairs, and the run walks the ground floor's stores first and the upstairs ones next. A
   recording of a full retail run would settle the order.
+
+- **Not done (AutoMania presentation and rules, named differences from the recordings).** The announcer lines
+  636365 (gather), 636368 and 636369 (the bots overload), 636370, 636371 (new waves), 636374 (reminder) and the
+  closing lines 636376, 636377 and 636379 are not sent. No sound. The class bar is not replaced by the one button
+  (Shock-N-Awe, 637687). The bots are all in the room at once, not in waves. All six displays can be examined at
+  any time, not one at a time (retail: one glows at a time). `provenance` of the omissions: `reference` (the
+  recordings), not a design choice.
 
 ### The Shop Till You Drop station (SuperMall, 2026-12-19)
 

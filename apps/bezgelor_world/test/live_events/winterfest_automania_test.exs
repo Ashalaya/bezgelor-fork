@@ -335,8 +335,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@gate].status == :failed
   end
 
-  # A station that ran out of time is closed and not won: the 210 s gate is the station's time goal
-  # (`run.time_goals`), so examining the displays after it failed does not win the station.
+  # The 210 s gate is no time goal: a station whose gate ran out is still won when its displays are
+  # examined after it (it costs only the bonus).
   defp stations_won(e), do: e.run_wins |> Map.get(1, MapSet.new()) |> MapSet.size()
 
   test "displays examined in time win the station" do
