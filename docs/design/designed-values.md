@@ -1565,7 +1565,8 @@ Within each area the most gameplay-relevant entries come first.
   CCStateBreak row), and Avatus's Dimensional Rift (70511, 70512) puts units there
   the same way. Before, the client drew the golden ring and the fight went on.
   The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
-  only change the planes. Not modelled: the second press that ends the Void early, and
+  only change the planes. A creature left with an empty threat list leaves the fight and heals to full at once
+  (our choice; retail's timing is not known). Not modelled: the second press that ends the Void early, and
   whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
   `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
   designed (from the tooltip).
