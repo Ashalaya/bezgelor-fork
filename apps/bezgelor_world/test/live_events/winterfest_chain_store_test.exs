@@ -216,8 +216,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     assert eventually(fn -> match?(%{status: :failed}, objective(zone, @lose_rule)) end, 5_000),
            "the chain did not catch the player: #{inspect(objective(zone, @lose_rule))}"
 
-    # The caught member carries the client's Chained spell of what caught them.
-    await_spell_start(@anchor_spell, 2_000)
+    # The caught member carries the client's Chained spell of what caught them: the anchor's, or a
+    # bot's if one of the patrolling bots came within reach first.
+    await_spell_start([@anchor_spell, @chainbot_spell], 2_000)
 
     # A catch costs the lose rule's points only: the store is not lost, its goal stays open and
     # its count stays where it was.
@@ -244,7 +245,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
 
   test "the sweep runs one timer after a catch: about one sweep per period, not two" do
     zone = zone()
-    _player = enter(zone, connection(), position: anchor(zone).entity.position, health: 10_000_000)
+
+    _player =
+      enter(zone, connection(), position: anchor(zone).entity.position, health: 10_000_000)
+
     open(zone)
     assert :ok = trigger(zone, "ChainStore", :on_timer, [:chain_sweep, nil])
     assert eventually(fn -> match?(%{status: :failed}, objective(zone, @lose_rule)) end, 5_000)
@@ -330,7 +334,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @station)) end, 5_000)
 
     assert eventually(
-             fn -> bots(zone) != [] and Enum.all?(bots(zone), &(length(&1.ai.patrol_waypoints) <= 1)) end,
+             fn ->
+               bots(zone) != [] and Enum.all?(bots(zone), &(length(&1.ai.patrol_waypoints) <= 1))
+             end,
              3_000
            ),
            "a chain bot still walks its square after the store is won"
@@ -347,7 +353,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     assert :ok = activity(zone, {:start, @event, :gm})
 
     assert eventually(
-             fn -> bots(zone) != [] and Enum.all?(bots(zone), &(length(&1.ai.patrol_waypoints) == 4)) end,
+             fn ->
+               bots(zone) != [] and Enum.all?(bots(zone), &(length(&1.ai.patrol_waypoints) == 4))
+             end,
              4_000
            ),
            "the second run's bots did not walk their rounds"
