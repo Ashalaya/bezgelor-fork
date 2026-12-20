@@ -28,7 +28,17 @@ defmodule BezgelorWorld.Spell.SpellModification do
   are reduced by $(smod=419.mod00pctSub)" (type 1, 0.98), the Spellslinger's "Decreases the cooldown
   on your Path action by $(smod=425.mod0pctSub)" (type 0, 0.83 of the base).
 
-  A stacked aura counts once per stack ("for each stack"). Only the rows of `@rows` run, each
+  ModifySpellEffect (effectType 56) does the same to effect rows (`Spell4EffectModification`, the same
+  fields and an effect type; the delta 0x1403d6f20 is 0x1403d6d70's, the rebuild 0x1403d4910). Its row
+  selects (0x1405d8ea1) by `dataBits00` an effect row, or by `dataBits01` an effect group (the groups of
+  an effect row's Spell4EffectGroupList), every modification row applying; or, with `dataBits04` set,
+  by `dataBits02` a Spell4Base or `dataBits03` a spell group, each effect of their spells taking the
+  modification rows of its effect type. The parameters read here are 4, the duration (Void Touch's buff
+  "Void Touch duration increased by 4s per stack", the Warrior's Combat Tactics "Increases the duration of
+  Overdrive and Juggernaut by $(emod=549.mod01ms)s"), and 6 to 15, `dataBits00` to `09` (0x1407a1c30),
+  each read as its effect type's SpellEffectType says (a float, a signed or an unsigned integer).
+
+  A stacked aura counts once per stack ("for each stack"), each stack after the ones before it. Only the rows of `@rows` run, each
   checked against its tooltip; the others stay as they were (`docs/design/designed-values.md`,
   "ModifySpell"). Nano Field's and Barrier's rows keep their own handling (`Spell.Vital`,
   `Spell.Caster`).
@@ -69,14 +79,58 @@ defmodule BezgelorWorld.Spell.SpellModification do
     208_792
   ]
 
+  # The verified ModifySpellEffect rows, by the tooltip that names them.
+  @effect_rows [
+    # Spellslinger, Void Touch's buff (43317): "Void Touch duration increased by 4s per stack" (effect
+    # 98945, at most 20 s).
+    99_029,
+    # Warrior AMPs, Combat Tactics (59184 to 59186): "Increases the duration of $(spell=42908) and
+    # $(spell=32596) by $(emod=549.mod01ms)s" (0.8, 1.6 and 2.4 s on effect group 13).
+    147_641,
+    147_654,
+    147_656,
+    # Warrior AMP 104, Can't Stop, Won't Stop (59210): "Reduces Kinetic Energy decay and Kinetic Drain
+    # effects by 20%" (the drains of effect group 23: 0.8 of dataBits01 and 02). And Smackdown's tier 8
+    # (69571), "Reduce Kinetic Energy drain effects by 20%", the same row on the same group.
+    228_531,
+    174_723,
+    # Engineer AMPs: Hardened Armor (57238 to 57240), "Increases Mitigation Percentage while in Mode:
+    # Provoke by $(smod=555.mod1pct)" (+0.02 to effect 174533's value); Provocation Boost (57140 to
+    # 57142), Mode: Provoke's threat (+0.02 to effect 93269's); Empowered Eradication (57118 to 57121),
+    # "Increases Mode: Eradicate's Assault Power gain by $(smod=558.mod1pct)" (+0.01 to effect 104980's).
+    136_481,
+    159_911,
+    159_913,
+    158_887,
+    158_910,
+    158_912,
+    160_024,
+    160_051,
+    160_053,
+    # Engineer, Electro-Drill's Empower (87978): "Increases $(spell=87970) by $(smod=666.mod01pct) per
+    # stack" (+0.1 to the damage rows of spell group 765). At Electro-Drill's tier 5 (87986) "$(spell=87978)
+    # now affects $(spell=41477) and $(spell=41341)": the same on groups 769 (Quick Burst) and 782 (Bio
+    # Shell's blast), held by 44288 (Electro-Drill's rank).
+    230_321,
+    231_205,
+    231_755,
+    # Warrior, Atomic Slash's tiers (88549, 88550): "the damage your $(spell=36227) deals is increased
+    # by $(smod=673.mod01pct) per stack" (+0.15 to the damage rows of spell group 666).
+    231_845,
+    231_842,
+    # Esper, Mind Burst's tier 8 (87516): "Empower: Increases $(spell=44641) damage by
+    # $(spell=87516.lasdata00pct)" (+1.0 to the damage rows of spell group 752).
+    228_936
+  ]
+
   @doc "The ModifySpell rows that run here."
   @spec rows() :: [non_neg_integer()]
-  def rows, do: @rows
+  def rows, do: @rows ++ @effect_rows
 
   @doc "Does a ModifySpell row run here?"
   @spec row?(map() | non_neg_integer()) :: boolean()
   def row?(%{id: id}), do: row?(id)
-  def row?(id), do: id in @rows
+  def row?(id), do: id in @rows or id in @effect_rows
 
   @doc "The ModifySpell rows of a unit's auras, `{row id, stacks}`, in the order they landed."
   @spec auras([map()]) :: [{non_neg_integer(), pos_integer()}]
@@ -111,6 +165,120 @@ defmodule BezgelorWorld.Spell.SpellModification do
     end
   end
 
+  @doc """
+  An effect row as the unit's ModifySpellEffect auras make it: its `durationTime` and `dataBits00` to
+  `dataBits09`.
+  """
+  @spec effect(map(), map()) :: map()
+  def effect(row, %{spell_mods: [_ | _] = mods} = unit) do
+    case for_effect(row, mods, unit) do
+      [] -> row
+      modifications -> modify_effect(row, modifications)
+    end
+  end
+
+  def effect(row, _unit), do: row
+
+  defp for_effect(row, mods, unit) do
+    for {mod_id, stacks} <- mods,
+        mod_id in @effect_rows,
+        {:ok, mod} <- [Store.get(:spell4_effects, mod_id)],
+        {:ok, type_filter} <- [selects_effect(mod, row)],
+        Prerequisite.met?(Map.get(mod, :prerequisiteIdCasterPersistence, 0) || 0, unit),
+        modification <- Store.get_spell4_effect_modifications(mod_id),
+        type_filter == :any or Map.get(modification, :effectTypeEnum) == type_filter,
+        stack <- 1..stacks,
+        do: per_stack(modification, stack)
+  end
+
+  # 0x1405d8ea1: an effect row, an effect group (every modification row), or a Spell4Base or spell
+  # group with dataBits04 set (the modification rows of the effect's type).
+  defp selects_effect(mod, row) do
+    spell4_id = Map.get(row, :spellId, 0)
+
+    cond do
+      (Map.get(mod, :dataBits00, 0) || 0) != 0 ->
+        if mod.dataBits00 == Map.get(row, :id), do: {:ok, :any}, else: :error
+
+      (Map.get(mod, :dataBits01, 0) || 0) != 0 ->
+        groups = Store.get_spell4_effect_groups(Map.get(row, :spell4EffectGroupListId, 0) || 0)
+        if mod.dataBits01 in groups, do: {:ok, :any}, else: :error
+
+      (Map.get(mod, :dataBits04, 0) || 0) == 0 ->
+        :error
+
+      (Map.get(mod, :dataBits02, 0) || 0) != 0 ->
+        if CooldownModifier.matches?(0, mod.dataBits02, spell4_id),
+          do: {:ok, Map.get(row, :effectType)},
+          else: :error
+
+      (Map.get(mod, :dataBits03, 0) || 0) != 0 ->
+        if CooldownModifier.matches?(2, mod.dataBits03, spell4_id),
+          do: {:ok, Map.get(row, :effectType)},
+          else: :error
+
+      true ->
+        :error
+    end
+  end
+
+  @param_duration 4
+
+  defp modify_effect(row, modifications) do
+    types = Store.get_spell_effect_data_types(Map.get(row, :effectType, 0))
+
+    row =
+      if Enum.any?(modifications, &(&1.modificationParameterEnum == @param_duration)),
+        do:
+          Map.put(
+            row,
+            :durationTime,
+            max(
+              trunc_value(modifications, @param_duration, Map.get(row, :durationTime, 0) || 0),
+              0
+            )
+          ),
+        else: row
+
+    Enum.reduce(0..9, row, fn i, row ->
+      param = 6 + i
+
+      if Enum.any?(modifications, &(&1.modificationParameterEnum == param)) do
+        key = :"dataBits0#{i}"
+        type = Enum.at(types, i)
+        base = decode(Map.get(row, key, 0) || 0, type)
+        Map.put(row, key, encode(float_value(modifications, param, base), type))
+      else
+        row
+      end
+    end)
+  end
+
+  # SpellEffectType dataType: 0 and 3 a float, 1 a signed integer, 2 an unsigned one (0x1407a1c30).
+  defp decode(bits, type) when type in [0, 3] do
+    <<f::float-little-32>> = <<bits::unsigned-little-32>>
+    f
+  end
+
+  defp decode(bits, 1) do
+    <<i::signed-little-32>> = <<bits::unsigned-little-32>>
+    i * 1.0
+  end
+
+  defp decode(bits, _type), do: bits * 1.0
+
+  defp encode(value, type) when type in [0, 3] do
+    <<bits::unsigned-little-32>> = <<value::float-little-32>>
+    bits
+  end
+
+  defp encode(value, 1) do
+    <<bits::unsigned-little-32>> = <<trunc(value)::signed-little-32>>
+    bits
+  end
+
+  defp encode(value, _type), do: max(trunc(value), 0)
+
   defp put_value(spell4, key, value) do
     if Map.has_key?(spell4, key) or value != 0, do: Map.put(spell4, key, value), else: spell4
   end
@@ -119,16 +287,22 @@ defmodule BezgelorWorld.Spell.SpellModification do
   # hold (the row's prerequisiteIdCasterPersistence), each once per stack.
   defp for_spell(spell4_id, %{spell_mods: [_ | _] = mods} = unit) when is_integer(spell4_id) do
     for {row_id, stacks} <- mods,
+        row_id in @rows,
         {:ok, row} <- [Store.get(:spell4_effects, row_id)],
         selects?(row, spell4_id),
         Prerequisite.met?(Map.get(row, :prerequisiteIdCasterPersistence, 0) || 0, unit),
         modification <- Store.get_spell4_modifications(row_id),
         Map.get(modification, :modificationParameterEnum) in @params,
-        _ <- 1..stacks,
-        do: modification
+        stack <- 1..stacks,
+        do: per_stack(modification, stack)
   end
 
   defp for_spell(_spell4_id, _unit), do: []
+
+  # Each further stack folds after the ones before it, as a priority of its own, so a row's bound holds
+  # for the stacks together (designed: how the client counts a stacked aura is not established).
+  defp per_stack(modification, stack),
+    do: Map.update(modification, :priority, {0, stack}, &{&1 || 0, stack})
 
   defp selects?(row, spell4_id) do
     case Map.get(row, :dataBits00, 0) || 0 do
@@ -142,10 +316,14 @@ defmodule BezgelorWorld.Spell.SpellModification do
   (0x1403d4210, 0x1403d6d70), rounded to a whole number.
   """
   @spec value([map()], non_neg_integer(), number()) :: integer()
-  def value(rows, param, base) do
+  def value(rows, param, base), do: rows |> float_value(param, base) |> round()
+
+  defp trunc_value(rows, param, base), do: rows |> float_value(param, base) |> trunc()
+
+  defp float_value(rows, param, base) do
     rows
     |> Enum.filter(&(Map.get(&1, :modificationParameterEnum) == param))
-    |> Enum.group_by(&Map.get(&1, :priority, 0))
+    |> Enum.group_by(&priority/1)
     |> Enum.sort_by(fn {priority, _} -> priority end)
     |> Enum.reduce(base * 1.0, fn {_priority, level}, cur ->
       {bounds, others} = Enum.split_with(level, &(Map.get(&1, :modificationTypeEnum) == 2))
@@ -159,7 +337,13 @@ defmodule BezgelorWorld.Spell.SpellModification do
 
       cur + sum
     end)
-    |> round()
+  end
+
+  defp priority(row) do
+    case Map.get(row, :priority, 0) do
+      {_priority, _stack} = key -> key
+      priority -> {priority || 0, 1}
+    end
   end
 
   defp delta(%{modificationTypeEnum: 0} = row, base, cur) do

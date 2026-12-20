@@ -78,7 +78,9 @@ casts Atomic Surge and is told 17000; without them 20000).
    Update: the evaluator is found (0x1403d4210, each row's delta 0x1403d6d70; `Spell.SpellModification` and
    `docs/design/designed-values.md`, "ModifySpell"), `Spell4Modification` is extracted, and ModifySpell runs for
    the rows checked against a tooltip: the Stalker's Utility AMPs 852 to 854 and the Spellslinger's AMP 277 among
-   the AMPs. `Spell4EffectModification` (type 56) is still to do.
+   the AMPs. ModifySpellEffect (type 56, `Spell4EffectModification`) runs the same way for its checked rows,
+   among them the Warrior's Combat Tactics and Can't Stop, Won't Stop and the Engineer's Hardened Armor,
+   Provocation Boost and Empowered Eradication.
    * Extract both tables, find the evaluator in the client and implement the 21 AMP rows (and the roughly 250 + 90 rows of ability
      tiers that use the same tables, which would then change spells for everyone).
    * Leave them: the sentence on the roadmap stays true for these 16 AMPs.

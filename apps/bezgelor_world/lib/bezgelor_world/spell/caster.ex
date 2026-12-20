@@ -4653,6 +4653,7 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
     |> Enum.map(
       &(&1
+        |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit))
