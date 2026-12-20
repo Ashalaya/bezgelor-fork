@@ -206,6 +206,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       where `value` is set it is the effect's own spell (row 5671: objectId 45137, a Spell4Effects
       row of Spell4 27173, `value` 27173). The server reads "the unit is under the effect's
       Spell4" (`:auras`), so an instant effect is never active.
+    * 240 WorldType (NexusForever's Unknown240) - the World.type of the unit's world (`:world_id`)
+      is (Equal) or is not (NotEqual) `objectId`; `value` isn't read. The failure texts of the
+      rows name the types: 11 dungeon, 9 raid, 6 adventure ("Can't use in a dungeon, raid, or
+      adventure.", 30684), 3, 7 and 8 battleground and warplots ("Can't use in a Warplot.",
+      30463), 2 and 5 housing; 0 is the open world. The client's function (vtable 0x2e8 ->
+      0x14049e7e0) isn't decoded; the reading rests on those texts and the World.type values.
     * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
       (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
@@ -286,6 +292,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_achievement_state 7
   @type_path 52
   @type_world 109
+  @type_world_type 240
   @type_base_faction 250
   @type_purchased_title 288
   @type_under_spell 15
@@ -408,6 +415,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_vital_percent,
                    @type_dead_state,
                    @type_world,
+                   @type_world_type,
                    @type_stealth,
                    @type_public_event,
                    @type_public_event_objective,
@@ -1782,6 +1790,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_purchased_title, comparison, title_id, _value}, %{titles: titles})
        when comparison in [@equal, @not_equal],
        do: compare_membership(comparison, title_id, titles)
+
+  # WorldType (240, NexusForever's Unknown240): the World.type of the unit's world is (Equal) or is not
+  # (NotEqual) `objectId`; `value` isn't read. The 31 conditions compare only the world types, and the
+  # failure texts of their rows say which: 30684 NotEqual 11, 9, 6 "Can't use in a dungeon, raid, or
+  # adventure.", 30463 NotEqual 3, 7, 8 "Can't use in a Warplot.", 35232 NotEqual 11, 9, 3 "You cannot use
+  # this in an instance.", 33504 NotEqual 2, 5 (the housing maps). World.type 0 is the open world (Algoroc
+  # 51), 11 a dungeon, 9 a raid, 6 an adventure, 3 a battleground, 7 and 8 the warplot maps, 2 and 5 housing.
+  # The Settler improvement buffs keep their aura through 22735 (-> 30464: none of 30684, 30463 and the PvP
+  # subzone 29235); unhandled, the condition read false and every Settler buff dropped at once (GitHub 2580).
+  # A world the data doesn't know falls through to `:unhandled`.
+  defp condition_met?({@type_world_type, comparison, world_type, _value}, %{world_id: current})
+       when comparison in [@equal, @not_equal] and is_integer(current) do
+    case Store.get_world(current) do
+      {:ok, %{type: type}} when is_integer(type) -> compare_value(comparison, type, world_type)
+      _ -> :unhandled
+    end
+  end
 
   # WorldRequirement (not in NexusForever): the unit is (not) in the World
   # `objectId`. Achievements use it to keep a kill count out of instances and

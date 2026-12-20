@@ -6756,7 +6756,9 @@
    "tests": []
   },
   "240": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6777,15 +6779,22 @@
      "kind": "data-correlation",
      "note": "31 conditions; comparisons {1: 9, 2: 22}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "every objectId is a World.type value, and the rows' failure texts name them: 30684 NotEqual 11, 9, 6 'Can't use in a dungeon, raid, or adventure.'; 30463 NotEqual 3, 7, 8 'Can't use in a Warplot.'; 35232 NotEqual 11, 9, 3 'You cannot use this in an instance.'; 33504 NotEqual 2, 5 (the housing maps)",
+     "source": "Prerequisite.tbl, World.tbl type, en-US texts"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown240",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The World.type of the unit's world is (Equal) or is not (NotEqual) `objectId`; `value` is not read. 0 open world, 2 and 5 housing, 3 battleground, 6 adventure, 7 and 8 warplot maps, 9 raid, 11 dungeon.",
+   "name": "WorldType",
+   "next_experiment": "Decompile 0x14049e7e0 to confirm it reads World.type; row 35491 carries `value` 1888 with objectId 3, unexplained.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_world_type_test.exs"
+   ]
   },
   "241": {
    "consumers": [
