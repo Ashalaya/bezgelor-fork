@@ -18080,6 +18080,27 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   than 5 m over or under the ground its own captured units show is the floor. The order the units take their
   markers is the row order of the TargetGroup, so it is our choice. The contributor data of PR #408 (Quantica) is a possible second source for these positions; it is not used here, so the positions are the client's rule applied directly and the entries' `basis` say so. Where: `designed_live_event_spawns.json`,
   `events.winterfest.spawns`. Status: derived; a retail recording of a city in Winterfest would settle it.
+- **City decoration from PR #408 (Quantica): captured places replace ours for 30 ids** (2026-12-19, round 2). The
+  contributor's file holds 453 units of 42 creature ids in Illium (world 22) and Thayd (world 51). For each {world,
+  creature} whose captured count is higher than ours, our entries are replaced by the captured places (provenance
+  `reference`, the standard #408 basis from AGENTS.md's wording: "Contributed by Quantica (#408), from client data or retail
+  packet captures; accepted on the contributor's account, values not checked by us"). That is 30 ids: 231 places in Illium
+  and 176 in Thayd replace 21 and 19 of ours, so the capitals hold 249 and 193 units in all while Winterfest is on (39 and 36 before). Their units gain the captured position, rotation and level; the area is the area of
+  our nearest entry in the world (the captured rows carry none). Ids the contributor does not cover keep ours; the Cheer
+  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 keeps
+  our entries and its designed respawn_time_ms 30000: its objective counts six jumpstarts at the four and two places the
+  client marks, and the captured places (15 in Illium, 10 in Thayd) would move them off those markers. Who the 30 ids are,
+  and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
+  Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
+  and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
+- **The Sky Remodel (85125) is sold for 75 ColdCash, and it unlocks the sky** (2026-12-19). Using the item completes
+  achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
+  is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
+  wallpaper or decor row with `prerequisiteIdUnlock`) that is not yet bought while the player's facts do not meet it
+  (`{:error, :locked}`), and the hooks refuse it with the invalid-option code. The price 75 is our choice between the
+  30 of the consumables and the 100 of the Orbitron mount; the client gives the item no buy price. Where:
+  `designed_vendor_stock.json` (`prices`, 85125, provenance guess), `Housing.Rules.remodel/3`. Status: guess (the
+  price); derived (the lock). The second Orbitron (92114) stays off sale.
 - **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
@@ -18098,9 +18119,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (the places).
 - **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
   Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
-  does not offer, and no spawn file placed it: the quest's steps stand in neither capital's row set. It is the one
-  creature id of the 42 the contributor data of PR #408 (Quantica) puts in Illium and Thayd that our file did not
-  already place; the other 41 are the 12 dailies' units, which stand from the client's own rows and are not copied.
+  does not offer. Our file places it at the contributor's two places (`designed_live_event_spawns.json`, one entry per capital,
+  the same count as the contributor's file for this id), so the quest's giver stands in both capitals while Winterfest is on.
+  The earlier text saying no spawn file placed it was stale (corrected in round 2).
   Illium's place is the contributor's, `[-3463.77, -884.964, -981.279]` at WorldLocation2 51203 (quest 10459's
   receiver marker, area 2196); Thayd's is theirs too, `[3744.45, -837.42, -1661.4]` (area 4408), which is 7.2 m
   from WorldLocation2 48353, the height quest 10460's receiver marker carries. The Thayd height is 3.2 m over the
