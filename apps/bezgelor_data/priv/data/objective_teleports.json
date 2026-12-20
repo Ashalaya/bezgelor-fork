@@ -314,6 +314,16 @@
    "derived": "WorldLocation2 18684, the surface marker the client's PathExplorerDoorEntrance 44 names for this entrance (worldLocation2IdSurfaceRevealed), 8.6 m from the surface geyser (Creature2 24927). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 49609,
+   "quest": null,
+   "label": "Wilderrun, the Ancient Crash Site: the 'Air Vent' out of the Cassian wreck (the Explorer door's exit, mission 1610)",
+   "to": {
+    "world_location": 22612
+   },
+   "provenance": "derived",
+   "derived": "Creature2 49609 is described 'm1610/ m1679 - Explorer Door - Exit Creature' and its yes/no spell 52020 'leave wreckage', which is Activate only. WorldLocation2 22612 is the surface marker (worldLocation2IdSurfaceRevealed) of PathExplorerDoorEntrance 69, the entrance of mission 1610's door (PathExplorerDoor 46): the Door Cutter Controls (29172), 22 m from the vent, outside the cut door. The row names no inside unit, so the explorer_door rule has no pair for it. No quest gate, so nobody is kept inside."
+  },
+  {
    "creature": 22819,
    "quest": null,
    "label": "Reclaiming the Lower Levels (5349): the outer 'Teleport Pad' (Localized Matter Transfer Pod 01) in the Abandoned XAS Research Cave, to the pod beside its power controls",
