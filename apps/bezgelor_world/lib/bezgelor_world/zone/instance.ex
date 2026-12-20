@@ -5311,6 +5311,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Damage to a creature: health, threat, combat and death, told to its viewers.
   defp apply_state_action(state, guid, {:damage, target_guid, amount, source}) do
+    node? = BezgelorWorld.Zone.Harvest.node?(state, target_guid)
+
     case damage_creature_in_zone(state, target_guid, guid, amount) do
       {{:error, reason}, state} ->
         Logger.debug("Spell damage to #{target_guid} not applied: #{inspect(reason)}")
@@ -5325,7 +5327,10 @@ defmodule BezgelorWorld.Zone.Instance do
             cast_for(state, caster, request, now())
           end)
 
-        attacker_procs(state, guid, :dealt_damage, target_guid, source)
+        state = attacker_procs(state, guid, :dealt_damage, target_guid, source)
+
+        # "Killing a foe ..." (proc trigger 1): a broken gathering node is no foe.
+        if node?, do: state, else: fire_unit_procs(state, guid, :killed_foe, target_guid, source: source)
 
       {_result, state} ->
         state = damage_procs(state, guid, target_guid, source)

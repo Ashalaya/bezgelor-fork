@@ -55,6 +55,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 10 | the holder's cast executed (`Zone.Instance` `cast_procs/3`; the source is the spell cast) | Mental Overflow (41594); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
+  | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -121,6 +122,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @moved 11
   @stopped 214
   @dashed 124
+  @killed_foe 1
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -149,7 +151,22 @@ defmodule BezgelorWorld.Spell.Procs do
     # the first row stacks a counter 79283, the second, under its condition, takes it for the Empower)
     58_997
   ]
+  # Trigger 1 (the holder killed a foe) is open to the four class AMPs that start "Killing a foe ...";
+  # its other 86 rows (item specials such as Killing Machine, Consumance, Soul Charger and Necromana,
+  # Survivalist and Soldier bonuses, old item talents, test and deprecated rows) stay off.
+  @kill_amps [
+    # Warrior, Killing Spree: "Killing a foe restores 100% health" (row 141788)
+    59_126,
+    # Spellslinger, Killer: "Killing a foe reduces active cooldowns ... and restores 6 Spell Power"
+    # (row 135660, a kill with an ability of group 365)
+    56_876,
+    # Engineer, Keep on Truckin': "Killing a foe restores 100% health every ?s" (row 98760)
+    43_219,
+    # Medic, Victory Spark: "Killing a foe builds 1 Actuator" (row 147633)
+    58_888
+  ]
   @only_spells %{
+    @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
     @spell_cast => [41_594 | @cast_amps],
     @crit_landed => [41_579, 61_006],
@@ -242,7 +259,8 @@ defmodule BezgelorWorld.Spell.Procs do
       resource_gained: @resource_gained,
       moved: @moved,
       stopped: @stopped,
-      dashed: @dashed
+      dashed: @dashed,
+      killed_foe: @killed_foe
     }
 
   @doc """
