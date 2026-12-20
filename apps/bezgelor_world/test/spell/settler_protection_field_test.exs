@@ -42,4 +42,24 @@ defmodule BezgelorWorld.Spell.SettlerProtectionFieldTest do
 
     assert player(ctx.zone, ctx.player).health == before
   end
+
+  # Its rows have no duration of their own; the depot recasts it every 30 s on the players near it.
+  test "the field lasts the depot's 30 s recast and 10 s more, not for good", ctx do
+    cast(ctx.zone, ctx.player, {:spell4, @field}, ctx.player, 90)
+
+    field =
+      eventually(
+        fn ->
+          zone_state(ctx.zone).player_info[ctx.player]
+          |> Map.get(:auras, %{})
+          |> Map.values()
+          |> Enum.filter(&(&1.spell4_id == @field))
+          |> then(&(&1 != [] && &1))
+        end,
+        4_000,
+        "no field on the holder"
+      )
+
+    assert Enum.all?(field, &(&1.duration == 40_000))
+  end
 end

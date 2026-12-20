@@ -4781,6 +4781,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp field_row(row, %{id: id, duration: @endless_duration}, %{type: :player})
        when id in @settler_fields do
+    row = field_lasts(row)
+
     if Map.get(row, :effectType) == @effect_damage and (Map.get(row, :tickTime) || 0) > 0 do
       row
       |> Map.put(:targetFlags, @target_caster)
@@ -4793,6 +4795,19 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp field_row(row, _spell4, _caster_unit), do: row
+
+  # The field's rows have no duration and no persistence prerequisite, so the field went with its
+  # holder for good, through teleports, hurting every foe it met (playtest). The depot casts it on
+  # the players near it every `Settler.buff_pulse_ms/0` (30 s, `Zone.PathHooks`), so each row lasts
+  # that and 10 s more (designed): the field holds while the holder stays by the depot and is gone
+  # at most 40 s after it leaves.
+  @field_grace_ms 10_000
+
+  defp field_lasts(row) do
+    if (Map.get(row, :durationTime) || 0) == 0,
+      do: Map.put(row, :durationTime, BezgelorWorld.Path.Settler.buff_pulse_ms() + @field_grace_ms),
+      else: row
+  end
 
   @doc """
   The units a tick of a Settler protection field (`:field`, `field_row/3`) hurts: the units

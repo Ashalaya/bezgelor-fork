@@ -631,7 +631,9 @@ Within each area the most gameplay-relevant entries come first.
   prerequisite left that hit off as well, so no unit near the field took damage (playtest). Ours: for these four
   spells only, cast by a player, the row goes on the holder, and each tick deals its damage to the units the
   constraints take round the holder then (foes by `can_damage?`, the row's target prerequisite with the holder as the
-  other unit); the holder takes none. The other 157 endless rows of this shape keep their single hit. Where:
+  other unit); the holder takes none. The other 157 endless rows of this shape keep their single hit. The field's rows have
+  no duration and no persistence prerequisite, so it went with its holder for good, through teleports; each row now
+  lasts the depot's recast interval (30 s) and 10 s more, so it holds by the depot and is gone at most 40 s after. Where:
   `BezgelorWorld.Spell.Caster` (`field_row/3`, `field_targets/4`), `Zone.Instance` (`field_pulse/4`). Status: client
   (spells, rows, prerequisites, constraints), designed (the tick's reselection round the holder).
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
