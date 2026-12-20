@@ -87,7 +87,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
-        {:map, [@mall], BezgelorWorld.LiveEvents.MallShopZoneTest.Steps, nil}
+        {:map, [@mall], BezgelorWorld.LiveEvents.MallShopZoneTest.Steps, nil},
+        # The station's own script: a public event's script loads when the event starts, from the
+        # zone's bindings (the registry supplies them in a running world).
+        {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
