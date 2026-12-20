@@ -1833,8 +1833,8 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
-  The model a Creature2DisplayInfo shows and the ModelSequenceByWeapon index of the weapon it
-  holds: `{model, weapon}`, or `nil` when the model has no hit times.
+  The model a Creature2DisplayInfo shows and the ModelSequenceByWeapon index of a weapon among its items, 0 in
+  every row (what a creature holds is `held_weapon/1`): `{model, weapon}`, or `nil` when the model has no hit times.
   """
   @spec display_model(non_neg_integer() | nil) :: {pos_integer(), non_neg_integer()} | nil
   def display_model(display_info) when is_integer(display_info) and display_info > 0 do
@@ -1885,7 +1885,7 @@ defmodule BezgelorData.Store do
 
   @doc """
   Does a model have an animation for ModelSequence `sequence`, its own or one up the fallback chain? (A ModelEvents.json
-  extracted before 2026-12-20 does not say: one with a Hit, then.)
+  without `plays` does not say: one with a Hit, then.)
   """
   @spec model_plays?(pos_integer() | nil, pos_integer() | nil) :: boolean()
   def model_plays?(model, sequence) when is_integer(model) and is_integer(sequence) do
@@ -1896,6 +1896,14 @@ defmodule BezgelorData.Store do
   end
 
   def model_plays?(_model, _sequence), do: false
+
+  @doc "The file name of a model (as `display_model/1` numbers it), in lower case; `nil` for an unknown one."
+  @spec model_file(pos_integer() | nil) :: String.t() | nil
+  def model_file(model) when is_integer(model) do
+    with {:ok, %{path: path}} when is_binary(path) <- get(:model_hits, model), do: Path.basename(path), else: (_ -> nil)
+  end
+
+  def model_file(_model), do: nil
 
   @doc """
   The weapon a creature holds, `{item2_type, weapon}` (`weapon` a ModelSequenceByWeapon index, 1-10), or `nil`: the
@@ -3836,6 +3844,7 @@ defmodule BezgelorData.Store do
     Logger.info("Achievement index: #{ach_time}ms")
 
     total_time = System.monotonic_time(:millisecond) - start_time
+    report_unarmed()
     Logger.info("Game data loaded in #{total_time}ms: #{inspect(stats())}")
   end
 
@@ -3977,6 +3986,16 @@ defmodule BezgelorData.Store do
 
       {:error, reason} ->
         Logger.warning("Failed to load #{key} from #{json_file}: #{inspect(reason)}")
+    end
+  end
+
+  # Armed creatures fight with what they hold only when ModelEvents.json says what that is: an older extraction lacks it.
+  defp report_unarmed do
+    if list(:model_hits) != [] and list(:item_weapons) == [] do
+      Logger.error(
+        "ModelEvents.json has no itemweapons: every armed creature strikes as if it held nothing. Extract it again: " <>
+          "python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <data dir>"
+      )
     end
   end
 

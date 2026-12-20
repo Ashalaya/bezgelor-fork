@@ -143,7 +143,8 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     assert Enum.any?(steps, & &1.swing?)
   end
 
-  # What a humanoid holds says how it strikes (`CreatureCombat`, Creature2 itemIdDisplayItemRight).
+  # What a humanoid holds says how it strikes (`CreatureCombat`, Creature2 itemIdDisplayItemRight). (This one runs a
+  # script, so its abilities do not draw it in: see the next test.)
   test "a rifleman shoots from where it stands, and walks in from beyond its range" do
     # Dominion Gunner: a rifle, so the shared rifle attack (2764, 25 m).
     gunner = creature()
@@ -158,6 +159,63 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     final = List.last(far)
     assert final.gap <= 25.0 + @contact and final.gap > 15.0, "it stopped #{final.gap} m off"
     assert Enum.any?(far, & &1.swing?)
+  end
+
+  describe "an unscripted creature that shoots and has abilities of a shorter range" do
+    # Crimson Gunmancer: a heavy gun (25 m); its abilities 51828 and 52796 reach 15 m.
+    @gunmancer 17_896
+    @abilities [51_828, 52_796]
+
+    defp gunmancer(extra \\ %{}) do
+      c = creature(extra) |> Map.delete(:script_flags)
+      %{c | entity: %{c.entity | creature_id: @gunmancer, display_info: 26_285}} |> Map.merge(Map.take(extra, [:script_flags]))
+    end
+
+    # The fight against a player who stands `x` m off for `ms`: the last distance, and the spells cast.
+    defp casts(c, x, ms) do
+      c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat({0.0, 0.0, 0.0})
+
+      {spells, {c, now}} =
+        Enum.flat_map_reduce(0..div(ms, @tick_ms), {c, 0}, fn n, {c, _} ->
+          now = 1_000_000 + n * @tick_ms
+          # (hit all the while: nobody gives up the fight)
+          c = %{c | ai: AI.add_threat(c.ai, @player, 1)}
+          {c, casts} = CreatureCombat.tick(c, %{@player => player_at({x / 1, 0.0, 0.0})}, now)
+          {for({_, %{spell4_id: id}} <- casts, do: id), {c, now}}
+        end)
+
+      {cx, _, _} = CreatureCombat.current_position(c, now)
+      {abs(x - cx), spells}
+    end
+
+    test "comes as near as it needs to cast them" do
+      {gap, spells} = casts(gunmancer(), 22.0, 20_000)
+      assert Enum.any?(spells, &(&1 in @abilities)), "it only shot: #{inspect(spells)}"
+      assert 2_764 in spells
+      assert gap <= 15.0 + @contact and gap > 8.0, "it stands #{gap} m off"
+    end
+
+    test "shoots from where it is held when it cannot" do
+      # rooted (CCState 2), tethered for 2 m round where it stands (CCState 20), and one that never moves
+      rooted = %{1 => %{cc_state: 2, expires_at: nil}}
+      tether = %{anchor_id: 2, anchor_position: {0.0, 0.0, 0.0}, length: 2.0}
+      tethered = %{1 => %{cc_state: 20, expires_at: nil, tether: tether}}
+
+      for {what, c} <- [
+            rooted: gunmancer(%{auras: rooted}),
+            tethered: gunmancer(%{auras: tethered}),
+            turret: gunmancer() |> put_in([:spawn_def, :entity_type], 13)
+          ] do
+        {gap, spells} = casts(c, 22.0, 10_000)
+        assert 2_764 in spells, "#{what}: it did not shoot"
+        assert gap > 19.0, "#{what}: it walked to #{gap} m"
+      end
+    end
+
+    test "a script's creature stands at its attack's range" do
+      {gap, _spells} = casts(gunmancer(%{script_flags: %{}}), 22.0, 5_000)
+      assert gap == 22.0
+    end
   end
 
   describe "a creature whose swings are off" do

@@ -37,7 +37,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       it stops and faces the target (SetRotationFaceUnit). It stands while its
       target is in reach and never backs away from it: a player walking at a
       creature does not move it (`chase/7`).
-    * **Attack**: its model's auto-attack spell (`Store.get_creature_auto_attack/1`)
+    * **Attack**: its model's auto-attack spell (`Store.get_creature_auto_attack/1`;
+      a shared humanoid one gives way to the one that goes with what it holds,
+      `playable_attack/3`)
       through the same spell pipeline as players, at the spell's global
       cooldown (1.5 s for the standard creature attacks). A creature whose
       Creature2 row names no model info takes the attack of the model its
@@ -57,7 +59,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   Reach is the attack spell's range plus half of both hit radii (the share of them the
   telegraph hit test counts, `bodies/2`), the spell being the
   one it attacks with now (a script's own attacks in place of its model's, `attack_range/2`):
-  a creature with a ranged attack stands off and one with a swing closes in. A swing (an
+  a creature with a ranged attack stands off (an unscripted one no farther than its shortest-ranged
+  ability reaches, unless it is held in place) and one with a swing closes in. A swing (an
   attack of #{8.0} m or less) also needs the attacker level with its target, within
   #{3.0} m up or down (`level?/3`), and a flying creature closing in for one comes down to
   the target's height beside it instead of stopping on the 3-D line to it
@@ -940,9 +943,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         profile = %{profile | range: attack_range(c, profile)}
         # A script's `attack_range` caps the swings' reach (Gromka, PR 891).
         profile = %{profile | range: capped_range(c, profile)}
-        reach = profile.range + bodies(profile, target)
-
         cc = cc_states(c, now)
+        reach = standoff(c, profile, cc, flags, now) + bodies(profile, target)
 
         {c, velocity} = track_target(c, target_guid, target.position, now)
         in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
@@ -1096,6 +1098,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   defp stand_facing(c, _ability, _target, _now), do: c
+
+  # How far from its target an unscripted creature fights: its attack's range, but one that shoots comes as near as its
+  # shortest-ranged ability needs, or it would never cast it (`CreatureAbilityRotation.pick/5`). Not one that is held in
+  # place, which would neither come nearer nor shoot. (`level?/3` and the flyers go by the attack's own range.)
+  # Designed (docs/design/designed-values.md, Combat: creatures).
+  defp standoff(_c, %{range: range}, _cc, _flags, _now) when range <= @melee_range, do: range
+
+  defp standoff(c, %{range: range} = profile, cc, flags, now) do
+    held? = under?(cc, @cc_root) or Map.get(flags, :stationary, false) or Tether.active(Map.get(c, :auras), now) != nil
+
+    if unscripted?(c) and not held? do
+      for(%{range: r} when r > 0 <- Map.get(profile, :abilities, []), do: r) |> Enum.min(fn -> range end) |> min(range)
+    else
+      range
+    end
+  end
 
   # A unit of one side in a fight with nothing to hit with: no swing (`profile.attacks`), no ability
   # (`with_abilities/2`), no script, GM or pet attack (`unscripted?/1`), not summoned, and friendly to
@@ -2432,17 +2450,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @shared_humanoid_attacks [@one_handed, @two_handed, @pistols, @rifle, @unarmed, @claws]
   @osun_hammer 28_998
   @staff 34_062
+  @melee_staff 30_756
   @shock_paddles 33_432
+  # "Osun Male/Ikthian Triton Guard 2H Polearm", and the models it is made for. A polearm and a staff are one kind of item
+  # (50); the other models' holders of one shoot.
+  @polearm 35_385
+  @polearm_models ["osun_m.m3", "ikthian_tritonguard.m3"]
   # The attack of each kind of weapon (Item2Type) a creature can hold: the one the archived ability lists of the
-  # creatures with such a weapon have (`BezgelorData.CreatureAbilities`; docs/design/designed-values.md).
+  # creatures with such a weapon have (`BezgelorData.CreatureAbilities`; docs/design/designed-values.md). No list names a
+  # shared attack for 47, which takes that of 59: the client gives both the same animations.
   @held_attacks %{
     47 => @one_handed,
     59 => @one_handed,
     # greatswords and hammers; the hammers of the Osun and the Triton Guards
     51 => @two_handed,
     52 => @osun_hammer,
-    # staves and spears, scythes
-    50 => @staff,
+    # scythes (staves and polearms, 50: `held_attack/3`)
     78 => @staff,
     # rifles, heavy guns
     49 => @rifle,
@@ -2463,23 +2486,34 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # their hand.) A model with none, and a family's own attack, are left as they are. Designed.
   defp playable_attack(spell4_id, creature_id, display_info) when spell4_id in @shared_humanoid_attacks do
     {type, weapon} = Store.held_weapon(creature_id) || {nil, 0}
-    held = Map.get(@held_attacks, type)
 
     case Store.display_model(display_info) do
       {model, _} ->
         Enum.find(
-          ways(held),
+          type |> held_attack(creature_id, model) |> ways(),
           spell4_id,
           &Store.model_plays?(model, Store.spell_sequence(&1, weapon))
         )
 
       # (an appearance we do not know)
       nil ->
-        held || spell4_id
+        held_attack(type, creature_id, nil) || spell4_id
     end
   end
 
   defp playable_attack(spell4_id, _creature_id, _display_info), do: spell4_id
+
+  defp held_attack(50, creature_id, model) do
+    cond do
+      Store.model_file(model) in @polearm_models -> @polearm
+      melee_staff?(BezgelorData.CreatureAbilities.spell_ids(creature_id)) -> @melee_staff
+      true -> @staff
+    end
+  end
+
+  defp held_attack(type, _creature_id, _model), do: Map.get(@held_attacks, type)
+
+  defp melee_staff?(listed), do: @melee_staff in listed and @staff not in listed
 
   defp ways(nil), do: [@unarmed | @shared_humanoid_attacks]
   defp ways(gun) when gun in @other_gun, do: [gun | @other_gun] ++ @other_swing
