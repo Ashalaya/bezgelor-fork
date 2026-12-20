@@ -748,6 +748,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :aura_stacks,
         :aura_casters,
         :aura_caster_stacks,
+        :ride_summon,
         :prerequisite_other_unit,
         :position,
         :rotation,
