@@ -38,11 +38,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   @probe 68_468
   @exit_portal 68_926
 
-  # AutoMania's 210 s gate and the Doorbuster's clock: goals whose clock costs only the bonus.
+  # AutoMania's 210 s gate: a goal whose clock costs only the bonus. (The Doorbuster's clock, 4559, is
+  # not played here: the registry's win of the Doorbuster ends by refuting a failed clock.)
   @automania 4526
   @automania_gate 4527
-  @doorbuster 4537
-  @doorbuster_clock 4559
 
   defp zone do
     start_zone(
@@ -401,8 +400,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     end
 
     for {station, clock, name} <- [
-          {@automania, @automania_gate, "AutoMania's 210 s gate"},
-          {@doorbuster, @doorbuster_clock, "the Doorbuster's clock"}
+          {@automania, @automania_gate, "AutoMania's 210 s gate"}
         ] do
       test "#{name} ran out with the count unfinished: the station goes on, is won, and the run reaches the Main Event",
            %{id: id} do
