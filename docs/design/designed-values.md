@@ -18357,6 +18357,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     below 1,700 of a 1,800 maximum; run A got gold with 1,700 and missed 100). With the five open stations' 1,400 bonus
     points the thresholds are 580, 1,140 and 1,420. The five recorded runs fit: A and I (1,700) gold; C (1,400), B (1,300)
     and E (1,200 to 1,400) silver. Silver 60 and bronze 20 are not from the rows.
+    The pool is the run's own: its opening, the stations it drew that are on `run.finished`, and its Main Event, with the
+    objectives that open beside them or are offered by them (`Run.scoring_ids/1`). Five finished stations give 1,400 bonus
+    points (the client's medalPointValue rows, summed from the definition: 4566 100, 4568 100, 4502 to 4505 25 each, 4601 100,
+    4608 100, 4572 100, 4527 100, 4525 100, 4602 200, 4488 100, 4489 100, 4559 200). The definition's top-level `bonus` list is
+    not used (679 has none). Batteries (4562) is not finished, so it is never in the pool.
   A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
   of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
   is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left
