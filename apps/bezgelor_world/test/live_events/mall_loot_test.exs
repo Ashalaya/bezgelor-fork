@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.LiveEvents.MallLootTest do
   @moduledoc """
   The loot a kill in the SuperMall drops while the killer is boosted (`BezgelorWorld.LevelScaling`):
-  the same drops as a real level 50 killing the same turret. The drops come from the creature
+  the same drops as a real level 50 killing the same snowstalker. The drops come from the creature
   (`Zone.Loot.killed/4`), not from the killer's level, so a boost changes nothing here.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -62,19 +62,22 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
     Instance.loot_list(pid).drops
   end
 
-  # A player at `level` in the mall kills a snowstalker; returns the drops it left.
-  defp kill_snowstalker(instance_id, level) do
-    zone = zone(instance_id)
+  # A player at `level` in the mall kills a snowstalker; returns the drops that kill left.
+  defp kill_snowstalker(zone, level) do
     character = character!(level)
     player = enter(zone, connection(), id: character.id, position: wl(@entry), character: [level: level])
+    before = length(drops(zone))
     guid = spawn_snowstalker(zone)
     damage(zone, guid, player, 100_000_000)
-    drops(zone)
+    Enum.drop(drops(zone), before)
   end
 
-  test "a boosted level 10 kill in the mall drops the turret's loot, as a real level 50's does" do
-    boosted = kill_snowstalker(4_641, 10)
-    control = kill_snowstalker(4_642, 50)
+  # One zone (the creature manager spawns on instance 1): a boosted level 10 and a real level 50 each
+  # kill a snowstalker in it.
+  test "a boosted level 10 kill in the mall drops the loot a real level 50's kill does" do
+    zone = zone(1)
+    boosted = kill_snowstalker(zone, 10)
+    control = kill_snowstalker(zone, 50)
 
     assert length(control) > 0, "the real level 50's kill dropped nothing"
 
