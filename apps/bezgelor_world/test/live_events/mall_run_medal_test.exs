@@ -74,26 +74,37 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   defp expected(tier), do: Run.payout(definition(), tier)
 
   # Succeeds the bonus goals still open, one at a time, until the run's medal is `target`.
+  # Plays the open bonus goals until the run has `target`, repeating the pass: a goal that opens when another
+  # succeeds is tried in the next pass. A goal that would lift the run past `target` is skipped (one goal can
+  # carry a run from bronze to gold), so the run stops at the medal asked for.
   defp play_to_medal({e, out}, target) do
-    open =
-      e.objectives
-      |> Enum.filter(fn {_id, o} ->
-        o.def.category in [:optional, :challenge] and (o.def.medal_points || 0) > 0 and
-          o.status == :active
-      end)
-      |> Enum.map(&elem(&1, 0))
-      |> Enum.sort()
+    {e2, out2} = Enum.reduce(open_bonus(e), {e, out}, &try_goal(&2, &1, target))
 
-    # An objective that would lift the run past `target` is skipped (one goal can carry a run from
-    # bronze to gold), so the run stops at the medal asked for.
-    Enum.reduce(open, {e, out}, fn id, {e, out} ->
-      if PublicEvent.medal_tier(e, 0) >= target do
+    cond do
+      PublicEvent.medal_tier(e2, 0) >= target -> {e2, out2}
+      PublicEvent.medal_points(e2) == PublicEvent.medal_points(e) -> {e2, out2}
+      true -> play_to_medal({e2, out2}, target)
+    end
+  end
+
+  defp open_bonus(e) do
+    e.objectives
+    |> Enum.filter(fn {_id, o} ->
+      o.def.category in [:optional, :challenge] and (o.def.medal_points || 0) > 0 and o.status == :active
+    end)
+    |> Enum.map(&elem(&1, 0))
+    |> Enum.sort()
+  end
+
+  defp try_goal({e, out}, id, target) do
+    cond do
+      PublicEvent.medal_tier(e, 0) >= target ->
         {e, out}
-      else
+
+      true ->
         {e2, out2} = step({e, out}, id)
         if PublicEvent.medal_tier(e2, 0) > target, do: {e, out}, else: {e2, out2}
-      end
-    end)
+    end
   end
 
   # Plays a run of `seed` to at least medal `target` (bonus goals only add points), completes it, and
