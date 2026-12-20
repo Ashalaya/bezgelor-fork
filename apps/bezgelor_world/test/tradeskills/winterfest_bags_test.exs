@@ -1,0 +1,281 @@
+defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
+  @moduledoc """
+  The Winterfest Promotional Pack (85133, silver) and Bonus Bag (85134, gold) and the Proto-Bow Collection
+  (85108) opened through the path a player takes: the item in the bags, `Salvage.use_item/2` (ClientItemUseLootBag),
+  the answer in `TradeskillHandler.loot_bag_result/3`.
+
+  What was seen (recordings, 6 and 4 openings): one roll per bag, one kind of item, no currency. The pack gave
+  2 x Proto-Bow Collection, a Winterfest Festive Emblem or a Winterfest Sno-Blo-Matic; the bag a Superb hat in
+  the opener's armour class or Papa Phineas's Jacket. The weights are the counts seen (our choice).
+  """
+  use BezgelorDb.DataCase
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.Appearance.Costumes, as: Wardrobe
+  alias BezgelorWorld.{Housing, Inventory, SupplySatchel}
+  alias BezgelorWorld.Crafting.{LootBags, Salvage}
+  alias BezgelorWorld.Handler.TradeskillHandler
+  alias BezgelorWorld.Spell.EffectCoverage
+
+  @pack 85_133
+  @bag 85_134
+  @collection 85_108
+  @bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
+  @emblem 50_448
+  @sno_blo 50_436
+  @jacket 84_811
+  # Class ids: warrior, engineer (heavy); medic, stalker (medium); esper, spellslinger (light)
+  @heavy [1, 2]
+  @medium [4, 5]
+  @light [3, 7]
+  # Item2Type of the hats: Merrymaker's (light) 3, Reveler's (medium) 10, Carouser's (heavy) 17
+  @hat_type %{light: 3, medium: 10, heavy: 17}
+
+  # A random source that returns the given floats in turn
+  defp seq(values) do
+    {:ok, agent} = Agent.start_link(fn -> values end)
+
+    fn ->
+      Agent.get_and_update(agent, fn
+        [v | rest] -> {v, rest}
+        [] -> {0.0, []}
+      end)
+    end
+  end
+
+  defp character(class, level) do
+    {account, character} = account_with_character(class: class, level: level)
+    c = %{id: character.id, name: character.name, level: level}
+    %{c: c, cid: character.id, account_id: account.id, character: character}
+  end
+
+  defp give(cid, item_id, count) do
+    {:ok, model} = Inventory.create(Inventory.load(cid), item_id, count)
+    {:ok, _} = Inventory.commit(model)
+  end
+
+  defp count(cid, item_id), do: cid |> Inventory.load() |> Inventory.item_count(item_id)
+  defp item(cid, item_id), do: cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == item_id))
+
+  defp item_ids(cid), do: cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id)
+
+  # Fill every free slot of the bags with the Failed Craft filler (Item2 81889)
+  defp fill_bags(cid) do
+    case Inventory.create(Inventory.load(cid), 81_889, 1) do
+      {:ok, model} ->
+        {:ok, _} = Inventory.commit(model)
+        fill_bags(cid)
+
+      {:error, :item_inventory_full} ->
+        :ok
+    end
+  end
+
+  describe "the Winterfest Promotional Pack (85133)" do
+    test "gives 2 Proto-Bow Collections, an Emblem or a Sno-Blo-Matic: one kind of item, no currency" do
+      for {rolls, expected} <- [{[0.0], {@collection, 2}}, {[0.7], {@emblem, 1}}, {[0.9], {@sno_blo, 1}}] do
+        %{c: c, cid: cid} = character(1, 10)
+        give(cid, @pack, 1)
+        gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+        assert {:ok, _packets, [^expected]} = Salvage.salvage(c, item(cid, @pack).id, rand: seq(rolls))
+        assert count(cid, @pack) == 0
+        {id, n} = expected
+        assert count(cid, id) == n
+        assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold
+        assert SupplySatchel.load(cid) == %{}
+      end
+    end
+
+    test "the weights are the counts seen: 4 bows, 1 emblem, 1 Sno-Blo-Matic" do
+      assert [{4, [{@collection, 2}]}, {1, [{@emblem, 1}]}, {1, [{@sno_blo, 1}]}] = LootBags.contents(@pack).pick
+    end
+
+    test "an opened pack really rolls: 600 openings give all three, the bow most often" do
+      counts =
+        Enum.frequencies(
+          for n <- 0..599 do
+            [{id, _}] = LootBags.roll_pick(LootBags.contents(@pack).pick, %{class: 1, level: 10}, seq([n / 600, 0.0]))
+            id
+          end
+        )
+
+      assert counts[@collection] == 400
+      assert counts[@emblem] == 100
+      assert counts[@sno_blo] == 100
+    end
+
+    test "both decor items are decor the crate takes" do
+      for id <- [@emblem, @sno_blo], do: assert(is_integer(BezgelorData.Housing.item_decor(id)))
+    end
+
+    test "decor from the pack is sent to the crate by the handler's answer; the bag item is used up" do
+      %{c: c, cid: cid, character: character} = character(1, 10)
+      give(cid, @pack, 1)
+      {:ok, residence} = Housing.ensure_residence(character)
+      before = BezgelorDb.Housing.decor_counts(residence.id)
+
+      {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([0.7]))
+      assert [{@emblem, 1}] = yield
+
+      assert {:ok, answer} =
+               TradeskillHandler.loot_bag_result({:ok, packets, yield}, %{session: %{}, character: c}, %{})
+
+      assert length(answer) >= length(packets)
+      assert count(cid, @emblem) == 0
+      assert BezgelorDb.Housing.decor_counts(residence.id).crated == before.crated + 1
+    end
+  end
+
+  describe "the Winterfest Bonus Bag (85134)" do
+    test "a hat of the opener's own armour class, at level 50 a Superb hat, assault or support" do
+      for {armour, classes} <- [heavy: @heavy, medium: @medium, light: @light], class <- classes, roll <- [0.0, 0.9] do
+        %{c: c, cid: cid} = character(class, 50)
+        give(cid, @bag, 1)
+
+        assert {:ok, _, [{hat, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.0, roll]))
+        assert {:ok, %{type_id: type, required_level: 50, quality_id: 5} = row} = Store.get(:items, hat)
+        assert type == @hat_type[armour], "class #{class} (#{armour}) got item #{hat}"
+        assert Store.get_item_slot(hat) == Store.get_item_slot(85_500)
+        assert BezgelorData.Names.text(row.name_text_id) =~ "Superb"
+        assert count(cid, @bag) == 0
+        assert count(cid, hat) == 1
+      end
+    end
+
+    test "light and medium armour give both the Cap (assault) and the Cover (support)" do
+      for class <- [3, 4] do
+        hats = LootBags.hats(class, 50)
+        names = Enum.map(hats, &BezgelorData.Names.text(Store.get(:items, &1) |> elem(1) |> Map.fetch!(:name_text_id)))
+        assert Enum.any?(names, &(&1 =~ "Cap"))
+        assert Enum.any?(names, &(&1 =~ "Cover"))
+      end
+    end
+
+    test "the hat can be worn: the server lets it into its slot" do
+      %{c: c, cid: cid} = character(5, 50)
+      give(cid, @bag, 1)
+      {:ok, _, [{hat, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.0, 0.0]))
+
+      model = Inventory.load(cid)
+      worn = Inventory.get_item_by_guid(model, item(cid, hat).id)
+      assert Inventory.can_move_item(model, worn, 0, Store.get_item_slot(hat)) == nil
+      assert BezgelorWorld.Marketplace.Rules.equippable_by?(hat, 1, 5, 167, 50)
+    end
+
+    test "a lower level gets the hat of its level step; below level 10 the lowest step" do
+      for {level, step} <- [{50, 50}, {49, 40}, {40, 40}, {35, 30}, {20, 20}, {10, 10}, {3, 10}] do
+        for class <- [1, 3, 5], hat <- LootBags.hats(class, level) do
+          assert {:ok, %{required_level: ^step}} = Store.get(:items, hat)
+        end
+      end
+    end
+
+    test "Papa Phineas's Jacket, the one costume piece, and the weights are the counts seen" do
+      assert [{3, :hat}, {1, [{@jacket, 1}]}] = LootBags.contents(@bag).pick
+      %{c: c, cid: cid} = character(1, 50)
+      give(cid, @bag, 1)
+      assert {:ok, _, [{@jacket, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.99]))
+      assert count(cid, @jacket) == 1
+    end
+
+    test "the jacket works as a costume piece: the wardrobe unlocks it from the bags" do
+      %{c: c, cid: cid, account_id: account_id, character: character} = character(1, 50)
+      give(cid, @bag, 1)
+      {:ok, _, [{@jacket, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.99]))
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 10_000_000)
+
+      ctx = %{account_id: account_id, character_id: cid, character: character}
+      jacket = item(cid, @jacket)
+      {packets, _} = Wardrobe.unlock_item(ctx, jacket.location, jacket.index)
+
+      assert Enum.any?(packets, &match?(%{result: :unlock_success}, &1)), inspect(packets)
+      assert BezgelorDb.Costumes.unlocked?(account_id, @jacket)
+    end
+  end
+
+  describe "the Proto-Bow Collection (85108)" do
+    test "opens into one random Proto-Bow of the six" do
+      for {roll, bow} <- Enum.zip([0.0, 0.2, 0.4, 0.55, 0.75, 0.99], @bows) do
+        %{c: c, cid: cid} = character(1, 1)
+        give(cid, @collection, 1)
+
+        assert {:ok, _, [{^bow, 1}]} = Salvage.salvage(c, item(cid, @collection).id, rand: seq([0.0, roll]))
+        assert count(cid, @collection) == 0
+        assert count(cid, bow) == 1
+      end
+    end
+
+    test "each bow is a consumable whose spell the caster runs: every effect row is handled" do
+      for bow <- @bows do
+        assert {:ok, %{type_id: 143}} = Store.get(:items, bow)
+        assert %{spell4IdOnActivate: spell} = Store.get_item_special(bow)
+        assert spell > 0
+        rows = spell |> List.wrap() |> EffectCoverage.closure() |> Enum.flat_map(&Store.get_spell4_effects/1)
+        assert rows != [], "bow #{bow}: spell #{spell} has no effect rows"
+        assert Enum.all?(rows, &(EffectCoverage.outcome(&1) in [:handled, :visual])), "bow #{bow}: #{inspect(rows)}"
+      end
+    end
+  end
+
+  describe "a full inventory and a double click" do
+    test "a full bag loses nothing: the stack of two bags is kept, nothing is given" do
+      %{c: c, cid: cid} = character(1, 50)
+      give(cid, @bag, 2)
+      fill_bags(cid)
+      before = item_ids(cid) |> Enum.sort()
+
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.0, 0.0]))
+      assert count(cid, @bag) == 2
+      assert item_ids(cid) |> Enum.sort() == before
+    end
+
+    test "the handler answers a full bag with the client's own message" do
+      assert {:ok, [%{error_code: :item_inventory_full}]} =
+               TradeskillHandler.loot_bag_result({:error, :item_inventory_full}, %{}, %{item_guid: 1})
+    end
+
+    test "a double click pays once: the second request finds no bag" do
+      %{c: c, cid: cid} = character(1, 10)
+      give(cid, @pack, 1)
+      bag = item(cid, @pack)
+      request = %{location: bag.location, bag_index: bag.index, item_guid: bag.id}
+
+      assert {:ok, _, [_]} = Salvage.use_item(c, request)
+      assert {:error, :no_item} = Salvage.use_item(c, request)
+      assert count(cid, @pack) == 0
+      assert count(cid, @collection) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2]
+    end
+
+    test "two clicks at the same moment pay once (a stack of one)" do
+      %{c: c, cid: cid} = character(1, 10)
+      give(cid, @pack, 1)
+      bag = item(cid, @pack)
+      request = %{location: bag.location, bag_index: bag.index, item_guid: bag.id}
+
+      results =
+        [1, 2]
+        |> Enum.map(fn _ -> Task.async(fn -> Salvage.use_item(c, request) end) end)
+        |> Enum.map(&Task.await(&1, 30_000))
+
+      assert Enum.count(results, &match?({:ok, _, _}, &1)) == 1
+      assert count(cid, @pack) == 0
+      assert count(cid, @collection) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2]
+    end
+
+    test "two clicks at the same moment on a stack of two give two, never three" do
+      %{c: c, cid: cid} = character(1, 10)
+      give(cid, @pack, 2)
+      bag = item(cid, @pack)
+      request = %{location: bag.location, bag_index: bag.index, item_guid: bag.id}
+
+      results =
+        [1, 2, 3]
+        |> Enum.map(fn _ -> Task.async(fn -> Salvage.use_item(c, request) end) end)
+        |> Enum.map(&Task.await(&1, 30_000))
+
+      assert Enum.count(results, &match?({:ok, _, _}, &1)) == 2
+      assert count(cid, @pack) == 0
+    end
+  end
+end
