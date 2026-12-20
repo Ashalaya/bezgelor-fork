@@ -4670,6 +4670,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :proxy_pulse,
     :avoided,
     :glanced,
+    :took_crit,
     :cast_started,
     :consume_shield,
     :heal_shield,
@@ -7508,6 +7509,13 @@ defmodule BezgelorWorld.Zone.Instance do
     if hit_from_proc?(state, attacker, source),
       do: state,
       else: fire_unit_procs(state, victim, :glanced, attacker, source: source)
+  end
+
+  # A critical direct hit: the victim's procs on taking a critical hit (trigger 146).
+  defp aura_action(state, _guid, {:took_crit, victim, attacker, source}) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, victim, :took_crit, attacker, source: source)
   end
 
   # For an eligible attack start, stealth breaks unless the spell keeps it

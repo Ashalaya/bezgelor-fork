@@ -18,8 +18,8 @@ defmodule BezgelorWorld.Spell.Caster do
       whoever sees it (health update, death). `source` is the hit's spell
       (`%{spell4_id, root_spell4_id}`, the root 0 when not known), which procs
       that name spells check (`Spell.Procs`); `{:dealt_crit, attacker, victim,
-      source}`, `{:avoided, victim, attacker, source}` and `{:glanced, victim,
-      attacker, source}` carry it too
+      source}`, `{:avoided, victim, attacker, source}`, `{:glanced, victim,
+      attacker, source}` and `{:took_crit, victim, attacker, source}` carry it too
     * `{:schedule_queued, delay_ms, channel}` - call `cast_queued/4` for that
       global cooldown channel after the delay
     * `{:schedule_threshold, delay_ms, spell4_id}` - call `threshold_expired/4` after the delay
@@ -6642,7 +6642,8 @@ defmodule BezgelorWorld.Spell.Caster do
        [{:damage, victim.guid, dealt, damage_source}] ++
        threat(victim, caster_unit, effect, dealt) ++
        lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
-       crit_procs(d, caster_unit, victim, source) ++ multi_procs(d, caster_unit, victim, source) ++
+       crit_procs(d, caster_unit, victim, source) ++ took_crit_procs(d, caster_unit, victim, source, periodic?) ++
+       multi_procs(d, caster_unit, victim, source) ++
        glance_procs(d, caster_unit, victim, source, periodic: periodic?) ++
        cc_breaks(victim, dealt)}
   end
@@ -6712,6 +6713,13 @@ defmodule BezgelorWorld.Spell.Caster do
     do: [{:dealt_crit, caster_unit.guid, victim.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _victim, _source), do: []
+
+  # A critical direct hit: the victim's procs on taking a critical hit (Spell.Procs trigger 146). A
+  # critical tick of a damage over time sets off none (the AMPs' rows name direct hits, group 333).
+  defp took_crit_procs(%{combat_result: 1}, caster_unit, victim, source, false),
+    do: [{:took_crit, victim.guid, caster_unit.guid, source}]
+
+  defp took_crit_procs(_d, _caster_unit, _victim, _source, _periodic?), do: []
 
   # Prerequisite 92: kind 8 the player's SpellGo has targets, kind 6 one of them is a critical.
   defp recent_events(%{type: :player, guid: guid}, [_ | _] = infos) do

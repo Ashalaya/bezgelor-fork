@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 57 | the holder entered combat (`Zone.Instance` `update_players_in_combat/1`) | the item special "Ardor - Chance on entering combat to gain a buff to AP" (22826 -> 22827); the AMPs' tooltips: "Upon entering combat, and every ?s thereafter while in combat, grant an Empower" (Locked and Loaded), "Restores 100% health every ?s while in combat" (Regenerator), "While remaining in combat for ?s you restore 20 focus ..." (Attrition), "While in combat and Spell Surge is inactive, restore an additional 3 Spell Power every ?s" (Readiness); each AMP's spell lasts while its holder is in combat (Prerequisite 903, type 28). Only the seven AMPs listen (`@combat_amps`); Ardor, the Shield Modulator item specials and an unnamed test row stay off |
+  | 146 | the holder took a critical hit (a direct hit, `Spell.Caster`; the other unit is the attacker) | the item specials "Restore Hope" and "Head Strong", the rune specials "Bulwark" and "Shrug it off"; the AMPs' tooltips: "Taking damage from a Critical Hit, you have a 25% chance to restore 100% health" (Bounce Back), "Taking critical damage grants you a 100% absorb for 5s" (Survival Instincts), "While above ? Volatility, taking critical damage causes you to deal technology damage to ? foes" (Blast Back), "Taking a Critical Hit grants a 20% chance to create a Health Probe" (Health Probes), "Taking a Critical Hit reduces the cooldown of Barrier, Flash, Urgency, and Calm" (Defense Mechanism). Only the six AMPs listen (`@took_crit_amps`); the item and rune specials, item sets and deprecated rows stay off |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
@@ -136,6 +137,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @absorb_hit 130
   @absorb_broken 131
   @entered_combat 57
+  @took_crit 146
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -280,7 +282,29 @@ defmodule BezgelorWorld.Spell.Procs do
     # Medic, Attrition: "While remaining in combat for ?s you restore 20 focus ..." (row 141648)
     59_032
   ]
+  # Trigger 146 (the holder took a critical hit) is open to the six AMPs whose tooltips say "taking a
+  # critical hit"; the item and rune specials, item sets and deprecated rows on it stay off.
+  @took_crit_amps [
+    # Esper, Bounce Back: "Taking damage from a Critical Hit, you have a 25% chance to restore 100%
+    # health" (row 93659, direct hits: group 333)
+    41_581,
+    # Engineer, Survival Instincts: "Taking critical damage grants you a 100% absorb for 5s. Can only
+    # occur every 20000s" (row 98452)
+    43_091,
+    # Spellslinger (shared AMP 306), "Series B4": a buff for 5 s (row 135712)
+    56_906,
+    # Engineer, Blast Back: "While above ? Volatility, taking critical damage causes you to deal
+    # technology damage to ? foes within ?m" (row 136192, direct hits: group 333)
+    57_097,
+    # Medic, Health Probes: "Taking a Critical Hit grants a 20% chance to create a Health Probe lasting
+    # 15s" (row 141586, at most 3 probes: prerequisite 37196)
+    58_976,
+    # Medic, Defense Mechanism: "Taking a Critical Hit reduces the cooldown of Barrier, Flash, Urgency,
+    # and Calm" (row 141590)
+    58_980
+  ]
   @only_spells %{
+    @took_crit => @took_crit_amps,
     @shield_changed => @shield_amps,
     @health_changed => @health_amps,
     @buffed => @buff_amps,
@@ -389,7 +413,8 @@ defmodule BezgelorWorld.Spell.Procs do
       buffed: @buffed,
       absorb_hit: @absorb_hit,
       absorb_broken: @absorb_broken,
-      entered_combat: @entered_combat
+      entered_combat: @entered_combat,
+      took_crit: @took_crit
     }
 
   @doc """
