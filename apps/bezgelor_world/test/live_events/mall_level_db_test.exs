@@ -37,9 +37,10 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     Characters.get_character(character_id)
   end
 
-  setup do
+  # Created in the test process, which owns the database sandbox (a setup block runs first).
+  defp character! do
     {_account, character} = DataCase.account_with_character(%{level: 10, total_xp: 1_000})
-    {:ok, character: character}
+    character
   end
 
   # A living turret of the mall, as the player sees it from the entry.
@@ -57,8 +58,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     enter(zone, connection(), id: character.id, position: wl(@entry), character: [level: 10])
   end
 
-  test "a boosted level 10 earns no kill experience for a turret, and the saved row keeps 1000 XP",
-       %{character: character} do
+  test "a boosted level 10 earns no kill experience for a turret, and the saved row keeps 1000 XP" do
+    character = character!()
     zone = zone(4_601)
     player = enter_boosted(zone, character)
 
@@ -74,9 +75,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     assert row.level == 10
   end
 
-  test "leaving (a logout, or a disconnect that leaves the zone) saves the real level and XP", %{
-    character: character
-  } do
+  test "leaving (a logout, or a disconnect that leaves the zone) saves the real level and XP" do
+    character = character!()
     zone = zone(4_602)
     player = enter_boosted(zone, character)
     assert {:ok, _entity, _airborne?} = Instance.leave_status(zone, player)
@@ -86,7 +86,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     assert row.total_xp == 1_000
   end
 
-  test "after a death in the mall the saved row is the real level and XP", %{character: character} do
+  test "after a death in the mall the saved row is the real level and XP" do
+    character = character!()
     zone = zone(4_603)
     player = enter_boosted(zone, character)
 
