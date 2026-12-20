@@ -46,16 +46,12 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   @greeter_marker 49_197
   @entry 47_085
 
-  @bargain_gather 4609
-  @ferris_gather 4567
-
   @shop_gather 4603
   @shop_count 4601
   @shop_timer 4602
   @showroom_gather 4578
 
   @light 68_832
-  @normal 68_833
   @heavy 68_834
   @chest 68_855
   # The gather marker of the Shop's objective (creature 68604 in the instance, WorldLocation2 49187).
