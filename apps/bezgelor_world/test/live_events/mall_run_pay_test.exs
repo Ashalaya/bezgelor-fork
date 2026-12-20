@@ -51,9 +51,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   # How many stations a run draws, and what a member who won `won` of them and stayed to the end is
   # paid (the definition's `reward`).
   defp n(definition \\ definition()), do: Stations.stations_in_run(definition)
-  defp pay(won, definition \\ definition()), do: Stations.pay(definition, won)
-  defp main_pay, do: Stations.main_event_pay(definition())
-  defp paid(guid, cid, amount), do: {guid, cid, {:currency, @cold_cash, amount}}
+  defp pay(medal, definition \\ definition()), do: Stations.actions(definition, medal)
+  defp paid(guid, cid, actions), do: {guid, cid, actions}
 
   # A run drawn with `seed` and the players in it; `{event, outputs so far}`.
   defp start(seed, players, definition \\ definition()) do
@@ -111,13 +110,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     stations = length(Run.draw(definition(), 424_242).stations)
     assert stations == n()
 
-    reward = definition().run.reward
     assert e.status == :success, "the run did not complete: #{e.status}"
-
-    assert pays(out) ==
-             [paid(@a.guid, @a.character_id, reward["main_event"] + stations * reward["station"])]
-
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
   end
 
   test "a group of three is paid each, once" do
@@ -126,7 +120,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.status == :success
 
     assert Enum.sort(pays(out)) ==
-             Enum.sort(for p <- [@a, @b, @c], do: paid(p.guid, p.character_id, pay(n())))
+             Enum.sort(for p <- [@a, @b, @c], do: paid(p.guid, p.character_id, pay(:silver)))
   end
 
   test "a win of a station is its last step, not a kill or a step in the middle of it" do
@@ -170,8 +164,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort([
-               paid(@a.guid, @a.character_id, pay(n())),
-               paid(@b.guid, @b.character_id, main_pay())
+               paid(@a.guid, @a.character_id, pay(:silver)),
+               paid(@b.guid, @b.character_id, pay(:silver))
              ])
   end
 
@@ -191,7 +185,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
   end
 
   test "a lost run pays nothing, and neither does one that is ended without finishing" do
@@ -225,12 +219,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     second = Run.draw_again(definition(), first)
 
     {e1, out1} = start(100, [@a]) |> stations_only() |> finale(@a.guid)
-    assert pays(out1) == [paid(@a.guid, @a.character_id, pay(n()))]
+    assert pays(out1) == [paid(@a.guid, @a.character_id, pay(:silver))]
 
     {e2, out2} = start(second.seed, [@a]) |> stations_only() |> finale(@a.guid)
     assert length(second.stations) == n()
     assert e1.status == :success and e2.status == :success
-    assert pays(out2) == [paid(@a.guid, @a.character_id, pay(n()))]
+    assert pays(out2) == [paid(@a.guid, @a.character_id, pay(:silver))]
   end
 
   # What a run draws from `definition`: its stations are the finished ones, `n` of them, each once,
@@ -292,7 +286,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
   end
 
   test "a run with both the Basement and the Ferris Wheel finished draws both, in either order, and pays for each" do
@@ -311,23 +305,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(2, two))]
-  end
-
-  test "the amounts are the data's: a completed run's pay follows the number of stations won" do
-    assert Run.payout(definition(), 0) == {:currency, @cold_cash, 25}
-    assert Run.payout(definition(), 1) == {:currency, @cold_cash, 35}
-    assert Run.payout(definition(), 2) == {:currency, @cold_cash, 45}
-    assert Run.payout(definition(), 5) == {:currency, @cold_cash, 75}
-
-    reward = definition().run.reward
-    assert reward["currency"] == @cold_cash
-    assert reward["station"] == 10
-    assert reward["main_event"] == 25
-    refute Map.has_key?(reward, "period"), "the data still names a period"
-
-    # Nothing is stored: there is no daily table behind the run.
-    refute Code.ensure_loaded?(BezgelorDb.RunRewards)
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver, two))]
   end
 
   # The run with its timed station `lost` lost on time as the game plays it (the registry plays the
@@ -376,7 +354,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n() - 1))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
   end
 
   test "running out of time does not hand over the bobbleheads' medal points" do

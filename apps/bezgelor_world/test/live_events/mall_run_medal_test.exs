@@ -1,0 +1,226 @@
+defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
+  @moduledoc """
+  What a completed SuperMall run pays, by its medal (`run.reward` in the 679 definition, read by
+  `BezgelorWorld.PublicEvent.Run.payout/2`): ColdCash gold 30, silver 20, bronze 10 (bronze is a guess),
+  one OmniBit for every medal, Renown 7 for silver (seen in one recorded silver run), and no bag: the
+  bag and pack items are named by `run.reward.items`, which is empty until their contents are settled.
+
+  The pay is once, when the run is completed, to each member present then. The tests play a run of
+  each seed in `@seeds`, win bonus goals until the run reaches the medal the test asks for, and check the
+  pay the zone is given (`{:run_pay, guid, character_id, actions}`).
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
+
+  @event 679
+  @main 4577
+  @stages [5060, 5061, 5062]
+  @seeds [11, 22, 33]
+
+  @a %{guid: 0x2000_0031, character_id: 9_101, name: "Ann", class: 1, path: 0, level: 20}
+  @b %{guid: 0x2000_0032, character_id: 9_102, name: "Bo", class: 2, path: 0, level: 20}
+
+  setup do
+    Definitions.reload()
+    :ok
+  end
+
+  defp definition, do: Definitions.get(@event)
+
+  defp start(seed, players) do
+    drawn = Run.draw(definition(), seed)
+    {e, out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+
+    Enum.reduce(players, {e, out}, fn p, {e, out} ->
+      {e, o} = PublicEvent.join(e, p, 1)
+      {e, out ++ o}
+    end)
+  end
+
+  defp step({e, out}, id) do
+    {e, o} = PublicEvent.succeed(e, id, 10)
+    {e, out ++ o}
+  end
+
+  defp steps_before_main(e) do
+    e.definition.sequence |> List.flatten() |> Enum.take_while(&(&1 != @main))
+  end
+
+  defp stations_only({e, out}) do
+    Enum.reduce(steps_before_main(e) -- [@main | @stages], {e, out}, &step(&2, &1))
+  end
+
+  defp clear_stage({e, out}, stage, killer) do
+    creatures = Map.get(definition().credit[stage] || %{}, :kill, [])
+    n = Map.get(definition().counts, stage, 1)
+
+    creatures
+    |> Enum.flat_map(&List.duplicate(&1, n))
+    |> Enum.with_index()
+    |> Enum.reduce({e, out}, fn {creature, i}, {e, out} ->
+      {e, o} = PublicEvent.unit_killed(e, 8_000_000 + i, creature, [], killer, 20 + i)
+      {e, out ++ o}
+    end)
+  end
+
+  defp finale({e, out}, killer), do: Enum.reduce(@stages, {e, out}, &clear_stage(&2, &1, killer))
+
+  defp pays(out), do: for({:run_pay, guid, cid, actions} <- out, do: {guid, cid, actions})
+
+  # The actions a member of the medal `tier` is paid (what the zone is handed).
+  defp expected(tier), do: Run.payout(definition(), tier)
+
+  # Succeeds the bonus goals still open, one at a time, until the run's medal is `target`.
+  defp play_to_medal({e, out}, target) do
+    open =
+      e.objectives
+      |> Enum.filter(fn {_id, o} ->
+        o.def.category in [:optional, :challenge] and (o.def.medal_points || 0) > 0 and
+          o.status == :active
+      end)
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.sort()
+
+    Enum.reduce_while(open, {e, out}, fn id, {e, out} ->
+      if PublicEvent.medal_tier(e, 0) >= target do
+        {:halt, {e, out}}
+      else
+        {e, out} = step({e, out}, id)
+        {:cont, {e, out}}
+      end
+    end)
+  end
+
+  # Plays a run of `seed` to at least medal `target` (bonus goals only add points), completes it, and
+  # returns {the medal the run has, the pay the zone is handed}.
+  defp played(seed, target) do
+    {e, out} = start(seed, [@a]) |> stations_only() |> play_to_medal(target)
+    {e, out} = finale({e, out}, @a.guid)
+    assert e.status == :success, "seed #{seed}: the run did not complete: #{e.status}"
+    {PublicEvent.medal_tier(e, 0), pays(out), e}
+  end
+
+  defp medal_info(e),
+    do: "#{PublicEvent.medal_points(e)} points, thresholds #{inspect(e.thresholds)}"
+
+  test "the pay of each medal is what the data says: gold 30, silver 20, bronze 10, with one OmniBit" do
+    assert expected(3) == [
+             {:currency, 9, 30},
+             {:account_currency, 6, 1, @event}
+           ],
+           "gold pays #{inspect(expected(3))}"
+
+    assert expected(2) == [
+             {:currency, 9, 20},
+             {:account_currency, 6, 1, @event},
+             {:currency, 2, 7}
+           ],
+           "silver pays #{inspect(expected(2))}"
+
+    assert expected(1) == [
+             {:currency, 9, 10},
+             {:account_currency, 6, 1, @event}
+           ],
+           "bronze pays #{inspect(expected(1))}"
+
+    assert expected(0) == []
+  end
+
+  test "a gold run pays each member 30 ColdCash and an OmniBit, once, on every seed" do
+    for seed <- @seeds do
+      {tier, pay, e} = played(seed, 3)
+      assert tier == 3, "seed #{seed}: no gold, the run has medal #{tier} (#{medal_info(e)})"
+      assert pay == [{@a.guid, @a.character_id, expected(3)}], "seed #{seed}: gold pay"
+    end
+  end
+
+  test "a silver run pays each member 20 ColdCash, an OmniBit and 7 Renown, on every seed" do
+    for seed <- @seeds do
+      {tier, pay, e} = played(seed, 2)
+      assert tier == 2, "seed #{seed}: no silver, the run has medal #{tier} (#{medal_info(e)})"
+      assert pay == [{@a.guid, @a.character_id, expected(2)}], "seed #{seed}: silver pay"
+    end
+  end
+
+  test "a run pays the amount of the medal it has, and nothing without one, on every seed" do
+    for seed <- @seeds do
+      {tier, pay, e} = played(seed, 1)
+      expected_pay = if tier == 0, do: [], else: [{@a.guid, @a.character_id, expected(tier)}]
+
+      assert pay == expected_pay,
+             "seed #{seed}: medal #{tier} (#{medal_info(e)}) paid #{inspect(pay)}"
+    end
+  end
+
+  test "no bag is given: the run's reward names no item, so no medal pays one" do
+    for tier <- 1..3 do
+      refute Enum.any?(expected(tier), &match?({:item, _, _}, &1)),
+             "medal #{tier} pays an item while run.reward.items is empty: #{inspect(expected(tier))}"
+    end
+
+    assert definition().run.reward["items"] == %{}
+  end
+
+  test "the bag line is one data entry: a medal that names a bag pays that item once" do
+    # The switch for the bags when their contents are settled: `run.reward.items` by medal.
+    with_bags =
+      put_in(definition(), [:run, :reward, "items"], %{"gold" => 85_134, "silver" => 85_133})
+
+    assert Run.payout(with_bags, 3) |> Enum.count(&match?({:item, 85_134, 1}, &1)) == 1
+    assert Run.payout(with_bags, 2) |> Enum.count(&match?({:item, 85_133, 1}, &1)) == 1
+    refute Enum.any?(Run.payout(with_bags, 1), &match?({:item, _, _}, &1))
+  end
+
+  test "a second completed run pays again, the same amount" do
+    for seed <- @seeds do
+      {tier, first, _e} = played(seed, 1)
+      assert first == [{@a.guid, @a.character_id, expected(tier)}]
+
+      second_draw = Run.draw_again(definition(), Run.draw(definition(), seed))
+      {e, out} = start(second_draw.seed, [@a]) |> stations_only() |> play_to_medal(tier)
+      {e, out} = finale({e, out}, @a.guid)
+
+      assert e.status == :success
+
+      assert pays(out) == [{@a.guid, @a.character_id, expected(PublicEvent.medal_tier(e, 0))}],
+             "seed #{seed}: second run, medal #{PublicEvent.medal_tier(e, 0)} (#{medal_info(e)})"
+    end
+  end
+
+  test "a member who joins for the Main Event is paid the run's medal" do
+    {e, out} = start(22, [@a]) |> stations_only()
+    {e, o} = PublicEvent.join(e, @b, 20)
+    {e, out} = finale({e, out ++ o}, @a.guid)
+
+    assert e.status == :success
+
+    assert Enum.sort(pays(out)) ==
+             Enum.sort([
+               {@a.guid, @a.character_id, expected(PublicEvent.medal_tier(e, 0))},
+               {@b.guid, @b.character_id, expected(PublicEvent.medal_tier(e, 0))}
+             ])
+  end
+
+  test "a member who left before the end is not paid" do
+    {e, out} = start(33, [@a, @b]) |> stations_only()
+    {e, o} = PublicEvent.leave(e, @b.guid, :left)
+    {e, out} = finale({e, out ++ o}, @a.guid)
+
+    assert e.status == :success
+    assert pays(out) == [{@a.guid, @a.character_id, expected(PublicEvent.medal_tier(e, 0))}]
+  end
+
+  test "a lost or abandoned run pays nothing" do
+    {e, out} = start(11, [@a]) |> stations_only()
+    {e, o} = PublicEvent.finish(e, :failure, 99)
+    assert e.status == :failure
+    assert pays(out ++ o) == []
+
+    {e, out} = start(11, [@a]) |> stations_only()
+    {_e, o} = PublicEvent.reset(e, 99)
+    assert pays(out ++ o) == []
+  end
+end

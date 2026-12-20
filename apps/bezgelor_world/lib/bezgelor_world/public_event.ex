@@ -1847,12 +1847,15 @@ defmodule BezgelorWorld.PublicEvent do
   defp run_completed({%{run_paid: true} = e, out}), do: {e, out}
 
   defp run_completed({e, out}) do
+    # (the run's medal is the group's: every member is paid the amount of the same medal)
+    medal = medal_tier(e, 0)
+
+    actions = Run.payout(e.definition, medal)
+
     pays =
-      for {guid, cid} <- e.members,
-          is_integer(cid),
-          won = e.run_wins |> Map.get(cid, MapSet.new()) |> MapSet.size(),
-          pay = Run.payout(e.definition, won),
-          do: {:run_pay, guid, cid, pay}
+      if actions == [],
+        do: [],
+        else: for({guid, cid} <- e.members, is_integer(cid), do: {:run_pay, guid, cid, actions})
 
     {%{e | run_paid: true}, out ++ pays}
   end

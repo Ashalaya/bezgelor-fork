@@ -75,14 +75,21 @@ defmodule BezgelorWorld.MallRunStations do
     min(run.draw || length(run.finished), length(run.finished))
   end
 
-  @doc "What a member who won `won` stations and was there for the Main Event is paid, from `run.reward`."
-  def pay(definition, won) do
-    reward = definition.run.reward
-    reward["station"] * won + reward["main_event"]
-  end
+  @doc """
+  What a member is paid for a completed run of `medal` (`:gold`, `:silver` or `:bronze`): the reward
+  actions `BezgelorWorld.PublicEvent.Run.payout/2` gives, read from `run.reward`. The medal is the run's
+  group medal, so a member who arrived late gets the same actions.
+  """
+  def actions(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: BezgelorWorld.PublicEvent.Run.payout(definition, tier(medal))
 
-  @doc "What a member who arrived for the Main Event is paid."
-  def main_event_pay(definition), do: definition.run.reward["main_event"]
+  @doc "The ColdCash a run of `medal` pays (`run.reward`, by medal)."
+  def pay(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: definition.run.reward[Atom.to_string(medal)]
+
+  defp tier(:bronze), do: 1
+  defp tier(:silver), do: 2
+  defp tier(:gold), do: 3
 
   @doc "The station ids a run of `definition` may draw."
   def finished(definition), do: definition.run.finished

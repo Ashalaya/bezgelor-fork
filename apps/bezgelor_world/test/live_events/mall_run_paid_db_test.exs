@@ -60,7 +60,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     {_account, character} = account_with_character(%{})
     definition = Stations.definition()
-    pay = Stations.pay(definition, Stations.stations_in_run(definition))
+    pay = Stations.pay(definition, :silver)
     {:ok, character: character, pay: pay}
   end
 

@@ -18270,25 +18270,41 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   from the run that ended (`Run.draw_again/3`), so leaving the mall and coming back does not play the same five
   stations again. The zone keeps each event's seed and its play count across the reset, because a finish drops
   the event's meta. Status: designed; the resetting itself is the contributed script's.
-- **The pay: 10 ColdCash for each station won and 25 for the Main Event, paid when the run is completed, on every
-  completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
-  the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
-  design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  every objective of its last step succeeds and the station's time goal (`run.time_goals`: 4608 for the Bargain
-  Basement) has not failed: a
-  station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
-  each station won while they were a member (counted in the event by character id, so a short disconnect does not
-  lose it); with the three finished stations a completed run pays 55. Someone who arrives for the Main Event is paid
-  25 and nothing for the stations before them; someone
-  who left before the end is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the
-  middle of a station, a station's optional objectives and a Main Event stage on their own pay nothing, and a kill
-  is progress, never a win. There is no daily limit and nothing is stored: a second completed run pays again, and
-  a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one quick station, leaving
-  and starting over for 10 each time. The amounts and the currency (ColdCash, CurrencyType 9, capped at 5,000)
-  are data in the 679 entry's `run.reward`. The event's own end-of-event reward (the medal tier's loot and the
-  achievement of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`,
-  `Run.station_won/2`, `PublicEvent.run_step_won/2` and `Zone.PublicEvents` (`{:run_pay, ...}` to the player's
-  ordinary reward path). Status: designed.
+- **The pay: by the run's medal, once at the end of every completed run, to each member present** (the retail pay,
+  "follow retail", owner's decision 20 Dec 2026; it replaces 10 ColdCash per station won and 25 for the Main Event on
+  this branch). The 679 entry's `run.reward` holds the amounts by medal; `PublicEvent.Run.payout/2` gives the reward
+  actions and the zone hands them to the ordinary reward path. No daily limit; nothing is stored.
+  - **ColdCash by medal, gold 30, silver 20, bronze 10.** Gold 30 and silver 20 are **seen**: the recorded runs show
+    "You've earned Gold rewards!" with 30 and "You've earned Silver rewards!" with 20, all at once when the last boss
+    dies, nothing per station. **Bronze 10 is a guess**: no recording shows a bronze run.
+  - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
+    a guess. Paid as account currency 6 (`{:account_currency, 6, 1, 679}`); its log line names "quest 679", the reward
+    path's source name, which is not a quest.
+  - **Renown: 7 for silver, seen once** (run E: two players, silver, the scoreboard reads 7 Renown). Runs B and C
+    (silver) show none, and no gold run shows any. Paid for silver only: a guess for the other silver runs.
+  - **Bags, not given yet.** The Winterfest Bonus Bag (Item2 85134, gold) and the Winterfest Promotional Pack (85133,
+    silver) are **seen** in the recordings, but **their contents have no retail evidence**, so no bag is given and the
+    bags are not opened yet. `run.reward.items` is empty; naming a bag there by medal is the one line that turns the
+    pay on, once the contents are settled (answer expected by 13:00). Read from the code, not run: a bag a player held
+    would stay in the bags and the handler would answer `{:error, :not_openable}`, with no message to the client.
+  - **Signature accounts:** 25% more ColdCash in retail (25 and 37 seen). Not modelled.
+  - **Elder Points: not paid. Gap #1063 (open).** Our server has no Elder Points anywhere (no storage, no award, no packet
+    other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
+    1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
+    does not add.
+  - **Gold threshold: a guess inside the bracket.** `threshold_shares` for gold is 93: on the retail scale (main 300, bonus
+    1,500 of 1,800) it gives 1,695, so the 1,700 runs are gold and the 1,400 and 1,300 runs are silver. Silver 60 and
+    bronze 20 are not from the rows.
+  A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
+  of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
+  is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left
+  pays nothing by itself. Someone who arrives for the Main Event is paid the run's medal; someone who left before the end
+  is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the middle of a station, a station's
+  optional objectives and a Main Event stage on their own pay nothing, and a kill is progress, never a win. A second
+  completed run pays again, and a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one
+  quick station, leaving and starting over. The event's own end-of-event reward (the medal tier's loot and the achievement
+  of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`, `PublicEvent.run_completed`
+  and `Zone.PublicEvents` (`{:run_pay, ...}` to the reward path). Status: designed, retail amounts seen where stated.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
   stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement),
   4567 (Ferris Wheel Heights) and 4526 (AutoMania), so a run draws all three, in any order, then the Main Event. The
