@@ -286,6 +286,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert script_errors(zone) == []
   end
 
+  # The unboosted control: a real level 50 is not boosted and is paid the same 45 ColdCash once.
+  test "a real level 50 (not boosted) plays the run and is paid the same 45 ColdCash once", %{id: id} do
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+    assert cold_cash(id) == 0
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the unboosted run paid #{cold_cash(id)} ColdCash, not 45")
+
+    leave(zone, player)
+    assert cold_cash(id) == 45
+  end
+
   test "a second run in the same zone has its turrets, can be finished, and pays again", %{id: id} do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
