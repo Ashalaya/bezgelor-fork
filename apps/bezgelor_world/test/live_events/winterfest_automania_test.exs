@@ -346,17 +346,21 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert stations_won(e) == 1
   end
 
-  test "displays examined after the 210-second gate ran out do not win the station" do
+  # Retail (recordings C and E, the 3:30 ran out and the station went on until the count was done): the
+  # clock costs only the bonus.
+  test "displays examined after the 210-second gate ran out still win the station; only the gate is lost" do
     e = at_the_station()
     activated_at = e.objectives[@gate].activated_at
     {e, _} = PublicEvent.tick(e, activated_at + 210_001, %{@gather => 3})
     assert e.objectives[@gate].status == :failed
+    assert e.objectives[@displays].status == :active
 
     {e, _} = examine_all(e)
     assert e.objectives[@displays].status == :succeeded
+    assert e.objectives[@gate].status == :failed
 
-    assert stations_won(e) == 0,
-           "the station was won after its gate failed: #{inspect(e.run_wins)}"
+    assert stations_won(e) == 1,
+           "the station was not won after its gate failed: #{inspect(e.run_wins)}"
   end
 
   test "the Chua display alone is not the station: it is won only with the whole display step" do
@@ -371,8 +375,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert stations_won(e) == 1
   end
 
-  test "the station's time goal is its gate" do
-    assert BezgelorWorld.PublicEvent.Run.time_goal(definition(), @gather) == @gate
+  test "the station has no time goal: its clock costs only the bonus" do
+    assert BezgelorWorld.PublicEvent.Run.time_goal(definition(), @gather) == nil
   end
 
   # -- the medal and the pay of the whole run, with the three finished stations -------------------
@@ -412,19 +416,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     end)
   end
 
-  # The run's steps up to the Main Event's own, each succeeded in order; `lost?` makes AutoMania's gate
-  # run out first (the gate and "don't die" fail, the script then closes the step with both of its
-  # objectives).
-  defp play_stations(e, lost?) do
+  # The run's steps up to the Main Event's own, each succeeded in order; `late?` makes AutoMania's gate
+  # run out first (the 210 s are missed, and the station goes on to its count).
+  defp play_stations(e, late?) do
     steps = e.definition.sequence |> List.flatten() |> Enum.take_while(&(&1 != 4577))
 
     Enum.reduce(steps, {e, []}, fn
-      id, {e, out} when lost? and id == @displays ->
+      id, {e, out} when late? and id == @displays ->
         {e, o1} = PublicEvent.fail(e, @gate, 15)
-        {e, o2} = PublicEvent.fail(e, @no_deaths, 15)
-        {e, o3} = PublicEvent.succeed(e, @displays, 16)
-        {e, o4} = PublicEvent.succeed(e, @chua, 16)
-        {e, out ++ o1 ++ o2 ++ o3 ++ o4}
+        {e, o2} = PublicEvent.succeed(e, @displays, 16)
+        {e, o3} = PublicEvent.succeed(e, @chua, 16)
+        {e, out ++ o1 ++ o2 ++ o3}
 
       id, {e, out} ->
         if e.objectives[id].status == :succeeded do
@@ -454,17 +456,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert pays(out) == [55]
   end
 
-  test "a run that lost AutoMania scores 600 (bronze), not 800, and pays 45" do
+  test "a run whose AutoMania gate ran out scores 700 (bronze), the gate's 100 lost, and pays 55" do
     {e, out} = full_run(5) |> play_stations(true) |> finale()
 
     assert e.status == :success
     assert e.objectives[@gate].status == :failed
-    assert e.objectives[@no_deaths].status == :failed
+    assert e.objectives[@displays].status == :succeeded
 
-    # The lost station keeps only the closed count's own 100: its gate's and its optional's are not scored.
-    assert PublicEvent.medal_points(e) == 600
+    # The clock costs only the bonus: the station is won and paid, and its gate's 100 points are not scored.
+    assert PublicEvent.medal_points(e) == 700
     assert PublicEvent.tier(e, PublicEvent.medal_points(e)) == 1
-    assert pays(out) == [45], "a lost AutoMania was paid for: #{inspect(pays(out))}"
+    assert pays(out) == [55], "a late AutoMania was not paid in full: #{inspect(pays(out))}"
   end
 
   defp transitions(out), do: for({:transition, t} <- out, do: t)
@@ -510,14 +512,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
       refute AutoMania.raiding?(done), "the bots are still out after the count"
     end
 
-    test "a gate that ran out takes the bots off the floor too" do
+    test "a gate that ran out leaves the bots out: the station goes on until the count is done" do
       e = at_the_station()
       activated_at = e.objectives[@gate].activated_at
       {e, _} = PublicEvent.tick(e, activated_at + 210_001, %{@gather => 1})
 
       statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
       assert statuses[@gate] == :failed
-      refute AutoMania.raiding?(statuses)
+      assert AutoMania.raiding?(statuses)
     end
   end
 
@@ -578,11 +580,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
           do: assert(Enum.any?(actions, &match?({:patrol, {:creature_id, ^id}, [_], _}, &1)))
     end
 
-    test "a gate that ran out stands the bots down, a station that has not opened leaves them alone" do
+    test "a gate that ran out leaves the bots out, a station that has not opened leaves them alone" do
       {actions, _state} =
         AutoMania.on_timer(:tick, nil, ctx_with(%{@displays => :active, @gate => :failed}, true))
 
-      for id <- AutoMania.bots(), do: assert({:set_faction, {:creature_id, id}, 219} in actions)
+      refute Enum.any?(actions, &match?({:set_faction, _, _}, &1))
+      assert Enum.any?(actions, &match?({:timer, :tick, _}, &1))
 
       # The station is not open yet (the gather only): nothing to do, and the tick goes on.
       {actions, _state} = AutoMania.on_timer(:tick, nil, ctx_with(%{@gather => :active}, false))
@@ -1271,8 +1274,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     :ok
   end
 
-  describe "LOST: the gate runs out" do
-    test "the station is closed, the run goes on, nothing is paid for it and the bots stand down" do
+  describe "LATE: the gate runs out" do
+    test "the station goes on, the bots stay, the displays still win it, and only the gate is lost" do
       zone = zone()
       player = at_the_station(zone)
 
@@ -1284,61 +1287,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @gate}])
       await_status(zone, @gate, :failed)
 
-      # The station that ran out of time is closed: the display count and the Chua display are done
-      # for the run's purposes, and the run moves on to the next step.
+      # Retail: the 3:30 ran out and the station went on until the count was done. The count is open,
+      # the bots are out and nothing is closed.
+      Process.sleep(2_500)
+      assert status(zone, @displays) == :active
+      assert status(zone, @chua) == :active
+      assert status(zone, 4525) == :active
+      assert bots_out?(zone), "the bots stood down when the clock ran out"
+
+      examine_units(zone, player, display_units(zone))
       await_status(zone, @displays, :succeeded)
-      await_status(zone, @chua, :succeeded)
+      assert status(zone, @gate) == :failed, "the lost gate was credited"
 
-      # "Don't die" is failed with the station, not credited by the closed count, and the lost gate
-      # stays failed: a lost station scores neither.
-      await_status(zone, 4525, :failed)
-      assert status(zone, @gate) == :failed
-      next = next_step(zone)
-
-      if next != nil do
-        assert eventually(fn -> match?(%{status: :active}, objective(zone, next)) end, 10_000) ||
-                 flunk("the run did not go on: #{inspect(running(zone))}")
-      end
-
-      # The bots are the mall's cast again, with no circuit.
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
-               flunk(
-                 "the bots: #{inspect(Enum.map(bots(zone), &{&1.entity.faction, &1.ai.state}))}"
-               )
+               flunk("the bots did not stand down at the end of the count")
 
-      # The run goes to its end and pays 25 and ten for each station that was won: AutoMania's is
-      # not one of them, the others of the run (and the run's own count) are.
-      owed = 25 + 10 * (drawn_stations(zone) - 1)
+      # The run goes on to its end and pays in full: 25 and ten for each station drawn.
+      owed = 25 + 10 * drawn_stations(zone)
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
-               flunk("a run that lost AutoMania paid #{cold_cash(7_701)}, not #{owed}")
+               flunk("a run whose AutoMania clock ran out paid #{cold_cash(7_701)}, not #{owed}")
 
       assert script_errors(zone) == []
     end
-
-    test "the displays examined after the gate ran out do not win the station" do
-      zone = zone()
-      player = at_the_station(zone)
-
-      :ok =
-        Instance.update_entity(zone, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
-
-      assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @gate}])
-      await_status(zone, @displays, :succeeded)
-
-      # A player who still presses the displays adds nothing to the closed station.
-      for unit <- display_units(zone), do: press_when_ready(zone, player, unit)
-      owed = 25 + 10 * (drawn_stations(zone) - 1)
-      finish_run(zone)
-
-      assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
-               flunk("a lost AutoMania paid #{cold_cash(7_701)}, not #{owed}")
-    end
   end
 
-  describe "WON, for the pay the lost station is compared with" do
-    test "a won station pays ten more than a lost one: 25 and ten for each station drawn" do
+  describe "WON, in time" do
+    test "a station won in time pays 25 and ten for each station drawn" do
       zone = zone()
       player = at_the_station(zone)
 
