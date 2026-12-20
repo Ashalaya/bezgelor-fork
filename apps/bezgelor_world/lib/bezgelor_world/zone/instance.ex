@@ -5311,22 +5311,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A player's cast put a lasting effect on a player (itself included): the caster's procs on trigger
-  # 23, which name the effect's spell (Flame Armor and Frost Armor on the Spellslinger's absorbs,
-  # `Spell.Procs` `@buff_amps`). Only once the aura is really on the target.
-  defp buff_procs(state, caster, target, aura) do
-    with %{auras: auras} when map_size(auras) > 0 <- state.player_info[caster],
-         true <- Procs.watches?(auras, :buffed),
-         %{auras: held} <- state.player_info[target],
-         true <- Map.has_key?(held, aura.effect_unique_id) do
-      fire_player_procs(state, caster, :buffed, target,
-        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
-      )
-    else
-      _ -> state
-    end
-  end
-
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
@@ -8597,6 +8581,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A player's cast put a lasting effect on a player (itself included): the caster's procs on trigger
+  # 23, which name the effect's spell (Flame Armor and Frost Armor on the Spellslinger's absorbs,
+  # `Spell.Procs` `@buff_amps`). Only once the aura is really on the target.
+  defp buff_procs(state, caster, target, aura) do
+    with %{auras: auras} when map_size(auras) > 0 <- state.player_info[caster],
+         true <- Procs.watches?(auras, :buffed),
+         %{auras: held} <- state.player_info[target],
+         true <- Map.has_key?(held, aura.effect_unique_id) do
+      fire_player_procs(state, caster, :buffed, target,
+        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
+      )
+    else
+      _ -> state
     end
   end
 

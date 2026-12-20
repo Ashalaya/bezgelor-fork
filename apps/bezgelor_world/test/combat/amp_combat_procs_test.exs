@@ -149,15 +149,18 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
     )
   end
 
-  test "out of combat, or without the AMP, nothing comes", ctx do
-    holder_ = holder(ctx, 1003, @regenerator, @medic)
+  test "out of combat nothing comes", ctx do
+    player = holder(ctx, 1003, @regenerator, @medic)
     Process.sleep(600)
-    refute has?(ctx, holder_, @regenerator_hot), "the heal over time came out of combat"
+    refute in_combat?(ctx, player)
+    refute has?(ctx, player, @regenerator_hot), "the heal over time came out of combat"
+  end
 
-    plain = holder(ctx, 1004, nil, @medic)
-    land_hit(ctx, attacker(ctx), plain)
-    eventually(fn -> in_combat?(ctx, plain) end, 3_000, "the player never entered combat")
+  test "without the AMP entering combat grants nothing", ctx do
+    player = holder(ctx, 1004, nil, @medic)
+    land_hit(ctx, attacker(ctx), player)
+    eventually(fn -> in_combat?(ctx, player) end, 3_000, "the player never entered combat")
     Process.sleep(500)
-    refute has?(ctx, plain, @regenerator_hot)
+    refute has?(ctx, player, @regenerator_hot)
   end
 end
