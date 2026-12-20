@@ -168,6 +168,14 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     )
   end
 
+  defp drain_packets(acc \\ []) do
+    receive do
+      {:"$gen_cast", {:send_packet, _, _}} = message -> drain_packets([message | acc])
+    after
+      50 -> Enum.reverse(acc)
+    end
+  end
+
   defp flush_packets do
     receive do
       {:"$gen_cast", {:send_packet, _, _}} -> flush_packets()
@@ -210,6 +218,9 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert world_of(packets) == @house
     assert List.keyfind(packets, :server_housing_residences, 0)
     assert List.keyfind(packets, :server_housing_plots, 0)
+    # The Construction Yard plug entity comes right ahead of them (#1828): the player's own, then the plug's.
+    assert ahead = Enum.find_index(packets, &(elem(&1, 0) == :server_housing_residences))
+    assert {:server_entity_create, _} = Enum.at(packets, ahead - 1)
     assert List.keyfind(packets, :server_show_action_bar, 0)
     # No decor yet: no decor message (never an empty one).
     refute List.keyfind(packets, :server_housing_residence_decor, 0)
@@ -221,8 +232,6 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert [%{kind: :residence, owner: {:residence, ^rid}}] =
              Enum.filter(Instances.list(), &(&1.key == key))
     assert_receive {:"$gen_cast", {:send_packet, :server_housing_ownership, <<_::binary>>}}, 2_000
-    # The Construction Yard plug entity.
-    assert_receive {:"$gen_cast", {:send_packet, :server_entity_create, _}}, 2_000
 
     assert_receive {:event, :housing_entered,
                     %{character_id: ^owner_id, residence_id: ^rid, relation: :owner}},
@@ -369,6 +378,52 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     assert_receive {:event, :housing_remodelled, %{residence_id: ^rid, fields: fields}}
     assert :roof_decor_info_id in fields
     assert_receive {:visitor, :server_housing_residences}, 2_000
+
+    # A bought option is kept (#1534): the door changed away is paid (HousingDecorInfo 97, 50
+    # credits), changed back to the one bought before is free; so is an interior wallpaper
+    # (HousingWallpaperInfo 6 "Wood", 1000 credits, and 8 "Chua Metal", 5000).
+    money = fn -> BezgelorDb.Inventory.money(owner.id)[1] end
+    {:remodel, fields} = remodel
+    paid = 37_500 - 25_057
+
+    Housing.zone_request(state.session_data, {:remodel, %{fields | roof: 0, door: 97}})
+    _ = summary(key)
+    assert %{door_decor_info_id: 97} = Db.get(rid)
+    assert money.() == paid - 50
+
+    Housing.zone_request(state.session_data, {:remodel, %{fields | roof: 0, door: 26}})
+    _ = summary(key)
+    assert %{door_decor_info_id: 26, unlocked_decor: unlocked} = Db.get(rid)
+    assert money.() == paid - 50, "the door bought before is charged again"
+    assert Enum.all?([13, 26, 97], &(&1 in unlocked))
+
+    {:ok, _} = BezgelorDb.Inventory.modify_currency(owner.id, :gold, 200_000)
+    before = money.()
+    paper = fn id -> {:interior_wallpaper, %{decor: [%{hook_index: 1, decor_info_id: id}]}} end
+
+    flush_packets()
+
+    for id <- [6, 8, 6] do
+      Housing.zone_request(state.session_data, paper.(id))
+      _ = summary(key)
+    end
+
+    # Each new one is shown free at once: the residence again, with its unlock bit (HousingWallpaperInfo
+    # unlockIndex: 4 for "Wood", 6 for "Chua Metal"); switching back to Wood unlocks nothing new.
+    unlocks =
+      for {:"$gen_cast", {:send_packet, :server_housing_residences, data}} <- drain_packets() do
+        [%{unlocks: bits}] = BezgelorWorld.HousingDecode.residences(data)
+        bits
+      end
+
+    assert [w, c] = unlocks, "the residence is not sent again after a new interior wallpaper"
+    assert 4 in w and 4 in c and 6 in c and 6 not in w
+
+    assert money.() == before - 1_000 - 5_000,
+           "the interior wallpaper bought before is charged again"
+    assert %{unlocked_wallpapers: unlocked, decor: decor} = Db.load(rid)
+    assert 6 in unlocked and 8 in unlocked
+    assert [6] = for(%{decor_type: 3, hook_index: 1, decor_info_id: id} <- decor, do: id)
 
     # Rename (through the zone).
     assert [] = Housing.rename(state.session_data, {1, rid}, "Sky Hut")

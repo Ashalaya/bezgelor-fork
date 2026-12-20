@@ -14,8 +14,11 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     known_issues: "Known Issues"
   ]
   @section_keys Enum.map(@sections, fn {key, _} -> Atom.to_string(key) end)
-  @keys ["date", "title", "version", "field_kit" | @section_keys]
+  @keys ["date", "title", "version", "field_kit", "point_releases" | @section_keys]
   @field_kit_keys ["version" | @section_keys]
+  @point_release_keys ["version", "date", "fixed"]
+  # What a point release is called on the page, in the News tab and in `/c news`.
+  @point_release_term "Hotfix"
   @item_keys ["text", "credit", "group"]
   @max_text 240
   @max_group 40
@@ -62,6 +65,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
          {:ok, version} <- check_optional_version(raw["version"]),
          {:ok, own} <- check_sections(raw, nil),
          {:ok, kit, kit_version} <- check_field_kit(Map.get(raw, "field_kit")),
+         {:ok, point_releases} <-
+           check_point_releases(Map.get(raw, "point_releases"), date, version),
          :ok <- at_least_one(own, kit) do
       {:ok,
        %{
@@ -69,7 +74,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
          title: title,
          version: version,
          sections: sections(own, kit),
-         server: lines(own),
+         point_releases: point_releases,
+         server: lines(own) ++ point_release_lines(point_releases),
          field_kit: lines(kit),
          field_kit_version: kit_version
        }}
@@ -91,6 +97,101 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
         error -> {:halt, error}
       end
     end)
+  end
+
+  @doc "What a point release is called (\"Hotfix\")."
+  def point_release_term, do: @point_release_term
+
+  # A point release (`{"version": "1.2.5.1", "date": "2026-12-18", "fixed": [...]}`) is a small fix
+  # release of the entry's own release: its version is the entry's with one more number, its date is
+  # not before the entry's, and it lists at least one line. They come newest first. The entry's date
+  # stays the one entry per date; a point release shares it or follows it.
+  defp check_point_releases(nil, _date, _version), do: {:ok, []}
+
+  defp check_point_releases([], _date, _version),
+    do: {:error, "point_releases must not be empty (leave it out)"}
+
+  defp check_point_releases(_list, _date, nil),
+    do: {:error, "point_releases need the entry to have a version"}
+
+  defp check_point_releases(list, date, version) when is_list(list) do
+    with {:ok, releases} <- check_each_point_release(list, date, version, []),
+         :ok <- check_point_release_order(releases) do
+      {:ok, releases}
+    end
+  end
+
+  defp check_point_releases(_other, _date, _version),
+    do: {:error, "point_releases must be a list"}
+
+  defp check_each_point_release([], _date, _version, acc), do: {:ok, Enum.reverse(acc)}
+
+  defp check_each_point_release([raw | rest], date, version, acc) do
+    case check_point_release(raw, date, version) do
+      {:ok, release} -> check_each_point_release(rest, date, version, [release | acc])
+      {:error, reason} -> {:error, "point release #{length(acc) + 1}: #{reason}"}
+    end
+  end
+
+  defp check_point_release(%{} = raw, date, version) do
+    with :ok <- known_keys(raw, @point_release_keys, "point release"),
+         {:ok, own_version} <- check_point_version(raw["version"], version),
+         {:ok, own_date} <- check_date(raw["date"]),
+         :ok <- not_before(own_date, date),
+         {:ok, items} <- check_items(Map.get(raw, "fixed"), "point release #{own_version}", nil),
+         :ok <- at_least_one_line(items, own_version),
+         :ok <- no_groups(items, own_version) do
+      {:ok, %{version: own_version, date: own_date, items: items}}
+    end
+  end
+
+  defp check_point_release(_, _date, _version),
+    do: {:error, "a point release must be a JSON object"}
+
+  defp check_point_version(own, parent) when is_binary(own) do
+    if String.starts_with?(own, parent <> ".") and own =~ ~r/\A\d+\.\d+\.\d+\.\d+\z/,
+      do: {:ok, own},
+      else:
+        {:error,
+         "version #{inspect(own)} must be the entry's #{parent} with one more number (x.y.z.n)"}
+  end
+
+  defp check_point_version(own, parent),
+    do:
+      {:error,
+       "version #{inspect(own)} must be the entry's #{parent} with one more number (x.y.z.n)"}
+
+  defp not_before(own_date, date) do
+    if own_date >= date,
+      do: :ok,
+      else: {:error, "date #{own_date} is before the entry's #{date}"}
+  end
+
+  defp at_least_one_line([], version), do: {:error, "#{version} needs at least one line in fixed"}
+  defp at_least_one_line(_items, _version), do: :ok
+
+  defp no_groups(items, version) do
+    if Enum.any?(items, & &1.group),
+      do: {:error, "#{version}: a point release line takes no group"},
+      else: :ok
+  end
+
+  # Newest first, as the entries are: a later number never comes after an earlier one, and a number
+  # is used once.
+  defp check_point_release_order(releases) do
+    numbers =
+      Enum.map(releases, &(&1.version |> String.split(".") |> List.last() |> String.to_integer()))
+
+    if numbers == Enum.sort(numbers, :desc) and numbers == Enum.uniq(numbers),
+      do: :ok,
+      else: {:error, "point releases must be newest first, one per version"}
+  end
+
+  # The News tab's plain lines for the point releases, after the entry's own.
+  defp point_release_lines(releases) do
+    for %{version: version, items: items} <- releases, item <- items do
+      "#{@point_release_term} #{version}: #{line(item)}"
+    end
   end
 
   # Only the sections that have items, in order.

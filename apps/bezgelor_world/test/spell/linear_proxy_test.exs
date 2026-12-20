@@ -72,15 +72,26 @@ defmodule BezgelorWorld.Spell.LinearProxyTest do
     assert ahead(@creature.position, tile.position) == forward(36.0)
   end
 
+  test "a creature with proxy helpers (an ore wurm) hands every point to the zone, the first too" do
+    wurm = Map.put(@creature, :proxy_helpers, true)
+    {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: @earthen_wave}, wurm, 0)
+    executions = run(caster, actions, [], wurm)
+
+    delayed = for {:delayed_cast, ms, request} <- executions, do: {ms, request}
+    assert Enum.map(delayed, &elem(&1, 0)) == [0, 250, 500, 750, 1_000, 1_250]
+    # Each carries its point, and none is the parent cast's child (the helper's cast never reports back).
+    assert Enum.all?(delayed, fn {_, r} -> Map.has_key?(r, :proxy_point) and not Map.has_key?(r, :parent_cast_id) end)
+  end
+
   # Execute the cast to its end; every action of every execution.
-  defp run(caster, actions, acc) do
+  defp run(caster, actions, acc, unit \\ @creature) do
     case Enum.find_value(actions, fn
            {:schedule, delay, cast_id} -> {cast_id, delay}
            _ -> nil
          end) do
       {cast_id, _delay} ->
-        {caster, next} = Caster.execute(caster, cast_id, @creature, 0)
-        run(caster, next, acc ++ actions)
+        {caster, next} = Caster.execute(caster, cast_id, unit, 0)
+        run(caster, next, acc ++ actions, unit)
 
       nil ->
         acc ++ actions

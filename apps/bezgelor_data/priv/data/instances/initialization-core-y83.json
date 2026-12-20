@@ -77,7 +77,8 @@
     1368.2
    ],
    "provenance": "guess",
-   "basis": "Creature2 70392 \"Exit Panel\" (\"[IC] w3040 - Exit Panel - Instance Exit Teleporter\", InstancePortal 203, spell 79872 \"Return to Nexus\", derived); beside the start, 6 m off (guess); a second one stands in the boss room after the kill (designed)"
+   "basis": "Creature2 70392 \"Exit Panel\" (\"[IC] w3040 - Exit Panel - Instance Exit Teleporter\", InstancePortal 203, spell 79872 \"Return to Nexus\", derived); beside the start, 6 m off (guess). The map script (Scripts.InitializationCoreY83) spawns it there from the start and a second one in the boss room when the third Operant dies, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn",
+   "spawned_by": "script"
   }
  ],
  "spawns": [

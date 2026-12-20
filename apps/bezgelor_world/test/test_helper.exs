@@ -24,6 +24,38 @@ Application.put_env(:bezgelor_world, :storefront_catalog, :designed)
 # `mix test test/combat/soak_test.exs --include soak` (SOAK_SECONDS sets its length).
 # Spell effects land after their Spell4Effects delayTime (Kick: 166 ms).
 # The encounter simulator's published runs (real-time boss fights): `--include encounter_sim`.
+# A release loads every module at boot; a test run loads each at its first call, one at a time
+# through the code server. A zone whose load met a module no test had called yet waited there
+# behind other loads, and its first call timed out at 10 s (a stuck zone's stack:
+# Zone.Instance.handle_continue -> :error_handler.undefined_function -> :code_server.call).
+# Load the umbrella's modules first, as a release does.
+umbrella_apps = [
+  :bezgelor_core,
+  :bezgelor_crypto,
+  :bezgelor_protocol,
+  :bezgelor_db,
+  :bezgelor_data,
+  :bezgelor_world
+]
+
+for app <- umbrella_apps,
+    modules = Application.spec(app, :modules),
+    is_list(modules),
+    do: Code.ensure_all_loaded(modules)
+
+# No ore wurm comes up from a gathered node unless a test asks for one (BezgelorWorld.Zone.OreWurms,
+# a 1 % roll): a gathering test would now and then find its ore replaced by a wurm.
+BezgelorWorld.Zone.OreWurms.put_roll(1.0)
+
+# No dug-in ore or relic node digs itself out and runs unless a test asks for it
+# (BezgelorWorld.Zone.Creatures.scurry_draw/0, a 2 % roll).
+BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0)
+
+# No gathered relic node wakes up as an active node, and no active node sends out a probe, unless a
+# test asks (BezgelorWorld.Zone.ActiveRelicNodes, 7 % and 15 % rolls).
+BezgelorWorld.Zone.ActiveRelicNodes.put_roll(100.0)
+BezgelorWorld.Zone.ActiveRelicNodes.put_probe_roll(100.0)
+
 BezgelorDb.DataCase.start_exunit(
   exclude: client_exclude ++ oracle_exclude ++ [:soak, :encounter_sim],
   include: client_include,

@@ -12,6 +12,10 @@ defmodule BezgelorWorld.Harvest.Yields do
   | Survivalist (15) | the tier's wood: Knotted Heartwood, Ironbark, Ancient, Augmented Hardwood, Primal Hardwood | - | - |
   | Farmer (20) | the plant of the node's look (Spirovine, Yellowbell, ...: one Creature2 display group per plant); an overgrown node (TradeskillHarvestingInfo 169-188) gives 3-6 | - | - |
 
+  An ore or relic node's primary count follows its health instead of 2-4: retail spawned
+  each with 2 to 5 steps of health (`BezgelorData.NodeHealthSteps`), and it gives 2 chunks
+  at 2 steps, 3-4 at 3, 4-5 at 4 and 5 at 5 (`table/1`, from `:max_health` on the node).
+
   Item ids are the materials' `item2IdStatRevolution` (what the satchel
   holds). Nodes without a gathering tradeskill (quest objects to destroy, such
   as the Fallen Trees) give nothing. The ranges and chances are designed
@@ -78,8 +82,8 @@ defmodule BezgelorWorld.Harvest.Yields do
 
   @doc "The table of a node: `{primary, secondary, rare, primary_range}` or nil (gives nothing)."
   @spec table(map() | nil) :: {non_neg_integer(), non_neg_integer() | nil, non_neg_integer() | nil, {pos_integer(), pos_integer()}} | nil
-  def table(%{tradeskill_id: @mining_id, tier: tier}), do: with_range(Map.get(@mining, tier), @primary)
-  def table(%{tradeskill_id: @relic_id, tier: tier}), do: with_range(Map.get(@relic, tier), @primary)
+  def table(%{tradeskill_id: @mining_id, tier: tier} = node), do: with_range(Map.get(@mining, tier), primary_range(node))
+  def table(%{tradeskill_id: @relic_id, tier: tier} = node), do: with_range(Map.get(@relic, tier), primary_range(node))
   def table(%{tradeskill_id: @survivalist_id, tier: tier}), do: with_range(Map.get(@survivalist, tier), @primary)
 
   def table(%{tradeskill_id: @farmer_id, creature_id: creature_id} = node) do
@@ -94,23 +98,42 @@ defmodule BezgelorWorld.Harvest.Yields do
 
   def table(_node), do: nil
 
+  # An ore or relic node gives as many chunks as its health has steps (BezgelorData.NodeHealthSteps), up to one
+  # more: 2 steps 2, 3 steps 3-4, 4 steps 4-5, 5 steps 5. Fitted to chunks counted on retail recordings (2 from
+  # nodes broken with 1,225 to 1,442 damage, 4 or 5 from 2,036 to 2,754); designed. A node of unknown steps keeps
+  # the general range.
+  @chunks_by_steps %{2 => {2, 2}, 3 => {3, 4}, 4 => {4, 5}, 5 => {5, 5}}
+
+  defp primary_range(%{creature_id: creature_id, max_health: max_health}) do
+    case BezgelorData.NodeHealthSteps.multiple(creature_id, max_health) do
+      k when is_integer(k) -> Map.fetch!(@chunks_by_steps, k)
+      nil -> @primary
+    end
+  end
+
+  defp primary_range(_node), do: @primary
+
   defp with_range(nil, _range), do: nil
   defp with_range({p, s, r}, range), do: {p, s, r, range}
 
   @doc """
   Roll a node's yield: `[%{kind: :item, item_id, count, quality, source: :harvest}]`.
-  `rand` returns a float in [0, 1).
+  `rand` returns a float in [0, 1). `opts` may set another `primary_range` (`{low, high}`) and
+  `secondary_chance` (an active relic node's, `BezgelorWorld.Zone.ActiveRelicNodes`).
   """
-  @spec roll(map() | nil, (-> float())) :: [map()]
-  def roll(node, rand \\ &:rand.uniform/0) do
+  @spec roll(map() | nil, (-> float()), keyword()) :: [map()]
+  def roll(node, rand \\ &:rand.uniform/0, opts \\ []) do
     case table(node) do
       nil ->
         []
 
-      {primary, secondary, rare, {low, high}} ->
+      {primary, secondary, rare, range} ->
+        {low, high} = Keyword.get(opts, :primary_range, range)
+        secondary_chance = Keyword.get(opts, :secondary_chance, @secondary_chance)
+
         [
           drop(primary, low + trunc(rand.() * (high - low + 1))),
-          if(secondary && rand.() < @secondary_chance, do: drop(secondary, 1)),
+          if(secondary && rand.() < secondary_chance, do: drop(secondary, 1)),
           if(rare && rand.() < @rare_chance, do: drop(rare, 1))
         ]
         |> Enum.reject(&is_nil/1)

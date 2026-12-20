@@ -11,7 +11,13 @@ defmodule BezgelorWorld.Housing.Doors do
   HousingDecorInfo id, operation, position and rotation), once for the door
   outside and once for the door inside the house (a real session sent the
   door decor 633 at (1487.9, -711.7, 1440.8) and at (1482.4, -811.4, 1444.5),
-  a hundred metres lower, with the same rotation). The decor names an active
+  a hundred metres lower, with the same rotation). The Remodel panel's preview
+  of a door or entryway sends it too, with decor id 0 and the preview's own
+  places (a dev session, 2026-12-18: on entry, door 673, 674 or 947 with any
+  entryway, decor id 1 at (1480.3, -711.9, 1440.6) and
+  0x8000000000000001 at (1483.3, -895.6, 1440.2); picking a door in the panel,
+  decor id 0 at (1474.8 to 1476.2, -715.3, 1439.0), three to six metres off the
+  door, and no report with the real id after the remodel). The decor names an active
   prop, Creature2 72338 (an invisible character); the server is to spawn the
   unit at the reported place and tell the client which decor it belongs to
   (ServerHousingAttachUnitToDecorItem, `0x1405ae900`, which finds the decor by
@@ -47,6 +53,9 @@ defmodule BezgelorWorld.Housing.Doors do
   @reach 250.0
   @y_min -1100.0
   @y_max -500.0
+  # Below every house: the lowest interior of a house on offer is at -1009.0 (plug 534), the ground is
+  # at -714.75.
+  @void_y -1050.0
 
   @type door :: %{
           decor_id: non_neg_integer(),
@@ -59,12 +68,14 @@ defmodule BezgelorWorld.Housing.Doors do
   @doc """
   Check a ClientHousingPlaceDecor against residence `r`: it must name the
   residence's current door decor, which has an active prop, and a place in the
-  house's plot. `{:ok, door}` (without a unit) or `{:error, reason}`.
+  house's plot, and not be the Remodel panel's preview (decor id 0, `:preview`).
+  `{:ok, door}` (without a unit) or `{:error, reason}`.
   """
   @spec validate(map(), map()) :: {:ok, door()} | {:error, atom()}
   def validate(r, %{residence: {_, rid}, decor_info_id: info, floats: [x, y, z, qx, qy, qz, qw]} = req) do
     cond do
       rid != r.id -> {:error, :other_residence}
+      req.decor_id == 0 -> {:error, :preview}
       info == 0 or info != Exterior.parts(r).door -> {:error, :not_the_door}
       not active_prop?(info) -> {:error, :no_active_prop}
       abs(x - @origin_x) > @reach or abs(z - @origin_z) > @reach -> {:error, :out_of_plot}
@@ -93,7 +104,15 @@ defmodule BezgelorWorld.Housing.Doors do
 
   @doc "The door unit's creature for a place at height `y` on a plot whose ground is at `ground`."
   @spec unit_creature(number(), number()) :: non_neg_integer()
-  def unit_creature(y, ground), do: if(y < ground - @inside_depth, do: @unit_inside, else: @unit_outside)
+  def unit_creature(y, ground), do: if(inside?(y, ground), do: @unit_inside, else: @unit_outside)
+
+  @doc "Is height `y` inside the house, on a plot whose ground is at `ground`?"
+  @spec inside?(number(), number()) :: boolean()
+  def inside?(y, ground), do: y < ground - @inside_depth
+
+  @doc "Is height `y` below the floor of every house?"
+  @spec below_houses?(number()) :: boolean()
+  def below_houses?(y), do: y < @void_y
 
   @doc "The active prop creature of a decor, or nil."
   @spec active_prop(non_neg_integer()) :: non_neg_integer() | nil

@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorProtocol.Packets.World.ServerAccountCurrencyGrant
   alias BezgelorWorld.Account.{Currencies, Unlocks}
-  alias BezgelorWorld.Crafting.{LootBags, Salvage}
+  alias BezgelorWorld.Crafting.{Circuit, LootBags, Salvage}
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
   # Items: light armour 1463 (type 1, level 12), medium 8896 (8, 22, excellent), heavy 14111 (15, 32),
@@ -84,7 +84,64 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       # an excellent item adds 1
       assert [{81_833, 3}] = Salvage.roll(info(@medium), seq([0.9, 0.99, 0.9, 0.9]))
       # everything: crit (0.01), count 2, secondary (0.1 < 0.3), rare (0.01 < 0.05): all doubled
-      assert [{81_821, 4}, {81_822, 2}, {81_823, 2}] = Salvage.roll(info(@sword), seq([0.01, 0.99, 0.1, 0.01]))
+      rolls = seq([0.01, 0.99, 0.1, 0.01, 0.99])
+      assert [{81_821, 4}, {81_822, 2}, {81_823, 2}] = Salvage.roll(info(@sword), rolls)
+    end
+
+    # The client says it twice: "Armor and weapons can be salvaged to produce crafting materials, including
+    # Power Cores" (text 521656) and "Power cores are mostly found by salvaging items" (481383, quest 7515).
+    # The chances are the archived item pages' (docs/design/designed-values.md, "Salvage").
+    test "gear may hold the Basic core of its tier: 11%, 15% for excellent, 18% for superb" do
+      # crit, count, secondary, rare, core
+      core = fn item, quality, roll ->
+        %{info(item) | quality_id: quality}
+        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, roll]))
+        |> Enum.filter(fn {id, _} -> Circuit.power_core?(id) end)
+      end
+
+      for item <- [@light, @heavy, @sword, @support], quality <- [1, 2, 3] do
+        assert [{_, 1}] = core.(item, quality, 0.109)
+        assert [] = core.(item, quality, 0.111)
+      end
+
+      # superb and better: the Basic core under 18%, the Advanced one in the next 2%
+      for quality <- [5, 6] do
+        assert [{82_659, 1}] = core.(@sword, quality, 0.179)
+        assert [{82_660, 1}] = core.(@sword, quality, 0.199)
+        assert [] = core.(@sword, quality, 0.201)
+      end
+
+      # excellent: 15%, then 1%
+      assert [{82_661, 1}] = core.(@medium, 4, 0.149)
+      assert [{82_662, 1}] = core.(@medium, 4, 0.159)
+      assert [] = core.(@medium, 4, 0.161)
+    end
+
+    test "the core's tier follows the power level, and the crafting window lists every one" do
+      basic = fn level ->
+        gear = %{type_id: 51, power_level: level, quality_id: 2}
+        yield = Salvage.roll(gear, seq([0.99, 0.0, 0.99, 0.99, 0.0]))
+        assert [{id, 1}] = Enum.filter(yield, fn {id, _} -> Circuit.power_core?(id) end)
+        id
+      end
+
+      assert Enum.map([5, 19, 20, 30], basic) == [82_659, 82_659, 82_661, 82_663]
+      assert Enum.map([40, 50, 120], basic) == [82_665, 82_667, 82_667]
+
+      # Item2Category 143 is what CraftingLib.GetAvailablePowerCores offers; no retired item (flag 0x4000)
+      for id <- 82_659..82_668 do
+        assert %{category_id: 143, flags: flags} = row(id)
+        assert Bitwise.band(flags, 0x4000) == 0
+      end
+    end
+
+    test "a crit doubles the core; decor, cloth salvageables and supply bags hold none" do
+      assert {82_659, 2} in Salvage.roll(info(@sword), seq([0.01, 0.0, 0.99, 0.99, 0.05]))
+
+      for type <- [155, 453, 212, 199, 400] do
+        yield = Salvage.roll(%{type_id: type, power_level: 20, quality_id: 5}, fn -> 0.0 end)
+        refute Enum.any?(yield, fn {id, _} -> Circuit.power_core?(id) end), "type #{type}"
+      end
     end
 
     test "the crit chance is the quality's" do
@@ -102,7 +159,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         {p, s, r} = i.type_id |> Salvage.family() |> Salvage.materials(Salvage.tier_for_level(i.power_level))
         assert [{^p, count} | rest] = yield
         assert count >= 1 and count <= 4 * 2
+        {cores, rest} = Enum.split_with(rest, fn {item, _} -> Circuit.power_core?(item) end)
         assert Enum.all?(rest, fn {item, n} -> item in [s, r] and n in [1, 2] end)
+        assert length(cores) <= 1 and Enum.all?(cores, fn {_, n} -> n in [1, 2] end)
         assert yield |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(yield)
       end
     end
@@ -138,6 +197,38 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
 
       assert yield == [{81_821, 2}]
+    end
+
+    # The report: a level 20 character salvaged more than forty pieces of gear and got no power core
+    test "forty pieces of salvaged gear give power cores", %{c: c, cid: cid} do
+      alias BezgelorProtocol.PacketWriter
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      :rand.seed(:exsss, {2289, 20, 40})
+      guid = BezgelorCore.EntityId.player(cid)
+      state = %{session_data: %{character: Map.put(c, :level, 20), entity_guid: guid}}
+
+      for i <- 1..40 do
+        gear = Enum.at([@light, @medium, @sword], rem(i, 3))
+        give(cid, gear)
+        item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == gear))
+
+        payload =
+          PacketWriter.new()
+          |> PacketWriter.write_bits(item.location, 9)
+          |> PacketWriter.write_uint32(item.index)
+          |> PacketWriter.write_uint64(item.id)
+          |> PacketWriter.to_binary()
+
+        reply = TradeskillHandler.UseLootBag.handle(payload, state)
+        assert {:reply_multi_world_encrypted, _, _} = reply
+        assert count(cid, gear) == 0
+      end
+
+      cores = for id <- [82_659, 82_661], into: %{}, do: {id, total(cid, id)}
+      held = cores |> Map.values() |> Enum.sum()
+      assert held in 1..20, "cores held: #{inspect(cores)}"
+      assert total(cid, 81_821) > 0
     end
 
     test "a stack loses one item; a full satchel slot spills into the bags", %{c: c, cid: cid} do
@@ -268,6 +359,76 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, @decor) == 2
     end
 
+    test "challenge caches give one rune in the bags, never salvage materials", %{c: c, cid: cid} do
+      for {cache, rune} <- [
+            {84_699, 78_255},
+            {84_727, 81_208},
+            {84_735, 81_213},
+            {84_739, 81_219}
+          ] do
+        give(cid, cache)
+        assert {:ok, _, [{^rune, 1}]} = Salvage.salvage(c, guid(cid, cache), rand: fn -> 1.0 end)
+        assert count(cid, cache) == 0
+        assert count(cid, rune) == 1
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "challenge crafting and runecrafting rewards go to the satchel by tier", %{
+      c: c,
+      cid: cid
+    } do
+      # First family and lowest counts. A hoard uses its named tier even at power 29 or 46.
+      hoards = [84_698, 84_722, 84_726, 84_734, 84_738]
+
+      for {hoard, i} <- Enum.with_index(hoards) do
+        for {bag, material, amount} <- [
+              {84_758 + i, 81_821 + 9 * i, 3},
+              {hoard, 81_823 + 9 * i, 1}
+            ] do
+          give(cid, bag)
+
+          assert {:ok, _, [{^material, ^amount}]} =
+                   Salvage.salvage(c, guid(cid, bag), rand: fn -> 0.0 end)
+
+          assert count(cid, bag) == 0
+          assert SupplySatchel.count(SupplySatchel.load(cid), material) == amount
+        end
+      end
+
+      for {signs, i} <- Enum.with_index([2, 3, 4, 5, 6, 8]) do
+        bag = 83_755 + i
+        fragment = 78_096 + i
+        before = SupplySatchel.load(cid)
+        give(cid, bag)
+        assert {:ok, _, items} = Salvage.salvage(c, guid(cid, bag), rand: fn -> 0.0 end)
+        assert Enum.sort(items) == [{78_089, signs}, {fragment, i + 1}]
+        assert count(cid, bag) == 0
+        after_open = SupplySatchel.load(cid)
+
+        for {id, n} <- items do
+          assert SupplySatchel.count(after_open, id) - SupplySatchel.count(before, id) == n
+        end
+      end
+    end
+
+    test "a runecrafting bag is kept if only part of its contents fits", %{c: c, cid: cid} do
+      give(cid, 83_755)
+      for _ <- 1..15, do: give(cid, 1)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 78_089, SupplySatchel.limit())
+      {satchel, _, 0} = SupplySatchel.add(satchel, 78_096, SupplySatchel.limit())
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+
+      assert {:error, :item_inventory_full} =
+               Salvage.salvage(c, guid(cid, 83_755), rand: fn -> 0.0 end)
+
+      assert count(cid, 83_755) == 1
+      assert count(cid, 78_089) == 0
+      assert count(cid, 78_096) == 0
+      assert SupplySatchel.load(cid) == satchel
+    end
+
     test "every Challenger's bag and crate gives the promised slot, class and tier" do
       # Equipped inventory indices in the order of the eleven named bags in each tier.
       slots = [15, 7, 8, 10, 4, 5, 3, 2, 1, 0, 16]
@@ -347,7 +508,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      for id <- [84_947, 83_615] do
+      # The Daily Rewards' bags with no designed contents: 83615 Nexus Survival Kit (day 1) and 84942 Plump Purse
+      # (from day 17). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits bags open
+      # into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer refused.
+      for id <- [84_942, 83_615] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 

@@ -54,7 +54,9 @@ units per captured spawn there):
   4. Left out (`skipped` in the output, with the reason): what players or
      scripts brought (Settler buildings, Vendbots, portals, summoned,
      attacking and escaping units, vehicles, pets, traps, chests, triggers),
-     public event units, units only an archive version before 4 saw (the beta
+     public event units, the units of the gathering events (ore wurms, active
+     relic nodes, their probes, the Wurm Tunnel and the Omni-Plasm Laboratory
+     Teleporter: `EVENT_UNITS`, the server spawns them), units only an archive version before 4 saw (the beta
      and launch-week data, which holds the raid bosses on Farside's
      coordinates), veteran-only rows, and creatures whose Creature2 row is not
      a unit or object kind the server spawns.
@@ -104,6 +106,19 @@ SKIP_NAMES = re.compile(
     r"^(Summoned|Attacking|Escaping|Settler (Mailbox|Digital Bank Box|Recall Station|XP Booster|Health Rejuvenator)"
     r"|Portal to|Generic Invisible|TriggerVolume)\b"
     r"|Vendbot|Combat Speed Boost Station|Tech-Totem|^Unknown$")
+
+# Units a gathering event brings for a while and the server spawns itself when it happens: the ore wurms
+# and active relic nodes ("... - Epic Node"), the Relic Security Probes ("... - Epic Add"), the Wurm Tunnel
+# ("Harvesting - Mining Discovery") and the Omni-Plasm Laboratory Teleporter ("Relic Hunter Epic").
+# Retail players saw them where nodes stand, so the archive has many; placed as spawns they stood there for
+# good (Farside: 66 tunnels, 74 wurms, 80 active nodes, 51 probes, 3 teleporters).
+EVENT_UNITS = frozenset({
+    22763, 34004, 34006, 34007, 34008, 73306,          # ore wurms
+    35379,                                             # Wurm Tunnel
+    26456, 27266, 27268, 31814, 31817, 73405,          # active relic nodes
+    32083, 32085, 32086, 32087, 32088, 73406,          # Relic Security Probes
+    69320,                                             # Omni-Plasm Laboratory Teleporter
+})
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -170,6 +185,8 @@ def skip_reason(jh, candidate):
         return "brought by a player or script (name)"
     if count(jh.get("public_event_creatures_count")):
         return "public event unit"
+    if candidate.get("id") in EVENT_UNITS:
+        return "gathering event unit (spawned by the server when the event happens)"
     if candidate.get("looks_veteran"):
         return "veteran row only"
     if entity_type(candidate) not in CREATURE_TYPES + OBJECT_TYPES:

@@ -604,7 +604,7 @@ defmodule BezgelorWorld.EncounterSim do
   end
 
   defp unit_position(sim, guid) do
-    case Instance.get_creature(sim.zone, guid) do
+    case Instance.get_unit(sim.zone, guid) do
       %{entity: %{position: p}} ->
         p
 

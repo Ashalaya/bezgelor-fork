@@ -35,8 +35,9 @@ defmodule BezgelorWorld.Housing.Buffs do
   @doc "The interior buff spells of a residence's placed decor (distinct, sorted)."
   @spec interior_spells(map()) :: [non_neg_integer()]
   def interior_spells(%{decor: decor}) do
+    # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row.
     for {_id, %{decor_type: type, decor_info_id: info_id}} <- decor,
-        type != 0,
+        type not in [0, 3],
         %{spell4IdInteriorBuff: spell} <- [Data.decor(info_id)],
         is_integer(spell) and spell > 0 and spell != @no_spell,
         value(spell) > 0,

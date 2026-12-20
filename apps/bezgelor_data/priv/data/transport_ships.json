@@ -4,11 +4,12 @@
   {
    "creature": 14032,
    "trigger_radius": 1.5,
+   "wide_trigger_radius": 4.0,
    "to": {
     "world_location": 28399
    },
    "provenance": "guess",
-   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg."
+   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg. The 4.0 m trigger (designed; report 2690): the way out's, the same portal model; on 1.2.3 a player stood 2.8 m from the centre and it did nothing. The way out lands 17 m away (13038)."
   },
   {
    "creature": 17855,

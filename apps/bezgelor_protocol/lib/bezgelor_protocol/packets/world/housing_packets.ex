@@ -96,10 +96,15 @@ defmodule BezgelorProtocol.Packets.World.Housing do
     |> u32(r.flags)
     |> u32(r.harvest_split)
     |> u32(r.garden_split)
-    # 64 bytes the client stores unread (NexusForever: "sniffs show data here").
-    |> PacketWriter.write_bytes_bits(:binary.copy(<<0>>, 64))
+    # 64 bytes: the residence's remodel unlock bits, one per HousingWallpaperInfo unlockIndex
+    # (byte index >>> 3, bit index &&& 7); the client lists a row whose bit is set at cost 0
+    # (`BezgelorWorld.Housing.Rules.unlock_bits/1`). All 0 when none is given.
+    |> PacketWriter.write_bytes_bits(unlocks(r))
     |> PacketWriter.write_bits(if(Map.get(r, :deleted, false), do: 1, else: 0), 1)
   end
+
+  defp unlocks(%{unlocks: <<_::binary-size(64)>> = bits}), do: bits
+  defp unlocks(_r), do: :binary.copy(<<0>>, 64)
 
   @doc false
   def plot(w, p) do

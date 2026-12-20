@@ -91,6 +91,7 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       assert CommandPermissions.required(~w(account item add 5)) == "economy.grant_items"
       assert CommandPermissions.required(~w(store mode)) == "store.view"
       assert CommandPermissions.required(~w(store mode free)) == "store.manage"
+      assert CommandPermissions.required(~w(latency)) == "server.view_metrics"
       assert CommandPermissions.required(~w(nosuchverb)) == :unknown
     end
 
@@ -199,6 +200,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       assert may?(sgm, "item clear-filler")
       assert may?(sgm, "event start 1")
       assert may?(sgm, "death mode retail")
+      # /c latency shows every connection's round trips: a server metric, so read tier.
+      assert may?(sgm, "latency")
       refute may?(sgm, "events debug global on")
       refute may?(sgm, "script reload")
     end
@@ -220,7 +223,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
             "character level 10",
             "currency character add credits 1",
             "quest list",
-            "events status"
+            "events status",
+            "latency"
           ] do
         refute may?(a["Player"], line), line
       end

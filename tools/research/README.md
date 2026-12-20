@@ -27,5 +27,8 @@ Helpers:
 - `sp.py` describes spells, effects and telegraphs.
 - `cond.py` holds the filters.
 
+`challenge_kill_scales.py` fits the kill scales of Combat challenges to retail recordings
+(`designed_challenge_kill_scales.json`); it needs no client tables, and `--check` compares the file with the runs.
+
 The 5-player dungeons and adventures (`docs/dungeons/`) use their own
 generators in `dungeons/` (see `dungeons/README.md`).

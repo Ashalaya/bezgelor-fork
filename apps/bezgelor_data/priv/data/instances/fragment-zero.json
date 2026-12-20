@@ -83,7 +83,8 @@
    ],
    "yaw": -90.0,
    "provenance": "guess",
-   "basis": "derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world; no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo's place at the ship (WorldLocation2 48683), at the spot where report 2162 stood, which is walkable ground"
+   "basis": "derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world; no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo's place at the ship (WorldLocation2 48683), at the spot where report 2162 stood, which is walkable ground. The world's map script (Scripts.Shiphand.exit_ship/1, the `shiphand.exit` block) puts it up when the mission's event has ended, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn",
+   "spawned_by": "script"
   },
   {
    "kind": "open_world_portal",
@@ -1738,11 +1739,12 @@
    "yaw": 79.0,
    "phase": 3,
    "provenance": "derived",
-   "basis": "Objective 4423 at WorldLocation2 49360 (derived); TargetGroup 12269 = Creature2 67526 / 69672 (derived); the height is the floor measured in game (the anchor lies 2.66 m under it)",
+   "basis": "Objective 4423 at WorldLocation2 49360 (derived); TargetGroup 12269 = Creature2 67526 / 69672 (derived); the height is the floor measured in game (the anchor lies 2.66 m under it), and it is kept (the client would set the unit on the terrain under the room's props)",
    "faction1": 248,
    "faction2": 248,
    "role": "boss",
-   "encounter": "alpha"
+   "encounter": "alpha",
+   "keep_height": true
   },
   {
    "id": "p3-45",
@@ -1780,11 +1782,12 @@
    "yaw": 102.1,
    "phase": 3,
    "provenance": "derived",
-   "basis": "Objective 4450 at WorldLocation2 49359 (derived); TargetGroup 12271 = Creature2 67528 / 69674 (derived); the height is the floor measured in game (the anchor lies 3.94 m under it)",
+   "basis": "Objective 4450 at WorldLocation2 49359 (derived); TargetGroup 12271 = Creature2 67528 / 69674 (derived); the height is the floor measured in game (the anchor lies 3.94 m under it), and it is kept (the client would set the unit on the terrain under the room's props)",
    "faction1": 248,
    "faction2": 248,
    "role": "boss",
-   "encounter": "delta"
+   "encounter": "delta",
+   "keep_height": true
   },
   {
    "id": "p4-1",

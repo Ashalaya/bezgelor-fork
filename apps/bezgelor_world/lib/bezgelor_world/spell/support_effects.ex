@@ -63,10 +63,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Spell.{AuraEffects, CooldownModifier, DamageCalculator, PersonalSpellModifiers}
-  alias BezgelorWorld.Zone.HealThreat
+  alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
 
   @effect_forced_move 0x03
-  # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/7`).
+  # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
   @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
   # Damage, DistanceDependentDamage, Transference and DistributedDamage. A kind 11 row from a hostile
@@ -88,10 +88,6 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # Spells whose RavelSignal row is not listed in ServerSpellGo (see apply/9 below).
   @ravel_signal_left_out [44_214]
-
-  # The hoverboard jump pads' spells (`Zone.SpeedPads`): ForcedMove kind 11 on the rider, listed for
-  # its client to perform.
-  @pad_jumps [82_554, 82_606, 82_607, 82_711, 82_854, 88_619]
 
   @combat_result_hit 2
 
@@ -356,17 +352,17 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # hostile to the player (`Faction.units_hostile?/2`, the rule combat uses) or its spell does no damage
   # (`damaging_spell?/2`: no Damage-type row in it or in a spell it proxies). A hostile boss's damaging
   # knock-up is not listed; a harmless one is listed for everyone. A player's own rows (class self-buffs
-  # and proxies) are dropped, and the hoverboard pads' own spells (`@pad_jumps`, cast on the rider by its
-  # pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
+  # and proxies) are dropped, and the pads' own spells (`SpeedPads.pad_spell?/1`, cast by the player on
+  # itself when it crosses the pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
   # with several (71951 has six) cannot stack its jumps.
-  def apply(@effect_forced_move, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
+  def apply(@effect_forced_move, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     if lifts_player?(effect, t, spell4, caster_unit) do
       {targets, actions, proxies} = acc
       info = %{entry: effect, effect_unique_id: effect_id}
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
     else
-      forced_move_action(effect, effect_id, t, index, spell4, caster_unit, acc)
+      forced_move_action(effect, effect_id, t, index, spell4, caster_unit, Keyword.get(opts, :target_position), acc)
     end
   end
 
@@ -496,8 +492,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
        ) do
     cond do
       already_lifted?(t, effect) -> false
-      # The hoverboard pads' own spells, cast on the rider by its pad (Zone.SpeedPads), are always listed.
-      unit.guid == caster_unit.guid and Map.get(spell4, :id) in @pad_jumps -> true
+      # The spell of a pad, cast by the player who crossed it (Zone.SpeedPads), is always listed.
+      unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id)) -> true
       true -> world_caster?(caster_unit, unit, Map.get(spell4, :id))
     end
   end
@@ -549,7 +545,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # unit (the old instant move of the server's copy, which the client ignored, is gone). The distance is
   # dataBits01 (the client's field, 0x1405d6c10), the time dataBits03 and the arc dataBits06.
   # A hop (under 5 m: the cannon's 1 m row 108601) is left to the client's own jump.
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, acc)
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
        when is_map_key(effect, :delayTime) do
     mode = Map.get(effect, :dataBits00, 0)
     delay = Map.get(effect, :delayTime) || 0
@@ -572,12 +568,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
          [{:carry_unit, t.unit.guid, launch(caster_unit, primary_target(targets, caster_unit), distance), flight}],
        proxies}
     else
-      instant_forced_move(effect, effect_id, t, index, caster_unit, acc)
+      instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 
-  defp forced_move_action(effect, effect_id, t, index, _spell4, caster_unit, acc),
-    do: instant_forced_move(effect, effect_id, t, index, caster_unit, acc)
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc),
+    do: instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
 
   # Fired the way the launcher faces (the activated unit: the cannon), not the way the player faces
   # (client test 2026-12-10); the player's own facing when no unit was used. The zone picks the
@@ -593,7 +589,23 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     }
   end
 
-  defp instant_forced_move(effect, effect_id, t, index, caster_unit, acc) do
+  # A creature whose script moves it through this spell itself (`scripted_moves` in its script flags): its own
+  # ForcedMove rows move nothing, on the server or the client (not listed), and the script moves and turns it (the
+  # Cyclopean Parasite's Splattering Slime and Burrowing Assault, Scripts.InfestationCyclopean). Listed, the
+  # Splattering Slime's kind 5 rows turned it half a turn where retail turns it a whole one (a client test).
+  defp instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc) do
+    if scripted_move?(t, spell4, caster_unit),
+      do: acc,
+      else: move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc)
+  end
+
+  defp scripted_move?(t, spell4, caster_unit) do
+    t.unit.guid == caster_unit.guid and
+      Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
+  end
+
+  # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
+  defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
 
     bits =
@@ -609,10 +621,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
-          self_move(mode, caster_unit, distance, primary_target(targets, caster_unit))
+          self_move(mode, caster_unit, distance, primary_target(targets, caster_unit) || aimed_point(caster_unit, aimed_at))
 
+        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            Faction.units_hostile?(caster_unit, t.unit) ->
+            not Map.get(t.unit, :cc_immune?, false) and Faction.units_hostile?(caster_unit, t.unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
         true ->
@@ -719,10 +732,18 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   defp self_move(mode, caster, distance, _target) when mode in @move_away,
     do: forward(caster.position, yaw(caster), -distance)
 
-  defp self_move(mode, caster, _distance, %{position: to}) when mode in @move_to or mode in @move_pull,
-    do: toward(caster.position, to, @stop_short)
+  # (onto a unit a script made untargetable, not short of it: a place to land with no body to stop at, Wrathbone's
+  # Leap Target. Short of it, he stood 1.5 m off his perch and off the room's middle)
+  defp self_move(mode, caster, _distance, %{position: to} = target) when mode in @move_to or mode in @move_pull,
+    do: toward(caster.position, to, if(Map.get(target, :untargetable?, false), do: 0.0, else: @stop_short))
 
   defp self_move(_mode, _caster, _distance, _target), do: nil
+
+  # A creature's move to its target whose target has left the cast's telegraphs (no primary target
+  # now): it goes where the cast was aimed, as an ore wurm's Undermine burrows to its circle whether
+  # the player stayed in it or not (a community tester, 2026-12-15).
+  defp aimed_point(%{type: :creature}, {_, _, _} = at), do: %{position: at}
+  defp aimed_point(_caster, _aimed_at), do: nil
 
   defp target_move(mode, target, caster, distance) when mode in @move_away do
     {x, y, z} = target.position

@@ -806,6 +806,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@shard_charges",
+     "ids": [
+      18011
+     ],
+     "issue": "#2484",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden capacitor step of Tresayne's Late Arrival 7759 completes with the shards 18016 before it, whose text says the jumps charge the capacitor (GitHub 2484)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@lure_reunions",
      "ids": [
       15813,
@@ -942,6 +951,25 @@
      ],
      "issue": "bez-6t8",
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "event_matches?(%{id: 10_304}",
+     "ids": [
+      10304
+     ],
+     "issue": "#949",
+     "reason": "Watcher's Warning's awakening step (6629, objective 10304) is done only by the Horn of Heralding's channel, which wakes the nearest unused animal in TargetGroup 3670 (ZoneAbilities); killing or talking to a hypnotized animal must not count it. The row names no spell, so the objective is excluded from the kill and interact events by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@alike",
+     "ids": [
+      26542,
+      26543
+     ],
+     "issue": "#966",
+     "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -1784,7 +1812,7 @@
      "note": "data names a VirtualItem row in 701 of 701 rows with non-zero data; 598 rows have a TargetGroup"
     },
     {
-     "kind": "reference",
+     "kind": "guide",
      "source": "Jabbithole's database (quest_creatures; tools/ground_truth/jabbithole_virtual_collect.py)",
      "note": "for 18 objectives in 13 quests that name no unit (no TargetGroup, no creature in the text), the creatures Jabbithole's users' addons recorded for the quest: killed (Jabbithole's creatures) or used (its objects) for the virtual item; matched to Creature2 by name and world (virtual_collect_reference.json)"
     }
@@ -2241,6 +2269,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "faction_ids \\\\ [166, 167]",
     "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile) as a default argument: client constants, not content ids"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+    "match": "@player_factions",
+    "reason": "The player factions Faction2 166 (Dominion) and 167 (Exile), read by captive?/1: client constants, not content ids"
    }
   ]
  }

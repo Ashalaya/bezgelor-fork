@@ -520,6 +520,9 @@ One site for everything players and server owners add to Bezgelor, in the spirit
   written by the author, so an owner can see at a glance that an "XP module" also asks for `damage_dealt`.
 * **Links back**: the player portal's module list (3.9) and the admin Modules page link to each module's dred
   page; dred shows which public realms run a module, if their owners opt in.
+* **Standalone** (DRED spec, decisions 11 and 12, 2026-12-17): dred is a separate service with its own accounts;
+  Bezgelor is one sign-in provider (OpenID Connect) and the module install above is an optional Bezgelor feature.
+  Nothing in the module system depends on dred being reachable: a module can be added from a local path (3.1).
 
 ---
 

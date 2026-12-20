@@ -5,10 +5,15 @@ defmodule BezgelorWorld.Housing.PlugPayment do
   bags first and the supply satchel second (tradeskill materials live there),
   and the plot write itself. Any failure rolls the whole thing back.
 
-  `charge/3` takes what `Housing.Plugs.charges/2` computed. It returns the
+  `charge/4` takes what `Housing.Plugs.charges/2` computed. It returns the
   packets to send (currency totals, item changes, satchel updates) and emits
   the economy events (`currency.changed` with the sink `:housing`,
   `item.removed` with the sink `:housing`) after the commit.
+
+  The item changes carry the ItemUpdateReason of what was paid for:
+  HousingContribution for a placement (a FABkit is a plug's price, an Item row
+  of its HousingContributionInfo) and HousingUpkeep for a repair. Sent as
+  PlayerRequested, the client told the player "You destroy" the FABkit.
   """
 
   alias BezgelorDb.Repo
@@ -25,17 +30,17 @@ defmodule BezgelorWorld.Housing.PlugPayment do
   Take `charges` from `character_id` and run `write` (a function returning
   `:ok`, `{:ok, value}` or `{:error, reason}`) in one transaction:
   `{:ok, value, packets}`, `{:error, :cannot_afford}` or `{:error, reason}`
-  from the write.
+  from the write. `what` is `:place` or `:repair`.
   """
-  @spec charge(integer(), charges(), (-> :ok | {:ok, term()} | {:error, term()})) ::
+  @spec charge(integer(), charges(), (-> :ok | {:ok, term()} | {:error, term()}), :place | :repair) ::
           {:ok, term(), [struct()]} | {:error, term()}
-  def charge(character_id, %{money: money, items: items}, write) do
+  def charge(character_id, %{money: money, items: items}, write, what \\ :place) do
     result =
       BezgelorDb.WriteBehind.transaction(character_id, fn ->
         if money != %{} or items != %{}, do: TradeskillsDb.lock_character!(character_id)
 
         with :ok <- enough_money(character_id, money),
-             {:ok, item_packets, deltas} <- take_items(character_id, items) do
+             {:ok, item_packets, deltas} <- take_items(character_id, items, item_reason(what)) do
           currency_packets =
             Vendor.apply_currency(
               character_id,
@@ -77,9 +82,13 @@ defmodule BezgelorWorld.Housing.PlugPayment do
       else: {:error, :cannot_afford}
   end
 
-  defp take_items(_cid, items) when map_size(items) == 0, do: {:ok, [], []}
+  # NexusForever ItemUpdateReason HousingContribution (0x1F) and HousingUpkeep (0x20).
+  defp item_reason(:repair), do: :housing_upkeep
+  defp item_reason(_place), do: :housing_contribution
 
-  defp take_items(cid, items) do
+  defp take_items(_cid, items, _reason) when map_size(items) == 0, do: {:ok, [], []}
+
+  defp take_items(cid, items, reason) do
     model = Inventory.load(cid)
     satchel = SupplySatchel.load(cid)
     needs = Enum.sort(Map.to_list(items))
@@ -87,7 +96,7 @@ defmodule BezgelorWorld.Housing.PlugPayment do
 
     with {:ok, plan} <- plan(needs, bags, satchel),
          {:ok, satchel2} <- take_satchel(satchel, plan.satchel),
-         model = Enum.reduce(plan.bags, model, fn {item, n}, m -> Inventory.remove_count(m, item, n, :player_requested) end),
+         model = Enum.reduce(plan.bags, model, fn {item, n}, m -> Inventory.remove_count(m, item, n, reason) end),
          {:ok, packets} <- Inventory.commit(model, emit: false) do
       satchel_deltas = for {material, n} <- plan.satchel, do: {material_item(material), -n}
       deltas = Inventory.item_deltas(model) ++ satchel_deltas

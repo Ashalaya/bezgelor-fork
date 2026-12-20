@@ -298,7 +298,8 @@ defmodule BezgelorWorld.BugReport.Context do
   def quest_info(nil, _quest_id), do: nil
 
   def quest_info(character_id, quest_id) do
-    log = QuestLog.new(QuestStore.impl().load(character_id))
+    stored = QuestStore.impl().load(character_id)
+    log = QuestLog.new(stored)
     quest = Map.get(log.quests, quest_id)
     title = quest_title(quest_id)
 
@@ -307,22 +308,7 @@ defmodule BezgelorWorld.BugReport.Context do
         %{id: quest_id, title: title, state: "not in the quest log"}
 
       {quest, {:ok, info}} ->
-        objectives =
-          info.objectives
-          |> Enum.with_index()
-          |> Enum.map(fn {o, i} ->
-            progress = Enum.at(quest.objectives, i, 0)
-            max = Info.max_progress(o)
-
-            %{
-              id: o.id,
-              type: o.type,
-              text: objective_text(o.id),
-              progress: progress,
-              max: max,
-              done: progress >= max
-            }
-          end)
+        objectives = if progress_kept?(stored, quest_id), do: objectives(info, quest), else: []
 
         %{
           id: quest_id,
@@ -335,6 +321,34 @@ defmodule BezgelorWorld.BugReport.Context do
       {quest, :error} ->
         %{id: quest_id, title: title, state: Map.get(@states, quest.state), objectives: []}
     end
+  end
+
+  # A completed quest comes from quest history, which keeps no objective progress
+  # (Quest.DbStore); QuestLog.new/1 fills that with 0s, so listing its objectives would
+  # show each at 0. Only a stored record with progress is listed.
+  defp progress_kept?(stored, quest_id) do
+    case Enum.find(stored, &(&1.id == quest_id)) do
+      %{state: 3} = record -> Map.get(record, :objectives, []) != []
+      _ -> true
+    end
+  end
+
+  defp objectives(info, quest) do
+    info.objectives
+    |> Enum.with_index()
+    |> Enum.map(fn {o, i} ->
+      progress = Enum.at(quest.objectives, i, 0)
+      max = Info.max_progress(o)
+
+      %{
+        id: o.id,
+        type: o.type,
+        text: objective_text(o.id),
+        progress: progress,
+        max: max,
+        done: progress >= max
+      }
+    end)
   end
 
   @doc "The text of a quest objective as the quest tracker shows it, or nil."
@@ -633,7 +647,7 @@ defmodule BezgelorWorld.BugReport.Context do
         fn
           guid when is_integer(guid) ->
             try do
-              Instance.get_creature(zone, guid)
+              Instance.get_unit(zone, guid)
             catch
               :exit, _ -> nil
             end

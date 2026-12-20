@@ -123,7 +123,9 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           assert is_binary(e["script"]["basis"]) and e["script"]["basis"] != ""
 
           for id <- creature_ids(e["creature_id"]) do
-            assert [{Encounter, %{creature_id: ^id}}] = Registry.lookup(:creature, id), "#{slug}/#{e["id"]}: creature #{id} unbound"
+            # (the generic runner, or the boss's own module on top of it: the Cyclopean Parasite's)
+            assert [{module, %{creature_id: ^id}}] = Registry.lookup(:creature, id), "#{slug}/#{e["id"]}: creature #{id} unbound"
+            assert module in [Encounter, BezgelorWorld.Scripts.InfestationCyclopean], "#{slug}/#{e["id"]}: #{inspect(module)}"
           end
 
           assert Enum.any?(creature_ids(e["creature_id"]), &(&1 in spawned)), "#{slug}/#{e["id"]} is never spawned"

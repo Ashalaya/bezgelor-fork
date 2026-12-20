@@ -117,6 +117,17 @@ defmodule BezgelorWorld.Zone.CreatureIndexLongLegTest do
 
     assert pet_guid, "no pet was summoned"
 
+    # A combat pet more than combat_pet_catch_up_distance from its owner is placed beside it, with no leg to
+    # walk (release 1.2.1); the long leg of this case is the walk the catch-up would have replaced.
+    saved = Application.get_env(:bezgelor_world, :combat_pet_catch_up_distance)
+    Application.put_env(:bezgelor_world, :combat_pet_catch_up_distance, 1.0e9)
+
+    on_exit(fn ->
+      if saved == nil,
+        do: Application.delete_env(:bezgelor_world, :combat_pet_catch_up_distance),
+        else: Application.put_env(:bezgelor_world, :combat_pet_catch_up_distance, saved)
+    end)
+
     for i <- 1..12 do
       Instance.player_moved(zone, guid, {x + i * 0.9, y, z}, {0.0, 0.0, 0.0})
       Process.sleep(125)

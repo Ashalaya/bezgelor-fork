@@ -163,10 +163,29 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
   def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
+    if no_loot?(state, creature.guid),
+      do: forget(state, creature.guid),
+      else: roll(state, killer, guids, creature)
+  end
+
+  def killed(state, _killer, _guids, _creature), do: state
+
+  # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
+  # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
+  # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
+  # nothing. docs/design/designed-values.md ("Loot").
+  defp no_loot?(state, guid),
+    do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
+
+  defp forget(state, guid) do
     l = loot(state)
-    tag = Map.get(l.tags, creature.guid)
-    state = put_loot(state, %{l | tags: Map.delete(l.tags, creature.guid)})
-    state = %{state | zone_creatures: Creatures.update(state.zone_creatures, creature.guid, &Map.delete(&1, :tag))}
+    state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}
+  end
+
+  defp roll(state, killer, guids, %Entity{creature_id: creature_id} = creature) do
+    tag = Map.get(loot(state).tags, creature.guid)
+    state = forget(state, creature.guid)
     config = Config.get()
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
 
@@ -181,8 +200,6 @@ defmodule BezgelorWorld.Zone.Loot do
       Logger.warning("[Loot] Loot for #{creature.guid} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
       state
   end
-
-  def killed(state, _killer, _guids, _creature), do: state
 
   # Designed: an add drops nothing. A creature another unit put into the world (a SummonCreature spell's
   # `summon`, a creature script's spawn: its spawn def's `add_of`) goes with its summoner, so it is
