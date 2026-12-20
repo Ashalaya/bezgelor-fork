@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
-| Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
+| Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 54 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
@@ -478,7 +478,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **128155 of 131010** (98%);
 * rows of established or probable values: **116194 of 117664** (99%);
-* special cases: **58** registered; the lint finds 53 per-id code paths in the implementation (0 unlisted).
+* special cases: **59** registered; the lint finds 54 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -755,13 +755,14 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:161` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:164` | id list attribute `@armor_pierce_bases` | 20_727, 20_728, 20_729, 21_650, 21_651, 21_652, 21_653, 21_677 ... | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:199` | id list attribute `@full_armor_pierce_effects` | 228_151 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:57` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:63` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:84` | id list attribute `@marker_returns` | 23_592 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:85` | id list attribute `@markers` | 35_444 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:128` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:153` | membership in literal ids `in [49_067, 49_076, 76_937, 76_946]` | 49_067, 49_076, 76_937, 76_946 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:171` | id list attribute `@pulse_links` | 60_920, 60_918, 80_009, 60_930, 61_012, 61_013, 61_015, 61_016 | #1925 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:67` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:73` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:94` | id list attribute `@marker_returns` | 23_592 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:95` | id list attribute `@markers` | 35_444 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:138` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:155` | id list attribute `@bot_commands` | 34_051, 20_884, 21_192, 34_410, 47_569, 58_362 | #2765 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:179` | membership in literal ids `in [49_067, 49_076, 76_937, 76_946]` | 49_067, 49_076, 76_937, 76_946 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:197` | id list attribute `@pulse_links` | 60_920, 60_918, 80_009, 60_930, 61_012, 61_013, 61_015, 61_016 | #1925 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:125` | id list attribute `@only_spells` | 51_963, 56_992, 58_910, 41_594, 41_579, 61_006, 57_786, 57_745 ... | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:143` | id list attribute `@only_triggers` | 58_450, 69_704 | #463 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:150` | id list attribute `@glance_start_spells` | 46_707, 58_450 | #708 |

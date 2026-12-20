@@ -6275,6 +6275,20 @@
           "issue": "#238",
           "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed; issue 1001, player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
         },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@bot_commands",
+          "ids": [
+            34051,
+            20884,
+            21192,
+            34410,
+            47569,
+            58362
+          ],
+          "issue": "#2765",
+          "reason": "An Engineer bot's ability button (Barrage, Blitz, Strobe - Base: only a Fluff) casts the same tier of the Spell4Base of the same name and icon whose PetCastSpell commands the bot, which no client row casts (designed); a rule would need the client's link between the two"
+        },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
             "match": "@shots_at_empty_point",
