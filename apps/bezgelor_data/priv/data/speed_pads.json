@@ -101,6 +101,21 @@
       "basis": "Creature2 75868 and Spell4 88618: the same tag in their internal names."
     },
     {
+      "creature_id": 56509,
+      "spell4_id": 63132,
+      "kind": "holoring",
+      "on_foot": true,
+      "prerequisite_id": 26261,
+      "provenance": "derived",
+      "basis": "Creature2 56509 'Holoring - C1079 Challenge Ring' and Spell4 63132 'Speed Boost - C1079': the same tag in their internal names, the race Resonance Runner (challenge 1079) of Blighthaven. The boost is MoveSpeedMultiplier x1.4 for 4 s in a stack group of up to five. Prerequisite 26261 (challenge 1079 running) is the ring's own visibility prerequisite and the target condition of the telegraph of its aura 63126. Two retail recordings show a racer on foot boosted by each ring crossed.",
+      "trigger": {
+        "radius": 6.0,
+        "center_height": 3.0,
+        "provenance": "derived",
+        "basis": "Spell4 63126, the ring's aura: a telegraph box 10 m wide, 10 m high and 5 m deep. A sphere of 6 m round a point 3 m up covers 10.4 m of the ground."
+      }
+    },
+    {
       "creature_id": 73416,
       "spell4_id": 85483,
       "kind": "holoring",
@@ -240,21 +255,6 @@
         "center_height": 2.1,
         "provenance": "guess",
         "basis": "The barrel (display 22570, PRP_Barrel_SegmentedPlate_SilverCharcoal_001.m3) is 1.14 m to each side and 2.81 m high by its header bounds, times modelScale 1.5: 1.7 and 4.2 m. A sphere round its middle that holds a player on its top and one on the ground touching its side."
-      }
-    },
-    {
-      "creature_id": 56509,
-      "spell4_id": 63132,
-      "kind": "holoring",
-      "on_foot": true,
-      "prerequisite_id": 26261,
-      "provenance": "derived",
-      "basis": "Creature2 56509 'Holoring - C1079 Challenge Ring' and Spell4 63132 'Speed Boost - C1079': the same tag in their internal names, the race Resonance Runner (challenge 1079) of Blighthaven. The boost is MoveSpeedMultiplier x1.4 for 4 s in a stack group of up to five. Prerequisite 26261 (challenge 1079 running) is the ring's own visibility prerequisite and the target condition of the telegraph of its aura 63126. Two retail recordings show a racer on foot boosted by each ring crossed.",
-      "trigger": {
-        "radius": 6.0,
-        "center_height": 3.0,
-        "provenance": "derived",
-        "basis": "Spell4 63126, the ring's aura: a telegraph box 10 m wide, 10 m high and 5 m deep. A sphere of 6 m round a point 3 m up covers 10.4 m of the ground."
       }
     }
   ]
