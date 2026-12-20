@@ -43,8 +43,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @same_depot 5.0
   # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
   @ground_snap 2.0
-  # A structure on the ring round a depot that stands on the terrain takes the terrain within this
-  # many units of the depot's height (a slope 7 units away), else the depot's height.
+  # A structure on the ring round its depot takes the terrain up to this many units above the
+  # depot's height (a slope 7 units away), else the depot's height (`ring_ground/4`).
   @ring_snap 6.0
 
   @doc "The ring round the depot the structures stand on (units)."
@@ -88,12 +88,11 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         ]
   def placed(group, depot_groups, {dx, _dy, dz} = depot, world_id, units) do
     {px, py, pz} = place(group, depot_groups, depot)
-    snap = if on_terrain?(world_id, depot), do: @ring_snap, else: @ground_snap
 
     for {creature, ox, oz} <- units do
       x = px + ox
       z = pz + oz
-      y = ground(world_id, x, py, z, snap)
+      y = ring_ground(world_id, x, py, z)
       {creature, {x * 1.0, y * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
     end
   end
@@ -146,14 +145,14 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   # The terrain's height where it is near `y`, else `y`: a depot in an interior (Star-Comm Station in
   # Levian Bay, the Elder Vault, 300 units under the hill) stands under the terrain, whose height there
   # is the hilltop's.
-  # Does the depot stand on the terrain? One on a platform or a building's floor has the terrain
-  # below it, and its ring keeps the depot's floor: with the slope allowance the units sank to the
-  # ground under the floor (Fort Vigilance's 48020, Wilderrun: the Harvest Guide and the Tech-Totem
-  # vendor stood in the ground, playtest).
-  defp on_terrain?(world_id, {x, y, z}) do
+  # A ring unit's height: terrain up to `@ring_snap` above the depot's height (a slope rising
+  # 7 units away), but only up to `@ground_snap` below it. Terrain further below is under a floor
+  # the depot stands on: at Fort Vigilance (48020, Wilderrun) the terrain 4.4 units below the
+  # depot's platform put the Harvest Guide and the Tech-Totem vendor in the ground (playtest).
+  defp ring_ground(world_id, x, y, z) do
     case Terrain.height_at(world_id, x, z) do
-      h when is_number(h) -> abs(h - y) <= @ground_snap
-      _ -> false
+      h when is_number(h) and h - y <= @ring_snap and y - h <= @ground_snap -> h
+      _ -> y
     end
   end
 
