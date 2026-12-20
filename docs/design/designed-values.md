@@ -399,6 +399,12 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
+- **A player's pull brings in the allies it reaches** (GitHub #2618): a ForcedMove of kind 8, 9, 10 or
+  13 cast by a player moves a target player who is not hostile and whom the caster could heal (not a
+  duel opponent) to 1.5 m short of the caster, as it does a hostile creature. Basis: Extricate's tooltip,
+  "Restore ... health and Pull N party members" (row 95667, kind 9 on its telegraph's targets). Other
+  units are still only pushed or pulled when hostile. Where: `spell/support_effects.ex` `ally_pull?/3`.
+  Status: designed.
 - **ForcedMove kind 8 on the caster goes to its target** (2026-12-07): as kind 9, stopping 1.5 m
   short of the primary target; without one nothing moves. Basis: Envelop's first tier (2566) is
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target

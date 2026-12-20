@@ -617,11 +617,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     distance = bits_to_float(bits)
     mode = Map.get(effect, :dataBits00, 0)
 
-    # Other units are only pushed or pulled when hostile to the caster.
+    # Other units are only pushed or pulled when hostile to the caster, but a player's pull also
+    # brings in the allies it reaches (Medic's Extricate: "Restore ... health and Pull N party members",
+    # ForcedMove kind 9 on its telegraph's targets; GitHub #2618).
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
           self_move(mode, caster_unit, distance, primary_target(targets, caster_unit) || aimed_point(caster_unit, aimed_at))
+
+        ally_pull?(mode, t.unit, caster_unit) ->
+          target_move(mode, t.unit, caster_unit, distance)
 
         # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
@@ -760,6 +765,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: toward(target.position, caster.position, @stop_short)
 
   defp target_move(_mode, _target, _caster, _distance), do: nil
+
+  defp ally_pull?(mode, target, caster) do
+    (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
+      Map.get(target, :type) == :player and not Faction.units_hostile?(caster, target) and
+      healable?(target, caster)
+  end
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do
