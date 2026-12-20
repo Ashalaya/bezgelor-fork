@@ -167,6 +167,12 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
   defp load_slows(zone, guid), do: Enum.filter(auras(zone, guid), &(&1 in @load_slows))
 
+  # A pickup's slow is applied a moment after the gift leaves the floor: wait for it.
+  defp await_aura(zone, guid, spell) do
+    eventually(fn -> spell in auras(zone, guid) end, 3_000) ||
+      flunk("spell #{spell} not on the shopper: #{inspect(auras(zone, guid))}")
+  end
+
   # A removal spell is an effect that takes auras off, so it leaves no aura to see: the script's own
   # log is where an apply of one would show.
   defp removal_applied?(zone) do
@@ -273,8 +279,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     before = length(floor(zone, @light))
     pick_up(zone, player, @light, light)
 
-    assert @light_slow in auras(zone, player),
-           "a light load did not apply its slow (77924): #{inspect(auras(zone, player))}"
+    await_aura(zone, player, @light_slow)
 
     assert length(floor(zone, @light)) == before - 1
     await_spell_start(77_915)
@@ -292,11 +297,11 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     [heavy | _] = floor(zone, @heavy)
     pick_up(zone, player, @heavy, heavy)
-    assert @heavy_slow in auras(zone, player)
+    await_aura(zone, player, @heavy_slow)
 
     [light | _] = floor(zone, @light)
     pick_up(zone, player, @light, light)
-    assert @heavy_slow in auras(zone, player)
+    await_aura(zone, player, @heavy_slow)
     assert @light_slow not in auras(zone, player)
 
     assert not removal_applied?(zone),
@@ -437,7 +442,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     [heavy | _] = floor(zone, @heavy)
     pick_up(zone, player, @heavy, heavy)
-    assert @heavy_slow in auras(zone, player)
+    await_aura(zone, player, @heavy_slow)
 
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
 
