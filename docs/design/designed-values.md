@@ -3595,7 +3595,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     72198 x10, 72231 x14, 72232 x15, 72233 x8, 72234 x7) and 46 in Thayd (72197 x7, 72198 x10, 72231 x8, 72232 x6,
     72233 x6, 72234 x9); Dominion's proselytizers 26 in Illium (72248), Exile's watchers 23 in Thayd (72257); Failed
     Deliveries 27 in Illium (72269) and 35 in Thayd (72283); Hesitant Customers 38 in each (Illium 72379 x13, 72388 x11,
-    72389 x14; Thayd 72519 x11, 72520 x12, 72521 x15). The play test (`winterfest_dailies_b_play_test.exs`) takes these
+    72389 x14; Thayd 72519 x11, 72520 x12, 72521 x15). Of the event's rows, the city decoration captures of PR #408
+    (731517926) replaced 46 of ours and added 432 (Illium 246, Thayd 186). The play test (`winterfest_dailies_b_play_test.exs`) takes these
     counts from the rows at run time and asserts that the units in reach are exactly the rows in reach. Each step
     still carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
     $m(creature=24251)", quest 5593, the mine 24251) carries the same flag and the recorded behaviour of that quest is

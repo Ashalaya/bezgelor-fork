@@ -15,10 +15,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   | Rising Returns | ActivateEntity (5), `data` 0, TargetGroup 14202 / 14208, count 8, flag 0x4 | gather the Failed Deliveries | Spell4 83263 "Package Collection", which advances both steps |
   | Skinflint Savings | ActivateEntity (5), `data` 0, TargetGroup 14219 / 14237, count 8, flag 0x4 | `/makeitrain` (Emotes 404) on the Hesitant Customers | -- |
 
-  Every one of the four counts 8 (or 6) uses where the world places fewer units (the designed rows
-  place 6 plushies, 3 proselytizers in Illium and 1 watcher in Thayd, 1 Failed Delivery, 3 customers;
-  the city decoration captures of PR #408 place more of the same ids, so the placed counts are checked
-  as a minimum), and every one
+  Every one of the four counts 8 (or 6) uses where the world places more units than that (the placed rows of
+  `designed_live_event_spawns.json` in reach: 61 and 46 plushies, 26 and 23 proselytizers, 27 and 35 Failed
+  Deliveries, 38 Hesitant Customers a side; the city decoration captures of PR #408 are part of these rows).
+  The test counts the rows in reach from the data and asserts the zone holds exactly those, and every one
   carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
   designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
 
@@ -388,8 +388,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
       )
 
     delivery_units =
-      for %{entity: %{guid: guid}} <- creatures_of(zone, creature, @delivery_at[side], 400.0),
-          do: guid
+      for %{entity: %{guid: guid, position: at}} <-
+            creatures_of(zone, creature, @delivery_at[side], 400.0),
+          do: {guid, at}
 
     placed_units = placed(@capital[side], [creature], @delivery_at[side], 400.0)
 
@@ -398,7 +399,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
              "#{length(placed_units)} placed by the data"
 
     assert uses_of(quest) == 8, "the step counts 8 deliveries"
-    [delivery | _] = delivery_units
+
+    # The delivery nearest the marker the player stands on: one of the units in reach, chosen by position.
+    {delivery, _} =
+      Enum.min_by(delivery_units, fn {_, at} -> distance(at, @delivery_at[side]) end)
 
     casts =
       for round <- 1..8 do
@@ -529,8 +533,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
     hd(info.objectives).count
   end
 
-  defp distance([x, y, z], {a, b, c}),
-    do: :math.sqrt((x - a) * (x - a) + (y - b) * (y - b) + (z - c) * (z - c))
+  defp distance(a, b) do
+    {x, y, z} = to_tuple(a)
+    {p, q, r} = to_tuple(b)
+    :math.sqrt((x - p) * (x - p) + (y - q) * (y - q) + (z - r) * (z - r))
+  end
+
+  defp to_tuple([x, y, z]), do: {x, y, z}
+  defp to_tuple({x, y, z}), do: {x, y, z}
 
   # The player stands by the unit: the abilities and the emote reach only metres.
   defp walk_to(zone, guid, unit) do
