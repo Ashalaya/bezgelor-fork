@@ -11983,6 +11983,11 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   every one of them, and a unit sent without them could not be attacked. Where: `tools/spawn_importer/build_spawns.py`,
   `Zone.Creatures`, `ServerEntityCreate.from_creature/1`. Status: reference
   (the capture); client check.
+- **Using a quest object of the gathering unit type counts as destroying it** (the Osun Ore Deposits, 30872, of
+  Exanite Examination; GitHub #2477, 2026-12-20). Its harvesting info names no tradeskill but a condition,
+  Prerequisite 10971, the quest's step: for a player on the step a use gives one sample and takes the deposit away,
+  for anyone else it does nothing. Where: `Zone.Harvest` (`can_harvest?/4`); test `zone_harvest_test.exs`.
+  Basis: the prerequisite is the client's; that a use does what breaking it does is designed.
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
 - **A pressed node's reach is the service reach** (GameFormula 237, 20
