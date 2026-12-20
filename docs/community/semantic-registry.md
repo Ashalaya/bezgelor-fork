@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 207 |
+| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 208 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -850,7 +850,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1301 of 3703** (35%);
 * rows of established or probable values: **1251 of 3581** (35%);
-* special cases: **209** registered; the lint finds 207 per-id code paths in the implementation (0 unlisted).
+* special cases: **210** registered; the lint finds 208 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1038,7 +1038,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape/system_daemons.ex:576` | event objective id in a content script `do: [{:signal, :map, :challenge_failed, %{objective: 2503, why: "" <> why}}],` | 2503 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape/volatility_lattice.ex:37` | event objective id in a content script `@power_objective 1817` | 1817 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape/volatility_lattice.ex:189` | event objective id in a content script `{[{:despawn, {:spawned, tag}}, {:signal, :map, :challenge_failed, %{objective: 2522, why: ""}}] ++ fallen,` | 2522 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:27` | event objective id in a content script `@dont_get_hit 4942` | 4942 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:48` | event objective id in a content script `@dont_get_hit 4942` | 4942 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:60` | event objective id in a content script `@returned 4927` | 4927 | #2560 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:58` | event objective id in a content script `@seal %{56_174 => 2388, 56_106 => 2389, 54_935 => 2390, 55_066 => 2391}` | 2388, 2389, 2390, 2391 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:62` | event objective id in a content script `"" => {410, [2702], 2572},` | 410, 2702, 2572 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:63` | event objective id in a content script `"" => {412, [2498], 2573},` | 412, 2498, 2573 | #242 |

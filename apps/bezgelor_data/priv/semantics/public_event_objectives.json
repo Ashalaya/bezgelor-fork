@@ -2446,6 +2446,15 @@
      "reason": "A dungeon or expedition script names objective 4942 (type 5, Optional) of event 781 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@returned 4927",
+     "ids": [
+      4927
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script reads that objective 4927 of event 781 (the escape) is done: the group is back on Captain Weir's ship, so nobody is taken after it any more. The data gives no way to know that this objective is the one that ends the stay on the Shade."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex",
      "match": "=> {415",
      "ids": [
