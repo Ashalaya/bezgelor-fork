@@ -282,7 +282,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     assert length(floor(zone, @light)) == before - 1
     await_spell_start(77_915)
-    refute removal_applied?(zone)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
     assert script_errors(zone) == []
   end
 
@@ -299,7 +302,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     pick_up(zone, player, @light, light)
     assert @heavy_slow in auras(zone, player)
     assert @light_slow not in auras(zone, player)
-    refute removal_applied?(zone)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
     assert script_errors(zone) == []
   end
 
@@ -341,7 +347,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     # The chest's own spell is cast on the shopper (its heal and its look); the spell packet is the check.
     await_spell_start(@bank_spell)
-    refute removal_applied?(zone)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
     assert script_errors(zone) == []
   end
 
