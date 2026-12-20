@@ -28,6 +28,12 @@ defmodule BezgelorWorld.Quest.ClientActivation do
 
   An unfinished ActivateEntity2 (9) objective naming it gives "Interact"
   (FUN_1405fc900 -> FUN_140553230), whose handler sends ClientActivateUnit.
+
+  Not on the server's path (dead code as far as a player goes): nothing in `lib/` calls `dialog/3`,
+  `dialog?/3` or `interact/2`. A player accepts a daily through ClientQuestAccept, which goes to
+  `QuestLog.accept/3` (`Zone.Instance.quest_accept` -> `Zone.PlayerQuests.accept/5`); that refuses a
+  rotation daily the day does not offer (`:not_offered_today`) and an unserved one (`:daily_not_served`).
+  The client shows its own dialog from its own draw, so this module is the server's model for tests only.
   A SucceedCSI (12) objective gives nothing to use: it only marks the unit as a
   quest target (FUN_1405a92c0 -> FUN_140550c50, objectives with flag 0x80),
   and that activation has no handler; the CSI comes from the unit's activate
