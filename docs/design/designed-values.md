@@ -13837,6 +13837,11 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   a tier at 0 (0x14048c3d0), and its Achievements.lua raises "attempt to index a nil value" when the
   first tier is updated after a higher one. No capture shows what retail sent. Where:
   `Progress.Achievements.client_entries/2`, for characters and guilds. Status: derived.
+- **A guild's achievements go to a member at login as ServerAchievementInit**, after the character's
+  own, as NexusForever sends them. The client stores both messages with one function (0x140643f00),
+  which fires AchievementGranted for every completed row of a ServerAchievementUpdate and none of an
+  init (0x1403ecc20 sets its sixth argument): sent as an update, a guild's completed achievements
+  were announced at every login (GitHub #2724). Where: `Guild.Core.login/3`. Status: derived.
 - **Achievement-level prerequisites apply to checklists too** (the faction
   filter on almost every achievement). NexusForever checks them only for
   non-checklist achievements. Where: `Progress.Achievements.advance/6`.

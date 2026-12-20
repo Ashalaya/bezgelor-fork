@@ -922,10 +922,24 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert {^s, []} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
     end
 
-    test "login sends the guild's achievements to the member" do
-      s = setup_state(achievements: %{3972 => %{data0: 5, data1: 0, completed_at: nil}})
-      {_, e} = Core.login(s, 3, now())
-      assert Enum.any?(sent(e, 3), &match?(%BezgelorProtocol.Packets.World.ServerAchievementUpdate{}, &1))
+    # An update announces each completed achievement in it as just earned, so a guild's completed
+    # ones were granted again at every login (#2724). The list does not.
+    test "login sends the guild's achievements to the member as the list, not as news" do
+      alias BezgelorProtocol.Packets.World.{ServerAchievementList, ServerAchievementUpdate}
+
+      done = %{data0: 2500, data1: 0, completed_at: now()}
+      s = setup_state(achievements: %{3972 => done, 2970 => %{data0: 5, data1: 0, completed_at: nil}})
+
+      {s, first} = Core.login(s, 3, now())
+      {_, second} = Core.login(s, 3, now())
+
+      for e <- [first, second] do
+        assert [%ServerAchievementList{achievements: entries}] =
+                 Enum.filter(sent(e, 3), &is_struct(&1, ServerAchievementList))
+
+        assert [2970, 3972] == entries |> Enum.map(& &1.achievement_id) |> Enum.sort()
+        refute Enum.any?(sent(e, 3) ++ broadcast(e), &is_struct(&1, ServerAchievementUpdate))
+      end
     end
 
     test "joining counts as the personal achievement for that guild type" do
