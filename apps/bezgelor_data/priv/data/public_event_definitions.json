@@ -316,7 +316,7 @@
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30}
+        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "renown": {"silver": 7}, "items": {}}
       }
     },
     {
