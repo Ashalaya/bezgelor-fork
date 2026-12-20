@@ -7821,6 +7821,22 @@ messages; everything below is ours.
   display point when that is more than 3 units from the depot, else on a
   7-unit ring round the depot, each group at its own angle, on the terrain;
   each unit faces the depot. Status: designed. `Path.SettlerStructures`.
+- **Settler vendors, banks, mailboxes, taxis and guards** (2026-12-20, GitHub
+  2580): the display spells of these tiers ("Merchant - Settler Improvemnt -
+  JGP - Tier 1" 40746 and its kin) have no effects and no creature names them,
+  so nothing went up when they were built. They stand where Jabbithole's users
+  saw them, within 40 units of the depot
+  (`settler_structure_sightings.json`, reference, written by
+  `tools/ground_truth/jabbithole_settler_structures.py`: Quartermaster Dorne
+  beside the Pikefall Expedition depot in Algoroc). Designed: which sighting
+  is which improvement (the kind of structure read from the group's name and
+  display spell, and the creature's name and description; else a shared name
+  or telling word), which Creature2 row of a name (the tier it names, then
+  the depot's zone words, then the lowest id), the median of the sightings
+  as the place, the terrain height when within 2 units of the sighting's,
+  each unit facing the depot. A tier with no matching sighting still puts up
+  nothing; the file lists those under "unmatched". Status: reference
+  (positions), designed (matching). `Path.SettlerStructures.stand/6`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the

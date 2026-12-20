@@ -42,4 +42,32 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
                       0.01
     end
   end
+
+  # The Pikefall Expedition depot in Algoroc (world 51), as captured.
+  @pikefall {2947.594, -971.8744, -3853.08}
+
+  test "a tier the client names nothing for stands where Jabbithole's users saw it" do
+    # Quartermaster (group 1425): its display spell 40746 "Merchant - Settler Improvemnt - JGP -
+    # Tier 1" has no effect and no creature names it. Quartermaster Dorne was seen 10 units away.
+    assert [{35_745, {x, _y, z}}] = SettlerStructures.sighted(1425, 0, 51, @pikefall)
+    assert_in_delta x, 2957.0, 0.5
+    assert_in_delta z, -3856.0, 0.5
+
+    # The second tier is Dorne's "Tier 2" row.
+    assert [{52_446, _}] = SettlerStructures.sighted(1425, 1, 51, @pikefall)
+
+    # Only beside that depot, in that world.
+    assert SettlerStructures.sighted(1425, 0, 51, {0.0, 0.0, 0.0}) == []
+    assert SettlerStructures.sighted(1425, 0, 22, @pikefall) == []
+  end
+
+  test "a sighted unit is put up at its sighting, facing the depot" do
+    assert [{35_745, {x, _y, z}, yaw}] =
+             SettlerStructures.stand(%{id: 1425}, 0, 167, [], @pikefall, 51)
+
+    assert_in_delta x, 2957.0, 0.5
+    assert_in_delta z, -3856.0, 0.5
+    {dx, _, dz} = @pikefall
+    assert_in_delta yaw, :math.atan2(dx - x, dz - z), 1.0e-6
+  end
 end

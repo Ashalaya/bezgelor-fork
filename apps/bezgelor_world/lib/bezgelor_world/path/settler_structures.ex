@@ -15,6 +15,14 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   Digitally Linked Banking Box, the Exile Mortar Strike Team, the Militia Outpost, the Aurin War
   Council.
 
+  **Reference**: the vendors, banks, mailboxes, taxis and guards of the other tiers the client names
+  nothing for (their display spells, "Merchant - Settler Improvemnt - JGP - Tier 1" 40746 and its kin,
+  have no effects) are where Jabbithole's users saw them beside the depot:
+  `priv/data/settler_structure_sightings.json`, written by
+  `tools/ground_truth/jabbithole_settler_structures.py` (Quartermaster Dorne 35745 beside the Pikefall
+  Expedition depot in Algoroc). Each unit stands at its sighting, on the terrain where that is within
+  2 units of the sighting's height; a tier the file has no units for at this depot puts up nothing.
+
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
   depot, each group of the depot at its own angle (groups in id order); on the terrain where
@@ -26,6 +34,10 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @radius 7.0
   @display_point_apart 3.0
   @key {__MODULE__, :index}
+  # A sighted structure belongs to the depot spawn it was seen beside (the file names its position).
+  @same_depot 5.0
+  # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
+  @ground_snap 2.0
 
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
@@ -59,6 +71,58 @@ defmodule BezgelorWorld.Path.SettlerStructures do
       z = pz + oz
       y = Terrain.height_at(world_id, x, z) || py
       {creature, {x * 1.0, y * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
+    end
+  end
+
+  @doc """
+  Where each unit of a tier's structure stands beside the depot at `depot_pos` in `world_id`:
+  `[{creature_id, {x, y, z}, yaw}]`, facing the depot. The units Jabbithole's users saw beside this
+  depot when the file has them, else `units/3` placed by `placed/5`.
+  """
+  @spec stand(
+          map(),
+          non_neg_integer(),
+          non_neg_integer() | nil,
+          [map()],
+          {number(), number(), number()},
+          non_neg_integer()
+        ) :: [{pos_integer(), {float(), float(), float()}, float()}]
+  def stand(group, tier, faction_id, depot_groups, {dx, _dy, dz} = depot_pos, world_id) do
+    case sighted(group.id, tier, world_id, depot_pos) do
+      [] ->
+        placed(group, depot_groups, depot_pos, world_id, units(group, tier, faction_id))
+
+      units ->
+        for {creature, {x, y, z}} <- units do
+          {creature, {x * 1.0, ground(world_id, x, y, z) * 1.0, z * 1.0},
+           :math.atan2(dx - x, dz - z)}
+        end
+    end
+  end
+
+  @doc """
+  The units Jabbithole's users saw for a group's `tier` beside the depot at `depot_pos` in
+  `world_id`: `[{creature_id, {x, y, z}}]`, `[]` when the file has none there.
+  """
+  @spec sighted(
+          pos_integer(),
+          non_neg_integer(),
+          non_neg_integer(),
+          {number(), number(), number()}
+        ) ::
+          [{pos_integer(), {number(), number(), number()}}]
+  def sighted(group_id, tier, world_id, depot_pos) do
+    sightings()
+    |> Map.get({group_id, tier}, [])
+    |> Enum.find_value([], fn {world, depot, units} ->
+      if world == world_id and distance(depot, depot_pos) <= @same_depot, do: units
+    end)
+  end
+
+  defp ground(world_id, x, y, z) do
+    case Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and abs(h - y) <= @ground_snap -> h
+      _ -> y
     end
   end
 
@@ -163,6 +227,47 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     do:
       String.starts_with?(description, "Settler Template - Improvement") or
         String.starts_with?(description, "Settler Improvement")
+
+  # {group_id, tier} -> [{world_id, depot {x, y, z}, [{creature_id, {x, y, z}}]}]
+  defp sightings do
+    key = {__MODULE__, :sightings}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        sightings =
+          with {:ok, body} <-
+                 File.read(
+                   Path.join(
+                     Application.app_dir(:bezgelor_data, "priv/data"),
+                     "settler_structure_sightings.json"
+                   )
+                 ),
+               {:ok, %{"groups" => groups}} <- Jason.decode(body) do
+            Enum.reduce(groups, %{}, fn g, acc ->
+              [dx, dy, dz] = g["depot"]
+
+              units =
+                for %{"creature_id" => c, "position" => [x, y, z]} <- g["units"],
+                    do: {c, {x, y, z}}
+
+              Map.update(
+                acc,
+                {g["group_id"], g["tier"]},
+                [{g["world_id"], {dx, dy, dz}, units}],
+                &(&1 ++ [{g["world_id"], {dx, dy, dz}, units}])
+              )
+            end)
+          else
+            _ -> %{}
+          end
+
+        :persistent_term.put(key, sightings)
+        sightings
+
+      sightings ->
+        sightings
+    end
+  end
 
   defp overrides do
     key = {__MODULE__, :overrides}

@@ -652,12 +652,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       _ ->
         state = take_down_structure(state, group.id)
-        units = SettlerStructures.units(group, tier, faction_id)
         depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
 
         {state, guids} =
           group
-          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> SettlerStructures.stand(tier, faction_id, depot_groups, depot_pos, state.zone_id)
           |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
             case spawn(state, creature, position, effect, yaw) do
               {state, nil} -> {state, guids}
