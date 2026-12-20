@@ -94,7 +94,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
           before = progress(zone, objective)
           leader = leader |> move(c.entity.position) |> TestClient.clear()
           leader = TestClient.send_packet(leader, :client_activate_unit_cast, <<n::little-32, c.entity.guid::little-32>>)
-          leader = play_game(leader)
+          leader = play_game(leader, fn -> progress(zone, objective) > before end)
           counted? = Enum.any?(1..150, fn _ -> progress(zone, objective) > before || (Process.sleep(100) && false) end)
           {leader, answers} = TestClient.collect(leader, 200)
 
@@ -118,21 +118,21 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
 
   # The use's ServerSpellStart (the server's cast id u32, Spell4 18 bits): a spell that opens a game is answered as the
   # client does, 3 when it starts and 1 when it is won (ClientSpellClientSideInteraction).
-  defp play_game(client) do
-    {client, answers} = TestClient.collect(client, 1_500)
+  defp play_game(client, done?, rounds \\ 25, answered \\ []) do
+    {client, packets} = TestClient.collect(client, 1_000)
 
-    case Enum.find(answers, fn {op, _} -> op == :server_spell_start end) do
-      {_, <<cast_id::little-32, spell::little-32, _::binary>>} ->
-        {:ok, spell4} = BezgelorData.Store.get(:spells, Bitwise.band(spell, 0x3FFFF))
+    starts =
+      for {:server_spell_start, <<cast_id::little-32, spell::little-32, _::binary>>} <- packets,
+          cast_id not in answered,
+          {:ok, spell4} = BezgelorData.Store.get(:spells, Bitwise.band(spell, 0x3FFFF)),
+          BezgelorWorld.Spell.CastMethod.of(spell4) == 5,
+          do: cast_id
 
-        if BezgelorWorld.Spell.CastMethod.of(spell4) == 5,
-          do: client |> answer(cast_id, 3) |> answer(cast_id, 1),
-          else: client
+    client = Enum.reduce(starts, client, fn cast_id, c -> c |> answer(cast_id, 3) |> answer(cast_id, 1) end)
 
-      # an instant use opens no cast and no game
-      nil ->
-        client
-    end
+    if rounds <= 1 or done?.(),
+      do: client,
+      else: play_game(client, done?, rounds - 1, starts ++ answered)
   end
 
   defp answer(client, cast_id, response) do
