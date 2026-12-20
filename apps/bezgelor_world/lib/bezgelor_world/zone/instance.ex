@@ -5570,10 +5570,16 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp credit_kill(state, _guids, _creature), do: state
 
+  # A boosted player (LevelScaling.boost_level/2) earns no kill experience: the mall's units are
+  # level 50 and would otherwise be a levelling shortcut. Quest and event rewards are unchanged.
   defp grant_kill_experience(state, guid, creature) do
     update_quests(state, guid, fn info, entity ->
-      xp = KillExperience.for_kill(creature.creature_id, creature.level || 1, entity.level || 1)
-      PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
+      if info[:boost] == true do
+        info
+      else
+        xp = KillExperience.for_kill(creature.creature_id, creature.level || 1, entity.level || 1)
+        PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
+      end
     end)
   end
 
