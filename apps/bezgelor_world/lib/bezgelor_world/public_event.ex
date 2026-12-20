@@ -1812,11 +1812,16 @@ defmodule BezgelorWorld.PublicEvent do
 
       true ->
         case Run.station_won(e.definition, id) do
-          nil -> {e, out}
+          nil ->
+            {e, out}
+
           station ->
-            if station_timed_out?(e, station),
-              do: {e, out},
-              else: {record_station_won(e, station), out}
+            statuses = Map.new(e.objectives, fn {objective_id, o} -> {objective_id, o.status} end)
+
+            if station_timed_out?(e, station) or
+                 not Run.station_done?(e.definition, station, statuses),
+               do: {e, out},
+               else: {record_station_won(e, station), out}
         end
     end
   end

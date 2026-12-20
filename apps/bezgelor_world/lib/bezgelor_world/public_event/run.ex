@@ -79,7 +79,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
       definition
       |> pool()
       |> pick(count, seed)
-      |> Enum.map(fn group -> Enum.map(group, &List.wrap/1) end)
+      |> Enum.map(&steps/1)
 
     definition
     |> put_in([Access.key(:run, %{}), :pool], all_stations(definition))
@@ -109,13 +109,18 @@ defmodule BezgelorWorld.PublicEvent.Run do
     end
   end
 
-  # The whole pool, finished or not, each station a flat list of steps.
+  # The whole pool, finished or not, each station a list of its steps (a step a list of the
+  # objectives it opens together: the AutoMania display count 4568 goes with the Chua display 5102).
   defp all_stations(definition) do
     run = Map.get(definition, :run) || %{}
 
     (Map.get(run, :pool) || Map.get(run, :stations) || [])
-    |> Enum.map(&List.flatten/1)
+    |> Enum.map(&steps/1)
   end
+
+  # A station's steps: a step named by one id becomes a one-id step, and a station already written
+  # as a list of steps keeps them as they are (so drawing it again does not split a step).
+  defp steps(group), do: Enum.map(List.wrap(group), &List.wrap/1)
 
   @doc """
   Draw a run after another one has been played (`redraw`): the seed is worked forward from the seed
@@ -187,15 +192,15 @@ defmodule BezgelorWorld.PublicEvent.Run do
       |> Enum.flat_map(&List.flatten/1)
 
   @doc """
-  The station groups the definition plays, each a list of steps (`run.stations`: the whole pool, or
-  the stations a drawn run picked).
+  The station groups the definition plays, each a list of steps (a step a list of the objectives it
+  opens together): `run.stations` is the whole pool, or the stations a drawn run picked.
   """
-  @spec stations(map()) :: [[non_neg_integer()]]
+  @spec stations(map()) :: [[[non_neg_integer()]]]
   def stations(definition) do
     definition
     |> Map.get(:run)
     |> then(&Map.get(&1 || %{}, :stations, []))
-    |> Enum.map(&List.flatten/1)
+    |> Enum.map(&steps/1)
   end
 
   @doc """
@@ -206,23 +211,37 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   @doc """
   The station group of the definition's pool that `step` belongs to, or nil. Its steps are in the
-  order the run plays them, so the last of them is the step whose success completes the station.
+  order the run plays them, so the last of them is the step whose objectives complete the station.
   """
-  @spec station_of(map(), non_neg_integer()) :: [non_neg_integer()] | nil
+  @spec station_of(map(), non_neg_integer()) :: [[non_neg_integer()]] | nil
   def station_of(definition, step) do
-    Enum.find(stations(definition), &(step in &1))
+    Enum.find(stations(definition), &(step in List.flatten(&1)))
   end
 
   @doc """
-  Whether `step` completing is the completion of a station (it is a station's last step) or of the
-  Main Event (it is `run.main_event_objective`): the moments a run pays for. A step in the middle of
-  a station is not one, so a station of many steps pays once, when it is done.
+  Whether `step` completing is the completion of a station (it is one of a station's last step's
+  objectives) or of the Main Event (it is `run.main_event_objective`): the moments a run pays for.
+  A step in the middle of a station is not one, so a station of many steps pays once, when it is
+  done.
   """
   @spec completes?(map(), non_neg_integer()) :: boolean()
   def completes?(definition, step) do
     case station_of(definition, step) do
       nil -> step == main_objective(Map.get(definition, :run))
-      group -> List.last(group) == step
+      group -> step in List.last(group)
+    end
+  end
+
+  @doc """
+  Whether the station is done with these objective statuses (`%{objective id => status}`): every
+  objective of its last step succeeded. A step may open more than one objective (the AutoMania
+  display count 4568 and the Chua display 5102), and the station is won only once all of them are.
+  """
+  @spec station_done?(map(), non_neg_integer(), map()) :: boolean()
+  def station_done?(definition, station, statuses) do
+    case Enum.find(stations(definition), &(station_id(definition, &1) == station)) do
+      nil -> false
+      group -> Enum.all?(List.last(group), &(Map.get(statuses, &1) == :succeeded))
     end
   end
 
@@ -284,14 +303,15 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
-  The station a step completes (`station_id/2`), or nil: the step is a station's last one. A step in
-  the middle of a station, a station's optional objective and the Main Event's own step are none.
+  The station a step completes (`station_id/2`), or nil: the step is one of a station's last step's
+  objectives. A step in the middle of a station, a station's optional objective and the Main Event's
+  own step are none. `station_done?/3` says whether the whole last step is done.
   """
   @spec station_won(map(), non_neg_integer()) :: non_neg_integer() | nil
   def station_won(definition, step) do
     case station_of(definition, step) do
       nil -> nil
-      group -> if List.last(group) == step, do: station_id(definition, group), else: nil
+      group -> if step in List.last(group), do: station_id(definition, group), else: nil
     end
   end
 
