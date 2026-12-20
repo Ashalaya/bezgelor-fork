@@ -3317,7 +3317,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 :remaining_ms,
                 if(is_integer(a.expires_at), do: max(a.expires_at - now, 0))
               )
-              |> Map.put(:periodic, if(a[:periodic], do: a.periodic.kind))
+              # (Damage over time carries no kind: `Caster.periodic_tick/3`.)
+              |> Map.put(:periodic, if(a[:periodic], do: Map.get(a.periodic, :kind, :damage)))
               |> Map.put(:proc_trigger, if(a[:proc], do: a.proc.trigger))
             end),
           vitals: Map.get(info, :vitals, %{}),
