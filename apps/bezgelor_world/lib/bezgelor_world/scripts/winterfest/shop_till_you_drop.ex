@@ -274,11 +274,15 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   def on_remove_from_map(_entity, _ctx), do: :ok
 
   # The station ends (or the run is over): every gift still off the floor comes back where it was
-  # placed, so the next run starts with the shop as the instance placed it.
+  # placed, and its regrowth timer is cancelled, so the next run starts with the shop as the instance
+  # placed it and no gift comes back twice.
   @impl true
   def on_unload(ctx) do
     s = Context.state(ctx)
-    for {_guid, {cid, position}} <- s.gone, do: {:spawn, cid, position, []}
+
+    for {guid, {cid, position}} <- s.gone,
+        action <- [{:cancel_timer, {:regrow, guid}}, {:spawn, cid, position, []}],
+        do: action
   end
 
   # The gift's own activate spell, played on the shopper who picked the gift up: its look and its sound.
