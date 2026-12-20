@@ -6644,8 +6644,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # A crowd control taken off early ends the cast that is still running it.
     state = Enum.reduce(Map.get(changes, :events, []), state, &stop_cc_cast(&2, guid, &1))
-    # Crowd control from another unit landed or ended: the AMPs that act on it (proc triggers 41, 46, 159, 197).
-    state = Enum.reduce(Map.get(changes, :events, []), state, &cc_procs(&2, guid, &1))
     # A ReputationModify aura landed or went: the player's client reads the standing it gives.
     case Map.get(changes, :reputation_overrides) do
       nil ->
@@ -6690,9 +6688,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     # An interrupting CC that got through stops the player's cast.
-    if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
-      do: interrupt_player_cast(state, guid),
-      else: state
+    state =
+      if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
+        do: interrupt_player_cast(state, guid),
+        else: state
+
+    # Crowd control from another unit landed or ended: the AMPs that act on it (proc triggers 41, 46, 159,
+    # 197). After the interrupt above, which would otherwise stop the casts these procs start.
+    Enum.reduce(Map.get(changes, :events, []), state, &cc_procs(&2, guid, &1))
   end
 
   # A crowd control on `guid` was taken off before its time (a Tether's anchor destroyed, a Subdue's
