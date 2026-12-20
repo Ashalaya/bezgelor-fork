@@ -5,7 +5,7 @@ defmodule BezgelorWorld.WarmupTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.{Challenge, Faction, Warmup}
+  alias BezgelorWorld.{BindPoint, Challenge, Faction, Warmup}
   alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
   alias BezgelorWorld.Zone.Pets
 
@@ -22,6 +22,7 @@ defmodule BezgelorWorld.WarmupTest do
     TagAuras,
     Challenge,
     Faction,
+    BindPoint,
     BezgelorWorld.Zone.CreatureCombat
   ]
 
@@ -125,6 +126,14 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> ScanSteps.unit?(24_999) end) == []
     assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
+  end
+
+  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
+  # 0.35 to 0.6 s (DeadPoseTest).
+  test "after run/0 the bind points are built" do
+    refute loaded?(BindPoint)
+    Warmup.run()
+    assert loaded?(BindPoint)
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do
