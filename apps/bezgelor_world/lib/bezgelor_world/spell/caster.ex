@@ -6868,6 +6868,13 @@ defmodule BezgelorWorld.Spell.Caster do
     log ++ [{:heal, caster.guid, amount}]
   end
 
+  # Periodic Proxy rows on their own caster whose ticks go at that caster as their target: a tick with no target hits
+  # only the proxied spell's rows aimed at the caster (targetFlags 1), and these proxy spells aim at the target.
+  # Energy Banks' heal over time (79967, the Warrior AMP's proc casts it at the holder) ticks its heal 80305
+  # (targetFlags 2) every second; without a target it never healed. Opt-in: 458 periodic Proxy rows aim at the
+  # target, many of them creature self-auras whose ticks must not hit their own caster.
+  @self_aimed_periodic_proxies [211_142]
+
   # A periodic Proxy row's caster prerequisite (dataBits06) and target prerequisite (dataBits07) hold on
   # every tick, as they do for an instant Proxy (`apply_effect/9`). Sprint 1316's row ticking
   # "Warrior - Kinetic Drive - Add Cell" (40931) is for a Warrior in combat (24579): without the
@@ -6916,7 +6923,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def periodic_tick(%{periodic: %{kind: :proxy} = p} = aura, victim, opts) do
-    target = if victim.guid == aura.caster_guid, do: %{}, else: %{target_id: victim.guid}
+    row = Map.get(Map.get(p, :effect) || %{}, :id)
+
+    target =
+      if victim.guid == aura.caster_guid and row not in @self_aimed_periodic_proxies,
+        do: %{},
+        else: %{target_id: victim.guid}
 
     if Map.get(victim, :alive?, true) and periodic_proxy_enabled?(aura, victim) and
          periodic_proxy_holds?(Map.get(p, :effect, %{}), victim, Keyword.get(opts, :caster_unit)),

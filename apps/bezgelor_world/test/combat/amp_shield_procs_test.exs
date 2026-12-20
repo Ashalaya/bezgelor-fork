@@ -161,6 +161,7 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
     IO.puts("Energy Banks timeline (ms, shield, health, HoT 79967): #{inspect(timeline, limit: :infinity)}")
 
     assert has?(ctx, player, @banks_hot), "no heal over time (79967); the player's auras: #{inspect(ids(ctx, player))}"
-    assert player(ctx.zone, player).health > div(max, 2), "the heal over time healed nothing"
+    # Its heal is 8.333 per level (about 416 at level 50) every second; regeneration alone adds far less.
+    assert player(ctx.zone, player).health > div(max, 2) + 800, "the heal over time healed nothing beyond regeneration"
   end
 end
