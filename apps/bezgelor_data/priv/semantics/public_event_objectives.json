@@ -3409,6 +3409,87 @@
      ],
      "issue": "bez-3hdq",
      "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@greeter 4388",
+     "ids": [
+      4388
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4388 is the run's first step; the script stocks the stores when a run opens it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@gather 4537",
+     "ids": [
+      4537
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4537 is the station's gather step; the script plays the announcer's line when it opens. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@clock 4559",
+     "ids": [
+      4559
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4559 (count 1, 270 s, optional) is the time limit for the four stores; the script opens it eight seconds into the first store and reads it at the end. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4502 => %{door:",
+     "ids": [
+      4502
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4502 (type 22, count 15) is the first store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4503 => %{door:",
+     "ids": [
+      4503
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4503 (type 22, count 15) is the second store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4504 => %{door:",
+     "ids": [
+      4504
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4504 (type 22, count 15) is the third store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "4505 => %{door:",
+     "ids": [
+      4505
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4505 (type 22, count 15) is the fourth store; the script stocks and closes the store by it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@first 4502",
+     "ids": [
+      4502
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4502 is the first store; the script starts the delay of the time limit with it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex",
+     "match": "@last 4505",
+     "ids": [
+      4505
+     ],
+     "issue": "TBD",
+     "reason": "The Doorbuster station of the SuperMall (event 679): objective 4505 is the last store; the script ends the station and picks the announcer's closing line with it. The data gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
