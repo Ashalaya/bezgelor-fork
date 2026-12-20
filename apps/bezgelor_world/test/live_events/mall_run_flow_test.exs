@@ -186,7 +186,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     # the pool's own stations (a station is a list of steps, and a step is the objectives it opens
     # together: AutoMania's display count 4568 goes with the Chua display 5102).
     assert length(drawn.stations) == min(run.draw, length(run.finished))
-    assert Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished)
+    assert station_ids(drawn.stations) -- run.finished == []
+
+    if length(run.finished) <= run.draw,
+      do: assert(Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished))
+
     assert station_ids(drawn.stations) == Enum.uniq(station_ids(drawn.stations))
 
     pool = BezgelorWorld.PublicEvent.Run.pool(definition)
@@ -198,7 +202,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     unfinished_steps =
       for g <- run.stations, hd(List.flatten(g)) not in run.finished, s <- List.flatten(g), do: s
 
-    assert unfinished_steps != []
+    # (once every station of the pool is finished there is none to look for)
+    assert unfinished_steps != [] or
+             Enum.sort(station_ids(run.stations)) == Enum.sort(run.finished)
+
     assert Enum.all?(unfinished_steps, &(&1 not in List.flatten(drawn.sequence)))
 
     # The sequence the zone plays is the opening, the drawn stations' steps in drawn order (a step a

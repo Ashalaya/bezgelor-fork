@@ -6,14 +6,19 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   daily limit, so a second completed run pays again, and nothing is stored: the count lives in the
   event, by character id.
 
-  The run is the one the 679 definition draws from its finished stations (`run.finished`); the
-  steps are the drawn run's `sequence`, succeeded in order as a group would, with the Main Event's
-  stages counting the units the definition's `credit` names. The pay reaches the zone as
+  The run is the one the 679 definition draws from its finished stations (`run.finished`): as many
+  as `n = min(run.draw, length(run.finished))`, so the amounts here are the definition's `reward`
+  (the Main Event's amount plus the station amount for each station won), never a number of
+  stations written into the test. The steps are the drawn run's `sequence`, succeeded in order as a
+  group would, with the Main Event's stages counting the units the definition's `credit` names. The
+  tests about the medal and about the two stations a run once drew pin `run.finished` to the
+  Bargain Basement and the Ferris Wheel Heights, because their numbers are those stations' own. The pay reaches the zone as
   `{:run_pay, guid, character_id, {:currency, type, amount}}`, one for each member, once.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.PublicEvent
+  alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
   @event 679
@@ -21,8 +26,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   @main 4577
   @stages [5060, 5061, 5062]
 
-  # The two stations a run draws: the Bargain Basement (its gather 4609, then the plushies 4485)
-  # and the Ferris Wheel Heights (its gather 4567, then the captures 4566).
+  # The two stations the medal tests pin: the Bargain Basement (its gather 4609, then the plushies
+  # 4485) and the Ferris Wheel Heights (its gather 4567, then the captures 4566).
   @bargain 4609
   @ferris 4567
 
@@ -32,14 +37,27 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
   setup do
     Definitions.reload()
+
+    # A station a run may draw must be one the tests know how to play (and lose, when it is timed).
+    Stations.check!()
     :ok
   end
 
   defp definition, do: Definitions.get(@event)
 
+  # The definition with only the Basement and the Ferris Wheel finished: what the medal tests pin.
+  defp two_stations, do: Stations.with_finished(definition(), [@bargain, @ferris])
+
+  # How many stations a run draws, and what a member who won `won` of them and stayed to the end is
+  # paid (the definition's `reward`).
+  defp n(definition \\ definition()), do: Stations.stations_in_run(definition)
+  defp pay(won, definition \\ definition()), do: Stations.pay(definition, won)
+  defp main_pay, do: Stations.main_event_pay(definition())
+  defp paid(guid, cid, amount), do: {guid, cid, {:currency, @cold_cash, amount}}
+
   # A run drawn with `seed` and the players in it; `{event, outputs so far}`.
-  defp start(seed, players) do
-    drawn = Run.draw(definition(), seed)
+  defp start(seed, players, definition \\ definition()) do
+    drawn = Run.draw(definition, seed)
     {e, out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
 
     Enum.reduce(players, {e, out}, fn p, {e, out} ->
@@ -91,11 +109,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     stations = length(Run.draw(definition(), 424_242).stations)
-    assert stations == 2
+    assert stations == n()
 
+    reward = definition().run.reward
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 25 + stations * 10}}]
-    assert 25 + stations * 10 == 45
+
+    assert pays(out) ==
+             [paid(@a.guid, @a.character_id, reward["main_event"] + stations * reward["station"])]
+
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
   end
 
   test "a group of three is paid each, once" do
@@ -104,22 +126,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.status == :success
 
     assert Enum.sort(pays(out)) ==
-             Enum.sort(
-               for p <- [@a, @b, @c], do: {p.guid, p.character_id, {:currency, @cold_cash, 45}}
-             )
+             Enum.sort(for p <- [@a, @b, @c], do: paid(p.guid, p.character_id, pay(n())))
   end
 
   test "a win of a station is its last step, not a kill or a step in the middle of it" do
     {e, out} = start(3, [@a])
     run = Run.draw(definition(), 3)
     [first | _] = run.stations
-    [gather, last] = Enum.map(first, &hd/1)
+    [gather | rest] = Enum.map(first, &hd/1)
+    {middle, [last]} = Enum.split(rest, -1)
 
     {e, out} = step({e, out}, hd(List.flatten(run.sequence)))
     {e, out} = step({e, out}, gather)
 
-    # The gather is not the station: nothing is won yet.
+    # The gather is not the station: nothing is won yet, nor in the middle of it.
     assert e.run_wins == %{}
+    assert pays(out) == []
+
+    {e, out} = Enum.reduce(middle, {e, out}, &step(&2, &1))
+    assert e.run_wins == %{}, "a step in the middle of a station was counted as a win"
     assert pays(out) == []
 
     {e, _out} = step({e, out}, last)
@@ -141,8 +166,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort([
-               {@a.guid, @a.character_id, {:currency, @cold_cash, 45}},
-               {@b.guid, @b.character_id, {:currency, @cold_cash, 25}}
+               paid(@a.guid, @a.character_id, pay(n())),
+               paid(@b.guid, @b.character_id, main_pay())
              ])
   end
 
@@ -162,7 +187,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
   end
 
   test "a lost run pays nothing, and neither does one that is ended without finishing" do
@@ -196,42 +221,84 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     second = Run.draw_again(definition(), first)
 
     {e1, out1} = start(100, [@a]) |> stations_only() |> finale(@a.guid)
-    assert pays(out1) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out1) == [paid(@a.guid, @a.character_id, pay(n()))]
 
     {e2, out2} = start(second.seed, [@a]) |> stations_only() |> finale(@a.guid)
+    assert length(second.stations) == n()
     assert e1.status == :success and e2.status == :success
-    assert pays(out2) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out2) == [paid(@a.guid, @a.character_id, pay(n()))]
   end
 
-  test "a run with both stations finished draws both, in either order, and pays 10 for each" do
-    finished = definition().run.finished
-    assert Enum.sort(finished) == Enum.sort([@bargain, @ferris])
+  # What a run draws from `definition`: its stations are the finished ones, `n` of them, each once,
+  # whole, between the opening and the Main Event; across seeds they come in different orders.
+  defp assert_draws_the_finished(definition) do
+    finished = definition.run.finished
+    expected = Stations.stations_in_run(definition)
 
     orders =
       for seed <- 1..40 do
-        drawn = Run.draw(definition(), seed)
-        ids = for group <- drawn.stations, do: Run.station_id(definition(), group)
+        drawn = Run.draw(definition, seed)
+        ids = for group <- drawn.stations, do: Run.station_id(definition, group)
 
-        assert Enum.sort(ids) == Enum.sort(finished)
-        assert length(ids) == 2
+        assert length(ids) == expected, "seed #{seed} drew #{inspect(ids)}, not #{expected}"
+        assert ids == Enum.uniq(ids), "seed #{seed} drew a station twice: #{inspect(ids)}"
+        assert ids -- finished == [], "seed #{seed} drew a station that is not finished"
 
         # Each station is drawn whole, and the run plays the opening, then their steps in the drawn
         # order, then the Main Event.
         steps = Enum.flat_map(drawn.stations, fn group -> Enum.map(group, &List.flatten/1) end)
 
         assert drawn.sequence ==
-                 Enum.map(definition().run.opening, &List.flatten/1) ++
-                   steps ++ Enum.map(definition().run.main_event, &List.flatten/1)
+                 Enum.map(definition.run.opening, &List.flatten/1) ++
+                   steps ++ Enum.map(definition.run.main_event, &List.flatten/1)
 
         ids
       end
 
-    assert orders |> Enum.uniq() |> length() == 2,
-           "the draw never puts the two stations in both orders: #{inspect(Enum.uniq(orders))}"
+    assert orders |> Enum.uniq() |> length() > 1,
+           "the draw never varies: #{inspect(Enum.uniq(orders))}"
 
-    # Both won, and nothing is paid until the run is completed: then each station's 10 and the Main
-    # Event's 25, so 45.
+    orders
+  end
+
+  test "a run draws as many finished stations as the definition says, in any order, and pays for each" do
+    definition = definition()
+
+    assert Stations.stations_in_run(definition) ==
+             min(definition.run.draw, length(definition.run.finished))
+
+    orders = assert_draws_the_finished(definition)
+
+    # Every finished station comes up, because the draw is by chance (a station that never came up
+    # would never be paid for).
+    assert orders |> List.flatten() |> Enum.uniq() |> Enum.sort() ==
+             Enum.sort(definition.run.finished)
+
+    # Every drawn station won, and nothing is paid until the run is completed: then the station
+    # amount for each and the Main Event's.
+    drawn = Run.draw(definition, 1)
     {e, out} = start(1, [@a]) |> stations_only()
+
+    assert e.status == :active
+    assert pays(out) == []
+
+    assert e.run_wins[@a.character_id] |> Enum.sort() ==
+             Stations.drawn_ids(definition, drawn) |> Enum.sort()
+
+    {e, out} = finale({e, out}, @a.guid)
+
+    assert e.status == :success, "the run did not complete: #{e.status}"
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n()))]
+  end
+
+  test "a run with both the Basement and the Ferris Wheel finished draws both, in either order, and pays for each" do
+    two = two_stations()
+    assert Enum.sort(two.run.finished) == Enum.sort([@bargain, @ferris])
+
+    orders = assert_draws_the_finished(two)
+    assert orders |> Enum.uniq() |> length() == 2
+
+    {e, out} = start(1, [@a], two) |> stations_only()
 
     assert e.status == :active
     assert pays(out) == []
@@ -240,7 +307,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 45}}]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(2, two))]
   end
 
   test "the amounts are the data's: a completed run's pay follows the number of stations won" do
@@ -259,40 +326,62 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     refute Code.ensure_loaded?(BezgelorDb.RunRewards)
   end
 
-  # The Bargain Basement run out of time as the game plays it: the gather is done, the four minutes
-  # (4608) fail, and the station's script then succeeds the count (4485) so the run can go on.
-  defp lost_on_time({e, out}) do
-    steps = e.definition.sequence |> List.flatten() |> Enum.take_while(&(&1 != @main))
-    {opening, rest} = Enum.split_while(steps, &(&1 != 4609))
-    {e, out} = Enum.reduce(opening ++ [4609], {e, out}, &step(&2, &1))
-    {e, o} = PublicEvent.fail(e, 4608, 15)
-    {e, out} = {e, out ++ o}
+  # The run with its timed station `lost` lost on time as the game plays it (the registry plays the
+  # loss: `MallRunStations.lose/2`), every other step of the run succeeded in order as a group would.
+  defp lost_on_time({e, out}, lost) do
+    group =
+      Enum.find(e.definition.run.stations, &(Run.station_id(e.definition, &1) == lost)) ||
+        flunk("station #{lost} was not drawn")
 
-    step({e, out}, 4485)
-    |> then(fn acc -> Enum.reduce(rest -- [4609, 4485], acc, &step(&2, &1)) end)
+    own = List.flatten(group)
+
+    {acc, _lost?} =
+      (steps_before_main(e) -- [@main | @stages])
+      |> Enum.reduce({{e, out}, false}, fn id, {acc, done?} ->
+        cond do
+          id not in own -> {step(acc, id), done?}
+          done? -> {acc, true}
+          true -> {Stations.lose(acc, lost), true}
+        end
+      end)
+
+    acc
   end
 
-  test "a station that ran out of time is not won: the run pays the Main Event and the other station" do
-    {e, out} = start(424_242, [@a]) |> lost_on_time()
-    assert e.objectives[4608].status == :failed
-    assert e.objectives[4485].status == :succeeded, "the run did not move on"
+  test "a station that ran out of time is not won: the run pays the Main Event and the other stations" do
+    {seed, lost} = Stations.seed_with_timed_station(definition())
+    {e, out} = start(seed, [@a]) |> lost_on_time(lost)
 
-    assert Enum.to_list(e.run_wins[@a.character_id]) == [@ferris],
+    goal = Run.time_goal(definition(), lost)
+    assert e.objectives[goal].status == :failed
+
+    drawn = Stations.drawn_ids(definition(), Run.draw(definition(), seed))
+
+    last =
+      definition().run.stations
+      |> Enum.find(&(Run.station_id(definition(), &1) == lost))
+      |> List.flatten()
+      |> List.last()
+
+    assert e.objectives[last].status == :succeeded, "the run did not move on"
+
+    assert Enum.sort(Enum.to_list(e.run_wins[@a.character_id] || [])) ==
+             Enum.sort(drawn -- [lost]),
            "a lost station was counted as won: #{inspect(e.run_wins)}"
 
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [{@a.guid, @a.character_id, {:currency, @cold_cash, 35}}]
+    assert pays(out) == [paid(@a.guid, @a.character_id, pay(n() - 1))]
   end
 
   test "running out of time does not hand over the bobbleheads' medal points" do
-    {e, _out} = start(424_242, [@a]) |> lost_on_time() |> finale(@a.guid)
+    {e, _out} = start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) |> finale(@a.guid)
 
     refute e.objectives[4572].status == :succeeded,
            "4572 (five bobbleheads) succeeded with none found"
 
-    # The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the lost Basement
+    # (the run pinned to the Basement and the Ferris Wheel) The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the lost Basement
     # or the bobbleheads.
     assert PublicEvent.medal_points(e) == 400
     assert PublicEvent.medal_tier(e, 0) == 1
@@ -300,7 +389,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
   describe "the medal" do
     test "a run without any bonus is not gold, and a run with every bonus is" do
-      {e, _} = start(424_242, [@a]) |> stations_only() |> finale(@a.guid)
+      {e, _} = start(424_242, [@a], two_stations()) |> stations_only() |> finale(@a.guid)
       assert e.status == :success
 
       # The two stations' steps and the Main Event: the Ferris Wheel's capture step and the
@@ -312,7 +401,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
       # Every bonus there is: the bobbleheads, the Ferris Wheel Heights' nests and its unique
       # Mall Slank (the stations' optional objectives).
-      {e, _} = start(424_242, [@a]) |> stations_only()
+      {e, _} = start(424_242, [@a], two_stations()) |> stations_only()
       {e, out} = Enum.reduce([4572, 4488, 4489], {e, []}, &step(&2, &1))
       {e, _out} = finale({e, out}, @a.guid)
 
@@ -322,14 +411,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     end
 
     test "the run with the Basement and the Ferris Wheel has thresholds of 400, 600 and 800" do
-      assert definition().medal == :points
-      assert definition().threshold_shares == [20, 60, 100]
+      assert two_stations().medal == :points
+      assert two_stations().threshold_shares == [20, 60, 100]
 
       # The Main Event's own 300 points are earned by finishing and earn no medal; on top of them the
       # run offers the Basement's goal and bobbleheads (100 each) and the Ferris Wheel's capture step
       # and two optional goals (100 each, the two goals opened by its script): 500 points, of which
       # bronze needs a fifth, silver three fifths and gold all.
-      {e, _} = start(424_242, [@a])
+      {e, _} = start(424_242, [@a], two_stations())
       assert e.objectives[@main].def.medal_points == 300
       assert e.thresholds == [400, 600, 800]
     end
@@ -343,8 +432,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     end
 
     test "each goal moves the medal as the thresholds say, and a lost Basement is not gold" do
-      in_time = fn -> start(424_242, [@a]) |> stations_only() end
-      lost = fn -> start(424_242, [@a]) |> lost_on_time() end
+      in_time = fn -> start(424_242, [@a], two_stations()) |> stations_only() end
+      lost = fn -> start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) end
 
       assert {500, 1} = medal_after(in_time.(), [])
       assert {600, 2} = medal_after(in_time.(), [4572])
@@ -361,7 +450,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
-      one = definition()
+      one = two_stations()
       five = put_in(one, [:run, :finished], nil)
 
       thresholds = fn definition ->
