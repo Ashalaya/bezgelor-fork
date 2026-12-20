@@ -28,10 +28,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunEndLinesTest do
     assert [] = finish(4_242, :success)
   end
 
-  # A script without the hook says nothing either: its finish is not an action list.
+  # A script with the hook answers :ok for an event it does not own, and a script without it says
+  # nothing either: both are no lines.
   defp finish(event, result) do
-    if function_exported?(ProtostarWinterfestMapScript, :on_public_event_finish, 3),
-      do: List.wrap(ProtostarWinterfestMapScript.on_public_event_finish(event, result, nil)),
-      else: []
+    if function_exported?(ProtostarWinterfestMapScript, :on_public_event_finish, 3) do
+      case ProtostarWinterfestMapScript.on_public_event_finish(event, result, nil) do
+        :ok -> []
+        actions -> List.wrap(actions)
+      end
+    else
+      []
+    end
   end
 end
