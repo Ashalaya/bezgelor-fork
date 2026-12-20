@@ -12775,6 +12775,103 @@ are not listed.
   `Challenge` (636's casts), `{:player_cast, ...}` (`Script.Actions`), `Zone.OutfitAuras`. Status: derived (the
   zapper's place, the channel's range and length, the gun); guess (the trappers' places and which state is lit,
   the spirits' number and drifting, the zap on selection, the follow, the trap range, the dark time, the respawn).
+- **Medic! (1073, Medical Station).** The station's five Invisible Spawn Points (56195 to 56199) lie on the
+  mattresses of the cell's five beds, facing along them: three cots side by side east of the centre, one alone in
+  the west quadrant (inclined) and the stretcher south-east of the centre (derived from the beds' props). A bed takes
+  its first patient **0.5 to 3 s** after it is spawned and a new one **2 to 6 s** after its patient is gone; a new
+  patient is Lightly (56192), Seriously (56193) or Critically (56194) Wounded with weights **2, 1, 1** (a recorded
+  run's 20 treatments: 10, 5 and 5). It lies on its bed (a Seriously Wounded one sits, as in a recording) at **50,
+  30 or 5%** health (a recording's target frame: a Seriously Wounded Patient at 30%), and says a line of its kind
+  when it comes and every **8 to 14 s** (the client's lines of each kind, as the recordings' chat shows them). Its
+  activate spell's minigame passed treats it (rapid tap for the two lighter wounds, two presses on time for the
+  critical one): the first treatment starts the challenge and each counts **one**; the patient stands up at full
+  health, thanks the player and is gone **2.5 s** later (recordings: 1 to 5 s). A failed minigame has it say a line
+  of pain, and it can be treated again (no recording shows a failure). Untreated, it says its dying line and is gone
+  **2 s** later, **22 s** after it came for a Critically Wounded Patient (recorded twice), **30 s** for a Seriously
+  and **40 s** for a Lightly Wounded one. The challenge runs **1:55** (listed: the recordings of 2014 show 1:40, a
+  player wrote that it became 1:55 with Drop 3, and the client is later). Basis: four recorded runs and an overview
+  of the station (patients on the beds before the start and after it, talking; the first treatment starting the
+  clock; +1 a patient; a treated patient standing, thanking and fading; an untreated one saying "I can't..." and
+  fading 24 s after it came; a bed refilled after 1 to 4 s, once about 30 s), a player's description, and the
+  client's units, spells, interactions and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.Medic`,
+  `Patient`, `ScriptHooks.interaction_failed/5`. Status: derived (the beds' places, the lines, the kinds); guess (the
+  weights, the refill, the two lighter lifetimes, the poses, the failure).
+- **Intercept the Ikthians (745, Flying Saucer).** The plug's Invisible Signal Point (51066) stands at the centre of
+  the cell's pen and runs its abductions. **Six** animals stand on **ten** spots of the pen, 3.9 m apart or more:
+  Domesticated Roans, Cubigs and Jabbits (42310, 42308, 42306) with weights **2, 2, 1**; an emptied spot is filled
+  **2 to 5 s** later. Up to **three** abductions run at once, the next **2 to 4 s** after one starts or ends: an
+  Ikthian Flying Saucer (42304) appears **6.5 to 8 m** over an animal, its Abduction Beam (42401) comes down **0.7 s**
+  later and reaches the animal in **0.5 s**; the animal leaves the ground **1.5 s** after the beam started and rises at
+  **0.55 m/s**, and is lost **1 m** under the saucer. A player within **1.75 m** of a beam's middle is in it; in the
+  air there (**0.6 m** or more over the pen's ground, at most **2.5 m** over the animal's feet) the player breaks it,
+  with the white flash of Ikthian Abduction Interrupt (VisualEffect 13884); a player who stays in it breaks it again
+  **1 s** later, and two breaks of one beam are at least **0.5 s** apart. A Jabbit is released by one break, a Cubig
+  by two and a Roan by three (the hint, text 404792); a released animal counts one for the player who broke its beam
+  last, drops **3 m** out in **0.5 s**, and is gone **3 s** later, and the beam and the saucer go. A player under a
+  beam starts the challenge (tried again after **10 s**, as a start on cooldown is refused), and the hint goes to the
+  Datachron. The pen is looked at every **200 ms**. Basis: four retail recordings (saucers over the pen, three to six
+  at once; the beam from the saucer to the animal, which rises slowly; breaks in the air, 0.65 to 2.7 s apart; a
+  run started under a beam forming over the player; 15 in 64 to 74 s) and a player's description; the client's units,
+  spell and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.InterceptTheIkthians`,
+  `IkthianAnimal`, `IkthianSaucer`. Status: derived (the units, the breaks per kind, the flash); guess (the spots,
+  the herd, the weights, the timings, the heights and the ranges).
+- **Dump Diving (739, Garbage Dump).** The Garbage Dump is drawn at facing 2 only (world 1963). Six of its seven piles
+  ("The Pile!", vehicles of one seat) stand on the mound's surface: Highest (42372) on the chimney's top 27.5 m up,
+  High 1 (42376) at the chimney's foot, High 2 (42377) on the upper slope above the red armchair, Med 2 (42375) on the
+  west slope, Low (42276) by the pipes at the east foot and Low 2 (42371) at the south-west foot (guess, after the
+  recordings). Med 1 (42374) is not placed: its animation prerequisite (6232) never lets it be used. The client
+  offers a pile's use ("Enter The Pile!") only while the challenge runs (prerequisites 16624 and the like, and
+  40658), so a player who comes within **5 m** of a pile (its use spell 1817's reach) starts it (tried again after
+  **10 s**). The use seats the player in the pile, hidden, and **0.5 s** later opens its Search for Treasure
+  minigame (42745 at the foot, 42779 on the west slope, 42780 on the upper slope, 42784 at the chimney). Passed, the
+  player is thrown out to a spot on the grass outward from the pile, the same for every dive from it, in **0.9 s** on
+  a **4 m** arc (the client's Garbage Pile Knockback, 42759, is a 15 m push in 0.5 s), beside the pile's Slime Covered
+  Treasure: Massive at the chimney, Large on the upper slope, the normal one on the west slope and Small at the foot.
+  Killing it counts **10, 7, 2 or 1** for its killer (the recordings: 10, 7 and 1; a player's description: 2 at the
+  middle). Failed, the player is thrown out the same way and a Stinky monster of the challenge's reward pane (42322,
+  42400, 42413 or 42417) comes instead, which counts **1** when killed (a player's description: "a failure spawns a
+  Stinky Canimid"; the count is ours). The challenge's own kill count is off for it, so a find counts its size. A
+  diver still in a pile after **12 s** is put out with nothing. A find lies **60 s** before it is gone. The challenge
+  runs **4:10** (listed). Basis: four retail recordings (the clock appearing as the first dive's minigame opens; the
+  minigame harder the higher the pile; the throw onto the grass at the mound's foot next to the treasure; +10, +7,
+  +1; a pile used again at once; 21 dives without a failure) and a player's description; the client's units,
+  vehicle, spells, prerequisites and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.DumpDiving`,
+  `SearchForTreasure`, `DumpFind`, `Challenge` (739's kills), `{:leave_vehicle, ...}` (`Script.Actions`). Status:
+  derived (the piles, their spells and treasures, the start); guess (the piles' places, the landing spots, the
+  flight, the middle treasure's 2, the failure, the limit and the decay).
+- **Evasive Maneuvers (974, Protostar Hazard Training Course).** The challenge's area is the Training Platform, not
+  the plot: its row names the platform's trigger volume ("Return to the Training Platform to complete the
+  challenge!"), so the area is five discs over the octagon and both end squares (12.5 m and 7.5 m, plus the 2 m
+  margin), no lower than **2.2 m** under the platform's floor (12.7 m up). The Training Console (47070) and the
+  Protostar Grav Lift (46991) stand on the ground east of the octagon, the console facing the lift (guess: the
+  recordings show them side by side under the platform's edge). The lift throws a player within **1.5 m** onto the
+  octagon's east side, **8.7 m** east of the pad, in **1.2 s** on a **3 m** arc. The console's use (40139, 2.5 s) begins the
+  sequence: the Datachron says "Training Sequence initialized. Please proceed to the central platform to begin." and
+  the same 10 and 5 s before the start (the recordings' lines; no client text has them), and a dome (45777) stands
+  over the pad until the start. A player on the platform at the start takes part. The hazards follow one timeline,
+  the client's spells on the seconds the recordings show (`timeline/0`; the start is 0): plasma under the players
+  (2 s), the turning crosses (9, 16.5, 25 and 32 s), more plasma (26, 33 s), the gas over the octagon (43 s for
+  31 s), Wave 02 over the end squares (46.5 s: 14 discharges at 48 to 76 s, from the client's phases), gas over the
+  end squares (83 s for 34 s), random circles in waves a second apart, **4** a wave within 9 m of the pad for 6 s
+  (85.5 s), five prism lasers for **20 s** (94.5 s), **7** a wave within 10.5 m for 10 s (115.5 s), **six** orbs
+  spiralling out to 9 m and back for 26 s (129 s), plasma (158.5 and 168.5 s) and the same circles for 5 s (184 s);
+  the end is at **190 s**. A cross turns
+  **0.5 rad/s** for **6 s**, its ForcedMove row's speed and time, in steps of 500 ms, its telegraphs placed at each
+  step's facing. A hazard's hit is its RavelSignal 15625 reaching a player, in the phase that hurts; the gas, the
+  prism lasers and the orbs, whose spells do not say on the server whom they hit, are checked every **1 s** (gas)
+  and **0.5 s** (lasers, orbs) and also hurt **2%** of the player's health. Each hit says "You've been hit!" and
+  counts one; the **7th** fails the challenge (the client's count; the recordings of 2014 show 6), a player still in
+  at 190 s completes it, and a player whose challenge has ended is taken down to the ground by the console **2 s**
+  later. The prism lasers move **5 to 5.5 m** every **1.1 s** within **3 to 9 m** of the pad after a **2.4 s**
+  warning; the orbs step on the radii of the client's Knock Spiral Away and Towards rows. The challenge runs **3:20**
+  (listed). Basis: five retail recordings of 2014 (the same hazards in the same order and on the same seconds in
+  every run, read frame by frame; hits and the counter; the dome; the lines; the end at 3:20 minus 10 s; the
+  players taken down) and the client's units, spells, phases, telegraphs and texts. Where: `Housing.PlugChallenges`
+  (`area/2`'s `floor:`), `Scripts.Housing.EvasiveManeuvers`, `HazardCaster`, `GravLift`, `Spell.Caster`
+  (`{:ravel_signal, ...}`, `turning:`), `ScriptHooks.ravel_signal/5`. Status: reference (the timeline's seconds, the
+  lines, the limit); derived (the hazards, Wave 02's discharges, the cross's turn, the area); guess (the console's and
+  the lift's places, the lift's throw, the checked hazards' ticks and damage, the fields, the lasers' moves, the end's
+  way down).
 
 ## Tradeskills, gathering and crafting
 

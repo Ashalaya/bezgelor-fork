@@ -1911,6 +1911,11 @@ defmodule BezgelorWorld.Spell.Caster do
             Map.get(cast, :follow_target, false) ->
               telegraphs(spell4, placed_unit(unit, cast), target_point(cast, unit, world))
 
+            # A turning cast's (`turning: true`) are placed again too, from the facing its caster has now: a script
+            # turns it between executions (the Protostar Hazard Training Course's Cross CCW, whose arms sweep round).
+            Map.get(cast, :turning, false) ->
+              telegraphs(spell4, placed_unit(unit, cast), placement)
+
             origin = Map.get(cast, :pre_move_origin) ->
               pre_move_telegraphs(spell4, unit, origin, placement)
 
@@ -2239,6 +2244,7 @@ defmodule BezgelorWorld.Spell.Caster do
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
+           ravel_signal_action(unit, spell4, targets) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ proxy_actions ++ shield_heals ++ next}
@@ -2635,6 +2641,25 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
+
+  # A creature's execution whose RavelSignal rows (`SupportEffects`, effect type 81) reached other units: the units
+  # and their signals (`dataBits01`), for its scripts (`ScriptHooks.ravel_signal/5`). A row runs in the phases its
+  # phaseFlags select, so the signal says which execution did what its row marks: the Protostar Hazard Training
+  # Course's hazards carry signal 15625 in the phase that hurts (Bar 0deg Left, 45625, in its second phase, after
+  # its 1.5 s telegraph), never in the telegraph's own.
+  @ravel_signal 0x51
+  defp ravel_signal_action(%{type: :creature, guid: caster}, spell4, targets) do
+    signals =
+      for t <- targets,
+          t.unit.guid != caster,
+          %{entry: %{effectType: @ravel_signal} = row} <- Map.get(t, :effects, []),
+          uniq: true,
+          do: {t.unit.guid, Map.get(row, :dataBits01) || 0}
+
+    if signals == [], do: [], else: [{:ravel_signal, spell4.id, signals}]
+  end
+
+  defp ravel_signal_action(_unit, _spell4, _targets), do: []
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
   # not a generated spell in the same group or an execution that did not pay.
@@ -3716,6 +3741,9 @@ defmodule BezgelorWorld.Spell.Caster do
       follow_target: Map.get(request, :follow_target, false),
       # Only units within this many metres of its telegraphs' height (`within_height?/3`), or nil for any.
       max_height: Map.get(request, :max_height),
+      # Its telegraphs are placed again at each execution from the caster's facing then (a script's: it turns the
+      # caster between executions, `execute_step/6`).
+      turning: Map.get(request, :turning, false),
       # (a script's: the foes within this radius of the caster are its "telegraph" targets when it has no telegraph)
       around: Map.get(request, :around),
       # (with `around`: only players, and no creature near is built to find them: Wrathbone's two hundred bombs each

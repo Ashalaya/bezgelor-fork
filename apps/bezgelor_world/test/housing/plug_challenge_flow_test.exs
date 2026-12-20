@@ -15,7 +15,17 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   Vind Chase at its incense, and a vind run into counts while the incense's spell is on the player.
   The Bone Pit on plot 5 starts That's the Spirit! at its Spirit Zapper; a spirit selected is
   zapped, dragged to a trapper and counts, and the trapper is dark for the next; a player with the
-  zapper's aura holds its gun.
+  zapper's aura holds its gun. The Medical Station on plot 2 lays a patient on each of its beds; a
+  patient's minigame passed starts and counts Medic!, a failed one counts nothing, and a bed whose
+  patient was treated or perished takes a new one. The Flying Saucer on plot 3 keeps its pen's
+  abductions going; a player under a beam starts Intercept the Ikthians, and an animal whose beam is
+  broken enough times in the air is released and counts. The Garbage Dump on plot 1 stands its
+  piles on the mound; a player at one starts Dump Diving, and a dive whose minigame passes throws
+  the player out by a treasure, whose kill counts its size; a failed one brings a Stinky monster.
+  The Protostar Hazard Training Course on plot 1 throws a player up onto its platform from its grav
+  lift; its console counts down and starts Evasive Maneuvers for the players on the platform, its
+  hazards' hits count (a turning cross's in its burning phase, the gas's for who stands in it), the
+  7th fails it and the player is taken down, and a run that lasts to the end completes.
   """
   use BezgelorDb.DataCase
 
@@ -31,15 +41,22 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Scripts.Housing.{
     BathtubHooch,
     CrackingTheCode,
+    DumpDiving,
+    EvasiveManeuvers,
     GoldGrab,
     GroundingTheStorm,
     IceAnomalies,
+    InterceptTheIkthians,
+    Medic,
+    Patient,
     RiderOnTheStorm,
     ShinyVindChase,
     ThatsTheSpirit,
     WhenCubigsFly
   }
 
+  alias BezgelorCore.Telegraph
+  alias BezgelorWorld.Scripts.BossKit
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor, OutfitAuras}
@@ -77,6 +94,14 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @spirits 636
   @zapper 37_881
   @spirit 37_810
+  @medic 1073
+  @ikthians 745
+  @dump 739
+  @evasive 974
+  @console 47_070
+  @lift 46_991
+  @center_caster 47_041
+  @side_caster 47_073
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -1071,8 +1096,606 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     |> then(&if(&1 == :timeout, do: nil, else: &1))
   end
 
+  test "the Medical Station: a patient on each bed, a treatment passed starts and counts Medic!, a failed one does not",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "2", "181"], state)
+
+    beds = Enum.to_list(56_195..56_199)
+    assert wait_until(fn -> Enum.all?(beds, &(length(units(key, &1)) == 1)) end, 5_000)
+    assert wait_until(fn -> length(patients(key)) == 5 end, 5_000)
+
+    %{2 => %{area: area, challenges: [@medic]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    # Each patient lies on its bed, in its pose.
+    bed_spots = for id <- beds, [b] = units(key, id), do: position(b)
+
+    for p <- patients(key) do
+      assert PlugChallenges.inside?(area, position(p))
+      assert position(p) in bed_spots
+
+      assert %{stat_id: 12, value: Patient.pose(p.entity.creature_id)} in p.spawn_def.stat_overrides
+    end
+
+    [patient | _] = patients(key)
+    {px, py, pz} = position(patient)
+    Instance.player_moved(key, guid, {px - 1.5, py, pz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @medic) end, 3_000)
+
+    # The minigame failed: nothing starts, the patient stays and cries out.
+    since = System.system_time(:millisecond)
+    cast_id = treat(key, guid, patient)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 0)
+    _ = Instance.info(key)
+    assert running(key, guid, @medic) == nil
+    assert cried_out?(key, patient.entity.guid, since)
+    assert patient.entity.guid in Enum.map(patients(key), & &1.entity.guid)
+
+    # Passed: it starts the challenge and counts one; the patient stands up, at full health, and
+    # its bed takes a new patient once it is gone.
+    cast_id = treat(key, guid, patient)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @medic)) end, 3_000)
+
+    assert stand_state_sent?(patient.entity.guid, 0, 2_000)
+
+    assert match?(
+             %{entity: %{health: h, max_health: h}},
+             Enum.find(patients(key), &(&1.entity.guid == patient.entity.guid))
+           )
+
+    # Treated, it counts no more.
+    cast_id = treat(key, guid, patient)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    _ = Instance.info(key)
+    assert running(key, guid, @medic).count == 1
+
+    assert wait_until(
+             fn -> patient.entity.guid not in Enum.map(patients(key), & &1.entity.guid) end,
+             Patient.leave_ms() + 1_000
+           )
+
+    {_, refill_max} = Medic.refill_ms()
+
+    assert wait_until(
+             fn -> Enum.any?(patients(key), &(position(&1) == position(patient))) end,
+             refill_max + 1_000
+           )
+
+    # Another patient, whatever its wound, counts one more.
+    [other | _] = Enum.reject(patients(key), &(&1.entity.guid == patient.entity.guid))
+    {ox, oy, oz} = position(other)
+    Instance.player_moved(key, guid, {ox - 1.5, oy, oz}, nil)
+    cast_id = treat(key, guid, other)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @medic)) end, 3_000)
+  end
+
+  test "Medic!: a patient nobody treats perishes, counts nothing and its bed takes a new one",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "2", "181"], state)
+    assert wait_until(fn -> length(patients(key)) == 5 end, 8_000)
+
+    [patient | _] = patients(key)
+    {px, py, pz} = position(patient)
+    Instance.player_moved(key, guid, {px - 1.5, py, pz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @medic) end, 3_000)
+
+    patient_key = {:creature, patient.entity.guid, Patient}
+    %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.key == patient_key))
+    Instance.scripts(key, {:trigger, id, :on_timer, [:perish, nil]})
+    assert {:ok, %{state: :perished}} = Instance.scripts(key, {:state, id})
+    assert stand_state_sent?(patient.entity.guid, 0, 1_000)
+
+    # Its minigame passed after it perished: nothing.
+    cast_id = treat(key, guid, patient)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    _ = Instance.info(key)
+    assert running(key, guid, @medic) == nil
+
+    assert wait_until(
+             fn -> patient.entity.guid not in Enum.map(patients(key), & &1.entity.guid) end,
+             Patient.perish_ms() + 1_000
+           )
+
+    {_, refill_max} = Medic.refill_ms()
+
+    assert wait_until(
+             fn -> Enum.any?(patients(key), &(position(&1) == position(patient))) end,
+             refill_max + 1_000
+           )
+  end
+
+  defp patients(key), do: Enum.flat_map(Medic.patients(), &units(key, &1))
+
+  # The patient's activate spell started at it (ServerSpellStart): its cast id, for the client's answers.
+  defp treat(key, guid, patient) do
+    flush_spell_starts()
+    target = patient.entity.guid
+    Instance.activate_unit(key, guid, target, :cast)
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{server_unique_id: id, spell4_id: spell, primary_target_id: ^target}
+          when spell in 62_679..62_681 ->
+            id
+        end
+    after
+      3_000 -> flunk("no ServerSpellStart of a patient's spell at #{target}")
+    end
+  end
+
+  defp flush_spell_starts do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, _}} -> flush_spell_starts()
+    after
+      0 -> :ok
+    end
+  end
+
+  # Did the patient say a line of pain since `since`, other than its moan (a moan also sets its timer again)?
+  defp cried_out?(key, unit, since) do
+    patient_key = {:creature, unit, Patient}
+
+    entries =
+      for %{key: ^patient_key, at: at} = e <- Instance.scripts(key, :log),
+          at >= since,
+          do: e.action
+
+    says = Enum.count(entries, &match?({:say, :self, _}, &1))
+    moans = Enum.count(entries, &match?({:timer, :moan, _}, &1))
+    says > moans
+  end
+
+  test "the Flying Saucer: saucers beam up the pen's animals, a player under a beam starts Intercept the Ikthians, a release counts",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "3", "357"], state)
+
+    assert wait_until(fn -> length(units(key, InterceptTheIkthians.controller())) == 1 end, 5_000)
+    %{3 => %{area: area, challenges: [@ikthians]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    # The herd stands in the pen.
+    assert wait_until(fn -> length(animals(key)) == InterceptTheIkthians.herd() end, 3_000)
+    for a <- animals(key), do: assert(PlugChallenges.inside?(area, position(a)))
+
+    # Nobody plays: a saucer comes over an animal and its beam comes down.
+    assert wait_until(fn -> abducted(key) != nil end, 6_000)
+    {i, slot} = abducted(key)
+    {x, y, z} = PlugChallenges.place(Enum.at(InterceptTheIkthians.spots(), i), area)
+
+    assert wait_until(
+             fn ->
+               Enum.any?(units(key, InterceptTheIkthians.beam()), &(position(&1) == {x, y, z})) and
+                 Enum.any?(units(key, InterceptTheIkthians.ship()), fn ship ->
+                   {sx, sy, sz} = position(ship)
+                   sx == x and sz == z and sy > y + 6.0
+                 end)
+             end,
+             3_000
+           )
+
+    # Under it, on the ground: the challenge starts, and nothing breaks.
+    Instance.player_moved(key, guid, {x + 0.5, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @ikthians) end, 3_000)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @ikthians)) end, 3_000)
+    # Its hint goes to the Datachron, once a run.
+    %{deadline: ends_at} = running(key, guid, @ikthians)
+
+    assert wait_until(
+             fn -> script_state(key, "IkthianAbductions").hinted[guid] == ends_at end,
+             1_000
+           )
+
+    assert chat_sent?(1_000)
+    Process.sleep(InterceptTheIkthians.reach_ms() + 300)
+    assert slot_state(key, i).breaks == 0
+
+    # Jumps in the beam at the animal: each a break, and the last one releases it.
+    need = InterceptTheIkthians.breaks(slot.kind)
+
+    for n <- 1..need do
+      Instance.player_moved(key, guid, {x + 0.5, y + 1.0, z}, nil)
+      assert wait_until(fn -> breaks_or_released(key, i) >= n end, 1_500)
+      Instance.player_moved(key, guid, {x + 0.5, y, z}, nil)
+      Process.sleep(InterceptTheIkthians.break_gap_ms() + 100)
+    end
+
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @ikthians)) end, 2_000)
+    assert slot_state(key, i).phase == :released
+
+    # The beam ends and the saucer leaves; the animal is gone a little later.
+    assert wait_until(
+             fn ->
+               not Enum.any?(
+                 units(key, InterceptTheIkthians.beam()),
+                 &(position(&1) == {x, y, z})
+               )
+             end,
+             1_000
+           )
+
+    assert wait_until(
+             fn -> slot_state(key, i).phase != :released end,
+             InterceptTheIkthians.released_ms() + 1_000
+           )
+  end
+
+  # Did a chat line (ServerChat) reach the player within `timeout` ms?
+  defp chat_sent?(timeout) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_chat, _}} -> true
+    after
+      timeout -> false
+    end
+  end
+
+  defp animals(key), do: Enum.flat_map(InterceptTheIkthians.animals(), &units(key, &1))
+
+  # An abduction whose animal is still on the ground and has no break: `{spot, slot}`, or nil.
+  defp abducted(key) do
+    script_state(key, "IkthianAbductions").slots
+    |> Enum.find(fn {_, slot} -> slot.phase == :abducted end)
+  end
+
+  defp slot_state(key, i), do: script_state(key, "IkthianAbductions").slots[i]
+
+  defp breaks_or_released(key, i) do
+    case slot_state(key, i) do
+      %{phase: :abducted, breaks: n} -> n
+      %{phase: :released} -> 1_000
+      _ -> 0
+    end
+  end
+
+  test "the Garbage Dump: a dive's minigame passed throws the diver out by a treasure, whose kill counts its size",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "1", "345", "2"], state)
+
+    piles = Map.keys(DumpDiving.piles())
+    assert wait_until(fn -> Enum.all?(piles, &(length(units(key, &1)) == 1)) end, 5_000)
+    %{1 => %{area: area, challenges: [@dump]}} = HousingPlugs.challenge_plots(zone_state(key))
+    for id <- piles, [p] = units(key, id), do: assert(PlugChallenges.inside?(area, position(p)))
+
+    # At the chimney's pile: the challenge starts (the client offers the piles only while it runs).
+    [pile] = units(key, 42_372)
+    {x, y, z} = position(pile)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @dump)) end, 3_000)
+
+    # "Enter The Pile!": seated, and the Highest minigame opens.
+    cast_id = dive(key, guid, pile, 42_784)
+    assert zone_state(key).player_info[guid].vehicle.guid == pile.entity.guid
+
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+
+    # Out of the pile, flown to its landing spot, and the Massive treasure lies by it.
+    %{landing: landing, lies: lies} = DumpDiving.pile(42_372)
+    assert wait_until(fn -> zone_state(key).player_info[guid].vehicle == nil end, 2_000)
+    assert wait_until(fn -> length(units(key, 42_416)) == 1 end, 2_000)
+    [treasure] = units(key, 42_416)
+    {tx, _, tz} = PlugChallenges.place(lies, area)
+    {ttx, _, ttz} = position(treasure)
+    assert abs(tx - ttx) < 0.01 and abs(tz - ttz) < 0.01
+
+    {lx, _, lz} = PlugChallenges.place(landing, area)
+
+    assert wait_until(
+             fn ->
+               {px, _, pz} = zone_state(key).entities[guid].position
+               abs(px - lx) < 0.5 and abs(pz - lz) < 0.5
+             end,
+             3_000
+           )
+
+    # Its kill counts 10, not one more.
+    {:ok, :killed, _} = Instance.damage_creature(key, treasure.entity.guid, guid, 100_000_000)
+    assert wait_until(fn -> match?(%{count: 10}, running(key, guid, @dump)) end, 2_000)
+    Process.sleep(300)
+    assert running(key, guid, @dump).count == 10
+  end
+
+  test "Dump Diving: a failed minigame throws the diver out with a Stinky monster, which counts one",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "1", "345", "2"], state)
+    assert wait_until(fn -> length(units(key, 42_276)) == 1 end, 5_000)
+
+    [pile] = units(key, 42_276)
+    {x, y, z} = position(pile)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @dump)) end, 3_000)
+
+    cast_id = dive(key, guid, pile, 42_745)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 0)
+
+    assert wait_until(fn -> zone_state(key).player_info[guid].vehicle == nil end, 2_000)
+
+    assert wait_until(
+             fn -> Enum.flat_map(DumpDiving.stinkies(), &units(key, &1)) != [] end,
+             2_000
+           )
+
+    assert units(key, 42_349) == []
+
+    [stinky] = Enum.flat_map(DumpDiving.stinkies(), &units(key, &1))
+    {:ok, :killed, _} = Instance.damage_creature(key, stinky.entity.guid, guid, 100_000_000)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @dump)) end, 2_000)
+
+    # The pile can be used again at once.
+    cast_id = dive(key, guid, pile, 42_745)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    assert wait_until(fn -> length(units(key, 42_349)) == 1 end, 2_000)
+  end
+
+  # The player boards a pile ("Enter The Pile!") and its "Search for Treasure" opens: the cast id
+  # of its ServerSpellStart, for the client's answers.
+  defp dive(key, guid, pile, search) do
+    flush_spell_starts()
+    Instance.activate_unit(key, guid, pile.entity.guid, :cast)
+    target = pile.entity.guid
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{server_unique_id: id, spell4_id: ^search, primary_target_id: ^target} -> id
+        end
+    after
+      3_000 -> flunk("no ServerSpellStart of #{search} at pile #{target}")
+    end
+  end
+
   defp trigger(key, name, hook, args) do
     %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == name))
     Instance.scripts(key, {:trigger, id, hook, args})
+  end
+
+  # -- the Protostar Hazard Training Course ------------------------------------------------
+
+  # Plug 375 on plot 1; the player is thrown up onto the platform by the grav lift. `{key, guid, area}`.
+  defp hazard_course(state, owner) do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "375"], state)
+
+    ids = [@console, @lift, @center_caster, @side_caster]
+    assert wait_until(fn -> Enum.all?(ids, &(units(key, &1) != [])) end, 5_000)
+    %{1 => %{area: area, challenges: [@evasive]}} = HousingPlugs.challenge_plots(zone_state(key))
+    {key, guid, area}
+  end
+
+  defp to_platform(key, guid, area) do
+    [lift] = units(key, @lift)
+    {lx, ly, lz} = position(lift)
+    Instance.player_moved(key, guid, {lx + 0.5, ly, lz}, nil)
+    {tx, ty, tz} = PlugChallenges.place(EvasiveManeuvers.landing(), area)
+
+    assert wait_until(
+             fn ->
+               {x, y, z} = zone_state(key).entities[guid].position
+               abs(x - tx) < 0.5 and abs(y - ty) < 0.5 and abs(z - tz) < 0.5
+             end,
+             3_000
+           )
+  end
+
+  defp use_console(key, guid),
+    do:
+      trigger(key, "HazardTrainingConsole", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @console},
+        :activate
+      ])
+
+  # Run the sequence's step now (its timer firing): the first step of the timeline that matches.
+  defp hazard_step(key, match) do
+    i = Enum.find_index(EvasiveManeuvers.timeline(), fn {_at, step} -> match.(step) end)
+    trigger(key, "HazardTrainingConsole", :on_timer, [{:step, i}, nil])
+  end
+
+  # On the platform at `offset` from the plot's centre, the sequence begun and its start run.
+  defp in_training(key, guid, area, offset) do
+    to_platform(key, guid, area)
+    use_console(key, guid)
+    Instance.player_moved(key, guid, PlugChallenges.place(offset, area), nil)
+    assert wait_until(fn -> unlocked?(key, guid, @evasive) end, 3_000)
+    hazard_step(key, &(&1 == :begin))
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @evasive)) end, 3_000)
+  end
+
+  defp hit_signal(key, guid, signal \\ 15_625),
+    do:
+      trigger(key, "HazardTrainingConsole", :on_signal, [
+        :ravel,
+        %{spell4_id: 45_626, signals: [{guid, signal}]}
+      ])
+
+  defp flush_chat do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_chat, _}} -> flush_chat()
+    after
+      0 -> :ok
+    end
+  end
+
+  test "the Hazard Training Course: the grav lift throws a player onto the platform, the console counts down and starts Evasive Maneuvers there",
+       %{owner: owner, state: state} do
+    {key, guid, area} = hazard_course(state, owner)
+
+    # The console and the lift stand on the ground, which is not the challenge's area; the casters on the
+    # platform, which is.
+    for id <- [@console, @lift],
+        [u] = units(key, id),
+        do: refute(PlugChallenges.inside?(area, position(u)))
+
+    assert length(units(key, @center_caster)) == 2 and length(units(key, @side_caster)) == 2
+
+    for id <- [@center_caster, @side_caster],
+        u <- units(key, id),
+        do: assert(PlugChallenges.inside?(area, position(u)))
+
+    to_platform(key, guid, area)
+    assert PlugChallenges.inside?(area, zone_state(key).entities[guid].position)
+
+    # The console's use: the countdown's first line at once, the start 15 s away; used again, nothing.
+    flush_chat()
+    use_console(key, guid)
+    assert chat_sent?(1_000)
+    %{run: %{t0: t0}} = script_state(key, "HazardTrainingConsole")
+    use_console(key, guid)
+    assert %{run: %{t0: ^t0}} = script_state(key, "HazardTrainingConsole")
+
+    # The start: the player on the platform takes part.
+    assert wait_until(fn -> unlocked?(key, guid, @evasive) end, 3_000)
+    hazard_step(key, &(&1 == :begin))
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @evasive)) end, 3_000)
+    assert %{run: %{players: %{^guid => 0}}} = script_state(key, "HazardTrainingConsole")
+  end
+
+  test "Evasive Maneuvers: a player under the platform at the start takes no part, and the sequence stops",
+       %{owner: owner, state: state} do
+    {key, guid, area} = hazard_course(state, owner)
+
+    # On the ground by the console, under the platform's edge.
+    [console] = units(key, @console)
+    {cx, cy, cz} = position(console)
+    Instance.player_moved(key, guid, {cx - 1.0, cy, cz}, nil)
+    refute PlugChallenges.inside?(area, zone_state(key).entities[guid].position)
+    use_console(key, guid)
+    hazard_step(key, &(&1 == :begin))
+    _ = Instance.info(key)
+
+    assert running(key, guid, @evasive) == nil
+    assert %{run: nil} = script_state(key, "HazardTrainingConsole")
+  end
+
+  test "Evasive Maneuvers: a turning cross hits where its arm comes round to, the 7th hit fails and the player is taken down",
+       %{owner: owner, state: state} do
+    {key, guid, area} = hazard_course(state, owner)
+    pad = PlugChallenges.place(EvasiveManeuvers.pad(), area)
+
+    # In the forward arm (Cross CCW's TelegraphDamage 4462) as the cross is cast, 6 m out; and where that arm
+    # comes after three steps of its turn, in none of the four arms as it is cast.
+    arms = BossKit.shapes([4462, 4463, 4464, 4465])
+    turned = 3 * EvasiveManeuvers.cross_turn() * EvasiveManeuvers.cross_step_ms() / 1000
+    ahead = BossKit.offset(pad, 0.0, 0, 6)
+    spot = BossKit.offset(pad, turned, 0, 6)
+
+    inside? = fn yaw ->
+      Enum.any?(
+        arms,
+        &Telegraph.inside?(Telegraph.new(&1, pad, yaw, caster_is_player: false), spot, 1.0)
+      )
+    end
+
+    assert Enum.any?(
+             arms,
+             &Telegraph.inside?(Telegraph.new(&1, pad, 0.0, caster_is_player: false), ahead, 1.0)
+           )
+
+    refute inside?.(0.0)
+    assert inside?.(turned)
+
+    in_training(key, guid, area, EvasiveManeuvers.pad())
+    {ax, ay, az} = ahead
+    Instance.player_moved(key, guid, {ax, ay - 0.2, az}, nil)
+
+    hazard_step(key, &match?({:cross, 45_614, 1}, &1))
+
+    # Its telegraph's phase, which holds no RavelSignal, counts nothing for a player in an arm.
+    Process.sleep(1_000)
+    assert running(key, guid, @evasive).count == 0
+
+    # Its arms burn turning: one comes round to the spot that none covered as the cross was cast.
+    {px, py, pz} = spot
+    Instance.player_moved(key, guid, {px, py - 0.2, pz}, nil)
+    assert wait_until(fn -> running(key, guid, @evasive).count >= 1 end, 4_500)
+
+    # Another signal than the hazards' counts nothing; each hazard hit counts one and says so.
+    count = running(key, guid, @evasive).count
+    hit_signal(key, guid, 15_657)
+    assert running(key, guid, @evasive).count == count
+
+    flush_chat()
+    for _ <- (count + 1)..6//1, do: hit_signal(key, guid)
+    assert running(key, guid, @evasive).count == 6
+    if count < 6, do: assert(chat_sent?(500))
+
+    # The 7th fails the challenge; the player is taken down beside the console.
+    hit_signal(key, guid)
+    assert running(key, guid, @evasive) == nil
+
+    refute match?(
+             %{challenges: %{records: %{@evasive => %{completion_count: n}}}} when n >= 1,
+             challenges(key, guid)
+           )
+
+    {gx, _, gz} = PlugChallenges.place(EvasiveManeuvers.ground(), area)
+
+    assert wait_until(
+             fn ->
+               {x, _, z} = zone_state(key).entities[guid].position
+               abs(x - gx) < 0.5 and abs(z - gz) < 0.5
+             end,
+             EvasiveManeuvers.down_ms() + 2_000
+           )
+  end
+
+  test "Evasive Maneuvers: the gas hits who stands in it, and a run that lasts to the end completes",
+       %{owner: owner, state: state} do
+    {key, guid, area} = hazard_course(state, owner)
+    in_training(key, guid, area, EvasiveManeuvers.pad())
+
+    # The gas over the octagon: a hit each second for a player in it, none in an end square.
+    hazard_step(key, &match?({:gas, :center, _}, &1))
+    assert wait_until(fn -> running(key, guid, @evasive).count >= 1 end, 2_500)
+
+    {sx, sy, sz} = PlugChallenges.place(EvasiveManeuvers.south_edge(), area)
+    Instance.player_moved(key, guid, {sx, sy, sz + 7.0}, nil)
+    Process.sleep(200)
+    count = running(key, guid, @evasive).count
+    Process.sleep(2 * EvasiveManeuvers.gas_tick_ms())
+    assert running(key, guid, @evasive).count == count
+
+    # The end: completed, and taken down beside the console.
+    hazard_step(key, &(&1 == :complete))
+    assert wait_until(fn -> running(key, guid, @evasive) == nil end, 2_000)
+
+    assert match?(
+             %{challenges: %{records: %{@evasive => %{completion_count: n}}}} when n >= 1,
+             challenges(key, guid)
+           )
+
+    hazard_step(key, &(&1 == :down))
+    {gx, _, gz} = PlugChallenges.place(EvasiveManeuvers.ground(), area)
+
+    assert wait_until(
+             fn ->
+               {x, _, z} = zone_state(key).entities[guid].position
+               abs(x - gx) < 0.5 and abs(z - gz) < 0.5
+             end,
+             2_000
+           )
   end
 end

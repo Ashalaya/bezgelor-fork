@@ -93,8 +93,10 @@ defmodule BezgelorWorld.Script do
   interrupted it: the single execution of a normal cast, the last pulse of a channel,
   the last phase of a Multiphase spell; `hit_guids` are the units that last execution
   hit), `on_interrupted(spell4_ids, ctx)` (its cast was interrupted through its
-  interrupt armor). A mechanic that is "the cast bar ran out" (Power Surge, Rupture)
-  belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
+  interrupt armor), `on_ravel_signal(spell4_id, signals, ctx)` (an execution of one of its spells reached
+  units with its RavelSignal rows: `signals` are `{unit_guid, signal}`; a row runs only in the phases it
+  names, so this is the hook for "the phase that hurts", not the telegraph's). A mechanic that is "the cast
+  bar ran out" (Power Surge, Rupture) belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
 
   Player (NF IPlayerScript): `on_login(player, ctx)`, `on_logout(player, ctx)`,
   `on_enter_zone(player, world_zone_id, ctx)`, `on_death(player, killer_guid, ctx)`.
@@ -106,7 +108,10 @@ defmodule BezgelorWorld.Script do
   Map and creature (an extension of NF): `on_activate(player, unit, kind, ctx)`
   when a player activates (`:activate` cast, `:plain`), interacts with
   (`:interact`) or has the scanbot scan (`:scan`) a creature unit (the unit's own
-  scripts, and the map's for all but a scan).
+  scripts, and the map's for all but a scan). `on_interaction_failed(player, unit, spell4_id, ctx)`
+  when the client answers that a player's ClientSideInteraction window on the unit failed (a missed
+  timing or tap, its time limit: `BezgelorWorld.Zone.ClientSideInteractions`; the unit's own scripts):
+  a minigame whose failure does something, Dump Diving's garbage piles.
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
 
@@ -171,6 +176,12 @@ defmodule BezgelorWorld.Script do
   @callback on_exit_range(entity(), Context.t()) :: result()
   @callback on_spell_hit(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
   @callback on_cast_completed(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
+  @callback on_ravel_signal(
+              non_neg_integer(),
+              [{non_neg_integer(), non_neg_integer()}],
+              Context.t()
+            ) ::
+              result()
   @callback on_interrupted([non_neg_integer()], Context.t()) :: result()
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
@@ -201,6 +212,8 @@ defmodule BezgelorWorld.Script do
 
   @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) ::
               result()
+
+  @callback on_interaction_failed(entity(), entity(), non_neg_integer(), Context.t()) :: result()
 
   @callback on_public_event_status(term(), Context.t()) :: result()
   @callback on_public_event_phase(non_neg_integer(), Context.t()) :: result()
@@ -246,6 +259,8 @@ defmodule BezgelorWorld.Script do
                       on_objective_update: 5,
                       on_cast: 4,
                       on_activate: 4,
+                      on_interaction_failed: 4,
+                      on_ravel_signal: 3,
                       on_public_event_status: 2,
                       on_public_event_phase: 2,
                       on_objective_status: 3,

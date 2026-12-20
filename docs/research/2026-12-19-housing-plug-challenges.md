@@ -233,6 +233,49 @@ recording. No client table gives the player that spell. The banner of the record
 drag Spirits into active Spirit Trappers... for Science!" (text 438730), is named by no client table: the server
 sent it.
 
+### Medic! (1073), Intercept the Ikthians (745), Dump Diving (739) and Evasive Maneuvers (974): the client tables
+
+**Medical Station (plug 181, world 1755 at every facing).** The cell holds five beds: three medical cots side by side
+in a ward east of the centre, one alone in the west quadrant (inclined) and a stretcher south-east of the centre. The
+client has five Invisible Spawn Points for the station (56195 to 56199) and three patients, Lightly (56192),
+Seriously (56193) and Critically (56194) Wounded Patient. Their activate spells are client-side interactions:
+"Bandaging Wound" (62679) and "Stopping the Bleeding" (62680) a rapid tap, "Performing Major Surgery" (62681) two
+presses at the precise times, the marker going out and back. The patients' animation prerequisite (26097) reads
+"challenge 1073 not on its cooldown" (see the open questions). Each kind has its own lines of pain, a dying line and
+thank-you lines in the client's texts, the lines the recordings' chat shows.
+
+**Flying Saucer (plug 357, world 1951 at every facing).** The cell is a pen of trampled hay inside a ring of rope
+fences, a shack, a bench and hay bales. The client gives the plug one unit, the Invisible Signal Point (51066), and
+the abduction's units: the Ikthian Flying Saucer (42304), the Ikthian Abduction Beam (42401), the Domesticated Roan
+(42310), Cubig (42308) and Jabbit (42306). Ikthian Abduction Interrupt (42757) plays a large white hit on its target
+(VisualEffect 13884). The hint is text 404792 ("Break the beams once to release a jabbit, twice to release a cubig,
+and three times to release a roan."). No spell of the client breaks a beam: the break is the server's.
+
+**Garbage Dump (plug 345, 1x2).** Facing 2 draws the dump (world 1963). Its mound fills the middle of the cell, a
+ship's engine standing on its top as a chimney 27.5 m up. The client has seven piles ("The Pile!", 42276, 42371,
+42372, 42374 to 42377), each a vehicle of one seat (UnitVehicle 463) whose use spell (1817, 5 m) reads "Enter The
+Pile!". Six can be used while Dump Diving runs and the player is out of combat and not being thrown (their animation
+prerequisites, 16624 and the like, and 40658); the seventh (42374, Med 1) has a prerequisite that never holds. The
+search minigames are Search for Treasure spells (42745, 42779, 42780 and 42784, "Click the key at the precise
+times"), harder the higher the pile. The Garbage Pile Knockback (42759) is a 15 m push in 0.5 s. The finds are the
+Small, normal, Large and Massive Slime Covered Treasures (42349, 42414, 42415, 42416) and four Stinky monsters
+(42322, 42400, 42413, 42417), all in the challenge's reward pane (TargetGroup 5538); their Decomposing spell
+(84373) ends them.
+
+**Protostar Hazard Training Course (plug 375, world 1970 at every facing).** The cell's Training Platform floats 12.7
+m up: an octagon with a raised round pad in its middle and a square at each end. The Training Console (47070,
+"Initializing Training Sequence", 40139, 2.5 s, 1.5 m; prerequisite 19225: challenge 974 neither active nor on its
+cooldown) and the Protostar Grav Lift (46991) are the plug's units; the hazards' casters are the Proto Hazard Center
+Caster (47041), the Proto Hazard Side Caster (47073), the Plasma Barrage Target (46992) and the Prism Laser Target
+(47029). The hazards are the spells named "Housing - 1x2 Proto Hazard" (Spell4 45614 to 48648): the Cross CCW, Cross
+CW and Half Cross (14 phases, a ForcedMove that turns the caster 0.5 rad a second for 6 s), Plasma Barrage, the Gas
+Expand and Gas Field spells, Wave 02 (46069: 14 phases, each a Proxy of one lightning bar per axis or two), the bars
+themselves (3x3 cells, 12 m long), Prism Laser Warning and Impact, Knock Spiral Away and Towards, and the Training
+Dome (45777). Every hazard spell carries a RavelSignal (15625) in the phase that hurts. The challenge's row names the
+platform's trigger volume ("Return to the Training Platform to complete the challenge!", text 431492), its count is
+7 ("Get hit by fewer than 7 hazards"), and "You've been hit!" is text 626495. The console's countdown lines of the
+recordings are not in the client's texts: the server sent them.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -248,12 +291,15 @@ Frames of these public recordings were read one to six times a second around eac
 | Ice Anomalies (747) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y | Use the Anomaly Scanner (42370, "Scanning") | 1:00 (inferred), 10 | Small white lights (Ice Anomaly, 42327) appear one at a time over the ice; running into one bursts it. Stepping off the ice turned the tracker into a red 10 s countdown. |
 | Shiny Vind Chase (740) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=N8713RV_bZI, and NERF HOUSING!, 2014-07-26, https://www.youtube.com/watch?v=upEZfzBTcio | Use the Celebratory Incense (42280, "Inhaling"), which puts Disorient on the player; hint "Inhaling the festive incense reveals the presence of shiny vind and makes you feel disoriented and light-headed." | 1:15 (inferred), 15 | Shiny Vind (42278) scattered over the party grounds, at and above the ground; touching one gathers it. |
 | Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00 | Not seen (the run is edited in) | 3:00 (inferred), 40 in July 2014 | Ivory Gliders flying round the tower in packs of three, shot with "Rocket Barrage" (1.5 s) from the tower top; its splash counts several at once. |
+| Medic! (1073) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=uLJJd3rLL8w; Wildstar Guilds, 2014-06-28, https://www.youtube.com/watch?v=5K8TBu9XcFQ; NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=dN_mDmGuYi8; MoebiusGaming, 2014-06-16, https://www.youtube.com/watch?v=riCsIT0bX3I; an overview: ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=X7atSZ5L7Is | The first treatment ("Talk to ... Wounded Patient") | 1:40, 20 | Each treatment +1, whatever the patient. Patients lie on the five beds before the start, talk, and come back to an emptied bed 1 to 4 s later (once about 30 s); a treated one stands up, thanks the player and fades away 1 to 5 s later; an untreated Critically Wounded Patient says "I can't..." and fades away 24 s after it came. An add-on in two runs printed the minigames: about seven taps; two marks at 25 and 75 of 100, a window of 12, two swings. |
+| Intercept the Ikthians (745) | Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q; ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=WuimjNh_B9g; Stumbleina, 2014-06-28, https://www.youtube.com/watch?v=QRuUS29r4E4 (narrated); Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=XZw4D7tTKhU | Being in a beam (one run began under a beam forming over the player and an animal) | 1:30, 15 | A released animal +1. Saucers over the pen, three to six at once, each beaming an animal up slowly; the player jumps through the beam at the animal, with a large white flash; a Jabbit is released by one break, a Cubig by two, a Roan by three ("stand on top of the animal and jump vertically when I see the beam of light appear"). 15 in 64 to 74 s. |
+| Dump Diving (739) | Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=EHPiBMeXbWU; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=9dVmcYGi5aw; NERF HOUSING!, 2014-07-27, https://www.youtube.com/watch?v=sxfpnrWXzpg (narrated); a tour: ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=HlvTb-bKZmQ | The first dive ("Enter The Pile!"); the clock appears as its minigame opens | 4:10, 50 | The player climbs the mound, enters a pile, passes "Click the key at the precise times" and is thrown out, slimed, onto the grass at the mound's foot, the same spot for every dive from one pile, next to a Slime Covered Treasure; killing it counts: Massive (the chimney's top) +10, Large (the upper piles) +7, Small (the foot) +1. 21 dives, no failure. |
+| Evasive Maneuvers (974) | ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw; NERF HOUSING!, 2014-07-13, https://www.youtube.com/watch?v=5UbuACA9x94 (narrated); Kelzam, 2014-12-11, https://www.youtube.com/watch?v=AOHOVccGseA; Mornie, recorded 2014-07-30, https://www.youtube.com/watch?v=N0ng_G0hqaY; Hydra Vaskas, 2014-06-15, https://www.youtube.com/watch?v=-lYjW0kD9DE | The console's use; "Training Sequence initialized. Please proceed to the central platform to begin.", then "... in 10 seconds" and "... in 5 seconds" | 3:20, 6 hits fail it in 2014 | The same hazards in the same order and on the same seconds in every run: plasma under the player, a turning burning cross, a half cross with plasma, gas over the octagon, lightning bars over the end squares (discharges 48 to 76 s after the start), gas over the end squares, random circles, prism lasers, random circles, six orbs spiralling out and back, plasma, random circles; "Complete!" with 10 s left; each hit "You've been hit!". The grav lift throws the player up onto the platform. |
 
 Two recordings titled as challenges of the Strain Maw (Give 'Em the Boot) and the Large Spiderland (Eggbeater)
 show no run. The first shows the Maw (62586) dealing periodic damage, "Touch of the Maw", to a player standing on
-it; the second shows the spider Anachronondax (39823). No recording was found for Medic!, Dump Diving, Intercept the
-Ikthians, Stomping Grounds, Tower Defender, Evasive Maneuvers, Blasted Landscape Onslaught!, Climbing the Pyre,
-Super Brawl!, Ice-Shaper's Prize or Squirg Run.
+it; the second shows the spider Anachronondax (39823). No recording was found for Stomping Grounds, Tower Defender,
+Blasted Landscape Onslaught!, Climbing the Pyre, Super Brawl!, Ice-Shaper's Prize or Squirg Run.
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
 "Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
@@ -324,6 +370,25 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   spirits drift about the pit. A running player who selects a spirit within 17 m casts the Spirit Zapper at it
   and drags it for 6 s, the spirit following 2 m behind; brought within 3.5 m of a trapper that is not dark, it is
   taken and counts one, and the trapper is dark for 15 s. A new spirit appears in the pit 5 s later.
+* Medic!: patients lie on the five beds whether anybody plays or not, and talk. A treatment passed starts the
+  challenge and counts one; the patient stands up, thanks the player and is gone, and the bed takes a new patient a
+  few seconds later. A patient nobody treats says its dying line and is gone; a failed minigame has it moan, and it
+  can be treated again.
+* Intercept the Ikthians: animals graze in the pen and saucers beam them up, whether anybody plays or not. A player
+  under a beam starts the challenge; a player in the air in a beam, at the animal, breaks it with a white flash. A
+  Jabbit is released by one break, a Cubig by two, a Roan by three; a released animal drops out of its beam, counts
+  one for the player who broke it last, and the beam and the saucer go.
+* Dump Diving: a player who comes to a pile starts the challenge, so that the client offers "Enter The Pile!". The
+  pile seats the player and opens its minigame; passed, the player is thrown onto the grass at the mound's foot next
+  to the pile's treasure, which counts 10, 7, 2 or 1 when killed; failed, a Stinky monster comes instead and counts
+  one.
+* Evasive Maneuvers: the grav lift throws a player up onto the platform. The console's use begins a 15 s countdown
+  in the Datachron, with a dome over the pad; the players on the platform at the start take part. The hazards are the
+  client's spells, cast on the seconds the recordings show by units of the client's tables on the pad and at the end
+  squares; a cross's telegraphs turn with it. A hazard's hit is the spell's RavelSignal reaching the player (the gas,
+  the prism lasers and the orbs are checked by the server); each says "You've been hit!" and counts one, the 7th
+  fails the challenge, and a player still in at 190 s completes it. The area is the platform: a player who leaves it
+  is warned and fails 10 s later. A player whose run has ended is taken down beside the console.
 
 ## Tested in the client (2026-12-19)
 
@@ -353,6 +418,10 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   weapon, and the trappers did not look lit in their first state. The zapper's beam was not drawn while the
   character had a gathering tool equipped (a Laser Chainsaw), and was drawn once the tool was taken off: the beam
   starts from the WeaponTool slot. The tool is now not shown while the zapper is held.
+* Medic!, Intercept the Ikthians and Evasive Maneuvers played as described; Evasive Maneuvers was completed.
+* Dump Diving: the piles offered "Enter The Pile!" once the challenge ran, and each minigame passed threw the player
+  out beside the pile's treasure; killing it counted. The treasure, a flat slime model, is hard to see in the tall
+  grass at the mound's foot; its selection ring and nameplate show where it is. A failed minigame was not tried.
 
 ## Known differences and open questions
 
@@ -413,6 +482,21 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   the client (2026-12-20). "You cannot do that yet" is not shown at a dark one. The trappers' places, the spirits'
   number, the dark time and the respawn are guesses. The banner is an Urgent story panel; that retail used the same
   window is an inference from its look.
+* Medic!'s clock is 1:55: the recordings of 2014 show 1:40, and a player wrote that Drop 3 made it 1:55. What a
+  failed minigame did, how long the lighter patients lived untreated, and how often each kind came are not known.
+  The patients' prerequisite (26097) reads as "not on cooldown", which would keep a player from treating while the
+  challenge is on cooldown; the recordings of 2014 show treatments after a completion. To be checked in the client.
+* Intercept the Ikthians: the animals' places and number, how many saucers come at once and how often, and the
+  saucers' height are read from the recordings, not from a source. Whether a mounted player could break a beam (a
+  player wrote that mounts were allowed) is not checked.
+* Dump Diving: the piles' places on the mound and the landing spots are guesses after the recordings. No recording
+  shows the normal treasure (2, as a player wrote) or a failure (a Stinky monster, as a player wrote; its count of
+  one is ours). Its piles carry a prerequisite of a type the server does not evaluate (83); the client offers the
+  pile's use on our server all the same (2026-12-20).
+* Evasive Maneuvers: the recordings of 2014 fail it at 6 hits ("Get hit by fewer than 6 hazards", 0/6); this client
+  says 7, and 7 is used. Where the console and the grav lift stood is not known beyond "under the platform's edge".
+  What the gas, the prism lasers and the orbs hurt, and how often they hit, are ours. The random circles fall at
+  random in our runs; whether retail's were fixed is not known.
 
 ## Sources
 

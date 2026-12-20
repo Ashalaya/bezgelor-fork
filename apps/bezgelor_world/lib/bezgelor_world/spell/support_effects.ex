@@ -50,7 +50,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       other rows (a Departures Terminal's Activate, Q3222's cast at its map marker, a
       quest ability's own SpellSuccess), so dropping the signal loses a visual, not
       progress. 61 quest items and about 40 quests carry one; none of the server's credit
-      routes reads it.
+      routes reads it. A creature's execution hands the units its rows reached and their
+      signals to the creature's scripts (`Spell.Caster`, `on_ravel_signal`): a script that
+      counts what the row marks, as the Protostar Hazard Training Course counts the hits of
+      its hazards (signal 15625, in the phase that hurts).
     * ChangeDisplayName (82): nothing, listed in ServerSpellGo for its target; the client renames
       the unit. WildStar64.exe 1.7.8.16042: the reader of a target's effect entries (0x140718120)
       has a case of its own for type 82 (0x14071852e), whose 0x1405d9db0 looks up the row's

@@ -1111,6 +1111,11 @@ defmodule BezgelorWorld.Challenge do
 
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
 
+  # Dump Diving: its reward pane (5538) holds the Slime Covered Treasures and the Stinky monsters, but
+  # a find counts by its size (the Massive one 10, the Large 7), which the Garbage Dump's script counts
+  # (Scripts.Housing.DumpDiving).
+  defp counts?(%{id: 739}, {:kill, _cid, _groups}), do: false
+
   defp counts?(%{type: t, reward_pane: tg}, {:kill, _cid, groups})
        when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
 
