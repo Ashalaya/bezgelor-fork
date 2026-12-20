@@ -72,8 +72,8 @@ defmodule BezgelorWorld.Path.Settler do
   How many of a resource node's item one activation gives: 1, or 2 with a
   #{round(@node_bonus_chance * 100)}% chance (a community tester's retail
   recording shows a Settler collecting two Salvaged Machine Parts from one
-  node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate for
-  this (see `node_respawn_ms/0`); designed. `rand` returns a float in [0, 1).
+  node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate;
+  designed. `rand` returns a float in [0, 1).
   """
   @spec resource_count((-> float())) :: pos_integer()
   def resource_count(rand \\ &:rand.uniform/0), do: if(rand.() < @node_bonus_chance, do: 2, else: 1)
