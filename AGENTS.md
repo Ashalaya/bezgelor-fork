@@ -83,6 +83,9 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   the test starts. Do not call `Sandbox.checkout/allow/mode` yourself. Fixtures: `create_account/1`,
   `create_character!/2`, `account_with_character/1`, `ensure_realm/0`. A character needs a realm and a valid
   `{race, faction_id}` pair (`Characters.valid_race_faction?/2` lists them).
+* **Moving a player in a session test.** A client is shown a creature, and sent its casts, only once the client itself has
+  reported a position near it. A test that places a player with `Instance.player_moved/4` (the zone alone) leaves the
+  client shown nothing there; let the client walk (`GroupRun.move/2`).
 * **Ports.** Tests that start servers listen on port `0` and read the port back (`TcpListener.get_port/1`).
   Never hard-code a port.
 * **Global state.** Tests that look at all running zone instances clean up with
