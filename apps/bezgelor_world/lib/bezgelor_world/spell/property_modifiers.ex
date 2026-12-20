@@ -40,6 +40,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   # group sets the cap, not the modifier rule (docs/design/designed-values.md).
   @verified_stack_flats [
     91_462,
+    96_025,
     138_554,
     138_560,
     138_561,

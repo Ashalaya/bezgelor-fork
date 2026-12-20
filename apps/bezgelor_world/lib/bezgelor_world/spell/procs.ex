@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
+  | 10 | the holder's cast executed (`Zone.Instance` `cast_procs/3`; the source is the spell cast) | Mental Overflow (41594); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
@@ -124,9 +125,30 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # Trigger 10 (the holder's cast executed) is open to the class AMPs whose tooltip names using an
+  # ability, each row naming its spell group (`@cast_amps`); the other 187 rows on it (rune and item
+  # sets, artifact specials, path action bars, deprecated milestones) stay off.
+  @cast_amps [
+    # Spellslinger: "Using a Spell Surged ability grants ..." (group 488): Surge Damage, Piercing
+    # Shots, Healing Aura, Urgency ("... drops your Spell Power below ?", its condition 36957), The One
+    56_580,
+    57_253,
+    57_339,
+    57_657,
+    61_214,
+    # Clarity, "Using an ability grants a 10% chance to gain an Efficiency" (groups 333, 248, 1306)
+    61_170,
+    # Holy Roller, "Using a Support Ability grants 1 stack of an Empower" (group 584)
+    61_351,
+    # Speed of the Void, "Using Gate, Spatial Shift, Void Slip, or Phase Shift grants Swiftness" (group 515)
+    57_297,
+    # Medic, Surgical: "Every second cast of Gamma Rays and Triage will grant an Empower" (group 744;
+    # the first row stacks a counter 79283, the second, under its condition, takes it for the Empower)
+    58_997
+  ]
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910],
-    @spell_cast => [41_594],
+    @spell_cast => [41_594 | @cast_amps],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
     @moved => [57_745],
