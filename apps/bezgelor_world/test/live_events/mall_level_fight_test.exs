@@ -399,14 +399,19 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
   for {class, level} <- [
         {1, 50},
         {7, 50},
+        {4, 50},
         {1, 10},
         {7, 10},
+        {4, 10},
         {1, 15},
         {7, 15},
+        {4, 15},
         {1, 25},
         {7, 25},
+        {4, 25},
         {1, 35},
-        {7, 35}
+        {7, 35},
+        {4, 35}
       ] do
     @lclass class
     @level level
