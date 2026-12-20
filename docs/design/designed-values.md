@@ -18142,6 +18142,45 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `tools/designed_spawns/live_event_top_ups.py`, `test/live_event_spawns_test.exs` (`--check`).
   Status: designed (the rule and the ring; the markers and the sibling's place are the client's).
 
+### The Winterfest mall stations (the run's own stores)
+
+- **Where the stations' data lives** (2026-12-19). The run's lines for the two stores are in
+  `public_event_definitions.json` (event 679: their gathers in `run.stations` and `run.finished`, their timed
+  goals in `run.time_goals`, and their `alongside`, `succeed_with`, `may_fail`, `not_required` and `credit`
+  lines). Their units are entries of `instances/protostar-supermall.json` whose ids name the station
+  (`bogo-*`; the toybots are the instance's own). The spells, kinds, counts and distances the scripts
+  need are constants of `BezgelorWorld.WinterfestStations`.
+- **A time goal that runs out ends the station without a win** (2026-12-19, designed). When a station's timed goal
+  fails while its step is open, the step succeeds (`Scripts.Winterfest.Batteries`, `BOGO`), so the
+  run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Bargain Basement's
+  pattern (`Scripts.Winterfest.BargainBasement.closing/1`). Retail's own time-out is not captured.
+- **Batteries Not Included (4581, 22 toybots)**. From the client: the 22 toybots (Creature2 68226), the Recharging
+  Beam (Spell4 80344) and its caster's prerequisite "Battery Boost" (Spell4 80343), the toybots' recharged look
+  (77311) and "Toybots Start Knockdown" (77731), and the countdown (4509, 250 s, the client's row).
+  - The toybots' 23 places are the run's instance document's (PR #408, Quantica); 4581 counts 22.
+  - Designed, provenance `guess`: the boost is given to every living member while 4581 is open (on arrival, and
+    on a 2 s sweep for a member who is dead at the opening or revived while it runs), and taken off when 4581
+    ends. The countdown running out ends the step (see above) and so takes the boost off. The Battery Boost units
+    (Creature2 70760) cast a Medic spell, not 80343, so no unit of the store grants the boost.
+  - Designed, `guess`: 4581 counts beams, not toybots, so the station marks the toybot nearest a member that no
+    beam has reached yet and plays 77311 on it.
+  - The knockdown (77731) plays once, when the station succeeds.
+  - What the player misses: the recharged look goes to the toybot nearest any member, not necessarily the one the
+    beam reached; a single toybot beamed 22 times counts 22 (the engine counts beams, the client's rows give no
+    per-toybot count); no sound or animation of the beam's reach is in the rows.
+- **BOGO (4475, 10 pairs)**. From the client: the board (Creature2 68959, proxy Spell4 80372), three kinds of gift
+  (Knickknack 68113, Bric-a-brac 68133, Gimcrack 68184), their match spells (80217, 78049, 80218), the mismatch spell
+  (78050), and the two-minute goal (4542). The board and its gifts are instance entries (`bogo-*`, provenance
+  `guess`): the board at WorldLocation2 49062, gifts in two rows 3 m apart in front of it.
+  - Designed, `guess`: the pairs are 4 green, 3 blue and 3 red (10); a matched pair is counted once and its two gifts
+    are ignored from then on; a gift does nothing until 4475 is open; using the same gift twice in a row does
+    nothing; a pair counts through the engine's advance of 4475 (no member is credited with it).
+  - The client's rows do not say which gift is where. A mismatch plays 78050 and turns both back.
+  - What the player misses: the three kinds are different models, so the board does not look face down; a matched
+    pair is still standing on the board (it is ignored, not hidden); a plain use of a gift has no sound or
+    animation of its own in the rows; retail's board behaviour is not captured.
+- **Status**: designed throughout. A retail recording of a run would settle the board's layout, the gifts' places, and the boost's reach.
+
 ### The Ferris Wheel station's units (SuperMall, 2026-12-19)
 
 - **Where the Ferris Wheel's units stand.** The client names the units the station counts (TargetGroups 12343,
