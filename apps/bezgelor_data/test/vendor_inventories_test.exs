@@ -131,10 +131,36 @@ defmodule BezgelorData.VendorInventoriesTest do
     assert length(database) >= 150
 
     for inv <- database, item <- inv["items"] do
-      assert inv["provenance"] == "reference"
+      # Its own list is `reference`; the list of its name, when Jabbithole did not see it, `derived`.
+      expected = if inv["basis"] =~ "matched by stock", do: "derived", else: "reference"
+      assert inv["provenance"] == expected, "#{inv["name"]} (#{inv["creature_id"]})"
 
       assert {:ok, _} = Store.get(:items, item["item_id"]),
              "#{inv["name"]}: item #{item["item_id"]}"
     end
+  end
+
+  test "a vendor Jabbithole did not see sells the list every vendor of its name sold (Settler vendors)",
+       %{inventories: inventories} do
+    # The Settler improvements' vendors stand beside a depot only once the improvement is built, so no
+    # capture spawns them and several creatures share a name; where all of Jabbithole's vendors of the
+    # name sold the same items, ours sell those (derived). A name whose vendors differ stays a guess.
+    by_stock = Enum.filter(inventories, &((&1["basis"] || "") =~ "matched by stock"))
+    assert length(by_stock) >= 30
+
+    for inv <- by_stock do
+      assert inv["provenance"] == "derived"
+      assert inv["items"] != [], "#{inv["name"]} (#{inv["creature_id"]})"
+    end
+
+    totems =
+      inventories
+      |> Enum.filter(&(&1["name"] == "Settler Tech-Totem Vendor"))
+      |> Enum.map(fn inv ->
+        {inv["creature_id"], inv["items"] |> Enum.map(& &1["item_id"]) |> Enum.sort()}
+      end)
+
+    assert length(totems) >= 6
+    assert Enum.all?(totems, fn {_, items} -> items == [14_724, 14_726, 14_727] end), inspect(totems)
   end
 end
