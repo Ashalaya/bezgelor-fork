@@ -356,8 +356,11 @@ defmodule BezgelorWorld.Crafting.Salvage do
   # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection)
   defp bag_yield(%{pick: pick} = bag, cid, rand) do
     case BezgelorDb.Characters.get_character(cid) do
-      %{class: class, level: level} -> {:ok, LootBags.roll_pick(pick, %{class: class, level: level}, rand), bag}
-      _ -> {:error, :not_openable}
+      %{class: class, level: level} ->
+        {:ok, LootBags.roll_pick(pick, %{class: class, level: level}, rand), bag}
+
+      _ ->
+        {:error, :not_openable}
     end
   end
 

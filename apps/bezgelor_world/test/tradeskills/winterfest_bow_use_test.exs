@@ -17,11 +17,15 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
   @bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107, 85_114]
 
   setup do
-    {:ok, account} = Accounts.create_account("bow#{System.unique_integer([:positive])}@test.com", "password123")
+    {:ok, account} =
+      Accounts.create_account("bow#{System.unique_integer([:positive])}@test.com", "password123")
 
     realm =
       List.first(Realms.list_realms()) ||
-        elem(Realms.create_realm(%{name: "BowRealm", address: "127.0.0.1", port: 24000, type: :pve}), 1)
+        elem(
+          Realms.create_realm(%{name: "BowRealm", address: "127.0.0.1", port: 24000, type: :pve}),
+          1
+        )
 
     {:ok, character} =
       Characters.create_character(account.id, %{
@@ -55,10 +59,32 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     on_exit(fn -> InstanceSupervisor.stop_instance(world_id, 1) end)
 
     guid = EntityId.player(character.id)
-    entity = %Entity{guid: guid, type: :player, name: character.name, level: 1, position: {0.0, 0.0, 0.0}}
-    :ok = Instance.enter({world_id, 1}, entity, Map.put(character, :appearance, nil), fake_connection())
 
-    state = %{session_data: %{character_id: character.id, world_id: world_id, instance_id: 1, entity_guid: guid}}
+    entity = %Entity{
+      guid: guid,
+      type: :player,
+      name: character.name,
+      level: 1,
+      position: {0.0, 0.0, 0.0}
+    }
+
+    :ok =
+      Instance.enter(
+        {world_id, 1},
+        entity,
+        Map.put(character, :appearance, nil),
+        fake_connection()
+      )
+
+    state = %{
+      session_data: %{
+        character_id: character.id,
+        world_id: world_id,
+        instance_id: 1,
+        entity_guid: guid
+      }
+    }
+
     {:ok, character: character, state: state}
   end
 
@@ -93,14 +119,19 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     |> PacketWriter.to_binary()
   end
 
-  test "each Proto-Bow and the Winterfest Cider cast its spell and is used up", %{character: character, state: state} do
+  test "each Proto-Bow and the Winterfest Cider cast its spell and is used up", %{
+    character: character,
+    state: state
+  } do
     for {bow, slot} <- Enum.with_index(@bows) do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 
       assert {:ok, _} = ItemUseHandler.handle(use_packet(100 + slot, slot), state) |> normalise()
       seen = until_go()
       assert :server_spell_go in seen, "bow #{bow}: sent #{inspect(seen)}"
-      assert Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow)) == nil, "bow #{bow} was not used up"
+
+      assert Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow)) == nil,
+             "bow #{bow} was not used up"
     end
   end
 

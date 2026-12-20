@@ -60,7 +60,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @proto_bow_collection 85_108
   @proto_bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
   @pick_bags %{
-    @promo_pack => [{4, [{85_108, 2}]}, {1, [{85_114, 5}]}, {1, [{50_448, 1}]}, {1, [{50_436, 1}]}],
+    @promo_pack => [
+      {4, [{85_108, 2}]},
+      {1, [{85_114, 5}]},
+      {1, [{50_448, 1}]},
+      {1, [{50_436, 1}]}
+    ],
     @bonus_bag => [{3, :hat}, {1, [{84_811, 1}]}],
     @proto_bow_collection => [{1, Enum.map(@proto_bows, &{&1, 1})}]
   }
@@ -147,7 +152,14 @@ defmodule BezgelorWorld.Crafting.LootBags do
   end
 
   def contents(id) when is_map_key(@pick_bags, id),
-    do: %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, pick: Map.fetch!(@pick_bags, id)}
+    do: %{
+      items: [],
+      credits: 0,
+      tokens: 0,
+      currencies: [],
+      dye: nil,
+      pick: Map.fetch!(@pick_bags, id)
+    }
 
   def contents(item_id) do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
@@ -190,7 +202,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   Roll one result of a `pick` bag for a character (`%{class, level}`): a group by weight, then one of its
   alternatives with equal chance. Returns `[{item_id, count}]`. `rand` returns a float in [0, 1).
   """
-  @spec roll_pick([{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}], %{class: integer() | nil, level: integer()}, (-> float())) ::
+  @spec roll_pick(
+          [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
+          %{class: integer() | nil, level: integer()},
+          (-> float())
+        ) ::
           [{pos_integer(), pos_integer()}]
   def roll_pick(groups, %{class: class, level: level}, rand) do
     total = groups |> Enum.map(&elem(&1, 0)) |> Enum.sum()
@@ -201,21 +217,47 @@ defmodule BezgelorWorld.Crafting.LootBags do
         if left < weight, do: {:halt, {0, alts}}, else: {:cont, {left - weight, alts}}
       end)
 
-    alternatives = if alternatives == :hat, do: Enum.map(hats(class, level), &{&1, 1}), else: alternatives
+    alternatives =
+      if alternatives == :hat, do: Enum.map(hats(class, level), &{&1, 1}), else: alternatives
+
     [Enum.at(alternatives, min(trunc(rand.() * length(alternatives)), length(alternatives) - 1))]
   end
+
+  @doc """
+  Is this item decor that the Winterfest Promotional Pack gave (its own decor, the Festive Emblem and the
+  Sno-Blo-Matic)? Only that decor is sent straight to the crate after an opening (the recording says "sent to
+  your Crate"); decor from any other bag stays in the bags.
+  """
+  @spec pack_decor?(non_neg_integer()) :: boolean()
+  def pack_decor?(item_id) do
+    ids =
+      for {_, alts} <- Map.fetch!(@pick_bags, @promo_pack), is_list(alts), {id, _} <- alts, do: id
+
+    item_id in ids and BezgelorData.Housing.item_decor(item_id) != nil
+  end
+
+  @doc "The weights of a pick bag's table, `[{weight, alternatives}]` (for the checks of the documentation)."
+  @spec pick_table(non_neg_integer()) :: [
+          {pos_integer(), :hat | [{pos_integer(), pos_integer()}]}
+        ]
+  def pick_table(bag_id), do: Map.fetch!(@pick_bags, bag_id)
 
   @doc "The armour class (`:heavy`, `:medium`, `:light`) of a character class, from its item proficiencies."
   @spec armour_class(integer() | nil) :: :heavy | :medium | :light
   def armour_class(class) do
     mask = BezgelorData.Loot.class_proficiency(class)
-    Enum.find_value(@armour_bits, :light, fn {bit, name} -> if Bitwise.band(mask, bit) != 0, do: name end)
+
+    Enum.find_value(@armour_bits, :light, fn {bit, name} ->
+      if Bitwise.band(mask, bit) != 0, do: name
+    end)
   end
 
   @doc "The Winterfest hats (assault and support) of the character's armour class at the highest level step it has reached (the lowest step below level 10)."
   @spec hats(integer() | nil, integer()) :: [pos_integer()]
   def hats(class, level) do
-    {_, base} = Enum.find(@hat_steps, List.last(@hat_steps), fn {required, _} -> level >= required end)
+    {_, base} =
+      Enum.find(@hat_steps, List.last(@hat_steps), fn {required, _} -> level >= required end)
+
     for offset <- Map.fetch!(@hat_offsets, armour_class(class)), do: base + offset
   end
 

@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
-  alias BezgelorWorld.Crafting.Salvage
+  alias BezgelorWorld.Crafting.{LootBags, Salvage}
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -158,13 +158,21 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
-  # Decor a bag gave goes straight to the crate ("sent to your Crate", as seen in the Winterfest pack). When the
-  # crate refuses it (no residence, full) the item stays in the bags, where the player can add it later.
+  # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);
+  # decor from any other bag stays in the bags. `Housing.add_item_to_crate/2` makes the character's residence
+  # when there is none (as it does for any decor item). It refuses with the crate full (the owned-decor limit)
+  # or an unknown decor: the item then stays in the bags and the player can add it later.
   defp crate_decor(ctx, yield) do
     for {item_id, _} <- yield,
-        BezgelorData.Housing.item_decor(item_id),
-        item = ctx.character.id |> BezgelorWorld.Inventory.load() |> BezgelorWorld.Inventory.items() |> Enum.find(&(&1.item_id == item_id)),
-        {:ok, packets} <- [BezgelorWorld.Housing.add_item_to_crate(%{character: ctx.character}, item.id)],
+        LootBags.pack_decor?(item_id),
+        item =
+          ctx.character.id
+          |> BezgelorWorld.Inventory.load()
+          |> BezgelorWorld.Inventory.items()
+          |> Enum.find(&(&1.item_id == item_id)),
+        {:ok, packets} <- [
+          BezgelorWorld.Housing.add_item_to_crate(%{character: ctx.character}, item.id)
+        ],
         packet <- packets,
         do: packet
   end

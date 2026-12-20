@@ -12508,9 +12508,13 @@ Nexus Survival Kit, had been salvaged into materials).
 
   **Provenance: guess** for every weight (the counts seen, not the retail chances), **our choice**. Basis: the
   recordings listed in the Winterfest bag evidence note (7 pack and 4 bag openings). The Sno-Blo-Matic is 50436, the
-  tradable twin of the Festive Emblem 50448 that was seen; the recording does not tell it from 85318 (same name,
-  bound). Both map to a housing decor (Item2HousingDecor), and the opening sends the decor straight to the
-  crate (the recording says "sent to your Crate"); when the crate refuses it the item stays in the bags.
+  twin of the Festive Emblem 50448 that was seen (it has no binding, `bind_flags` 0, like 50448); 85318 has the
+  same name and binds on pickup (`bind_flags` 8, the bind-on-pickup bit, as the blue Emblem 85306 does), and the
+  recording does not tell the two apart. Both map to a housing decor (Item2HousingDecor), and the opening sends the decor straight to the
+  crate (the recording says "sent to your Crate"); only the pack's own two decor items go there, decor from any
+  other bag stays in the bags. Side effect, kept as `add_item_to_crate` already works for any decor item: the
+  crate step makes the opener's residence when the character has none. When the crate refuses (the owned-decor
+  limit is reached) the item stays in the bags.
   Hats: seen only at level 50 and for light and medium armour (Merrymaker's Cover, Reveler's Cap, Reveler's
   Cover). Inferred from the item rows (provenance guess, basis Item2 85494 to 85528): heavy armour has the
   Carouser's Cap and Hat (no Cover exists for it; the Hat is taken as its second hat); a character below level 50
