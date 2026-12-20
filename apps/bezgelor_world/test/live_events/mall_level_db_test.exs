@@ -114,8 +114,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   end
 
   test "a simulated server restart in the mall: the reloaded row is the real level and XP" do
-    character = character!()
     zone = zone(4_605)
+    character = character!()
     player = enter_boosted(zone, character)
     t = turret(zone)
     damage(zone, t.entity.guid, player, 100_000_000)
