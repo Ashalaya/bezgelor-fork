@@ -409,7 +409,8 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
                  "that it is verified. It gets nothing else: not your password, characters or linked Discord " <>
                  "account. We keep that ID, what you agreed to and when, also after your account is closed, so that " <>
                  "the ID is never given to anyone else. The staff audit log records when you agreed and each such " <>
-                 "sign-in."
+                 "sign-in. Basis: needed to provide the sign-in you asked for; for the audit log, legitimate " <>
+                 "interest in keeping accounts safe."
 
       assert text =~ "DRED, our addon site, only if you sign in there with your Bezgelor account;"
     end
