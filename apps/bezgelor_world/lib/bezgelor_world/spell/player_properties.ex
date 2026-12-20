@@ -143,12 +143,22 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
         # A property the character does not hold yet starts at its default (critical severity 1.5),
         # so an offset adds to it instead of replacing it.
         Enum.reduce(set_offsets, props, fn {property, offset}, acc ->
-          Map.update(acc, property, BezgelorData.Store.unit_property_default(property) + offset, &(&1 + offset))
+          Map.update(
+            acc,
+            property,
+            BezgelorData.Store.unit_property_default(property) + offset,
+            &(&1 + offset)
+          )
         end)
       end)
       |> then(fn props ->
         Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->
-          Map.update(acc, property, BezgelorData.Store.unit_property_default(property) * scalar, &(&1 * scalar))
+          Map.update(
+            acc,
+            property,
+            BezgelorData.Store.unit_property_default(property) * scalar,
+            &(&1 * scalar)
+          )
         end)
       end)
 

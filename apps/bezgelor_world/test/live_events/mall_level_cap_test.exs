@@ -34,7 +34,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapTest do
     for class <- @classes, property <- @capped do
       gear = Kit.gear(class, 45, :quest)
       own = PlayerProperties.for_character(%{level: 45, class: class, equipped: gear}, gear, 45)
-      boosted = PlayerProperties.for_character(%{level: 45, class: class, equipped: gear}, gear, 50)
+
+      boosted =
+        PlayerProperties.for_character(%{level: 45, class: class, equipped: gear}, gear, 50)
 
       assert Map.get(boosted, property, 0.0) >= Map.get(own, property, 0.0) - 1.0e-6,
              "class #{class} property #{property}: boosted below its own unboosted value"

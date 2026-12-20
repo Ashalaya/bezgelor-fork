@@ -321,7 +321,11 @@ defmodule BezgelorWorld.Zone.Instance do
   deadlines, active cooldown modifiers, and spent charge pools.
   `same_instance?` tells map scripts that the client is reloading this instance.
   """
-  @spec transfer_out({non_neg_integer(), instance_id()}, non_neg_integer(), boolean() | :with_spec) ::
+  @spec transfer_out(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          boolean() | :with_spec
+        ) ::
           {:ok, Entity.t(), map()} | {:ok, Entity.t(), map(), non_neg_integer()} | :error
   def transfer_out(zone, guid, same_instance? \\ false)
 
@@ -369,7 +373,11 @@ defmodule BezgelorWorld.Zone.Instance do
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer(), pid()) ::
           {:ok, Entity.t(), boolean()} | :error
   def leave_status({zone_id, instance_id}, guid, connection) do
-    GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid, connection}, @call_timeout)
+    GenServer.call(
+      via_tuple(zone_id, instance_id),
+      {:leave_status, guid, connection},
+      @call_timeout
+    )
   end
 
   @doc """
@@ -559,7 +567,11 @@ defmodule BezgelorWorld.Zone.Instance do
   `level`, or stops (nil). In a rallied run it plays at the lower of the two, and when
   the mentoring ends it goes back to the run's level.
   """
-  @spec set_mentor_level({non_neg_integer(), instance_id()}, non_neg_integer(), pos_integer() | nil) ::
+  @spec set_mentor_level(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          pos_integer() | nil
+        ) ::
           :ok
   def set_mentor_level({zone_id, instance_id}, guid, level) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:set_mentor_level, guid, level})
@@ -2695,7 +2707,11 @@ defmodule BezgelorWorld.Zone.Instance do
     # A standing the reputation window does not track goes to the client as an override
     # (`Progress.ReputationOverrides`: the Coldburrow Skeech after the Xenobreeder).
     if ReputationOverrides.override?(faction),
-      do: Enum.each(ReputationOverrides.packets(guid, %{faction => amount}), &send_packet_to_player(state, guid, &1))
+      do:
+        Enum.each(
+          ReputationOverrides.packets(guid, %{faction => amount}),
+          &send_packet_to_player(state, guid, &1)
+        )
 
     {:noreply, update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
   end
@@ -3885,7 +3901,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:spell_finish, guid, cast_id}, state),
     do:
       {:noreply,
-       update_finishing_caster(state, guid, &BezgelorWorld.Zone.SpellFinish.due(state, &1, guid, cast_id))}
+       update_finishing_caster(
+         state,
+         guid,
+         &BezgelorWorld.Zone.SpellFinish.due(state, &1, guid, cast_id)
+       )}
 
   # A player's delayed Proxy (Spell.Caster `{:delayed_cast, ...}`): cast from where the player
   # is now (Leap's landing). A player who left, logged out or died meanwhile casts nothing
@@ -4169,7 +4189,8 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:stuck_fire, guid, token}, state),
     do: {:noreply, CommandHooks.stuck_fire(state, guid, token)}
 
-  def handle_info({:housing_plant_grown, key}, state), do: {:noreply, BezgelorWorld.Zone.HousingPlugs.grown(state, key)}
+  def handle_info({:housing_plant_grown, key}, state),
+    do: {:noreply, BezgelorWorld.Zone.HousingPlugs.grown(state, key)}
 
   def handle_info({:housing, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.info(state, msg)}
@@ -4201,7 +4222,8 @@ defmodule BezgelorWorld.Zone.Instance do
           |> Enum.min_by(&distance(&1, at), fn -> nil end)
       end
 
-    {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
+    {:noreply,
+     %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
   end
 
   # An ore wurm's or a Wurm Tunnel's time is up (Zone.OreWurms).
@@ -4329,8 +4351,9 @@ defmodule BezgelorWorld.Zone.Instance do
       {:ok, writer} = module.write(packet, PacketWriter.new())
       data = PacketWriter.to_binary(writer)
 
-      for viewer <- viewers, %{connection: connection} <- [state.player_info[viewer]],
-        do: Connection.send_packet(connection, module.opcode(), data)
+      for viewer <- viewers,
+          %{connection: connection} <- [state.player_info[viewer]],
+          do: Connection.send_packet(connection, module.opcode(), data)
     end
 
     :ok
@@ -4691,7 +4714,10 @@ defmodule BezgelorWorld.Zone.Instance do
             {state, actions}
 
           {:error, reason} ->
-            Logger.warning("[ItemUse] progression item #{use.item_id} refused: #{inspect(reason)}")
+            Logger.warning(
+              "[ItemUse] progression item #{use.item_id} refused: #{inspect(reason)}"
+            )
+
             refuse_cast(state, guid, request, Caster.cast_results().spell_unknown)
 
             # Keep its normal cast cleanup, but do not report an executed spell.
@@ -5341,7 +5367,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
-    zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
+
+    zone_creatures =
+      Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
+
     state = %{state | zone_creatures: zone_creatures}
 
     # An interrupting CC that got through stops the creature's cast.
@@ -5442,7 +5471,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp damage_creature_in_zone(state, target_guid, attacker_guid, amount) do
     case BezgelorWorld.Zone.Harvest.gate(state, target_guid, attacker_guid) do
       :ok ->
-        before = get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
+        before =
+          get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 
         case hurt_creature(state, target_guid, attacker_guid, amount) do
           {{:ok, :killed, _} = result, state} ->
@@ -5611,7 +5641,9 @@ defmodule BezgelorWorld.Zone.Instance do
       max_health = player_max_health(effective, entity)
       health = if entity.health == 0, do: 0, else: min(entity.health || max_health, max_health)
       entity = %{entity | max_health: max_health, health: health}
-      {info, shield_updates} = PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
+
+      {info, shield_updates} =
+        PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
       send_player_stats(entity, character, shown_properties(entity, info), connection)
 
@@ -5637,7 +5669,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # `LevelScaling.normalize/2`).
   defp apply_effective_level(state, guid, level) do
     rescale(state, guid, fn info ->
-      Map.put(info, :effective_level, LevelScaling.normalize(level, Map.get(info.character, :level) || 1))
+      Map.put(
+        info,
+        :effective_level,
+        LevelScaling.normalize(level, Map.get(info.character, :level) || 1)
+      )
     end)
   end
 
@@ -5685,6 +5721,7 @@ defmodule BezgelorWorld.Zone.Instance do
       info = state.player_info[guid]
       max_health = player_max_health(PlayerResources.effective_properties(info), entity)
       old_max = max(entity.max_health || max_health, 1)
+
       health =
         if entity.health == 0,
           do: 0,
@@ -5750,7 +5787,12 @@ defmodule BezgelorWorld.Zone.Instance do
   defp send_stat(connection, guid, stat, value) do
     packet = %ServerEntityStatUpdateInteger{unit_id: guid, stat: stat, value: value}
     {:ok, writer} = ServerEntityStatUpdateInteger.write(packet, PacketWriter.new())
-    Connection.send_packet(connection, ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer))
+
+    Connection.send_packet(
+      connection,
+      ServerEntityStatUpdateInteger.opcode(),
+      PacketWriter.to_binary(writer)
+    )
   end
 
   # The properties the client is shown: the player's own with its auras' modifiers (a
@@ -6079,6 +6121,7 @@ defmodule BezgelorWorld.Zone.Instance do
       if rem(n, @idle_ticks) == 0,
         do: BezgelorWorld.Zone.Breath.tick(state, &damage_player(&1, &2, &3, nil, &4)),
         else: state
+
     t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()
@@ -6153,8 +6196,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
         {caster, actions} =
           case Function.info(fun, :arity) do
-            {:arity, 1} -> fun.(caster)
-            {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
+            {:arity, 1} ->
+              fun.(caster)
+
+            {:arity, 2} ->
+              fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
         state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
@@ -6499,7 +6545,7 @@ defmodule BezgelorWorld.Zone.Instance do
     do: %{guid: guid}
 
   defp creature_unit(state, guid, _caster),
-    do: (state.zone_creatures |> Creatures.get(guid, now()) |> creature_unit_of()) || %{guid: guid}
+    do: state.zone_creatures |> Creatures.get(guid, now()) |> creature_unit_of() || %{guid: guid}
 
   defp creature_unit_of(%{entity: _} = creature), do: Unit.from_creature(creature)
   defp creature_unit_of(_creature), do: nil
@@ -6533,7 +6579,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Enum.reduce(cast, state, fn spell4_id, state ->
       update_caster(state, guid, fn caster, unit ->
-        request = %{spell4_id: spell4_id, user_initiated: false, restore_cooldown_auras: cooldown_auras}
+        request = %{
+          spell4_id: spell4_id,
+          user_initiated: false,
+          restore_cooldown_auras: cooldown_auras
+        }
+
         Caster.cast(caster, request, unit, now)
       end)
     end)
@@ -6639,6 +6690,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state =
       if 41 in properties do
         previous_shield = PlayerResources.shield(previous_info)
+
         change_player_resources(
           state,
           guid,
@@ -6951,7 +7003,9 @@ defmodule BezgelorWorld.Zone.Instance do
             do: state,
             else: player_aura_changes(state, guid, changes, previous_info)
 
-        Enum.reduce(casts, state, fn {caster, request}, state -> cast_for(state, caster, request, now) end)
+        Enum.reduce(casts, state, fn {caster, request}, state ->
+          cast_for(state, caster, request, now)
+        end)
     end
   end
 
@@ -6991,7 +7045,11 @@ defmodule BezgelorWorld.Zone.Instance do
           with true <- proc_cooldown_met?(state, guid, prerequisite, now),
                %{spells: spells} = info <- state.player_info[guid],
                %Entity{} <- state.entities[guid] do
-            unit = %{action_set: Map.get(spells, :action_set, []), ability_tiers: ability_tiers(info)}
+            unit = %{
+              action_set: Map.get(spells, :action_set, []),
+              ability_tiers: ability_tiers(info)
+            }
+
             BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
           else
             _ -> false
@@ -7128,7 +7186,12 @@ defmodule BezgelorWorld.Zone.Instance do
       %{pending: pending} = caster when map_size(pending) > 0 ->
         # (with the creature's unit, so a cooldown a closed window starts keeps its modifiers)
         {caster, _actions} =
-          Caster.interrupt(caster, @cast_result_spell_cancelled, creature_unit(state, guid, caster), now())
+          Caster.interrupt(
+            caster,
+            @cast_result_spell_cancelled,
+            creature_unit(state, guid, caster),
+            now()
+          )
 
         BezgelorWorld.Zone.CombatHooks.casts_stopped(
           pending,
@@ -7172,7 +7235,12 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(state.creature_casters, guid) do
       %{pending: pending} = caster when map_size(pending) > 0 ->
         {caster, _actions} =
-          Caster.interrupt(caster, @cast_result_caster_movement, creature_unit(state, guid, caster), now())
+          Caster.interrupt(
+            caster,
+            @cast_result_caster_movement,
+            creature_unit(state, guid, caster),
+            now()
+          )
 
         for id <- Map.keys(pending) do
           packet = %ServerSpellInterrupted1{
@@ -8117,6 +8185,7 @@ defmodule BezgelorWorld.Zone.Instance do
       fire_player_procs(state, guid, :death, killer,
         player_death_caster_alive?: &living_player?(state, &1)
       )
+
     BezgelorWorld.Zone.EventHooks.died(state, guid, attacker)
     state = duel_hook(state, &DuelHooks.died(&1, guid))
     state = PvpHooks.died(state, guid, attacker, &script_effect/2)
@@ -8144,7 +8213,12 @@ defmodule BezgelorWorld.Zone.Instance do
       state
       |> change_player_auras(
         guid,
-        &PlayerAuras.remove(&1, guid, fn a -> BezgelorWorld.Spell.Auras.ends_on_death?(a) end, :death)
+        &PlayerAuras.remove(
+          &1,
+          guid,
+          fn a -> BezgelorWorld.Spell.Auras.ends_on_death?(a) end,
+          :death
+        )
       )
       |> Pets.dismiss_all(guid)
 
@@ -8219,7 +8293,10 @@ defmodule BezgelorWorld.Zone.Instance do
       )
 
       # WildStar: Reloaded (2015-09-29): at least half Focus, or full in PvP instances.
-      pvp? = method == :pvp_wave or BezgelorWorld.Instances.Rules.kind(state.zone_id) in [:pvp, :warplot]
+      pvp? =
+        method == :pvp_wave or
+          BezgelorWorld.Instances.Rules.kind(state.zone_id) in [:pvp, :warplot]
+
       {info, outbound} = PlayerResources.restore_focus(info, guid, if(pvp?, do: 1.0, else: 0.5))
       state = put_in(state.player_info[guid], info)
       deliver(state, guid, outbound)
@@ -8365,6 +8442,7 @@ defmodule BezgelorWorld.Zone.Instance do
         with %Entity{} = entity <- state.entities[guid] do
           {_own, _active_own, active_auras, properties, shield, _max_shield} =
             player_combat_properties(entity, info, at)
+
           pools = PlayerResources.absorb_pools(info, at)
 
           %{
@@ -8430,7 +8508,9 @@ defmodule BezgelorWorld.Zone.Instance do
     own_auras = Map.get(info, :auras, %{})
     caster_stacks = Auras.caster_stacks(active_own)
     stealthed? = PlayerAuras.stealthed?(info)
-    forced_actions = if stealthed?, do: BezgelorWorld.Spell.ForcedAction.auras(own_auras), else: %{}
+
+    forced_actions =
+      if stealthed?, do: BezgelorWorld.Spell.ForcedAction.auras(own_auras), else: %{}
 
     # The quest log (QuestState and objective prerequisites) and the zone the client last reported
     # (InSubZone, 26): the zone's own data, which the character record doesn't carry.
@@ -9002,7 +9082,9 @@ defmodule BezgelorWorld.Zone.Instance do
       world_id: state.zone_id,
       # Every player in the instance (a script's `all_players` cast).
       players: fn ->
-        for {guid, info} <- state.player_info, %Entity{} = entity <- [Map.get(state.entities, guid)], do: player_unit(entity, info)
+        for {guid, info} <- state.player_info,
+            %Entity{} = entity <- [Map.get(state.entities, guid)],
+            do: player_unit(entity, info)
       end,
       units_near: fn position, radius ->
         creatures =
@@ -9068,7 +9150,10 @@ defmodule BezgelorWorld.Zone.Instance do
       unit: fn guid ->
         case Map.get(state.player_info, guid) do
           %{character: _} = info ->
-            state.entities |> Map.fetch!(guid) |> player_unit(info) |> with_instance_difficulty(state)
+            state.entities
+            |> Map.fetch!(guid)
+            |> player_unit(info)
+            |> with_instance_difficulty(state)
 
           nil ->
             # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
@@ -9566,7 +9651,9 @@ defmodule BezgelorWorld.Zone.Instance do
         {:ok, info} ->
           # A dug-in node may dig itself out and run instead (Zone.Creatures.maybe_scurry/3): then it is
           # fought, not pressed.
-          {scurried?, zone_creatures} = Creatures.maybe_scurry(state.zone_creatures, node.guid, now())
+          {scurried?, zone_creatures} =
+            Creatures.maybe_scurry(state.zone_creatures, node.guid, now())
+
           state = %{state | zone_creatures: zone_creatures}
 
           case info && Harvest.harvest_spell(info.tradeskill_id) do
@@ -9606,12 +9693,19 @@ defmodule BezgelorWorld.Zone.Instance do
   # A dug-in node pressed for gathering shows its next, smaller stone while the cast runs (retail: the
   # stone gets smaller once, then the node goes; BezgelorData.BurrowedNodes). One already hit down to a
   # stage keeps it.
-  defp pressed_node_stage(state, %Entity{guid: node_guid, creature_id: creature_id, max_health: max}) do
+  defp pressed_node_stage(state, %Entity{
+         guid: node_guid,
+         creature_id: creature_id,
+         max_health: max
+       }) do
     shown = get_in(state.zone_creatures.creatures, [node_guid, :node_display])
 
     case BezgelorData.BurrowedNodes.next_display(creature_id, max) do
       display when is_integer(display) and is_nil(shown) ->
-        %{state | zone_creatures: Creatures.show_node_stage(state.zone_creatures, node_guid, display)}
+        %{
+          state
+          | zone_creatures: Creatures.show_node_stage(state.zone_creatures, node_guid, display)
+        }
 
       _ ->
         state
@@ -10172,6 +10266,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state.inert_units
     |> Enum.filter(fn {unit_position, {unit_id, creature_id, trigger}} ->
+      # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
+      # player's quest log and looks the creature up.
       not PrimalLifeEnergy.anomaly?(creature_id) and
         not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
@@ -10184,8 +10280,6 @@ defmodule BezgelorWorld.Zone.Instance do
           from,
           to
         ) and
-        # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
-        # player's quest log and looks the creature up.
         not inert_unit_spent?(state, guid, unit_id, creature_id)
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
@@ -11685,8 +11779,10 @@ defmodule BezgelorWorld.Zone.Instance do
       still_traps =
         Enum.filter(traps, fn unit_id ->
           done? = held[unit_id] in still
+
           unless done? or gated?(info, unit_id),
             do: unhide_for(state, guid, unused(info, unit_id), unit_id)
+
           done?
         end)
 
@@ -11840,7 +11936,8 @@ defmodule BezgelorWorld.Zone.Instance do
     send(connection, {:unhide_creature, unit_id})
   end
 
-  defp unused(info, unit_id), do: Map.update(info, :hidden_units, MapSet.new(), &MapSet.delete(&1, unit_id))
+  defp unused(info, unit_id),
+    do: Map.update(info, :hidden_units, MapSet.new(), &MapSet.delete(&1, unit_id))
 
   # How long a unit's used record holds, when it is not killed: a unit that is used up
   # comes back for the player after its respawn time (retail: it is gone for everyone and
@@ -12033,6 +12130,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info ->
         abilities = Map.get(info, :event_abilities, MapSet.new())
+
         abilities =
           if add?, do: MapSet.put(abilities, spell4_id), else: MapSet.delete(abilities, spell4_id)
 

@@ -73,7 +73,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     assert entity.max_health == 27_820,
            "boosted max health #{entity.max_health}, not the real 50 reference 27820 (uncapped #{boosted_max()})"
 
-    assert entity.health == entity.max_health, "entered at #{entity.health} of #{entity.max_health}"
+    assert entity.health == entity.max_health,
+           "entered at #{entity.health} of #{entity.max_health}"
   end
 
   test "leaving: the real maximum comes back, and the health stays at its percentage" do
@@ -97,6 +98,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     {:ok, entity} = Instance.get_entity(zone, player)
 
     assert entity.health == 0
+
     assert entity.max_health == own_max(),
            "dead with max health #{entity.max_health}, not the real level 10 value #{own_max()}"
   end

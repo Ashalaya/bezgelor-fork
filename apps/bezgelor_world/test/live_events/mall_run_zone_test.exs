@@ -287,7 +287,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   end
 
   # The unboosted control: a real level 50 is not boosted and is paid the same 45 ColdCash once.
-  test "a real level 50 (not boosted) plays the run and is paid the same 45 ColdCash once", %{id: id} do
+  test "a real level 50 (not boosted) plays the run and is paid the same 45 ColdCash once", %{
+    id: id
+  } do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
     assert cold_cash(id) == 0
