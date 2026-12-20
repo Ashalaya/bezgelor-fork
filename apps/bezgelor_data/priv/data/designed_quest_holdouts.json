@@ -225,6 +225,37 @@
    "basis": "Recording of the retail quest, TheRealLink, Wildstar - Algoroc Questing Part 18 (2018), https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1496 (24:56 to 25:40), read at 4 to 12 frames a second: as at the first console (objective 6751), with this console's own bubble; 5.2 s from the first wave's last kill to the second, whose Augmentor comes 5.1 s after it is announced (5 s here); the green Caretaker's line 2 s after the victory. The red one's texts are 199108 to 199117, by those heard; when it says them is our choice, as there. The place and the points are read as there; where the Augmentor comes in is not on the minimap and is taken from Jabbithole's sightings, 3 m."
   },
   {
+   "objective_id": 13187,
+   "quest_id": 7145,
+   "name": "The Underground Evil",
+   "start": {
+    "on": "use",
+    "creature_id": 34831
+   },
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "west, left": [3092.1, -879.7, 4208.1],
+    "west": [3092.1, -879.7, 4205.6],
+    "west, right": [3092.1, -879.7, 4203.1]
+   },
+   "waves": [
+    [[34721, 1, "west, left"], [34721, 1, "west"], [34721, 1, "west, right"]],
+    [[34720, 1], [34721, 1]],
+    [[34720, 1], [34721, 2]],
+    [[34802, 1], [34720, 1], [34721, 2]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived"
+   },
+   "provenance": "derived",
+   "basis": "A recording of the released game, read at 2 to 20 frames a second: Kirsti, Let's Play WildStar [Part 111] - Listen to the Music (2015), https://www.youtube.com/watch?v=hT6By_uK4Sc&t=385 (6:25 to 8:35). The holdout starts as the Thumper (34831) is used; three Rockshell Skitters, then a Blitzer and a Skitter, then a Blitzer and two Skitters, then Vile Mineral (34802, \"Q7145 ... Holdout Boss\") with a Blitzer and two Skitters, by the name plates and the health bars. The Rockshells are those of the quest before it (34721 and 34720, \"Q7144\"): the health on the plates, 16.4k for a Skitter and 20.5k or 21.3k for a Blitzer, is theirs at level 42 and 43 to the decimal. The next wave came 5 s after a wave was dead, three times. The first wave runs in from the west, past the three Rockshells that stand there: WorldLocation2 27154, the first of four rows in a row 28 to 34 m from the Thumper (27154 to 27157) that no other step names; seen in the client from the same spot. They come side by side: the 2.5 m between them are ours. The others appear within 5 m of the Thumper. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 7260,
    "quest_id": 4954,
    "name": "Defend the Gate",
