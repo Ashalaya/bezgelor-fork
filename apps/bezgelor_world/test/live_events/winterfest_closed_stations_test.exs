@@ -328,6 +328,40 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   # -- the sharing rule (a fixture: the data has no station sharing a creature with a closed one) ----
 
+  # Shop (4603) is the station the owner has not yet decided: removing it from run.finished must close it
+  # everywhere, and a run must still draw only the open stations and still reach its Main Event and reward.
+  test "with Shop removed from run.finished, a run draws only open stations and still pays" do
+    base = definition()
+    shop = 4603
+    assert shop in base.run.finished, "Shop (#{shop}) is no longer in run.finished; this test needs it open first"
+
+    without = %{base | run: %{base.run | finished: List.delete(base.run.finished, shop)}}
+    open = without.run.finished
+    refute shop in open
+
+    seqs = for seed <- 1..@seeds, do: Run.draw(without, seed).sequence
+
+    for seq <- seqs do
+      steps = List.flatten(seq)
+      refute shop in steps, "a run with Shop closed draws it: #{inspect(seq)}"
+    end
+
+    pool = Run.pool(without) |> Enum.map(&hd/1)
+    assert pool != [], "no station is left to draw"
+    assert shop not in pool, "Shop is closed but is in the run's pool"
+
+    for group <- without.run.stations,
+        Run.station_id(without, group) not in open,
+        do: refute(Run.station_id(without, group) in pool)
+
+    main = without.run.main_event_objective
+    assert Enum.all?(seqs, fn seq -> main in List.flatten(seq) end),
+           "a run with Shop closed does not reach the Main Event #{main}"
+
+    assert without.run.reward == base.run.reward,
+           "closing Shop changed the reward: #{inspect(without.run.reward)}"
+  end
+
   test "a creature an open station uses stays open even when a closed station uses it too" do
     fixture = %{
       run: %{
