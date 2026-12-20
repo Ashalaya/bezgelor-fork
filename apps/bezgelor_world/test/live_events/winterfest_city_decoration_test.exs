@@ -103,6 +103,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
       LiveEvents.override("winterfest", :auto)
     end
 
+    @tag :zone_map
+    test "each captured place stands in the area of the client's own map, the one its entry names" do
+      for {{world, creature}, _} <- @captured,
+          entry <- entries(world),
+          entry["creature_id"] == creature do
+        assert {:ok, area} = BezgelorData.ZoneMap.zone_at(world, List.to_tuple(entry["position"]))
+
+        assert area == entry["area_id"],
+               "creature #{creature} in world #{world} at #{inspect(entry["position"])} is in area #{area}, not #{entry["area_id"]}"
+      end
+    end
+
     @tag :terrain
     test "no captured place stands under the ground (the terrain files, or a client marker within 30 m)" do
       for {{world, creature}, _} <- @captured,
