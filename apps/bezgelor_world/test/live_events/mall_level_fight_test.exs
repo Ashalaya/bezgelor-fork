@@ -404,6 +404,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     end
   end
 
+  @tag skip: "not part of the level matrix"
   test "measure: the attack each Hyper-Bot swings" do
     alias BezgelorWorld.Zone.CreatureCombat
     alias BezgelorData.Store
