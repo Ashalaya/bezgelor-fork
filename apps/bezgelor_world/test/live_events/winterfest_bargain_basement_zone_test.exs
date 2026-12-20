@@ -88,6 +88,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     end
   end
 
+  # The stations each character has won in the running run.
+  defp wins({world_id, instance_id}) do
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    state.public_events.events[@event].run_wins
+  end
+
   # The four minutes are over: their start is set back by that much.
   defp run_out_the_clock({world_id, instance_id}) do
     path = [
@@ -124,17 +130,20 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     run_out_the_clock(zone)
     await_status(zone, @clock, :failed, 3_000)
 
-    # The clock ends nothing: the store's count stands where it was, and the next step stays closed.
+    # The clock ends nothing, and a group that stands still is given nothing: the store's count stands
+    # where it was, no station is won, and the next step stays closed.
     refute eventually(fn -> status(zone, @plushies) != :active end, 2_500),
            "the four minutes closed the store: #{inspect(objective(zone, @plushies))}"
 
     assert objective(zone, @plushies).count == 10
     assert status(zone, @showroom_gather) == :inactive
+    assert wins(zone) == %{}, "a store nobody emptied is won: #{inspect(wins(zone))}"
 
     collect(zone, player, 30)
     await_status(zone, @plushies, :succeeded)
     assert objective(zone, @plushies).count == 40
     assert status(zone, @clock) == :failed, "the missed time limit was made good"
+    assert wins(zone) == %{id => MapSet.new([@gather])}
 
     succeed(zone, @showroom_gather)
     succeed(zone, @main)

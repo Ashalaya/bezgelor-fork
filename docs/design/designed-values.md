@@ -18326,6 +18326,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `opening`, `main_event`, `main_event_objective`, `redraw`); `PublicEvent.Run.draw/2`, `Run.draw_again/3`. Status:
   derived (that a run is five stations and a finale is the contributor's and retail's account), designed (the
   draw and the seed).
+- **A station that is out of order** (2026-12-20, designed). A station taken off `run.finished` before a run is not
+  drawn: the run plays the other four, the Main Event opens, pays and the medal is measured against those four
+  (`test/live_events/mall_run_station_down_test.exs`). A station that breaks while a run plays it is not covered: the
+  run waits at its step, the shoppers can leave through the Mall Exit Portal unpaid, and a game master moves it on with
+  `/c event advance 679 <objective> <n>`.
 - **A run redraws when it ends** (2026-12-19): the zone draws a run on every entry
   (`Zone.PublicEvents.start/4`): the first entry draws from a fresh seed, and a later one works the seed forward
   from the run that ended (`Run.draw_again/3`), so leaving the mall and coming back does not play the same five
