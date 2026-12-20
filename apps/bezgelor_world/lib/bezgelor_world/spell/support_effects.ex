@@ -114,7 +114,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Heal `target` by `effect` from `caster` (an instant Heal or one HoT tick):
   NexusForever's formula, capped at the missing health. Returns the
   ServerSpellGo effect info and the actions (CombatLogHeal, `{:heal, guid,
-  amount}`, and `{:dealt_heal, caster, target, source}` for the caster's procs on a
+  amount}`, `{:heal_landed, caster, target, source}` for a direct heal or shield heal, and
+  `{:dealt_heal, caster, target, source}` for the caster's procs on a
   heal landed, `Spell.Procs` trigger 20, even when the target was at full health).
   Direct player health heals can also report a separate Multi-Heal and proc event.
   A timed heal keeps its rolls but settles both amounts against the target on impact,
@@ -137,7 +138,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       roll: d,
       announce_cast_id: opts[:announce_cast_id],
       multi_heal_severity: roll_multi_heal_severity(caster_unit, target, d.adjusted_damage, opts),
-      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)},
+      # A direct heal (not a tick of a heal over time) also counts as a heal landed (Spell.Procs trigger 27).
+      direct?: not Keyword.get(opts, :periodic, false)
     }
 
     info = %{entry: effect, effect_unique_id: effect_id}
@@ -182,7 +185,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     actions =
       health_heal_actions(:heal, effect, caster_unit, target, primary, healed, overheal, primary_log?)
 
-    landed = [{:dealt_heal, caster_unit.guid, target.guid, source}]
+    landed =
+      [{:dealt_heal, caster_unit.guid, target.guid, source}] ++
+        if Map.get(heal, :direct?, false), do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
 
     {extra_actions, extra_procs} =
       case max(round(amount * (heal.multi_heal_severity || 0.0)), 0) do
@@ -279,7 +284,20 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     [{:to_all, :server_combat_log, log}] ++
       if(restored > 0, do: [{:heal_shield, target.guid, restored}], else: []) ++
-      HealThreat.action(caster_unit, target, effect, restored, :heal)
+      HealThreat.action(caster_unit, target, effect, restored, :heal) ++
+      shield_heal_landed(caster_unit, target, spell4, opts)
+  end
+
+  # A direct shield heal landed (Spell.Procs trigger 27: Invigorating Shields, Reboot, Hypercharge
+  # name group 496, the Medic's shield heals), even one that restores nothing: Reboot's row reads the
+  # target's shield itself. A tick of a shield heal over time does not count.
+  defp shield_heal_landed(caster_unit, target, spell4, opts) do
+    if Keyword.get(opts, :periodic, false),
+      do: [],
+      else: [
+        {:heal_landed, caster_unit.guid, target.guid,
+         %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}}
+      ]
   end
 
   @doc """

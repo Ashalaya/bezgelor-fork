@@ -4689,6 +4689,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:recent_event, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
+  defp state_action?({:heal_landed, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
   defp state_action?({:node_refused, _, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _, _}), do: true
@@ -5229,6 +5230,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20).
   defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_heal, target, source)
+
+  # A direct heal or shield heal landed: the healer's procs on its spell landing (Spell.Procs trigger 27).
+  defp apply_state_action(state, _guid, {:heal_landed, healer, target, source}) do
+    if hit_from_proc?(state, healer, source),
+      do: state,
+      else: fire_unit_procs(state, healer, :heal_landed, target, source: source)
+  end
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim, source}),
