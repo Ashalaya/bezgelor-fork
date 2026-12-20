@@ -33,9 +33,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
   # A city's spawns load for longer than a test's 60 s once the respawn periods are waited out.
   @moduletag timeout: 600_000
   @load_timeout 300_000
-  # How long a jumpstarted Snowblower stays spent for its player: the spawn's `respawn_time_ms`
-  # (docs/design/designed-values.md, "Snowblower Stoppage").
-  @reuse_ms 30_000
   # Six jumpstarts with 30 s of reuse take about two periods; the deadline is shorter than the
   # server's 5 minute default for a used unit, so a Snowblower without its own period fails here.
   @jumpstart_deadline_ms 180_000
@@ -263,9 +260,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
         else
           jumpstart(zone, guid, unit, quest_id, cast_id)
           ps = collect_packets(150)
-          if Enum.any?(ps, fn {op, _} -> op == :server_spell_start end) and length(seen) < 1 do
-            IO.inspect(Enum.map(ps, &elem(&1, 0)), label: "ONE JUMP")
-          end
           {:cont, {cast_id + 10, ps ++ seen}}
         end
       end)
