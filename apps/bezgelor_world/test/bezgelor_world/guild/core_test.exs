@@ -298,10 +298,38 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert map_size(guild_in(s).members) == 500
     end
 
+    test "a circle takes a 21st member and fills up to 500" do
+      for before <- [20, 499] do
+        s =
+          Core.new()
+          |> Core.put_chars(chars(50))
+          |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(before)))
+
+        {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+        assert :invite_sent in results(sent(e, 1))
+
+        {s, e} = Core.respond_invite(s, 45, true, now())
+        assert :you_joined in results(sent(e, 45))
+        assert map_size(guild_in(s).members) == before + 1
+
+        if before == 499 do
+          {s, e} = Core.invite(s, 1, 7, target(46), false, now())
+          assert refused?(e, 1, :cannot_invite_guild_full)
+          assert s.invites == %{}
+        end
+      end
+    end
+
     # The client silently drops a roster over about 89,700 bytes (in game: 89,680 bytes
     # showed, 89,754 did not). Encoded here as the server sends it.
-    test "a full guild's roster fits the client's limit with the longest names and notes" do
-      full = Types.max_members(1)
+    for {type, name} <- [{1, "guild"}, {2, "circle"}] do
+      test "a full #{name}'s roster fits the client's limit with the longest names and notes" do
+        roster_fits(unquote(type))
+      end
+    end
+
+    defp roster_fits(type) do
+      full = Types.max_members(type)
 
       name = fn id ->
         "Longestnamesix" <> for(k <- 9..0//-1, into: "", do: <<?a + rem(div(id, 26 ** k), 26)>>)
@@ -322,7 +350,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
            }}
         )
 
-      g = guild(7, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
+      g = guild(7, type: type, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
 
       g = %{
         g
@@ -341,13 +369,15 @@ defmodule BezgelorWorld.Guild.CoreTest do
     end
 
     test "other guild types keep their sizes" do
-      s =
-        Core.new()
-        |> Core.put_chars(chars(50))
-        |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(20)))
+      for {type, size} <- [{3, 30}, {7, 20}] do
+        s =
+          Core.new()
+          |> Core.put_chars(chars(50))
+          |> Core.add_guild(guild(7, type: type, name: "Social", members: members(size)))
 
-      {_, e} = Core.invite(s, 1, 7, target(45), false, now())
-      assert refused?(e, 1, :cannot_invite_guild_full)
+        {_, e} = Core.invite(s, 1, 7, target(45), false, now())
+        assert refused?(e, 1, :cannot_invite_guild_full)
+      end
     end
   end
 

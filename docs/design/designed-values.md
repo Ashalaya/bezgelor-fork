@@ -11715,7 +11715,7 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
 ## Guilds
 
 Research: `docs/research/2026-10-11-guilds.md`. The other sizes and the
-per-player counts are NF's and the Lua UI's (circle 20 and five per player, war
+per-player counts are NF's and the Lua UI's (five circles per player, war
 party 30, arena teams 2/3/5, community 20) and are not listed. Costs and levels come
 from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 
@@ -11727,6 +11727,13 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   in game). 500 also matches retail's guild size as former retail players
   remember it. Going higher needs the roster sent in pieces first. Where:
   `Guild.Types.max_members/1`. Status: designed.
+
+- **A circle (type 2) holds up to 500 members**, as a guild does; NF's 20 was too
+  small for a community. The client has no limit of its own for circles: the
+  Circles window only fixes five circles per character, and the roster's count has
+  32 bits. A circle's roster is the same message as a guild's, so the same measured
+  size decides. Retail's number is not known. Where: `Guild.Types.max_members/1`.
+  Status: designed.
 
 - **A guild can be disbanded by its leader only when its bank is empty**
   (no items, no credits); otherwise the leader is told "bank not empty". The
