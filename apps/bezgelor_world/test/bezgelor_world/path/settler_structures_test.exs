@@ -111,6 +111,19 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     end
   end
 
+  test "a station beside a depot on a floor above the terrain stands on that floor" do
+    # Fort Vigilance (Wilderrun, world 22): its structures stood in the ground (playtest).
+    fort = {1248.222, -717.2263, -1967.276}
+    groups = Paths.improvement_groups_for_depot(48_020)
+
+    for id <- [2146, 2147, 2148, 2149] do
+      for {_creature, {_x, y, _z}, _yaw} <-
+            SettlerStructures.stand(group(id), 0, 166, groups, fort, 22) do
+        assert y > -717.2263 - 2.0
+      end
+    end
+  end
+
   test "a buff the client gives by using its station is not cast on the players near the depot" do
     # Basic Shield Capacity Booster 25867 (2 s activation) and the Attribute station 25697 stand for
     # their spells; the vendors' display spell (40746) has none.
