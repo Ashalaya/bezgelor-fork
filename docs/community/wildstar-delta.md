@@ -13,7 +13,7 @@ Of the **28,876** pieces of generated data on this page, **5,332** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,805 | 47.8% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,739 | 33.7% |
 
-Besides the data, 2,632 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 656 of them are guesses or still to be tuned.
+Besides the data, 2,653 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 658 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -123,15 +123,15 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 338 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 239 | 28.5% | 45 / 306 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 580 | 2,434 | 931 | 23.6% | 53 / 265 |
+| [Open world and spawns](#open-world-and-spawns) | 580 | 2,434 | 931 | 23.6% | 55 / 281 |
 | [Instances and bosses](#instances-and-bosses) | 1,739 | 10,491 | 6,845 | 35.9% | 41 / 234 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 39 | 1,583 | 77.1% | 22 / 200 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 15 / 95 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 109 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 386 / 956 |
-| **All** | 5,332 | 13,805 | 9,739 | 33.7% | 656 / 2,632 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 386 / 961 |
+| **All** | 5,332 | 13,805 | 9,739 | 33.7% | 658 / 2,653 |
 
 ## Combat and classes
 
@@ -1135,13 +1135,13 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-265 entries in the [designed-values register](../design/designed-values.md): 53 guess or to tune, 158 designed with a stated basis, 7 deviations from NexusForever, 47 taken from the client.
+281 entries in the [designed-values register](../design/designed-values.md): 55 guess or to tune, 162 designed with a stated basis, 7 deviations from NexusForever, 57 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Designed spawns (#102) | 90 | 15 | 55 | 0 | 20 |
 | Mounts | 16 | 1 | 10 | 2 | 3 |
-| Public events | 74 | 20 | 43 | 4 | 7 |
+| Public events | 90 | 22 | 47 | 4 | 17 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 64 | 14 | 36 | 0 | 14 |
 
@@ -1186,6 +1186,8 @@ The guesses and the values still to tune:
 | Public events | The forty Golden Plushies (Creature2 68341) stand in a ring on the store's floor round WorldLocation2 51215, and the five Golden Protostar Bobbleheads (68415... | guess |
 | Public events | A shopper within 8 m of a plushie startles it and it hops 2 m directly away at 3 m/s, and no hop ends further than 45 m from the store's centre | guess |
 | Public events | Presentation: the plushies hop (ServerEntityCommand's walk path) and the bobbleheads hold still; neither plays a line, an emote or a visual effect yet | guess (nothing built) |
+| Public events | A Doorbuster finished after the time limit is not a station won for the run's pay | guess |
+| Public events | A present counts when its gift is taken, not when it breaks; every player who fought it has a gift of their own, and any member's gift counts for the store | guess (the sharing) |
 | Travel and taxis | Taxi vehicle: Creature2 37280 for every flight (Halon Ring flights: 46580), a guess. | designed (guess) |
 | Travel and taxis | The taxi passenger gets Spell4 72257 for the ride, removed at the landing | designed (guess) |
 | Travel and taxis | The taxi takes off from the pad and lands on it: 2 s on the pad, then straight up and down at 5 u/s, a guess. | designed (guess; to check in the client) |
@@ -7672,7 +7674,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-956 entries in the [designed-values register](../design/designed-values.md): 386 guess or to tune, 494 designed with a stated basis, 5 deviations from NexusForever, 71 taken from the client.
+961 entries in the [designed-values register](../design/designed-values.md): 386 guess or to tune, 499 designed with a stated basis, 5 deviations from NexusForever, 71 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7716,7 +7718,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 46 | 3 | 37 | 0 | 6 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 51 | 3 | 42 | 0 | 6 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |

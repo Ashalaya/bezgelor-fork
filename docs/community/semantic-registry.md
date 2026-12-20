@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 33 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 215 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 224 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -850,7 +850,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1318 of 3703** (36%);
 * rows of established or probable values: **1265 of 3587** (35%);
-* special cases: **217** registered; the lint finds 215 per-id code paths in the implementation (0 unlisted).
+* special cases: **226** registered; the lint finds 224 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -863,7 +863,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | expedition | 9 | 207 | 132 | 9 | 0 | 66 |
 | no_definition | 338 | 1958 | 520 | 17 | 0 | 1421 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
-| open_world | 73 | 258 | 193 | 4 | 0 | 61 |
+| open_world | 73 | 258 | 193 | 6 | 0 | 59 |
 
 | publicEventObjectiveTypeEnum | name | status | rows | handled | scripted | consumers |
 |---:|---|---|---:|---:|---:|---|
@@ -872,7 +872,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 2 | CollectItem | probable | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/6` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
-| 5 | Script | established | 1068 | 2% | 128 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
+| 5 | Script | established | 1068 | 2% | 130 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
 | 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 4 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
 | 7 | InteractDepot | established | 45 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 8 | KillEventObjectiveUnit | probable | 268 | 7% | 5 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
@@ -974,7 +974,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 2 | CollectItem | 2 of 6 | 0 | 405, 1957 |
 | 3 | ActivateTargetGroup | 15 of 253 | 0 | 407, 528, 529, 530, 531, 536, 537, 538 |
 | 4 | ActivateTargetGroupChecklist | 3 of 102 | 0 | 403, 404, 3079 |
-| 5 | Script | 899 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
+| 5 | Script | 897 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
 | 6 | ParticipantsInTriggerVolume | 69 of 245 | 0 | 267, 1273, 1456, 1489, 1585, 1615, 1719, 1723 |
 | 8 | KillEventObjectiveUnit | 238 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 276 |
 | 9 | ScriptWithoutCount | 118 of 132 | 0 | 275, 309, 489, 814, 878, 879, 883, 884 |
@@ -1208,6 +1208,15 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex:35` | event objective id in a content script `@displays 4568` | 4568 | bez-wnxy |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:32` | event objective id in a content script `@plushies 4485` | 4485 | bez-29nn |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:33` | event objective id in a content script `@gate 4608` | 4608 | bez-29nn |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:34` | event objective id in a content script `@greeter 4388` | 4388 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:35` | event objective id in a content script `@gather 4537` | 4537 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:36` | event objective id in a content script `@clock 4559` | 4559 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:40` | event objective id in a content script `4502 => %{door: 68_250, wall: 68_187, present: 68_190, line: 635_725},` | 4502 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:41` | event objective id in a content script `4503 => %{door: 68_329, wall: 68_328, present: 68_373, line: 635_726},` | 4503 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:42` | event objective id in a content script `4504 => %{door: 68_331, wall: 68_330, present: 68_374, line: 635_727},` | 4504 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:43` | event objective id in a content script `4505 => %{door: 68_333, wall: 68_332, present: 68_375, line: 635_728}` | 4505 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:46` | event objective id in a content script `@first 4502` | 4502 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:47` | event objective id in a content script `@last 4505` | 4505 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:29` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:30` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:45` | event objective id in a content script `@count 4601` | 4601 | #242 |
