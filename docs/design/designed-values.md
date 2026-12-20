@@ -5774,6 +5774,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   covered: the parent-zone chain of the normal quests above is not used here (1184 lies inside 1582, and the Prime
   rule stays on the quest's own WorldZone until a veteran M-13 run is shown to do 9915/9916). No retail script survives: that the veteran success did it is our reading. Where:
   `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Status: designed (client-derived reading).
+- **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
+  Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
+  10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
+  only: "complete a Prime Expedition" (Experience Expeditions 10493, 10494, report 2734; Architectural Data 10642,
+  10643; Troubleshooter 9894), "complete Stormtalon's Lair, Ruins of Kel Voreth, Skullcano, or Sanctuary of the
+  Swordmaiden on Prime Difficulty" (Attuning the Key 10500, 10501), "a Prime Dungeon with at least a Bronze Medal"
+  (Dungeon Delver 9929) and "a Veteran Adventure" (A Thirst for Adventure 10495, 10497; Going On an Adventure! 9910).
+  Basis: the rows name no unit, group or place, and their `data` (0, 2, 3 or 5) does not tell a dungeon from an
+  adventure, so the text alone says what completes them; Lend a Hand's text adds "Standard or Prime". The content's
+  end is its own public event's success, told by PublicEvent's type (19 an expedition, 1 a dungeon, 7, 8, 12 to 15 and
+  18 an adventure); the holiday expeditions' events 597 and 679 (type 0) count because the matching table lists their
+  worlds with the expeditions, for the steps that ask for any expedition only: they have no Prime form. A failed or
+  reset run does nothing, nor does one the player left before its end. Every member the event pays is credited, however they came in: the quests say "Use the
+  Content Finder", and whether a run entered on foot counted is not known. Dungeon Delver's medal is the run's
+  reward medal, which for every dungeon is the group's: their events score it from the group's medal points
+  (`medal: points`), as the client's dungeon medal bar reads one count for the whole event (`DungeonMedals.lua`,
+  `PublicEvent:GetStat(MedalPoints)`). Not covered: PvP matches, World Stories
+  and housing expeditions. Where: `Quest.ContentSteps`, `Zone.PublicEvents` (the reward). Status: designed
+  (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,
