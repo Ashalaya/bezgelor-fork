@@ -82,7 +82,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
 
   # The real step: the leader walks up to each standing unit of `id` and uses it once (ClientActivateUnitCast), and the
   # event's `objective` counts it before the next (a use is a cast, the generators' takes 8 s). A use that does not count
-  # fails with what the server answered.
+  # fails with what the server answered. The repaired door control and the generators open a small game on the client
+  # (castMethod 5): it is started and won.
   defp click([leader | others], zone, id, objective) do
     units = GroupRun.alive(zone, id)
     assert units != [], "a unit of #{id} to use"
@@ -93,6 +94,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
           before = progress(zone, objective)
           leader = leader |> move(c.entity.position) |> TestClient.clear()
           leader = TestClient.send_packet(leader, :client_activate_unit_cast, <<n::little-32, c.entity.guid::little-32>>)
+          leader = play_game(leader)
           counted? = Enum.any?(1..150, fn _ -> progress(zone, objective) > before || (Process.sleep(100) && false) end)
           {leader, answers} = TestClient.collect(leader, 200)
 
@@ -112,6 +114,29 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
       end
 
     [leader | others]
+  end
+
+  # The use's ServerSpellStart (the server's cast id u32, Spell4 18 bits): a spell that opens a game is answered as the
+  # client does, 3 when it starts and 1 when it is won (ClientSpellClientSideInteraction).
+  defp play_game(client) do
+    {client, <<cast_id::little-32, spell::little-32, _::binary>>} = TestClient.expect(client, :server_spell_start, 10_000)
+    {:ok, spell4} = BezgelorData.Store.get(:spells, Bitwise.band(spell, 0x3FFFF))
+
+    if BezgelorWorld.Spell.CastMethod.of(spell4) == 5,
+      do: client |> answer(cast_id, 3) |> answer(cast_id, 1),
+      else: client
+  end
+
+  defp answer(client, cast_id, response) do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(cast_id, 32)
+      |> PacketWriter.write_bits(response, 3)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_spell_client_side_interaction, payload)
   end
 
   # How far an objective is: {done?, count}.
