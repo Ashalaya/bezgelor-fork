@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
   alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketWriter
+  alias BezgelorData.Store
   alias BezgelorWorld.Handler.ItemUseHandler
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -127,7 +128,9 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 
       assert {:ok, _} = ItemUseHandler.handle(use_packet(100 + slot, slot), state) |> normalise()
-      seen = until_go()
+      sent = until_go()
+      seen = Enum.map(sent, &elem(&1, 0))
+      assert_spell_effects(sent, bow, state.session_data.entity_guid)
       assert :server_spell_go in seen, "bow #{bow}: sent #{inspect(seen)}"
 
       assert Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow)) == nil,
@@ -135,11 +138,72 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     end
   end
 
+  defp bits(reader, n) do
+    {:ok, value, reader} = BezgelorProtocol.PacketReader.read_bits(reader, n)
+    {value, reader}
+  end
+
+  # What the server applies: the cast is the item's own spell (ServerSpellStart), and its ServerSpellGo lists the
+  # spell's effect row for the user with the row's duration (the bows: a 5 minute head visual, effect type 17; the
+  # cider: a 30 s effect that ticks a one second visual, effect type 26).
+  defp assert_spell_effects(sent, item_id, guid) do
+    spell = Store.get_item_special(item_id).spell4IdOnActivate
+    [row | _] = Store.get_spell4_effects(spell)
+
+    started =
+      for {:server_spell_start, d} <- sent,
+          {s, _} =
+            (fn r ->
+               {_, r} = bits(r, 32)
+               bits(r, 18)
+             end).(BezgelorProtocol.PacketReader.new(d)),
+          do: s
+
+    assert spell in started,
+           "item #{item_id}: spell #{spell} not started, started #{inspect(started)}"
+
+    entries =
+      for {:server_spell_go, d} <- sent, entry <- go_effects(d, guid), do: entry
+
+    assert {row.id, row.durationTime} in entries,
+           "item #{item_id}: #{inspect({row.id, row.durationTime})} not in #{inspect(entries)}"
+  end
+
+  # ServerSpellGo (see `SpellTargetInfo`): the {effect id, time remaining} entries listed for `guid`
+  defp go_effects(data, guid) do
+    r = BezgelorProtocol.PacketReader.new(data)
+    {_cast, r} = bits(r, 32)
+    {_ignore, r} = bits(r, 1)
+    {_dest, r} = bits(r, 96)
+    {count, r} = bits(r, 8)
+
+    {targets, _} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {unit, r} = bits(r, 32)
+        {_flags, r} = bits(r, 8 + 8 + 16 + 4)
+        {n, r} = bits(r, 8)
+
+        {effects, r} =
+          Enum.map_reduce(List.duplicate(nil, n), r, fn _, r ->
+            {id, r} = bits(r, 19)
+            {_u, r} = bits(r, 64)
+            {remaining, r} = bits(r, 32)
+            {info, r} = bits(r, 2)
+            {_, r} = if info == 1, do: bits(r, 7 * 32 + 16), else: bits(r, 1)
+            {{id, remaining}, r}
+          end)
+
+        {{unit, effects}, r}
+      end)
+
+    for {^guid, effects} <- targets, e <- effects, do: e
+  end
+
   # A drink may cast for some seconds: collect what the zone sends until the spell goes, then what follows
   defp until_go do
     receive do
-      {:sent, :server_spell_go, _} -> [:server_spell_go | drain()]
-      {:sent, op, _} -> [op | until_go()]
+      {:sent, :server_spell_go, d} -> [{:server_spell_go, d} | drain()]
+      {:sent, op, d} -> [{op, d} | until_go()]
     after
       8_000 -> []
     end
@@ -147,7 +211,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
 
   defp drain do
     receive do
-      {:sent, op, _} -> [op | drain()]
+      {:sent, op, d} -> [{op, d} | drain()]
     after
       700 -> []
     end

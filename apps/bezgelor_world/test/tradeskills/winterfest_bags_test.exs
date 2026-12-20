@@ -192,6 +192,33 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       assert %{crated: 1} = BezgelorDb.Housing.decor_counts(residence.id)
     end
 
+    test "both decor items arrive in the crate as the decor their item row names (Emblem 1880, Sno-Blo-Matic 1873)" do
+      for {roll, item_id, decor_id} <- [{0.8, @emblem, 1880}, {0.95, @sno_blo, 1873}] do
+        %{c: c, cid: cid} = character(1, 10)
+        give(cid, @pack, 1)
+        {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([roll]))
+        assert [{^item_id, 1}] = yield
+        assert BezgelorData.Housing.item_decor(item_id) == decor_id
+        assert BezgelorData.Housing.decor(decor_id) != nil
+
+        assert {:ok, _} =
+                 TradeskillHandler.loot_bag_result(
+                   {:ok, packets, yield},
+                   %{session: %{}, character: c},
+                   %{}
+                 )
+
+        residence = Housing.residence_of(cid)
+
+        assert [^decor_id] =
+                 for(
+                   d <- BezgelorDb.Housing.load(residence.id).decor,
+                   d.decor_type == 0,
+                   do: d.decor_info_id
+                 )
+      end
+    end
+
     test "a crate that refuses (full) leaves the decor in the bags, nothing lost" do
       %{c: c, cid: cid} = character(1, 10)
       give(cid, @pack, 1)
@@ -295,16 +322,23 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       end
     end
 
-    # ItemSlot 3 (ArmorHead) has equippedSlotFlags 4: the equipped index 2
-    test "the hat can be worn: the server lets it into its slot" do
-      %{c: c, cid: cid} = character(5, 50)
-      give(cid, @bag, 1)
-      {:ok, _, [{hat, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.0, 0.0]))
+    # ItemSlot 3 (ArmorHead) has equippedSlotFlags 4: the equipped index 2. Every class gets, for both rolls, a hat
+    # of its own armour class that the server lets into the head slot and that its level allows.
+    test "each class gets its own class's hat and can wear it" do
+      for class <- @heavy ++ @medium ++ @light, roll <- [0.0, 0.9] do
+        %{c: c, cid: cid} = character(class, 50)
+        give(cid, @bag, 1)
+        {:ok, _, [{hat, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.0, roll]))
 
-      model = Inventory.load(cid)
-      worn = Inventory.get_item_by_guid(model, item(cid, hat).id)
-      assert Inventory.can_move_item(model, worn, 0, 2) == nil
-      assert BezgelorWorld.Marketplace.Rules.equippable_by?(hat, 1, 5, 167, 50)
+        armour = LootBags.armour_class(class)
+        assert {:ok, %{type_id: type}} = Store.get(:items, hat)
+        assert type == @hat_type[armour], "class #{class}: hat #{hat} is not #{armour}"
+
+        model = Inventory.load(cid)
+        worn = Inventory.get_item_by_guid(model, item(cid, hat).id)
+        assert Inventory.can_move_item(model, worn, 0, 2) == nil
+        assert BezgelorWorld.Marketplace.Rules.equippable_by?(hat, 1, class, 167, 50)
+      end
     end
 
     test "a lower level gets the hat of its level step; below level 10 the lowest step" do
@@ -335,6 +369,39 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
 
       assert Enum.any?(packets, &match?(%{result: :unlock_success}, &1)), inspect(packets)
       assert BezgelorDb.Costumes.unlocked?(account_id, @jacket)
+    end
+
+    test "the jacket works as a costume piece: a costume with it as the chest piece is saved" do
+      %{c: c, cid: cid, account_id: account_id} = character(1, 50)
+      give(cid, @bag, 1)
+      {:ok, _, [{@jacket, 1}]} = Salvage.salvage(c, item(cid, @bag).id, rand: seq([0.99]))
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 10_000_000)
+      character = BezgelorDb.Characters.get_character(account_id, cid)
+      ctx = %{account_id: account_id, character_id: cid, character: character}
+      jacket = item(cid, @jacket)
+      {_, _} = Wardrobe.unlock_item(ctx, jacket.location, jacket.index)
+
+      empty = %{item2_id: 0, dye_ramp_ids: [0, 0, 0]}
+      parts = for slot <- 0..6, do: if(slot == 0, do: %{empty | item2_id: @jacket}, else: empty)
+
+      request = %{
+        index: 0,
+        type: 0,
+        mannequin_decor_id: 0,
+        parts: parts,
+        visibility_mask: 0xFFFFFFFF,
+        use_service_token: false
+      }
+
+      {packets, _} = Wardrobe.save(ctx, request)
+
+      assert %{result: :saved} =
+               Enum.find(
+                 packets,
+                 &match?(%BezgelorProtocol.Packets.World.ServerCostumeSaveResult{}, &1)
+               )
+
+      assert BezgelorDb.Costumes.get(cid, 0).items[0].item2_id == @jacket
     end
   end
 
