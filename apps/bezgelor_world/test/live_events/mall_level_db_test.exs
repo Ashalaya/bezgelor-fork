@@ -13,6 +13,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   alias BezgelorDb.WriteBehind
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
   @mall 3094
   @entry 47_085
@@ -110,5 +111,22 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     row = saved(character.id)
     assert row.level == 10
     assert row.total_xp == 1_000
+  end
+
+  test "a simulated server restart in the mall: the reloaded row is the real level and XP" do
+    character = character!()
+    zone = zone(4_605)
+    player = enter_boosted(zone, character)
+    t = turret(zone)
+    damage(zone, t.entity.guid, player, 100_000_000)
+
+    # The restart: the zone process goes away with its state, the player is not left. Only the row
+    # and the zone's saved experience are left to load.
+    :ok = InstanceSupervisor.stop_instance(@mall, 4_605)
+
+    reloaded = saved(character.id)
+    assert reloaded.level == 10, "reloaded level #{reloaded.level}, not the real 10"
+    assert reloaded.total_xp == 1_000, "reloaded XP #{reloaded.total_xp}, not 1000"
+    assert zone_saved(character.id) == {1_000, 10}
   end
 end
