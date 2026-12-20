@@ -396,14 +396,33 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     end
   end
 
-  for {class, level} <- [{1, 50}, {7, 50}, {1, 10}, {1, 15}, {1, 25}, {1, 35}, {7, 15}, {7, 35}] do
+  for {class, level} <- [
+        {1, 50},
+        {7, 50},
+        {1, 10},
+        {7, 10},
+        {1, 15},
+        {7, 15},
+        {1, 25},
+        {7, 25},
+        {1, 35},
+        {7, 35}
+      ] do
     @lclass class
     @level level
     # A measurement: runs only with LV_RUN=1, for the levels in LV_LEVELS (all when unset).
     @tag skip:
            System.get_env("LV_RUN") != "1" or
              not (System.get_env("LV_LEVELS") in [nil, ""] or
-                    Integer.to_string(level) in String.split(System.get_env("LV_LEVELS") || "", ","))
+                    Integer.to_string(level) in String.split(
+                      System.get_env("LV_LEVELS") || "",
+                      ","
+                    )) or
+             not (System.get_env("LV_CLASSES") in [nil, ""] or
+                    Integer.to_string(class) in String.split(
+                      System.get_env("LV_CLASSES") || "",
+                      ","
+                    ))
     test "levels: level #{level} class #{class} quest gear alone through the Main Event", %{
       id: id
     } do
@@ -434,7 +453,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
       stages = [{5060, [@turret], 4}, {5061, @bots, 2}, {5062, [@probe], 1}]
 
       Enum.reduce_while(stages, :ok, fn {stage, ids, count}, _ ->
-        _found =
+        found =
           eventually(
             fn ->
               units = Enum.flat_map(ids, &alive(zone, &1))
@@ -459,8 +478,13 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
 
         {e, left} = snapshot(zone, player, ids)
 
+        # The stage's target hit points at its start (max health of the units standing), and the
+        # damage per second the player's kills of them took (targets / time to kill).
+        targets_max = Enum.sum(for u <- found || [], do: u.entity.max_health || 0)
+        dps = if ms > 0, do: round(targets_max * 1000 / ms), else: 0
+
         IO.puts(
-          "LEVELS RESULT v=#{variant} class=#{@lclass} level=#{@level} stage=#{stage} outcome=#{out} after_ms=#{ms} health_end=#{e.health}/#{e.max_health} left=#{inspect(for {_, u} <- left, do: u.entity.health)}"
+          "LEVELS RESULT v=#{variant} class=#{@lclass} level=#{@level} stage=#{stage} outcome=#{out} after_ms=#{ms} health_end=#{e.health}/#{e.max_health} max_health=#{e.max_health} targets_max=#{targets_max} dps_on_targets=#{dps} left=#{inspect(for {_, u} <- left, do: u.entity.health)}"
         )
 
         # the turret stage only costs time (the turrets never hurt the player), so a slow
