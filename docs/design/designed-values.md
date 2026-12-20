@@ -12552,6 +12552,50 @@ Nexus Survival Kit, had been salvaged into materials).
   dump's `item_containers` or `item_salvages`. Recorded retail openings would
   help establish the actual pools, quantities and odds.
 
+- **Winterfest Promotional Pack (85133, silver), Winterfest Bonus Bag
+  (85134, gold) and Proto-Bow Collection (85108) give one item per
+  opening.** One roll per bag, one kind of item, no currency: no opening
+  seen in the recordings (7 packs, 4 bags) paid ColdCash, gold or any
+  other currency. `Crafting.LootBags.roll_pick/3` picks a group by weight,
+  then one alternative of the group with equal chance. Bronze has no bag:
+  none was seen.
+
+  | Bag | Group | Weight | Mark |
+  |---|---|---|---|
+  | Pack | 2 x Proto-Bow Collection (85108) | 4 | seen 4 of 7 |
+  | Pack | 5 x Winterfest Cider (85114), a consumable | 1 | seen 1 of 7 |
+  | Pack | Winterfest Festive Emblem (50448), decor | 1 | seen 1 of 7 |
+  | Pack | Winterfest Sno-Blo-Matic (50436), decor | 1 | seen 1 of 7 |
+  | Bag | a Superb Winterfest hat of the opener's armour class (assault or support, equal chance) | 3 | seen 3 of 4 |
+  | Bag | Papa Phineas's Jacket (84811), costume | 1 | seen 1 of 4 |
+  | Collection | one of the six Proto-Bows (85102 to 85107), equal chance | 1 each | six exist; orange and purple seen |
+
+  **Provenance: guess** for every weight (the counts seen, not the retail
+  chances), **our choice**. Basis: the recordings listed in the Winterfest
+  bag evidence note (7 pack and 4 bag openings). The Sno-Blo-Matic is
+  50436, the twin of the Festive Emblem 50448 that was seen (it has no
+  binding, `bind_flags` 0, like 50448); 85318 has the same name and binds
+  on pickup (`bind_flags` 8, the bind-on-pickup bit, as the blue Emblem
+  85306 does), and the recording does not tell the two apart. Both map to
+  a housing decor (Item2HousingDecor), and the opening sends the decor
+  straight to the crate (the recording says "sent to your Crate"); only
+  the pack's own two decor items go there, decor from any other bag stays
+  in the bags. Side effect, kept as `add_item_to_crate` already works for
+  any decor item: the crate step makes the opener's residence when the
+  character has none. When the crate refuses (the owned-decor limit is
+  reached) the item stays in the bags. Hats: seen only at level 50 and for
+  light and medium armour (Merrymaker's Cover, Reveler's Cap, Reveler's
+  Cover). Inferred from the item rows (provenance guess, basis Item2 85494
+  to 85528): heavy armour has the Carouser's Cap and Hat (no Cover exists
+  for it; the Hat is taken as its second hat); a character below level 50
+  gets the highest level step it has reached (Exceptional 40, Fine 30,
+  Polished 20, plain 10), below level 10 the plain step; medium armour's
+  third hat (Reveler's Hat) is left out. The Bonus Bag's other five
+  costume pieces (84810, 84812 to 84815) and other decor are not in the
+  bag: only what was seen. Not known: the real chances; whether a
+  heavy-armour player is shown a Hat or a Cover; the item a Bonus Bag's
+  "snow globe" and "poster" came from.
+
 - **Challenger's Gear Bags (85149–85236) and Gear Crates (85237–85244)
   each give one item for the opener's class.** The tooltips specify the
   slot for named bags and the quality for both kinds. A named bag has a
