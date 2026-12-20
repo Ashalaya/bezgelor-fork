@@ -5840,9 +5840,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     derived (the directions compared in the client).
   - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
     holdout); which way the assistant faces; that the canimid go for the players only (in the recording they hurt the
-    assistant a little, and nothing came of it).
-  Where: `designed_quest_holdouts.json`, `designed_scenery.json`, the rest as above. Status: the client and the recording,
-  designed (as listed).
+    assistant a little, and nothing came of it); that a lost holdout waits for him to be talked to again: standing on the
+    rock does not start it, as for Holt in "Gallow's Departed".
+  Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `BezgelorWorld.Path.Holdout` `@abreast_m` (2.5 m), the
+  rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
   holdouts above. Coming to the pool did the step until then.
   - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four

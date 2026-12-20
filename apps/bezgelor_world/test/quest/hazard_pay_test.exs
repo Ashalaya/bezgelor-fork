@@ -35,22 +35,6 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
   @success 9
   @patience 30_000
 
-  setup do
-    id = 96_000 + 10 * System.unique_integer([:positive])
-    MemoryStore.reset(id)
-    on_exit(fn -> MemoryStore.reset(id) end)
-    scripts = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
-
-    zone =
-      start_zone(
-        world_id: 1061,
-        instance_id: 885_000 + System.unique_integer([:positive]),
-        scripts: scripts
-      )
-
-    {:ok, id: id, zone: zone}
-  end
-
   describe "the data" do
     test "the holdout is the step's event, started by talking to the assistant, who says the client's lines" do
       assert %{
@@ -99,13 +83,30 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
   end
 
   describe "the holdout" do
+    # (a zone for these tests only: the others read the data)
+    setup do
+      id = 96_000 + 10 * System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      scripts = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
+
+      zone =
+        start_zone(
+          world_id: 1061,
+          instance_id: 885_000 + System.unique_integer([:positive]),
+          scripts: scripts
+        )
+
+      {:ok, id: id, zone: zone}
+    end
+
     test "talking to the assistant starts it, and the last wave's death does the step", %{
       id: id,
       zone: zone
     } do
       guid = on_rock(zone, id)
-      # (nor the clock that looks for who stands there: he starts it)
-      hold_timers(zone, script(zone, "QuestHoldouts").id, 10_000)
+      # (nor the clock that looks for who stands there, every 2 s: he starts it)
+      hold_timers(zone, script(zone, "QuestHoldouts").id, 0)
       talk(zone, guid)
       run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
 
@@ -125,11 +126,16 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
         for {x, z} <- places,
             do: assert(:math.sqrt((x - at.position0) ** 2 + (z - at.position2) ** 2) < 5.1)
 
+        before = wave_timers(zone)
         for c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000)
 
-        if i < 4,
-          do:
-            assert(eventually(fn -> pauses(zone) == List.duplicate(5_000, i + 1) end, @patience))
+        # (the pause after this wave: the newest of the run's :wave timers, set by its last death; the last wave has none)
+        if i < 4 do
+          assert eventually(fn -> wave_timers(zone) != before end, @patience),
+                 "no pause after wave #{i + 1}"
+
+          assert List.last(wave_timers(zone)) == 5_000, inspect(wave_timers(zone))
+        end
       end
 
       assert ending() == {@event, @success}
@@ -190,9 +196,8 @@ defmodule BezgelorWorld.Quest.HazardPayTest do
     ours.()
   end
 
-  # The waits from a wave's death to the next (the others are the first wave's 2 s and the clock's 32).
-  defp pauses(zone),
-    do: for({_, {:timer, :wave, ms}} <- actions(zone), ms not in [2_000, 32_000], do: ms)
+  # The times of the run's :wave timers, in the order they were set (the zone keeps its last 100 actions: read soon).
+  defp wave_timers(zone), do: for({_, {:timer, :wave, ms}} <- actions(zone), do: ms)
 
   defp objectives(id),
     do: Enum.find_value(MemoryStore.load(id), &(&1.id == @quest && &1.objectives))

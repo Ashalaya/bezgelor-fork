@@ -72,6 +72,9 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
 
+      assert counts =~ "Talking to Assistant Jr. Field Marketing Agent starts them" == (holdout.quest_id == 7166),
+             holdout.name
+
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
       place =
         case holdout.objective_id do
