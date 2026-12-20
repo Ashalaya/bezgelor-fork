@@ -9,6 +9,7 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemGiftsTest do
       area abilities and their gifts taken at once).
     * A quest unit's item is different: while the player has one waiting, no second one drops
       (`BezgelorWorld.Zone.VirtualItemLootTest`). That stays so.
+    * Every unit of the objective's TargetGroup leaves a gift, unless a script marked it `no_gift`.
     * The pick-up that fills the count lets the zone's scripts act (spawn, kill) like any other credit.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -28,6 +29,9 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemGiftsTest do
     @impl true
     def on_signal(:spawn, {creature_id, {x, y, z}, count}, _ctx),
       do: [{:spawn, creature_id, {x / 1, y / 1, z / 1}, level: 50, count: count}]
+
+    def on_signal(:mark, creature_id, _ctx),
+      do: [{:set_flags, {:creature_id, creature_id}, %{no_gift: true}}]
 
     def on_signal(_name, _data, _ctx), do: :ok
 
@@ -107,6 +111,30 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemGiftsTest do
     Instance.loot(zone, player, :vacuum)
     assert eventually(fn -> count(zone) == 10 end, 5_000) || flunk("the count is #{count(zone)}")
     assert gifts(zone) == []
+    assert script_errors(zone) == []
+  end
+
+  test "a door a script marked no_gift leaves none; a present, and a door nobody marked, leave one each",
+       %{zone: zone, player: player} do
+    # (the store's TargetGroup lists the door beside the presents)
+    door = fn x ->
+      :ok = trigger(zone, "Store", :on_signal, [:spawn, {@door, {x, 0.0, 0.0}, 1}])
+      [guid] = alive(zone, @door)
+      guid
+    end
+
+    marked = door.(8.0)
+    :ok = trigger(zone, "Store", :on_signal, [:mark, @door])
+    damage(zone, marked, player, 100_000_000)
+    assert gifts(zone) == [], "a unit marked no_gift left a gift"
+
+    break(zone, player, 1)
+
+    assert length(gifts(zone)) == 1,
+           "a present beside a marked door left #{length(gifts(zone))} gifts"
+
+    damage(zone, door.(10.0), player, 100_000_000)
+    assert length(gifts(zone)) == 2, "a unit nobody marked no longer leaves its gift"
     assert script_errors(zone) == []
   end
 

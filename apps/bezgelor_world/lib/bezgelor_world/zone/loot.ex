@@ -170,7 +170,9 @@ defmodule BezgelorWorld.Zone.Loot do
         do: forget(state, creature.guid),
         else: roll(state, killer, guids, creature)
 
-    event_virtual_dropped(state, guids, creature)
+    if flagged?(state, creature.guid, :no_gift),
+      do: state,
+      else: event_virtual_dropped(state, guids, creature)
   end
 
   def killed(state, _killer, _guids, _creature), do: state
@@ -194,8 +196,12 @@ defmodule BezgelorWorld.Zone.Loot do
   # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
   # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
   # nothing. docs/design/designed-values.md ("Loot").
-  defp no_loot?(state, guid),
-    do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
+  defp no_loot?(state, guid), do: flagged?(state, guid, :no_loot)
+
+  # The flag `no_gift` is the same for a public event's item: a unit the objective's TargetGroup lists but
+  # that does not hold the item (the Doorbuster's store doors, listed beside the presents).
+  defp flagged?(state, guid, flag),
+    do: match?(%{script_flags: %{^flag => true}}, Map.get(state.zone_creatures.creatures, guid))
 
   defp forget(state, guid) do
     l = loot(state)
