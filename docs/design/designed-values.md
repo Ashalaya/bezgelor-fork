@@ -12662,11 +12662,39 @@ Nexus Survival Kit, had been salvaged into materials).
   owner's call (the random bag is fixed). They were refused and kept
   before (reports 1514, 1800). Where: `Crafting.LootBags`,
   `Crafting.Salvage`. Status: currency and size derived, amounts designed.
+- **The Plump Purse (84942) gives 125 x the opener's level squared copper.** A
+  Daily Rewards bag (DailyLoginReward through AccountItem) on login day 17 and
+  every 30 days after. Its tooltip ("A bag of money!") names no amount: 125 x
+  level^2 copper is a hundred kills at the opener's level (1.25 x level^2 kill
+  credits), 31 gold 25 silver at level 50. It was refused and kept before.
+  Where: `Crafting.LootBags.level_bag/1` and `for_level/2`, `Crafting.Salvage`.
+  Status: designed guess; retail contents unknown.
+- **The Nexus Survival Kit (83615) gives five VendiShots and five food of the
+  opener's step, and five Go Juice (14892).** A Daily Rewards bag
+  (DailyLoginReward through AccountItem) on login day 1. Its tooltip ("Without
+  this, you're a goner.") names no item. A first-hand report from the
+  free-to-play PTR, before that launch, names them: "The Nexus Survival Kit from
+  the Day 1 login reward gave me 5 Salted Steaks, 5 Vendishot Mk V (medkits),
+  and 5 Go Juice (grants swiftness for 10s)" (Notes from Nexus, "Daily Login
+  Reward List", 19 August 2015,
+  [archived](https://web.archive.org/web/20150820044334/http://wildstar.bigdamnheroes.org/?p=1657);
+  the post warns the list may change by launch). Salted Steak (81911) and
+  VendiShot Mk. V (81921) are the level-20 step of two Item2 ladders: VendiShot
+  Mk. I to Mk. X (81917-81926) and food from Unflavored Jerky to Cold Pasta
+  (81907-81916), with required levels 1, 5, 10,
+  15, 20, 25, 30, 35, 40 and 45. The report does not give the opener's level,
+  so the kit gives the highest step of each ladder the opener can use: Mk. I and
+  Unflavored Jerky at levels 1-4, Mk. V and Salted Steak at 20-24, Mk. X and Cold
+  Pasta from 45. Go Juice needs level 5; a kit opened before that still gives
+  it. It was refused and kept before. Where: `Crafting.LootBags.level_bag/1` and
+  `for_level/2`, `Crafting.Salvage`. Status: items reference (a pre-launch PTR
+  report); the step by the opener's level a designed guess.
 - **Not designed, so refused:** the other loot bags of the login days
-  (Plump Purse, Crafting Vouchers, Elder Gem
+  (Crafting Vouchers, Elder Gem
   Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
   Runecrafting Bag, Crafting Material Bag, Phageform Mount
-  Customization, Nexus Survival Kit; the Housing Decor Bag now opens, below). Their tooltips name what they hold, but
+  Customization; the Housing Decor Bag now opens, below; the Plump Purse and the Nexus Survival Kit now open, above).
+  Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
 

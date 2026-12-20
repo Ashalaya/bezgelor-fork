@@ -324,7 +324,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
     cond do
       bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do: bag_yield(bag, character.id, rand),
+          do: bag_yield(level_contents(bag, character), character.id, rand),
           else: {:error, :level_too_low}
 
       items = QuestSalvage.contents(item.item_id) ->
@@ -377,6 +377,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
       end
     end)
   end
+
+  # A Daily Rewards bag whose contents follow the opener's level (LootBags.for_level/2).
+  defp level_contents(%{by_level: kind} = bag, character) do
+    {items, credits} = LootBags.for_level(kind, level(character))
+    %{bag | items: items, credits: credits}
+  end
+
+  defp level_contents(bag, _character), do: bag
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 
