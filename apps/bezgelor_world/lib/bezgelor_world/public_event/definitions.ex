@@ -355,6 +355,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       main_event_objective: run["main_event_objective"],
       main_event_data: run["main_event_data"],
       time_goals: int_map(run["time_goals"], & &1),
+      areas: int_map(run["areas"], & &1),
+      units: %{interactive: get_in(run, ["units", "interactive"]) || []},
       redraw: run["redraw"] != false,
       reward: reward(run["reward"])
     }

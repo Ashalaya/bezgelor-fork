@@ -143,6 +143,44 @@ defmodule BezgelorWorld.PublicEvent.Run do
     end
   end
 
+  @doc """
+  The closed stations' areas: `{x, z, radius}` for each WorldLocation2 of a station in `run.areas`
+  that `run.finished` does not name (a station with no finished list has none). The areas are the
+  client's: a station's gather and the areas of its objectives.
+  """
+  @spec closed_areas(map()) :: [{float(), float(), float()}]
+  def closed_areas(definition) do
+    run = Map.get(definition, :run) || %{}
+
+    case Map.get(run, :finished) do
+      nil ->
+        []
+
+      finished ->
+        for {station, locations} <- Map.get(run, :areas) || %{},
+            station not in finished,
+            location <- locations,
+            {:ok, w} <- [BezgelorData.get_world_location(location)],
+            do: {w.position0 / 1, w.position2 / 1, w.radius / 1}
+    end
+  end
+
+  @doc """
+  Whether a unit of creature `creature_id` standing at `{x, y, z}` is an interactive unit of a closed
+  station: the definition's `run.units.interactive` names it and it stands within a closed area
+  (`closed_areas/1`, measured on the ground). Scenery and the units of an open station are never
+  closed here.
+  """
+  @spec closed_unit?(map(), non_neg_integer(), {number(), number(), number()}) :: boolean()
+  def closed_unit?(definition, creature_id, {x, _y, z}) do
+    interactive = get_in(definition, [:run, :units, :interactive]) || []
+
+    creature_id in interactive and
+      Enum.any?(closed_areas(definition), fn {ax, az, r} ->
+        :math.sqrt((x - ax) * (x - ax) + (z - az) * (z - az)) <= r
+      end)
+  end
+
   defp creatures_of(definition, groups) do
     credit = Map.get(definition, :credit) || %{}
     abilities = Map.get(definition, :abilities) || %{}

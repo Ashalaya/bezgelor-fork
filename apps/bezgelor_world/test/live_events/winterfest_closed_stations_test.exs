@@ -196,6 +196,72 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
     end
   end
 
+  describe "walking into each closed station's area, unit by unit" do
+    setup do
+      Stations.check!()
+      :ok
+    end
+
+    test "finds none of its interactive units standing, for every closed station" do
+      definition = definition()
+      finished = definition.run.finished
+      interactive = definition.run.units.interactive
+      areas = definition.run.areas
+
+      # Each closed station: its areas (the client's WorldLocation2 rows), and the instance's units of
+      # the interactive kinds inside them, read from the document, not from the code under test.
+      closed =
+        for {station, locations} <- areas, station not in finished do
+          circles =
+            for id <- locations,
+                {:ok, w} <- [BezgelorData.get_world_location(id)],
+                do: {w.position0 / 1, w.position2 / 1, w.radius / 1}
+
+          units =
+            for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+                spawn.creature_id in interactive,
+                {x, _y, z} = spawn.position,
+                Enum.any?(circles, fn {cx, cz, r} ->
+                  :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) <= r
+                end),
+                do: spawn
+
+          {station, units}
+        end
+
+      assert Enum.sum(for {_, units} <- closed, do: length(units)) > 0,
+             "no interactive unit of a closed station is placed in its area: nothing to walk to"
+
+      zone =
+        start_zone(
+          world_id: @mall,
+          instance_id: 4_304,
+          scripts: Stations.zone_scripts(),
+          instance: %{kind: :expedition, difficulty: 0, defeated: []}
+        )
+
+      player =
+        enter(zone, connection(), id: 975_900_002, position: wl(@entry), character: [level: 20])
+
+      assert eventually(fn -> running(zone) != nil end, 8_000) ||
+               flunk("the arrival did not start event #{@event}")
+
+      for {station, units} <- closed, spawn <- units do
+        {x, y, z} = spawn.position
+        move(zone, player, {x, y, z})
+
+        standing =
+          for unit <- creatures_of(zone, spawn.creature_id, {x, y, z}, 3.0),
+              unit.ai.state != :dead,
+              do: unit.entity.guid
+
+        assert standing == [],
+               "closed station #{station}: creature #{spawn.creature_id} (#{spawn.id}) stands at " <>
+                 "#{inspect({x, y, z})}, so a player can use it"
+      end
+    end
+  end
+
   defp placed_count(definition, closed) do
     creatures = closed |> Enum.flat_map(&creatures_of_group(definition, &1))
 
