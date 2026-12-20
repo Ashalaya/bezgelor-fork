@@ -17,7 +17,9 @@ defmodule BezgelorWorld.Spell.SettlerProtectionFieldTest do
     {zone, world_id} = start_zone()
     player = enter_player(zone, 1, position: @pos, health: 100_000, class: 1, level: 10, faction: 166, report: false)
     {x, y, z} = @pos
-    foe = spawn_creature(world_id, {x + 4.0, y, z}, health: 100_000, level: 10)
+    # A level 1 foe: the field's hits draw it on the holder, and its blows must stay far below the
+    # field's 20 % of the holder's health a tick (parameter type 7, 0.2) to tell the two apart.
+    foe = spawn_creature(world_id, {x + 4.0, y, z}, health: 100_000, level: 1)
     {:ok, zone: zone, player: player, foe: foe}
   end
 
@@ -29,6 +31,7 @@ defmodule BezgelorWorld.Spell.SettlerProtectionFieldTest do
     first = eventually(fn -> (h = health(ctx.zone, ctx.foe)) < 100_000 && h end, 4_000, "no field tick on the foe")
     eventually(fn -> health(ctx.zone, ctx.foe) < first end, 4_000, "the field struck only once")
 
-    assert player(ctx.zone, ctx.player).health == 100_000
+    # Two ticks of the field on the holder would have taken 36 % of its health.
+    assert player(ctx.zone, ctx.player).health > 90_000
   end
 end
