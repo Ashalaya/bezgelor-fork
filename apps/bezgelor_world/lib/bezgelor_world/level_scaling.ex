@@ -19,6 +19,12 @@ defmodule BezgelorWorld.LevelScaling do
       the client: 10 on a level 50 player gives `GetBasicStats().nEffectiveLevel`
       10, `GetLevel()` 10 and `IsMentoring()` true; 0 clears it.
 
+  Boost: in a world whose flags have bit 8 (the SuperMall, Shade's Eve; `boost_level/2`) a
+  living player below 50 plays at level 50 for as long as it is in the world (`:boost` in its
+  info, set on entry and by the wake, cleared by death). Its base properties are those of level 50
+  and its items' power levels are scaled up by 50 / real level. A boost is not a scaling down: a
+  rallied run never boosts. Stat 11 says 50 while it lasts.
+
   Rally: a normal-difficulty instance created with the rally option (the
   portal dialog's "Rally to Group Level", and every normal dungeon and
   adventure the Group Finder makes, as retail is remembered to have done; no
