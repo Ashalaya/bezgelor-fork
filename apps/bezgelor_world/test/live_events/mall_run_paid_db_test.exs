@@ -221,7 +221,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the run outlived its player")
   end
 
-  test "a complete run is paid 45 in the database, and a second run after leaving pays 45 more", %{
+  test "a complete run pays 45 in the database, and a second run after leaving pays 45 more", %{
     character: character
   } do
     id = character.id
