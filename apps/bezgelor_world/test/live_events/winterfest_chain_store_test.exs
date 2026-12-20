@@ -244,6 +244,21 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     assert script_errors(zone) == []
   end
 
+  test "a member outside the chain's reach is not caught: the sweep passes them by" do
+    zone = zone()
+    # Fifty metres from the store's anchors and bots: well outside the 3.5 m reach.
+    {x, y, z} = @center
+    _player = enter(zone, connection(), position: {x + 50.0, y, z}, health: 10_000_000)
+    open(zone)
+
+    assert :ok = trigger(zone, "ChainStore", :on_timer, [:chain_sweep, nil])
+    collect_packets_for(500)
+
+    assert %{caught?: false} = script_state(zone, "ChainStore")
+    refute match?(%{status: :failed}, objective(zone, @lose_rule))
+    assert script_errors(zone) == []
+  end
+
   test "a caught store is still won: the other twelve trinkets win it after a catch" do
     zone = zone()
     player = enter(zone, connection(), position: anchor(zone).entity.position, health: 10_000_000)
