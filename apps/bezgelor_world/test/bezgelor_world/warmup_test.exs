@@ -5,9 +5,23 @@ defmodule BezgelorWorld.WarmupTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.{Challenge, Faction, Warmup}
-  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
-  alias BezgelorWorld.Zone.Pets
+  alias BezgelorWorld.{Challenge, CreatureManager, Faction, ScriptCase, Warmup}
+
+  alias BezgelorWorld.Quest.{
+    Abilities,
+    Info,
+    MemoryStore,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    ScanSteps,
+    StarterItems,
+    StepForms,
+    TagAuras
+  }
+
+  alias BezgelorWorld.Spell.AuraEffects
+  alias BezgelorWorld.Zone.{Instance, Pets}
 
   @moduletag timeout: 300_000
 
@@ -20,9 +34,18 @@ defmodule BezgelorWorld.WarmupTest do
     BezgelorWorld.Quest.DesignedCalls,
     ScanSteps,
     TagAuras,
+    StarterItems,
+    StepForms,
     Challenge,
     Faction,
     BezgelorWorld.Zone.CreatureCombat
+  ]
+
+  # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
+  @keys [
+    {Relations, :faction_groups},
+    {Relations, :faction_group_creatures},
+    {AuraEffects, :activate_spells}
   ]
 
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
@@ -40,6 +63,8 @@ defmodule BezgelorWorld.WarmupTest do
   defp reset_tables do
     for {key, _} <- :persistent_term.get(), owned?(key), do: :persistent_term.erase(key)
   end
+
+  defp owned?(key) when key in @keys, do: true
 
   defp owned?(key),
     do: is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) in (@modules ++ @data_modules)
@@ -92,6 +117,10 @@ defmodule BezgelorWorld.WarmupTest do
     Challenge.area_index()
     Pets.pet_attack(33_353)
     Pets.swing_phase(33_353, 1)
+    StarterItems.items(1)
+    StepForms.wanted(QuestLog.new())
+    Relations.faction_group_creatures(3513)
+    AuraEffects.activate_spell?(1)
   end
 
   setup do
@@ -125,6 +154,67 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> ScanSteps.unit?(24_999) end) == []
     assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
+  end
+
+  # Quest 6296 of the Everstar Grove and the creature that gives it.
+  @quest 6296
+  @giver 27_755
+
+  # The first quest accepted after a restart held zone 990 for 1,228 ms, after the warm-up had ended:
+  # the accept built the starter items and the faction groups from the creature table.
+  test "after the start-up tables and run/0 the first quest accept in a zone reads no table" do
+    {zone, pid, guid} = zone_with_player()
+    boot_tables()
+    reset_tables()
+    assert :creatures_full in zone_scans(zone, pid, fn -> accept(zone, guid) end)
+
+    {zone, pid, guid} = zone_with_player()
+    reset_tables()
+    Warmup.run()
+    assert zone_scans(zone, pid, fn -> accept(zone, guid) end) == []
+  end
+
+  # What `BezgelorWorld.Application` builds before `Warmup.run/0`.
+  defp boot_tables do
+    Relations.warm()
+    ObjectiveRules.pass_through_units()
+    Info.warm()
+  end
+
+  defp zone_with_player do
+    id = 7_000_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(id) end)
+    zone = ScriptCase.start_zone()
+    {:ok, giver} = CreatureManager.spawn_creature(1, {1.0, 0.0, 0.0}, elem(zone, 0))
+    :ok = Instance.update_creature(zone, giver, &put_in(&1.entity.creature_id, @giver))
+    guid = ScriptCase.enter(zone, ScriptCase.connection(), id: id, character: [race: 4])
+    {zone, GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), {guid, id}}
+  end
+
+  defp accept(zone, {guid, id}) do
+    Instance.quest_accept(zone, guid, @quest)
+    _ = Instance.info(zone)
+    assert %{state: 1} = MemoryStore.dump(id).quests[@quest]
+  end
+
+  # As `scans/1`, for the zone process.
+  defp zone_scans(zone, pid, fun) do
+    :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
+    1 = :erlang.trace(pid, true, [:call])
+    fun.()
+    _ = Instance.info(zone)
+    1 = :erlang.trace(pid, false, [:call])
+    ref = :erlang.trace_delivered(pid)
+    assert_receive {:trace_delivered, ^pid, ^ref}, 5_000
+    zone_tables([])
+  end
+
+  defp zone_tables(acc) do
+    receive do
+      {:trace, _pid, :call, {BezgelorData.Store, :list, [table]}} -> zone_tables([table | acc])
+    after
+      0 -> acc
+    end
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

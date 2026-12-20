@@ -8,11 +8,19 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   @moduletag :no_client_data
 
-  alias BezgelorWorld.Quest.{ScanSteps, TagAuras}
+  alias BezgelorWorld.Quest.{Relations, ScanSteps, StarterItems, StepForms, TagAuras}
+  alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Warmup
 
   test "the first use of a unit finds its tables built at start-up" do
     assert {:scan_steps, &ScanSteps.all/0} in Warmup.steps()
     assert {:tag_auras, &TagAuras.givers/0} in Warmup.steps()
+  end
+
+  test "the first quest accept, kill objective and caster-held spell find theirs" do
+    assert {:starter_items, &StarterItems.by_quest/0} in Warmup.steps()
+    assert {:step_forms, &StepForms.rules/0} in Warmup.steps()
+    assert {:faction_group_creatures, &Relations.warm_faction_groups/0} in Warmup.steps()
+    assert {:activate_spells, &AuraEffects.activate_spells/0} in Warmup.steps()
   end
 end
