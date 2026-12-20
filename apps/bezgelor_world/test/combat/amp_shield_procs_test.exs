@@ -22,6 +22,11 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
   # least 50% (condition 37078) ("While above ? shields gain an Empower").
   @boost 904
   @boost_empower 61_051
+  # Fortify (Warrior AMP 164): augment 59143; its proxy holder 78219 picks one Defense by the shield's
+  # level (Tier 3 78221 at 50% and more, Tier 2 78220 at 25-50%, Tier 1 60993 below) and removes the
+  # others ("While Shields are active gain a Defense").
+  @fortify 164
+  @fortify_tiers [78_221, 78_220, 60_993]
 
   setup do
     packet_log()
@@ -31,8 +36,11 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
 
   defp via({world_id, instance}), do: GenServer.whereis(Instance.via_tuple(world_id, instance))
 
-  defp stalker(ctx, id, amp) do
-    player = enter_player(ctx.zone, id, class: @stalker, level: 50, position: @pos)
+  defp stalker(ctx, id, amp), do: holder(ctx, id, amp, @stalker)
+
+  defp holder(ctx, id, amp, class) do
+    player = enter_player(ctx.zone, id, class: class, level: 50, position: @pos)
+    give_shield(ctx, player)
 
     if amp do
       {:ok, %{spell4IdAugment: augment}} = Amps.get(amp)
@@ -52,6 +60,17 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
   defp auras(ctx, player), do: Map.get(info(ctx, player), :auras) || %{}
   defp has?(ctx, player, spell4), do: Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
   defp ids(ctx, player), do: auras(ctx, player) |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.sort()
+
+  # A full shield of 1,000 (property 41, ShieldCapacityMax: a test character wears no shield).
+  defp give_shield(ctx, player) do
+    :sys.replace_state(via(ctx.zone), fn state ->
+      update_in(state.player_info[player], fn info ->
+        info
+        |> Map.put(:properties, Map.put(Map.get(info, :properties) || %{}, 41, 1000.0))
+        |> Map.put(:shield, 1000)
+      end)
+    end)
+  end
 
   # A shield of 1,000 (property 41, ShieldCapacityMax: a test character wears no shield), empty, free
   # to regenerate at once, and without the buff.
@@ -100,5 +119,22 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
     eventually(fn -> info(ctx, player).shield > 0 end, 20_000, "the shield never regenerated")
     Process.sleep(500)
     refute has?(ctx, player, @boost_empower)
+  end
+
+  test "Fortify: a Defense stays while the shield is up", ctx do
+    player = holder(ctx, 973, @fortify, 1)
+
+    # What the player holds every 100 ms for 3 s, printed for the log.
+    timeline =
+      for step <- 0..29 do
+        Process.sleep(100)
+        held = Enum.filter([78_219 | @fortify_tiers], &has?(ctx, player, &1))
+        {step * 100, info(ctx, player).shield, held}
+      end
+
+    IO.puts("Fortify timeline (ms, shield, held of 78219/78221/78220/60993): #{inspect(timeline, limit: :infinity)}")
+
+    assert Enum.any?(@fortify_tiers, &has?(ctx, player, &1)),
+           "no Fortify Defense on a full shield; the player's auras: #{inspect(ids(ctx, player))}"
   end
 end
