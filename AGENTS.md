@@ -92,6 +92,11 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   on one database block each other's sandbox transactions.
 * **Timing.** Every app except `bezgelor_world` finishes in about a minute. The world suite takes minutes (many
   more with the oracle); give it time and do not fix a timeout by sleeping.
+* **Telling a run's failures from main's.** `python3 -I tools/test_compare.py --main <main-run logs> --run <run logs>`
+  reads the `mix test` output of a run and of reference runs of main and prints three groups: new, also on main (n of m
+  runs) and gone (red in every main run, green now). A failure is told by its name and its message, so a test that
+  fails on main now and then cannot hide a different failure of the same test. Its tests: `python3 -I
+  tools/test_test_compare.py`.
 * **Test-only time scale.** `BezgelorCore.TimeScale.scale_ms(:respawn, ms)` shortens creature respawn delays (and
   the period a used quest unit stays used, and a harvest node's respawn) by a factor. It is off by default, it can
   only be above 1 in a `MIX_ENV=test` build, and nothing else is scaled: cast times, combat, cooldowns and
