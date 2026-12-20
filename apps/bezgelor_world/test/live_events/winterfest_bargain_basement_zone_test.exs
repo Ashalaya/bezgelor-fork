@@ -34,7 +34,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       world_id: @mall,
       instance_id: 4_609,
       public_events: [Stations.with_finished(Stations.definition(), [@gather])],
-      scripts: Stations.zone_scripts(),
+      scripts:
+        Stations.zone_scripts([
+          {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}
+        ]),
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
   end
@@ -72,19 +75,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, step}])
   end
 
-  # Goes to `n` plushies of the store and takes each.
-  defp collect(zone, player, n) do
-    plushies =
-      zone
-      |> creatures_of(@plushie, {0.0, 0.0, 0.0}, 100_000.0)
-      |> Enum.filter(&(&1.ai.state != :dead and (&1.entity.health || 0) > 0))
-      |> Enum.take(n)
+  defp plushies(zone), do: creatures_of(zone, @plushie, {0.0, 0.0, 0.0}, 100_000.0)
 
-    assert length(plushies) == n, "only #{length(plushies)} plushies stand in the store"
-
-    for unit <- plushies do
+  # Takes the plushies `guids` one after the other, each where it stands by then: they hop.
+  defp collect(zone, player, guids) do
+    for guid <- guids do
+      taken = objective(zone, @plushies).count
+      unit = Enum.find(plushies(zone), &(&1.entity.guid == guid))
       move(zone, player, unit.entity.position)
-      Instance.activate_unit(zone, player, unit.entity.guid, :plain)
+      Instance.activate_unit(zone, player, guid, :plain)
+
+      assert eventually(fn -> objective(zone, @plushies).count == taken + 1 end, 3_000),
+             "plushie #{taken + 1} did not count: #{inspect(objective(zone, @plushies))}"
     end
   end
 
@@ -124,8 +126,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     move(zone, player, wl(@gather_marker))
     await_status(zone, @plushies, :active)
 
-    collect(zone, player, 10)
-    assert eventually(fn -> objective(zone, @plushies).count == 10 end, 5_000)
+    guids = for unit <- plushies(zone), do: unit.entity.guid
+    assert length(guids) == 40
+    {first, rest} = Enum.split(guids, 10)
+    collect(zone, player, first)
 
     run_out_the_clock(zone)
     await_status(zone, @clock, :failed, 3_000)
@@ -139,7 +143,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert status(zone, @showroom_gather) == :inactive
     assert wins(zone) == %{}, "a store nobody emptied is won: #{inspect(wins(zone))}"
 
-    collect(zone, player, 30)
+    collect(zone, player, rest)
     await_status(zone, @plushies, :succeeded)
     assert objective(zone, @plushies).count == 40
     assert status(zone, @clock) == :failed, "the missed time limit was made good"

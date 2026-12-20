@@ -4,7 +4,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
   drawn: the run plays the other four, and then starts and ends like any other. Its Main Event opens, its
   pay arrives, its medal is measured against what the four stations offer, and the shoppers leave through
   the Mall Exit Portal. A station lost on its clock, and one a game master moves on by hand
-  (`/c event advance 679 <objective> <n>`), leave the run going too.
+  (`/c event advance 679 <objective> 100`), leave the run going too.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -95,6 +95,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
       e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:status]
     end
   end
+
+  defp required(zone, id),
+    do: Enum.find(running(zone).objective_states, &(&1.id == id)).required
 
   defp await_status(zone, id, status, ms \\ 8_000) do
     eventually(fn -> status(zone, id) == status end, ms) ||
@@ -340,8 +343,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
       if station == @ferris do
         await_status(zone, @ferris, :active)
 
-        for {objective, n} <- [{@ferris, 1}, {@ferris_captures, 20}] do
-          said = Commands.event(["advance", "#{@event}", "#{objective}", "#{n}"], zone, player)
+        for objective <- [@ferris, @ferris_captures] do
+          # (a gather asks for as many shoppers as the run has, which the zone counts once a second)
+          assert eventually(fn -> required(zone, objective) > 0 end, 5_000)
+          said = Commands.event(["advance", "#{@event}", "#{objective}", "100"], zone, player)
           assert said =~ "Advanced", said
           await_status(zone, objective, :succeeded)
         end
