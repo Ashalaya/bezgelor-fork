@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Combat.AmpCcBreakProcsTest do
   # grants a Swiftness for 5s").
   @bust_and_move 536
   @swiftness 43_209
-  # Shatter Impairment (the Engineer's CC break, group 623) and Bolt Caster (not a CC break).
+  # Shatter Impairment (the Engineer's CC break, group 623) and a spell outside the group (Charged Shot's
+  # Surge C2 stage).
   @shatter_impairment 42_803
   @not_a_break 34_765
 
