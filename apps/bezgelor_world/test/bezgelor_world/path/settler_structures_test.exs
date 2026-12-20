@@ -124,6 +124,16 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     end
   end
 
+  test "a place a tester chose beside a depot puts the structure there" do
+    fort = {1248.222, -717.2263, -1967.276}
+    groups = Paths.improvement_groups_for_depot(48_020)
+
+    assert [{23_081, {x, y, z}, _yaw}] =
+             SettlerStructures.stand(group(2147), 0, 166, groups, fort, 22)
+
+    assert {x, y, z} == {1242.24, -717.26, -1966.66}
+  end
+
   test "a buff the client gives by using its station is not cast on the players near the depot" do
     # Basic Shield Capacity Booster 25867 (2 s activation) and the Attribute station 25697 stand for
     # their spells; the vendors' display spell (40746) has none.

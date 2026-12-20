@@ -46,6 +46,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   # A structure on the ring round its depot takes the terrain up to this many units above the
   # depot's height (a slope 7 units away), else the depot's height (`ring_ground/4`).
   @ring_snap 6.0
+  # ... and terrain only this far below it (`ring_ground/4`).
+  @ring_drop 0.5
 
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
@@ -113,7 +115,17 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   def stand(group, tier, faction_id, depot_groups, {dx, _dy, dz} = depot_pos, world_id) do
     case sighted(group.id, tier, world_id, depot_pos) do
       [] ->
-        placed(group, depot_groups, depot_pos, world_id, units(group, tier, faction_id))
+        case chosen_place(group.id, world_id, depot_pos) do
+          {px, py, pz} ->
+            for {creature, ox, oz} <- units(group, tier, faction_id) do
+              x = px + ox
+              z = pz + oz
+              {creature, {x * 1.0, py * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
+            end
+
+          nil ->
+            placed(group, depot_groups, depot_pos, world_id, units(group, tier, faction_id))
+        end
 
       units ->
         for {creature, {x, y, z}} <- units do
@@ -142,20 +154,32 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     end)
   end
 
-  # The terrain's height where it is near `y`, else `y`: a depot in an interior (Star-Comm Station in
-  # Levian Bay, the Elder Vault, 300 units under the hill) stands under the terrain, whose height there
-  # is the hilltop's.
+  # A place a tester chose for a group's structure beside one depot (`places` in
+  # `settler_structures.json`), where no one saw it and the ring put it in a prop the server does not
+  # know of (Fort Vigilance's crates): `{x, y, z}` or nil.
+  defp chosen_place(group_id, world_id, depot_pos) do
+    overrides_file()
+    |> Map.get(:places, [])
+    |> Enum.find_value(fn {g, w, depot, pos} ->
+      if g == group_id and w == world_id and distance(depot, depot_pos) <= @same_depot, do: pos
+    end)
+  end
+
   # A ring unit's height: terrain up to `@ring_snap` above the depot's height (a slope rising
-  # 7 units away), but only up to `@ground_snap` below it. Terrain further below is under a floor
+  # 7 units away), but only up to `@ring_drop` below it. Terrain further below is under a floor
   # the depot stands on: at Fort Vigilance (48020, Wilderrun) the terrain 4.4 units below the
-  # depot's platform put the Harvest Guide and the Tech-Totem vendor in the ground (playtest).
+  # depot's platform put the Harvest Guide in the ground, and 2 units below it the Travel Speed
+  # Booster under the platform's edge (playtest).
   defp ring_ground(world_id, x, y, z) do
     case Terrain.height_at(world_id, x, z) do
-      h when is_number(h) and h - y <= @ring_snap and y - h <= @ground_snap -> h
+      h when is_number(h) and h - y <= @ring_snap and y - h <= @ring_drop -> h
       _ -> y
     end
   end
 
+  # The terrain's height where it is near `y`, else `y`: a depot in an interior (Star-Comm Station in
+  # Levian Bay, the Elder Vault, 300 units under the hill) stands under the terrain, whose height there
+  # is the hilltop's.
   defp ground(world_id, x, y, z, snap \\ @ground_snap) do
     case Terrain.height_at(world_id, x, z) do
       h when is_number(h) and abs(h - y) <= snap -> h
@@ -357,12 +381,14 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         "settler_structure_sightings.json"
       )
 
-  defp overrides do
+  defp overrides, do: Map.get(overrides_file(), :groups, %{})
+
+  defp overrides_file do
     key = {__MODULE__, :overrides}
 
     case :persistent_term.get(key, nil) do
       nil ->
-        overrides =
+        file =
           with {:ok, body} <-
                  File.read(
                    Path.join(
@@ -370,19 +396,28 @@ defmodule BezgelorWorld.Path.SettlerStructures do
                      "settler_structures.json"
                    )
                  ),
-               {:ok, %{"groups" => groups}} <- Jason.decode(body) do
-            Map.new(groups, fn g ->
-              {g["group_id"], Enum.map(g["units"], fn [c, x, z] -> {c, x, z} end)}
-            end)
+               {:ok, %{"groups" => groups} = json} <- Jason.decode(body) do
+            %{
+              groups:
+                Map.new(groups, fn g ->
+                  {g["group_id"], Enum.map(g["units"], fn [c, x, z] -> {c, x, z} end)}
+                end),
+              places:
+                for p <- Map.get(json, "places", []) do
+                  [dx, dy, dz] = p["depot"]
+                  [x, y, z] = p["position"]
+                  {p["group_id"], p["world_id"], {dx, dy, dz}, {x, y, z}}
+                end
+            }
           else
             _ -> %{}
           end
 
-        :persistent_term.put(key, overrides)
-        overrides
+        :persistent_term.put(key, file)
+        file
 
-      overrides ->
-        overrides
+      file ->
+        file
     end
   end
 end
