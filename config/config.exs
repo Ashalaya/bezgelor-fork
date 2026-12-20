@@ -146,8 +146,8 @@ config :bezgelor_world,
   creature_tick_cull: System.get_env("CREATURE_TICK_CULL", "off") == "on",
   # Each open world's spawn definitions are built once per node and kept in :persistent_term
   # (BezgelorWorld.Zone.SpawnDefs), shared by its zones, so the zones' garbage collections don't copy them.
-  # SPAWN_DEF_CACHE=off has every zone build its own, as before.
-  spawn_def_cache: System.get_env("SPAWN_DEF_CACHE", "on") != "off",
+  # Only the tests turn it off (config/test.exs).
+  spawn_def_cache: true,
   # How far players see each other (BezgelorWorld.Zone.PlayerViews; docs/design/designed-values.md, "Zone lag"): a
   # player is created for another within `range` metres and destroyed for it beyond `forget` (range + 20 unless set),
   # and what is about a player goes to those who have it. On from 1.2.1 at the creature view's 200 m. range: 0.0 is

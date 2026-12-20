@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   definition those steps return their input unchanged, so a creature is the same whichever
   path it came from, and the list being complete or not decides only how much is saved.
 
-  The key is `{BezgelorWorld.Zone.SpawnDefs, world_id, generation, entity_types}`. `generation/0`
+  The key is `{{BezgelorWorld.Zone.SpawnDefs, world_id}, generation, entity_types}`. `generation/0`
   names the data load, the code that builds the list and the settings it reads, so a data reload,
   a hot code load or a changed setting gives a new key. `entity_types` are the creatures the
   zone sends as another entity type (`Zone.InstanceHooks.entity_types/1`, which Alizar has):
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   or erased: replacing or erasing a `:persistent_term` key makes the VM copy the old value into
   every process that still points at it. Old keys stay until `prune/0` is called.
 
-  Off with `config :bezgelor_world, spawn_def_cache: false` (`SPAWN_DEF_CACHE=off`).
+  Off with `config :bezgelor_world, spawn_def_cache: false`, which the tests use.
   """
 
   use GenServer
@@ -145,8 +145,11 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   end
 
   @doc false
+  # The first element is a tuple on purpose: `BezgelorCore.HotLoad` erases the `{Module, ...}` keys
+  # of a module it loads, and erasing a list copies it into every zone that uses it. This key
+  # already changes with the code, so it needs no clearing.
   def key(world_id, generation, entity_types \\ %{}),
-    do: {__MODULE__, world_id, generation, entity_types}
+    do: {{__MODULE__, world_id}, generation, entity_types}
 
   @doc """
   The spawn list of `world_id` as it is stored: `Zone.Creatures.world_spawn_defs/1` without the
@@ -184,7 +187,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   def prune do
     current = generation()
 
-    for {{__MODULE__, _world_id, generation, _types} = key, _value} <- :persistent_term.get(),
+    for {{{__MODULE__, _world_id}, generation, _types} = key, _value} <- :persistent_term.get(),
         generation != current,
         reduce: 0 do
       count ->
@@ -196,7 +199,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   @doc false
   # Tests only: erases every stored list (with the copy into running zones that `prune/0` describes).
   def reset do
-    for {{__MODULE__, _world_id, _generation, _types} = key, _value} <- :persistent_term.get(),
+    for {{{__MODULE__, _world_id}, _generation, _types} = key, _value} <- :persistent_term.get(),
         do: :persistent_term.erase(key)
 
     :ok
@@ -205,7 +208,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   @doc "How many lists are stored, and the words they take (`:erts_debug.flat_size/1`)."
   @spec info() :: %{lists: non_neg_integer(), words: non_neg_integer()}
   def info do
-    for {{__MODULE__, _world_id, _generation, _types}, value} <- :persistent_term.get(),
+    for {{{__MODULE__, _world_id}, _generation, _types}, value} <- :persistent_term.get(),
         reduce: %{lists: 0, words: 0} do
       acc -> %{lists: acc.lists + 1, words: acc.words + :erts_debug.flat_size(value)}
     end
