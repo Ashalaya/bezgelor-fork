@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
   defp auras(ctx, player), do: Map.get(info(ctx, player), :auras) || %{}
   defp aura(ctx, player, spell4), do: Enum.find(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
 
-  defp cast(ctx, player, spell4) do
+  defp cast_at_self(ctx, player, spell4) do
     Instance.cast_spell(ctx.zone, player, %{spell4_id: spell4, target_id: player, user_initiated: false})
     Process.sleep(400)
   end
@@ -79,14 +79,14 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
   test "Surge Damage: a Spell Surged ability grants the Empower", ctx do
     player = slinger(ctx, 951, @surge_damage)
 
-    cast(ctx, player, @surged_stage)
+    cast_at_self(ctx, player, @surged_stage)
     assert_aura(ctx, player, @surge_empower)
   end
 
   test "Surge Damage: a spell outside the Spell Surged group grants nothing", ctx do
     player = slinger(ctx, 952, @surge_damage)
 
-    cast(ctx, player, @gate)
+    cast_at_self(ctx, player, @gate)
     Process.sleep(300)
     refute aura(ctx, player, @surge_empower)
   end
@@ -94,7 +94,7 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
   test "without the AMP a Spell Surged ability grants no Empower", ctx do
     player = slinger(ctx, 953, nil)
 
-    cast(ctx, player, @surged_stage)
+    cast_at_self(ctx, player, @surged_stage)
     Process.sleep(300)
     refute aura(ctx, player, @surge_empower)
   end
@@ -103,9 +103,9 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
     player = slinger(ctx, 954, @piercing_shots)
     base = PlayerResources.effective_properties(info(ctx, player))[122] || 0.0
 
-    cast(ctx, player, @surged_stage)
+    cast_at_self(ctx, player, @surged_stage)
     assert_aura(ctx, player, @piercing_empower)
-    cast(ctx, player, @surged_stage)
+    cast_at_self(ctx, player, @surged_stage)
 
     stacks = aura(ctx, player, @piercing_empower).stacks
     assert stacks == 2, "two Spell Surged casts 400 ms apart gave #{inspect(stacks)} stack(s)"
