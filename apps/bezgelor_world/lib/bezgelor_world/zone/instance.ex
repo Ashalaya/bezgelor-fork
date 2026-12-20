@@ -6794,10 +6794,15 @@ defmodule BezgelorWorld.Zone.Instance do
     }
   end
 
-  # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs).
+  # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs), and,
+  # when the cast had an innate cost, its procs on a paid cost (trigger 105, Spell.Procs).
   defp cast_procs(state, guid, spell4_id) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-    fire_player_procs(state, guid, :spell_cast, guid, source: source)
+    state = fire_player_procs(state, guid, :spell_cast, guid, source: source)
+
+    if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
+      do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
+      else: state
   end
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).
