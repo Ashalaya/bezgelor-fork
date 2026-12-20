@@ -18560,6 +18560,21 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
   area is that location and no table records where the retail gifts stood; the ring keeps them off each other and off the
   chest, the shopper and the boost units. Provenance: guess (gifts), derived (marker).
+- **The Carrying Weight meter** (2026-12-20): the client's meter is Hazard 249 (text 638999, 0 to 101, `hazardTypeEnum` 2;
+  the table's thresholds 20, 40 and 60 are not used). The server sends its ServerHazardList and ServerHazardAction to the
+  shopper: enabled by the first gift, updated as the load changes, 4 a unit (so the 25-unit shopper reads 100), and 0 at the
+  chest or on death. Basis: the recordings' steps of 4, 8 and 12% per gift weight, and the table's 0 to 101 range.
+  Provenance: reference for the text and range, derived for 4 a unit (from the seen steps). Not chosen: the thresholds' own
+  spells (77908-77910) are not applied. What a full shopper sees at 100%: the meter stops at 100 and a further gift is refused.
+- **The collecting cast** (2026-12-20): a gift is used as a cast of its creature row's `activateSpellCastTime`, which
+  the client's cast bar shows, and the pickup happens at its end (the engine's `ClientSideInteractions` path, not new code).
+  The rows give 500, 2000 and 5000 ms for 68832, 68833 and 68834. Provenance: reference (the rows); the recording's
+  "about 1.5 to 2.5 s" is not used and is not confirmed.
+- **The speed pads** (2026-12-20): the three units 68923 put Speed Boost Aura 80273 on a shopper who stands within 7 m of
+  a pad while the station is open (the row's `max_range` 7 m), and take it off when the shopper steps out of that reach.
+  The aura is taken off every shopper when the station ends. The aura's speed effect is the row's own (UnitPropertyModifier);
+  whether the client shows the aura's speed is not checked here. Provenance: reference (the aura and its range), guess (the
+  pads act on entry and exit, as the mechanic asks).
 - **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915 Activate
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
@@ -18575,8 +18590,6 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   Bargain Basement plushie. A script that is not the Shop and gets a foreign unit is still called; the hold depends on its
   own filter, not on the engine. Provenance: derived from the code and the test (an engine fact, not retail).
 - **Not done, and what the player does not get from this station**:
-  - the speed-boost units (68923, three of them) do nothing at runtime: no table says what touching one does, and nothing
-    applies its aura 80273;
   - the pickup sound and the gift's animation: the server plays the gift's activate spell (its look); no sound was
     looked for or played in this change;
   - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
@@ -18585,10 +18598,9 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the announcer lines are not sent: 638559 (gather), 638560, 638561 (the pay by weight), 638562 (the clock ran out),
     638563 (the end without the bonus), 638564 (the end with it) and 638744 (the start); the station's text is not
     played, and no line of the client's is attached to any step;
-  - the "Carrying Weight" meter (text 638999, 0 to 100%) is not shown: the client's own meter, which reads 4% a unit
-    in retail, is not driven by the server;
-  - the gift's cast (retail: "Collecting Tiny Trinket" and the others, about 1.5 to 2.5 s, the heavy one longest) is not
-    played: a pickup is instant here, and only the gift's own activate spell plays (see Presentation);
+  - the gift's cast is the row's, not the recording's: 500 ms for a Tiny Trinket, 2000 ms for a Natural Novelty and
+    5000 ms for a Heavy Hardware (creature rows 68832-68834, `activateSpellCastTime`). The recording's "about 1.5 to 2.5 s,
+    heavy longest" does not match the heavy gift's 5 s, and it is not confirmed which rows it was timed on;
 
 ## Default way back of the one-way ships (2026-12-05)
 
