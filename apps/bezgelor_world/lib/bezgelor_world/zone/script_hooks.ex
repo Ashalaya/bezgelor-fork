@@ -258,7 +258,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)
 
-  @doc "A player died: player on_death, map on_unit_death."
+  @doc """
+  A player died: player on_death, map on_unit_death, and the scripts of the zone's running public
+  events `on_death(player, killer, ctx)` (a station's shopper drops its load).
+  """
   def player_died(state, guid, killer, effect) do
     case player_view(state, guid) do
       nil ->
@@ -268,7 +271,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state
         |> fire_type(:player, :on_death, [player, killer], effect)
         |> fire_type(:map, :on_unit_death, [player, killer], effect)
+        |> fire_event_scripts_all(:on_death, [player, killer], effect)
     end
+  end
+
+  # Every running public event's scripts of the zone (`invoke/5` skips a hook a script does not define).
+  defp fire_event_scripts_all(state, hook, args, effect) do
+    keys = for {:public_event, _, _} = key <- Map.keys(scripts(state).instances), do: key
+    Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
   end
 
   @doc """
@@ -702,9 +712,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   ClientActivateUnit), interacted with (`:interact`), collected (`:loot`:
   ClientLootItem naming the unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
-  `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts
-  and of the unit's own scripts (an extension of NF: projectors, terminals and
-  other scripted objects). A scan or a collect reaches the unit's own scripts
+  `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
+  of the unit's own scripts (an extension of NF: projectors, terminals and
+  other scripted objects) and of the zone's running public events' scripts (a
+  station's gifts). A scan or a collect reaches the unit's own scripts
   only: a map script's `on_activate` takes every use of its units for a click
   (an adventure's control points), and neither is one.
   """
@@ -722,7 +733,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           function_exported?(module, :on_activate, 4),
           do: key
 
-    with [_ | _] = keys <- map_keys ++ unit_keys,
+    # A running public event's scripts hear every use in the zone (the event's own units are
+    # named by the script, as an event's objectives are): a Shop's gift is one of them.
+    event_keys =
+      for {:public_event, _, module} = key <- Map.keys(s.instances),
+          kind not in [:scan, :loot],
+          function_exported?(module, :on_activate, 4),
+          do: key
+
+    with [_ | _] = keys <- map_keys ++ unit_keys ++ event_keys,
          %{} = player <- player_view(state, guid),
          %{} = unit <- player_view_of_creature(state, unit_id) do
       Enum.reduce(keys, state, &fire(&2, &1, :on_activate, [player, unit, kind], effect))
