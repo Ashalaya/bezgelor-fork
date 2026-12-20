@@ -299,6 +299,20 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         Process.sleep(400)
         drain_cast_packets()
 
+        # Diagnostics: the target, its distance from the player, the units' health and distances, and
+        # the presses this tick the server refused (CastResult codes).
+        if System.get_env("LV_TRACE") == "1" do
+          dist = fn {ax, ay, az}, {bx, by, bz} ->
+            :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+          end
+
+          IO.puts(
+            "TURRET tick=#{tick} base=#{base} target=#{target.entity.guid} dist=#{round(dist.(from, tpos))} target_hp=#{target.entity.health} " <>
+              "units=#{inspect(for {_b, u} <- bots, do: {u.entity.guid, u.entity.health, round(dist.(from, u.entity.position))})} " <>
+              "refused=#{inspect(Enum.map(Process.get(:rejected, []), &elem(&1, 1)))}"
+          )
+        end
+
         log =
           if rem(tick, 5) == 0 do
             [
