@@ -231,6 +231,21 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisLinesTest do
     assert script_errors(zone2) == []
   end
 
+  test "a step that is said again adds no line", %{id: id} do
+    zone = zone(4_716)
+    player = enter_player(zone, id)
+    open_station(zone, player)
+    assert station_lines() == [636_229, 636_230, 636_231]
+
+    step(zone, @mall_slank, :succeed)
+    assert station_lines() == [636_241]
+
+    # The same step is signalled again: the line was said for this run, so it is not said again.
+    _ = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @mall_slank}])
+    assert station_lines() == []
+    assert script_errors(zone) == []
+  end
+
   test "a late joiner after the start adds no line: the station's lines are the same, once each",
        %{
          id: id
