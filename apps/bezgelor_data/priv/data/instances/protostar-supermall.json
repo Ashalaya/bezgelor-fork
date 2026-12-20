@@ -20214,6 +20214,426 @@
    "entity_type": 0,
    "provenance": "guess",
    "basis": "The unique Mall Slank (creature 68123), TargetGroup 12400 of objective 4489 and a member of 12344, wanders around the Ferris Wheel; it stands near the wheel's centre. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+     "id": "shop-gather-marker",
+     "creature_id": 68604,
+     "position": [
+        530.16,
+        -908.09,
+        273.74
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "derived",
+     "basis": "The gather marker of PublicEventObjective 4603 (creature 68604, 'Gather Marker PO4603') stands at WorldLocation2 49187, the objective's own gather point."
+  },
+  {
+     "id": "shop-speed-boost-1",
+     "creature_id": 68923,
+     "position": [
+        585.0,
+        -907.62,
+        250.0
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+  },
+  {
+     "id": "shop-speed-boost-2",
+     "creature_id": 68923,
+     "position": [
+        628.0,
+        -907.62,
+        292.0
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+  },
+  {
+     "id": "shop-speed-boost-3",
+     "creature_id": 68923,
+     "position": [
+        570.0,
+        -907.62,
+        296.0
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+  },
+  {
+     "id": "shop-gift-01",
+     "creature_id": 68832,
+     "position": [
+        624.6,
+        -907.62,
+        273.7
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-02",
+     "creature_id": 68832,
+     "position": [
+        632.8,
+        -907.62,
+        280.2
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-03",
+     "creature_id": 68832,
+     "position": [
+        638.5,
+        -907.62,
+        290.4
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-04",
+     "creature_id": 68832,
+     "position": [
+        620.1,
+        -907.62,
+        285.6
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-05",
+     "creature_id": 68832,
+     "position": [
+        621.9,
+        -907.62,
+        295.9
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-06",
+     "creature_id": 68832,
+     "position": [
+        619.4,
+        -907.62,
+        307.4
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-07",
+     "creature_id": 68832,
+     "position": [
+        608.8,
+        -907.62,
+        291.6
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-08",
+     "creature_id": 68832,
+     "position": [
+        603.3,
+        -907.62,
+        300.5
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-09",
+     "creature_id": 68832,
+     "position": [
+        593.8,
+        -907.62,
+        307.4
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-10",
+     "creature_id": 68832,
+     "position": [
+        596.4,
+        -907.62,
+        288.5
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-11",
+     "creature_id": 68832,
+     "position": [
+        586.4,
+        -907.62,
+        291.6
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-12",
+     "creature_id": 68832,
+     "position": [
+        574.7,
+        -907.62,
+        290.4
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68832, Tiny Trinket (light)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-13",
+     "creature_id": 68833,
+     "position": [
+        589.1,
+        -907.62,
+        278.0
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-14",
+     "creature_id": 68833,
+     "position": [
+        579.6,
+        -907.62,
+        273.7
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-15",
+     "creature_id": 68833,
+     "position": [
+        571.6,
+        -907.62,
+        265.1
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-16",
+     "creature_id": 68833,
+     "position": [
+        590.7,
+        -907.62,
+        265.3
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-17",
+     "creature_id": 68833,
+     "position": [
+        586.4,
+        -907.62,
+        255.8
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-18",
+     "creature_id": 68833,
+     "position": [
+        586.1,
+        -907.62,
+        244.1
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-19",
+     "creature_id": 68833,
+     "position": [
+        600.2,
+        -907.62,
+        256.9
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-20",
+     "creature_id": 68833,
+     "position": [
+        603.3,
+        -907.62,
+        246.9
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-21",
+     "creature_id": 68834,
+     "position": [
+        610.9,
+        -907.62,
+        238.0
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-22",
+     "creature_id": 68834,
+     "position": [
+        613.0,
+        -907.62,
+        256.9
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-23",
+     "creature_id": 68834,
+     "position": [
+        621.9,
+        -907.62,
+        251.5
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-24",
+     "creature_id": 68834,
+     "position": [
+        633.5,
+        -907.62,
+        249.8
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-25",
+     "creature_id": 68834,
+     "position": [
+        622.5,
+        -907.62,
+        265.3
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+  },
+  {
+     "id": "shop-gift-26",
+     "creature_id": 68834,
+     "position": [
+        632.8,
+        -907.62,
+        267.2
+     ],
+     "yaw": 0.0,
+     "level": 50,
+     "entity_type": 0,
+     "provenance": "guess",
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68834, Heavy Hardware (heavy)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
   }
  ],
  "encounters": []

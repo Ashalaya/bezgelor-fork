@@ -3409,6 +3409,33 @@
      ],
      "issue": "bez-3hdq",
      "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@count 4601",
+     "ids": [
+      4601
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4601 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@timer 4602",
+     "ids": [
+      4602
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4602 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@gather 4603",
+     "ids": [
+      4603
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4603 (the gather of event 679) by id; the data (type, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
