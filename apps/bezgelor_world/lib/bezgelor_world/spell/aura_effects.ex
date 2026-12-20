@@ -657,6 +657,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       {{:ok, kind}, opts} when is_list(opts) ->
         selector = {kind, Map.get(effect, :dataBits01, 0)}
         opts = Keyword.merge(BezgelorWorld.Spell.Illusion.removal_opts(spell4, selector), opts)
+        opts = keep_own(opts, landed_before(acc, t.unit.guid))
 
         acc
         |> listed(t, index, effect, effect_id)
@@ -666,6 +667,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         acc
     end
   end
+
+  # What this execution has put on the unit before its SpellForceRemove row stays: the row takes an earlier
+  # cast's (an Experience Station's row names its own Spell4Base, 12446, after the row with the bonus; 171
+  # spells name themselves this way, most of them a sky, a song or a look that replaces the one before).
+  defp landed_before({_targets, actions, _proxies}, guid),
+    do: for({:apply_aura, ^guid, %{effect_unique_id: id}} <- actions, do: id)
+
+  defp keep_own(opts, []), do: opts
+  defp keep_own(opts, ids), do: Keyword.put(opts, :keep, ids)
 
   # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
   # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum

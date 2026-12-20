@@ -300,6 +300,9 @@ defmodule BezgelorWorld.Spell.Auras do
 
   `stacks: n` subtracts that many stacks per selected application, removing
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
+
+  `keep: ids` leaves the auras with these effect unique ids alone: what the removing cast itself has just
+  put on the unit.
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
@@ -312,6 +315,9 @@ defmodule BezgelorWorld.Spell.Auras do
       else
         selected
       end
+
+    keep = Keyword.get(opts, :keep, [])
+    selected = Enum.reject(selected, &(&1.effect_unique_id in keep))
 
     selected =
       case Keyword.get(opts, :limit) do
