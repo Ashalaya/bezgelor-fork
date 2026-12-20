@@ -347,6 +347,11 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
   defp ready_ability(kit) do
     spell4_to_base = Map.new(kit.spell4, fn {b, s} -> {s, b} end)
 
+    # A press during a cast (SpellAlreadyCasting, 13) is refused: the player waits for the cast to
+    # end (about its cast time) before it presses again.
+    if Enum.any?(Process.get(:rejected, []), fn {_, code} -> code == 13 end),
+      do: Process.sleep(500)
+
     for {s4, code} <- Process.get(:rejected, []),
         code in @refused,
         b = spell4_to_base[s4],
