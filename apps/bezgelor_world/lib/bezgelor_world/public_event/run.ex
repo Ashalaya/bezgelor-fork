@@ -114,8 +114,16 @@ defmodule BezgelorWorld.PublicEvent.Run do
         list -> Enum.filter(stations, &(station_id(definition, &1) in list))
       end
 
-    (opening(run) ++ Enum.flat_map(stations, & &1) ++ main_event(run))
-    |> List.flatten()
+    steps =
+      (opening(run) ++ Enum.flat_map(stations, & &1) ++ main_event(run))
+      |> List.flatten()
+
+    alongside = Map.get(definition, :alongside, %{})
+    offers = Map.get(definition, :offers, %{})
+
+    beside = steps ++ Enum.flat_map(steps, &Map.get(alongside, &1, []))
+    (beside ++ Enum.flat_map(beside, &Map.get(offers, &1, [])))
+    |> Enum.uniq()
   end
 
   @doc """

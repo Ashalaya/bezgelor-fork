@@ -1424,13 +1424,7 @@ defmodule BezgelorWorld.PublicEvent do
         # What the run can score: its opening, its finished drawn stations and its Main Event, and the
         # objectives that open beside those steps or are offered by them (not the static sequence, and
         # not the event's top-level bonus list, which this event does not use).
-        steps = Run.scoring_ids(definition)
-        alongside = Map.get(definition, :alongside, %{})
-
-        offers = Map.get(definition, :offers, %{})
-
-        ids = steps ++ Enum.flat_map(steps, &Map.get(alongside, &1, []))
-        ids = ids ++ Enum.flat_map(ids, &Map.get(offers, &1, []))
+        ids = Run.scoring_ids(definition)
 
         main = get_in(definition, [:run, :main_event_objective])
 
