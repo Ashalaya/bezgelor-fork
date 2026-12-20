@@ -241,6 +241,32 @@
         "provenance": "guess",
         "basis": "The barrel (display 22570, PRP_Barrel_SegmentedPlate_SilverCharcoal_001.m3) is 1.14 m to each side and 2.81 m high by its header bounds, times modelScale 1.5: 1.7 and 4.2 m. A sphere round its middle that holds a player on its top and one on the ground touching its side."
       }
+    },
+    {
+      "creature_id": 34260,
+      "spell4_id": 38226,
+      "kind": "leap_rune",
+      "on_foot": true,
+      "spells_at": [
+        {
+          "x": 2461.3,
+          "z": -3028.0,
+          "spell4_id": 38175
+        },
+        {
+          "x": 2592.5,
+          "z": -3165.9,
+          "spell4_id": 38175
+        }
+      ],
+      "provenance": "derived",
+      "basis": "Creature2 34260, 'Q7028 - Torine Leap Rune - Celestion T3 - Godwood tree', captured 8 times: two on each of the four floating islands of Surf's Way Up 7028 (WorldLocation2 26717 to 26720). Each faces one of the two neighbouring islands to within 10 degrees, six of them 161 to 166 m away and two 196 and 199 m. Spell4 38226 'Q7028 - Jumpjets - 300' (ForcedMove kind 14, 300 m, arc 100 m) and 38175 'Q7028 - Jumpjets - 365' (370 m, arc 110 m) are the only leaps named for the quest; each casts the quest's 'Winds of Vitara' 79148 after 4 s (no fall damage). The longer one goes to the two runes with the longer way (spells_at). No table links the rune to either spell, and the captured rune has no activate spell, so the server detects the step.",
+      "trigger": {
+        "radius": 2.5,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle: 2.5 m keeps the middle, where a leap should land, free. Half of the spells' 5 m range."
+      }
     }
   ]
 }

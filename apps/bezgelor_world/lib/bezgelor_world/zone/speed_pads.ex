@@ -64,6 +64,12 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   one with the spell of their own tag. They work whether or not the Maintenance Platform Control
   (61394) beside the first was used (designed-values.md, "The vista and challenge trampolines").
 
+  **Leap runes.** The eight Torine Leap Runes of Surf's Way Up (7028; Creature2 34260, kind "leap_rune")
+  throw any player who steps on one from island to island. The quest has two leaps of its own
+  (38226 and 38175, ForcedMove kind 14: the client flies the player along its own running direction), so
+  a record may name another spell for some of its units by place (`spells_at`): the two runes that point
+  at an island 200 m away take the longer one.
+
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
@@ -110,6 +116,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   # near miss's reach when picking squares.
   @square 32.0
   @square_margin 1.0
+  # How far (m, on each axis) a pad may stand from the place a `spells_at` entry names.
+  @same_place 2.0
 
   @type pad :: %{
           guid: non_neg_integer(),
@@ -200,10 +208,28 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
-  @doc "Is `spell4_id` the spell of some pad's record?"
+  @doc "Is `spell4_id` the spell of some pad's record (`spells_at` included)?"
   @spec pad_spell?(non_neg_integer() | nil) :: boolean()
-  def pad_spell?(spell4_id),
-    do: Enum.any?(Store.list_speed_pads(), &(&1.spell4_id == spell4_id))
+  def pad_spell?(spell4_id) do
+    Enum.any?(Store.list_speed_pads(), fn record ->
+      record.spell4_id == spell4_id or
+        Enum.any?(Map.get(record, :spells_at, []), &(&1.spell4_id == spell4_id))
+    end)
+  end
+
+  @doc """
+  The spell the pad of `record` standing at `position` casts: that of the `spells_at` entry within
+  #{trunc(@same_place)} m of it on the ground, else the record's own.
+  """
+  @spec spell_at(map(), tuple()) :: non_neg_integer() | nil
+  def spell_at(record, {x, _y, z}) do
+    here =
+      Enum.find(Map.get(record, :spells_at, []), fn at ->
+        abs(at.x - x) <= @same_place and abs(at.z - z) <= @same_place
+      end)
+
+    (here || record)[:spell4_id] || record[:spell4Id]
+  end
 
   @doc """
   The trigger radius of pad creature `creature_id`: its record's
@@ -505,13 +531,14 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     with record when record != nil <- record(creature_id) do
       height = center_height(creature_id)
-      spell4_id = record[:spell4_id] || record[:spell4Id]
+      position = pad_position(creature, height)
+      spell4_id = spell_at(record, position)
 
       %{
         guid: creature.entity.guid,
         creature_id: creature_id,
         spell4_id: spell4_id,
-        position: pad_position(creature, height),
+        position: position,
         radius: radius(creature_id),
         cooldown_ms: cooldown(spell4_id),
         kind: Map.get(record, :kind),

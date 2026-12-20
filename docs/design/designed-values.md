@@ -17367,6 +17367,26 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     On 6978, step into the Pools of Vitara spout at `/c teleport coordinates 2331.8 -923.2 -3330.1 51` and confirm the
     launch reaches the terrace of the drills.
 
+## Leap runes
+
+- **The Torine Leap Runes throw a player from island to island** (2026-12-20, GitHub #2614, Surf's Way Up 7028, report
+  3178). The quest says "Use the Vitaran Runes to launch yourself from one platform to the next". The eight runes
+  (Creature2 34260, "Q7028 - Torine Leap Rune") are captured, two on each of the four floating islands, but have no activate
+  spell, and the server gave them none. A record in `speed_pads.json` (kind `leap_rune`, any player) now casts a leap on the
+  player who steps on one.
+  - **Which spell.** The client has two leaps named for the quest: 38226 "Q7028 - Jumpjets - 300" and 38175 "Q7028 - Jumpjets
+    - 365". Each is a ForcedMove of kind 14, 300 m with an arc of 100 m and 370 m with an arc of 110 m, and casts "Winds of
+    Vitara" (79148: no fall damage for 32 s) after 4 s. Each rune faces a neighbouring island to within 10 degrees. Six
+    point at one 161 to 166 m away and take the shorter leap; two point at one 196 and 199 m away and take the longer
+    (`spells_at`, by the rune's place). Provenance derived: no table links a rune to a spell.
+  - **Who flies it.** The player's own client. For kind 14 it takes the direction the player is running in, not the one the
+    player or the rune faces (WildStar64.exe 0x1405d7290), and a speed of distance / time with the time from the arc under a
+    gravity of 32 (0x1403a0670: 5.0 s for 100 m, 5.2 s for 110 m). The server lists the row and moves nothing.
+  - **Open, to check in a client.** The distances are nearly twice the gaps between the islands. Whether the client's air
+    movement or the player's own steering ends the flight on the next island is not known from the tables.
+  - **Trigger.** 2.5 m round the rune (a guess): the runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle.
+  - In-game check: `/c teleport coordinates 2466.7 -726.3 -3274.6 51`, run along a rune's arrow and over the rune.
+
 ## A crowd-control state a player puts on itself
 
 - **A CCState row aimed at its caster alone (Spell4Effects `targetFlags` 1) lands on a player caster only when its spell
