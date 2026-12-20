@@ -58,6 +58,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     StarterItems
   }
   alias BezgelorData.Store
+  alias BezgelorWorld.Quest.UnservedDailies
+  alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
@@ -106,9 +108,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
           reset: DateTime.t() | nil
         }
 
-  @type t :: %__MODULE__{quests: %{non_neg_integer() => quest()}}
+  # `seed`: the number the player's client drew the day's rotating quests from, sent at login (`seed/2`).
+  @type t :: %__MODULE__{
+          quests: %{non_neg_integer() => quest()},
+          seed: non_neg_integer() | nil
+        }
 
-  defstruct quests: %{}
+  defstruct quests: %{}, seed: nil
 
   @type event :: tuple()
   @type result :: {:ok, t(), [event()]} | {:error, atom()}
@@ -334,6 +340,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
       with :ok <- check_not_in_progress(quest),
            :ok <- check_live_event(info, ctx),
+           :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_offered_today(log, info, ctx),
@@ -365,6 +372,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
       _ -> BezgelorWorld.LiveEvents.active?(event)
     end
   end
+
+  # A rotating daily that could never be finished here (Quest.UnservedDailies).
+  defp check_daily_served(info),
+    do: if(UnservedDailies.unserved?(info.id), do: {:error, :daily_not_served}, else: :ok)
 
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),
@@ -1567,9 +1578,30 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # ServerQuestInit (QuestManager.SendInitialPackets)
   # ---------------------------------------------------------------------------
 
+  @doc """
+  The number the client draws the day's rotating quests from (ServerQuestInit's DailyRandomSeed, client
+  0x14048a676): which of a PeriodicQuestGroup's quests a giver or the Contract Board offers. The client adds the
+  group's id to it, so the day number itself would give one group tomorrow what its neighbour had today: the day is
+  hashed. The same for everyone, and a new one with each quest day (10:00 UTC).
+  """
+  @spec daily_seed(DateTime.t()) :: non_neg_integer()
+  def daily_seed(%DateTime{} = now \\ BezgelorCore.WallClock.now()) do
+    now |> RotationEssence.quest_day() |> Date.to_gregorian_days() |> :erlang.phash2(0x1_0000_0000)
+  end
+
+  @doc """
+  The number this player's client draws the rotating quests from. The client keeps the one it got at login until
+  the next login, so a player who stays online past 10:00 UTC still sees the earlier day's quests: the log carries
+  that number (`PlayerQuests.load/1`, from the session). Without one, the number of the day of `now`.
+  """
+  @spec seed(t(), DateTime.t()) :: non_neg_integer()
+  def seed(log, now \\ BezgelorCore.WallClock.now())
+  def seed(%__MODULE__{seed: seed}, _now) when is_integer(seed), do: seed
+  def seed(%__MODULE__{}, now), do: daily_seed(now)
+
   @doc "The ServerQuestInit (0x035F) packet for the log."
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
-  def init_packet(%__MODULE__{quests: quests}, now \\ DateTime.utc_now()) do
+  def init_packet(%__MODULE__{quests: quests} = log, now \\ BezgelorCore.WallClock.now()) do
     sorted = quests |> Map.values() |> Enum.sort_by(& &1.id)
 
     %ServerQuestList{
@@ -1591,7 +1623,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
             objectives: wire_objectives(q),
             timer: 0
           }
-        end
+        end,
+      daily_random_seed: seed(log, now)
     }
   end
 

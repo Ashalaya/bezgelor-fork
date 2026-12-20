@@ -72,9 +72,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @type outbound :: [{:player | :all, atom(), binary()}]
 
-  @doc "The quest log for a character entering a zone, from the store."
+  @doc """
+  The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
+  client got at login (`QuestLog.seed/2`).
+  """
   @spec load(map()) :: QuestLog.t()
-  def load(%{id: id}) when is_integer(id), do: id |> Store.impl().load() |> QuestLog.new()
+  def load(%{id: id} = character) when is_integer(id) do
+    log = id |> Store.impl().load() |> QuestLog.new()
+    %{log | seed: Map.get(character, :daily_seed)}
+  end
+
   def load(_character), do: QuestLog.new()
 
   @doc """

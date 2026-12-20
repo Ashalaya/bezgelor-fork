@@ -15,8 +15,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   | Rising Returns | ActivateEntity (5), `data` 0, TargetGroup 14202 / 14208, count 8, flag 0x4 | gather the Failed Deliveries | Spell4 83263 "Package Collection", which advances both steps |
   | Skinflint Savings | ActivateEntity (5), `data` 0, TargetGroup 14219 / 14237, count 8, flag 0x4 | `/makeitrain` (Emotes 404) on the Hesitant Customers | -- |
 
-  Every one of the four counts 8 (or 6) uses where the world places fewer units (6 plushies, 3
-  proselytizers in Illium and 1 watcher in Thayd, 1 Failed Delivery, 3 customers), and every one
+  Every one of the four counts 8 (or 6) uses where the world places more units than that (the placed rows of
+  `designed_live_event_spawns.json` in reach: 61 and 46 plushies, 26 and 23 proselytizers, 27 and 35 Failed
+  Deliveries, 38 Hesitant Customers a side; the city decoration captures of PR #408 are part of these rows).
+  The test counts the rows in reach from the data and asserts the zone holds exactly those, and every one
   carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
   designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
 
@@ -278,7 +280,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
           %{entity: %{guid: unit}} <- creatures_of(zone, plushie, @plushie_at[side], 400.0),
           do: unit
 
-    assert length(units) == 6, "the plushies placed in this capital: #{length(units)}"
+    # The units in reach are the ones the designed rows place for these ids in this capital, counted from the data.
+    placed_units = placed(@capital[side], @plushies[side], @plushie_at[side], 400.0)
+
+    assert length(units) == length(placed_units),
+           "the plushies in reach: #{length(units)} in the zone, #{length(placed_units)} placed by the data"
+
+    assert uses_of(quest) == 8, "the step counts 8 catches"
 
     cast = catch_plushies(zone, guid, 8, side)
 
@@ -379,9 +387,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
         character: [level: 15, faction_id: side]
       )
 
-    [delivery] =
-      for %{entity: %{guid: guid}} <- creatures_of(zone, creature, @delivery_at[side], 400.0),
-          do: guid
+    delivery_units =
+      for %{entity: %{guid: guid, position: at}} <-
+            creatures_of(zone, creature, @delivery_at[side], 400.0),
+          do: {guid, at}
+
+    placed_units = placed(@capital[side], [creature], @delivery_at[side], 400.0)
+
+    assert length(delivery_units) == length(placed_units),
+           "the Failed Deliveries in reach: #{length(delivery_units)} in the zone, " <>
+             "#{length(placed_units)} placed by the data"
+
+    assert uses_of(quest) == 8, "the step counts 8 deliveries"
+
+    # The delivery nearest the marker the player stands on: one of the units in reach, chosen by position.
+    {delivery, _} =
+      Enum.min_by(delivery_units, fn {_, at} -> distance(at, @delivery_at[side]) end)
 
     casts =
       for round <- 1..8 do
@@ -429,7 +450,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
           %{entity: %{guid: guid}} <- creatures_of(zone, customer, @customer_at[side], 800.0),
           do: guid
 
-    assert length(units) == 3, "the Hesitant Customers placed in this capital: #{length(units)}"
+    placed_units = placed(@capital[side], @customers[side], @customer_at[side], 800.0)
+
+    assert length(units) == length(placed_units),
+           "the customers in reach: #{length(units)} in the zone, #{length(placed_units)} placed by the data"
+
+    assert uses_of(quest) == 8, "the step counts 8 uses"
 
     for round <- 1..8 do
       unit = Enum.at(units, rem(round - 1, length(units)))
@@ -490,6 +516,31 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   end
 
   # -- helpers ------------------------------------------------------------------------------
+
+  # The designed spawn rows (the data the zone is built from) that place one of `creature_ids` in `world`
+  # within `range` of `at`: the units a player in that capital can reach from there.
+  defp placed(world, creature_ids, at, range) do
+    for definition <- LiveEvents.event_spawn_defs("winterfest"),
+        definition.world_id == world,
+        definition.creature_id in creature_ids,
+        distance(definition.position, at) <= range,
+        do: definition
+  end
+
+  # The uses the step counts (QuestObjective count), from the client's row.
+  defp uses_of(quest) do
+    {:ok, info} = Info.get(quest)
+    hd(info.objectives).count
+  end
+
+  defp distance(a, b) do
+    {x, y, z} = to_tuple(a)
+    {p, q, r} = to_tuple(b)
+    :math.sqrt((x - p) * (x - p) + (y - q) * (y - q) + (z - r) * (z - r))
+  end
+
+  defp to_tuple([x, y, z]), do: {x, y, z}
+  defp to_tuple({x, y, z}), do: {x, y, z}
 
   # The player stands by the unit: the abilities and the emote reach only metres.
   defp walk_to(zone, guid, unit) do
