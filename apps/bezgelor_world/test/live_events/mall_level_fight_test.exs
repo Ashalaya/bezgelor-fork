@@ -59,6 +59,18 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
   @bots [68_469, 68_472]
   @probe 68_468
 
+  # The matrix's gear: the quest kit, and a shield of the player's level (quest tier; the real 50's is
+  # 52810). LV_SHIELD=0 runs the same cells without one (the player who owns none).
+  @shield_items %{10 => 51_668, 15 => 12_691, 25 => 12_681, 35 => 12_703, 50 => 52_810}
+
+  defp matrix_gear(class, level) do
+    gear = Kit.gear(class, level, :quest)
+
+    if System.get_env("LV_SHIELD") == "0",
+      do: gear,
+      else: gear ++ [%{item_id: @shield_items[level], slot: 15}]
+  end
+
   defp zone do
     start_zone(
       world_id: @mall,
@@ -504,7 +516,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     } do
       variant = :b
       zone = zone()
-      gear = Kit.gear(@lclass, @level, :quest)
+      gear = matrix_gear(@lclass, @level)
       kit = Kit.abilities(@lclass, @level)
 
       player =
