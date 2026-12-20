@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.WinterfestStations do
   @moduledoc """
-  The Winterfest SuperMall stations this server builds (public event 679, world 3094):
-  BATTERIES NOT INCLUDED and BOGO.
+  The Winterfest SuperMall station this server builds (public event 679, world 3094):
+  BATTERIES NOT INCLUDED.
 
   The stations' lines of the run (their gather steps, timed goals, `alongside`, `succeed_with`,
   `may_fail`, `not_required`, `credit`) are in the event's definition (`public_event_definitions.json`);
@@ -12,8 +12,6 @@ defmodule BezgelorWorld.WinterfestStations do
 
     * **BATTERIES NOT INCLUDED** (4581, 22 toybots): the toybots stand disenergized. The station's
       ability (Spell4 80344, the client's Recharging Beam) is in the definition's `abilities`.
-    * **BOGO** (4475, 10 pairs): a board of face-down gifts; two of one kind match, two of different
-      kinds turn back (`Scripts.Winterfest.Bogo`).
   """
 
   @event 679
@@ -24,43 +22,21 @@ defmodule BezgelorWorld.WinterfestStations do
       objective: 4581,
       gather: 4562,
       timer: 4509,
-      invisible: 4482,
       toybot: 68226,
       toybots: 22,
       placed: 23,
       recharge_spell: 80344,
       boost_spell: 80343,
-      boost_unit: 70760,
       recharged_spell: 77311,
       knockdown_spell: 77731,
-      center: [199.667, -862.932, 123.89],
-      ring: 12.0,
-      gather_marker: 68349
-    },
-    bogo: %{
-      world_id: 3094,
-      objective: 4475,
-      gather: 4573,
-      timer: 4542,
-      board: 68959,
-      board_prop: 68519,
-      gifts: %{green: 68113, blue: 68133, red: 68184},
-      pairs: %{green: 4, blue: 3, red: 3},
-      match_spells: %{green: 80217, blue: 78049, red: 80218},
-      mismatch_spell: 78050,
-      board_spell: 80372,
-      columns: 4,
-      rows: 2,
-      spacing: 3.0,
-      row_gap: 6.0,
-      center: [612.011, -906.57, 187.936]
+      center: [199.667, -862.932, 123.89]
     }
   }
 
   @doc "The public event."
   def event, do: @event
 
-  @doc "A station's data, by key (`:batteries`, `:bogo`)."
+  @doc "A station's data, by key (`:batteries`)."
   @spec station(atom()) :: map() | nil
   def station(key), do: Map.get(@stations, key)
 

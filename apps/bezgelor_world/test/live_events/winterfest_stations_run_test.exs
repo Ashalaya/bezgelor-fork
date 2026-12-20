@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
   @moduledoc """
-  The SuperMall's two stations (BATTERIES NOT INCLUDED, BOGO) in the run (public event 679, world 3094)
+  The SuperMall's station (BATTERIES NOT INCLUDED) in the run (public event 679, world 3094)
   and over the data:
 
     * each station joins the draw: a drawn run reaches its gather and its main objective, so the
@@ -19,7 +19,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
   @event 679
 
   # {station, gather, main objective}
-  @stations [{:batteries, 4562, 4581}, {:bogo, 4573, 4475}]
+  @stations [{:batteries, 4562, 4581}]
 
   defp definition, do: Definitions.get(@event)
 
@@ -56,8 +56,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
 
     # The units the station's data names (Creature2 ids), each placed at least as often as needed.
     needs = %{
-      batteries: %{68_226 => 22},
-      bogo: %{68_959 => 1, 68_113 => 8, 68_133 => 6, 68_184 => 6}
+      batteries: %{68_226 => 22}
     }
 
     for {station, wanted} <- needs, {creature, count} <- wanted do
