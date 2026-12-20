@@ -22,7 +22,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
       drop their fight and stand on the mall's faction again where they halted, with the circuit off
       their AI so no idle tick walks them on;
     * the optional "Don't die from the Salesbots and Helperbots" (4525) is credited for display and
-      gates nothing: the bots go on attacking until the count is done or the gate fails.
+      gates nothing: the bots go on attacking until the count is done or the gate fails;
+    * a station whose 210 s gate ran out is closed: the display count and the Chua display are made
+      done so the run goes on to its next step (as the Bargain Basement does), and "don't die" is
+      failed, not credited. The gate is the station's time goal (`run.time_goals`), so the run does
+      not count the closed station as won and pays nothing for it.
   """
   use BezgelorWorld.Script, public_event: 679
 
@@ -30,7 +34,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
 
   @event 679
   @displays 4568
+  @chua 5102
   @gate 4527
+  @no_deaths 4525
   @salesbots [68_266, 72_461, 72_464, 72_468]
   @helperbot 68_286
   @bots @salesbots ++ [@helperbot]
@@ -72,6 +78,41 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
     do: Map.get(statuses, @displays) == :active and Map.get(statuses, @gate) != :failed
 
   def raiding?(_statuses), do: false
+
+  @doc """
+  The actions that close the station from its objectives' statuses (`%{objective id => status}`):
+  when the gate has run out with the display count still open, the optional "don't die" is failed
+  and the count and the Chua display are made done, so the run goes on. The run does not count the
+  station as won (the gate is its time goal). Nothing otherwise.
+  """
+  @spec closing(map()) :: [tuple()]
+  def closing(statuses) do
+    if Map.get(statuses, @gate) == :failed and Map.get(statuses, @displays) == :active do
+      fail_optional =
+        if Map.get(statuses, @no_deaths) == :active,
+          do: [{:public_event, :fail, @event, @no_deaths}],
+          else: []
+
+      fail_optional ++
+        [
+          {:public_event, :succeed, @event, @displays},
+          {:public_event, :succeed, @event, @chua}
+        ]
+    else
+      []
+    end
+  end
+
+  # The gate's own failure (its 210 s ran out) closes the station at once.
+  @impl true
+  def on_objective_status(@gate, _count, ctx) do
+    case closing(station(ctx)) do
+      [] -> :ok
+      actions -> actions
+    end
+  end
+
+  def on_objective_status(_objective_id, _count, _ctx), do: :ok
 
   @impl true
   def on_load(_ctx), do: {[{:timer, :tick, @tick_ms}], %{out?: false}}

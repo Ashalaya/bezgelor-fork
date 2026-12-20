@@ -2010,6 +2010,24 @@
      ],
      "issue": "bez-wnxy",
      "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@chua 5102",
+     "ids": [
+      5102
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script names the Chua mount display (the second objective of the display step) by id: when the 210 s gate has run out it closes the step, and the step is closed only with both of its objectives."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@no_deaths 4525",
+     "ids": [
+      4525
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script fails the optional \"Don't die from the Salesbots and Helperbots\" when the 210 s gate has run out, so a station that was lost scores nothing for it."
     }
    ],
    "next_experiment": "",
