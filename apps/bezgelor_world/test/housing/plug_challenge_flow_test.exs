@@ -7,7 +7,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   Bathtub Hooch!, and its stations count in the brew's order. The Whirlwind on plot 2 launches a
   player up its funnel, and its crystals start and count Rider on the Storm. The Weather Control
   Station on plot 3 boosts the players on it; its container starts Grounding the Storm and
-  discharges it, the sixth strike in a row fails it, and surviving completes it.
+  discharges it, the sixth strike in a row fails it, and surviving completes it. The Cubig Feeder
+  on plot 4 starts When Cubigs Fly and brings its Bigpig, which bounces a player; its Cubigs count.
+  The Ice Pond on plot 1 makes its ice slippery; its scanner starts Ice Anomalies, and an anomaly
+  run into counts and moves on.
   """
   use BezgelorDb.DataCase
 
@@ -19,7 +22,16 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Housing.{Commands, PlugChallenges}
   alias BezgelorWorld.{Instances}
   alias BezgelorWorld.Instances.Manager
-  alias BezgelorWorld.Scripts.Housing.{BathtubHooch, GoldGrab, GroundingTheStorm, RiderOnTheStorm}
+
+  alias BezgelorWorld.Scripts.Housing.{
+    BathtubHooch,
+    GoldGrab,
+    GroundingTheStorm,
+    IceAnomalies,
+    RiderOnTheStorm,
+    WhenCubigsFly
+  }
+
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -38,6 +50,16 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @nugget 45_591
   @vat 49_012
   @spigot 39_144
+  @cubigs 990
+  @anomalies 747
+  @feeder 45_419
+  @spawnpoint 47_863
+  @bigpig 45_439
+  @flying_cubig 47_901
+  @golden_cubig 50_295
+  @safe_fall 41_888
+  @scanner 42_370
+  @anomaly 42_327
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -511,6 +533,188 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
              challenges(key, guid)
            )
   end
+
+  test "the Cubig Feeder: the feeder starts When Cubigs Fly and brings the Bigpig, whose bounce and the Cubigs' count",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "4", "141"], state)
+
+    assert wait_until(
+             fn ->
+               length(units(key, @feeder)) == 1 and length(units(key, @spawnpoint)) == 1 and
+                 length(units(key, @flying_cubig)) == 16 and
+                 length(units(key, @golden_cubig)) == 1
+             end,
+             5_000
+           )
+
+    %{4 => %{area: area, challenges: [@cubigs]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    for c <- units(key, @feeder) ++ units(key, @flying_cubig) ++ units(key, @golden_cubig),
+        do: assert(PlugChallenges.inside?(area, position(c)))
+
+    # Beside the feeder: unlocked; no Bigpig before the challenge runs. The feeder unit is the
+    # invisible man (the plot's map draws the feeder).
+    [feeder] = units(key, @feeder)
+    assert feeder.entity.display_info == PlugChallenges.invisible_display()
+
+    {fx, fy, fz} = position(feeder)
+    away = {fx + 7.0, fy, fz + 7.0}
+    Instance.player_moved(key, guid, {fx + 1.5, fy, fz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @cubigs) end, 3_000)
+    assert units(key, @bigpig) == []
+
+    # The feeder's timing window passed: the challenge starts and the Bigpig lies at its spawn point.
+    use_feeder(key, guid)
+    assert wait_until(fn -> running(key, guid, @cubigs) != nil end, 3_000)
+    assert wait_until(fn -> length(units(key, @bigpig)) == 1 end, 3_000)
+    [bigpig] = units(key, @bigpig)
+    [spawnpoint] = units(key, @spawnpoint)
+    assert position(bigpig) == position(spawnpoint)
+
+    # Into the Bigpig's body: it casts Cubig Bounce, whose launch row the player's client jumps, and
+    # Safe Fall comes with it.
+    trace_rows(GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))))
+    {bx, by, bz} = position(bigpig)
+    Instance.player_moved(key, guid, {bx + 2.0, by, bz}, nil)
+    assert launched_by(guid, WhenCubigsFly.bounce())
+    assert wait_until(fn -> has_aura?(key, guid, @safe_fall) end, 3_000)
+    Instance.player_moved(key, guid, away, nil)
+
+    # A Flying Cubig flown through counts one and bounces the player on; flown through again a
+    # moment later it counts nothing (it is out of the player's sight); the Golden Cubig counts three.
+    [first | _] = units(key, @flying_cubig)
+    fly_through_cubig(key, guid, first, away)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @cubigs)) end, 3_000)
+    assert launched_by(guid, WhenCubigsFly.cubig_bounce())
+    assert wait_until(fn -> hidden?(key, guid, first) end, 3_000)
+
+    Process.sleep(600)
+    fly_through_cubig(key, guid, first, away)
+    Process.sleep(600)
+    assert running(key, guid, @cubigs).count == 1
+
+    [golden] = units(key, @golden_cubig)
+    fly_through_cubig(key, guid, golden, away)
+    assert wait_until(fn -> match?(%{count: 4}, running(key, guid, @cubigs)) end, 3_000)
+
+    # No one runs it any more: the Bigpig goes; the Cubigs stay.
+    :ok = Instance.activity(key, {:challenge, guid, :abandon, @cubigs, 1})
+    assert wait_until(fn -> units(key, @bigpig) == [] end, 3_000)
+    assert length(units(key, @flying_cubig)) == 16
+  end
+
+  # Up through a Cubig's body (its model drawn `cubig_height` above its unit), from 5 m under it to
+  # 5 m over it, then back to the ground at `away`.
+  defp fly_through_cubig(key, guid, cubig, away) do
+    {x, y, z} = position(cubig)
+    y = y + WhenCubigsFly.cubig_height()
+    Instance.player_moved(key, guid, {x, y - 5.0, z}, nil)
+    Instance.player_moved(key, guid, {x, y + 5.0, z}, nil)
+    Instance.player_moved(key, guid, away, nil)
+  end
+
+  # Is `unit` out of player `guid`'s sight, by a script (`{:hide_from, ...}`)?
+  defp hidden?(key, guid, unit),
+    do:
+      unit.entity.guid in Map.get(zone_state(key).player_info[guid], :script_hidden, MapSet.new())
+
+  defp use_feeder(key, guid),
+    do:
+      trigger(key, "CubigFeeder", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @feeder},
+        :activate
+      ])
+
+  # Is a kind 11 row of `spell` listed for player `guid` within 5 s (other launches skipped)?
+  defp launched_by(guid, spell) do
+    case launched(guid) do
+      ^spell -> true
+      nil -> false
+      _other -> launched_by(guid, spell)
+    end
+  end
+
+  test "the Ice Pond: the scanner starts Ice Anomalies, the ice is slippery, an anomaly run into counts and moves on",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "1", "366", "2"], state)
+    assert wait_until(fn -> length(units(key, @scanner)) == 1 end, 5_000)
+
+    %{1 => %{area: %{discs: [_ | _]} = area, challenges: [@anomalies]}} =
+      HousingPlugs.challenge_plots(zone_state(key))
+
+    [scanner] = units(key, @scanner)
+    {sx, sy, sz} = position(scanner)
+    assert PlugChallenges.inside?(area, {sx, sy, sz})
+
+    # Beside the scanner, on the grass: unlocked, not slippery.
+    Instance.player_moved(key, guid, {sx + 1.0, sy, sz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @anomalies) end, 3_000)
+    Process.sleep(600)
+    refute has_aura?(key, guid, IceAnomalies.slippery())
+
+    # The scan starts the challenge; an anomaly appears over the ice, for this player alone.
+    trigger(key, "AnomalyScanner", :on_activate, [
+      %{guid: guid},
+      %{creature_id: @scanner},
+      :activate
+    ])
+
+    assert wait_until(fn -> running(key, guid, @anomalies) != nil end, 3_000)
+    assert wait_until(fn -> length(units(key, @anomaly)) == 1 end, 3_000)
+    [anomaly] = units(key, @anomaly)
+    spots = IceAnomalies.spots(area)
+    assert position(anomaly) in spots
+    assert Map.get(anomaly.spawn_def, :only_for) == guid
+
+    # On the ice, away from it: Slippery Ice; back on the grass, it goes.
+    {ax, _ay, az} = position(anomaly)
+
+    {ix, _, iz} =
+      Enum.find(spots, fn {x, _, z} -> (x - ax) ** 2 + (z - az) ** 2 > 36.0 end)
+
+    Instance.player_moved(key, guid, {ix, area.y, iz}, nil)
+    assert wait_until(fn -> has_aura?(key, guid, IceAnomalies.slippery()) end, 3_000)
+    Instance.player_moved(key, guid, {sx + 1.0, sy, sz}, nil)
+    assert wait_until(fn -> not has_aura?(key, guid, IceAnomalies.slippery()) end, 3_000)
+
+    # Run into it on the ice under its light: one counted, its snow burst plays on the player (a
+    # visual-only cast that lists the player as its target, flag 0x4, with no effect), and the
+    # next appears elsewhere on the ice.
+    Instance.player_moved(key, guid, {ax, area.y, az}, nil)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @anomalies)) end, 3_000)
+    assert %{flags: flags, effects: []} = self_entry(guid, IceAnomalies.burst())
+    assert Bitwise.band(flags, 0x4) != 0
+
+    assert wait_until(
+             fn ->
+               match?([%{entity: %{guid: g}}] when g != anomaly.entity.guid, units(key, @anomaly))
+             end,
+             3_000
+           )
+
+    [next] = units(key, @anomaly)
+    {nx, _, nz} = position(next)
+    assert :math.sqrt((nx - ax) ** 2 + (nz - az) ** 2) >= IceAnomalies.hop_m()
+
+    # No one runs it any more: the anomaly goes.
+    :ok = Instance.activity(key, {:challenge, guid, :abandon, @anomalies, 1})
+    assert wait_until(fn -> units(key, @anomaly) == [] end, 3_000)
+  end
+
+  defp has_aura?(key, guid, spell),
+    do:
+      BezgelorWorld.Script.Context.has_aura?(
+        %BezgelorWorld.Script.Context{z: zone_state(key)},
+        guid,
+        spell
+      )
 
   # The container's use is a rapid-tap window of the client's (ClientSideInteraction 58): the
   # zone counts it when the client answers, so the test calls the script as that answer would.

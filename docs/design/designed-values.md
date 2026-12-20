@@ -11182,7 +11182,7 @@ it is designed.
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 `docs/research/2026-10-11-events-challenges.md`. NexusForever has none.
 
-- `Time limit per challenge: a retail time where a source shows one, else 5 minutes` — no table column: the retail server sent it (ServerChallengeUpdate TimeTotalActive; NF's capture notes: "varies, most commonly 5 minutes"). A challenge whose timer a retail recording shows at the start is listed in `apps/bezgelor_data/priv/data/designed_challenge_durations.json` with the recording in `basis` (the timer on the first frame of the start in retail recordings: FlamingGnats' and Mirta's Dominion and Menelamdir's Exile playthroughs of late 2018, Kirsti's Exile playthrough of 2014 and 2015, and challenge guides and playthroughs of 2014 to 2017; 258 challenges, from 25 s to 10 minutes, 5 minutes for about a third of them. Every time is a multiple of 5 s but one: Race to the Unknown runs 112 s, and its medal tiers in the client are 45 and 56 s. Clients of 2014 and 2015 show the limit minus one second on that frame (Kirsti's mid-2015 client two seconds, checked against challenges also recorded in 2018), which is added back; a few 2018 starts show it too and are read the same way. Where years differ the most recent recording is used: ten Algoroc challenges ran longer in 2018 than in 2014. Two twins with the same name, text and tiers share their twin's time, and so do the Exile copies of two Dominion challenges); the rest keep 5 minutes until a source is found — `Challenge.duration_ms/1` — reference (listed), designed (the 5-minute default) (2026-12-13)
+- `Time limit per challenge: a retail time where a source shows one, else 5 minutes` — no table column: the retail server sent it (ServerChallengeUpdate TimeTotalActive; NF's capture notes: "varies, most commonly 5 minutes"). A challenge whose timer a retail recording shows at the start is listed in `apps/bezgelor_data/priv/data/designed_challenge_durations.json` with the recording in `basis` (the timer on the first frame of the start in retail recordings: FlamingGnats' and Mirta's Dominion and Menelamdir's Exile playthroughs of late 2018, Kirsti's Exile playthrough of 2014 and 2015, and challenge guides and playthroughs of 2014 to 2017; 259 challenges, from 25 s to 10 minutes, 5 minutes for about a third of them. Every time is a multiple of 5 s but one: Race to the Unknown runs 112 s, and its medal tiers in the client are 45 and 56 s. Clients of 2014 and 2015 show the limit minus one second on that frame (Kirsti's mid-2015 client two seconds, checked against challenges also recorded in 2018), which is added back; a few 2018 starts show it too and are read the same way. Where years differ the most recent recording is used: ten Algoroc challenges ran longer in 2018 than in 2014. Two twins with the same name, text and tiers share their twin's time, and so do the Exile copies of two Dominion challenges); the rest keep 5 minutes until a source is found — `Challenge.duration_ms/1` — reference (listed), designed (the 5-minute default) (2026-12-13)
 - `Cooldown 30 minutes after a completion or a failure` — NF's notes: "typically 30 minutes" — `Challenge:@cooldown_ms` — designed (reference)
 - `Out of the area: 10 s to come back before the challenge fails` — NF's notes: "typically 10 seconds" — `Challenge:@area_fail_ms` — designed (reference)
 - `Unlock on entering the challenge's area (worldZoneIdRestriction, else worldZoneId)` — the log groups by zone; area entry avoids a flood of 28 "Unlocked!" popups per zone — `Challenge.area_index/0` — designed
@@ -11914,8 +11914,9 @@ are not listed.
   finished and not decayed. Their area is the plot's WorldSocket rectangle plus a **2 m margin**, at any height
   (designed; the challenge's TriggerVolume2 is a server table the client does not have). Leaving it gives the
   usual 10 s warning, then fails the challenge. The five housing challenges with no plug (1114, 1117, 1137 and the
-  nameless 741 and 744) are unlocked nowhere. Where: `Housing.PlugChallenges`, `Challenge.in_area?/2`,
-  `Zone.HousingPlugs.challenges_at/2`, `Zone.PlayerChallenges`. Status: derived (the link), designed (the area).
+  nameless 741 and 744) are unlocked nowhere. The Ice Pond's area is less than its plot (Ice Anomalies, below).
+  Where: `Housing.PlugChallenges`, `Challenge.in_area?/2`, `Zone.HousingPlugs.challenges_at/2`,
+  `Zone.PlayerChallenges`. Status: derived (the link), designed (the area).
 - **A plug's challenge units stand where the plug's scenery puts them.** The plug worlds all use the map
   `HousingPlugs00`, one plug per cell; World.tbl `chunkBounds` gives the cell (32 m chunks from -32768) and
   `plugAverageHeight` its ground (eighths of a metre above -2048, as a socket's height). A unit's offset from the
@@ -12009,6 +12010,66 @@ are not listed.
   spells, texts and the plug's props. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.GroundingTheStorm`,
   `LightningStrike`. Status: derived (the container's place, the floor's height); guess (the ring, the cadence, the
   throw, the boost's area).
+- **When Cubigs Fly (990, Cubig Feeder).** The Cubig Feeder's cell (world 605, at every facing) holds one prop, the
+  feeder (PRP_Feeder_ProtostarCubig_000), 1.0 m east of its centre. The Cubig Feeder unit (45419) stands on the
+  ground **2.0 m west** of the feeder's centre, at (-1.0, 0, 0), where a player beside the feeder's body stands (its
+  tank, legs and plate keep a player 2.0 to 2.1 m from its centre on that side), and is drawn as the invisible man
+  (Creature2DisplayInfo 21780): the prop draws the feeder, as the map draws the house's exit pad. Standing on the
+  prop's centre, its own model (PRP_Feeder_ProtostarCubig_001) drawn over the prop's, the unit could not be used: the
+  client answered every press of F, from every side, with "Your target must be within line of sight". The west side
+  is the Bigpig's, which the recording shows beside the player who has just used the feeder. Its use is the
+  client's timing window (Spell4 44459,
+  ClientSideInteraction 806: six presses) and starts the challenge when the client reports success. The Bigpig
+  Spawnpoint (47863, invisible) stands **7 m west** of the feeder, at (-6.0, 0, 0), clear of the feeder's 5.4 m wide
+  model. The Bigpig (45439, a Cubig drawn at modelScale 2.0: 4.4 m wide and 8.3 m long by its model's header bounds)
+  is spawned there when a player starts the challenge, and goes when no living player on the plot runs it, looked at
+  **every second**. A living player who touches its body, a sphere of **4 m** about the point **2.2 m** above its
+  unit (a Cubig's body is drawn 1.1 m above its origin), also between two position updates, is cast Cubig Bounce
+  (44465), running the challenge or not: a kind 11 ForcedMove of a 33 m arc, which the player's own client makes,
+  GravityMultiplier 0.8, MoveSpeedMultiplier 2.0 and SlowFallMultiplier 0.2 for 3 s, and Safe Fall (41888, no
+  falling damage for 32 s) by proxy. Under the lower gravity the launch rises **41.25 m**. Sixteen Flying Cubigs
+  (47901) hang over the Bigpig in **four tiers of four**, their units **9, 17, 25 and 33 m** up and **3 to 4.5 m**
+  from its axis, each tier turned half a step from the one below; the Golden Cubig (50295) is on the axis at
+  **45 m**, above the Bigpig's bounce and within a Cubig's. A Cubig counts for a player who runs the challenge and
+  touches its body, a sphere of **2.5 m** about the point 1.1 m above its unit, also between two position updates:
+  **1** for a Flying Cubig, **3** for the Golden Cubig. It casts Flying Cubig Bounce (46285, the same rows as
+  44465) on the player, leaves that player's sight **100 ms** later (the client's Flying Cubig Death, 46286,
+  despawns its Cubig 100 ms after its cast) and comes back **10 s** after the take; other players still see and
+  take it. Neither Flying Cubig Death nor Bigpig Knockback (44551, an 8 m push in a 6 m circle) is cast. The
+  challenge runs 1:40 (listed in `designed_challenge_durations.json`). Basis: a player's description on Jabbithole
+  (the Bigpig spawns on the ground; touching it launches the player among four tiers of floating Cubigs with a
+  Golden Cubig at the top; 1 point each, 3 for the Golden Cubig), the retail recording (a large dark body beside
+  the feeder, the player shot straight up from it and bouncing above the plot for a minute, a Cubig with gold
+  sparkles right above the feeder at a step of +3, three such steps, 24 of 25 with 0:35 left) and the client's
+  units, spells and model data. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.WhenCubigsFly`,
+  `Bigpig`, `FlyingCubig`. Status: derived (the launch, the bodies' heights); reference (the points); guess (the
+  places, number, ranges and timings).
+- **Ice Anomalies (747, Ice Pond).** The Ice Pond is drawn at facing 2 only (world 1966): its facings 0, 1 and 3
+  name worlds 1877 and 1700, whose cells hold a build animation or an under-construction sign, so its units stand at
+  facing 2 only. Its ice is the terrain layer WorldLayer 1234 (HousingPlug_NorthernWilds_Ice_Aerated) of the cell,
+  an S-shaped stream of about 551 m2 where the layer's weight in the blend map of the cell's two terrain chunks is
+  above half. Here it is **22 discs** from the cell's centre, each centred where the ice is widest around it, its
+  radius that width plus 0.75 m; they cover 96% of the ice and 40 m2 beside it (derived). The challenge's area is not
+  the whole plot: it is the ice's discs and the ground within **3 m** of the scanner, each with the 2 m margin, on
+  the plot, at any height; with the margin it reaches 5 m from the scanner, its use's range. The recording shows
+  the challenge's area warning on a player a few metres off the ice, on the grass of the plot. The Anomaly Scanner
+  (42370) stands on the grass of the west bank at (-9.6, 0, 1.4), between the snow boulder
+  PRP_Rock_RoundRock_Snow_Mid_002 and the ice, where the recording shows it. Its use (Spell4 42773, 2 s) starts the
+  challenge. An Ice Anomaly (42327, a light drawn at its unit) is spawned **1.2 m** over the ice at the centre of
+  one of the discs for the player who runs the challenge, shown to that player alone (its visibility
+  prerequisite, 16623: challenge 747 running): the first at the start, each next one when one is taken, picked at
+  random among the discs **at least 8 m** from the last. It counts one for that player when they come within
+  **2.5 m** of it, also between two position updates, plays a burst of snow on the player and is gone. The anomaly
+  of a player who no longer runs the challenge goes, looked at **every 500 ms**. The burst is the visual of Spell4
+  41451 "Ice Anomaly Blast" (a Halon Ring mission's: a burst of snow, Burrow_Dig_SNW, on its target for 2.5 s),
+  cast for its visuals alone with the player listed as its target and no effect; no row of the Ice Pond names one.
+  A living player on the ice (its discs, no margin) has Slippery Ice (42748, "The ice is slippery!": FrictionMax
+  0.1), looked at **every 500 ms**, running the challenge or not, and loses it off the ice. The challenge runs 1:00
+  (listed in `designed_challenge_durations.json`). Basis: the retail recording (the scan; small white lights low
+  over the ice, one at a time; a white burst of snow around the player at each; the red countdown off the ice; 10
+  with 0:12 left) and the client's units, spells, texts and terrain. Where: `Housing.PlugChallenges` (`ice/0`,
+  `area/2`, `on_ice?/2`), `Zone.HousingPlugs`, `Scripts.Housing.IceAnomalies`, `IceAnomaly`. Status: derived (the
+  ice, the scanner's place, who sees an anomaly); guess (the area, spots, ranges, burst, Slippery Ice).
 
 ## Tradeskills, gathering and crafting
 

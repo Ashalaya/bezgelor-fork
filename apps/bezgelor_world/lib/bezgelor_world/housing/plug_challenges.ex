@@ -21,6 +21,12 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   `inside?/2`). A Housing challenge no plug names (The Price of Clean Energy, Eviction Day,
   Exploding Jabbits) is unlocked nowhere: nothing in a residence could complete it.
 
+  The Ice Pond's area is less than its plot (`area/2`): a recording shows the challenge's
+  area warning ("Return to the Ice Pond to complete the challenge.") on a player a few metres off
+  the ice, still on the plot. Its area is the ice (`ice/0`, discs that cover the ice layer of the
+  cell's terrain) and the ground about its Anomaly Scanner (`ice_pond_scanner/0`), each with the
+  same margin.
+
   ## Where their units stand
 
   A plug's scenery is a cell of the shared map `Map\\HousingPlugs00`: its World row's
@@ -33,7 +39,11 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   still's units on the still's props, the Weather Control Station's container on the cell's prop
   that has its model, and its lightning on the platform the cell's collision meshes put around it.
   The Whirlwind's cell holds only grass and bushes, so its funnel and crystals stand by a rule of
-  ours (a **guess**). `place/2` puts an offset on a plot. A layout belongs to a plug world
+  ours (a **guess**). The Cubig Feeder's cell holds only the feeder: the feeder unit, invisible,
+  stands on the ground beside it (`feeder_spot/0`), and the Bigpig's spawn point and the Flying
+  Cubigs over it by a rule of ours (a **guess**). The
+  Ice Pond's Anomaly Scanner stands where a recording shows it, between a snow boulder of the
+  cell and the ice. `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
 
@@ -77,6 +87,84 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     {7.4, 44.5, -1.8}
   ]
 
+  # The Cubig Feeder unit (Creature2 45419): on the ground 2.0 m west of the feeder's centre, where
+  # a player beside the feeder's body stands (its tank, legs and plate keep a player 2.0 to 2.1 m
+  # from its centre on that side), drawn as the invisible man (Creature2DisplayInfo 21780); the
+  # cell's prop draws the feeder, as the map draws the house's exit pad (`BezgelorWorld.Housing.Exit`).
+  # Standing on the prop's centre, its own model drawn over the prop's, the unit could not be used:
+  # the client answered every press of F, from every side, with "Your target must be within line
+  # of sight". Guess: no source gives its place; the west side is the Bigpig's, which a recording
+  # shows beside the player who has just used the feeder.
+  @feeder_spot {-1.0, 0.0, 0.0}
+  @invisible_display 21_780
+
+  # The Cubig Feeder's Bigpig Spawnpoint (Creature2 47863, invisible): the Bigpig the feeder
+  # brings (45439, a Cubig drawn at modelScale 2.0, 4.4 m wide and 8.3 m long by its model's header
+  # bounds) lies there, 7 m west of the feeder (whose model is 5.4 m wide), clear of it. Guess: a
+  # recording shows a large dark body beside the feeder; no source gives its place.
+  @bigpig_spot {-6.0, 0.0, 0.0}
+
+  # The Flying Cubigs (47901) over the Bigpig: four tiers of four around its axis, 3 to 4.5 m out,
+  # each tier turned half a step from the one below, their units 9, 17, 25 and 33 m up (a
+  # Cubig's body is drawn 1.1 m above its unit, WhenCubigsFly.cubig_height/0); the Golden Cubig
+  # (50295) on the axis above them, at 45 m. Guess, after a player's description ("There are four
+  # tiers of Cubigs, with a Golden Cubig at the top", Jabbithole) and a recording that shows the
+  # player bounce among them high over the feeder; no source gives their places or number. The
+  # Bigpig's bounce throws a player about 41 m up (WhenCubigsFly.bounce_apex/0), past the
+  # four tiers; the Golden Cubig is out of its reach, and in reach of a Cubig's own bounce.
+  @cubigs for tier <- 0..3,
+              step <- 0..3,
+              {bx, _by, bz} = @bigpig_spot,
+              angle = (step + tier / 2) * :math.pi() / 2,
+              radius = 3.0 + 0.5 * tier,
+              do:
+                {47_901,
+                 {Float.round(bx + radius * :math.cos(angle), 2), 9.0 + 8.0 * tier,
+                  Float.round(bz + radius * :math.sin(angle), 2)}, 0.0}
+
+  @golden_cubig {50_295, {elem(@bigpig_spot, 0), 45.0, elem(@bigpig_spot, 2)}, 0.0}
+
+  # The Ice Pond's ice (world 1966): discs {dx, dz, radius} from the cell's centre that cover the
+  # ice layer of the cell's terrain (WorldLayer 1234, HousingPlug_NorthernWilds_Ice_Aerated: its
+  # weight in the blend map of the cell's two terrain chunks above half). Each disc is centred
+  # where the ice is widest around it, its radius that width plus 0.75 m; the 22 discs cover 96%
+  # of the ice's 551 m2 and 40 m2 beside it. Derived from the client's terrain by a rule of ours.
+  @ice [
+    {-4.2, -22.2, 2.6},
+    {-1.2, -21.8, 3.7},
+    {4.2, -18.2, 4.3},
+    {5.2, -13.8, 4.2},
+    {4.8, -9.2, 4.8},
+    {3.2, -5.2, 4.8},
+    {1.8, -1.8, 4.8},
+    {6.8, 0.2, 1.8},
+    {3.8, 0.8, 3.2},
+    {-3.2, 2.2, 3.9},
+    {2.2, 3.8, 1.9},
+    {-0.8, 5.8, 2.6},
+    {-5.2, 6.2, 4.4},
+    {-6.2, 9.8, 4.1},
+    {-6.8, 13.2, 3.8},
+    {-6.2, 16.8, 3.8},
+    {-5.2, 19.8, 3.9},
+    {9.8, 20.8, 2.6},
+    {8.8, 22.2, 2.9},
+    {-0.8, 23.8, 3.2},
+    {7.2, 23.8, 3.2},
+    {3.8, 24.8, 3.2}
+  ]
+
+  # The Ice Pond's Anomaly Scanner (42370): on the grass of the west bank, between the snow
+  # boulder PRP_Rock_RoundRock_Snow_Mid_002 (2.3 m west of it) and the ice (1.5 m east of it), where
+  # a recording shows it (the boulder, a fence behind it, the ice running from it to the bench, the
+  # snowman and the fir). Derived from the recording and the cell's props.
+  @ice_pond_scanner {-9.6, 0.0, 1.4}
+
+  # Plug world id => the discs {dx, dz, radius} that are its challenges' area, for a plug whose
+  # area is less than its plot (`area/2`). The Ice Pond's: the ice, and the ground within 3 m of
+  # its scanner (with the margin, the scanner's 5 m use reaches no farther).
+  @shapes %{1966 => @ice ++ [{elem(@ice_pond_scanner, 0), elem(@ice_pond_scanner, 2), 3.0}]}
+
   # Plug world id => units as {Creature2 id, {dx, dy, dz} from the cell's centre and ground, yaw}.
   # Derived from the props of the plug's cell in Map\HousingPlugs00 (see the moduledoc). East is +x
   # and north -z: the client's WorldZones named East, West, North and South lie that way (Thermock
@@ -119,7 +207,20 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     # PRP_DefianceMilitary_PerimeterFence_000 (2542748), its own model, stands: 3.9 east, 46.0 up,
     # 1.7 south, at the middle of the platform on top of the station (its collision mesh runs from
     # the floor at 44.5 m to 58.9 m).
-    1950 => [{42_307, {3.9, 46.0, 1.7}, 0.0} | Enum.map(@strikes, &{42_365, &1, 0.0})]
+    1950 => [{42_307, {3.9, 46.0, 1.7}, 0.0} | Enum.map(@strikes, &{42_365, &1, 0.0})],
+    # Cubig Feeder (plug 141, every facing): world 605, cell x -32032..-32000, z -29984..-29952,
+    # ground -1024. The cell's one prop is the feeder (PRP_Feeder_ProtostarCubig_000, 1.0 east,
+    # prop 1101344, not turned); the Cubig Feeder unit stands beside it (`@feeder_spot`).
+    605 => [
+      {45_419, @feeder_spot, 0.0, %{display_info: @invisible_display}},
+      {47_863, @bigpig_spot, 0.0},
+      @golden_cubig | @cubigs
+    ],
+    # Ice Pond (plug 366, facing 2): world 1966, cell x -19744..-19712, z -32032..-31968, ground
+    # -1024.25. Its facings 0, 1 and 3 name worlds 1877 and 1700, whose cells hold only a build
+    # animation or an under-construction sign. The Ice Anomalies are spawned on the ice
+    # (`ice/0`) while a player runs the challenge.
+    1966 => [{42_370, @ice_pond_scanner, 0.0}]
   }
 
   @doc "WorldZone id of the Housing zone (1630)."
@@ -226,22 +327,87 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
 
   def area(_), do: nil
 
-  @doc "Is `position` in the area (`area/1`), its margin included? Height does not matter."
+  @doc """
+  The area of the challenges of plug world `world` on a plot (`area/1`): for a plug whose area is
+  less than its plot (the Ice Pond's ice and scanner), with `discs: [{x, z, radius}]` placed on the
+  plot, in which `inside?/2` also wants the position.
+  """
+  @spec area(non_neg_integer(), non_neg_integer() | nil) :: map() | nil
+  def area(socket_id, world) do
+    case {area(socket_id), Map.get(@shapes, world)} do
+      {%{} = area, [_ | _] = discs} -> Map.put(area, :discs, place_discs(discs, area))
+      {area, _} -> area
+    end
+  end
+
+  @doc "Discs {dx, dz, radius} from a cell's centre, placed on a plot's area: [{x, z, radius}]."
+  @spec place_discs([{number(), number(), number()}], map()) :: [{float(), float(), float()}]
+  def place_discs(discs, area) do
+    for {dx, dz, r} <- discs do
+      {x, _y, z} = place({dx, 0.0, dz}, area)
+      {x, z, r / 1}
+    end
+  end
+
+  @doc """
+  Is `position` in the area (`area/1`, `area/2`), its margin included? Height does not matter. An
+  area with discs wants the position within one of them too, the margin added to its radius.
+  """
   @spec inside?(map() | nil, {number(), number(), number()} | nil) :: boolean()
+  def inside?(%{discs: discs} = area, {x, _y, z} = position) do
+    inside?(Map.delete(area, :discs), position) and
+      Enum.any?(discs, fn {cx, cz, r} -> (x - cx) ** 2 + (z - cz) ** 2 <= (r + @margin) ** 2 end)
+  end
+
   def inside?(%{x_min: x0, z_min: z0, x_max: x1, z_max: z1}, {x, _y, z}),
     do: x >= x0 - @margin and x <= x1 + @margin and z >= z0 - @margin and z <= z1 + @margin
 
   def inside?(_area, _position), do: false
 
   @doc """
-  The challenge units of a plug world: `[%{creature_id, offset: {dx, dy, dz}, yaw}]` (see the
-  moduledoc), `[]` for a world without a layout.
+  The Ice Pond's ice: discs {dx, dz, radius} from its cell's centre (world 1966) that cover the
+  ice layer of the cell's terrain (see the moduledoc). Their centres are on the ice, where it is
+  widest.
+  """
+  @spec ice() :: [{float(), float(), float()}]
+  def ice, do: @ice
+
+  @doc "Where the Ice Pond's Anomaly Scanner stands: its offset from the cell's centre and ground."
+  def ice_pond_scanner, do: @ice_pond_scanner
+
+  @doc "Is `position` on the ice of an Ice Pond whose area is `area` (`ice/0`, no margin)?"
+  @spec on_ice?(map() | nil, {number(), number(), number()} | nil) :: boolean()
+  def on_ice?(%{x_min: _} = area, {x, _y, z}) do
+    Enum.any?(place_discs(@ice, area), fn {cx, cz, r} ->
+      (x - cx) ** 2 + (z - cz) ** 2 <= r * r
+    end)
+  end
+
+  def on_ice?(_area, _position), do: false
+
+  @doc """
+  The challenge units of a plug world: `[%{creature_id, offset: {dx, dy, dz}, yaw, opts}]` (see
+  the moduledoc; `opts` are spawn options of the unit's own, such as a `display_info`), `[]` for a
+  world without a layout.
   """
   @spec layout(non_neg_integer()) :: [map()]
   def layout(world_id) do
-    for {creature_id, offset, yaw} <- Map.get(@layouts, world_id, []),
-        do: %{creature_id: creature_id, offset: offset, yaw: yaw}
+    for unit <- Map.get(@layouts, world_id, []) do
+      {creature_id, offset, yaw, opts} =
+        case unit do
+          {creature_id, offset, yaw} -> {creature_id, offset, yaw, %{}}
+          {_creature_id, _offset, _yaw, _opts} = unit -> unit
+        end
+
+      %{creature_id: creature_id, offset: offset, yaw: yaw, opts: opts}
+    end
   end
+
+  @doc "Where the Cubig Feeder unit stands, as an offset from its cell's centre and ground."
+  def feeder_spot, do: @feeder_spot
+
+  @doc "The Creature2DisplayInfo of the invisible man, which the Cubig Feeder unit is drawn as."
+  def invisible_display, do: @invisible_display
 
   @doc "The plug worlds that have a layout."
   def layout_worlds, do: Map.keys(@layouts)
