@@ -14,6 +14,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
   @kick 38_017
   @doors [68_250, 68_329, 68_331, 68_333]
   @presents [68_190, 68_373, 68_374, 68_375]
+  # Like every creature, a door or a present deflects a hit now and then (1.6% and 2%, from the client's
+  # tables): a kick that does nothing is tried again, and one that never does anything fails.
+  @kicks 3
 
   defp unit(zone, creature_id) do
     [unit | _] = creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
@@ -31,7 +34,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
     end
   end
 
-  # A shopper of its own for each unit: Kick's cost and cooldown are the caster's.
+  # A shopper of its own for each kick: Kick's cost and cooldown are the caster's.
   defp shopper(zone, faction) do
     enter(zone, connection(),
       id: 976_700_000 + System.unique_integer([:positive]),
@@ -70,12 +73,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
 
       hurt =
         for creature <- @doors ++ @presents do
-          player = shopper(zone, unquote(faction))
           unit = unit(zone, creature)
           before = health(zone, creature, unit.entity.guid)
 
-          kick(zone, player, unit)
-          hit? = eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 3_000)
+          hit? =
+            Enum.any?(1..@kicks, fn _ ->
+              kick(zone, shopper(zone, unquote(faction)), unit)
+              eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 3_000)
+            end)
 
           {creature, hit?, before, health(zone, creature, unit.entity.guid)}
         end
