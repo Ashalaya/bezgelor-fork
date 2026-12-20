@@ -370,7 +370,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   end
 
   # A dye box rolls one dye (LootBags.roll_dye/2) over its candidates. The roll may land on a dye the account
-  # knows: the box is used up and the player is told which dye it was. The owner's call (2026-12-09).
+  # knows: the box is used up. Either way the player is told which dye it was. The owner's call (2026-12-09).
   defp pay_dye(_cid, nil, _rand), do: {:ok, [], nil}
 
   defp pay_dye(cid, spec, rand) do
@@ -393,8 +393,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
         if entry in Unlocks.list(account_id) do
           {:ok, [ServerChat.system("You already know the dye #{Unlocks.dye_name(entry)}.")], entry}
         else
+          # The client says nothing of a dye learned: without a line the box looks empty (#2443).
           {:ok, packets} = Unlocks.unlock(account_id, entry)
-          {:ok, packets, entry}
+          {:ok, packets ++ [ServerChat.system("You learned the dye #{Unlocks.dye_name(entry)}.")], entry}
         end
     end
   end

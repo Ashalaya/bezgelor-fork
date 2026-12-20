@@ -12334,6 +12334,8 @@ Nexus Survival Kit, had been salvaged into materials).
   `roll_dye/2`, `Crafting.Salvage`, `Account.Unlocks.dye_weight/1`. Status:
   named crates derived; the weights and the generic bags designed. Replaces the
   first rule (one dye the account lacks, box kept when none was left).
+  A dye that is new to the account is named in chat too (GitHub #2443, 2026-12-20): the client's only answer to a
+  learned dye is to rebuild the costume window's list (`DyeLearned`), so the box looked empty. Status: designed.
 
 - **A dye collection rolls one learnable dye of its quality.** The owner's
   call (2026-12-14), for report 1331 (a Protostar dye collection gave Iron
