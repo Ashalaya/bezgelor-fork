@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Combat.AmpCritLandedProcsTest do
   @heal %{id: 10, effectType: 10, targetFlags: 2, dataBits00: 0x3F80_0000, dataBits01: 100}
   @spell %{id: 200_000}
 
-  defp player(guid, health) do
+  defp healer_unit(guid, health) do
     %{
       guid: guid,
       type: :player,
@@ -130,8 +130,8 @@ defmodule BezgelorWorld.Combat.AmpCritLandedProcsTest do
 
   describe "a critical heal reports :heal_crit" do
     test "a direct critical heal does, a critical tick of a heal over time does not" do
-      caster = player(1, 1_000)
-      target = player(2, 500)
+      caster = healer_unit(1, 1_000)
+      target = healer_unit(2, 500)
       targets = [%{unit: target, flags: 2, effects: []}]
       world = %{effect_id: fn -> 1 end, random: &crit_roll/2}
 
