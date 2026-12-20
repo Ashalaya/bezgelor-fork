@@ -40,6 +40,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
   alias BezgelorCore.TimeScale
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorProtocol.Packets.World.{ServerHazardAction, ServerHazardList}
   alias BezgelorWorld.Zone.Instance
 
   @mall 3094
@@ -71,6 +72,12 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   @bank_spell 80_171
   @target 80
 
+  # The Carrying Weight meter (Hazard 249, meter 0 to 101) and the speed pads (creature 68923, aura 80273).
+  @meter 249
+  @speed_pad 68_923
+  @speed_aura 80_273
+  @normal_cast_ms 2_000
+
   setup do
     id = 975_950_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
@@ -82,18 +89,19 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     {:ok, id: id}
   end
 
-  defp zone(instance_id) do
+  defp zone(instance_id, extra \\ []) do
     start_zone(
       world_id: @mall,
       instance_id: instance_id,
-      scripts: [
-        {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
-        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
-        {:map, [@mall], BezgelorWorld.LiveEvents.MallShopZoneTest.Steps, nil},
-        # The station's own script: a public event's script loads when the event starts, from the
-        # zone's bindings (the registry supplies them in a running world).
-        {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, nil}
-      ],
+      scripts:
+        [
+          {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+          {:map, [@mall], BezgelorWorld.LiveEvents.MallShopZoneTest.Steps, nil},
+          # The station's own script: a public event's script loads when the event starts, from the
+          # zone's bindings (the registry supplies them in a running world).
+          {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, nil}
+        ] ++ extra,
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
   end
@@ -623,6 +631,137 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     refute Enum.any?(actions(zone), &(inspect(&1) =~ "#{plushie.entity.guid}")),
            "the Shop acted on another station's unit: #{inspect(actions(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  # -- the Carrying Weight meter, the collecting cast and the speed pads ----------------------
+
+  # The zone with the speed pads' script bound to their creature: a pad's aura is part of the station.
+  defp zone_with_pads(instance_id),
+    do:
+      zone(instance_id, [
+        {:creature, [@speed_pad], BezgelorWorld.Scripts.Winterfest.ShopSpeedPad, nil}
+      ])
+
+  # The meter values the client is sent for a shopper, in order (ServerHazardList of Hazard 249).
+  defp meter_values(zone, guid) do
+    for {_hook, {:packet, ^guid, %ServerHazardList{hazards: [%{hazard_id: @meter} = h]}}} <-
+          actions(zone),
+        do: h.meter
+  end
+
+  defp meter_action(zone, guid, action) do
+    Enum.any?(
+      actions(zone),
+      &match?({_, {:packet, ^guid, %ServerHazardAction{hazard_id: @meter, action: ^action}}}, &1)
+    )
+  end
+
+  test "the Carrying Weight meter (Hazard 249) reads 4% a unit: it rises on pickup, reads 0 at the chest, and stops at 100% with 25 units",
+       %{id: id} do
+    zone = zone(4_310)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    assert pick_up_some(zone, player, @heavy, 1) == 1
+
+    eventually(fn -> meter_values(zone, player) == [12.0] end, 3_000) ||
+      flunk("the meter after a heavy gift is #{inspect(meter_values(zone, player))}, not [12.0]")
+
+    assert meter_action(zone, player, 0), "the meter was not enabled (ServerHazardAction enable)"
+
+    assert pick_up_some(zone, player, @light, 1) == 1
+
+    eventually(fn -> List.last(meter_values(zone, player)) == 16.0 end, 3_000) ||
+      flunk("the meter after a light gift on top is #{inspect(meter_values(zone, player))}")
+
+    bank_and_wait(zone, player, 4)
+
+    eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000) ||
+      flunk("the meter at the chest is #{inspect(meter_values(zone, player))}, not 0")
+
+    # Twenty-five units: six heavy (18), two normal (4) and three light (3). The meter reads 100%.
+    assert pick_up_some(zone, player, @heavy, 6) == 6
+    assert pick_up_some(zone, player, @normal, 2) == 2
+    assert pick_up_some(zone, player, @light, 3) == 3
+
+    eventually(fn -> List.last(meter_values(zone, player)) == 100.0 end, 3_000) ||
+      flunk("the meter at 25 units is #{inspect(meter_values(zone, player))}, not 100")
+
+    # One unit more does not fit: the gift stays on the floor, and the meter is not sent above 100.
+    [extra | _] = floor(zone, @light)
+    Instance.activate_unit(zone, player, extra.entity.guid, :plain)
+    Process.sleep(500)
+    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == extra.entity.guid))
+
+    assert Enum.all?(meter_values(zone, player), &(&1 <= 100.0)),
+           "the meter passed 100%: #{inspect(meter_values(zone, player))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a normal gift is a 2 s collecting cast: the client gets ServerSpellStart, and the gift is picked up at the cast's end",
+       %{id: id} do
+    zone = zone(4_311)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [gift | _] = floor(zone, @normal)
+    move(zone, player, gift.entity.position)
+    Instance.activate_unit(zone, player, gift.entity.guid, :cast)
+    await_spell_start(77_917)
+    started = System.monotonic_time(:millisecond)
+
+    assert Enum.any?(floor(zone, @normal), &(&1.entity.guid == gift.entity.guid)),
+           "the gift left the floor before its cast ended"
+
+    assert eventually(
+             fn -> not Enum.any?(floor(zone, @normal), &(&1.entity.guid == gift.entity.guid)) end,
+             5_000
+           )
+
+    cast_ms = System.monotonic_time(:millisecond) - started
+
+    assert cast_ms >= @normal_cast_ms - 500,
+           "the gift was picked up #{cast_ms} ms after the cast began, not after its #{@normal_cast_ms} ms"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a speed pad gives its Speed Boost Aura (80273) to a shopper within 7 m, and takes it off when the shopper steps out of reach",
+       %{id: id} do
+    zone = zone_with_pads(4_312)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [pad | _] = floor(zone, @speed_pad)
+    move(zone, player, pad.entity.position)
+    await_aura(zone, player, @speed_aura)
+
+    move(zone, player, wl(@entry))
+
+    assert eventually(fn -> @speed_aura not in auras(zone, player) end, 5_000),
+           "the speed aura stayed on a shopper who left the pad: #{inspect(auras(zone, player))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the speed aura ends with the station: a shopper still on a pad when the station ends has it taken off",
+       %{id: id} do
+    zone = zone_with_pads(4_313)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [pad | _] = floor(zone, @speed_pad)
+    move(zone, player, pad.entity.position)
+    await_aura(zone, player, @speed_aura)
+
+    # The station's count fails, which ends the event: the Shop's script unloads with the shopper still on the pad.
+    trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
+
+    assert eventually(fn -> @speed_aura not in auras(zone, player) end, 5_000),
+           "the speed aura outlived the station: #{inspect(auras(zone, player))}"
 
     assert script_errors(zone) == []
   end
