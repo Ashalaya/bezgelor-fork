@@ -18292,10 +18292,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   with the step they go with (`succeed_with`), so a station won in time scores them without anything optional
   being played. The three stations won in time score 500 (4608, 4566, and AutoMania's 4568, 4527 and 4525) and
   the Main Event's 300 makes 800: silver. The bobbleheads, the nests and the Mall Slank (100 each, found or
-  captured on top) make 900, 1000 or 1100; only all three make gold. A station that ran out of time scores less:
-  a Bargain Basement whose four minutes ran out scores nothing for its goal (4608 stays failed; its count 4485 has
-  no points), and an AutoMania whose gate ran out keeps only the 100 of its closed display step (4527 and 4525 are
-  failed and not scored), so with the other two stations won the run has 600 points, bronze (and with every
+  captured on top) make 900, 1000 or 1100; only all three make gold. A station whose clock ran out scores less by
+  its gate: a Bargain Basement whose four minutes ran out scores nothing for its goal (4608 stays failed; its count
+  4485 has no points), and an AutoMania whose 210 s ran out loses its gate's 100 (4527 stays failed; the count 4568
+  and "don't die" 4525 are scored when the count is done), so the run has 700 points, bronze (and with every
   optional goal found 900, silver). Each station that joins `run.finished` raises the thresholds with its own
   points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall). Also our design: the run
   starts when a player enters the mall, so a player who stays after a finished run has no next one until they
@@ -18344,20 +18344,19 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
   station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
   resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
-- **A station is won when its last step is done in time; one that ran out of time is closed, not won, and pays
-  nothing** (`derived`, 2026-12-19, rule corrected 2026-12-20). The run pays 10 for each station won (the 679
-  entry's `run.time_goals` names each station's time goal: 4608 for the Bargain Basement and 4527 for AutoMania). A
-  station is won when every objective of its last step has succeeded (AutoMania's display count 4568 and the Chua
-  display 5102) and its time goal has not failed. When AutoMania's 210 s gate fails with the count still open, the
-  script closes the station: it fails the optional "Don't die from the Salesbots and Helperbots" (4525), makes the
-  display count and the Chua display done so the run goes on to its next step (as the Bargain Basement's script
-  does with its plushies), and the station is not counted as won. Before this rule the count stayed open after the
-  gate failed and a late pass over the displays still won the station and its 10 ColdCash. The optional objectives
-  of a station (4525, 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive off other the
-  shoppers from the last one in stock") change no pay and are not a condition of it. Basis: the client's category
-  column marks 4527, 4525 and the like `Optional` (PublicEventObjectiveCategoryEnum 1) while the steps are `Main`;
-  retail's reward amounts are not in the client tables, and a lost station's pay is not known from retail.
-  Status: designed.
+- **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
+  2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
+  station won (the 679 entry's `run.time_goals` names a station's time goal only for the Bargain Basement, 4608,
+  which still closes with its plushies). A station is won when every objective of its last step has succeeded
+  (AutoMania's display count 4568 and the Chua display 5102). AutoMania's 210 s gate (4527) is not a time goal: when
+  it runs out it fails, its 100 medal points are not scored, and the station goes on with its bots in the room until
+  the count is done; the station is then won and paid as if done in time. Basis: the recordings of AutoMania C and E
+  (the 3:30 ran out and the station went on to the count of 18) and the general finding that in every station where
+  a clock ran out the run went on and only the bonus was lost (`retail-diffs-late.md`). Before, a lost gate closed
+  the station (the count made done by the script, "don't die" failed, the station not won, 10 ColdCash less). The
+  optional objectives of a station (4525, 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive
+  off other the shoppers from the last one in stock") change no pay and are not a condition of it. Status:
+  designed (retail difference named: retail's count is 18 on one display at a time, ours six).
 - **The gate and the count are the run's own lines** (`derived`, 2026-12-19). The gather 4526 is a step of the
   679 run and the display count with the Chua display ([4568, 5102]) the step after it; the 210 s gate 4527 and
   the optional 4525 open with the count (`alongside`), succeed with it (`succeed_with`), may fail without failing
@@ -18366,8 +18365,8 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   category Main), and the shape the Deals station already uses (4476 with 4543). The `may_fail` lines for 4527 and
   4525 are inert as things stand: the engine fails a run only for a failed Main objective, and both are Optional,
   so the run stands on their failure either way. They are written to keep the shape the run's other stations have
-  (4543, also Optional, is listed the same way) and to hold if a category changes. The station's `time_goals`
-  entry (`"4526": 4527`) is what makes a failed gate a lost station (previous entry). The client's eighteen are the
+  (4543, also Optional, is listed the same way) and to hold if a category changes. The station has no `time_goals`
+  entry: a failed gate costs only the gate (previous entry). The client's eighteen are the
   group's examinations of its six units, each unit counting once per member; the step as the definition counts it
   is six (next entry).
 - **The display step counts six, not the client's eighteen** (`guess`, 2026-12-19). The definition's 679 entry
