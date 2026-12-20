@@ -48,7 +48,7 @@ int main(int argc, char **argv) {
   }
   const char *names[] = {"DYLD_FALLBACK_LIBRARY_PATH", "WINEDLLPATH_PREPEND", "WINEMSYNC", "WINEPREFIX",
                          "CX_APPLEGPTK_LIBD3DSHARED_PATH", "MTL_HUD_ENABLED",
-                         "DXVK_ASYNC", 0};
+                         "DXVK_ASYNC", "WINEDLLOVERRIDES", 0};
   FILE *f = fopen(getenv("FAKE_RECORD"), "a");
   for (int i = 0; names[i]; i++) fprintf(f, "%s=%s\n", names[i], getenv(names[i]) ? getenv(names[i]) : "");
   fprintf(f, "ARG=%s\n", argc > 1 ? argv[1] : "");
@@ -84,7 +84,7 @@ tar -cJf "$WORK/dl/moltenvk.tar.xz" -C "$WORK/mvk" Package
 
 export HOME=$WORK/home
 mkdir -p "$HOME"
-unset XDG_CONFIG_HOME XDG_DATA_HOME
+unset XDG_CONFIG_HOME XDG_DATA_HOME WINEDLLOVERRIDES
 export BEZGELOR_ENGINE_URL=file://$WORK/dl/engine.tar.xz BEZGELOR_TEMPLATE_URL=file://$WORK/dl/template.tar.xz
 BEZGELOR_ENGINE_SHA=$(shasum -a 256 "$WORK/dl/engine.tar.xz" | cut -d ' ' -f 1)
 BEZGELOR_TEMPLATE_SHA=$(shasum -a 256 "$WORK/dl/template.tar.xz" | cut -d ' ' -f 1)
@@ -150,6 +150,22 @@ check "Wine starts the starter program" has_line "ARG=$STATE/wildstar-start.exe"
 check "the game's command line starts with /auth and keeps the language" starter_has \
   "/auth bezgelor.com /authNc bezgelor.com /lang fr /patcher bezgelor.com /SettingsKey WildStar"
 check "the prefix links to the client" test "$STATE/prefix/drive_c/Program Files (x86)/NCSOFT/WildStar" -ef "$CLIENT"
+
+# The game loads add-on images on a thread that never starts COM: the starter keeps a shared apartment alive.
+check "the starter keeps COM's shared apartment alive in the game" \
+  grep -qa CoIncrementMTAUsage "$STATE/wildstar-start.exe"
+# A crash report with a memory dump freezes the game for many seconds under Wine.
+check "the game's crash-dump library is off" has_line "WINEDLLOVERRIDES=dbghelp=d" "$FAKE_RECORD"
+: >"$FAKE_RECORD"
+check "play with other overrides of the user" env WINEDLLOVERRIDES=foo=n BEZGELOR_MIN_RUN=0 "$SCRIPT" play
+check "they are kept" has_line "WINEDLLOVERRIDES=dbghelp=d;foo=n" "$FAKE_RECORD"
+: >"$FAKE_RECORD"
+printf 'CRASH_DUMPS=1\n' >>"$CONF"
+check "play with CRASH_DUMPS=1" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play
+check "CRASH_DUMPS=1 keeps the crash-dump library" has_line "WINEDLLOVERRIDES=" "$FAKE_RECORD"
+check "installing again" "$SCRIPT" install --app-dir "$WORK/Apps"
+check "installing again keeps CRASH_DUMPS" has_line "CRASH_DUMPS=1" "$CONF"
+grep -v '^CRASH_DUMPS=' "$CONF" >"$CONF.new" && mv "$CONF.new" "$CONF"
 
 refuse "a game that closes at once is reported" "$SCRIPT" play
 check "the log says why" grep -q "closed right after starting" "$STATE/logs/launch.log"

@@ -109,6 +109,26 @@ can take longer.
 (`DXVK_ASYNC=1`), so that the game does not wait for it; an object can then appear a moment late. To turn it off:
 `DXVK_ASYNC=0 tools/macos/bezgelor-macos.sh play`.
 
+## Two fixes the installer applies
+
+Both are for things that work on Windows and failed under Wine on the test Mac.
+
+**Add-on images.** Without a fix, the PNG files of add-ons do not load (ForgeUI's health bars were black boxes), and
+the log has `GfxCreateTexture2D failed` and `apartment not initialised`. The game loads those images on a thread
+that never starts COM. Under Wine that call fails unless something keeps COM's shared (multithreaded) apartment
+alive. Five seconds after the start, the starter program makes one call inside the game, `CoIncrementMTAUsage`,
+which does that (`mkstart.py --com-mta`, passed by `wildstar-wine.sh`). The call relies on Wine loading
+`combase.dll` at the same address in the starter and in the game, as it does with the installer's Wine. If the game
+crashes a few seconds after starting with another Wine, remove `--com-mta` from `tools/macos/wildstar-wine.sh` (and
+run `install` again if you use the application).
+
+**Freezes on errors.** For some errors that it survives, such as a server message it does not know, the client writes
+a report with a call stack and a memory dump. Under Wine each one froze the game for 15 to 20 seconds. The `play` command, and so the
+application, turns off the client's crash-dump library (`WINEDLLOVERRIDES=dbghelp=d`): reports are then written in
+under a second, **without a call stack and without a `.dmp` file**. To get both back, for example when a developer
+asks for them after a crash, add `CRASH_DUMPS=1` to `~/.config/bezgelor/macos.conf`. Running `wildstar-wine.sh` by hand does not turn the
+library off; put `WINEDLLOVERRIDES=dbghelp=d` in front of the command for that.
+
 ## Manual setup with your own Wine
 
 This route uses Gcenx's Wine builds and the launch script `tools/macos/wildstar-wine.sh` directly. Do steps 1 to 4
@@ -301,7 +321,8 @@ both:
    in the Wine prefix a symlink to your client folder.
 
 The script writes `wildstar-start.exe` (in `~/.local/share/bezgelor`, or in the installer's own folder) and starts
-it from the client's `Client64` folder.
+it from the client's `Client64` folder. On macOS the starter also makes the COM call described under
+[Two fixes the installer applies](#two-fixes-the-installer-applies).
 
 ### 32-bit code
 

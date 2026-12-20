@@ -18,7 +18,8 @@
 #
 # Same idea as tools/linux/wildstar-proton.sh: the install folder in the prefix becomes a link to your
 # client, and a tiny starter program (tools/linux/mkstart.py) gives WildStar64.exe a command line that
-# starts with /auth.
+# starts with /auth. The starter also keeps COM's shared apartment alive in the game (mkstart.py --com-mta);
+# without that, add-on images stay black under Wine.
 set -euo pipefail
 
 if [ $# -lt 1 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
@@ -67,7 +68,7 @@ STATE=${WILDSTAR_STATE_DIR:-$HOME/.local/share/bezgelor}
 mkdir -p "$STATE"
 CMDLINE="/auth $SERVER /authNc $SERVER /lang ${WILDSTAR_LANG:-en} /patcher $SERVER /SettingsKey WildStar /realmDataCenterId 9"
 [ $# -eq 0 ] || CMDLINE="$CMDLINE $*"
-python3 -I "$HERE/../linux/mkstart.py" "$STATE/wildstar-start.exe" \
+python3 -I "$HERE/../linux/mkstart.py" --com-mta "$STATE/wildstar-start.exe" \
   'C:\Program Files (x86)\NCSOFT\WildStar\Client64\WildStar64.exe' "$CMDLINE"
 
 export WINEPREFIX=$WILDSTAR_PREFIX

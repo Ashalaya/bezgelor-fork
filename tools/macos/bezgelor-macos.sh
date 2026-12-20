@@ -14,6 +14,9 @@
 #   --renderer NAME    dxvk (default, open source) or d3dmetal (Apple's closed-source library)
 #   --app-dir DIR      where the application goes; default ~/Applications
 #
+# In the configuration file (~/.config/bezgelor/macos.conf), CRASH_DUMPS=1 keeps the call stack and the memory dump
+# in the client's error reports. Both are off by default: under Wine writing them froze the game for 15 to 20 seconds.
+#
 # The client files are not part of this project and are not downloaded: use your own copy.
 # Works with the bash and python3 that macOS ships.
 set -euo pipefail
@@ -57,7 +60,7 @@ config_get() { [ -r "$CONF_FILE" ] && sed -n "s/^$1=//p" "$CONF_FILE" | tail -n 
 
 config_write() {
   mkdir -p "$(dirname "$CONF_FILE")"
-  printf 'SERVER=%s\nCLIENT_DIR=%s\nLANGUAGE=%s\nRENDERER=%s\nHUD=%s\nAPP=%s\n' "$@" >"$CONF_FILE"
+  printf 'SERVER=%s\nCLIENT_DIR=%s\nLANGUAGE=%s\nRENDERER=%s\nHUD=%s\nAPP=%s\nCRASH_DUMPS=%s\n' "$@" >"$CONF_FILE"
 }
 
 valid_host() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
@@ -371,11 +374,12 @@ cmd_install() {
   write_shim
   make_prefix
   copy_tools
-  local hud
+  local hud dumps
   hud=$(config_get HUD)
+  dumps=$(config_get CRASH_DUMPS)
   mkdir -p "$(dirname "$app")"
   make_app "$app" "$client"
-  config_write "$server" "$client" "$lang" "$renderer" "${hud:-0}" "$app"
+  config_write "$server" "$client" "$lang" "$renderer" "${hud:-0}" "$app" "${dumps:-0}"
   if [ -n "$old_app" ] && [ "$old_app" != "$app" ] && is_our_app "$old_app"; then rm -rf "$old_app"; fi
   say "Installed. Start the game from: $app"
 }
@@ -418,6 +422,9 @@ cmd_play() {
   [ -d "$HOME_DIR/renderer/$renderer/wine" ] || die "$renderer is not installed. Run: install --renderer $renderer"
   export BEZGELOR_RENDERER=$renderer
   [ "$hud" != 1 ] || export MTL_HUD_ENABLED=1
+  # For errors it survives, such as a server message it does not know, the client writes a report with a call
+  # stack and a memory dump, using its own dbghelp.dll. Under Wine that froze the game for 15 to 20 seconds.
+  [ "$(config_get CRASH_DUMPS)" = 1 ] || export WINEDLLOVERRIDES="dbghelp=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
   say "server $server, language $lang, renderer $renderer"
 
   local start=$SECONDS rc=0
