@@ -1829,8 +1829,10 @@ Within each area the most gameplay-relevant entries come first.
   UnitProperty2 defaults 2500 ms, 0.25, 500 ms unless items change them).
   The values are the client's; reading "reboot, then regen per tick" is ours
   (NF has no shield regeneration). Creature shields (spawn stat 20) aren't
-  modelled. Where: `zone/player_resources.ex` `regen_shield/4`. Status:
-  designed, to tune.
+  modelled. Every hit counts for the reboot, also one on the health alone
+  while the shield is empty, and any damage that is no hit, a fall for one
+  (#2861; the last is our reading). Where: `zone/player_resources.ex`
+  `regen_shield/4`, `damaged/2`. Status: designed, to tune.
 - **Volatile Injection casts its Volatility gain (78061)** when it executes:
   the tooltip names effect 204468; no table links it. Where:
   `spell/designed_links.ex`. Status: designed.

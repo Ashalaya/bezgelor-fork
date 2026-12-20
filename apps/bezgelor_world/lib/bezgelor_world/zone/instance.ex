@@ -7809,6 +7809,13 @@ defmodule BezgelorWorld.Zone.Instance do
                 else: state
 
             state = put_in(state.entities[guid], %{entity | health: health})
+
+            # An empty shield waits for the last hit too, not for the one that emptied it.
+            state =
+              if amount > 0,
+                do: update_player_info(state, guid, &PlayerResources.damaged(&1, now())),
+                else: state
+
             # A creature's hit (its swing, a boss's area attack) is an exchange with the player
             # it hit: the player stays on its threat list and in combat (the threat timeout,
             # CreatureCombat.touch/3).
