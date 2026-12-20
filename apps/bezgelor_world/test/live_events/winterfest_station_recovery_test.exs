@@ -115,10 +115,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     await_status(zone, gather, :succeeded)
   end
 
-  # The shoppers throw at `slanks` in turn until the captures are done.
-  defp catch_slanks(zone, shoppers, slanks, deadline) do
-    for {player, i} <- Enum.with_index(shoppers), status(zone, @captures) == :active do
-      slank = Enum.at(slanks, i)
+  # The shoppers throw at the slanks that stand, each round at other ones (a slank counts once for a shopper,
+  # and again only after its time), until the captures are done.
+  defp catch_slanks(zone, shoppers, deadline, round \\ 0) do
+    slanks = alive(zone, @slanks)
+
+    for {player, i} <- Enum.with_index(shoppers),
+        slanks != [],
+        status(zone, @captures) == :active do
+      slank = Enum.at(slanks, rem(i + round * length(shoppers), length(slanks)))
       move(zone, player, slank.entity.position)
 
       Instance.cast_objective_ability(zone, player, %{
@@ -137,7 +142,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
 
       true ->
         Process.sleep(500)
-        catch_slanks(zone, shoppers, slanks, deadline)
+        catch_slanks(zone, shoppers, deadline, round + 1)
     end
   end
 
@@ -151,6 +156,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     here = shopper(zone)
     _idle = shopper(zone)
     await_status(zone, @greeter, :active)
+
+    # Both shoppers are members of the run (the event's area takes a player in on its tick), so the gather
+    # asks for two.
+    assert eventually(fn -> objective(zone, @greeter).required == 2 end, 5_000),
+           "the greeter's gather asks for #{objective(zone, @greeter).required} shoppers, not 2"
 
     # Nobody at the marker: nothing is waited for.
     assert :ok = trigger(zone, "Gathers", :on_timer, [{:gather, @greeter}, Gathers.patience_s()])
@@ -200,7 +210,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
 
     # The twenty captures, on the slanks that came back.
     deadline = System.monotonic_time(:millisecond) + 90_000
-    catch_slanks(zone, shoppers, alive(zone, @slanks), deadline)
+    catch_slanks(zone, shoppers, deadline)
     assert count(zone, @captures) == 20
     await_status(zone, @showroom_gather, :active)
     assert script_errors(zone) == []
