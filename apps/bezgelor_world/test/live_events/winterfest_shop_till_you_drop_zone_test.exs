@@ -36,6 +36,14 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # Bargain Basement (4609) is closed in the run; its plushie is a station's unit, so these tests play the
+  # station as though the run had finished it (a test-local copy of the definition, restored after).
+  setup do
+    original = BezgelorWorld.OpenStation.open([4609])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorCore.TimeScale
