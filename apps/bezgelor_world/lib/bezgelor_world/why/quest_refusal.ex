@@ -54,6 +54,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :no_quest_giver, _quest_id, _snap),
     do: "The quest giver is not nearby. Move closer to them and try again."
 
+  def text(:accept, :no_call, _quest_id, _snap),
+    do: "This quest comes by a communicator call, and that call is not open to you right now."
+
   def text(:accept, :prerequisites, quest_id, snap), do: prerequisites_text(quest_id, snap)
 
   # -- handing a quest in --------------------------------------------------------------------
@@ -101,6 +104,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :not_reset,
              :invalid_item,
              :no_quest_giver,
+             :no_call,
              :prerequisites
            ],
       do: text(:accept, reason, quest_id, snap)

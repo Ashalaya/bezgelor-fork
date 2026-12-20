@@ -151,6 +151,7 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
         {:accept, :not_reset},
         {:accept, :invalid_item},
         {:accept, :no_quest_giver},
+        {:accept, :no_call},
         {:accept, :prerequisites},
         {:accept, :inventory_full},
         {:complete, :not_found},

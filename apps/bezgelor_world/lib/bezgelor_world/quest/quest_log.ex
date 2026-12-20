@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
   alias BezgelorData.Store
+  alias BezgelorWorld.Quest.DesignedCalls
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
@@ -321,7 +322,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
     with {:ok, info} <- info(quest_id) do
       quest = Map.get(log.quests, quest_id)
 
-      ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
+      ctx =
+        Map.merge(ctx, %{
+          mentioned?: match?(%{state: @mentioned}, quest),
+          called_before?: called_before?(quest, quest_id),
+          held: log
+        })
 
       with :ok <- check_not_in_progress(quest),
            :ok <- check_work_order(info),
@@ -376,6 +382,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
     Enum.any?(Info.starter_items(info), fn {item_id, _count} -> holds?.(item_id) end)
   end
 
+  # A quest of a communicator call that the player dismissed (Ignored), failed (Botched) or finished and may
+  # take again (`check_repeatable/3` has let it through). The client's quest log has a button to call the
+  # contact back for a quest in state Ignored or Botched (QuestLog.lua `ktValidCallButtonStats`, QuestRestartBtn)
+  # and then sends ClientQuestAccept. `offers?/2` cannot answer it: a call is for a quest not in the log.
+  defp called_before?(%{state: state}, quest_id) when state in [@ignored, @botched, @completed],
+    do: Communicator.delivered?(quest_id) or DesignedCalls.quest?(quest_id)
+
+  defp called_before?(_quest, _quest_id), do: false
+
   # The player must see a quest giver, or have been offered the quest by a
   # communicator call (NexusForever: "in range of a quest giver or eligible for
   # a communicator message that starts the quest"): the quest is Mentioned, or
@@ -394,9 +409,21 @@ defmodule BezgelorWorld.Quest.QuestLog do
     cond do
       Enum.any?(Relations.givers(info.id), &(&1 in visible)) -> :ok
       Map.get(ctx, :mentioned?, false) -> :ok
+      Map.get(ctx, :called_before?, false) -> :ok
       offers?.(info.id) -> :ok
       Info.field(info, :type) == 11 and Info.starter_items(info) == [] -> :ok
+      Communicator.delivered?(info.id) -> no_call(info, ctx)
       true -> {:error, :no_quest_giver}
+    end
+  end
+
+  # A call's quest with nobody in view: what keeps it away. The level, faction, earlier quests or the full
+  # log (`:prerequisites`, whose words name it), else its giver, or for a quest with none the call itself.
+  defp no_call(info, ctx) do
+    with :ok <- check_prerequisites(Map.get(ctx, :held) || new(), info, ctx) do
+      if Relations.givers(info.id) == [],
+        do: {:error, :no_call},
+        else: {:error, :no_quest_giver}
     end
   end
 
