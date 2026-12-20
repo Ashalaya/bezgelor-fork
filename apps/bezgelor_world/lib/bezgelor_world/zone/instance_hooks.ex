@@ -86,10 +86,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         opts =
           if doc != nil and not Data.world_spawns?(doc) and Data.spawns(doc, :normal) != [] do
-            [
-              spawns: open_spawns(spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0)), doc),
-              exclude: exclude
-            ]
+            [spawns: spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0)), exclude: exclude]
           else
             [exclude: exclude]
           end
@@ -105,15 +102,6 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         {count, creatures}
     end
-  end
-
-  # The spawns that stand: not an interactive unit of a closed station inside its area (`Run.closed_unit?/3`).
-  defp open_spawns(spawns, doc) do
-    definitions = for id <- (doc || %{})["public_event_ids"] || [], do: Definitions.get(id)
-
-    Enum.reject(spawns, fn spawn ->
-      Enum.any?(definitions, &Run.closed_unit?(&1, spawn.creature_id, List.to_tuple(spawn.position)))
-    end)
   end
 
   # The creatures of the closed stations of the instance's public events (a station the event does not

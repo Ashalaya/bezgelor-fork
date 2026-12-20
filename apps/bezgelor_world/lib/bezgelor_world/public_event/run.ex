@@ -123,33 +123,17 @@ defmodule BezgelorWorld.PublicEvent.Run do
   defp steps(group), do: Enum.map(List.wrap(group), &List.wrap/1)
 
   @doc """
-  The Creature2 ids of the closed stations: the stations of `run.stations` that `run.finished` does
-  not name. A closed station's units are inert (its creatures are not spawned, see
-  `BezgelorWorld.Zone.InstanceHooks`): the ids its objectives credit or cast at, with the objectives
-  they open beside and succeed with. An id that an open station also uses stays open, so no open
-  station is left half-built. A definition with no `run.finished` has no closed stations.
+  The Creature2 ids of the closed stations: every station the run does not finish is closed, whether
+  it is one of `run.stations` or not. A closed station's creatures are the ids its objectives credit
+  or cast at (with the objectives they open beside and succeed with), plus the units the definition
+  ties to it in `run.units` (`station id => [Creature2 id]`: the units of a station that is not in the
+  pool, such as Chain Store, or a unit the client names by its station). A creature an open station
+  uses (credit, cast, or a unit tied to it) stays open, so no open station is left half-built. A
+  closed station's creatures are not spawned (see `BezgelorWorld.Zone.InstanceHooks`), so nothing in
+  its area can be used. A definition with no `run.finished` has no closed stations.
   """
   @spec closed_creatures(map()) :: [non_neg_integer()]
   def closed_creatures(definition) do
-    case Map.get(Map.get(definition, :run) || %{}, :finished) do
-      nil ->
-        []
-
-      finished ->
-        {open, closed} =
-          Enum.split_with(all_stations(definition), &(station_id(definition, &1) in finished))
-
-        creatures_of(definition, closed) -- creatures_of(definition, open)
-    end
-  end
-
-  @doc """
-  The closed stations' areas: `{x, z, radius}` for each WorldLocation2 of a station in `run.areas`
-  that `run.finished` does not name (a station with no finished list has none). The areas are the
-  client's: a station's gather and the areas of its objectives.
-  """
-  @spec closed_areas(map()) :: [{float(), float(), float()}]
-  def closed_areas(definition) do
     run = Map.get(definition, :run) || %{}
 
     case Map.get(run, :finished) do
@@ -157,28 +141,22 @@ defmodule BezgelorWorld.PublicEvent.Run do
         []
 
       finished ->
-        for {station, locations} <- Map.get(run, :areas) || %{},
-            station not in finished,
-            location <- locations,
-            {:ok, w} <- [BezgelorData.get_world_location(location)],
-            do: {w.position0 / 1, w.position2 / 1, w.radius / 1}
+        units = Map.get(run, :units) || %{}
+
+        {open, closed} =
+          Enum.split_with(all_stations(definition), &(station_id(definition, &1) in finished))
+
+        tied = fn keep? ->
+          for {station, ids} <- units, keep?.(station), id <- ids, do: id
+        end
+
+        closed_set =
+          MapSet.new(creatures_of(definition, closed) ++ tied.(&(&1 not in finished)))
+
+        open_set = MapSet.new(creatures_of(definition, open) ++ tied.(&(&1 in finished)))
+
+        closed_set |> MapSet.difference(open_set) |> Enum.sort()
     end
-  end
-
-  @doc """
-  Whether a unit of creature `creature_id` standing at `{x, y, z}` is an interactive unit of a closed
-  station: the definition's `run.units.interactive` names it and it stands within a closed area
-  (`closed_areas/1`, measured on the ground). Scenery and the units of an open station are never
-  closed here.
-  """
-  @spec closed_unit?(map(), non_neg_integer(), {number(), number(), number()}) :: boolean()
-  def closed_unit?(definition, creature_id, {x, _y, z}) do
-    interactive = get_in(definition, [:run, :units, :interactive]) || []
-
-    creature_id in interactive and
-      Enum.any?(closed_areas(definition), fn {ax, az, r} ->
-        :math.sqrt((x - ax) * (x - ax) + (z - az) * (z - az)) <= r
-      end)
   end
 
   defp creatures_of(definition, groups) do
