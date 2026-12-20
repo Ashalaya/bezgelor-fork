@@ -12,6 +12,7 @@ defmodule BezgelorWorld.WarmupTest do
     Communicator,
     ObjectiveRules,
     QuestLog,
+    Relations,
     ScanSteps,
     StarterItems,
     TagAuras
@@ -152,6 +153,19 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> StarterItems.items(1) end) == []
     assert scans(fn -> Communicator.delivered?(1) end) == []
+  end
+
+  # The first accept of a quest that asks for a faction group's kills ("Reporting for Duty" 3480, Quest.Foes):
+  # every Creature2 row in zone 51, 2 s and 118 million words. Only that key is reset here: Relations' other
+  # tables are built by the application's start task, not by run/0.
+  test "after run/0 the creatures of the faction groups are built" do
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    assert :creatures_full in scans(fn -> Relations.faction_group_creatures(1) end)
+
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    Warmup.run()
+
+    assert scans(fn -> Relations.faction_group_creatures(1) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

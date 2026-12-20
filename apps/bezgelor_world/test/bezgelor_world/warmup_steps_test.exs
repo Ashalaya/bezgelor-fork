@@ -8,7 +8,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   @moduletag :no_client_data
 
-  alias BezgelorWorld.Quest.{Communicator, ScanSteps, StarterItems, TagAuras}
+  alias BezgelorWorld.Quest.{Communicator, Relations, ScanSteps, StarterItems, TagAuras}
   alias BezgelorWorld.Warmup
 
   test "the first use of a unit finds its tables built at start-up" do
@@ -19,5 +19,9 @@ defmodule BezgelorWorld.WarmupStepsTest do
   test "the first bag change and the first communicator call find their tables built at start-up" do
     assert {:starter_items, &StarterItems.by_quest/0} in Warmup.steps()
     assert {:communicator, &Communicator.warm/0} in Warmup.steps()
+  end
+
+  test "the first accept of a faction group kill quest finds its table built at start-up" do
+    assert {:faction_group_creatures, &Relations.warm_faction_groups/0} in Warmup.steps()
   end
 end

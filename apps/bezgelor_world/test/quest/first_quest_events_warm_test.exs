@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
   @moduledoc """
-  The first bag change and the first communicator use after a start, in zone 51 with the real data.
+  The first bag change, communicator use and faction group quest accept after a start, in zone 51 with the
+  real data.
 
   On a server started on 1.2.6 with the separate zone GC fix, the first item a player with a quest accepted
   picked up in zone 51/1 held the zone for 1.5 s (2026-12-20, `[ZoneSlow] cast quest_event took 1506 ms`, heap
@@ -8,7 +9,9 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
   `items_changed` built `Quest.StarterItems.by_quest/0` in the zone, reading every Creature2 row (37 million
   words). The player's first zone report (`zone_entered`, its server-started calls) built `Quest.Communicator`'s
   index there too (every CommunicatorMessages row).
-  Both are steps of `BezgelorWorld.Warmup` now, so the zone reads neither table.
+  The first accept of "Reporting for Duty" (3480), a quest that asks for a faction group's kills, built
+  `Quest.Relations`' faction group creatures there (every Creature2 row again: 1,979 ms at 09:57:06).
+  All three are steps of `BezgelorWorld.Warmup` now, so the zone reads none of those tables.
 
   Measured in the zone itself: a `:sys` debug function runs a full collection before the event and one after,
   with collection tracing on in between (the words allocated are the young heap's growth between collections),
@@ -21,7 +24,7 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorWorld.Inventory
-  alias BezgelorWorld.Quest.{Communicator, Info, MemoryStore, QuestLog, StarterItems}
+  alias BezgelorWorld.Quest.{Communicator, Info, MemoryStore, QuestLog, Relations, StarterItems}
   alias BezgelorWorld.Warmup
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -33,6 +36,11 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
   # "Moodie Necropsy" (6661) accepted; its call "Grave Robbery" (6662) is the communicator event.
   @accepted 6661
   @call_quest 6662
+  # "Reporting for Duty" (3480), an Exile's call quest that asks for a faction group's kills: its first accept
+  # after a start built `Quest.Relations`' faction group creatures in the zone (2026-12-20 09:57:06: 1,979 ms,
+  # 22 million reductions, heap 52 million words), for a level 50 Exile at its log-in spot (zone 122).
+  @duty 3480
+  @duty_pos {3692.41, -844.21, -2145.37}
   # The item picked up in the 2026-12-20 game (a Whitesprings Swarmling's drop).
   @item 14_409
 
@@ -40,7 +48,7 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
 
   defmodule Meter do
     @moduledoc false
-    # Collection and Store.list call tracing of the zone, for one message (a quest_event cast).
+    # Collection and Store.list call tracing of the zone, for one message (a quest_event or quest_accept cast).
 
     def install(zone_pid, report_to) do
       :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
@@ -48,10 +56,14 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
       :ok = :sys.install(zone_pid, {&__MODULE__.debug/3, %{collector: collector, t0: nil}})
     end
 
-    def debug(st, {:in, {:"$gen_cast", {:quest_event, _guid, event}}}, _name) do
+    def debug(st, {:in, {:"$gen_cast", message}}, _name)
+        when elem(message, 0) in [:quest_event, :quest_accept] do
+      kind =
+        if elem(message, 0) == :quest_event, do: elem(elem(message, 2), 0), else: :quest_accept
+
       :erlang.trace(self(), true, [:garbage_collection, :call, {:tracer, st.collector}])
       :erlang.garbage_collect()
-      %{st | t0: {System.monotonic_time(:microsecond), elem(event, 0)}}
+      %{st | t0: {System.monotonic_time(:microsecond), kind}}
     end
 
     def debug(%{t0: {t0, kind}} = st, {:noreply, _}, _name) do
@@ -140,6 +152,28 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
            "first communicator allocated #{call.words} words (#{call.ms} ms)"
   end
 
+  test "without the faction group step, the first accept of a faction group kill quest reads the creatures whole" do
+    :persistent_term.erase({Relations, :faction_group_creatures})
+
+    accept = first_accept()
+
+    assert accept.state == QuestLog.state(:accepted)
+    assert :creatures_full in accept.tables
+    assert accept.words > 10_000_000
+  end
+
+  test "after Warmup.run/0 the first accept of a faction group kill quest reads no table" do
+    accept = first_accept()
+
+    assert accept.state == QuestLog.state(:accepted)
+    assert accept.tables == []
+
+    # As every change of a quest log, the gates of the zone's creatures are looked at again (about 1.3
+    # million words).
+    assert accept.words < 2_000_000,
+           "first quest_accept allocated #{accept.words} words (#{accept.ms} ms)"
+  end
+
   # Zone 51/1 with a level 9 Exile with a quest accepted and the item in its bags: its first zone report, then
   # its first items_changed and its first communicator call, as `%{kind => %{words, ms, tables}}`.
   defp first_events do
@@ -153,32 +187,7 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
       objectives: List.duplicate(0, length(info.objectives))
     })
 
-    {:ok, _} = InstanceSupervisor.start_instance(@world, @instance, %{id: @world, name: "Alizar"})
-    zone_pid = GenServer.whereis(Instance.via_tuple(@world, @instance))
-
-    on_exit(fn ->
-      InstanceSupervisor.stop_instance(@world, @instance)
-      MemoryStore.reset(character.id)
-    end)
-
-    guid = EntityId.player(character.id)
-
-    entity = %Entity{
-      guid: guid,
-      type: :player,
-      name: character.name,
-      level: 9,
-      position: @pos,
-      rotation: {0.0, 0.0, 0.0},
-      # Enough not to die to the Darkloam Gatherer that spawns here.
-      health: 10_000_000,
-      max_health: 10_000_000
-    }
-
-    char = %{id: character.id, class: 1, race: 1, level: 9, total_xp: 0, faction_id: 167}
-
-    # The zone loads its spawns first: the entry waits for that.
-    :ok = GenServer.call(zone_pid, {:enter, entity, char, sink()}, 300_000)
+    {zone_pid, guid} = enter_zone(character, 9, 1, @pos)
 
     {:ok, model} = Inventory.create(Inventory.load(character.id), @item, 1, :loot)
     {:ok, _} = Inventory.commit(model)
@@ -198,7 +207,66 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
     end
   end
 
-  defp character do
+  # Zone 51/1 with a level 50 Exile (race 1, class 2, as the 09:57 player) with "Reporting for Duty"
+  # Mentioned (its call came), at the 09:57 player's log-in spot: its first accept of the quest, as
+  # `%{words, ms, tables, state}` (the quest's state after it).
+  defp first_accept do
+    character = character(2, 122)
+
+    MemoryStore.save_quest(character.id, %{
+      id: @duty,
+      state: QuestLog.state(:mentioned),
+      flags: 0,
+      objectives: []
+    })
+
+    {zone_pid, guid} = enter_zone(character, 50, 2, @duty_pos)
+    Meter.install(zone_pid, self())
+
+    GenServer.cast(zone_pid, {:quest_accept, guid, @duty, 300, 0})
+    assert_receive {:measured, :quest_accept, measured}, 120_000
+
+    state =
+      case MemoryStore.dump(character.id).quests[@duty] do
+        %{state: state} -> state
+        _ -> nil
+      end
+
+    Map.put(measured, :state, state)
+  end
+
+  # Starts zone 51/1 and enters `character` at `position` as a player of `level` and `class` (race 1, Exile).
+  defp enter_zone(character, level, class, position) do
+    {:ok, _} = InstanceSupervisor.start_instance(@world, @instance, %{id: @world, name: "Alizar"})
+    zone_pid = GenServer.whereis(Instance.via_tuple(@world, @instance))
+
+    on_exit(fn ->
+      InstanceSupervisor.stop_instance(@world, @instance)
+      MemoryStore.reset(character.id)
+    end)
+
+    guid = EntityId.player(character.id)
+
+    entity = %Entity{
+      guid: guid,
+      type: :player,
+      name: character.name,
+      level: level,
+      position: position,
+      rotation: {0.0, 0.0, 0.0},
+      # Enough not to die to the creatures that spawn there (a Darkloam Gatherer in the hollow).
+      health: 10_000_000,
+      max_health: 10_000_000
+    }
+
+    char = %{id: character.id, class: class, race: 1, level: level, total_xp: 0, faction_id: 167}
+
+    # The zone loads its spawns first: the entry waits for that.
+    :ok = GenServer.call(zone_pid, {:enter, entity, char, sink()}, 300_000)
+    {zone_pid, guid}
+  end
+
+  defp character(class \\ 1, world_zone_id \\ @hollow) do
     {:ok, account} =
       Accounts.create_account(
         "warmq#{System.unique_integer([:positive])}@test.com",
@@ -218,10 +286,10 @@ defmodule BezgelorWorld.Quest.FirstQuestEventsWarmTest do
         name: "Warmq#{System.unique_integer([:positive])}",
         sex: 0,
         race: 1,
-        class: 1,
+        class: class,
         faction_id: 167,
         world_id: @world,
-        world_zone_id: @hollow
+        world_zone_id: world_zone_id
       })
 
     character

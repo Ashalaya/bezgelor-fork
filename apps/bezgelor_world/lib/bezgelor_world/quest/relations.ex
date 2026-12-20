@@ -83,6 +83,17 @@ defmodule BezgelorWorld.Quest.Relations do
     :ok
   end
 
+  @doc """
+  Build the creatures of each FactionIdGroup (`faction_group_creatures/1`) now, not in the first zone to
+  ask (`BezgelorWorld.Warmup`): the first accept of a quest that asks for a faction group's kills
+  (`Quest.Foes`) read every Creature2 row there.
+  """
+  @spec warm_faction_groups() :: :ok
+  def warm_faction_groups do
+    faction_group_creature_index()
+    :ok
+  end
+
   @doc "Drop the caches (after reloading static data)."
   def reset do
     :persistent_term.erase({__MODULE__, :quests})
