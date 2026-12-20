@@ -11,6 +11,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   alias BezgelorDb.Characters
   alias BezgelorDb.DataCase
   alias BezgelorDb.WriteBehind
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
   @mall 3094
@@ -30,6 +31,13 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
     {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
+  # What the zone saved as the character's experience and level (the quest store: the database in
+  # production, MemoryStore in tests). Nothing saved is the character as it was: 1000 XP, level 10.
+  defp zone_saved(character_id) do
+    dump = MemoryStore.dump(character_id)
+    {Map.get(dump, :total_xp, 1_000), Map.get(dump, :level, 10)}
+  end
+
   # The character as the database holds it after the zone has written what it had (the connection
   # flushes the same queue when it logs out).
   defp saved(character_id) do
@@ -40,6 +48,8 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
   # Created in the test process, which owns the database sandbox (a setup block runs first).
   defp character! do
     {_account, character} = DataCase.account_with_character(%{level: 10, total_xp: 1_000})
+    MemoryStore.reset(character.id)
+    on_exit(fn -> MemoryStore.reset(character.id) end)
     character
   end
 
@@ -68,6 +78,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelDbTest do
 
     assert {:ok, _} = Instance.leave(zone, player)
     row = saved(character.id)
+
+    assert zone_saved(character.id) == {1_000, 10},
+           "the zone saved #{inspect(zone_saved(character.id))} after a boosted kill (must be 1000 XP, level 10)"
 
     assert row.total_xp == 1_000,
            "a boosted level 10 killing a turret gained #{row.total_xp - 1_000} XP (must be 0)"
