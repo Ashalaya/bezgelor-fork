@@ -7,6 +7,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest.Steps do
   def on_signal(:fail, {event, objective}, _ctx),
     do: [{:public_event, :fail, event, objective}]
 
+  def on_signal(:succeed, {event, objective}, _ctx),
+    do: [{:public_event, :succeed, event, objective}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -166,11 +169,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest do
     await_status(zone, @gather, :active)
     assert station_lines() == [638_559]
 
-    # The win plays on in a task; the clock is run out by the test once the count is open.
-    task = Task.async(fn -> Stations.win(zone, @gather, player) end)
+    # The clock runs out while the count is open, then the count is met: the script sees the two
+    # statuses, which is all the line depends on (the registry's win waits for the clock to succeed,
+    # so it cannot be used here).
+    move(zone, player, {530.16, -908.09, 273.74})
+    await_status(zone, @gather, :succeeded)
     await_status(zone, @count, :active)
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @timer}])
-    Task.await(task, 120_000)
+    await_status(zone, @timer, :failed)
+    trigger(zone, "Steps", :on_signal, [:succeed, {@event, @count}])
+    await_status(zone, @count, :succeeded)
 
     assert station_lines() == [638_560, 638_561, 638_744, 638_562, 638_563]
     assert script_errors(zone) == []
@@ -189,7 +197,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest do
     _late = enter_player(zone, new_id())
     Task.await(task, 120_000)
 
-    assert station_lines() == [638_560, 638_561, 638_744, 638_564]
+    # Both players in the zone receive each broadcast, so each line is on the wire twice, never four times.
+    lines = station_lines()
+    assert Enum.dedup(lines) == [638_560, 638_561, 638_744, 638_564]
+    assert Enum.frequencies(lines) == %{638_560 => 2, 638_561 => 2, 638_744 => 2, 638_564 => 2}
     assert script_errors(zone) == []
   end
 end
