@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
       vitals: vitals,
       abilities: [],
       action_set: [],
-      auras: %{}
+      auras: []
     }
   end
 
