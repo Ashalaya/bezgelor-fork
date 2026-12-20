@@ -80,6 +80,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     assert @timer in d.not_required
   end
 
+  test "the clock is the bonus: the station has no time goal of its own (the run's pay does not wait on it)" do
+    d = Definitions.get(@event)
+
+    assert BezgelorWorld.PublicEvent.Run.time_goal(d, @gather) == nil
+  end
+
   # The definition as the server reads it, with the step order the run plays (the order is the 679
   # definition's, driven by the run's own file).
   defp definition do
