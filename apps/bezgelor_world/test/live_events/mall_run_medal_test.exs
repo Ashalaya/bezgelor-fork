@@ -145,7 +145,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   test "a gold run pays each member 30 ColdCash and an OmniBit, once, on every seed" do
     for seed <- @seeds do
       {tier, pay, e} = played(seed, 3)
-      assert tier == 3, "seed #{seed}: no gold, the run has medal #{tier} (#{medal_info(e)})"
+      unplayed =
+        for {id, o} <- e.objectives,
+            o.def.category in [:optional, :challenge],
+            (o.def.medal_points || 0) > 0,
+            o.status != :succeeded,
+            do: {id, o.def.medal_points, o.status}
+
+      assert tier == 3,
+             "seed #{seed}: no gold, the run has medal #{tier} (#{medal_info(e)}); bonus goals not succeeded: #{inspect(unplayed)}"
       assert pay == [{@a.guid, @a.character_id, expected(3)}], "seed #{seed}: gold pay"
     end
   end
