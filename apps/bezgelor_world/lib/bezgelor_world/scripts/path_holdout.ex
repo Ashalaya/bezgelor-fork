@@ -193,6 +193,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp on_ground({x, z}), do: [{x, z}]
   defp on_ground({x, _y, z}), do: [{x, z}]
 
+  # A wave comes: kept near, sent at the players, and with the spell each of them appears with (a moment later, when
+  # they are there to cast it).
+  defp come(s, spawns, ctx), do: spawns ++ leash(s.plan) ++ engage(s) ++ arrive(s.plan, ctx)
+
+  defp arrive(%{arrival: arrival}, ctx) when map_size(arrival) > 0,
+    do: [{:timer, :arrival, 0, Context.spawned(ctx, :wave)}]
+
+  defp arrive(_plan, _ctx), do: []
+
   # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in (the town's
   # bank is nearer to the north point of "Gallow's Departed" than the coffin). One with nobody left to fight (dead,
   # out of the zone or out of reach) goes back there and can be sent again by the area check: that point can be too far
@@ -222,7 +231,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer(:attackers, spawns, ctx) do
     s = state(ctx)
-    {spawns ++ leash(s.plan) ++ engage(s), %{s | coming: false}}
+    {come(s, spawns, ctx), %{s | coming: false}}
+  end
+
+  # The wave's own attackers, not who is left of the one before it.
+  def on_timer(:arrival, before, ctx) do
+    %{plan: %{arrival: arrival}} = state(ctx)
+
+    for guid <- Context.spawned(ctx, :wave) -- before,
+        %{creature_id: creature_id} <- [Context.creature(ctx, guid)],
+        spell = arrival[creature_id],
+        do: {:apply_aura, guid, spell}
   end
 
   def on_timer(:time_up, _data, ctx) do
@@ -404,7 +423,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       come =
         if delay > 0,
           do: [{:timer, :attackers, delay, spawns}],
-          else: spawns ++ leash(s.plan) ++ engage(s)
+          else: come(s, spawns, ctx)
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})

@@ -2,6 +2,72 @@
  "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
+   "objective_id": 15258,
+   "quest_id": 8568,
+   "name": "Heresy Cubed",
+   "start": {
+    "on": "use",
+    "creature_id": 36163
+   },
+   "ring": 16585,
+   "arrival": [[37490, 29569], [37492, 29569], [37493, 29569]],
+   "clear_pause_ms": 15000,
+   "points": {
+    "north": [2993.7, -842.2, 3673.1],
+    "middle": [2995.0, -842.5, 3679.8],
+    "south": [2997.3, -842.5, 3684.8]
+   },
+   "waves": [
+    [[37490, 1, "north"], [37490, 1, "middle"], [37490, 1, "south"]],
+    [[37492, 1, "south"], [37490, 1, "middle"], [37490, 1, "north"]],
+    [[37493, 1, "north"], [37490, 1, "middle"], [37490, 1, "south"]],
+    [[36144, 1, "north"], [36140, 1, "middle"], [36141, 1, "south"]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "reference",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "arrival": "derived"
+   },
+   "provenance": "reference",
+   "basis": "A recording of the released game, read at 2 to 10 frames a second: Ghost Ravenstorm, WildStar - Questing - Malgrave - Aristar Windwalker (captured 2016 to 2018), https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880 (1:54:40 to 1:56:20), a Dominion character. The holdout starts as the Deactivated Probe (36163) is investigated; three Flamedancer Probes, then a Flamedancer Executioner and two Probes, then a Flamedancer Defender and two Probes, then an Eldan Execution, a Neutralization and a Termination Probe. The names are read from the length of the name plates and from the quest's mark, which the client gives to the creatures of TargetGroup 8807 (37490, 36140, 36141, 36144) and not to the Executioner (37492) and the Defender (37493); the Creature2 rows are described \"Q7372 Holdout\". The fourth wave came 15.3 s after the third was dead, with 5 s left on the window's clock; the second and the third came when the clock ran out, 12.7 s and 13.3 s after the wave before was dead. Every wave appears at the same three places in front of the machine, 8 to 11.5 m from the probe: WorldLocation2 28385 (north), 28383 (middle) and 28384 (south), three rows in a row that no other step names; who comes from which is as in the recording. The Flamedancer ones appear in a burst of green light with sparks that follow them: Spell4 29569, \"Exo-Lab - Teleport In - Fluff Spell\", plays the two visuals (11757, 11770) of the Probe's own Creature2ActionSet 979, \"Teleport In\"; the tall beam it draws as well does not show in the recording (360 lines). The client draws the arrival of the Eldan ones by itself (Creature2ActionSet 3217, \"In/Birth\"). The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 13601,
+   "quest_id": 7372,
+   "name": "Heresy Cubed",
+   "start": {
+    "on": "use",
+    "creature_id": 36163
+   },
+   "ring": 16585,
+   "arrival": [[37490, 29569], [37492, 29569], [37493, 29569]],
+   "clear_pause_ms": 15000,
+   "points": {
+    "north": [2993.7, -842.2, 3673.1],
+    "middle": [2995.0, -842.5, 3679.8],
+    "south": [2997.3, -842.5, 3684.8]
+   },
+   "waves": [
+    [[37490, 1, "north"], [37490, 1, "middle"], [37490, 1, "south"]],
+    [[37492, 1, "south"], [37490, 1, "middle"], [37490, 1, "north"]],
+    [[37493, 1, "north"], [37490, 1, "middle"], [37490, 1, "south"]],
+    [[36144, 1, "north"], [36140, 1, "middle"], [36141, 1, "south"]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "reference",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "arrival": "derived"
+   },
+   "provenance": "derived",
+   "basis": "A recording of the released game, read at 2 to 10 frames a second: Ghost Ravenstorm, WildStar - Questing - Malgrave - Aristar Windwalker (captured 2016 to 2018), https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880 (1:54:40 to 1:56:20), a Dominion character: this is the same event (366), unit and marker in the Exile's quest. The holdout starts as the Deactivated Probe (36163) is investigated; three Flamedancer Probes, then a Flamedancer Executioner and two Probes, then a Flamedancer Defender and two Probes, then an Eldan Execution, a Neutralization and a Termination Probe. The names are read from the length of the name plates and from the quest's mark, which the client gives to the creatures of TargetGroup 8807 (37490, 36140, 36141, 36144) and not to the Executioner (37492) and the Defender (37493); the Creature2 rows are described \"Q7372 Holdout\". The fourth wave came 15.3 s after the third was dead, with 5 s left on the window's clock; the second and the third came when the clock ran out, 12.7 s and 13.3 s after the wave before was dead. Every wave appears at the same three places in front of the machine, 8 to 11.5 m from the probe: WorldLocation2 28385 (north), 28383 (middle) and 28384 (south), three rows in a row that no other step names; who comes from which is as in the recording. The Flamedancer ones appear in a burst of green light with sparks that follow them: Spell4 29569, \"Exo-Lab - Teleport In - Fluff Spell\", plays the two visuals (11757, 11770) of the Probe's own Creature2ActionSet 979, \"Teleport In\"; the tall beam it draws as well does not show in the recording (360 lines). The client draws the arrival of the Eldan ones by itself (Creature2ActionSet 3217, \"In/Birth\"). The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 5281,
    "quest_id": 4023,
    "name": "Gallow's Departed",

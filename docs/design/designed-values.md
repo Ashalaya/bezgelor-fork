@@ -5764,6 +5764,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     of the player is not done.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
+- **Quest holdout "Heresy Cubed" (2026-12-20, #2049):** "Survive the attacking Probes" of 8568 (Dominion, step 15258) and of
+  its Exile twin 7372 (step 13601), both event 366, runs as the quest holdouts above. Standing at the marker did the step
+  until then, with no probe to fight.
+  - From the client: the kind, the first wave's delay (3 s), the time between waves (30 s), the limit (180 s), the four
+    waves, the attackers' rows ("Q7372 Holdout") and the three places they come from, WorldLocation2 28383 to 28385:
+    reference.
+  - From a recording ([Ghost Ravenstorm, captured 2016 to 2018](https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880), read
+    at 2 to 10 frames a second): investigating the Deactivated Probe (36163) starts it; three Flamedancer Probes; an
+    Executioner and two Probes; a Defender and two Probes; an Eldan Execution, a Neutralization and a Termination Probe; who
+    comes from which place; the next wave 15.3 s after a wave is dead (once; twice the clock ran out before that, 12.7 and
+    13.3 s after): reference. 15 s here.
+  - The Flamedancer ones appear in a burst of green light, sparks following them: each casts Spell4 29569 on itself as it
+    comes ("Exo-Lab - Teleport In - Fluff Spell", the two visuals of the Probe's own Creature2ActionSet 979, "Teleport
+    In"). It also draws a tall beam, which the recording (360 lines) does not show. The client draws the Eldan ones'
+    arrival by itself: derived.
+  - Designed: that who comes from which place is the same each time (one recording); the Exile's quest goes by the
+    Dominion's recording; each quest has a run of its own, so an Exile and a Dominion player there at once each have their
+    probes.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
   WorldLocation2 13150) runs as the quest holdouts above, with attackers who run in from far off, a wave that comes
   after its announcement, and the speeches of the memorial.

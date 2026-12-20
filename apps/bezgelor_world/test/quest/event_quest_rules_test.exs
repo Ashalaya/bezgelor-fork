@@ -89,9 +89,7 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
             {7095, 340},
             {7426, 367},
             {7464, 369},
-            {8095, 445},
-            {7372, 366},
-            {8568, 366}
+            {8095, 445}
           ] do
         o = event_objective(quest, event)
         assert o.locations != [], "quest #{quest}: a marker"
