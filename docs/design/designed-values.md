@@ -18832,3 +18832,14 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
   `save_experience` writes what `PlayerQuests.grant_xp` computes from the real level). Tested in
   `test/live_events/mall_level_db_test.exs`: after a kill, leaving, a death and a disconnect that leaves the zone,
   the saved XP and level are 1000 and 10. A server restart is not tested live (the zone's state is simply gone).
+- **Cap on a boosted player's maximum health and assault / support ratings (properties 7, 35, 36).** Provenance
+  `guess`; status: our choice, not a retail value. Basis: a boosted level 10 with quest gear was above a real 50 in
+  health and ratings (Engineer assault 4,435 against 4,010; Esper and Spellslinger health 28,000 against 27,820;
+  Medic and Stalker health 28,000 to 28,570 against 27,850). The reference is one real level 50 kit per class,
+  `Kit.gear(class, 50, :quest)` through `PlayerProperties.for_character/3` at 50, stored once in
+  `BezgelorWorld.LevelScaling` (`@boost_reference`, `boost_cap/2`). Derived: the table's values, from the pure stat
+  computation (`test/live_events/mall_level_stats_test.exs`, LV_RUN=1). Measured: Warrior's health (31,675) and the
+  Medic's and Spellslinger's health in the matrix's real-50 runs. The cap applies to the level and gear part only,
+  before buffs and shields, and never lowers a player below its own unboosted value at its real level. Armour
+  (42), shield and the other ratings are not capped; a boosted Medic is above real 50 in armour by up to 1.9%
+  (6,064.6 against 5,950 at level 25), which is left as it is. Test: `test/live_events/mall_level_cap_test.exs`.
