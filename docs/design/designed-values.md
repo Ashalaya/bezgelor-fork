@@ -19055,3 +19055,8 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Known issue: the Arcterra tunnel (3457) has no nodes.** It came after Jabbithole's data, so there are no
   sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
   at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.
+
+## Run-end lines and the run achievements (SuperMall, 2026-12-20)
+
+- **Papa Phineas's closing line (638728), speaker creature 68307.** Said once to the players in event 679 when the run succeeds. Provenance: reference (recordings D and F show the line at the end of a completed run); the speaker is the announcer the stations already use. A failed run says nothing. The record-time line (638810) is not in any recording and is not implemented.
+- **"Mall or Nothing" (6865) and "To Rule the Mall" (6866).** Trigger: the client rows (type 57, objectId 679, objectIdAlt 1 and 3). Provenance: reference, from the client row and not from a recording. A run below bronze (tier 0) earns neither achievement, because the row says bronze or better. Basis for the award: the existing public-event path (`public_event_finished` with the reward tier, counted at "at least" objectIdAlt).
