@@ -380,9 +380,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @checked_is_creature [36_882]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
-  # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate. 36072 is Target
+  # Acquisition's tier 9 (54788: "hits up to N foes", the marker's Proxy row 201945 to 69513) and 37033
+  # Atomic Spear's tier 5 (50162: "Each Glance increases damage dealt by the next Atomic Spear", the
+  # Proxy row 228532 to its counter 58556), each the ability on the bar and its rank.
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 36_072, 37_033]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
