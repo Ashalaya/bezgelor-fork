@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
     * a store's shutter is two units, the door that is broken and a wall of the same display: the wall opens
       when the door is broken, and stays open;
     * when a store's count is full, its remaining presents burst;
-    * the clock running out costs the bonus only: the stores stay open and the station is played to its
-      end, where the announcer says the other line. The definition's `run.time_goals` says what it pays.
+    * the clock running out costs the bonus only: the stores stay open, the station is played to its end
+      and is won, and the announcer says the other line (so the run has no time goal for it).
 
   The mall's units do not come back by themselves, so the script also stocks the stores: all four when a run
   starts, a store again when its step opens, and a store whose presents are all broken while gifts are still
@@ -176,7 +176,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
   end
 
   # A door or a present is a thing to break, not an opponent: their model has an attack, and a door's faction is
-  # hostile, so without this they would swing at the shoppers and run after them.
+  # hostile. `passive`: a door does not start a fight with who walks by; `stationary`: hit from afar, neither runs
+  # after the shopper; no auto-attack: hit, neither swings back. All of it goes by creature id, so it holds for
+  # every unit of the id in the zone: these ids are the Doorbuster's own, placed in the mall (world 3094) only.
   defp furnish(id) do
     flags = %{no_loot: true, no_gift: is_map_key(@doors, id), passive: true, stationary: true}
     [{:set_flags, {:creature_id, id}, flags}, {:auto_attack, {:creature_id, id}, false}]
