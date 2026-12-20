@@ -198,6 +198,18 @@ defmodule BezgelorWorld.Spell.Procs do
       dashed: @dashed
     }
 
+  @doc """
+  Can any event set off `aura`'s proc? Its trigger must be one `fire/6` is called with
+  (`triggers/0`) and the proc must pass that event's listener gates (`@only_spells`,
+  `@only_triggers` and the per-row lists). A proc on any other trigger never fires: its aura
+  lies on the unit and does nothing (the AMP coverage test names those AMPs).
+  """
+  @spec listens?(map()) :: boolean()
+  def listens?(%{proc: %{trigger: trigger}} = aura),
+    do: Enum.any?(triggers(), fn {event, id} -> id == trigger and event_allowed?(event, id, aura) end)
+
+  def listens?(_aura), do: false
+
   @doc "Does the unit have a verified vital-change listener?"
   @spec watches_vital_changes?(Auras.t()) :: boolean()
   def watches_vital_changes?(auras),
