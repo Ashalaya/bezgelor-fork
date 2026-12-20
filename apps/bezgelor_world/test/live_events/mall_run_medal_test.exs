@@ -108,20 +108,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
   test "the pay of each medal is what the data says: gold 30, silver 20, bronze 10, with one OmniBit" do
     assert expected(3) == [
-             {:currency, 9, 30},
+             {:run_currency, 9, 30},
              {:account_currency, 6, 1, @event}
            ],
            "gold pays #{inspect(expected(3))}"
 
     assert expected(2) == [
-             {:currency, 9, 20},
+             {:run_currency, 9, 20},
              {:account_currency, 6, 1, @event},
              {:currency, 2, 7}
            ],
            "silver pays #{inspect(expected(2))}"
 
     assert expected(1) == [
-             {:currency, 9, 10},
+             {:run_currency, 9, 10},
              {:account_currency, 6, 1, @event}
            ],
            "bronze pays #{inspect(expected(1))}"
@@ -222,5 +222,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     {e, out} = start(11, [@a]) |> stations_only()
     {_e, o} = PublicEvent.reset(e, 99)
     assert pays(out ++ o) == []
+  end
+
+  test "a Signature account's run ColdCash is a quarter more, rounded down (the recordings: 20 gives 25, 30 gives 37)" do
+    assert Run.signature(20) == 25
+    assert Run.signature(30) == 37
+    assert Run.signature(10) == 12
   end
 end

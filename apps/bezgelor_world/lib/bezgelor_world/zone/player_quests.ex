@@ -2458,6 +2458,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp perform(info, {:xp, amount, reason}), do: grant_xp(info, amount, reason)
 
+  # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
+  # as the recordings show); every other account gets the amount. Quest and store ColdCash are not raised.
+  defp perform(info, {:run_currency, currency_type, amount}) do
+    amount =
+      case Map.get(info.character, :account_id) do
+        account_id when is_integer(account_id) ->
+          if BezgelorWorld.Account.Tier.of(account_id) == 1, do: BezgelorWorld.PublicEvent.Run.signature(amount), else: amount
+
+        _ ->
+          amount
+      end
+
+    perform(info, {:currency, currency_type, amount})
+  end
+
   defp perform(info, {:currency, currency_type, amount}) do
     case character_id(info) do
       nil ->

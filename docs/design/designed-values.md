@@ -18292,9 +18292,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
     1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
     does not add.
-  - **Gold threshold: a guess inside the bracket.** `threshold_shares` for gold is 93: on the retail scale (main 300, bonus
-    1,500 of 1,800) it gives 1,695, so the 1,700 runs are gold and the 1,400 and 1,300 runs are silver. Silver 60 and
-    bronze 20 are not from the rows.
+  - **Thresholds: our choice inside the recorded bracket.** `threshold_shares` is bronze 20, silver 60, gold 80 (percent of
+    the run's bonus points, on top of the Main Event's 300). Gold at 80 is the choice (the bracket is above 1,400 and at or
+    below 1,700 of a 1,800 maximum; run A got gold with 1,700 and missed 100). With the five open stations' 1,400 bonus
+    points the thresholds are 580, 1,140 and 1,420. The five recorded runs fit: A and I (1,700) gold; C (1,400), B (1,300)
+    and E (1,200 to 1,400) silver. Silver 60 and bronze 20 are not from the rows.
   A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
   of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
   is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left

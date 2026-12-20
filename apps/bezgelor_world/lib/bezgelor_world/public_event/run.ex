@@ -345,13 +345,20 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   A medal with no entry in a map pays nothing of that kind.
   """
+  @doc """
+  The ColdCash a Signature account gets for a run's amount: a quarter more, rounded down (the recordings:
+  20 gives 25, 30 gives 37). Applied by the zone (`{:run_currency, ...}`), not by `payout/2`.
+  """
+  @spec signature(non_neg_integer()) :: non_neg_integer()
+  def signature(amount) when is_integer(amount) and amount >= 0, do: amount + div(amount * 25, 100)
+
   @spec payout(map(), non_neg_integer()) :: [tuple()]
   def payout(definition, medal_tier) when medal_tier in 1..3 do
     reward = (Map.get(definition, :run) || %{})[:reward] || %{}
     medal = Enum.at(["bronze", "silver", "gold"], medal_tier - 1)
     source = Map.get(definition, :id)
 
-    coin = if is_integer(reward[medal]), do: [{:currency, reward["currency"], reward[medal]}], else: []
+    coin = if is_integer(reward[medal]), do: [{:run_currency, reward["currency"], reward[medal]}], else: []
     omnibits = for n when is_integer(n) and n > 0 <- [get_in(reward, ["omnibits", medal])],
                    do: {:account_currency, @omnibits_currency, n, source}
     renown = for n when is_integer(n) and n > 0 <- [get_in(reward, ["renown", medal])],
