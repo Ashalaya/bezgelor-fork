@@ -25,6 +25,9 @@ defmodule BezgelorWorld.Combat.AmpVitalProcsTest do
   # Kinetic Buffer (Warrior AMP 158): a Defense 60988 above 500 Kinetic Energy, removed below.
   @kinetic_buffer 158
   @buffer 60_988
+  # Radiate (Warrior AMP 21): its aura 60883 (6 s, a pulse every 2 s) at maximum Kinetic Energy.
+  @radiate 21
+  @radiate_aura 60_883
   # In Flux (Medic AMP 636): an Empower 60799 at 1 to 3 Actuators, removed at 0 or 4.
   @in_flux 636
   @flux 60_799
@@ -110,5 +113,16 @@ defmodule BezgelorWorld.Combat.AmpVitalProcsTest do
 
     set_resource(ctx, player, 4)
     await(ctx, player, @flux, false, "the Empower stayed at 4 Actuators")
+  end
+
+  test "Radiate: its aura at maximum Kinetic Energy, not below", ctx do
+    player = holder(ctx, 1, 964, @radiate)
+
+    set_resource(ctx, player, 600)
+    Process.sleep(300)
+    refute has?(ctx, player, @radiate_aura)
+
+    set_resource(ctx, player, 1000)
+    await(ctx, player, @radiate_aura, true, "no Radiate aura (60883) at maximum Kinetic Energy")
   end
 end

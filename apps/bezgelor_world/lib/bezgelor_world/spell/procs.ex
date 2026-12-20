@@ -142,6 +142,9 @@ defmodule BezgelorWorld.Spell.Procs do
     61_351,
     # Speed of the Void, "Using Gate, Spatial Shift, Void Slip, or Phase Shift grants Swiftness" (group 515)
     57_297,
+    # Warrior, Radiate: its aura again for an ability of group 297 cast at maximum Kinetic Energy
+    # (row 197275, condition 35420; its trigger-87 row starts it)
+    59_053,
     # Medic, Surgical: "Every second cast of Gamma Rays and Triage will grant an Empower" (group 744;
     # the first row stacks a counter 79283, the second, under its condition, takes it for the Empower)
     58_997
@@ -189,12 +192,15 @@ defmodule BezgelorWorld.Spell.Procs do
   # the resource: Kinetic Fury ("While above ? Kinetic Energy gain an Empower", 141700 at 500, 147349
   # at 750, 147382 removes both below 500), Kinetic Buffer and Full Defense ("While above ? Kinetic
   # Energy gain a Defense", 148129/148130, 147855/147856), the Medic's In Flux ("While between ? and ?
-  # Actuators gain an Empower", 147232/147235). The Engineer's Volatility AMPs stay off: their buffs
-  # have no removal row, duration or persistence, so they would never end.
+  # Actuators gain an Empower", 147232/147235), and Radiate ("When you reach maximum Kinetic Energy
+  # ...", 141708 at 99% Kinetic Energy; its aura 60883 lasts its 6 s spell duration). The Engineer's
+  # Volatility AMPs stay off: their buffs have no removal row, duration or persistence, so they would
+  # never end.
   @vital_changed_rows [
     210_339,
     210_455,
     210_642,
+    141_708,
     141_700,
     147_349,
     147_382,
