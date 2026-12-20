@@ -1222,9 +1222,9 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:47` | event objective id in a content script `@last 4505` | 4505 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:29` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:30` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:45` | event objective id in a content script `@count 4601` | 4601 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:46` | event objective id in a content script `@gather 4603` | 4603 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:47` | event objective id in a content script `@timer 4602` | 4602 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:41` | event objective id in a content script `@count 4601` | 4601 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:42` | event objective id in a content script `@gather 4603` | 4603 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:43` | event objective id in a content script `@timer 4602` | 4602 | #242 |
 
 ### Client differential
 
