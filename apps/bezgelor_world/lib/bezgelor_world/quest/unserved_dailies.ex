@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
   (`Quest.QuestLog.accept/3` answers `:daily_not_served`).
 
   A rotating daily is one of a PeriodicQuestGroup that offers fewer quests than it holds; the client draws which
-  ones are on offer from the day's number (`Quest.QuestLog.daily_seed/1`, `BezgelorCore.PeriodicDraw`). While that
-  number never changed, most of them never came up. Now each of them has its day, and these would sit in the quest
+  ones are on offer from the number it was given at login (`Quest.QuestLog.daily_seed/1`,
+  `BezgelorCore.PeriodicDraw`). While that number never changed, most of them never came up. Now each of them has its day, and these would sit in the quest
   log without ever moving, or could never be handed in. A quest already in the log is left alone.
 
   One list, `quest => {reason, objective}`, with the QuestObjective that cannot be done:
