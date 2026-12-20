@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   @moduledoc """
   Heals "to yourself or an ally" count their caster among the units they choose from (Spell4TargetMechanics
   flag 0x20, `BezgelorWorld.Spell.AoeTargets.counts_caster/2`). They have rows for telegraph targets only, so a
-  Medic alone was not healed by Triage (GitHub #2777), nor an Esper by Mending Banner (#1125) or Warden (#1126).
+  Medic alone was not healed by Triage (GitHub #2777), nor an Esper by Mending Banner (#1125), nor one standing in
+  their Warden's circle (#1126).
   """
   use ExUnit.Case, async: true
 
@@ -12,6 +13,7 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   @triage 29_888
   @runic_healing 38_507
   @mending_banner 33_345
+  @warden 33_392
   @warden_heal 36_660
   @dual_fire 39_068
   # "Restore health and Pull party members": no flag 0x20.
@@ -23,7 +25,10 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
 
   defp player(guid, class, position, health) do
     vitals =
-      for v <- [15, 18], {:ok, c} <- [Vital.canonical(v, class)], into: %{}, do: {c, 1_000.0}
+      for v <- Enum.to_list(5..11) ++ [15, 18, 19],
+          {:ok, c} <- [Vital.canonical(v, class)],
+          into: %{},
+          do: {c, 1_000.0}
 
     %{
       guid: guid,
@@ -98,7 +103,7 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     assert healed(@triage, [medic.(50_000), ally.(90_000)]) == [@caster]
   end
 
-  test "a Medic who is not hurt never takes a hurt ally's place" do
+  test "a caster who is not hurt never takes a hurt ally's place" do
     assert healed(@triage, [
              player(@caster, 4, @pos, 100_000),
              player(@ally, 4, ahead(10.0), 99_000)
@@ -125,7 +130,6 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
         {"Triage", 29_888, 4},
         {"Mending Banner (#1125)", 33_345, 3},
         {"Warden, its heal (#1126)", 36_660, 3},
-        {"Warden, the press (#1126)", 33_392, 3},
         {"Runic Healing", 38_507, 7},
         {"Runic Healing, Spell Surge", 52_707, 7},
         {"Regenerative Pulse", 39_646, 7},
@@ -140,6 +144,17 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     end
   end
 
+  # "Conjure a Warden at the location of the most injured ally": the press's mechanic (66, flags 0x89) has no
+  # flag 0x20, so it needs an ally; the Warden's own circle then heals the Esper who stands in it.
+  test "Warden is placed at an ally, and heals the Esper inside its circle" do
+    esper = player(@caster, 3, @pos, 50_000)
+
+    assert Enum.sort(healed(@warden, [esper, player(@ally, 3, ahead(10.0), 60_000)])) == [@caster, @ally]
+    # 14 m away, out of the Warden's 12 m.
+    assert healed(@warden, [esper, player(@ally, 3, ahead(14.5), 60_000)]) == [@ally]
+    assert healed(@warden, [esper]) == []
+  end
+
   test "which spells count their caster, and where it has to stand" do
     player = player(@caster, 4, @pos, 50_000)
     counts = fn id -> id |> spell4() |> AoeTargets.counts_caster(player) end
@@ -149,6 +164,7 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     assert counts.(@mending_banner) == :always
     # The Warden's own circle: the Esper has to stand in it.
     assert counts.(@warden_heal) == :inside
+    assert counts.(@warden) == false
     assert counts.(@extricate) == false
     # Crisis Wave, "yourself and 4 allies": the caster has a row of its own.
     assert counts.(41_382) == false
