@@ -3793,8 +3793,8 @@
       "handled": 193,
       "no_event": 0,
       "rows": 258,
-      "scripted": 4,
-      "unhandled": 61
+      "scripted": 6,
+      "unhandled": 59
     }
   },
   "public_event_objectives": {
@@ -4348,7 +4348,7 @@
       ]
     },
     "3": {
-      "also_scripted": 8,
+      "also_scripted": 9,
       "errors": [],
       "handled": 235,
       "no_event": 3,
@@ -4473,8 +4473,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 128,
-      "unhandled_count": 899,
+      "scripted": 130,
+      "unhandled_count": 897,
       "unhandled_sample": [
         35,
         36,
@@ -4504,7 +4504,7 @@
       ]
     },
     "6": {
-      "also_scripted": 13,
+      "also_scripted": 14,
       "errors": [],
       "handled": 170,
       "no_event": 2,
