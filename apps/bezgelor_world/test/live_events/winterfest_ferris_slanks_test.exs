@@ -37,6 +37,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   @gather_marker 49_035
   @captures 4566
   @nests 4488
+  @mall_slank 4489
 
   @throw 77_191
   @festive 68_121
