@@ -30,7 +30,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
   # 85109 and 85293 are Winterfest goods with no client buy price; the shop sells them at our own
   # price (`designed_vendor_stock.json`, "prices"), after the 67. 85125 (the Sky Remodel, which unlocks
-  # sky 205) is the third of ours. 92114 (the second Orbitron, with the name of 85293) is not sold.
+  # sky 205) is held off sale until it is shown to change the plot's sky end to end (owner, 2026-12-19). 92114 (the second Orbitron, with the name of 85293) is not sold.
   @stock ~w(
     85114 50426 50430 50451 85108 50422 50424 50425 50427 50428 50429 50435 50437 50438 50439
     50445 50446 50447 50448 50449 50450 50457 83678 83680 83682 83683 83684 83685 83686 83691
@@ -41,8 +41,8 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   # Our own ColdCash prices: the Proto-Present Turret 5 (as the Proto-Bow, the same kind of item)
   # and the Orbitron ground mount 100 (as the mount flair and the pets, the top client price).
-  @own_prices %{85_109 => 5, 85_293 => 100, 85_125 => 75}
-  @own_stock [85_109, 85_293, 85_125]
+  @own_prices %{85_109 => 5, 85_293 => 100}
+  @own_stock [85_109, 85_293]
 
   # The client's ColdCash price of each item.
   @prices %{
@@ -138,7 +138,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   defp designed_path(file), do: Path.join(BezgelorData.DataDir.designed(), file)
 
   describe "the stock" do
-    test "the salesbot sells the 67 items the client prices in ColdCash and our three" do
+    test "the salesbot sells the 67 items the client prices in ColdCash and our two" do
       # The stock record is the designed list (`designed_vendor_stock.json`).
       assert {:ok, %{items: stock}} =
                BezgelorData.Store.get_vendor_inventory_for_creature(@vendor)
@@ -148,7 +148,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       # The shop the client is sent offers them in the same order, index 1..67.
       assert {:ok, %{items: items}} = Vendor.stock(@vendor)
       assert Enum.map(items, & &1.item_id) == @stock ++ @own_stock
-      assert Enum.map(items, & &1.index) == Enum.to_list(1..70)
+      assert Enum.map(items, & &1.index) == Enum.to_list(1..69)
       assert length(@stock) == 67
       assert map_size(@prices) == 67
 
@@ -203,13 +203,13 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       end
     end
 
-    test "the second Orbitron (92114) is not sold, and the Sky Remodel (85125) is sold at 75 ColdCash" do
+    test "the second Orbitron (92114) and the Sky Remodel (85125) are not sold" do
       {:ok, %{items: items}} = Vendor.stock(@vendor)
       sold = MapSet.new(items, & &1.item_id)
 
       refute MapSet.member?(sold, 92_114), "item 92114 is on sale"
-      assert MapSet.member?(sold, 85_125), "item 85125 is not on sale"
-      assert Vendor.buy_price(85_125) |> Enum.member?({@cold_cash, 75})
+      refute MapSet.member?(sold, 85_125), "item 85125 (the Sky Remodel) is on sale"
+      assert Enum.sort(Enum.map(sold, & &1)) == Enum.sort(@stock ++ @own_stock)
     end
   end
 

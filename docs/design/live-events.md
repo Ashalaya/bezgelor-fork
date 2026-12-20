@@ -112,10 +112,10 @@ client's prices: 1 ColdCash for the Winterfest Cider (85114), 5 to 100 for the r
 are the client's, so a purchase charges ColdCash through the ordinary vendor path and a character without enough is
 refused. Two more Winterfest goods carry no client buy price and are sold at our own prices, after the 67: the
 Proto-Present Turret (85109) for 5 ColdCash and the Orbitron (Snow-Sphere) ground mount (85293) for 100 (`prices` in
-the same file). The Sky Remodel (85125) is sold for 75, our own price (its only effect is the achievement 6873 that
-using it completes, which unlocks sky 205; see the Sky Remodel note in designed-values). The second Orbitron (92114) is
-not sold. The shop has no source for its contents either: what retail put on it is not in any table, so the list is
-the priced goods of the holiday and those, 70 goods in all.
+the same file). The Sky Remodel (85125) is not sold: it is held off sale until using it is shown to change the plot's sky end to end
+(its only effect is the achievement 6873 that using it completes, which unlocks sky 205; see the Sky Remodel note in
+designed-values). The second Orbitron (92114) is not sold either. The shop has no source for its contents either: what retail put on it is not in any table, so the list is
+the priced goods of the holiday and those, 69 goods in all.
 
 The run: entering the mall starts public event 679, whose first step gathers the group at the greeter's
 marker (WorldLocation2 49197). Each run draws its stations from the finished ones (`run.finished` in the 679
