@@ -18330,7 +18330,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `/c event advance 679 <objective> 100` for each open step (100 is more than any step of the run asks for; a gather
   takes it from a second after it opened). `test/live_events/mall_run_gm_advance_test.exs` moves every step so.
 - **A gather waits a minute for the missing** (2026-12-20, designed). "Everyone gather ..." asks for every member of the
-  run in its area, so one idle shopper held the run for all. Once somebody has stood at the marker for 60 s without a
+  run in its area, so one idle shopper held the run for all. Once somebody has stood at the marker for 60 s (our choice) without a
   break the gather is done (`Scripts.Winterfest.Gathers`): longer than the walk from one station to the next, short
   enough to wait out. How retail treated a missing member is not recorded. Provenance `guess`.
 - **Killed slanks come back** (2026-12-20, designed). The slanks of the Ferris Wheel Heights can be fought, and an
