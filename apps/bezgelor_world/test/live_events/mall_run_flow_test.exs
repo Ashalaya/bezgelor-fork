@@ -36,7 +36,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     68_308,
     68_214,
     68_245,
-    68_150
+    68_150,
+    68_341,
+    68_415
   ]
 
   # The greeter step of the run, and the marker at which it gathers.
