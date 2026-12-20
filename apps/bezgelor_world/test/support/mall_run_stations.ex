@@ -244,12 +244,12 @@ defmodule BezgelorWorld.MallRunStations do
         lose: &lose_shop/1
       },
       # The Doorbuster: the gather at the stores, then each store's door broken, fifteen of its presents
-      # broken and their gifts taken.
+      # broken and their gifts taken. Its clock (4559) costs only its bonus, so the station has no time goal
+      # and no loss.
       4537 => %{
         name: "Doorbuster",
         scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}],
-        win: &win_doorbuster/3,
-        lose: &lose_doorbuster/1
+        win: &win_doorbuster/3
       },
       # The Chain Store: the gather in its volume opens the store; the fourteen trinkets are used where
       # they stand, while the chains sweep the room. It has a five-minute goal, so it can be lost by time.
@@ -472,16 +472,6 @@ defmodule BezgelorWorld.MallRunStations do
 
     refute status(zone, @doorbuster_clock) == :failed
     :ok
-  end
-
-  # The Doorbuster out of time: the time limit fails while the first store is open, the stores stay open and
-  # are played to the last.
-  defp lose_doorbuster({e, out}) do
-    {e, out} = step({e, out}, @doorbuster_gather)
-    {e, o} = PublicEvent.activate(e, @doorbuster_clock, 10)
-    {e, o2} = PublicEvent.fail(e, @doorbuster_clock, 15)
-
-    Enum.reduce(@doorbuster_stores, {e, out ++ o ++ o2}, fn {id, _, _}, acc -> step(acc, id) end)
   end
 
   defp win_chain(zone, player, others) do

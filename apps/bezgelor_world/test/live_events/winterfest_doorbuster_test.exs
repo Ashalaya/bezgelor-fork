@@ -27,8 +27,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorData.Instances
+  alias BezgelorData.PublicEvents, as: Data
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent
+  alias BezgelorWorld.PublicEvent.Run
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
@@ -278,7 +281,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
 
   # -- the clock runs out -----------------------------------------------------------------
 
-  test "the time runs out: the stores stay open, the station is played to its end with the other line, and it is not a station won" do
+  test "the time runs out: the stores stay open, the station is played to its end with the other line, and it is a station won" do
     zone = zone()
     {id, player} = shopper(zone)
     gather(zone, [player])
@@ -300,10 +303,57 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     refute 635_731 in told
 
     finish_run(zone)
-    lost = Stations.main_event_pay(Stations.definition())
-    assert eventually(fn -> cold_cash(id) > 0 end, 3_000) || flunk("the run did not pay")
-    assert cold_cash(id) == lost
+    won = Stations.pay(Stations.definition(), 1)
+
+    assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
+             flunk("a late Doorbuster was paid #{cold_cash(id)}, not the #{won} of a station won")
+
     assert script_errors(zone) == []
+  end
+
+  # The run's event without a zone, up to the Main Event: the gather, the clock opened (the script's part) and,
+  # when `late?`, run out, then the four stores.
+  defp played(late?) do
+    definition = Stations.with_finished(Stations.definition(), [@gather])
+    shopper = %{guid: 1, character_id: 1, name: "Shopper", class: 1, path: 0, level: 50}
+    {e, _} = PublicEvent.new(Data.template(@event), Run.draw(definition, 1), 0)
+    {e, _} = PublicEvent.join(e, shopper, 1)
+
+    e.definition.sequence
+    |> List.flatten()
+    |> Enum.take_while(&(&1 != @main))
+    |> Enum.reduce(e, fn step, e ->
+      {e, _} = PublicEvent.succeed(e, step, 10)
+
+      if step == @gather do
+        {e, _} = PublicEvent.activate(e, @clock, 11)
+        if late?, do: elem(PublicEvent.fail(e, @clock, 12), 0), else: e
+      else
+        e
+      end
+    end)
+  end
+
+  test "the clock costs its bonus points and nothing else: the station is won either way" do
+    in_time = played(false)
+    late = played(true)
+
+    assert in_time.objectives[@clock].status == :succeeded
+    assert late.objectives[@clock].status == :failed
+
+    bonus = late.objectives[@clock].def.medal_points
+    assert bonus > 0
+
+    assert PublicEvent.medal_points(in_time) - PublicEvent.medal_points(late) == bonus,
+           "the clock's #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
+             "#{PublicEvent.medal_points(late)} late"
+
+    assert in_time.run_wins == %{1 => MapSet.new([@gather])}
+
+    assert late.run_wins == in_time.run_wins,
+           "a late Doorbuster is not won: #{inspect(late.run_wins)}"
+
+    assert Run.time_goal(Stations.definition(), @gather) == nil
   end
 
   # -- the presents -----------------------------------------------------------------------
@@ -380,6 +430,60 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
 
       assert script_errors(zone) == []
     end
+  end
+
+  # A shopper of their own for a door and a present of every store, `off` metres from it.
+  defp beside_each(zone, off) do
+    units = for {_, door, _, present, _} <- @stores, creature <- [door, present], do: creature
+    shoppers = for _ <- units, do: zone |> shopper() |> elem(1)
+    gather(zone, shoppers)
+
+    for {player, creature} <- Enum.zip(shoppers, units) do
+      [unit | _] = alive(zone, creature)
+      {x, y, z} = unit.entity.position
+      move(zone, player, {x - off, y, z})
+      {player, creature, unit}
+    end
+  end
+
+  defp now(zone, unit),
+    do: Enum.find(alive(zone, unit.entity.creature_id), &(&1.entity.guid == unit.entity.guid))
+
+  test "a door or a present starts no fight with a shopper who stands beside it" do
+    zone = zone()
+    beside = beside_each(zone, 2.0)
+
+    fighting = fn ->
+      found =
+        for {_, id, unit} <- beside, (state = now(zone, unit).ai.state) != :idle, do: {id, state}
+
+      found != [] and found
+    end
+
+    started = eventually(fighting, 4_000)
+    refute started, "these took up a fight with a shopper who did nothing: #{inspect(started)}"
+  end
+
+  test "a door or a present hit from fifteen metres off does not run after the shopper" do
+    zone = zone()
+    beside = beside_each(zone, 15.0)
+    for {player, _, unit} <- beside, do: damage(zone, unit.entity.guid, player, 100)
+
+    running = fn ->
+      found =
+        for {_, id, unit} <- beside,
+            now(zone, unit).entity.position != unit.entity.position,
+            do: id
+
+      found != [] and found
+    end
+
+    gone = eventually(running, 4_000)
+    refute gone, "these left their place: #{inspect(gone)}"
+
+    for {_, id, unit} <- beside,
+        do:
+          assert(now(zone, unit).entity.health < unit.entity.health, "creature #{id} was not hit")
   end
 
   test "a present broken from across the store leaves its gift too" do
