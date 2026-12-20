@@ -37,6 +37,11 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "You already have this quest."
     end
 
+    test "a contract from the Contract Board" do
+      assert QuestRefusal.text(:accept, :contracts_not_available, 9894, snap()) ==
+               "Contracts are not available on this server yet."
+    end
+
     test "a quest already finished" do
       assert QuestRefusal.text(:accept, :already_completed, 3886, snap()) ==
                "You have already finished this quest."

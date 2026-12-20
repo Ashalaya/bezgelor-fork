@@ -67,6 +67,20 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
                QuestLog.accept(QuestLog.new(), 3486, ctx(%{visible_creatures: MapSet.new(), level: 3}))
     end
 
+    test "no contract from the Contract Board is handed out yet, and the refusal is not about a giver" do
+      contracts =
+        for %{type: 13} = row <- BezgelorData.Store.list(:quests),
+            do: Map.get(row, :id) || Map.get(row, :ID)
+
+      assert length(contracts) == 55
+
+      for id <- contracts do
+        assert {:error, :contracts_not_available} =
+                 QuestLog.accept(QuestLog.new(), id, ctx(%{level: 50})),
+               "#{id}"
+      end
+    end
+
     test "a task quest (type 11) needs no giver: the client offers it itself (8928, bez-996)" do
       # "The Dominion Legions" (Mondo's Beachhead): no Creature2 gives it and
       # no communicator call delivers it; the client's zone task list shows

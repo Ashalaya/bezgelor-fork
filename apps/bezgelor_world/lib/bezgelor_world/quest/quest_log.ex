@@ -324,6 +324,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_contract(info),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_starter(info, ctx),
@@ -337,6 +338,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
     do: {:error, :already_in_progress}
 
   defp check_not_in_progress(_), do: :ok
+
+  # No creature gives a contract, so the refusal used to be :no_quest_giver, which sends the player looking for one.
+  # The Contract Board shows contracts by itself, whatever the server does, so the player is told.
+  defp check_contract(info),
+    do: if(Info.contract?(info), do: {:error, :contracts_not_available}, else: :ok)
 
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),
