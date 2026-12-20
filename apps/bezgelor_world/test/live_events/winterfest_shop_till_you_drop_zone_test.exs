@@ -498,4 +498,44 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     await_status(zone, @showroom_gather, :active)
     assert script_errors(zone) == []
   end
+
+  test "a second run in the same zone starts the station clean: the first run's gifts come back once, no load carries over",
+       %{id: id} do
+    # A one-second regrowth (factor 10), so the gifts picked up below are still off the floor when the
+    # run ends and its script unloads.
+    TimeScale.put_factor!(10)
+
+    zone = zone(4_314)
+    first = enter_player(zone, id)
+    open_shop(zone, first)
+
+    assert pick_up_some(zone, first, @light, 3) == 3
+    assert length(floor(zone, @light)) == 9
+    assert {:ok, _entity} = Instance.leave(zone, first)
+    _ = Instance.info(zone)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run did not end with its last member: #{inspect(running(zone))}")
+
+    second = enter_player(zone, id)
+    open_shop(zone, second)
+    assert count(zone, @shop_count) == 0
+
+    assert eventually(fn -> length(floor(zone, @light)) == 12 end, 5_000) ||
+             flunk(
+               "on_unload did not put the first run's gifts back: #{length(floor(zone, @light))} of 12 on the floor"
+             )
+
+    # Longer than the one-second regrowth: a regrowth timer the unload did not cancel would spawn a
+    # thirteenth gift here, or a duplicate of one that is already on the floor.
+    Process.sleep(1_500)
+
+    assert length(floor(zone, @light)) == 12,
+           "a regrowth timer of the first run fired in the second run: #{length(floor(zone, @light))} of 12 on the floor"
+
+    assert load_slows(zone, second) == []
+    assert pick_up_some(zone, second, @light, 1) == 1
+    bank_and_wait(zone, second, 1)
+    assert script_errors(zone) == []
+  end
 end
