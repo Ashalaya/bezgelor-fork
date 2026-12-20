@@ -184,63 +184,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     {zone, player}
   end
 
-  # A player who has gathered at the Ferris Wheel Heights: the station's three objectives are open.
-  # The station's gather is a step of the run, so the run plays whatever it drew before it first
-  # (`play_steps_before_gather/1`); then it is the step open on the tracker, and walking to its
-  # marker completes it.
-  defp at_the_ferris_wheel do
-    zone = zone()
-    player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
-    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
-
-    move(zone, player, wl(@greeter_marker))
-    _ = Instance.info(zone)
-
-    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
-             flunk("the greeting did not complete: #{inspect(objective(zone, @greeter))}")
-
-    # The greeting done, the run plays its stations in the drawn order: the first drawn station's
-    # first step opens, and the other station's waits. The Ferris Wheel Heights is a station like
-    # the Bargain Basement, so its gather is open now only if this run drew it first.
-    stations = run_view(zone).stations
-    assert length(stations) == BezgelorWorld.MallRunStations.stations_in_run(definition())
-    [first | rest] = stations
-    first_step = first |> List.flatten() |> List.first()
-
-    assert eventually(fn -> match?(%{status: :active}, objective(zone, first_step)) end, 5_000) ||
-             flunk("the first station did not open: #{inspect(objective(zone, first_step))}")
-
-    for group <- rest do
-      waiting = group |> List.flatten() |> List.first()
-
-      assert %{status: :inactive} = objective(zone, waiting),
-             "station #{waiting} opened before its turn: #{inspect(objective(zone, waiting))}"
-    end
-
-    # (the gather does not open with the run: it waits its turn in the drawn order, and a group
-    # plays what was drawn before it)
-    if first_step != @gather do
-      assert %{status: :inactive} = objective(zone, @gather)
-      play_steps_before_gather(zone)
-    end
-
-    assert eventually(fn -> match?(%{status: :active}, objective(zone, @gather)) end, 5_000) ||
-             flunk("the Ferris Wheel gather step is #{inspect(objective(zone, @gather))}")
-
-    move(zone, player, wl(@gather_marker))
-    _ = Instance.info(zone)
-
-    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @gather)) end, 5_000) ||
-             flunk("the Ferris Wheel gather step is #{inspect(objective(zone, @gather))}")
-
-    for id <- [@captures, @nests, @mall_slank] do
-      assert eventually(fn -> match?(%{status: :active}, objective(zone, id)) end, 5_000) ||
-               flunk("objective #{id} is #{inspect(objective(zone, id))}, not active")
-    end
-
-    {zone, player}
-  end
-
   # Use the station's ability on `unit` until objective `id` counts one more. The throw carries a
   # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
   # follows another is pressed again, as a player waits the cooldowns out.

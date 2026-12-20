@@ -106,6 +106,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
           into: MapSet.new(),
           do: creature
 
+    # The Nest Slanks are let out of a destroyed nest (`Scripts.Winterfest.FerrisSlanks`), not standing from
+    # the start; the nests that let them out are placed (the loop above).
+    spawned = MapSet.put(spawned, BezgelorWorld.Scripts.Winterfest.FerrisSlanks.released())
+
     assert relied != []
     for id <- relied, do: assert(id in ids or id in spawned, "creature #{id}")
   end

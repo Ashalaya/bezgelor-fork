@@ -83,6 +83,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  @doc "The Creature2 id of the Nest Slank a destroyed nest lets out."
+  def released, do: @nest_slank
+
   @doc "How many Nest Slanks a destroyed nest lets out."
   def per_nest, do: @per_nest
 
