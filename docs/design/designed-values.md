@@ -18518,13 +18518,12 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   80273, the gather marker 68604, the load's own slow spells 77924/77926/77927 with the hazard levels 77907-77911 (a 0.95,
   0.9, 0.85, 0.8 multiplier of movement speed; effect type 80, ForceRemove, so they are never applied). The objective
   lines: 4602 opens beside 4601, succeeds with it, may fail, and is not required. The goal is 250 s.
-- **A gift's weight** (2026-12-19): Tiny Trinket 1, Natural Novelty 2, Heavy Hardware 4; any other unit 1. Basis: the
-  objectives call the gifts "heavy to light" and name three kinds, so the weights follow the kinds in that order.
-  Provenance: guess.
-- **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
-  already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can carry"),
-  and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper to the chest.
-  With this rule a load of light gifts always fits and a fourth heavy gift does not. Provenance: guess.
+- **A gift's weight, and the meter** (2026-12-20, retail first): the Carrying Weight meter (text 638999) was read every
+  second in recording H 12:30-14:05: Tiny Trinket +4%, Natural Novelty +8%, Heavy Hardware +12% (seen). One unit is 4%, so
+  the gifts weigh 1, 2 and 3 units and the meter's 100% is 25 units (derived from the seen steps). Any other unit weighs 1
+  (guess). Provenance: reference for the steps, derived for the units.
+- **A full shopper is refused** (2026-12-20): a gift that would take the load over 25 units is left standing. The
+  recordings do not show what happens at 100% (not shown). Provenance: guess.
 - **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a normal
   one, 77927 for a heavy one. The script applies the one that matches and takes it off when the load changes, is banked,
   or the shopper dies or leaves. Basis: the client files one slow per gift kind and the objective calls the heavier gifts
@@ -18536,15 +18535,20 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   picked up and regrows at its place after 10 s (`@regrow_ms`, scaled by `BezgelorCore.TimeScale` in a test build). Basis:
   26 gifts stand on the floor and 80 must be banked; a gift that stayed would let one shopper pick the same gift up again
   and again with no limit but the chest's trips. Provenance: guess.
-- **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the number
-  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. Basis: the count is 80 and the
-  chest is the only way to bank. Provenance: guess.
+- **Banking credits the load's weight** (2026-12-20): the chest's activation advances 4601 by the load's units, applies the
+  chest's spell 80171 to the shopper and takes the load's slow off. Seen: retail pays by weight, line 638561 "The more you
+  carry, the slower you go. And the heavier the item, the more it is worth!"; one unit is one of the 80 (worked out, the
+  bar is not read). The bank is capped at what the count still needs to reach 80, so the count never passes 80; the rest of
+  the load is dropped. Provenance: reference for the weight, guess for the cap and the drop.
 - **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
   they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
   shopper who leaves cannot bank it. Provenance: guess.
-- **The goal's running out closes the station with what was banked** (2026-12-19): 4602 failing while 4601 runs succeeds
-  4601 with its count, so the run goes on, and the station is not won (`PublicEvents` pays a station whose goal failed
-  nothing). Basis: the same rule the Bargain Basement's four-minute gate uses. Provenance: guess.
+- **The clock is a bonus: running out costs only the bonus** (2026-12-20): 4602 failing does not close 4601, so the station
+  goes on until its count is 80. Retail: "Shop till you drop as fast as you can" (4:10, optional) ran out in B and H (seen),
+  and the station went on to 80 (seen). The lines for the clock missed (638562) and the ordinary end (638563) are not sent
+  (see Not done). The run's pay does not count a station whose time goal failed, so the goal is no longer in
+  `run.time_goals` (a DEF line in the same branch: the bonus is not the station's loss). Provenance: seen (the behaviour);
+  the DEF change follows from it.
 - **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings 18-36 m
   from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), at the floor's
   height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
@@ -18554,6 +18558,16 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
   the spells, guess for playing them on the picker.
+- **The engine's fan-out to running events holds for the Shop** (2026-12-20): `Zone.ScriptHooks.unit_used/5` calls
+  `on_activate/4` of every running public event's script that exports it, for every unit a player uses in the zone, and
+  `player_died/4` calls `on_death/3` of every running event script. The engine does not filter by owner, so a script must
+  ignore what is not its own, and the other public-event scripts that export the hook do: Outpost M13's `on_activate/4`
+  acts on its own miners and door controls and returns `:ok` for any other unit; Shiphand's `activated/5` returns `:ok`
+  unless the unit is one of its configured creatures. Among the public-event scripts only the Shop exports `on_death/3`
+  (the others' death hooks take two arguments and are not called). The Shop's own `on_activate/4` acts on the three gifts
+  and the chest and returns nothing for any other unit: `winterfest_shop_till_you_drop_zone_test.exs` checks it with a
+  Bargain Basement plushie. A script that is not the Shop and gets a foreign unit is still called; the hold depends on its
+  own filter, not on the engine. Provenance: derived from the code and the test (an engine fact, not retail).
 - **Not done, and what the player does not get from this station**:
   - the speed-boost units (68923, three of them) do nothing at runtime: no table says what touching one does, and nothing
     applies its aura 80273;
@@ -18562,6 +18576,13 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
     server never applies them, so the client shows the slow only;
   - the chest's banking has no look of its own beyond its spell 80171 (what the client plays);
+  - the announcer lines are not sent: 638559 (gather), 638560, 638561 (the pay by weight), 638562 (the clock ran out),
+    638563 (the end without the bonus), 638564 (the end with it) and 638744 (the start); the station's text is not
+    played, and no line of the client's is attached to any step;
+  - the "Carrying Weight" meter (text 638999, 0 to 100%) is not shown: the client's own meter, which reads 4% a unit
+    in retail, is not driven by the server;
+  - the gift's cast (retail: "Collecting Tiny Trinket" and the others, about 1.5 to 2.5 s, the heavy one longest) is not
+    played: a pickup is instant here, and only the gift's own activate spell plays (see Presentation);
 
 ## Default way back of the one-way ships (2026-12-05)
 
