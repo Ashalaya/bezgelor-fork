@@ -11405,7 +11405,8 @@ and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all fo
 - `The doors and presents drop no ordinary loot` — recorded: no loot line while presents broke — script flag `no_loot` — derived
 - `All four stores are stocked when a run starts, and a store is stocked again when its step opens` — the mall's placed units do not come back by themselves, and a door or presents broken before their turn would leave a store that cannot be emptied — `Scripts.Winterfest.Doorbuster` — designed
 - `A store whose presents are all broken with gifts still missing is stocked again after 10 s` — a gift lies there for one player and can leave with them — `Scripts.Winterfest.Doorbuster:@refill_ms` — designed
-- `Not shown: the shoppers' remarks about the sale (texts 684224, 684226, 684247, 684265, 684267, 684284)` — recorded, but not who says them or when; the rows give no sound for a door or a present, and the arrows to the open door are the client's own, from the objective's row — unknown
+- `Not shown: the shoppers' remarks about the sale (texts 684224, 684226, 684247, 684265, 684267, 684284)` — recorded, but not who says them or when — unknown
+- `Left to the client, and not yet checked in one: the impact sounds of the doors and presents (Creature2 soundImpactDescriptionIdTarget 4 and 10), their action sets (3810 for a door, State1 at its death; 3818 for a present, "Randomized Sparkles w/Invis Death", effects at its creation and death) and the arrows to the open door (the objective's row)` — the server sends none of these effects itself; whether the client plays the action sets unaided is not known, since the server sends such effects for a few other creatures (`BezgelorData.CreatureVisualEffects`) — unknown
 
 ## Challenges
 
