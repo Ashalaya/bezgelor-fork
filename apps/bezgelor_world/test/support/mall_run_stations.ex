@@ -224,12 +224,12 @@ defmodule BezgelorWorld.MallRunStations do
         win: &win_ferris/3
       },
       # AutoMania: the gather inside the store (WorldLocation2 48958), then one player's pass over the
-      # six mount displays (the step counts six); lost when the 210 s gate (4527) runs out.
+      # six mount displays (the step counts six). The 210 s gate (4527) costs only its bonus, so the
+      # station has no time goal and no loss.
       4526 => %{
         name: "AutoMania",
         scripts: [{:public_event, [@event], BezgelorWorld.Scripts.Winterfest.AutoMania, nil}],
-        win: &win_automania/3,
-        lose: &lose_automania/1
+        win: &win_automania/3
       }
     }
   end
@@ -238,8 +238,6 @@ defmodule BezgelorWorld.MallRunStations do
   @automania_marker 48_958
   @automania_displays 4568
   @automania_chua 5102
-  @automania_gate 4527
-  @automania_no_deaths 4525
   @automania_display_ids [68_507, 68_508, 68_509, 68_510, 68_511, 68_513]
 
   defp win_automania(zone, player, others) do
@@ -269,16 +267,6 @@ defmodule BezgelorWorld.MallRunStations do
     await_status(zone, @automania_displays, :succeeded, 15_000)
     await_status(zone, @automania_chua, :succeeded)
     :ok
-  end
-
-  # AutoMania run out of time as the game plays it: the gather is done, the gate and "don't die" fail,
-  # and the station's script then makes the display count and the Chua display done.
-  defp lose_automania({e, out}) do
-    {e, out} = step({e, out}, @automania_gather)
-    {e, o1} = PublicEvent.fail(e, @automania_gate, 15)
-    {e, o2} = PublicEvent.fail(e, @automania_no_deaths, 15)
-    {e, out} = step({e, out ++ o1 ++ o2}, @automania_displays)
-    step({e, out}, @automania_chua)
   end
 
   defp count(zone, id) do
