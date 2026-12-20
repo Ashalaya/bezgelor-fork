@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     DesignedCalls,
     EarlyCalls,
     Experience,
+    FinishedQuestSteps,
     Foes,
     Info,
     ObjectiveRules,
@@ -2321,6 +2322,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, out ++ more}
       end)
 
+    {info, counted} = count_finished_quests(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
     held_awards(info)
@@ -2328,7 +2330,28 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # QuestLog redraws the selected quest on each objective update, and an objective it lists
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
-    {info, removals ++ out ++ credited ++ additions}
+    {info, removals ++ out ++ counted ++ credited ++ additions}
+  end
+
+  # A quest handed in moves the steps of other quests that count finished quests
+  # (`Quest.FinishedQuestSteps`), in the same transaction as the turn-in.
+  defp count_finished_quests(info, events) do
+    for {:complete, %{id: id}} <- events, {:ok, finished} <- [Info.get(id)], reduce: {info, []} do
+      {info, out} ->
+        match? = fn _quest_id, o -> FinishedQuestSteps.counts?(o, finished) end
+
+        case QuestLog.objective_update_matching(log(info), match?, 1) do
+          {:ok, log, events} -> perform_all(Map.put(info, :quests, log), events, out)
+          {:error, _reason} -> {info, out}
+        end
+    end
+  end
+
+  defp perform_all(info, events, out) do
+    Enum.reduce(events, {info, out}, fn event, {info, out} ->
+      {info, more} = perform(info, event)
+      {info, out ++ more}
+    end)
   end
 
   # Achievements the retail scripts awarded for a quest step the log shows done

@@ -5863,6 +5863,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
+  Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
+  "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
+  now counts once each time it is handed in. For the weekly bonus a task (type 11) counts only when it is a daily; every
+  other type is read as episodic. Contracts count for neither. Basis: the two texts; that one quest is one point, and
+  which types are episodic, is our reading. Where: `quest/finished_quest_steps.ex`, `zone/player_quests.ex`
+  `count_finished_quests/2`. Status: designed.
 - **A turn-in is atomic.** The completion record, the experience, the credits and
   the items are written in one database transaction; any failed write or crash
   undoes all of them and the quest stays Achieved, so rewards come exactly once
