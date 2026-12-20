@@ -14,6 +14,7 @@
 #                        CrossOver: "$HOME/Library/Application Support/CrossOver/Bottles/WildStar"
 #   WILDSTAR_CLIENT_DIR  the folder that holds Client64/ (your own client). Required.
 #   WILDSTAR_STATE_DIR   where wildstar-start.exe is written; default $HOME/.local/share/bezgelor
+#   WILDSTAR_LANG        game language (en, de or fr); default en
 #
 # Same idea as tools/linux/wildstar-proton.sh: the install folder in the prefix becomes a link to your
 # client, and a tiny starter program (tools/linux/mkstart.py) gives WildStar64.exe a command line that
@@ -64,7 +65,7 @@ fi
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 STATE=${WILDSTAR_STATE_DIR:-$HOME/.local/share/bezgelor}
 mkdir -p "$STATE"
-CMDLINE="/auth $SERVER /authNc $SERVER /lang en /patcher $SERVER /SettingsKey WildStar /realmDataCenterId 9"
+CMDLINE="/auth $SERVER /authNc $SERVER /lang ${WILDSTAR_LANG:-en} /patcher $SERVER /SettingsKey WildStar /realmDataCenterId 9"
 [ $# -eq 0 ] || CMDLINE="$CMDLINE $*"
 python3 -I "$HERE/../linux/mkstart.py" "$STATE/wildstar-start.exe" \
   'C:\Program Files (x86)\NCSOFT\WildStar\Client64\WildStar64.exe' "$CMDLINE"
