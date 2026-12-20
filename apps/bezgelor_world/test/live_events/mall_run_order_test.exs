@@ -66,12 +66,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
     for group <- run.stations, do: assert(group -- main == group)
   end
 
-  test "a run draws only finished stations: as many as are finished, then the Main Event" do
+  test "a run draws only finished stations: as many as are finished (up to the draw), then the Main Event" do
     drawn = Run.draw(definition(), 424_242)
     finished = definition().run.finished
+    expected = min(definition().run.draw, length(finished))
 
-    assert length(drawn.stations) == length(finished)
-    assert Enum.sort(picked(drawn)) == Enum.sort(finished)
+    assert length(drawn.stations) == expected
+    assert picked(drawn) -- finished == [], "a station that is not finished was drawn"
+    assert picked(drawn) == Enum.uniq(picked(drawn)), "a station was drawn twice"
+
+    # Every finished station is drawn while there are no more of them than a run draws.
+    if length(finished) <= definition().run.draw,
+      do: assert(Enum.sort(picked(drawn)) == Enum.sort(finished))
 
     run = definition().run
     sequence = drawn.sequence
@@ -88,23 +94,30 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
   end
 
   test "an unfinished station is never drawn, leaves no step in the sequence, and the run still ends in the Main Event" do
-    unfinished =
-      Enum.map(definition().run.stations, &List.first(List.flatten(&1))) --
-        definition().run.finished
+    # The definition as it is, and the same with its last finished station taken off the list (so
+    # there is an unfinished station to look for however many are finished).
+    real = definition()
+    fewer = put_in(real, [:run, :finished], Enum.drop(real.run.finished, -1))
 
-    assert unfinished != []
+    for definition <- [real, fewer] do
+      unfinished =
+        Enum.map(definition.run.stations, &List.first(List.flatten(&1))) --
+          definition.run.finished
 
-    for seed <- 1..200 do
-      drawn = Run.draw(definition(), seed)
-      assert Enum.all?(unfinished, &(&1 not in picked(drawn)))
+      if definition == fewer, do: assert(unfinished != [])
 
-      steps = List.flatten(drawn.sequence)
+      for seed <- 1..200 do
+        drawn = Run.draw(definition, seed)
+        assert Enum.all?(unfinished, &(&1 not in picked(drawn)))
 
-      for id <- unfinished,
-          do: refute(id in steps, "step #{id} of an unfinished station is in the run")
+        steps = List.flatten(drawn.sequence)
 
-      assert List.last(drawn.sequence) ==
-               definition().run.main_event |> Enum.map(&List.flatten/1) |> List.last()
+        for id <- unfinished,
+            do: refute(id in steps, "step #{id} of an unfinished station is in the run")
+
+        assert List.last(drawn.sequence) ==
+                 definition.run.main_event |> Enum.map(&List.flatten/1) |> List.last()
+      end
     end
   end
 
@@ -154,16 +167,29 @@ defmodule BezgelorWorld.LiveEvents.MallRunOrderTest do
   end
 
   test "a station finishing adds one number to the data and nothing else" do
-    run = definition().run
-    new = Enum.find(run.stations, &(Run.station_id(definition(), &1) not in run.finished))
-    id = Run.station_id(definition(), new)
+    real = definition()
+    run = real.run
 
-    grown = put_in(definition(), [:run], %{run | finished: run.finished ++ [id]})
+    # The station that joins: one the pool holds that is not finished yet or, once every station
+    # is finished, the last finished one, taken off the list first.
+    id =
+      Enum.find_value(run.stations, fn group ->
+        id = Run.station_id(real, group)
+        if id not in run.finished, do: id
+      end) || List.last(run.finished)
 
-    for seed <- 1..50 do
-      drawn = Run.draw(grown, seed)
-      assert id in picked(drawn)
-      assert length(drawn.stations) == length(run.finished) + 1
-    end
+    base = put_in(real, [:run, :finished], run.finished -- [id])
+    grown = put_in(base, [:run, :finished], base.run.finished ++ [id])
+    expected = min(run.draw, length(base.run.finished) + 1)
+
+    drawn = for seed <- 1..50, do: Run.draw(grown, seed)
+
+    for d <- drawn, do: assert(length(d.stations) == expected)
+    assert Enum.any?(drawn, &(id in picked(&1))), "the new station never came up"
+
+    if length(grown.run.finished) <= run.draw,
+      do: for(d <- drawn, do: assert(id in picked(d)))
+
+    for d <- for(seed <- 1..50, do: Run.draw(base, seed)), do: refute(id in picked(d))
   end
 end

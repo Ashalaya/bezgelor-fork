@@ -185,7 +185,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     # The finished stations (as many as are finished, up to the draw), none of them twice, each one of
     # the pool's own groups.
     assert length(drawn.stations) == min(run.draw, length(run.finished))
-    assert Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished)
+    assert station_ids(drawn.stations) -- run.finished == []
+
+    if length(run.finished) <= run.draw,
+      do: assert(Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished))
+
     assert station_ids(drawn.stations) == Enum.uniq(station_ids(drawn.stations))
 
     pool = BezgelorWorld.PublicEvent.Run.pool(definition)
@@ -197,7 +201,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     unfinished_steps =
       for g <- run.stations, hd(List.flatten(g)) not in run.finished, s <- List.flatten(g), do: s
 
-    assert unfinished_steps != []
+    # (once every station of the pool is finished there is none to look for)
+    assert unfinished_steps != [] or
+             Enum.sort(station_ids(run.stations)) == Enum.sort(run.finished)
+
     assert Enum.all?(unfinished_steps, &(&1 not in List.flatten(drawn.sequence)))
 
     # The sequence the zone plays is the opening, the drawn stations in drawn order, then the Main
