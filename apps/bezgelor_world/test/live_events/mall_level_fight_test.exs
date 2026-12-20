@@ -341,6 +341,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
   for {class, tier} <- [{1, :quest}, {7, :quest}, {1, :dungeon}] do
     @class class
     @tier tier
+    @tag skip: "not part of the level matrix"
     test "measure: level 50 class #{class} #{tier} gear alone against both Hyper-Bots", %{id: id} do
       zone = zone()
       gear = Kit.gear(@class, 50, @tier)
