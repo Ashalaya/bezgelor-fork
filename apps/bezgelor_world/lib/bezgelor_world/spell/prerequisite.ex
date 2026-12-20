@@ -384,6 +384,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_rank 233
   @checked_spell_rank [36_465]
 
+  # Spell191 (191, "Spell requirement not met"): the Spell4 the unit is casting right now (a cast time or a
+  # channel; 0 when it casts nothing) equals / differs from `value`. Read from the data: Bosun Octog's Ink
+  # Bomb (36613) persists while "191 = 41872", his own "Ink Shield - Dance 2"; Payback (AMP 494) acts on an
+  # interrupted cast while "191 = 0" (17704), which holds right after the interrupt. The unit's field is
+  # `:casting_spell4_id` (`Spell.Caster.casting_spell4_id/1`); a unit without it casts nothing.
+  @type_casting_spell 191
+
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
   @handled_types Enum.sort([
@@ -422,6 +429,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_action_set_spell_base,
                    @type_faction,
                    @type_base_faction,
+                   @type_casting_spell,
                    @type_spell_stack,
                    @type_spell_stack_by_other,
                    @type_positional,
@@ -1056,6 +1064,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({type, comparison, _object_id, value}, unit)
        when type in [@type_faction, @type_base_faction],
        do: compare_value(comparison, Map.get(unit, :faction), value)
+
+  defp condition_met?({@type_casting_spell, comparison, _object_id, value}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :casting_spell4_id) || 0, value)
 
   # Stealth (116): the unit is (not) stealthed.
   defp condition_met?({@type_stealth, comparison, _object_id, _value}, unit) do

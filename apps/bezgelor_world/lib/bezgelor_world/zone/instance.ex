@@ -8534,6 +8534,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
     |> Map.put(:spell_mod_auras, SpellModifications.auras(active_own))
+    # The cast under way, for prerequisite type 191 (0: none).
+    |> Map.put(:casting_spell4_id, Caster.casting_spell4_id(info[:caster]))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
     # The summoning Spell4 of each of the player's pets (a summon's pet switch, Spell.Caster).
     |> Map.put(

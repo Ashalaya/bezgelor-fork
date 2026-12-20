@@ -2983,6 +2983,19 @@ defmodule BezgelorWorld.Spell.Caster do
     do: interrupt_matching(caster, &(CastMethod.duration(&1) > 0), cast_result, guid)
 
   @doc """
+  The Spell4 id of the cast under way (one with a cast time or a channel, as `interrupt_under_way/3`
+  counts them), or 0 when there is none. Prerequisite type 191 compares it (`Spell.Prerequisite`).
+  """
+  @spec casting_spell4_id(t()) :: non_neg_integer()
+  def casting_spell4_id(%__MODULE__{pending: pending}) do
+    Enum.find_value(Map.values(pending), 0, fn cast ->
+      if CastMethod.duration(cast.spell4) > 0, do: cast.spell4.id
+    end)
+  end
+
+  def casting_spell4_id(_caster), do: 0
+
+  @doc """
   The pending casts whose Spell4 `match?` selects are interrupted as by `interrupt/3`; the others
   go on (SpellForceRemoveChanneled). Returns the casts stopped (`%{cast_id => cast}`) as well.
   """

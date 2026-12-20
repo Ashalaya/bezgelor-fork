@@ -5,6 +5,9 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
     * Concerted Effort (Medic AMP 766): "When your casting is interrupted your active cooldowns are
       reduced by -1000s" (trigger 236, row 141649 casts the instant 60758). The Medic is in the middle of
       Recharge (2 s cast) when a creature's stun lands.
+    * Payback (Esper AMP 494): "When your spells are interrupted gain ? Interrupt Armor for 5s ..." (trigger
+      236, row 136904 casts 76766 while the Esper casts nothing: prerequisite 17704, type 191). The Esper is
+      in the middle of Mind Over Body (1.25 s cast).
     * Shock & Awe (Spellslinger AMP 279): "Interrupting or Stunning a foe grants you an Empower for 5s"
       (trigger 156, row 199229 casts 61345; the stun must come from a Spellslinger spell, group 365).
   """
@@ -13,12 +16,13 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.Amps
-  alias BezgelorWorld.Spell.{Caster, Procs}
+  alias BezgelorWorld.Spell.{Caster, Prerequisite, Procs}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
 
   @pos {1000.0, 10.0, 1000.0}
+  @esper 3
   @medic 4
   @spellslinger 7
 
@@ -28,6 +32,12 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
   # Shock & Awe: augment 61174, its Empower 61345.
   @shock_and_awe 279
   @shock_empower 61_345
+
+  # Payback: its Interrupt Armor 76766.
+  @payback 494
+  @payback_armor 76_766
+  # Mind Over Body (Esper, 1250 ms cast).
+  @mind_over_body 32_820
 
   # Recharge (Medic, 2000 ms cast on itself; needs one Actuator, vital 6).
   @recharge 42_596
@@ -91,25 +101,53 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
     }
   end
 
-  # The Medic starts Recharge: its cast is under way in the zone's caster.
-  defp start_cast(ctx, medic) do
+  # The player starts `spell4`: its cast is under way in the zone's caster.
+  defp start_cast(ctx, player, spell4 \\ @recharge) do
     :sys.replace_state(via(ctx.zone), fn state ->
-      unit = Instance.spell_world(state).unit.(medic) |> Map.update(:vitals, %{6 => 1}, &Map.put(&1, 6, 1))
+      unit = Instance.spell_world(state).unit.(player) |> Map.update(:vitals, %{6 => 1}, &Map.put(&1, 6, 1))
       now = System.monotonic_time(:millisecond)
-      {caster, _actions} = Caster.cast(state.player_info[medic].caster, %{spell4_id: @recharge}, unit, now)
-      put_in(state.player_info[medic].caster, caster)
+      request = %{spell4_id: spell4, target_id: player}
+      {caster, _actions} = Caster.cast(state.player_info[player].caster, request, unit, now)
+      put_in(state.player_info[player].caster, caster)
     end)
 
-    assert map_size(zone_state(ctx.zone).player_info[medic].caster.pending) > 0, "Recharge did not start"
+    caster = zone_state(ctx.zone).player_info[player].caster
+    assert Caster.casting_spell4_id(caster) == spell4, "#{spell4} did not start"
   end
 
-  test "the interrupt AMPs listen on their triggers; Payback and the Esper's On Start row do not (yet)" do
-    for {spell4, row, trigger} <- [{59_033, 141_649, 236}, {61_174, 148_824, 206}, {61_174, 199_229, 156}] do
+  test "prerequisite type 191 compares the Spell4 the unit is casting (0: none)" do
+    # 17704: "191 = 0", casting nothing (Payback); 17703: "191 != 0"; 18228: "191 = 41872" (Bosun Octog).
+    assert Prerequisite.met?(17_704, %{})
+    assert Prerequisite.met?(17_704, %{casting_spell4_id: 0})
+    refute Prerequisite.met?(17_704, %{casting_spell4_id: @mind_over_body})
+    assert Prerequisite.met?(17_703, %{casting_spell4_id: @mind_over_body})
+    refute Prerequisite.met?(17_703, %{})
+    assert Prerequisite.met?(18_228, %{casting_spell4_id: 41_872})
+    refute Prerequisite.met?(18_228, %{casting_spell4_id: @mind_over_body})
+    assert 191 in Prerequisite.handled_types()
+  end
+
+  test "Payback: an interrupted cast brings the Interrupt Armor", ctx do
+    esper = holder(ctx, 944, @payback, @esper)
+    foe = creature(ctx)
+
+    start_cast(ctx, esper, @mind_over_body)
+    send(via(ctx.zone), {:creature_spell_impact, foe, esper, [{:apply_aura, esper, stun_aura(foe, 3_941)}], nil})
+
+    eventually(
+      fn -> has?(ctx, esper, @payback_armor) end,
+      3_000,
+      "no Payback Interrupt Armor (#{@payback_armor}) after the interrupt; auras: #{inspect(ids(ctx, esper))}"
+    )
+  end
+
+  test "the interrupt AMPs listen on their triggers; the Esper's On Start row does not" do
+    rows = [{59_033, 141_649, 236}, {57_346, 136_904, 236}, {61_174, 148_824, 206}, {61_174, 199_229, 156}]
+
+    for {spell4, row, trigger} <- rows do
       assert Procs.listens?(%{spell4_id: spell4, effect_id: row, proc: %{trigger: trigger}}), "row #{row}"
     end
 
-    # Payback: its rows need prerequisite 17704 (type 191, no rule).
-    refute Procs.listens?(%{spell4_id: 57_346, effect_id: 136_904, proc: %{trigger: 236}})
     refute Procs.listens?(%{spell4_id: 75_261, effect_id: 194_025, proc: %{trigger: 206}})
   end
 

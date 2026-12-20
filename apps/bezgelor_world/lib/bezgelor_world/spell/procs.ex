@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 49 | the holder landed a critical hit (`Zone.Instance`; a critical tick of a damage over time is `:periodic_crit_landed`) | the Esper rows already open (41579, 61006); the AMPs' tooltips: "Landing a direct Critical Hit grants an Empower" (Overwhelming Presence), "Critical Hits deal 100% damage every ?s for 8s" (Fatal Wounds), "Your Critical Hits deal 100% physical damage to foes below ? health" (Devastate), "Landing a Critical Hit has a 100% chance to grant a Swiftness" (Keep Up). Their rows name direct hits (group 333), so they listen to direct critical hits only (`@crit_landed_amps`) |
   | 147 | the holder landed a critical direct heal (`Spell.SupportEffects`, `:heal_crit`; not a tick of a heal over time) | the AMPs' tooltips: "When you critically heal an ally they gain a 100% Absorption Shield" (Spectral Shield), "Landing a Critical Heal generates 6 Spell Power" (Burst Power), "Landing a direct Critical Heal grants a 100% absorb for 5s" (Hyper Shield); their rows name heals (group 248). Only these three AMPs listen (`@heal_crit_amps`); the item specials (Probing Strike, Pyropulse, Rage, Pile On), item sets and old rank rows on it stay off |
-  | 236 | the holder's cast was interrupted by another unit (its interrupt or interrupting crowd control stopped a cast under way, `Zone.Instance`) | the internal names: "OnInterrupt Proc" (Tugga), "Interrupt Proc" (Augmentors); the AMPs' tooltips: "When your casting is interrupted your active cooldowns are reduced" (Concerted Effort), "When your spells are interrupted gain ? Interrupt Armor" (Payback). Only Concerted Effort listens (`@cast_interrupted_amps`): Payback's rows need prerequisite 17704 (type 191, no rule yet); the boss and trash rows stay off |
+  | 236 | the holder's cast was interrupted by another unit (its interrupt or interrupting crowd control stopped a cast under way, `Zone.Instance`) | the internal names: "OnInterrupt Proc" (Tugga), "Interrupt Proc" (Augmentors); the AMPs' tooltips: "When your casting is interrupted your active cooldowns are reduced" (Concerted Effort), "When your spells are interrupted gain ? Interrupt Armor" (Payback). Only these two AMPs listen (`@cast_interrupted_amps`; Payback's rows need prerequisite 17704, type 191: the holder casts nothing); the boss and trash rows stay off |
   | 206 / 156 | the holder interrupted a foe (its interrupt or crowd control stopped the foe's cast) / the holder's stun (CC state 0) landed on a foe (`Zone.Instance`) | Shock & Awe's tooltip: "Interrupting or Stunning a foe grants you an Empower for 5s", one row on each trigger (156 names the Spellslinger's spells, group 365). Only it listens (`@interrupted_foe_amps`, `@stunned_foe_amps`); "Incapacitate - Proc Blind", the Esper's On Start row on 206 and the old Medic row on 156 stay off |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
@@ -389,11 +389,16 @@ defmodule BezgelorWorld.Spell.Procs do
     57_034
   ]
   # Trigger 236 (the holder's cast was interrupted by another unit: its interrupt or crowd control stopped
-  # a cast under way, `Zone.Instance`) is open to Concerted Effort; Payback's rows on it need a condition
-  # of type 191 that has no rule yet (17704), so it stays off.
-  # Medic, Concerted Effort: "When your casting is interrupted your active cooldowns are reduced by
-  # -1000s" (row 141649)
-  @cast_interrupted_amps [59_033]
+  # a cast under way, `Zone.Instance`) is open to the class AMPs whose tooltips say so.
+  @cast_interrupted_amps [
+    # Medic, Concerted Effort: "When your casting is interrupted your active cooldowns are reduced by
+    # -1000s" (row 141649)
+    59_033,
+    # Esper, Payback: "When your spells are interrupted gain ? Interrupt Armor for 5s. Additionally, your
+    # next heal will heal allies for an additional 100% health" (rows 136904 and 204843; holder condition
+    # 17704: casting nothing, prerequisite type 191)
+    57_346
+  ]
   # Triggers 206 (the holder interrupted a foe: its interrupt or crowd control stopped the foe's cast)
   # and 156 (the holder's stun landed on a foe; the row names the Spellslinger's spells, group 365).
   # Spellslinger, Shock & Awe: "Interrupting or Stunning a foe grants you an Empower for 5s" (rows 148824
