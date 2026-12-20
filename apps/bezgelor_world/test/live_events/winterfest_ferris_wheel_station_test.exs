@@ -104,10 +104,21 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     |> Enum.find(&(&1["id"] == @event))
   end
 
+  # The definition the zone runs. The station is drawn by chance among the finished stations once
+  # more than `run.draw` of them are finished, and this test is about the Ferris Wheel, so it
+  # takes the real definition with `run.finished` led by this station: it is drawn in every run, with
+  # up to `run.draw - 1` of the others (their steps are succeeded by name, as before the gather).
+  defp definition do
+    real = BezgelorWorld.PublicEvent.Definitions.get(@event)
+    others = Enum.take(real.run.finished -- [@gather], real.run.draw - 1)
+    BezgelorWorld.MallRunStations.with_finished(real, [@gather | others])
+  end
+
   defp zone do
     start_zone(
       world_id: @mall,
       instance_id: 4_401,
+      public_events: [definition()],
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
@@ -169,7 +180,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     # first step opens, and the other station's waits. The Ferris Wheel Heights is a station like
     # the Bargain Basement, so its gather is open now only if this run drew it first.
     stations = run_view(zone).stations
-    assert length(stations) == 2
+    assert length(stations) == BezgelorWorld.MallRunStations.stations_in_run(definition())
     [first | rest] = stations
     first_step = first |> List.flatten() |> List.first()
 
