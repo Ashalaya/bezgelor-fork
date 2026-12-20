@@ -2,12 +2,16 @@ defmodule BezgelorWorld.MallRunStations.Steps do
   @moduledoc false
   # Succeeds a step the test names, as a station's own test does for a step that is played elsewhere
   # (the Ferris Wheel's twenty captures carry a 4 s cooldown each). Called as
-  # `trigger(zone, "Steps", :on_signal, [:succeed, {event, objective}])`.
+  # `trigger(zone, "Steps", :on_signal, [:succeed | :fail, {event, objective}])`.
   use BezgelorWorld.Script
 
   @impl true
   def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
+
+  # A goal the test makes fail (a clock that is too long to wait for), as a run does when it runs out.
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
 
   def on_signal(_name, _data, _ctx), do: :ok
 end
