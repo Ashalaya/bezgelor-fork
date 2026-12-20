@@ -41,6 +41,20 @@ defmodule BezgelorWorld.Spell.SettlerAttributeBarTest do
     eventually(fn -> not bar?(ctx) end, 3_000, "the Attribute bar stayed while walking")
   end
 
+  test "the tier 2 bar (31417) goes away on walking too", ctx do
+    cast(ctx.zone, ctx.player, {:spell4, 31_417}, ctx.player, 92)
+    tier2? = fn -> Enum.any?(auras(ctx), &match?(%{action_bar: %{set_id: 232}}, &1)) end
+    eventually(tier2?, 5_000, "no tier 2 Attribute bar after 31417")
+    {x, y, z} = @pos
+
+    for n <- 1..3 do
+      move(ctx.zone, ctx.player, {x + n * 1.5, y, z})
+      Process.sleep(250)
+    end
+
+    eventually(fn -> not tier2?.() end, 3_000, "the tier 2 bar stayed while walking")
+  end
+
   test "a press of a booster on the bar casts it", ctx do
     show_bar(ctx)
 

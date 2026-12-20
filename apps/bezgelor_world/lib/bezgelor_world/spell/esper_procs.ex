@@ -35,21 +35,24 @@ defmodule BezgelorWorld.Spell.EsperProcs do
   """
 
   @resource1 6
-  # Tactician, and the Settler Attribute station's bar (31308 "Attribute Action Bar": its row 57987
-  # casts 31317 "Settler Template - Remove Action Bar" on trigger 11, so walking off takes the bar away).
-  @motion_procs [57_745, 31_308]
+  @motion_procs [57_745]
+  # "Settler Template - Remove Action Bar": the proc a server-shown action bar casts when its holder
+  # moves (the Settler Attribute and Resist stations, the Soldier's Weapon Locker).
+  @remove_action_bar 31_317
   # Proc triggers "moved" and "stood still again" (`Spell.Procs`).
   @motion_triggers [11, 214]
 
   @doc """
-  Does a player holding `auras` take the motion procs (Tactician's)? Only then
+  Does a player holding `auras` take the motion procs (Tactician's, an action bar's removal)? Only then
   does the zone fire `:moved` and `:stopped` for the player.
   """
   @spec motion_procs?(map()) :: boolean()
   def motion_procs?(auras) do
     Enum.any?(Map.values(auras), fn aura ->
-      Map.get(aura, :spell4_id) in @motion_procs and
-        Map.get(Map.get(aura, :proc) || %{}, :trigger) in @motion_triggers
+      proc = Map.get(aura, :proc) || %{}
+
+      (Map.get(aura, :spell4_id) in @motion_procs or Map.get(proc, :spell4_id) == @remove_action_bar) and
+        Map.get(proc, :trigger) in @motion_triggers
     end)
   end
 

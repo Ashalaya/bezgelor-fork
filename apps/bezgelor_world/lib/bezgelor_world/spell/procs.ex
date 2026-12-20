@@ -53,7 +53,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
-  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the Settler Attribute bar 31308 only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
+  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the procs that remove a server-shown action bar, 31317, only; `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
   enemy damaged: Psychic Frenzy's spell is "Single Target Enemy", Eradication's
@@ -117,6 +117,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @crit_landed 49
   @resource_gained 95
   @moved 11
+  @remove_action_bar 31_317
   @stopped 214
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
@@ -124,12 +125,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910],
-    # 31308, the Settler Attribute station's bar: row 132902 removes the bar (31317) once one of its
-    # boosters (group 476: Damage, Heal, Defense) is cast; row 57987 on moving.
-    @spell_cast => [41_594, 31_308],
+    @spell_cast => [41_594],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
-    @moved => [57_745, 31_308],
+    @moved => [57_745],
     @stopped => [57_745]
   }
 
@@ -295,6 +294,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # A hit absorbed by a player's defenses can refund Tier 8 Gamma Rays. It does
   # not opt other damage procs into an event that dealt no health damage.
   defp event_allowed?(:dealt_defense_damage, @dealt_damage, aura), do: gamma_rays_refund?(aura)
+
+  # A server-shown action bar's procs (the Settler Attribute and Resist stations, the Soldier's Weapon
+  # Locker: 24 spells with an ActionBarSet row) cast 31317 "Settler Template - Remove Action Bar" when
+  # the holder moves (trigger 11) or casts one of the bar's spells (trigger 10): they listen too.
+  defp event_allowed?(_event, trigger, %{proc: %{spell4_id: @remove_action_bar}} = aura)
+       when trigger in [@moved, @spell_cast],
+       do: enabled?(aura, trigger)
 
   defp event_allowed?(_event, trigger, aura) do
     enabled?(aura, trigger) and
