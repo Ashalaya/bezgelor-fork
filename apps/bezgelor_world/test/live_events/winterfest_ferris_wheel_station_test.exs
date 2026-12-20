@@ -122,6 +122,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil},
         {:map, [@mall], BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
