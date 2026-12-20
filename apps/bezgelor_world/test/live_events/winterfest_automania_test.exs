@@ -1302,8 +1302,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
                flunk("the bots did not stand down at the end of the count")
 
-      # The run goes on to its end and pays in full: silver, 20.
-      owed = 20
+      # The run goes on to its end and pays its medal: 700 points is bronze (580 to 1,139), 10.
+      owed = 10
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||

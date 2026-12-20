@@ -125,8 +125,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   defp drawn(zone), do: Stations.drawn_in_zone(zone)
 
-  defp pay(stations_won), do: Stations.pay(Stations.definition(), stations_won)
-  defp full_pay, do: pay(Stations.stations_in_run(Stations.definition()))
+  # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
+  defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
+  defp full_pay, do: pay(nil)
 
   # The showroom's gather and the stage kills, as in the run test, up to the stage `until` (the run ends
   # when the probe dies, which `play_main_event/3` waits for).
@@ -377,7 +378,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       stages_two_three(zone, a)
 
       paid(id, full_pay(), "the player who was there from the start")
-      paid(id_b, Stations.main_event_pay(Stations.definition()), "the player who joined in the Main Event")
+      paid(id_b, pay(nil), "the player who joined in the Main Event")
       assert script_errors(zone) == []
     end
   end

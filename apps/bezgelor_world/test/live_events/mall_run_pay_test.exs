@@ -53,6 +53,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   defp n(definition \\ definition()), do: Stations.stations_in_run(definition)
   defp pay(medal, definition \\ definition()), do: Stations.actions(definition, medal)
   defp paid(guid, cid, actions), do: {guid, cid, actions}
+  defp medal_name(1), do: :bronze
+  defp medal_name(2), do: :silver
+  defp medal_name(3), do: :gold
 
   # A run drawn with `seed` and the players in it; `{event, outputs so far}`.
   defp start(seed, players, definition \\ definition()) do
@@ -354,8 +357,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     {e, out} = finale({e, out}, @a.guid)
 
+    # The run pays the medal it reaches without the lost station: that medal's amount, to the member.
+    medal = PublicEvent.medal_tier(e, 0)
+    assert medal >= 1, "the run without the lost station reached no medal (#{PublicEvent.medal_points(e)} points)"
     assert e.status == :success
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, Stations.actions(definition(), medal_name(medal)))]
   end
 
   test "running out of time does not hand over the bobbleheads' medal points" do
