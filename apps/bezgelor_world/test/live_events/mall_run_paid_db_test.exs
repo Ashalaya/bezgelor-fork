@@ -66,7 +66,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       end
     end)
 
-    {_account, character} = account_with_character()
+    {_account, character} = account_with_character(%{})
     {:ok, character: character}
   end
 
