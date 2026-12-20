@@ -12493,20 +12493,21 @@ Nexus Survival Kit, had been salvaged into materials).
 
 - **Winterfest Promotional Pack (85133, silver), Winterfest Bonus Bag (85134, gold) and Proto-Bow Collection
   (85108) give one item per opening.** One roll per bag, one kind of item, no currency: no opening seen in the
-  recordings (6 packs, 4 bags) paid ColdCash, gold or any other currency. `Crafting.LootBags.roll_pick/3` picks a
+  recordings (7 packs, 4 bags) paid ColdCash, gold or any other currency. `Crafting.LootBags.roll_pick/3` picks a
   group by weight, then one alternative of the group with equal chance. Bronze has no bag: none was seen.
 
   | Bag | Group | Weight | Mark |
   |---|---|---|---|
-  | Pack | 2 x Proto-Bow Collection (85108) | 4 | seen 4 of 6 |
-  | Pack | Winterfest Festive Emblem (50448), decor | 1 | seen 1 of 6 |
-  | Pack | Winterfest Sno-Blo-Matic (50436), decor | 1 | seen 1 of 6 |
+  | Pack | 2 x Proto-Bow Collection (85108) | 4 | seen 4 of 7 |
+  | Pack | 5 x Winterfest Cider (85114), a consumable | 1 | seen 1 of 7 |
+  | Pack | Winterfest Festive Emblem (50448), decor | 1 | seen 1 of 7 |
+  | Pack | Winterfest Sno-Blo-Matic (50436), decor | 1 | seen 1 of 7 |
   | Bag | a Superb Winterfest hat of the opener's armour class (assault or support, equal chance) | 3 | seen 3 of 4 |
   | Bag | Papa Phineas's Jacket (84811), costume | 1 | seen 1 of 4 |
   | Collection | one of the six Proto-Bows (85102 to 85107), equal chance | 1 each | six exist; orange and purple seen |
 
   **Provenance: guess** for every weight (the counts seen, not the retail chances), **our choice**. Basis: the
-  recordings listed in the Winterfest bag evidence note (6 pack and 4 bag openings). The Sno-Blo-Matic is 50436, the
+  recordings listed in the Winterfest bag evidence note (7 pack and 4 bag openings). The Sno-Blo-Matic is 50436, the
   tradable twin of the Festive Emblem 50448 that was seen; the recording does not tell it from 85318 (same name,
   bound). Both map to a housing decor (Item2HousingDecor), and the opening sends the decor straight to the
   crate (the recording says "sent to your Crate"); when the crate refuses it the item stays in the bags.

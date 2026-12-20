@@ -32,8 +32,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   before (reports 1514, 1800).
 
   Listed: the two Winterfest run rewards and the Proto-Bow Collection. One roll gives one kind of item, no
-  currency (`roll_pick/3`): the Winterfest Promotional Pack (85133, silver) gives 2 x Proto-Bow Collection, a
-  Winterfest Festive Emblem or a Winterfest Sno-Blo-Matic; the Winterfest Bonus Bag (85134, gold) gives a
+  currency (`roll_pick/3`): the Winterfest Promotional Pack (85133, silver) gives 2 x Proto-Bow Collection, 5 x
+  Winterfest Cider (85114), a Winterfest Festive Emblem or a Winterfest Sno-Blo-Matic; the Winterfest Bonus Bag (85134, gold) gives a
   Superb Winterfest hat in the opener's own armour class or Papa Phineas's Jacket; a Proto-Bow Collection (85108)
   gives one of the six Proto-Bows (85102 to 85107). What was seen is in the recordings (6 and 4 openings); the
   weights, the hats of other armour classes and levels and the equal chance of the six bows are our choice
@@ -52,6 +52,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @omnibit 6
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
 
+  # ALL the weights of these bags are this one table (a later find is a data change only).
   # The Winterfest run rewards and the Proto-Bow Collection: {weight, alternatives}. An alternative is
   # {item, count}; one chosen with equal chance when a group holds several. :hat is the opener's hat.
   @promo_pack 85_133
@@ -59,7 +60,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @proto_bow_collection 85_108
   @proto_bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
   @pick_bags %{
-    @promo_pack => [{4, [{85_108, 2}]}, {1, [{50_448, 1}]}, {1, [{50_436, 1}]}],
+    @promo_pack => [{4, [{85_108, 2}]}, {1, [{85_114, 5}]}, {1, [{50_448, 1}]}, {1, [{50_436, 1}]}],
     @bonus_bag => [{3, :hat}, {1, [{84_811, 1}]}],
     @proto_bow_collection => [{1, Enum.map(@proto_bows, &{&1, 1})}]
   }

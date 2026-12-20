@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
   alias BezgelorWorld.Handler.ItemUseHandler
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-  @bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
+  # the six Proto-Bows and the Winterfest Cider (85114, from the Promotional Pack)
+  @bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107, 85_114]
 
   setup do
     {:ok, account} = Accounts.create_account("bow#{System.unique_integer([:positive])}@test.com", "password123")
@@ -92,7 +93,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     |> PacketWriter.to_binary()
   end
 
-  test "each Proto-Bow casts its spell and is used up", %{character: character, state: state} do
+  test "each Proto-Bow and the Winterfest Cider cast its spell and is used up", %{character: character, state: state} do
     for {bow, slot} <- Enum.with_index(@bows) do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 

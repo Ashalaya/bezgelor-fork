@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
   @bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
   @emblem 50_448
   @sno_blo 50_436
+  @cider 85_114
   @jacket 84_811
   # Class ids: warrior, engineer (heavy); medic, stalker (medium); esper, spellslinger (light)
   @heavy [1, 2]
@@ -72,8 +73,8 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
   end
 
   describe "the Winterfest Promotional Pack (85133)" do
-    test "gives 2 Proto-Bow Collections, an Emblem or a Sno-Blo-Matic: one kind of item, no currency" do
-      for {rolls, expected} <- [{[0.0], {@collection, 2}}, {[0.7], {@emblem, 1}}, {[0.9], {@sno_blo, 1}}] do
+    test "gives 2 Proto-Bow Collections, 5 Ciders, an Emblem or a Sno-Blo-Matic: one kind of item, no currency" do
+      for {rolls, expected} <- [{[0.0], {@collection, 2}}, {[0.65], {@cider, 5}}, {[0.8], {@emblem, 1}}, {[0.95], {@sno_blo, 1}}] do
         %{c: c, cid: cid} = character(1, 10)
         give(cid, @pack, 1)
         gold = BezgelorDb.Inventory.get_currency(cid, :gold)
@@ -87,20 +88,21 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       end
     end
 
-    test "the weights are the counts seen: 4 bows, 1 emblem, 1 Sno-Blo-Matic" do
-      assert [{4, [{@collection, 2}]}, {1, [{@emblem, 1}]}, {1, [{@sno_blo, 1}]}] = LootBags.contents(@pack).pick
+    test "the weights are the counts seen: 4 bows, 1 cider, 1 emblem, 1 Sno-Blo-Matic" do
+      assert [{4, [{@collection, 2}]}, {1, [{@cider, 5}]}, {1, [{@emblem, 1}]}, {1, [{@sno_blo, 1}]}] = LootBags.contents(@pack).pick
     end
 
-    test "an opened pack really rolls: 600 openings give all three, the bow most often" do
+    test "an opened pack really rolls: 700 openings give all four, the bow most often" do
       counts =
         Enum.frequencies(
-          for n <- 0..599 do
-            [{id, _}] = LootBags.roll_pick(LootBags.contents(@pack).pick, %{class: 1, level: 10}, seq([n / 600, 0.0]))
+          for n <- 0..699 do
+            [{id, _}] = LootBags.roll_pick(LootBags.contents(@pack).pick, %{class: 1, level: 10}, seq([(n + 0.5) / 700, 0.0]))
             id
           end
         )
 
       assert counts[@collection] == 400
+      assert counts[@cider] == 100
       assert counts[@emblem] == 100
       assert counts[@sno_blo] == 100
     end
@@ -115,7 +117,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       {:ok, residence} = Housing.ensure_residence(character)
       before = BezgelorDb.Housing.decor_counts(residence.id)
 
-      {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([0.7]))
+      {:ok, packets, yield} = Salvage.salvage(c, item(cid, @pack).id, rand: seq([0.8]))
       assert [{@emblem, 1}] = yield
 
       assert {:ok, answer} =
@@ -206,6 +208,13 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       end
     end
 
+    test "the Winterfest Cider is a consumable like the bows: its spell's effect rows are handled or only visual" do
+      assert %{spell4IdOnActivate: spell} = Store.get_item_special(@cider)
+      rows = spell |> List.wrap() |> EffectCoverage.closure() |> Enum.flat_map(&Store.get_spell4_effects/1)
+      assert rows != []
+      assert Enum.all?(rows, &(EffectCoverage.outcome(&1) in [:handled, :visual])), inspect(rows)
+    end
+
     test "each bow is a consumable whose spell the caster runs: every effect row is handled" do
       for bow <- @bows do
         assert {:ok, %{type_id: 143}} = Store.get(:items, bow)
@@ -244,7 +253,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       assert {:ok, _, [_]} = Salvage.use_item(c, request)
       assert {:error, :no_item} = Salvage.use_item(c, request)
       assert count(cid, @pack) == 0
-      assert count(cid, @collection) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2]
+      assert count(cid, @collection) + count(cid, @cider) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2, 5]
     end
 
     test "two clicks at the same moment pay once (a stack of one)" do
@@ -260,7 +269,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
 
       assert Enum.count(results, &match?({:ok, _, _}, &1)) == 1
       assert count(cid, @pack) == 0
-      assert count(cid, @collection) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2]
+      assert count(cid, @collection) + count(cid, @cider) + count(cid, @emblem) + count(cid, @sno_blo) in [1, 2, 5]
     end
 
     test "two clicks at the same moment on a stack of two give two, never three" do
