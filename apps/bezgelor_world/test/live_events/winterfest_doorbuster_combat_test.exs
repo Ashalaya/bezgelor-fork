@@ -71,18 +71,24 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
           instance: %{kind: :expedition, difficulty: 0, defeated: []}
         )
 
+      units = for creature <- @doors ++ @presents, do: unit(zone, creature)
+
+      unhurt = fn ->
+        Enum.filter(
+          units,
+          &(health(zone, &1.entity.creature_id, &1.entity.guid) >= &1.entity.health)
+        )
+      end
+
+      for _ <- 1..@kicks do
+        for unit <- unhurt.(), do: kick(zone, shopper(zone, unquote(faction)), unit)
+        eventually(fn -> unhurt.() == [] end, 3_000)
+      end
+
       hurt =
-        for creature <- @doors ++ @presents do
-          unit = unit(zone, creature)
-          before = health(zone, creature, unit.entity.guid)
-
-          hit? =
-            Enum.any?(1..@kicks, fn _ ->
-              kick(zone, shopper(zone, unquote(faction)), unit)
-              eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 3_000)
-            end)
-
-          {creature, hit?, before, health(zone, creature, unit.entity.guid)}
+        for %{entity: %{creature_id: creature, guid: guid, health: before}} <- units do
+          now = health(zone, creature, guid)
+          {creature, now < before, before, now}
         end
 
       assert for({creature, false, _, _} <- hurt, do: creature) == [],
