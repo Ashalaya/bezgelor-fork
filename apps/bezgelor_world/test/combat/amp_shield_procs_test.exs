@@ -26,6 +26,11 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
   # level (Tier 3 78221 at 50% and more, Tier 2 78220 at 25-50%, Tier 1 60993 below) and removes the
   # others ("While Shields are active gain a Defense").
   @fortify 164
+  # Energy Banks (Warrior AMP 103): augment 59209, row 211144 casts the heal over time 79967 while the
+  # shield is at least 50% (14946), which heals (80305) every second below full health ("While above ?
+  # shields, restore 100% health every ?s").
+  @energy_banks 103
+  @banks_hot 79_967
   @fortify_tiers [78_221, 78_220, 60_993]
 
   setup do
@@ -139,5 +144,23 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
 
     assert Enum.any?(@fortify_tiers, &has?(ctx, player, &1)),
            "no Fortify Defense on a full shield; the player's auras: #{inspect(ids(ctx, player))}"
+  end
+
+  test "Energy Banks: the heal over time runs while the shield is above half", ctx do
+    player = holder(ctx, 974, @energy_banks, 1)
+    max = player(ctx.zone, player).max_health
+    set_player_health(ctx.zone, player, div(max, 2))
+    :sys.replace_state(via(ctx.zone), fn state -> put_in(state.player_info[player][:shield], 600) end)
+
+    timeline =
+      for step <- 0..29 do
+        Process.sleep(100)
+        {step * 100, info(ctx, player).shield, player(ctx.zone, player).health, has?(ctx, player, @banks_hot)}
+      end
+
+    IO.puts("Energy Banks timeline (ms, shield, health, HoT 79967): #{inspect(timeline, limit: :infinity)}")
+
+    assert has?(ctx, player, @banks_hot), "no heal over time (79967); the player's auras: #{inspect(ids(ctx, player))}"
+    assert player(ctx.zone, player).health > div(max, 2), "the heal over time healed nothing"
   end
 end
