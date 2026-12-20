@@ -6644,6 +6644,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # A crowd control taken off early ends the cast that is still running it.
     state = Enum.reduce(Map.get(changes, :events, []), state, &stop_cc_cast(&2, guid, &1))
+    # Crowd control from another unit landed or ended: the AMPs that act on it (proc triggers 41, 46, 159, 197).
+    state = Enum.reduce(Map.get(changes, :events, []), state, &cc_procs(&2, guid, &1))
     # A ReputationModify aura landed or went: the player's client reads the standing it gives.
     case Map.get(changes, :reputation_overrides) do
       nil ->
@@ -8627,6 +8629,37 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
+
+  # Crowd control from another unit on the player (`Spell.Procs` triggers 41 and 46 for the states that
+  # interrupt, 159 for a Root, 197 for a Snare; the other unit is the CC's caster). A state the player
+  # put on itself (a vehicle's Disable) is not crowd control done to it.
+  @cc_root 2
+  @cc_snare 21
+
+  defp cc_procs(state, guid, {:added, %{cc_state: cc, caster_guid: caster}}) when is_integer(cc) and caster != guid do
+    state
+    |> cc_proc(BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), guid, :crowd_controlled, caster)
+    |> cc_proc(cc == @cc_root, guid, :rooted, caster)
+    |> cc_proc(cc == @cc_snare, guid, :snared, caster)
+  end
+
+  defp cc_procs(state, guid, {:removed, %{cc_state: cc, caster_guid: caster}, _reason})
+       when is_integer(cc) and caster != guid,
+       do: cc_proc(state, BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), guid, :crowd_control_ended, caster)
+
+  defp cc_procs(state, _guid, _event), do: state
+
+  defp cc_proc(state, true, guid, trigger, caster) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches?(auras, trigger), do: fire_player_procs(state, guid, trigger, caster), else: state
+
+      _ ->
+        state
+    end
+  end
+
+  defp cc_proc(state, false, _guid, _trigger, _caster), do: state
 
   # The player's health changed (a hit, a heal, its regeneration) and it is still alive: the AMPs that
   # act on a health threshold check it again (proc trigger 40, `Spell.Procs` `@health_amps`).

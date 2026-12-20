@@ -61,6 +61,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
   | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
+  | 41 / 46 | crowd control from another unit landed on / left the holder (`Zone.Instance`: a player's aura with a CC state that interrupts, `Spell.InterruptArmor`; the other unit is its caster). Designed: which states count is not in any table | the generic "[Generic] OnCC Restore IA" (70278, restores interrupt armor), Super Smash's "Check CC Proc"; the AMPs' tooltips: "When you are CC'd you gain a Defense" (Iron Reflexes), "Being CC'd grants an Absorption Effect" (Molasses), "When hit by a CC, gain 1 Interrupt Armor ..." (Iron Man), "Getting hit by a CC grants 100% Absorb" (Spell Armor); on 46: "When CC ends restore 1 Shield every ?s for 3s" (Turn the Tables). Only these AMPs listen (`@crowd_controlled_amps`, `@crowd_control_ended_amps`); boss and trash rows stay off |
+  | 159 / 197 | a Root (CC state 2) / a Snare (21) from another unit landed on the holder (`Zone.Instance`) | the AMPs' tooltips: "When affected by a Root ..." (Keep it Moving, its only row on 159), "While Snared gain an Empower" (No Pain, No Pain, holder condition 14859: snared), "When Snared you gain a Swiftness" (Strong-Legged). Only these AMPs listen (`@rooted_amps`, `@snared_amps`); the Engineer's "Blocks MS while under snare" (72642), the crafted leg specials and old Medic rows stay off |
   | 154 | the holder's shield changed (a hit on it, a shield heal, its regeneration; `Zone.Instance`) | the rows read the shield in their conditions: Fortify's buffs "While Shields are active" (prerequisite 7216, Vital Shield), Energy Banks' heal and Boost's Empower "While above ? shields" (14946 and 37078, at least 50% of the shield), the rune sets' and shield specials' rows. Only the three class AMPs listen (`@shield_amps`); Tech Shield (shared, its buff deprecated), the item specials and rune sets stay off |
   | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Only these nine AMPs listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
   | 23 | the holder put a lasting effect on a unit (its cast's aura landed on a player, itself included; `Zone.Instance`; the source is the aura's spell) | the item special "On Buff Other Decrease Threat" (8986); Flame Armor's and Frost Armor's rows name the Spellslinger's absorbs (groups 592 Runes of Protection, 593 Astral Infusion, 594 Healing Torrent's absorb, 598 Hyper Shield) and put a proc aura on the unit they landed on (target 12), which lasts while that unit has one of those absorbs from the Spellslinger (persistence 36838: Prerequisite 130 on the four groups). The AMPs' tooltips: "When you or your allies under your absorb take direct damage ..." (Flame Armor, Frost Armor). Only these two AMPs listen (`@buff_amps`); the item special and the Prevention and Clean Coat rune sets stay off |
@@ -133,6 +135,10 @@ defmodule BezgelorWorld.Spell.Procs do
   @dashed 124
   @killed_foe 1
   @cc_break 153
+  @crowd_controlled 41
+  @crowd_control_ended 46
+  @rooted 159
+  @snared 197
   @shield_changed 154
   @health_changed 40
   @buffed 23
@@ -318,6 +324,33 @@ defmodule BezgelorWorld.Spell.Procs do
     # while under Riposte you will gain 10 Suit Power" (rows 148234 and 208372, direct hits: group 333)
     59_438
   ]
+  # Triggers 41 and 46 (crowd control from another unit landed on / left the holder: the states that
+  # interrupt, `Spell.InterruptArmor`), 159 (a Root landed) and 197 (a Snare landed) are open to the
+  # class AMPs whose tooltips say so.
+  @crowd_controlled_amps [
+    # Esper, Iron Reflexes: "When you are CC'd you gain a Defense. Defense: Increases Armor by 135% for
+    # 5s" (row 136414)
+    57_213,
+    # Esper, Molasses: "Being CC'd grants an Absorption Effect that lasts for 5s and absorbs 100%
+    # damage" (row 93772)
+    41_586,
+    # Stalker, Iron Man: "When hit by a CC, gain 1 Interrupt Armor for 5s and gain a Swiftness for 10s"
+    # (row 92158)
+    41_165,
+    # Spellslinger, Spell Armor: "Getting hit by a CC grants 100% Absorb for 5s" (row 176879)
+    57_072
+  ]
+  # Engineer, Turn the Tables: "When CC ends restore 1 Shield every ?s for 3s" (row 136358)
+  @crowd_control_ended_amps [57_180]
+  # Engineer, Keep it Moving: "When affected by a Root, grants 50% chance to remove the Root
+  # immediately" (row 137154)
+  @rooted_amps [57_427]
+  @snared_amps [
+    # Engineer, No Pain, No Pain: "While Snared gain an Empower" (row 137105, while snared: 14859)
+    57_407,
+    # Stalker, Strong-Legged: "When Snared you gain a Swiftness" (row 148255)
+    59_460
+  ]
   # Trigger 27 (the holder's spell landed). A hit fires it (`:spell_landed`); the class AMPs below whose
   # tooltips say "landing a hit" listen to that.
   @landed_amps [
@@ -362,6 +395,10 @@ defmodule BezgelorWorld.Spell.Procs do
     @absorb_broken => @absorb_broken_amps,
     @entered_combat => @combat_amps,
     @cc_break => @cc_break_amps,
+    @crowd_controlled => @crowd_controlled_amps,
+    @crowd_control_ended => @crowd_control_ended_amps,
+    @rooted => @rooted_amps,
+    @snared => @snared_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910 | @landed_amps],
     @spell_cast => [41_594 | @cast_amps],
@@ -458,6 +495,10 @@ defmodule BezgelorWorld.Spell.Procs do
       dashed: @dashed,
       killed_foe: @killed_foe,
       cc_break: @cc_break,
+      crowd_controlled: @crowd_controlled,
+      crowd_control_ended: @crowd_control_ended,
+      rooted: @rooted,
+      snared: @snared,
       shield_changed: @shield_changed,
       health_changed: @health_changed,
       buffed: @buffed,
