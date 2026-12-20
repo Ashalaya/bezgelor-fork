@@ -11,6 +11,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
     * at a point that has a node event it uses the nearest unit of the event's creature for the player
       (`{:use_unit, ...}`: Calidor's Strange Panels, 6878);
+    * a **protect** escort's unit (5064) is met by its quest's attackers in small groups at points along
+      the route (`waves/3`), and digs its quest's collect units up there for its player to pick up
+      (`dug_up/3`); the attackers' hits on it are dealt by the run itself (`mauled/2`), because a
+      creature's AI fights players only;
     * an escort's unit waits at a point while its player is farther than `Escorts.wait_range/0` from it,
       and goes on when they come back; a player who went on ahead along the way (nearest a point it
       has not yet passed) is not waited for, and not lost;
@@ -74,7 +78,8 @@ defmodule BezgelorWorld.Scripts.Escorts do
     {fail, s} = stop_runs(s, ctx, &failed?(&1, &2, ctx))
     {start, s} = start_ready(s, ctx, Context.players(ctx))
     {jump, s} = jumps(s, ctx)
-    {fail ++ start ++ jump ++ [{:timer, :tick, @tick_ms}], s}
+    {maul, s} = mauled(s, ctx)
+    {fail ++ start ++ jump ++ maul ++ [{:timer, :tick, @tick_ms}], s}
   end
 
   def on_timer({:leg, key, leg}, _data, ctx), do: leg_end(state(ctx), key, leg, ctx)
@@ -160,7 +165,11 @@ defmodule BezgelorWorld.Scripts.Escorts do
       hidden: home,
       waiting: false,
       # Jump node => when its spells were last cast on the follower.
-      jumped: %{}
+      jumped: %{},
+      # A protect escort: the wave points it has already sent (point index => true), and the
+      # truffle points it has already dug up.
+      waves: MapSet.new(),
+      dug: MapSet.new()
     }
 
     actions =
@@ -202,18 +211,130 @@ defmodule BezgelorWorld.Scripts.Escorts do
           last? ->
             done = %{run | done: true, waiting: false}
 
-            actions =
-              event(run, leg, ctx) ++ [{:advance_objective, run.guid, run.route.objective_id, 1}]
+            {more, done} = at_point(done, leg, ctx)
+
+            actions = more ++ [{:advance_objective, run.guid, run.route.objective_id, 1}]
 
             {actions ++ [{:timer, {:park, key}, Escorts.park_ms()}], put_run(s, done)}
 
           true ->
             next = %{run | leg: leg + 1, waiting: false}
-            {event(run, leg, ctx) ++ walk(next, at), put_run(s, next)}
+            {more, next} = at_point(next, leg, ctx)
+            {event(run, leg, ctx) ++ more ++ walk(next, at), put_run(s, next)}
         end
 
       _ ->
         :ok
+    end
+  end
+
+  # -- a protect escort's attackers and its dug-up truffles ----------------------------------------
+
+  # What the walker does when it gets to point `leg`: its attackers come at it, and it digs a truffle
+  # up. The last point goes through it too, so a route whose last mark fell there is not skipped.
+  defp at_point(run, leg, ctx) do
+    {waves, run} = waves(run, leg, ctx)
+    {dug, run} = dug_up(run, leg, ctx)
+    {waves ++ dug, run}
+  end
+
+  # The quest's attackers come at the walker in a group of `Escorts.attacker_group/1`, on a ring
+  # `Escorts.attacker_offset/0` round it, at each of the route's wave points, when the walker gets
+  # there. They enter the fight on the escorting player, the one the walker is for (`{:fixate, ...}`:
+  # plain aggro would take the nearest, a bystander or a player of another quest that names them), and
+  # their leash is long enough to follow the walk along the route.
+  defp waves(%{route: route} = run, leg, ctx) do
+    with [_ | _] = attacker_ids <- Escorts.attackers(route),
+         true <- Enum.any?(Escorts.attacker_nodes(route), &(elem(&1, 0) == leg)),
+         false <- MapSet.member?(run.waves, leg),
+         %{position: at} <- unit_view(run, ctx) do
+      group = Escorts.attacker_group(route)
+      offset = Escorts.attacker_offset()
+      tag = {:wave, run.tag, leg}
+
+      spawns =
+        for n <- 0..(group - 1) do
+          angle = 2 * :math.pi() * n / group
+          attacker = Enum.at(attacker_ids, rem(n, length(attacker_ids)))
+          x = elem(at, 0) + offset * :math.cos(angle)
+          z = elem(at, 2) + offset * :math.sin(angle)
+          {:spawn, attacker, {x, elem(at, 1), z}, %{tag: tag, ground: true, aggro: true}}
+        end
+
+      {spawns ++
+         [
+           {:set_leash, {:spawned, tag}, Escorts.attacker_leash()},
+           {:fixate, {:spawned, tag}, run.guid, Escorts.attacker_fixate_ms()}
+         ], %{run | waves: MapSet.put(run.waves, leg)}}
+    else
+      _ -> {[], run}
+    end
+  end
+
+  # A truffle is dug up at each of the route's truffle points, where the walker stands, for the
+  # escorting player alone (`only_for`), usable only by them.
+  defp dug_up(%{route: route, guid: guid} = run, leg, _ctx) do
+    with creature_id when is_integer(creature_id) <- route.truffle_creature_id,
+         true <- Enum.any?(Escorts.truffles(route), &(elem(&1, 0) == leg)),
+         false <- MapSet.member?(run.dug, leg) do
+      {x, y, z} = Enum.at(route.points, leg)
+      offset = Escorts.truffle_offset()
+      tag = {:truffle, run.tag, leg}
+
+      {[{:spawn, creature_id, {x + offset, y, z}, %{tag: tag, only_for: guid}}],
+       %{run | dug: MapSet.put(run.dug, leg)}}
+    else
+      _ -> {[], run}
+    end
+  end
+
+  # The group's attacks on the walker. A creature's own AI fights players only
+  # (`Zone.CreatureCombat.aggro_target/3`, `CreatureCombat.fight/3`), so a Pumera cannot swing at
+  # Mr. Wiggles however it is fixated; the escort deals their hits on him instead, each second they
+  # stand beside him (`{:set_health, ...}`, not damage: a hit with a creature for its source would put
+  # the passive walker in combat and send it home). Ignore a group and the walker falls, and his death
+  # fails the escort as any unit's does.
+  defp mauled(s, ctx) do
+    Enum.reduce(s.runs, {[], s}, fn {_key, run}, {actions, s} ->
+      case mauled_run(run, ctx) do
+        nil -> {actions, s}
+        action -> {actions ++ [action], s}
+      end
+    end)
+  end
+
+  defp mauled_run(%{done: true}, _ctx), do: nil
+
+  defp mauled_run(%{route: route} = run, ctx) do
+    with [_ | _] <- Escorts.attackers(route),
+         %{position: at, health: health, max_health: max} when is_integer(health) and health > 0 <-
+           unit_view(run, ctx) do
+      standing = standing_attackers(run, at, ctx)
+      share = min(standing * Escorts.attacker_maul(), Escorts.attacker_maul_cap())
+      amount = round(max * share)
+
+      if amount > 0, do: {:set_health, walker_guid(run, ctx), max(health - amount, 0)}
+    else
+      _ -> nil
+    end
+  end
+
+  # How many of the run's attackers stand within `Escorts.attacker_maul_range/0` of the walker.
+  defp standing_attackers(run, at, ctx) do
+    guids =
+      for node <- MapSet.to_list(run.waves),
+          guid <- Context.spawned(ctx, {:wave, run.tag, node}),
+          %{alive?: true, position: position} <- [Context.creature(ctx, guid)],
+          flat(position, at) <= Escorts.attacker_maul_range(),
+          do: guid
+
+    length(guids)
+  end
+
+  defp walker_guid(run, ctx) do
+    case units(run, ctx) do
+      [guid | _] -> guid
+      [] -> nil
     end
   end
 
@@ -313,8 +434,18 @@ defmodule BezgelorWorld.Scripts.Escorts do
     {Enum.flat_map(stopped, fn {_key, run} -> finish(run) end), %{s | runs: Map.new(kept)}}
   end
 
-  defp finish(run),
-    do: [{:despawn, {:spawned, run.tag}} | Enum.map(run.hidden, &{:show_to, run.guid, &1})]
+  defp finish(run) do
+    [{:despawn, {:spawned, run.tag}}] ++
+      Enum.map(tags(run), &{:despawn, {:spawned, &1}}) ++
+      Enum.map(run.hidden, &{:show_to, run.guid, &1})
+  end
+
+  # The tags of the units a protect escort's run made besides its walker: a wave's attackers and a
+  # dug-up truffle each have one of their own.
+  defp tags(run),
+    do:
+      Enum.map(MapSet.to_list(run.waves), &{:wave, run.tag, &1}) ++
+        Enum.map(MapSet.to_list(run.dug), &{:truffle, run.tag, &1})
 
   defp put_run(s, run), do: %{s | runs: Map.put(s.runs, run.key, run)}
 

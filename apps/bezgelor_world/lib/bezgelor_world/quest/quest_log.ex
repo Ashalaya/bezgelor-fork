@@ -965,7 +965,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # of Sylvan Test of Heart 7025 (`ObjectiveRules.delivery_tally?/1`, ours too) and the Augmentor
   # tally of Into the Wild 5633 (`ObjectiveRules.scouting_tally?/1`), the message of the hacked relay
   # of Cracking the Code 6269 (`ObjectiveRules.communique_step?/1`), and the reunion that follows the
-  # lure of An All-Consuming Passion 8806 and 8818 (`ObjectiveRules.lure_reunion?/1`).
+  # lure of An All-Consuming Passion 8806 and 8818 (`ObjectiveRules.lure_reunion?/1`), and the capacitors
+  # the shards of Tresayne's Late Arrival 7759 charge (`ObjectiveRules.shard_charge?/1`).
   defp complete_paired_events(quest, info, events) do
     info.objectives
     |> Enum.with_index()
@@ -976,7 +977,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       follows? =
         ObjectiveRules.paired_event?(o) or ObjectiveRules.delivery_tally?(o) or
           ObjectiveRules.scouting_tally?(o) or ObjectiveRules.communique_step?(o) or
-          ObjectiveRules.lure_reunion?(o) or
+          ObjectiveRules.lure_reunion?(o) or ObjectiveRules.shard_charge?(o) or
           ((ObjectiveRules.follow_up_stand_in?(o) or ObjectiveRules.hidden_follow_up?(o)) and
              can_update?(quest, info, o, i))
 

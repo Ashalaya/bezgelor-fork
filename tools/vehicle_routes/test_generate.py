@@ -99,6 +99,12 @@ class RealData(unittest.TestCase):
         self.assertLess(math.hypot(x - 5182.5, z + 2302.0), 30.0)
         self.assertNotIn('6560', stinger['basis'].split('Also matching')[0])
 
+    def test_a_ride_ends_by_its_receiver_not_on_it(self):
+        # Unused splines that start at their vehicle and end 39.0, 38.1 and 31.7 m from the receiver: the ship to
+        # Gildgrass Airfield (6562) over its landing pad, the hoverbike and the mount of "Priorities" (5529, 5716).
+        self.assertEqual({c: self.routes[c].get('spline_ids') for c in (29977, 25119, 25120) if c in self.routes},
+                         {29977: [9513], 25119: [10591], 25120: [10590]})
+
     def test_a_hovering_end_lands_on_the_units_ground(self):
         # 9066 ends 8.6 m above the Shrine of the Guardian, where the Greenbough Guardian stands.
         self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.082, places=2)
@@ -115,9 +121,39 @@ class RealData(unittest.TestCase):
         for cid in (34026, 34027, 69653, 69654, 69655, 69791, 69795, 69796):
             self.assertEqual(speeds[cid], (16.0, True), cid)
 
+    def test_the_level_tells_the_two_lopp_caravans_apart(self):
+        # 51507 "[Exiles] Ravel Spawn" and 51506 "[Dominion] Ravel Spawn" share their name, model and display.
+        boarded = {c: (r['boarded_from'], r['spline_ids'], r['quest_id'], r['objective_id'])
+                   for c, r in self.routes.items() if c in (51506, 51507)}
+        self.assertEqual(boarded, {51506: (25417, [7050], 5669, 8437), 51507: (25221, [7009], 5669, 8437)})
+
+    def test_each_housing_tram_takes_its_own_timed_path(self):
+        # {the Taxi: (the tram it is boarded from, the Spline2)}
+        expected = {56215: (54143, 20339), 56232: (54179, 20338), 56233: (54192, 20340), 56234: (54193, 20337),
+                    56239: (54251, 20325), 56240: (54252, 20330), 56241: (54254, 20328)}
+        for cid, (tram, spline) in expected.items():
+            route = self.routes[cid]
+            self.assertEqual((route['boarded_from'], route['spline_ids']), (tram, [spline]))
+            self.assertEqual(route['speed'], gen.OWN_TIMES)
+
     def test_a_vehicle_no_objective_names_has_no_route(self):
         # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
         self.assertNotIn(47728, self.routes)
+
+    def test_a_tour_stop_has_two_lines_when_it_waits_for_two(self):
+        tables = gen.Tables(gen.data_dir(None))
+        for spline_id, lines in gen.LINES.items():
+            events = {n['eventId']: n['delay'] for n in gen.travelled(tables.nodes[spline_id]) if n['eventId']}
+            self.assertLessEqual(set(lines), set(events))
+            for event, delay in events.items():
+                if delay:
+                    self.assertEqual(len(lines[event]), 2 if delay >= 12 else 1, (spline_id, event))
+            for text_id in (t for ids in lines.values() for t in ids):
+                self.assertTrue(self.texts(tables, text_id), text_id)
+
+    @staticmethod
+    def texts(tables, text_id):
+        return tables.texts.get(str(text_id))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3162, WorldZone 2126, WorldLocation2 48290, 48291, 48293, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-galeras",
+ "name": "Wurm Tunnel (Galeras)",
+ "kind": "micro",
+ "world_id": 3162,
+ "zone_ids": [
+  2126
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3162,
+   "world_location_id": 48290,
+   "position": [
+    9.175,
+    -1157.834,
+    -124.517
+   ],
+   "yaw": -161.98,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48290, one of world 3162's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3162,
+   "world_location_id": 48291,
+   "position": [
+    -46.423,
+    -1163.363,
+    53.887
+   ],
+   "yaw": -49.83,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48291, one of world 3162's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3162,
+   "world_location_id": 48293,
+   "position": [
+    -90.656,
+    -1172.732,
+    176.099
+   ],
+   "yaw": -123.62,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48293, one of world 3162's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Galeras (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

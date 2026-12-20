@@ -1250,7 +1250,11 @@ defmodule BezgelorProtocol.Connection do
     reason = get_in(state.session_data, [:disconnect_reason]) || :disconnect
     # Time played is saved here too: a disconnect on a loading screen leaves no unit to leave with.
     state = save_played(state)
-    _state = leave_world(state, reason)
+    _state = state |> leave_world(reason) |> flush_latency()
+
+    # The live round-trip row goes with the connection, whether or not there was a character to
+    # store it for (#2498).
+    BezgelorProtocol.Latency.Table.delete(self())
 
     if state.connection_type == :world do
       Bezgelor.Events.emit(:session_disconnected, %{
@@ -1366,6 +1370,10 @@ defmodule BezgelorProtocol.Connection do
 
     BezgelorProtocol.CreatureView.clear(state.session_data)
 
+    # The round trips the client reported become one row (#2498) while the character is still
+    # known; the next character on this connection starts with none.
+    state = flush_latency(state)
+
     state = abandon_ability_entry(state)
 
     update_in(
@@ -1390,6 +1398,19 @@ defmodule BezgelorProtocol.Connection do
   end
 
   def leave_world(state, _reason), do: state
+
+  # The connection's round trips, stored once and cleared (BezgelorProtocol.Latency.Flush). Runs
+  # on leaving the world and when the connection ends: either may come second, and the second
+  # finds nothing left. A connection with no character has nothing to store.
+  defp flush_latency(%{connection_type: :world} = state) do
+    if is_integer(get_in(state.session_data, [:character_id])) do
+      %{state | session_data: BezgelorProtocol.Latency.Flush.flush(state.session_data)}
+    else
+      state
+    end
+  end
+
+  defp flush_latency(state), do: state
 
   defp abandon_ability_entry(%{session_data: %{ability_entry: _} = session} = state) do
     # A queued ClientEnteredWorld must not be able to join the old map after another owner edits it.

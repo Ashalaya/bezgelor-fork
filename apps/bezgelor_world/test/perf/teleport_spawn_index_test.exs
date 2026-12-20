@@ -34,14 +34,11 @@ defmodule BezgelorWorld.Perf.TeleportSpawnIndexTest do
     assert TeleportShortcuts.spawn_worlds([999_999_999]) == %{}
   end
 
-  test "looking for a creature reads only the worlds that have it" do
+  # The first lookup builds the spawn index once, aside; after that a lookup reads no world's
+  # spawns, so the caller never copies a world's spawn list.
+  test "looking for a creature reads no world's spawns once the index is built" do
     zone = Enum.find(Store.get_all_spawn_zones(), &(&1.creature_spawns != []))
     id = hd(zone.creature_spawns).creature_id
-
-    worlds =
-      Enum.count(Store.get_all_spawn_zones(), fn z ->
-        Enum.any?(z.creature_spawns, &(&1.creature_id == id))
-      end)
 
     TeleportShortcuts.spawn_worlds([id])
 
@@ -57,6 +54,6 @@ defmodule BezgelorWorld.Perf.TeleportSpawnIndexTest do
       end)
 
     assert all == 0
-    assert one == worlds
+    assert one == 0
   end
 end

@@ -34890,6 +34890,7 @@
  },
  "expected_completion_minutes": 60,
  "notes": [
-  "Level 2 (docs/research/2026-10-13-crimelords-of-whitevale.md): bosses, kits, events, adventure flow: tools/research/crimelords.py"
+  "Level 2 (docs/research/2026-10-13-crimelords-of-whitevale.md): bosses, kits, events, adventure flow: tools/research/crimelords.py",
+  "Exit: no standing exit; /c leave. No source names an exit unit for world 1323: the client's own exit object of the adventures (Creature2 36869 \"Exit Simulation - Adventure - Exits Instance\", InstancePortal 33) is named for the adventures as a kind and not for this world, the Whitevale adventure's only teleporter the client names (45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale\") is a Micro Exit of the open world with no instance portal, and the NexusForever world database has no capture of 1323. So no unit is placed, and a group leaves by /c leave (BezgelorWorld.Instances.Leave). A capture or a table that ties an exit unit to this world would add one."
  ]
 }

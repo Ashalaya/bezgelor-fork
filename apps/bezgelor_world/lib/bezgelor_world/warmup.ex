@@ -21,8 +21,11 @@ defmodule BezgelorWorld.Warmup do
   @steps [
     {:pets, &BezgelorWorld.Zone.Pets.warm/0},
     {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
+    {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
     {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
     {:checklist_index, &BezgelorWorld.Quest.ChecklistIndex.objective_keys/0},
+    {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0},
+    {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},

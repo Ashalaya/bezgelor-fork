@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Spell.PetSwitchTest do
   @barrage 51_365
   @bruiserbot 27_082
   @blitz 35_501
+  @summon_cooldown_ms 1_100
 
   defp pets({world_id, instance_id}, guid) do
     state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
@@ -38,6 +39,10 @@ defmodule BezgelorWorld.Spell.PetSwitchTest do
       assert eventually(fn -> pets(zone, guid) != [] end, 3_000)
       bots = pets(zone, guid)
 
+      # The summon and the bot's ability share a cooldown group (Spell4Aura spellCoolDownId00: 206
+      # for Artillerybot and Barrage, 207 for Bruiserbot and Blitz); the summon starts it for its
+      # 1 s (sharedCooldownUsesReduction), and a press before it ends is refused (CastResult 0xF).
+      Process.sleep(@summon_cooldown_ms)
       press(zone, guid, unquote(base), 2)
       await_spell_start(unquote(switch))
       assert pets(zone, guid) == bots

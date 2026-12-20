@@ -502,9 +502,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     _ -> nil
   end
 
-  # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil.
+  # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil. One
+  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are.
   defp boarding_vehicle(%{id: objective_id}) when is_integer(objective_id) do
     Enum.find_value(Store.list(:vehicle_routes), fn
+      %{boarded_from: _twin} -> nil
       %{objective_id: ^objective_id, creature_id: creature_id} -> creature_id
       _ -> nil
     end)
@@ -704,11 +706,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       type == 25 and BezgelorWorld.Scripts.ExoLab14Defence.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.ExoLab14Defence.attackers()}
 
+      type == 25 and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
+        {:kill, BezgelorWorld.Scripts.BlademothersTrial.attackers()}
+
       type == 25 and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.StrangeIdol.attackers()}
 
       type == 25 and BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.BuzzbingOnslaught.attackers()}
+
+      type == 25 and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
+        {:kill, BezgelorWorld.Scripts.HoldTheLine.attackers()}
 
       # CompleteEvent: an event the server doesn't run is stood in for by its map marker.
       type == 25 and o[:locations] not in [nil, []] and

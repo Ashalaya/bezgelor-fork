@@ -389,7 +389,10 @@ defmodule BezgelorWorld.Script.Commands do
   defp placed_text(zone) do
     case placed(zone) do
       empty when empty == %{} -> "Nothing placed in this world yet."
-      placed -> Enum.map_join(placed, " | ", fn {_, e} -> "#{e["creature_id"]}: #{Enum.join(e["position"], ", ")} yaw #{e["yaw"]}" end)
+      placed -> Enum.map_join(placed, " | ", fn {_, e} ->
+          tipped = if e["pitch"] || e["roll"], do: " pitch #{e["pitch"]} roll #{e["roll"]}", else: ""
+          "#{e["creature_id"]}: #{Enum.join(e["position"], ", ")} yaw #{e["yaw"]}#{tipped}"
+        end)
     end
   end
 

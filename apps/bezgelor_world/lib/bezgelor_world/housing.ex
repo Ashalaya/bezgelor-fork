@@ -635,6 +635,15 @@ defmodule BezgelorWorld.Housing do
     :ok
   end
 
+  @doc "A request of a player who is still loading into a residence's zone instance (cast)."
+  @spec arriving_request(non_neg_integer(), non_neg_integer() | nil, map(), tuple()) :: :ok
+  def arriving_request(world_id, instance_id, character, request),
+    do:
+      GenServer.cast(
+        BezgelorWorld.Zone.Instance.via_tuple(world_id, instance_id || 1),
+        {:housing, {:arriving, character}, request}
+      )
+
   # -- packets ------------------------------------------------------------------------
 
   @doc "A ServerHousingResult."

@@ -174,8 +174,8 @@ defmodule BezgelorWorld.Instances do
     cid = session[:character_id]
     world_id = location.world_id
     difficulty = Rules.difficulty(Map.get(opts, :difficulty, 0))
-    # A tutorial is the player's own, grouped or not.
-    group_id = if Rules.tutorial?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
+    # A tutorial, and any instance of one player (a Wurm Tunnel), is the player's own, grouped or not.
+    group_id = if Rules.solo?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
 
     req = %{
       character_id: cid,
@@ -404,8 +404,17 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # The continent each faction's open-world entrances stand on, where an instance has entrances on both
+  # (derived): Olyssia (22) for the Dominion, Alizar (51) for the Exiles. The client's Creature2 descriptions
+  # of those entrances say whose they are: the Supermall's 68653 "Illium" and 68654 "Thayd", Infestation's
+  # 36831 "(DOMINION)" and 22988 "(EXILE)", Outpost M-13's 23765 "(Dominion)" and 36642 "(Exile)", Fragment
+  # Zero's Deradune and Ellevar (22) and Algoroc and Celestion (51) transports, the Combat Training Room's
+  # 71122 "Dominion" and 71123 and 71124 "Exile" teleporters.
+  @faction_continent %{166 => 22, 167 => 51}
+
   defp content_default_return(world_id, character) do
-    entrance = BezgelorData.Instances.open_world_entrance(BezgelorData.Instances.for_world(world_id))
+    entrances = BezgelorData.Instances.open_world_entrances(BezgelorData.Instances.for_world(world_id))
+    entrance = entrance_for(entrances, Map.get(character, :faction_id))
     bind = BezgelorWorld.BindPoint.get(Map.get(character, :bind_point_id) || 0)
 
     cond do
@@ -417,6 +426,19 @@ defmodule BezgelorWorld.Instances do
 
       true ->
         BezgelorCore.Zone.default_spawn(Map.get(character, :faction_id))
+    end
+  end
+
+  # Entrances on one world: the first positioned one. Entrances on more than one: the first on the character's
+  # faction's continent, so nobody is sent to the other faction's; with none there, nil (the bind point, then the
+  # faction's start, follow). With no faction known, the first.
+  defp entrance_for(entrances, faction_id) do
+    worlds = entrances |> Enum.map(& &1.world_id) |> Enum.uniq()
+    continent = Map.get(@faction_continent, faction_id)
+
+    cond do
+      length(worlds) <= 1 or is_nil(continent) -> List.first(entrances)
+      true -> Enum.find(entrances, &(&1.world_id == continent))
     end
   end
 
@@ -467,7 +489,9 @@ defmodule BezgelorWorld.Instances do
     session = state.session_data
 
     with {:ok, unit} <- BezgelorWorld.Interaction.unit(session, unit_id),
-         true <- BezgelorWorld.Interaction.in_range?(session, unit.position) || {:error, :too_far},
+         true <-
+           (BezgelorWorld.Interaction.in_range?(session, unit.position) or
+              BezgelorWorld.Zone.OreWurms.rope_in_reach?(session, unit)) || {:error, :too_far},
          {:ok, portal} <- portal_or_exit_unit(unit.creature_id) do
       use_portal(state, unit_id, portal)
     else
@@ -527,7 +551,7 @@ defmodule BezgelorWorld.Instances do
            dialog: Map.get(known, :dialog, true),
            direction: :enter,
            world_id: known.world_id,
-           levels: Rules.portal_levels(portal_id || known.instance_portal_id)
+           levels: Rules.entrance_levels(portal_id || known.instance_portal_id, creature_id)
          }}
 
       ship = BezgelorWorld.TransportShips.get(creature_id) ->
@@ -548,6 +572,15 @@ defmodule BezgelorWorld.Instances do
         case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
           %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
           _ -> refused
+        end
+
+      # A door the client offers no press for, walked into (Zone.PortalPads, "Doors without a press").
+      {:error, :not_a_portal} = refused ->
+        if BezgelorWorld.Zone.PortalPads.walk_in_door?(creature_id) do
+          %{to: to} = BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil)
+          {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+        else
+          refused
         end
 
       result ->

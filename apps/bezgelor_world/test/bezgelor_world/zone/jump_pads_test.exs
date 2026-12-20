@@ -39,6 +39,28 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     assert %{spell4_id: ^spell, kind: "jump_pad"} = SpeedPads.record(creature)
   end
 
+  test "a player's own cast of a pad's spell lists its jump, whichever pad record names it" do
+    player = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
+
+    spells =
+      for %{spell4_id: spell} <- Store.list_speed_pads(),
+          match?(%{dataBits00: 11}, jump_row(spell)),
+          uniq: true,
+          do: spell
+
+    # A hoverboard ramp, the Jumpshroom (#981), and the trampolines of the two climbs (#1186).
+    for spell <- [82_606, 40_649, 56_989, 56_991, 41_263], do: assert(spell in spells)
+
+    for spell <- spells do
+      effect = jump_row(spell)
+      target = %{unit: player, flags: 3, effects: []}
+      acc = {[target], [], []}
+
+      assert {[%{effects: [%{entry: ^effect}]}], [], []} =
+               SupportEffects.apply(3, effect, 1, target, 0, %{id: spell}, player, [], acc)
+    end
+  end
+
   test "the pad of the Ungala course reaches as wide as its ramp, not its 1.25 m hit radius" do
     assert SpeedPads.radius(71_786) == 4.0
   end

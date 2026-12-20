@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Zone.CombatHooks do
   of `Zone.Instance` (one-line hooks there):
 
     * **Moment of Opportunity.** A creature whose cast (one with a cast bar,
-      `Spell.CastMethod.duration/1` > 0: a castTime, or a Multiphase spell's
-      phase delays) is interrupted by crowd control that got through
+      `Spell.CastMethod.duration/1` > 0: a castTime, a channel's channelMaxTime,
+      or a Multiphase spell's phase delays) is interrupted by crowd control that got through
       its interrupt armor gets a Moment of Opportunity: it casts
       "MoO - 4s" (Spell4 30334, CCState 9 Vulnerability on itself for 4 s:
       it can't act and takes 50% more damage, `Spell.DamageCalculator`).
@@ -34,9 +34,9 @@ defmodule BezgelorWorld.Zone.CombatHooks do
 
   @doc """
   Tell everyone (`broadcast.(opcode, payload)`) that each real cast (one with a
-  cast bar, `CastMethod.duration/1`, the test `Spell.Caster.interrupt_under_way/2` stops
-  casts by: a Multiphase spell without a castTime, Flurry of the Buzzbing 35963, has its
-  phases' bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
+  cast bar, `CastMethod.duration/1`, so a channel's channelMaxTime counts, Wrathbone's Ground and Pound; the test
+  `Spell.Caster.interrupt_under_way/2` stops casts by: a Multiphase spell without a castTime, Flurry of the Buzzbing 35963,
+  has its phases' bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
   first ended with ServerSpellInterrupted1, since a Finish alone leaves the area filling to its end.
   """
   @spec casts_stopped(map(), (atom(), binary() -> any())) :: [{non_neg_integer(), non_neg_integer()}]
