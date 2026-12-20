@@ -19,21 +19,17 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   What the client does not say, and what is designed here (`docs/design/designed-values.md`, "The Shop
   Till You Drop station"):
 
-    * a gift weighs by its kind: a Tiny Trinket 1, a Natural Novelty 2, a Heavy Hardware 4 (the order
-      the objective names the kinds in, light to heavy);
-    * a shopper starts with room for `base_capacity/0` (4) weight, and every gift in hand makes room
-      for `capacity_growth/0` (1) more, so the limit grows as the station goes: light gifts always fit,
-      heavy ones soon do not, and the chest is the way to make room;
-    * the shopper's slow is the client's own load spell for the heaviest gift carried; the chest takes
-      it off;
-    * a shopper at the limit cannot pick a gift up;
+    * a gift weighs by its kind: a Tiny Trinket 1, a Natural Novelty 2 and a Heavy Hardware 3 units (retail's
+      Carrying Weight meter steps by 4%, 8% and 12%, so a unit is 4% and the meter is 25 units);
+    * a shopper carries up to 25 units (`capacity/0`); a gift that would go over is refused and stays on the
+      floor (a guess: the recordings do not show a full shopper);
+    * the shopper's slow is the client's own load spell for the heaviest gift carried; the chest takes it off;
     * a gift picked up leaves the floor and comes back in #{10}s (`regrow_ms/0`, scaled in a test build
       by `BezgelorCore.TimeScale` as a respawn is), where it was placed;
-    * banking credits 4601 once per gift put in the chest;
+    * banking credits 4601 by the load's weight (retail pays by weight), and no more than the 80 the count still
+      needs (the rest of the load is dropped);
     * a shopper who leaves the zone or dies drops the load (the gifts are not returned to the floor);
-    * when the 250 s goal runs out the station closes with what was banked, so the run goes on; a
-      station closed that way is not won (`BezgelorWorld.Zone.PublicEvents` pays a station whose goal
-      failed nothing).
+    * the 250 s goal is a bonus (retail): when it runs out it fails and the station goes on until the count is 80.
   """
   use BezgelorWorld.Script, public_event: 679
 
@@ -52,14 +48,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @chest 68_855
   @speed_boost 68_923
 
-  # The weights of the client's three gifts (designed; `docs/design/designed-values.md`).
-  @weights %{@light => 1, @normal => 2, @heavy => 4}
+  # The weights of the client's three gifts: 1, 2 and 3 units, the Carrying Weight meter's steps of 4%, 8%
+  # and 12% (recorded in retail).
+  @weights %{@light => 1, @normal => 2, @heavy => 3}
   @default_weight 1
   @gifts [@light, @normal, @heavy]
 
-  # The carry limit and its growth (designed).
-  @base_capacity 4
-  @capacity_growth 1
+  # The station's count (designed: the 80 gifts the objective asks for).
+  @target 80
+
+  # The carry limit: the meter holds 25 units (retail: 100%, with 4% a unit; the recordings do not say
+  # what a full shopper does, so a gift that does not fit is refused, a guess).
+  @capacity 25
 
   # How long a picked-up gift takes to come back to the floor (designed, a guess: ten seconds).
   @regrow_ms 10_000
@@ -85,24 +85,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @doc "The weight a load of gifts carries."
   def load(gifts), do: gifts |> Enum.map(&weight/1) |> Enum.sum()
 
-  @doc "Room for this much weight with empty hands."
-  def base_capacity, do: @base_capacity
-
-  @doc "How much more room each gift in hand makes."
-  def capacity_growth, do: @capacity_growth
+  @doc "The most weight a shopper carries (the meter's 25 units)."
+  def capacity, do: @capacity
 
   @doc "How long (ms, before the test build's time scale) a picked-up gift takes to come back."
   def regrow_ms, do: @regrow_ms
-
-  @doc "What a shopper can carry with `carried` gifts in hand."
-  def capacity(carried), do: @base_capacity + @capacity_growth * length(carried)
 
   @doc """
   Pick a gift up: `{:carried, gifts}` with it in hand, or `{:full, gifts}` when the load has no room
   for it.
   """
   def carry(carried, gift) do
-    if load(carried) + weight(gift) <= capacity(carried),
+    if load(carried) + weight(gift) <= @capacity,
       do: {:carried, carried ++ [gift]},
       else: {:full, carried}
   end
@@ -117,12 +111,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
     carried |> Enum.map(&weight/1) |> Enum.max() |> slow_for_weight()
   end
 
-  defp slow_for_weight(w) when w >= 4, do: @slow_heavy
+  defp slow_for_weight(w) when w >= 3, do: @slow_heavy
   defp slow_for_weight(w) when w >= 2, do: @slow_normal
   defp slow_for_weight(_w), do: @slow_light
 
-  @doc "How many gifts a load banks at the chest (one per gift)."
-  def banked(carried), do: length(carried)
+  @doc "How many units a load banks at the chest: its weight (retail pays by weight), at most what the count needs."
+  def banked(carried), do: load(carried)
 
   @doc "The load left after banking: nothing."
   def after_banking(_carried), do: []
@@ -202,7 +196,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       when kind in [:activate, :plain] do
     s = Context.state(ctx)
     carried = Map.get(s.carried, guid, [])
-    n = banked(carried)
+    n = min(banked(carried), remaining(ctx))
 
     if station_open?(ctx) and n > 0 do
       actions =
@@ -226,28 +220,6 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
-
-  # The goal's running out closes the station with what was banked: the count is done for the run, so
-  # the run goes on to its next station instead of waiting on this one.
-  @impl true
-  def on_objective_status(_objective_id, _count, ctx) do
-    case closing(statuses(ctx)) do
-      [] -> :ok
-      ops -> ops
-    end
-  end
-
-  @doc """
-  The actions that close the station from the objectives' statuses (`%{objective id => status}`): when
-  the 250 s goal has failed while the count is still running, the count succeeds with what was banked.
-  """
-  @spec closing(map()) :: [tuple()]
-  def closing(statuses) do
-    case {Map.get(statuses, @timer), Map.get(statuses, @count)} do
-      {:failed, :active} -> [{:public_event, :succeed, @event, @count}]
-      _ -> []
-    end
-  end
 
   # A shopper who dies drops the load and its slow; the gifts stay as they were.
   @impl true
@@ -320,6 +292,16 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   # -- the station -------------------------------------------------------------------------
+
+  # What the count still needs to reach the station's eighty (0 once it is met).
+  defp remaining(ctx), do: max(@target - count_of(ctx), 0)
+
+  defp count_of(ctx) do
+    case PublicEvents.get(ctx.z).events[@event] do
+      %{objectives: %{} = objectives} -> (objectives[@count] || %{})[:count] || 0
+      _ -> 0
+    end
+  end
 
   # The objectives of the running event, by status (`%{}` when it does not run).
   defp statuses(ctx) do

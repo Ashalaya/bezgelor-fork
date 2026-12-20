@@ -3564,6 +3564,41 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+## The Winterfest Chain Store (the SuperMall's station, 1.2.7)
+
+- **The store's units** (2026-12-19). From the client: the trinkets (Creature2 68214, the Chain Store Tchotchke,
+  collect spell 83653), the Chain Anchor (68245) and the Protostar Chainbot (68150), with their Chained spells
+  (77322 orange, 77324 bot). The run's instance document places 19 of them: 14 trinkets in a 10 m ring round
+  WorldLocation2 48845, 3 anchors inside the ring, 2 bots beyond it (`instances/protostar-supermall.json`,
+  provenance `guess`, each unit with its basis). The client's rows place none of them.
+  - Designed: all 19 are on faction 219 (Friendly To All), so nothing in the store attacks a player; the sweep is
+    what catches a member. The client's faction rows for the anchor and the bot were not re-checked for this station.
+- **The goal and its lines** are the run's (`public_event_definitions.json`, event 679): the store's goal 4479
+  (14 trinkets) is credited for the client's activate row on Creature2 68214; the five-minute goal 4539 is
+  `alongside` and `succeed_with`, the optional lose rule 4540 is `alongside` and `may_fail`/`not_required`. Derived
+  from the client's PublicEventObjective rows.
+- **The trinkets count by their collect cast.** Derived: the definition's credit counts a member's cast of
+  Creature2 68214 once per member. A plain use counts nothing, and a use before the store's step is active counts
+  nothing (the script never advances the store itself).
+- **The sweep** (designed, `anchor_period_ms` 2 000, `anchor_reach` 3.5 m; provenance `guess`). While 4479 is open, a
+  live member within 3.5 m of an anchor or a bot is caught, and the Chained spell of the unit that caught them plays.
+  A member is caught once. The sweep is one timer, from the store's opening to its end.
+- **A catch costs the lose rule's points, not the store** (designed, `guess`). 4540 fails once; the goal 4479, the
+  trinkets already collected and the store go on, and the others can still win it. Retail's own punishment for a
+  catch is not captured.
+- **The chain bots** walk an 8 m square round their posts at 2.5 m/s while the store is open (`guess`). When the
+  store ends they stand where they are on a one-point patrol; a `{:stop}` halts only the leg under way, and the bot
+  walks on (AutoMania found this).
+- **The five-minute goal running out** (the row gives 300,000 ms; recorded runs took 2:55 to 3:39) while the store is open (designed, `guess`): the store's count is met for the
+  run, so the run moves on, and the store is not won. The run's `time_goals` names 4539 for 4615, the station's
+  first step (a station is known by its first step, `Run.station_id/2`), so the time goal is found and the store
+  pays nothing. Retail's own rule for the time-out is not captured.
+- **A second run in the same instance starts clean** (designed): the bots walk their rounds again; caught and the
+  open flag are reset when the run finishes.
+- **Presentation.** Sent: the collect cast (the client's own spell 83653) and the Chained spell of a caught member
+  (77322 or 77324). Not sent: any sound or animation for the sweep. The client's rows for the chains' sound and
+  animation were not looked up for this station, so the player misses them.
+
 ## Quests
 
 - **Winterfest's daily rotation: the day's three come from the client's sets, turned by the day** (2026-12-18, task W3
@@ -11385,6 +11420,31 @@ four minutes (4608), with five optional Golden Protostar Bobbleheads (4572) besi
 - `The bobbleheads stand where they are, and nothing is despawned when the station ends` — they are hidden, not scattered, and the store's units belong to the instance: a run that plays the station again finds them where they stand — `Scripts.Winterfest.BargainBasement` — designed
 - `Presentation: the plushies hop (ServerEntityCommand's walk path) and the bobbleheads hold still; neither plays a line, an emote or a visual effect yet` — the client's rows give the units' activation texts but no idle animation, emote or sound for the station; the announcer's lines for it (texts 638724, 638751, 638753) are not in the mall's communicator data, so no talking head plays — `instances/protostar-supermall.json`, `talking_heads.json` — guess (nothing built)
 
+### The Doorbuster station
+
+The Doorbuster of the SuperMall (public event 679, world 3094; `Scripts.Winterfest.Doorbuster`): the group
+gathers at the stores (4537), then breaks the door of one store after the other, breaks its Doorbuster Presents
+and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all four stores before time runs out"
+(4559) beside them. "Recorded" below means seen in four player recordings of the station.
+
+- `The stores open one after the other in a fixed order, and fifteen gifts empty each` — the rows give the four steps, count 15 and virtual items 1180 to 1183, and the recordings show the same order in all four runs — definition 679 `run.stations` — derived
+- `The time limit (4559) opens 8 s after the first store` — recorded: 8.0 to 8.3 s in three runs; its 270 s are the row's `failureTimeMs` — `Scripts.Winterfest.Doorbuster:@clock_delay_ms` — derived (recordings)
+- `The time limit running out costs its bonus (200 medal points) and nothing else: the stores stay open, the station is played to its end and the announcer says text 635730 instead of 635731` — the row marks 4559 optional and the client has both end lines; no recording shows a run out clock — `Scripts.Winterfest.Doorbuster` — derived
+- `A Doorbuster finished after the time limit is a station won, and paid as one` — the row calls the limit optional, and in the recordings of the other stations whose clock ran out only the bonus was lost — definition 679, no entry in `run.time_goals` — derived
+- `The announcer's lines (635724 at the gather, 635725 to 635728 as each store opens, 635731 or 635730 at the end) are communicator lines of Creature2 68307 to every player in the mall` — recorded, except 635730 — `Scripts.Winterfest.Doorbuster` — derived
+- `A present counts when its gift is taken, not when it breaks; every player who fought it has a gift of their own, and any member's gift counts for the store` — the steps are VirtualCollect rows; how retail shared a present between the members of a group is not known — `Zone.Loot.virtual_dropped/5` — guess (the sharing)
+- `An event unit leaves its gift also while the player has an earlier one waiting; a quest unit does not` — recorded: about ten presents broken before the gifts were taken, and the bar went from 0 to 66 percent at once — `Zone.Loot.virtual_dropped/5` — derived (recordings)
+- `A store's shutter is two units of the same display: the door that is broken (68250, 68329, 68331, 68333) and a door entity behind it (68187, 68328, 68330, 68332) that opens when the first one dies and stays open` — the mall's data places both at the same spot; recorded: the shutter slides down and the doorway stays open — `Scripts.Winterfest.Doorbuster` — derived
+- `A broken door leaves no gift, so a store takes fifteen presents` — the rows' TargetGroups (12401, 12402, ...) list the door and the wall beside the presents, but the client's text for the gift is "a prize found in a Doorbuster present you broke open" — script flag `no_gift`, `Zone.Loot.killed/4` — derived
+- `When a store's count is full its remaining presents break at once` — recorded, with the same burst — `Scripts.Winterfest.Doorbuster` — derived
+- `The doors and presents drop no ordinary loot` — recorded: no loot line while presents broke — script flag `no_loot` — derived
+- `The doors and presents do not aggro, swing or move` — recorded for the presents; a door is a shutter in a wall, but its row has a hostile faction and both share a model with an attack — script flags `passive`, `stationary` and `auto_attack` off, `Scripts.Winterfest.Doorbuster`; the flags go by creature id, so they hold for every unit of these ids in the zone (the ids are placed in world 3094 only) — derived
+- `A present can be broken, and its gift taken, from across the store and with the store's door still shut` — nothing in the station asks for the door first, and a shot or a vacuum passes the shutter; whether retail allowed it is not known. It favours the player, by an estimated 5 to 10 s a store — `Scripts.Winterfest.Doorbuster` (no check) — guess
+- `All four stores are stocked when a run starts, and a store is stocked again when its step opens` — the mall's placed units do not come back by themselves, and a door or presents broken before their turn would leave a store that cannot be emptied — `Scripts.Winterfest.Doorbuster` — designed
+- `A store whose presents are all broken with gifts still missing is stocked again after 10 s` — a gift lies there for one player and can leave with them — `Scripts.Winterfest.Doorbuster:@refill_ms` — designed
+- `Not shown: the shoppers' remarks about the sale (texts 684224, 684226, 684247, 684265, 684267, 684284)` — recorded, but not who says them or when — unknown
+- `Left to the client, and not yet checked in one: the impact sounds of the doors and presents (Creature2 soundImpactDescriptionIdTarget 4 and 10), their action sets (3810 for a door, State1 at its death; 3818 for a present, "Randomized Sparkles w/Invis Death", effects at its creation and death) and the arrows to the open door (the objective's row)` — the server sends none of these effects itself; whether the client plays the action sets unaided is not known, since the server sends such effects for a few other creatures (`BezgelorData.CreatureVisualEffects`) — unknown
+
 ## Challenges
 
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
@@ -18390,6 +18450,12 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
   station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
   resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
+- **A run lost at the last boss pays nothing; retail pays when the last boss dies** (`derived`, 2026-12-20). The
+  recordings of the stations say everything is paid at once when the last boss dies and nothing per station, so the
+  run's pay (25 and 10 for each station won while a member) is made when the Main Event (4577) succeeds, and a run
+  whose Main Event fails (or that is left before it) pays no member and awards no medal: the run ends within its
+  time, the players leave through the Mall Exit Portal and the next arrival starts a fresh run
+  (`PublicEvent.run_completed/1`; tested in `mall_run_safety_test.exs`). Status: designed.
 - **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
   2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
   station won (the 679 entry's `run.time_goals` names a station's time goal only for the stations whose clock closes
@@ -18476,13 +18542,12 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   80273, the gather marker 68604, the load's own slow spells 77924/77926/77927 with the hazard levels 77907-77911 (a 0.95,
   0.9, 0.85, 0.8 multiplier of movement speed; effect type 80, ForceRemove, so they are never applied). The objective
   lines: 4602 opens beside 4601, succeeds with it, may fail, and is not required. The goal is 250 s.
-- **A gift's weight** (2026-12-19): Tiny Trinket 1, Natural Novelty 2, Heavy Hardware 4; any other unit 1. Basis: the
-  objectives call the gifts "heavy to light" and name three kinds, so the weights follow the kinds in that order.
-  Provenance: guess.
-- **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
-  already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can carry"),
-  and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper to the chest.
-  With this rule a load of light gifts always fits and a fourth heavy gift does not. Provenance: guess.
+- **A gift's weight, and the meter** (2026-12-20, retail first): the Carrying Weight meter (text 638999) was read every
+  second in recording H 12:30-14:05: Tiny Trinket +4%, Natural Novelty +8%, Heavy Hardware +12% (seen). One unit is 4%, so
+  the gifts weigh 1, 2 and 3 units and the meter's 100% is 25 units (derived from the seen steps). Any other unit weighs 1
+  (guess). Provenance: reference for the steps, derived for the units.
+- **A full shopper is refused** (2026-12-20): a gift that would take the load over 25 units is left standing. The
+  recordings do not show what happens at 100% (not shown). Provenance: guess.
 - **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a normal
   one, 77927 for a heavy one. The script applies the one that matches and takes it off when the load changes, is banked,
   or the shopper dies or leaves. Basis: the client files one slow per gift kind and the objective calls the heavier gifts
@@ -18494,15 +18559,20 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   picked up and regrows at its place after 10 s (`@regrow_ms`, scaled by `BezgelorCore.TimeScale` in a test build). Basis:
   26 gifts stand on the floor and 80 must be banked; a gift that stayed would let one shopper pick the same gift up again
   and again with no limit but the chest's trips. Provenance: guess.
-- **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the number
-  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. Basis: the count is 80 and the
-  chest is the only way to bank. Provenance: guess.
+- **Banking credits the load's weight** (2026-12-20): the chest's activation advances 4601 by the load's units, applies the
+  chest's spell 80171 to the shopper and takes the load's slow off. Seen: retail pays by weight, line 638561 "The more you
+  carry, the slower you go. And the heavier the item, the more it is worth!"; one unit is one of the 80 (worked out, the
+  bar is not read). The bank is capped at what the count still needs to reach 80, so the count never passes 80; the rest of
+  the load is dropped. Provenance: reference for the weight, guess for the cap and the drop.
 - **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
   they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
   shopper who leaves cannot bank it. Provenance: guess.
-- **The goal's running out closes the station with what was banked** (2026-12-19): 4602 failing while 4601 runs succeeds
-  4601 with its count, so the run goes on, and the station is not won (`PublicEvents` pays a station whose goal failed
-  nothing). Basis: the same rule the Bargain Basement's four-minute gate uses. Provenance: guess.
+- **The clock is a bonus: running out costs only the bonus** (2026-12-20): 4602 failing does not close 4601, so the station
+  goes on until its count is 80. Retail: "Shop till you drop as fast as you can" (4:10, optional) ran out in B and H (seen),
+  and the station went on to 80 (seen). The lines for the clock missed (638562) and the ordinary end (638563) are not sent
+  (see Not done). The run's pay does not count a station whose time goal failed, so the goal is no longer in
+  `run.time_goals` (a DEF line in the same branch: the bonus is not the station's loss). Provenance: seen (the behaviour);
+  the DEF change follows from it.
 - **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings 18-36 m
   from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), at the floor's
   height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
@@ -18512,6 +18582,16 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
   the spells, guess for playing them on the picker.
+- **The engine's fan-out to running events holds for the Shop** (2026-12-20): `Zone.ScriptHooks.unit_used/5` calls
+  `on_activate/4` of every running public event's script that exports it, for every unit a player uses in the zone, and
+  `player_died/4` calls `on_death/3` of every running event script. The engine does not filter by owner, so a script must
+  ignore what is not its own, and the other public-event scripts that export the hook do: Outpost M13's `on_activate/4`
+  acts on its own miners and door controls and returns `:ok` for any other unit; Shiphand's `activated/5` returns `:ok`
+  unless the unit is one of its configured creatures. Among the public-event scripts only the Shop exports `on_death/3`
+  (the others' death hooks take two arguments and are not called). The Shop's own `on_activate/4` acts on the three gifts
+  and the chest and returns nothing for any other unit: `winterfest_shop_till_you_drop_zone_test.exs` checks it with a
+  Bargain Basement plushie. A script that is not the Shop and gets a foreign unit is still called; the hold depends on its
+  own filter, not on the engine. Provenance: derived from the code and the test (an engine fact, not retail).
 - **Not done, and what the player does not get from this station**:
   - the speed-boost units (68923, three of them) do nothing at runtime: no table says what touching one does, and nothing
     applies its aura 80273;
@@ -18520,6 +18600,13 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
     server never applies them, so the client shows the slow only;
   - the chest's banking has no look of its own beyond its spell 80171 (what the client plays);
+  - the announcer lines are not sent: 638559 (gather), 638560, 638561 (the pay by weight), 638562 (the clock ran out),
+    638563 (the end without the bonus), 638564 (the end with it) and 638744 (the start); the station's text is not
+    played, and no line of the client's is attached to any step;
+  - the "Carrying Weight" meter (text 638999, 0 to 100%) is not shown: the client's own meter, which reads 4% a unit
+    in retail, is not driven by the server;
+  - the gift's cast (retail: "Collecting Tiny Trinket" and the others, about 1.5 to 2.5 s, the heavy one longest) is not
+    played: a pickup is instant here, and only the gift's own activate spell plays (see Presentation);
 
 ## Default way back of the one-way ships (2026-12-05)
 
@@ -19013,3 +19100,8 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Known issue: the Arcterra tunnel (3457) has no nodes.** It came after Jabbithole's data, so there are no
   sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
   at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.
+
+## Run-end lines and the run achievements (SuperMall, 2026-12-20)
+
+- **Papa Phineas's closing line (638728), speaker creature 68307.** Said once to the players in event 679 when the run succeeds. Provenance: reference (recordings D and F show the line at the end of a completed run); the speaker is the announcer the stations already use. A failed run says nothing. The record-time line (638810) is not in any recording and is not implemented.
+- **"Mall or Nothing" (6865) and "To Rule the Mall" (6866).** Trigger: the client rows (type 57, objectId 679, objectIdAlt 1 and 3). Provenance: reference, from the client row and not from a recording. A run below bronze (tier 0) earns neither achievement, because the row says bronze or better. Basis for the award: the existing public-event path (`public_event_finished` with the reward tier, counted at "at least" objectIdAlt).

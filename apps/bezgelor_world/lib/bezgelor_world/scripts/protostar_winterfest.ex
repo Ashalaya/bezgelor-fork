@@ -18,6 +18,10 @@ defmodule BezgelorWorld.Scripts.ProtostarWinterfestMapScript do
   alias BezgelorWorld.Zone.PublicEvents
 
   @event 679
+  # Papa Phineas, the Protostar Mall Announcer (creature 68307, the speaker the stations use), says the
+  # closing line when the run completes (recordings D and F).
+  @announcer 68_307
+  @closing_line 638_728
 
   @impl true
   def on_add_to_map(%{type: :player, guid: guid}, ctx) do
@@ -42,6 +46,12 @@ defmodule BezgelorWorld.Scripts.ProtostarWinterfestMapScript do
   end
 
   def on_remove_from_map(_entity, _ctx), do: :ok
+
+  @impl true
+  def on_public_event_finish(@event, :success, _ctx),
+    do: [{:talking_head, :players, {:text, @closing_line, @announcer}}]
+
+  def on_public_event_finish(_event, _result, _ctx), do: :ok
 
   defp running?(ctx) do
     Map.has_key?(PublicEvents.get(ctx.z).events, @event)

@@ -11,6 +11,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest.Steps do
   def on_signal(:fail, {event, objective}, _ctx),
     do: [{:public_event, :fail, event, objective}]
 
+  def on_signal(:advance, {event, objective, n}, _ctx),
+    do: [{:public_event, :advance, event, objective, n}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -52,7 +55,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   @showroom_gather 4578
 
   @light 68_832
+  @normal 68_833
   @heavy 68_834
+  # A Golden Plushie of the Bargain Basement: a unit of another station, on the same floor.
+  @plushie 68_341
   @chest 68_855
   # The gather marker of the Shop's objective (creature 68604 in the instance, WorldLocation2 49187).
   @shop_marker {530.16, -908.09, 273.74}
@@ -312,21 +318,26 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a shopper at the limit cannot pick a gift up; the gift stays on the floor", %{id: id} do
+  test "a shopper at the limit (25 units) cannot pick a gift up; the gift stays on the floor", %{
+    id: id
+  } do
     zone = zone(4_305)
     player = enter_player(zone, id)
     open_shop(zone, player)
 
-    [heavy, heavy2 | _] = floor(zone, @heavy)
-    pick_up(zone, player, @heavy, heavy)
+    # Six heavy gifts (18), two normal (4) and three light (3) fill the meter to 25 units.
+    assert pick_up_some(zone, player, @heavy, 6) == 6
+    assert pick_up_some(zone, player, @normal, 2) == 2
+    assert pick_up_some(zone, player, @light, 3) == 3
 
-    # Room for four weight with empty hands: one heavy gift fills it.
-    move(zone, player, heavy2.entity.position)
-    Instance.activate_unit(zone, player, heavy2.entity.guid, :plain)
+    # The next light gift (26 > 25) is the one refused.
+    [light | _] = floor(zone, @light)
+    move(zone, player, light.entity.position)
+    Instance.activate_unit(zone, player, light.entity.guid, :plain)
     Process.sleep(300)
 
-    assert Enum.any?(floor(zone, @heavy), &(&1.entity.guid == heavy2.entity.guid)),
-           "a second heavy gift left the floor for a load that had no room"
+    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid)),
+           "a light gift left the floor for a load at the limit"
 
     assert script_errors(zone) == []
   end
@@ -344,7 +355,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     pick_up(zone, player, @light, light)
     assert count(zone, @shop_count) == 0
 
-    bank_and_wait(zone, player, 2)
+    # The chest banks by weight: a heavy gift (3) and a light one (1) are four of the eighty.
+    bank_and_wait(zone, player, 4)
 
     assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
 
@@ -372,7 +384,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "the station is LOST when its goal runs out: it closes with what was banked, and the run goes on",
+  test "the clock running out costs only the bonus: the station goes on to eighty, with its goal failed",
        %{id: id} do
     zone = zone(4_308)
     player = enter_player(zone, id)
@@ -383,15 +395,18 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_timer}])
     await_status(zone, @shop_timer, :failed)
-    await_status(zone, @shop_count, :succeeded)
+    Process.sleep(300)
+
+    # The clock closed nothing: the count runs on and takes what is banked after the clock.
+    assert status(zone, @shop_count) == :active,
+           "the clock closed the station at #{count(zone, @shop_count)}"
+
     assert count(zone, @shop_count) == 3
 
-    # A closed station takes no more gifts.
-    [light | _] = floor(zone, @light)
-    move(zone, player, light.entity.position)
-    Instance.activate_unit(zone, player, light.entity.guid, :plain)
-    Process.sleep(300)
-    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid))
+    win(zone, player)
+
+    assert status(zone, @shop_count) == :succeeded
+    assert status(zone, @shop_timer) == :failed
     assert script_errors(zone) == []
   end
 
@@ -538,6 +553,77 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert load_slows(zone, second) == []
     assert pick_up_some(zone, second, @light, 1) == 1
     bank_and_wait(zone, second, 1)
+    assert script_errors(zone) == []
+  end
+
+  test "each gift's pickup plays its own activate spell: 77915 light, 77917 normal, 77918 heavy",
+       %{
+         id: id
+       } do
+    zone = zone(4_316)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    await_spell_start(77_915)
+
+    [normal | _] = floor(zone, @normal)
+    pick_up(zone, player, @normal, normal)
+    await_spell_start(77_917)
+
+    bank_and_wait(zone, player, 3)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_spell_start(77_918)
+
+    assert script_errors(zone) == []
+  end
+
+  test "the chest never banks past the station's eighty: a load of twelve at 78 leaves the count at 80",
+       %{
+         id: id
+       } do
+    zone = zone(4_317)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+    trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, 78}])
+    await_count(zone, @shop_count, 78)
+
+    assert pick_up_some(zone, player, @light, 12) == 12
+
+    chest = chest(zone)
+    move(zone, player, chest.entity.position)
+    Instance.activate_unit(zone, player, chest.entity.guid, :plain)
+    await_status(zone, @shop_count, :succeeded)
+    Process.sleep(300)
+
+    assert count(zone, @shop_count) == @target,
+           "the count is #{count(zone, @shop_count)}, not #{@target}: the chest banked past the station"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the Shop ignores a use of a unit that is not its own: a Bargain Basement plushie changes nothing",
+       %{
+         id: id
+       } do
+    zone = zone(4_318)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [plushie | _] = floor(zone, @plushie)
+    move(zone, player, plushie.entity.position)
+    Instance.activate_unit(zone, player, plushie.entity.guid, :plain)
+    Process.sleep(300)
+
+    assert status(zone, @shop_count) == :active
+    assert count(zone, @shop_count) == 0
+
+    refute Enum.any?(actions(zone), &(inspect(&1) =~ "#{plushie.entity.guid}")),
+           "the Shop acted on another station's unit: #{inspect(actions(zone))}"
+
     assert script_errors(zone) == []
   end
 end

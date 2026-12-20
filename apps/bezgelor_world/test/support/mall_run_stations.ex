@@ -2,12 +2,16 @@ defmodule BezgelorWorld.MallRunStations.Steps do
   @moduledoc false
   # Succeeds a step the test names, as a station's own test does for a step that is played elsewhere
   # (the Ferris Wheel's twenty captures carry a 4 s cooldown each). Called as
-  # `trigger(zone, "Steps", :on_signal, [:succeed, {event, objective}])`.
+  # `trigger(zone, "Steps", :on_signal, [:succeed | :fail, {event, objective}])`.
   use BezgelorWorld.Script
 
   @impl true
   def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
+
+  # A goal the test makes fail (a clock that is too long to wait for), as a run does when it runs out.
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
 
   def on_signal(_name, _data, _ctx), do: :ok
 end
@@ -185,6 +189,15 @@ defmodule BezgelorWorld.MallRunStations do
     registry()[id].win.(zone, player, others)
   end
 
+  @doc """
+  Plays station `id` to a win after its clock ran out (the caller has failed the clock): only a station
+  whose clock costs only the bonus has this variant (`:win_late` of its entry).
+  """
+  def win_late(zone, id, player, others \\ []) do
+    check!()
+    registry()[id].win_late.(zone, player, others)
+  end
+
   @doc "Plays the stations the run drew, the first `count` of them (all by default), in the drawn order."
   def play_drawn(zone, player, others \\ [], count \\ :all) do
     ids = drawn_in_zone(zone)
@@ -240,8 +253,9 @@ defmodule BezgelorWorld.MallRunStations do
         win: &win_automania/3
       },
       # The Shop Till You Drop: the gather at the store's marker opens the station. The player carries
-      # gifts off the shop floor to the drop-off chest in rounds, and eighty banked is the win. Its goal
-      # is timed (250 s), so a loss is the goal failing with the count still to make.
+      # gifts off the shop floor to the drop-off chest in rounds, and eighty units banked is the win. Its
+      # 250 s goal is a bonus: when it runs out the station goes on, so the lose plays a clock out with
+      # the count unmet and then the station to its eighty.
       4603 => %{
         name: "Shop Till You Drop",
         scripts: [
@@ -249,6 +263,23 @@ defmodule BezgelorWorld.MallRunStations do
         ],
         win: &win_shop/3,
         lose: &lose_shop/1
+      },
+      # The Doorbuster: the gather at the stores, then each store's door broken, fifteen of its presents
+      # broken and their gifts taken. Its clock (4559) costs only its bonus, so the station has no time goal
+      # and no loss.
+      4537 => %{
+        name: "Doorbuster",
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}],
+        win: &win_doorbuster/3,
+        win_late: &win_doorbuster_late/3
+      },
+      # The Chain Store: the gather in its volume opens the store; the fourteen trinkets are used where
+      # they stand, while the chains sweep the room. It has a five-minute goal, so it can be lost by time.
+      4615 => %{
+        name: "Chain Store",
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.ChainStore, nil}],
+        win: &win_chain/3,
+        lose: &lose_chain/1
       }
     }
   end
@@ -301,6 +332,12 @@ defmodule BezgelorWorld.MallRunStations do
   @plushie 68_341
   @four_minutes 4608
 
+  @chain_gather 4615
+  @chain_marker 49_273
+  @chain_station 4479
+  @chain_timer 4539
+  @trinket 68_214
+
   @ferris_gather 4567
   @ferris_marker 49_035
   @ferris_captures 4566
@@ -313,6 +350,17 @@ defmodule BezgelorWorld.MallRunStations do
   @shop_chest 68_855
   @shop_target 80
   @shop_round 12
+
+  @doorbuster_gather 4537
+  @doorbuster_marker 48_965
+  @doorbuster_clock 4559
+  # Each store's step, its door and its presents, in the order they open.
+  @doorbuster_stores [
+    {4502, 68_250, 68_190},
+    {4503, 68_329, 68_373},
+    {4504, 68_331, 68_374},
+    {4505, 68_333, 68_375}
+  ]
 
   defp win_bargain(zone, player, others) do
     await_status(zone, @bargain_gather, :active)
@@ -416,12 +464,95 @@ defmodule BezgelorWorld.MallRunStations do
     end
   end
 
-  # The Shop as the game times it: the gather is done, the 250 s goal fails, and the count then
-  # succeeds with what was banked (here nothing) so the run can go on.
+  # The Shop as retail plays a clock out: the gather is done, the 250 s bonus runs out with the count
+  # still unmet (the bonus is lost, and nothing else), and the station goes on to its eighty, which the
+  # run needs. The count is brought up by hand here (the shoppers' own banking is the zone test's).
   defp lose_shop({e, out}) do
     {e, out} = step({e, out}, @shop_gather)
     {e, o} = PublicEvent.fail(e, @shop_timer, 15)
-    step({e, out ++ o}, @shop_count)
+    count = e.objectives[@shop_count].count
+
+    assert count < @shop_target,
+           "the Shop's clock ran out with its count met (#{count} of #{@shop_target}): " <>
+             "a loss is a clock out before the eighty"
+
+    {e, o2} = PublicEvent.advance(e, @shop_count, @shop_target - count, 15)
+
+    {e, o3} =
+      if e.objectives[@shop_count].status == :active,
+        do: PublicEvent.succeed(e, @shop_count, 15),
+        else: {e, []}
+
+    {e, out ++ o ++ o2 ++ o3}
+  end
+
+  defp win_doorbuster(zone, player, others), do: play_doorbuster(zone, player, others, false)
+
+  # The same station with its clock (4559) failed first: it costs only the bonus, so the station is
+  # still won. Only this variant lets the clock stand failed at the end.
+  defp win_doorbuster_late(zone, player, others), do: play_doorbuster(zone, player, others, true)
+
+  defp play_doorbuster(zone, player, others, late?) do
+    await_status(zone, @doorbuster_gather, :active)
+    gather(zone, [player | others], wl(@doorbuster_marker))
+    await_status(zone, @doorbuster_gather, :succeeded)
+
+    for {step, door, present} <- @doorbuster_stores do
+      await_status(zone, step, :active)
+      for unit <- alive(zone, door), do: break(zone, player, unit)
+
+      presents = alive(zone, present)
+      assert length(presents) >= 15, "only #{length(presents)} presents stand in store #{step}"
+
+      for unit <- Enum.take(presents, 15) do
+        break(zone, player, unit)
+        Instance.loot(zone, player, :vacuum)
+      end
+
+      await_status(zone, step, :succeeded)
+    end
+
+    if late?,
+      do: assert(status(zone, @doorbuster_clock) == :failed, "the late clock did not stay failed"),
+      else: refute(status(zone, @doorbuster_clock) == :failed)
+
+    :ok
+  end
+
+  defp win_chain(zone, player, others) do
+    await_status(zone, @chain_gather, :active)
+    gather(zone, [player | others], wl(@chain_marker))
+    await_status(zone, @chain_gather, :succeeded)
+    await_status(zone, @chain_station, :active)
+
+    trinkets = zone |> alive(@trinket) |> Enum.take(14)
+    assert length(trinkets) == 14, "only #{length(trinkets)} trinkets stand in the store"
+
+    for {unit, n} <- Enum.with_index(trinkets, 1), do: use_trinket(zone, player, unit, n, 3)
+
+    await_status(zone, @chain_station, :succeeded, 15_000)
+    :ok
+  end
+
+  # A catch can interrupt a collect under way: the member goes back to the trinket and collects it again.
+  defp use_trinket(zone, _player, _unit, n, 0),
+    do: flunk("trinket #{n} did not count: #{inspect(running(zone))}")
+
+  defp use_trinket(zone, player, unit, n, tries) do
+    move(zone, player, unit.entity.position)
+    Instance.activate_unit(zone, player, unit.entity.guid, :cast)
+
+    if eventually(fn -> count(zone, @chain_station) == n end, 4_000),
+      do: :ok,
+      else: use_trinket(zone, player, unit, n, tries - 1)
+  end
+
+  # The Chain Store run out of time as the game plays it: the gather is done, the five minutes fail, and
+  # the station's script then succeeds the count (4479) so the run can go on, not won.
+  defp lose_chain({e, out}) do
+    {e, out} = step({e, out}, @chain_gather)
+    {e, o} = PublicEvent.fail(e, @chain_timer, 15)
+    step({e, out ++ o}, @chain_station)
   end
 
   # -- small helpers (the tests' own, in one place) ----------------------------------------
@@ -429,6 +560,12 @@ defmodule BezgelorWorld.MallRunStations do
   defp step({e, out}, id) do
     {e, o} = PublicEvent.succeed(e, id, 10)
     {e, out ++ o}
+  end
+
+  # A player goes to a unit and breaks it.
+  defp break(zone, player, unit) do
+    move(zone, player, unit.entity.position)
+    Instance.damage_creature(zone, unit.entity.guid, player, 100_000_000)
   end
 
   defp gather(zone, players, position), do: for(p <- players, do: move(zone, p, position))
@@ -471,6 +608,13 @@ defmodule BezgelorWorld.MallRunStations do
       flunk(
         "objective #{id} counts #{objective_count(zone, id)}, not #{n}: #{inspect(running(zone))}"
       )
+  end
+
+  defp count(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
+    end
   end
 
   defp alive(zone, creature) do

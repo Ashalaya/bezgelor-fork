@@ -26,6 +26,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopRegistryTest do
     assert e.objectives[@goal].status == :failed,
            "the Shop's goal (#{@goal}) did not fail: #{inspect(e.objectives[@goal])}"
 
+    assert e.objectives[@count].count == 80,
+           "the Shop's count is #{e.objectives[@count].count}, not 80: the station did not go on to eighty"
+
     assert e.objectives[@count].status == :succeeded,
            "the Shop's count (#{@count}) did not succeed, so the run cannot go on: " <>
              inspect(e.objectives[@count])

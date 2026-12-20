@@ -380,10 +380,9 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
             id <- PublicEvent.relied_units(Data.objective(679, objective)),
             do: {objective, id}
 
-      # The mall's instance document does not place the Doorbuster's stores yet (it is W6/W7): it has no
-      # spawn of any of the four stores' doors or presents today. What this change relies on is checked
-      # above (the creature rows and the stores' TargetGroups); a store unit the document does place is
-      # held to its store's group here, so the document cannot place one under another store.
+      # What this change relies on is checked above (the creature rows and the stores' TargetGroups); the
+      # store units the document places are held to their store's group here, so it cannot place one under
+      # another store. (That each of them is placed is the last test of this file.)
       for %{creature_id: creature_id} <- spawns, {objective, ^creature_id} <- relied do
         assert Data.objective(679, objective).target_group in groups(creature_id),
                "creature #{creature_id} stands in the mall but not in the TargetGroup of its objective #{objective}"
@@ -397,21 +396,6 @@ defmodule BezgelorWorld.PublicEvent.VirtualItemsTest do
     # The units no spawn or instance document on this base places, and why. A unit placed nowhere that is
     # not listed here fails the test, so a new objective whose unit stands nowhere cannot slip in.
     @pending_instance_data MapSet.new([
-                             # The Doorbuster (679): its four stores' doors and presents stand in the
-                             # mall's instance document, which is W6/W7 (the document does not place them
-                             # yet; the creature rows exist and the store TargetGroups hold them).
-                             68_187,
-                             68_250,
-                             68_190,
-                             68_328,
-                             68_329,
-                             68_373,
-                             68_330,
-                             68_331,
-                             68_374,
-                             68_332,
-                             68_333,
-                             68_375,
                              # Containment Facility R-12 (108) and the Primal Core Control Room (444): no
                              # definition loads them, so their units are the instance documents' (none here).
                              48_130,
