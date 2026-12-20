@@ -82,7 +82,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
       enter(zone, connection(),
         id: id,
         position: opts[:position] || wl(@entry),
-        character: [level: 50]
+        character: [level: 50, faction_id: opts[:faction] || 167]
       )
 
     {id, guid}
@@ -338,36 +338,48 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     assert script_errors(zone) == []
   end
 
-  test "a door and a present are no opponents: hit, they neither swing nor leave their place" do
-    zone = zone()
-    {_id, at_door} = shopper(zone)
-    {_id, at_present} = shopper(zone)
-    gather(zone, [at_door, at_present])
-    {_step, door, _wall, present, _item} = @first_store
+  for {name, faction} <- [{"an Exile", 167}, {"a Dominion", 166}] do
+    test "the doors and presents of all four stores are no opponents for #{name} shopper: hit, they neither swing nor leave their place" do
+      zone = zone()
+      units = for {_, door, _, present, _} <- @stores, creature <- [door, present], do: creature
+      shoppers = for _ <- units, do: zone |> shopper(faction: unquote(faction)) |> elem(1)
+      gather(zone, shoppers)
 
-    # Each shopper stands beside a unit, within reach of a swing, and has hurt it.
-    beside =
-      for {player, creature} <- [{at_door, door}, {at_present, present}] do
-        [unit | _] = alive(zone, creature)
-        {x, y, z} = unit.entity.position
-        move(zone, player, {x - 2.0, y, z})
-        damage(zone, unit.entity.guid, player, 100)
-        {player, creature, unit.entity.guid, unit.entity.position, health(zone, player)}
+      # Each shopper stands beside a unit of their own, within reach of a swing, and has hurt it.
+      beside =
+        for {player, creature} <- Enum.zip(shoppers, units) do
+          [unit | _] = alive(zone, creature)
+          {x, y, z} = unit.entity.position
+          move(zone, player, {x - 2.0, y, z})
+          damage(zone, unit.entity.guid, player, 100)
+          {player, creature, unit.entity.guid, unit.entity.position, health(zone, player)}
+        end
+
+      # (a creature's swing comes every 1.5 s)
+      hurt = fn ->
+        case for(
+               {p, c, _, _, own} <- beside,
+               health(zone, p) < own,
+               do: {c, health(zone, p), own}
+             ) do
+          [] -> false
+          hits -> hits
+        end
       end
 
-    # (a creature's swing comes every 1.5 s)
-    hurt = fn -> Enum.find(beside, fn {p, _, _, _, own} -> health(zone, p) < own end) end
+      hits = eventually(hurt, 6_000)
 
-    with {player, creature, _, _, own} <- eventually(hurt, 6_000),
-         do: flunk("creature #{creature} hit back: #{health(zone, player)} of #{own} health left")
+      refute hits,
+             "these creatures hit back (creature, health left, health before): #{inspect(hits)}"
 
-    for {_, creature, guid, position, _} <- beside do
-      unit = Enum.find(alive(zone, creature), &(&1.entity.guid == guid))
-      assert unit.entity.position == position, "creature #{creature} left its place"
-      assert unit.entity.health < unit.entity.max_health, "creature #{creature} healed"
+      for {_, creature, guid, position, _} <- beside do
+        unit = Enum.find(alive(zone, creature), &(&1.entity.guid == guid))
+        assert unit.entity.position == position, "creature #{creature} left its place"
+        assert unit.entity.health < unit.entity.max_health, "creature #{creature} healed"
+      end
+
+      assert script_errors(zone) == []
     end
-
-    assert script_errors(zone) == []
   end
 
   test "a present broken from across the store leaves its gift too" do
