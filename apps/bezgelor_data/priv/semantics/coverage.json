@@ -3773,12 +3773,12 @@
       "unhandled": 66
     },
     "no_definition": {
-      "events": 341,
-      "handled": 548,
+      "events": 338,
+      "handled": 520,
       "no_event": 0,
-      "rows": 2028,
+      "rows": 1958,
       "scripted": 17,
-      "unhandled": 1463
+      "unhandled": 1421
     },
     "no_event_row": {
       "events": 16,
@@ -3789,12 +3789,12 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 70,
-      "handled": 162,
+      "events": 73,
+      "handled": 193,
       "no_event": 0,
-      "rows": 188,
-      "scripted": 0,
-      "unhandled": 26
+      "rows": 258,
+      "scripted": 4,
+      "unhandled": 61
     }
   },
   "public_event_objectives": {
@@ -3998,12 +3998,14 @@
     "16": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 0,
+      "handled": 3,
       "no_event": 0,
-      "routes": {},
+      "routes": {
+        "event_unit": 3
+      },
       "rows": 44,
       "scripted": 1,
-      "unhandled_count": 43,
+      "unhandled_count": 40,
       "unhandled_sample": [
         969,
         1062,
@@ -4346,7 +4348,7 @@
       ]
     },
     "3": {
-      "also_scripted": 7,
+      "also_scripted": 8,
       "errors": [],
       "handled": 235,
       "no_event": 3,
@@ -4471,8 +4473,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 124,
-      "unhandled_count": 903,
+      "scripted": 128,
+      "unhandled_count": 899,
       "unhandled_sample": [
         35,
         36,
@@ -4502,7 +4504,7 @@
       ]
     },
     "6": {
-      "also_scripted": 12,
+      "also_scripted": 13,
       "errors": [],
       "handled": 170,
       "no_event": 2,
@@ -4637,8 +4639,8 @@
       "errors": [],
       "handled": 33,
       "routes": {
-        "event": 21,
-        "quest_ability": 1,
+        "event": 19,
+        "quest_ability": 3,
         "undriven": 11
       },
       "rows": 52,
@@ -4733,15 +4735,15 @@
     },
     "14": {
       "errors": [],
-      "handled": 407,
+      "handled": 403,
       "routes": {
-        "event": 400,
+        "event": 396,
         "quest_ability": 2,
         "spell_effect": 1,
         "undriven": 4
       },
       "rows": 426,
-      "unhandled_count": 19,
+      "unhandled_count": 23,
       "unhandled_sample": [
         1915,
         2889,
@@ -4761,7 +4763,11 @@
         15895,
         15952,
         16307,
-        18154
+        18154,
+        18639,
+        18729,
+        21151,
+        21152
       ]
     },
     "15": {
