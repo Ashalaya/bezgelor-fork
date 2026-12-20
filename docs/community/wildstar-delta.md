@@ -5,15 +5,15 @@
 
 Bezgelor is a WildStar server built from what the game client and earlier community work left behind. The client gives us tables, models, text and rules; it does not give us what the live servers knew: where most creatures stood, how every boss fought, what each vendor sold, what dropped from what. Where that is missing we fill the gap, and this page says where and how sure we are. It is for players who want to know what to expect, for contributors who want to improve a gap, and for testers who want to check the weakest parts first.
 
-Of the **28,841** pieces of generated data on this page, **5,332** (18.5%) come straight from retail sources, **13,804** (47.9%) are worked out from retail data by a rule of ours, and **9,705** (33.6%) are our best guess.
+Of the **28,841** pieces of generated data on this page, **5,332** (18.5%) come straight from retail sources, **13,804** (47.9%) are worked out from retail data by a rule of ours, and **9,705** (33.7%) are our best guess.
 
 | How sure we are | What it means | Records | Share |
 |---|---|---:|---:|
 | **reference** | Taken from a retail source: a client table row, the NexusForever world database, or a cited record | 5,332 | 18.5% |
 | **derived** | Worked out from client data by a rule we wrote | 13,804 | 47.9% |
-| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,705 | 33.6% |
+| **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,705 | 33.7% |
 
-Besides the data, 2,608 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 655 of them are guesses or still to be tuned.
+Besides the data, 2,610 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 656 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -126,12 +126,12 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 580 | 2,434 | 931 | 23.6% | 53 / 265 |
 | [Instances and bosses](#instances-and-bosses) | 1,739 | 10,490 | 6,811 | 35.8% | 41 / 234 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 22 / 200 |
+| [Economy and items](#economy-and-items) | 430 | 39 | 1,583 | 77.1% | 22 / 200 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 15 / 95 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 109 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 385 / 932 |
-| **All** | 5,332 | 13,804 | 9,705 | 33.6% | 655 / 2,608 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 386 / 934 |
+| **All** | 5,332 | 13,804 | 9,705 | 33.7% | 656 / 2,610 |
 
 ## Combat and classes
 
@@ -7478,12 +7478,12 @@ Drop pools. 1,067 records in 6 files: reference 14, derived 2, guess 1,051.
 
 ### Vendors
 
-Vendor types, prices and stock. 966 records in 4 files: reference 414, derived 21, guess 531.
+Vendor types, prices and stock. 967 records in 4 files: reference 414, derived 21, guess 532.
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
 | [Vendor stock](#vendor-stock) | `vendor_stock.json` | 942 | 413 | 1 | 528 | mostly vendor_stock 528 |
-| [Designed vendor stock](#designed-vendor-stock) | `designed_vendor_stock.json` | 22 | 0 | 20 | 2 | mostly prices 2 |
+| [Designed vendor stock](#designed-vendor-stock) | `designed_vendor_stock.json` | 23 | 0 | 20 | 3 | mostly prices 3 |
 | Npc vendors | `npc_vendors.json` | 1 | 0 | 0 | 1 | Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client. |
 | Entity vendors | `entity_vendors.json` | 1 | 1 | 0 | 0 | NexusForever world database (retail captures), imported by tools/spawn_importer/nf_vendor_import.py. |
 
@@ -7498,13 +7498,14 @@ Vendor types, prices and stock. 966 records in 4 files: reference 414, derived 2
 
 #### Designed vendor stock
 
-`designed_vendor_stock.json`: reference 0, derived 20, guess 2.
+`designed_vendor_stock.json`: reference 0, derived 20, guess 3.
 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
 | `prices[0]` | - | Our own price in ColdCash: the client gives the Proto-Present Turret (a consumable) no buy price. 5, as the Proto-Bow Collection (85108), the same kind of item. |
 | `prices[1]` | - | Our own price in ColdCash: the client gives the Orbitron (Snow-Sphere) ground mount no buy price. 100, the top price the client sets for a Winterfest good (the mount flair 85121 to 85123 and the pets). |
+| `prices[2]` | - | Our own price in ColdCash: the client gives the Sky Remodel (85125) no buy price. It is the item that unlocks sky 205 (achievement 6873, which using it completes). |
 
 ### Economy and items: chosen in code
 
@@ -7662,7 +7663,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-932 entries in the [designed-values register](../design/designed-values.md): 385 guess or to tune, 472 designed with a stated basis, 5 deviations from NexusForever, 70 taken from the client.
+934 entries in the [designed-values register](../design/designed-values.md): 386 guess or to tune, 472 designed with a stated basis, 5 deviations from NexusForever, 71 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7706,7 +7707,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 22 | 2 | 15 | 0 | 5 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 24 | 3 | 15 | 0 | 6 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
@@ -7894,6 +7895,7 @@ The guesses and the values still to tune:
 | Protogames Academy (dungeon, Level 1 and 2) | Taking a teleporter plays the welcome scene's exit (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | The Seminar: arrival, ready circle and teleporter (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Medals by points: bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus 4960), gold 10000 (+ Immortal, no deaths). | designed (to tune with the medal window) |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | The Sky Remodel (85125) is sold for 75 ColdCash, and it unlocks the sky | guess (the price); derived (the lock). The second Orbitron (92114) stays off sale |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Snowblower Stoppage's Snowblowers come back after 30 s | guess (the period), derived (the places) |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Where the Hyper-Bots and the Proto-Probe stand, and when they appear | guess. A retail recording of the showroom would settle it |
 | Proximity hazards (Wigwalli Treasure, #1111) | The meter | guess |
