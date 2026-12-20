@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Spell.EsperProcs do
   """
 
   @resource1 6
-  @motion_procs [57_745]
+  # Tactician, and the Settler Attribute station's bar (31308 "Attribute Action Bar": its row 57987
+  # casts 31317 "Settler Template - Remove Action Bar" on trigger 11, so walking off takes the bar away).
+  @motion_procs [57_745, 31_308]
   # Proc triggers "moved" and "stood still again" (`Spell.Procs`).
   @motion_triggers [11, 214]
 
