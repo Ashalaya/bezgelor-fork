@@ -3822,7 +3822,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   0x14048a676), so a fixed number offers the same quests every day. That it changes daily and is the same for
   everyone: the field's name and the once-a-day offers the 2015 and 2017 guides describe. Retail's own numbers are not
   known; the hash is ours. A player who stays online past 10:00 UTC sees the new offers after the next login
-  (ServerQuestPeriodicReset is not sent). Where: `quest/quest_log.ex` `daily_seed/1`. Status: designed.
+  (ServerQuestPeriodicReset is not sent): the session keeps the number its client got, and `seed/2` gives it to what
+  has to know the player's offers. Where: `quest/quest_log.ex` `daily_seed/1`, `seed/2`. Status: designed.
+
+- **81 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
+  see them through: 25 have a step it does not count (a battleground, a veteran adventure, two Prime expeditions,
+  Prime Sanctuary of the Swordmaiden), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
+  have nobody to hand them in to. The player is told so; a quest already in the log stays. Where:
+  `quest/unserved_dailies.ex`. Status: designed, each to be taken out when what it lacks is there.
 
 - **A rotation essence quest reward (Quest2Reward type 10, the 86 level 50 dailies and weeklies: `objectId` 0,
   `objectAmount` 24, 40 or 240) pays the amount in the essence of the day, chosen by `rem(quest day, essences)` over

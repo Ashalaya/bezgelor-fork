@@ -413,6 +413,23 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert Enum.min(gaps) > 100
   end
 
+  test "the number the client got at login stays the log's, past the reset and through changes" do
+    login = QuestLog.daily_seed(~U[2026-10-10 12:00:00Z])
+    later = ~U[2026-10-11 12:00:00Z]
+    log = %{QuestLog.new() | seed: login}
+
+    refute QuestLog.daily_seed(later) == login
+    assert QuestLog.seed(log, later) == login
+    assert QuestLog.init_packet(log, later).daily_random_seed == login
+
+    {:ok, log, _} = QuestLog.accept(log, @quest, ctx())
+    assert QuestLog.seed(log, later) == login
+
+    # Without one, the day's; 0 is a number like any other.
+    assert QuestLog.seed(QuestLog.new(), later) == QuestLog.daily_seed(later)
+    assert QuestLog.seed(%{log | seed: 0}, later) == 0
+  end
+
   test "daily and weekly resets at 10:00 UTC" do
     assert QuestLog.next_reset(1, ~U[2026-10-10 09:00:00Z]) == ~U[2026-10-10 10:00:00Z]
     assert QuestLog.next_reset(1, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-11 10:00:00Z]

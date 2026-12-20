@@ -36,6 +36,14 @@ defmodule BezgelorCore.PeriodicDrawTest do
     assert Enum.sort(draw(50, 3, @pvp_excellent, 0)) == [9942, 9945, 9946]
   end
 
+  # PeriodicQuestGroup 88 and 89 (Exile), 90 and 91 (Dominion).
+  test "the seed 0 draws three Winterfest dailies a side" do
+    assert draw(88, 1, [9758, 10_035], 0) == [9758]
+    assert Enum.sort(draw(89, 2, [10_415, 10_417, 10_432, 10_448], 0)) == [10_415, 10_417]
+    assert draw(90, 1, [9759, 10_034], 0) == [9759]
+    assert Enum.sort(draw(91, 2, [10_414, 10_416, 10_418, 10_447], 0)) == [10_418, 10_447]
+  end
+
   test "a group offers as many different quests as it says, and all of them when it has no more" do
     for seed <- [0, 1, 669_174_755, 0xFFFF_FFFF] do
       drawn = draw(53, 3, @excellent, seed)
