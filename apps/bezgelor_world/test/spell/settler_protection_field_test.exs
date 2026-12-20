@@ -33,11 +33,13 @@ defmodule BezgelorWorld.Spell.SettlerProtectionFieldTest do
   defp health(zone, guid), do: creature(zone, guid).entity.health
 
   test "the field hurts a foe round its holder every tick, and not the holder", ctx do
+    # The zone sets the player's health from its stats on entry (2,000 at level 10), not the 100,000 asked.
+    before = player(ctx.zone, ctx.player).health
     cast(ctx.zone, ctx.player, {:spell4, @field}, ctx.player, 90)
 
     first = eventually(fn -> (h = health(ctx.zone, ctx.foe)) < 100_000 && h end, 4_000, "no field tick on the foe")
     eventually(fn -> health(ctx.zone, ctx.foe) < first end, 4_000, "the field struck only once")
 
-    assert player(ctx.zone, ctx.player).health == 100_000
+    assert player(ctx.zone, ctx.player).health == before
   end
 end
