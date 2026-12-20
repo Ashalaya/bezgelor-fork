@@ -132,6 +132,9 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              SettlerStructures.stand(group(2147), 0, 166, groups, fort, 22)
 
     assert {x, y, z} == {1242.24, -717.26, -1966.66}
+
+    assert [{_booster, {1245.29, -717.23, -1970.2}, _}] =
+             SettlerStructures.stand(group(2149), 0, 166, groups, fort, 22)
   end
 
   test "a buff the client gives by using its station is not cast on the players near the depot" do

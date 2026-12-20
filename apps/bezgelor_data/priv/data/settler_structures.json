@@ -142,6 +142,23 @@
    "name": "Tradeskill Harvest Guide (Fort Vigilance, Wilderrun)",
    "provenance": "designed",
    "basis": "No sighting; on the ring it stood inside a crate the server does not know of. A place a community tester chose in game."
+  },
+  {
+   "group_id": 2149,
+   "world_id": 22,
+   "depot": [
+    1248.222,
+    -717.2263,
+    -1967.276
+   ],
+   "position": [
+    1245.29,
+    -717.23,
+    -1970.2
+   ],
+   "name": "Travel Speed Booster (Fort Vigilance, Wilderrun)",
+   "provenance": "designed",
+   "basis": "No sighting; on the ring it stood past the platform's edge and hung below it. A place a community tester chose in game."
   }
  ]
 }
