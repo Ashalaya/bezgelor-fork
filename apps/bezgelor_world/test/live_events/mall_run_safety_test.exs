@@ -153,24 +153,28 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     assert points.() == before_points + 200, "the two goals scored #{points.() - before_points}, not 200"
   end
 
-  defp medal_points(zone) do
-    %{public_events: pe} = :sys.get_state(zone)
-    PublicEvent.medal_points(Map.fetch!(pe.events, @event))
+  defp medal_points(zone), do: run_medal(zone).points
+
+  # The run's medal as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`): the running event, or
+  # the finished one, which the zone keeps as its last summary (taken when the run ended, before it leaves).
+  defp run_medal(zone) do
+    list = activity(zone, :public_events)
+
+    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
+      %{run_medal: %{} = medal} -> medal
+      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+    end
   end
 
   # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
   defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
 
   # The medal the zone's event has now, computed from its points against its thresholds
-  # (`PublicEvent.medal_tier/2`), and the amount that medal pays. A run with no medal fails here.
+  # (the summary's `run_medal`, from `PublicEvent.medal_tier/2`), and the amount that medal pays. A run with no medal fails here.
   defp medal_pay(zone) do
-    %{public_events: pe} = :sys.get_state(zone)
-    e = Map.fetch!(pe.events, @event)
-    tier = PublicEvent.medal_tier(e, 0)
+    %{tier: tier, points: points, thresholds: thresholds} = run_medal(zone)
 
-    assert tier >= 1,
-           "the run has no medal: #{PublicEvent.medal_points(e)} points, thresholds #{inspect(e.thresholds)}"
-
+    assert tier >= 1, "the run has no medal: #{points} points, thresholds #{inspect(thresholds)}"
     {tier, Stations.pay(Stations.definition(), Enum.at([:bronze, :silver, :gold], tier - 1))}
   end
   defp full_pay, do: pay(nil)

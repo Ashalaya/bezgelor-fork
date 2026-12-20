@@ -2403,12 +2403,20 @@ defmodule BezgelorWorld.PublicEvent do
         |> Map.values()
         |> Enum.filter(&(&1.def.category in [:optional, :challenge]))
         |> Map.new(&{&1.id, &1.status}),
+      run_medal: run_medal(e),
       vote: e.vote && %{id: e.vote.id, votes: map_size(e.vote.choices)}
     }
   end
 
   # The run the event plays (`BezgelorWorld.PublicEvent.Run.draw/2`): its seed, the stations it drew
   # (each a list of steps) and the sequence they make. Nil for an event without a run.
+  # A run's medal as the summary shows it: its points, its thresholds and its tier (nil for an event with no run).
+  defp run_medal(%__MODULE__{definition: d} = e) do
+    if Map.get(d, :run) && Map.get(d, :threshold_shares) do
+      %{points: medal_points(e), thresholds: e.thresholds, tier: medal_tier(e, 0)}
+    end
+  end
+
   defp run_view(e) do
     case Map.get(e.definition, :seed) do
       seed when is_integer(seed) ->
