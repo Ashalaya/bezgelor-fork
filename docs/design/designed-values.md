@@ -18085,7 +18085,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   creature} whose captured count is higher than ours, our entries are replaced by the captured places (provenance
   `reference`, the standard #408 basis from AGENTS.md's wording: "Contributed by Quantica (#408), from client data or retail
   packet captures; accepted on the contributor's account, values not checked by us"). That is 30 ids: 231 places in Illium
-  and 176 in Thayd replace 46 of ours. Their units gain the captured position, rotation and level; the area is the area of
+  and 176 in Thayd replace 21 and 19 of ours, so the capitals hold 249 and 193 units in all while Winterfest is on (39 and 36 before). Their units gain the captured position, rotation and level; the area is the area of
   our nearest entry in the world (the captured rows carry none). Ids the contributor does not cover keep ours; the Cheer
   Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 keeps
   our entries and its designed respawn_time_ms 30000: its objective counts six jumpstarts at the four and two places the

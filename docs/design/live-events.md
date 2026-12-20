@@ -143,11 +143,13 @@ HousingDecorInfo 2464) at six different players' houses; the reading and what is
 
 A quest given or received by a unit of an event is offered only while the event is on
 (`BezgelorWorld.Quest.LiveEventGivers`).
-Not built: the stations' own events beyond the run's steps. The city units: every creature id of the 42 that the contributor's
-data (PR #408, Quantica) puts in Illium and Thayd is already placed by `designed_live_event_spawns.json` in the same
-world, so no unit is ported; the 41 ids' extra units (the contributor's 453 against our 75 in all) are not taken from
-their data (designed-values, "City units from PR #408"). Client-side decoration (props, effects and emote loops the
-client draws without a unit) is still unknown to us, except where a unit's own idle emote is in the client rows.
+Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
+have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
+places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
+Client-side decoration (props, effects and emote loops the client draws without a unit) is still unknown to us, except where a
+unit's own idle emote is in the client rows. Performance: while Winterfest is on, the capitals hold 249 units in Illium (39
+before) and 193 in Thayd (36 before); the zone's creature tick walks every creature unless `CREATURE_TICK_CULL` is set (off by
+default), and we have not measured the tick cost of the added units.
 
 ## Virtual item objectives (types 22, 28 and 2)
 
