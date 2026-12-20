@@ -325,6 +325,101 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     end
   end
 
+  # -- the table -----------------------------------------------------------------------------
+
+  # Prints, for each city, one row per placed creature id (CITY_TABLE=1 in the environment): how many
+  # stand, how they stand on the ground, what a click can be and whether the persons' answer is proved
+  # by the test below. The test itself checks that every id has a kind and that nothing is left out.
+  describe "the table of the placed pieces" do
+    @describetag :terrain
+    test "every placed creature id has a kind, and the table says what each is" do
+      rows =
+        for world <- [@illium, @thayd] do
+          units = placed(world)
+
+          for {id, group} <- Enum.group_by(units, & &1.entity.creature_id) |> Enum.sort() do
+            stances =
+              group
+              |> Enum.map(&stance(world, id, &1.entity.position))
+              |> Enum.map(fn
+                :ground -> :ground
+                {:hover, _} -> :hover
+                {:raised_floor, _} -> :raised
+                {:off, _} -> :off
+                {:no_terrain, _} -> :no_terrain
+              end)
+              |> Enum.frequencies()
+
+            row = creature(id)
+            kind = kind(id)
+
+            %{
+              world: world,
+              id: id,
+              name: name(id),
+              kind: kind,
+              placed: length(group),
+              wanted: Enum.count(entries(world), &(&1.creature_id == id)),
+              ground: stances,
+              clickable: clickable(id, row),
+              answers: answers(kind, row)
+            }
+          end
+        end
+        |> List.flatten()
+
+      if System.get_env("CITY_TABLE") do
+        for world <- [@illium, @thayd] do
+          IO.puts("\n## world #{world}\n")
+          IO.puts("| id | name | kind | placed/file | ground | clickable | answers |")
+          IO.puts("|---|---|---|---|---|---|---|")
+
+          for r <- rows, r.world == world do
+            ground = Enum.map_join(r.ground, ", ", fn {k, n} -> "#{n} #{k}" end)
+
+            IO.puts(
+              "| #{r.id} | #{r.name} | #{r.kind} | #{r.placed}/#{r.wanted} | #{ground} | #{r.clickable} | #{r.answers} |"
+            )
+          end
+        end
+      end
+
+      missing = for r <- rows, r.placed != r.wanted, do: "world #{r.world}: #{r.id} #{r.name} placed #{r.placed} of #{r.wanted}"
+      assert missing == [], Enum.join(missing, "\n")
+      assert Enum.all?(rows, &(&1.kind != nil))
+    end
+  end
+
+  defp kind(id) do
+    cond do
+      id in @quest_givers -> "giver"
+      id in @vendors -> "vendor"
+      id in @portals -> "teleporter"
+      id in @gossipers -> "gossip"
+      id in @decoration -> "decoration"
+      true -> "object"
+    end
+  end
+
+  # What a click can reach, from the client's own rows (not from what the server does with it).
+  defp clickable(id, row) do
+    cond do
+      id in @quest_givers or id in @vendors or id in @portals or id in @gossipers -> "talk"
+      row.spell4IdActivate00 not in [0, nil] -> "activate spell #{row.spell4IdActivate00}"
+      Relations.target_groups(id) != [] -> "quest target (group #{inspect(Relations.target_groups(id))})"
+      true -> "no"
+    end
+  end
+
+  defp answers(kind, _row) when kind in ["giver", "vendor", "teleporter", "gossip"],
+    do: "yes (each person answers)"
+
+  defp answers("decoration", _row), do: "n/a (not clickable)"
+  defp answers("object", row) do
+    if row.spell4IdActivate00 in [0, nil], do: "n/a (no click)", else: "unproven"
+  end
+
+
   # -- 5. the persons answer -----------------------------------------------------------------
 
   describe "every person answers" do
@@ -378,6 +473,42 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
 
         assert problems == [], Enum.join(problems, "\n")
         assert script_errors(key) == []
+      end
+    end
+  end
+
+  # The three Dominion givers the first draft found "never accepted": its check named no giver in view,
+  # and a quest that is not a task (type 11) needs one (`QuestLog.check_giver/2`, `:no_quest_giver`).
+  # Each is taken with its giver in view on a day that offers it, and refused without one.
+  describe "the Dominion givers of Illium: Papa Phineas, the Holiday Return Manager, Samuel" do
+    for {giver, quest, what} <- [
+          {68_648, 9829, "To the Lofty Outlet (not a daily: the mall's way in)"},
+          {72_334, 10_418, "Rising Returns (a daily of set 72, group 91)"},
+          {72_416, 10_447, "Skinflint Savings (a daily of set 72, group 91)"}
+        ] do
+      test "#{giver} gives #{quest}, #{what}" do
+        giver = unquote(giver)
+        quest = unquote(quest)
+
+        assert quest in Relations.given_by(giver),
+               "#{giver} #{name(giver)} does not give #{quest}"
+
+        assert offered_some_day?(quest, @dominion),
+               "#{quest} is refused to a Dominion player with #{giver} in view: #{inspect(refusals(quest, @dominion))}"
+
+        # Without the giver in view the same quest is refused for the reason that fooled the first draft.
+        ctx = %{
+          visible_creatures: MapSet.new(),
+          level: 50,
+          race: 1,
+          class: 1,
+          faction: @dominion,
+          meets_prerequisite: fn _ -> true end,
+          item: nil,
+          now: offering_day(quest, @dominion)
+        }
+
+        assert {:error, :no_quest_giver} = QuestLog.accept(QuestLog.new(), quest, ctx)
       end
     end
   end
@@ -503,7 +634,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   defp refusals(quest_id, faction) do
     for day <- 0..13 do
       ctx = %{
-        visible_creatures: MapSet.new(),
+        visible_creatures: MapSet.new(Relations.givers(quest_id)),
         level: 50,
         race: 1,
         class: 1,
@@ -521,12 +652,32 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     |> Enum.uniq()
   end
 
+  # A day of the fortnight on which a player of `faction` with the giver in view can take the quest.
+  defp offering_day(quest_id, faction) do
+    Enum.find_value(0..13, fn day ->
+      now = DateTime.add(~U[2026-12-20 12:00:00Z], day * 86_400)
+
+      ctx = %{
+        visible_creatures: MapSet.new(Relations.givers(quest_id)),
+        level: 50,
+        race: 1,
+        class: 1,
+        faction: faction,
+        meets_prerequisite: fn _ -> true end,
+        item: nil,
+        now: now
+      }
+
+      if match?({:ok, _, _}, QuestLog.accept(QuestLog.new(), quest_id, ctx)), do: now
+    end)
+  end
+
   defp offered_some_day?(quest_id, faction) do
     Enum.any?(0..13, fn day ->
       now = DateTime.add(~U[2026-12-20 12:00:00Z], day * 86_400)
 
       ctx = %{
-        visible_creatures: MapSet.new(),
+        visible_creatures: MapSet.new(Relations.givers(quest_id)),
         level: 50,
         race: 1,
         class: 1,
