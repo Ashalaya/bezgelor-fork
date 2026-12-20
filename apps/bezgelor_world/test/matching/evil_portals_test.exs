@@ -338,5 +338,19 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
       assert_receive {:teleport_to, %{position: ^to}}, 15_000
       assert script_errors(zone) == []
     end
+
+    test "a dead player in the ship's airlock stays until they wake, then goes after the group", %{zone: zone, player: player} do
+      Process.sleep(10_500)
+      move(zone, player, wl(50_278))
+      assert {:ok, :killed} = Instance.death_admin(zone, player.guid, :kill)
+      flush()
+      # (a move that was under way when they died is over: from here on nobody takes the dead)
+      receive(do: ({:teleport_to, _} -> :ok), after: (0 -> :ok))
+      refute_receive {:teleport_to, _}, 17_000
+      assert {:ok, :revived} = Instance.death_admin(zone, player.guid, :revive)
+      assert_receive {:teleport_to, %{world_id: 3404, position: to}}, 5_000
+      assert BezgelorWorld.Script.Context.distance(to, wl(50_343)) < 0.1
+      assert script_errors(zone) == []
+    end
   end
 end
