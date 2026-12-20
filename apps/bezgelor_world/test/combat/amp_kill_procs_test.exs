@@ -88,6 +88,7 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
     kill(ctx, player)
 
-    assert player(ctx.zone, player).health <= half
+    # Health regeneration may tick meanwhile (a few hundred); Killing Spree's heal is far more.
+    assert player(ctx.zone, player).health < half + 32 * 50
   end
 end
