@@ -166,6 +166,9 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
         [[]] ++
           Enum.map(Keyword.keys(good), &Keyword.delete(good, &1)) ++
           [
+            Keyword.put(good, :issuer, "http://portal.example.invalid"),
+            Keyword.put(good, :redirect_uri, "http://site.example.invalid/auth/callback"),
+            Keyword.put(good, :redirect_uri, "/auth/callback"),
             Keyword.put(good, :client_secret_sha256, @secret),
             Keyword.put(good, :signing_key, "not a key"),
             Keyword.put(good, :signing_key, Base.encode64("-----BEGIN nonsense")),
@@ -185,6 +188,10 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
 
       # The key as plain PEM works too.
       configure(Keyword.put(good, :signing_key, pem))
+      assert build_conn() |> get("/oauth/jwks") |> json_response(200)
+
+      # A site being developed on the same computer.
+      configure(Keyword.put(good, :redirect_uri, "http://localhost:8080/auth/callback"))
       assert build_conn() |> get("/oauth/jwks") |> json_response(200)
     end
 
@@ -353,12 +360,56 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
 
     test "a visitor's address gets 60 requests in 15 minutes, another address its own", context do
       %{account: account, ip: ip} = context
-      for _ <- 1..60, do: code(ip, account, verifier())
+      wrong = request(verifier(), %{"nonce" => nil})
+
+      for _ <- 1..60 do
+        query = signed_in(ip, account) |> get("/oauth/authorize", wrong) |> returned()
+        assert query["error"] == "invalid_request"
+      end
 
       conn = signed_in(ip, account) |> get("/oauth/authorize", request(verifier()))
       assert html_response(conn, 429) =~ "Too many sign-in requests"
       assert code(unique_ip(), account, verifier())
     end
+
+    test "an account gets 20 codes in 15 minutes from all addresses, another account its own",
+         context do
+      %{account: account} = context
+      for _ <- 1..20, do: code(unique_ip(), account, verifier())
+
+      conn = signed_in(unique_ip(), account) |> get("/oauth/authorize", request(verifier()))
+      assert html_response(conn, 429) =~ "Too many sign-in requests"
+      assert rows(account) == {20, %{"oidc.sign_in" => 20}}
+
+      {:ok, other} = Accounts.create_account("o#{unique()}@example.invalid", @password)
+      assert code(unique_ip(), other, verifier())
+    end
+
+    test "an old copy of the cookie does not get round that limit", context do
+      %{account: account, ip: ip} = context
+      conn = signed_in(ip, account) |> get("/oauth/authorize", request(verifier()))
+      assert redirected_to(conn) == "/oauth/consent"
+      waiting = get_session(conn, :oidc_request)
+      page = conn |> next(ip) |> get("/oauth/consent")
+
+      # The session as it was when the question was shown, again and again.
+      copy = fn ->
+        visitor(unique_ip())
+        |> init_test_session(%{current_account_id: account.id, oidc_request: waiting})
+      end
+
+      for _ <- 1..15, do: post(copy.(), "/oauth/consent", decision(page, "continue"))
+      for _ <- 1..15, do: get(copy.(), "/oauth/continue")
+
+      assert rows(account) == {20, %{"oidc.consent" => 1, "oidc.sign_in" => 20}}
+    end
+  end
+
+  # How many codes the account has, and how many entries of each kind in the staff audit log.
+  defp rows(account) do
+    codes = Enum.count(Repo.all(OidcCode), &(&1.account_id == account.id))
+    entries = for e <- Repo.all(AdminAuditLog), e.admin_account_id == account.id, do: e.action
+    {codes, Enum.frequencies(entries)}
   end
 
   describe "a visitor who is not signed in" do

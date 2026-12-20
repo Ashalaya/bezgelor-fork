@@ -9,8 +9,8 @@ defmodule BezgelorPortal.RateLimiter do
     password): 5 per 15 minutes per client; after 20 from all clients, 1 per client
   - Password reset: 3 attempts per hour per email, 10 per hour per IP
   - Password on the change-of-address page: 5 attempts per 15 minutes per account
-  - Signing in to another site (OidcController): 60 requests per 15 minutes per visitor's IP, and
-    20 wrong client passwords per 15 minutes per IP; a right one is never counted or refused
+  - Signing in to another site (OidcController): 60 requests per 15 minutes per visitor's IP,
+    20 sign-ins per 15 minutes per account, and 20 wrong client passwords per 15 minutes per IP; a right one is never counted or refused
 
   "IP" is `BezgelorPortalWeb.ClientIp.rate_limit_key/2`: an IPv4 address or an IPv6 /64.
 
@@ -66,6 +66,7 @@ defmodule BezgelorPortal.RateLimiter do
   end
 
   @oidc_authorize_limit 60
+  @oidc_sign_in_limit 20
   @oidc_client_limit 20
   # 15 minutes
   @oidc_window_ms 60_000 * 15
@@ -74,6 +75,11 @@ defmodule BezgelorPortal.RateLimiter do
   @spec check_oidc_authorize(String.t()) :: :ok | {:error, :rate_limited}
   def check_oidc_authorize(ip) when is_binary(ip),
     do: check_rate("oidc_authorize:#{ip}", @oidc_authorize_limit, @oidc_window_ms)
+
+  @doc "Check if the account may sign in to another site once more: counted for each code issued."
+  @spec check_oidc_sign_in(integer()) :: :ok | {:error, :rate_limited}
+  def check_oidc_sign_in(account_id) when is_integer(account_id),
+    do: check_rate("oidc_sign_in:#{account_id}", @oidc_sign_in_limit, @oidc_window_ms)
 
   @doc """
   Count a wrong client password at the token endpoint for the given IP. Only failures are counted:

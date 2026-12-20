@@ -55,17 +55,19 @@ objects, and the client secret in the body.
 ## Limits and logs
 
 * 60 sign-in requests per 15 minutes from one visitor's address.
+* 20 codes per 15 minutes for one account, from all addresses together.
 * 20 wrong client passwords per 15 minutes from one address. The right one is never counted or
   refused: all of the site's exchanges come from its one server.
 * Each code issued is an `oidc.sign_in` entry in the staff audit log, with the account and the client id.
-* Each yes is an `oidc.consent` entry there.
+* A yes is an `oidc.consent` entry there, once for each site and set of scopes.
 * The server log names the reason of a refusal and never a code, verifier, secret, token or address.
 
 ## Setup
 
 All six settings go in the instance's environment file, or none. Some without the others, or an
-issuer with a final slash, stop the server at start. With none, or with a hash or key that cannot be
-read (the log says so at start), every endpoint answers 404.
+issuer with a final slash, stop the server at start. With none, with a hash or key that cannot be
+read, or with an issuer or redirect address that is not `https://` (`http://` works for `localhost` only), every
+endpoint answers 404; the log says why at start.
 
 | Variable | What |
 |---|---|

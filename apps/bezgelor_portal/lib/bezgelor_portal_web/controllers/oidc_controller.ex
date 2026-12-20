@@ -117,6 +117,18 @@ defmodule BezgelorPortalWeb.OidcController do
     account = conn.assigns.current_account
 
     if account != nil and check_account(account) == :ok do
+      record_yes(account, request)
+    end
+
+    answer(conn, request)
+  end
+
+  defp decided(conn, _cancel, request),
+    do: send_back(conn, request.redirect_uri, "access_denied", request.state)
+
+  # Once: the session is a cookie, so an answer can be sent again with an older copy of it.
+  defp record_yes(account, request) do
+    unless Store.consented?(account.id, request.client_id, request.scope) do
       :ok = Store.consent(account.id, request.client_id, request.scope)
 
       {:ok, _entry} =
@@ -125,12 +137,7 @@ defmodule BezgelorPortalWeb.OidcController do
           "scope" => request.scope
         })
     end
-
-    answer(conn, request)
   end
-
-  defp decided(conn, _cancel, request),
-    do: send_back(conn, request.redirect_uri, "access_denied", request.state)
 
   # What the page asks: this waiting request, by this account with this address.
   defp question(conn) do
@@ -272,7 +279,16 @@ defmodule BezgelorPortalWeb.OidcController do
 
   defp read_pending(_provider, _pending), do: :error
 
+  # Counted here for the account, because an older copy of the session's cookie brings a waiting
+  # request back without `authorize/2`; each code is also an entry in the staff audit log.
   defp issue(conn, account, request) do
+    case RateLimiter.check_oidc_sign_in(account.id) do
+      :ok -> issue_code(conn, account, request)
+      {:error, :rate_limited} -> error_page(conn, :too_many_requests, :rate_limited)
+    end
+  end
+
+  defp issue_code(conn, account, request) do
     code =
       Store.issue_code(
         account.id,

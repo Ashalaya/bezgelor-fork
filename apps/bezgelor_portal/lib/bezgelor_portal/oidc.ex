@@ -53,6 +53,7 @@ defmodule BezgelorPortal.Oidc do
 
     with true <- Enum.all?(values, &present?/1),
          [issuer, client_id, client_name, redirect_uri, secret_hash, key] = values,
+         true <- safe_address?(issuer) and safe_address?(redirect_uri),
          {:ok, <<_::256>> = hash} <- Base.decode16(secret_hash, case: :mixed),
          {:ok, key} <- read_key(key) do
       {:ok,
@@ -75,7 +76,8 @@ defmodule BezgelorPortal.Oidc do
   def log_unusable do
     if Application.get_env(:bezgelor_portal, :oidc_provider, []) != [] and provider() == :error do
       Logger.error(
-        "[OIDC] the provider is off: OIDC_CLIENT_SECRET_SHA256 or OIDC_SIGNING_KEY cannot be used " <>
+        "[OIDC] the provider is off: OIDC_ISSUER or OIDC_REDIRECT_URI is not an https address, or " <>
+          "OIDC_CLIENT_SECRET_SHA256 or OIDC_SIGNING_KEY cannot be used " <>
           "(docs/design/openid-provider.md, Setup)"
       )
     end
@@ -84,6 +86,15 @@ defmodule BezgelorPortal.Oidc do
   end
 
   defp present?(value), do: is_binary(value) and value != ""
+
+  # Codes and tokens travel over HTTPS only, except to a site on this computer.
+  defp safe_address?(address) do
+    case URI.parse(address) do
+      %URI{scheme: "https", host: host} when host not in [nil, ""] -> true
+      %URI{scheme: "http", host: host} -> host in ["localhost", "127.0.0.1", "::1"]
+      _ -> false
+    end
+  end
 
   # An RSA private key of at least 2048 bits in PEM, or that PEM in Base64 on one line (an
   # environment file holds one line per setting).
