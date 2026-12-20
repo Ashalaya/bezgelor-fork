@@ -20214,6 +20214,310 @@
    "entity_type": 0,
    "provenance": "guess",
    "basis": "The unique Mall Slank (creature 68123), TargetGroup 12400 of objective 4489 and a member of 12344, wanders around the Ferris Wheel; it stands near the wheel's centre. Designed placement inside the Ferris Wheel objectives' area, WorldLocation2 48814 (centre [172.5, -863.6, 257.8], radius 120 m), at the height of its gather point WorldLocation2 49035; no table records where the retail units stood."
+  },
+  {
+   "id": "chain-trinket-1",
+   "creature_id": 68214,
+   "position": [
+    444.739,
+    -885.248,
+    496.667
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-2",
+   "creature_id": 68214,
+   "position": [
+    443.749,
+    -885.248,
+    501.006
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-3",
+   "creature_id": 68214,
+   "position": [
+    440.974,
+    -885.248,
+    504.485
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-4",
+   "creature_id": 68214,
+   "position": [
+    436.964,
+    -885.248,
+    506.416
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-5",
+   "creature_id": 68214,
+   "position": [
+    432.514,
+    -885.248,
+    506.416
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-6",
+   "creature_id": 68214,
+   "position": [
+    428.504,
+    -885.248,
+    504.485
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-7",
+   "creature_id": 68214,
+   "position": [
+    425.729,
+    -885.248,
+    501.006
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-8",
+   "creature_id": 68214,
+   "position": [
+    424.739,
+    -885.248,
+    496.667
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-9",
+   "creature_id": 68214,
+   "position": [
+    425.729,
+    -885.248,
+    492.328
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-10",
+   "creature_id": 68214,
+   "position": [
+    428.504,
+    -885.248,
+    488.849
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-11",
+   "creature_id": 68214,
+   "position": [
+    432.514,
+    -885.248,
+    486.918
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-12",
+   "creature_id": 68214,
+   "position": [
+    436.964,
+    -885.248,
+    486.918
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-13",
+   "creature_id": 68214,
+   "position": [
+    440.974,
+    -885.248,
+    488.849
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-trinket-14",
+   "creature_id": 68214,
+   "position": [
+    443.749,
+    -885.248,
+    492.328
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Store Tchotchke (Creature2 68214, a trinket whose collect spell is 83653) in the 10 m ring round WorldLocation2 48845, where the store's 14 trinkets are collected. The client places no trinket in the run's document. Placed on 219 (Friendly To All), so that it is only used, never fought."
+  },
+  {
+   "id": "chain-anchor-1",
+   "creature_id": 68245,
+   "position": [
+    440.739,
+    -885.248,
+    496.667
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Anchor (Creature2 68245) inside the trinket ring, where its sweep reaches a member standing by it (3.5 m, designed). The client places no anchor in the run's document. It is placed on 219 (Friendly To All) so that it does not attack a player; the station's sweep catches instead, and the client's faction row for it was not re-checked for this station."
+  },
+  {
+   "id": "chain-anchor-2",
+   "creature_id": 68245,
+   "position": [
+    431.739,
+    -885.248,
+    501.863
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Anchor (Creature2 68245) inside the trinket ring, where its sweep reaches a member standing by it (3.5 m, designed). The client places no anchor in the run's document. It is placed on 219 (Friendly To All) so that it does not attack a player; the station's sweep catches instead, and the client's faction row for it was not re-checked for this station."
+  },
+  {
+   "id": "chain-anchor-3",
+   "creature_id": 68245,
+   "position": [
+    431.739,
+    -885.248,
+    491.471
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Chain Anchor (Creature2 68245) inside the trinket ring, where its sweep reaches a member standing by it (3.5 m, designed). The client places no anchor in the run's document. It is placed on 219 (Friendly To All) so that it does not attack a player; the station's sweep catches instead, and the client's faction row for it was not re-checked for this station."
+  },
+  {
+   "id": "chain-bot-1",
+   "creature_id": 68150,
+   "position": [
+    446.0,
+    -885.248,
+    492.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Protostar Chainbot (Creature2 68150) beyond the trinket ring, walking its 8 m round (designed). The client places no bot in the run's document. It is placed on 219 (Friendly To All) so that it does not attack a player; the station's sweep catches instead, and the client's faction row for it was not re-checked for this station."
+  },
+  {
+   "id": "chain-bot-2",
+   "creature_id": 68150,
+   "position": [
+    423.0,
+    -885.248,
+    502.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the Chain Store station: a Protostar Chainbot (Creature2 68150) beyond the trinket ring, walking its 8 m round (designed). The client places no bot in the run's document. It is placed on 219 (Friendly To All) so that it does not attack a player; the station's sweep catches instead, and the client's faction row for it was not re-checked for this station."
   }
  ],
  "encounters": []
