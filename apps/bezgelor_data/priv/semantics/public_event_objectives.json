@@ -29,35 +29,7 @@
    "tests": [
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs"
    ],
-   "special_cases": [
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
-     "match": "@station 4479",
-     "ids": [
-      4479
-     ],
-     "issue": "#242",
-     "reason": "The Chain Store station of the SuperMall (event 679): objective 4479 is the station's count; the script's catches, trinkets and loss all hang on it. The data gives no way to know that this id is the one the script means."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
-     "match": "@timer 4539",
-     "ids": [
-      4539
-     ],
-     "issue": "#242",
-     "reason": "The Chain Store station of the SuperMall (event 679): objective 4539 is the five-minute goal (the client row's failureTimeMs); the script reads whether it has failed. The data gives no way to know that this id is the one the script means."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
-     "match": "@lose_rule 4540",
-     "ids": [
-      4540
-     ],
-     "issue": "#242",
-     "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
-    }
-   ],
+   "special_cases": [],
    "next_experiment": ""
   },
   "publicEventObjectiveTypeEnum": {
@@ -3554,6 +3526,33 @@
      ],
      "issue": "#242",
      "reason": "The Doorbuster station of the SuperMall (event 679): objective 4505 is the last store; the script ends the station and picks the announcer's closing line with it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@station 4479",
+     "ids": [
+      4479
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4479 is the station's count; the script's catches, trinkets and loss all hang on it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@timer 4539",
+     "ids": [
+      4539
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4539 is the five-minute goal (the client row's failureTimeMs); the script reads whether it has failed. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex",
+     "match": "@lose_rule 4540",
+     "ids": [
+      4540
+     ],
+     "issue": "#242",
+     "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
