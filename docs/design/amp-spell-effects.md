@@ -20,7 +20,7 @@ spell (781). An AMP in the active set has its augment spell on the player as a l
 | UnitPropertyModifier 138, 139, 140 `DamageDealtMultiplier` Melee, Ranged, Spell | 3 | damage dealt, by weapon kind | not read (the calculator reads 141 to 143 only) | not read (needs a decision) |
 | Proc (14) | 63 AMPs hold a handled trigger, 175 an unhandled one (some both) | an extra spell cast when something happens | 63 AMPs: triggers 0, 12, 16, 44, 51, 217, 218 run; 175 AMPs hold triggers nobody has named | unchanged (needs a decision) |
 | Proxy (26), Fluff (17), Damage (8), VitalModifier (1) | 33, 83, 8, 5 | a cast of another spell, visuals, own damage | applied | unchanged |
-| ModifySpell (55) | 8 (211 to 213, 277, 612, 852 to 854) | a number of another spell, through `Spell4Modification` | not run | not run (needs a decision) |
+| ModifySpell (55) | 8 (211 to 213, 277, 612, 852 to 854) | a number of another spell, through `Spell4Modification` | not run | **applied** for 277 and 852 to 854 (and the Empower of 443), read from their tooltips (`Spell.SpellModifications`); 211 to 213 (threat, type 2) and 612 (deprecated) not run |
 | ModifySpellEffect (56) | 13 (104, 401 to 403, 568 to 570, 574 to 576, 609 to 611) | a number of another spell's effect, through `Spell4EffectModification` | not run | not run (needs a decision) |
 | ModifySpellCooldown (73), lasting | 1 (881, Stalker) | cooldowns, while the AMP is active | runs once on running cooldowns at the cast of the aura, then nothing | **applied** when matching personal and shared cooldowns start, for as long as the aura is active |
 | DelayDeath (121) | 6 (71, 409, 489, 822, 925, 926) | delays death or saves the holder, depending on the mode | not run | dispatched by mode; individual follow-ups need separate verification |
@@ -78,6 +78,15 @@ casts Atomic Surge and is told 17000; without them 20000).
    * Extract both tables, find the evaluator in the client and implement the 21 AMP rows (and the roughly 250 + 90 rows of ability
      tiers that use the same tables, which would then change spells for everyone).
    * Leave them: the sentence on the roadmap stays true for these 16 AMPs.
+
+   Done (#2590): `Spell4Modification` is extracted, and `Spell.SpellModifications` applies the 55 rows whose numbers an AMP
+   tooltip prints, with the selector and type read from those tooltips instead of the evaluator: `dataBits00` a Spell4Base,
+   else `dataBits01` a spell group (458 holds the path abilities, 327 the Stalker abilities that cost Suit Power, 609
+   Telekinetic Strike and Mind Over Body); parameter 0 cast time, 2 range, 3 cooldown, 8 innate cost; type 0
+   `old x data00 + data01` with `data02` a floor (`data03` 1) or ceiling, type 1 `old x data00`. Applied rows: 148947
+   (277, "Decreases the cooldown on your Path action by 17%"), 148031, 148050, 148054 (852 to 854, "Suit Power costs are
+   reduced by 2%"), 208792 (443's Empower, Telekinetic Strike and Mind Over Body 0.25 s faster). Every other 55 row and all
+   of `Spell4EffectModification` stay unrun.
 
    Verified tier rows can have scoped support without interpreting the general modification tables. Build 16042
    tooltip 515178 and row 188986

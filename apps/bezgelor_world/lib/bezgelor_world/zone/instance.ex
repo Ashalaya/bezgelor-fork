@@ -136,6 +136,7 @@ defmodule BezgelorWorld.Zone.Instance do
     FieldUnit,
     PlayerProperties,
     Procs,
+    SpellModifications,
     SupportEffects,
     ThreatControl,
     Unit,
@@ -8461,6 +8462,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
+    |> Map.put(:spell_mod_auras, SpellModifications.auras(active_own))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
     # The summoning Spell4 of each of the player's pets (a summon's pet switch, Spell.Caster).
     |> Map.put(

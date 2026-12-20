@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Vital do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing}
+  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SpellModifications}
 
   @health 1
   @shield 3
@@ -200,11 +200,15 @@ defmodule BezgelorWorld.Spell.Vital do
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
     # second press's base (23531), and the zone's aura view excludes expired auras.
-    if nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) do
-      Enum.reject(costs, &(&1.vital == 8))
-    else
-      costs
-    end
+    costs =
+      if nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) do
+        Enum.reject(costs, &(&1.vital == 8))
+      else
+        costs
+      end
+
+    # Lasting ModifySpell cost rows on the caster (Stalker Suit Power ranks, Spell.SpellModifications).
+    SpellModifications.costs(costs, spell4, unit)
   end
 
   defp nano_field_contract?(%{base_spell_id: base}), do: base == 23_531

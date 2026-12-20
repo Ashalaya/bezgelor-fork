@@ -94,7 +94,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
+  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModifications}
   alias BezgelorWorld.Spell.ThreatControl
 
   @effect_vital_modifier 0x01
@@ -218,6 +218,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Barrier's five-second Crisis Wave bonus, verified by build 16042 tooltip 640563.
   def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect),
     do: lasting?(effect)
+
+  # The ModifySpell rows whose numbers a tooltip prints (Spell.SpellModifications).
+  def handles?(%{effectType: @effect_modify_spell} = effect),
+    do: lasting?(effect) and SpellModifications.handles?(effect)
 
   # The verified class rows apply a timed shield disable, not a shield drain.
   def handles?(%{effectType: @effect_shield_overload, id: id, durationTime: duration})
@@ -508,8 +512,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
+    extra =
+      if SpellModifications.handles?(effect),
+        do: %{spell_mod: SpellModifications.from_effect(effect)},
+        else: %{}
+
     if t.unit.guid == caster.guid,
-      do: lasting(effect, effect_id, t, i, spell4, caster, acc, %{}),
+      do: lasting(effect, effect_id, t, i, spell4, caster, acc, extra),
       else: acc
   end
 

@@ -169,6 +169,7 @@ defmodule BezgelorWorld.Spell.Caster do
     PersonalSpellModifiers,
     Prerequisite,
     SettlerCampfire,
+    SpellModifications,
     Summons,
     SupportEffects,
     TelegraphRows,
@@ -566,6 +567,8 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_held_charge(caster, spell4, request, now),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
          spell4 = apply_barrier_bonus(spell4, cast_request, unit),
+         # Lasting ModifySpell rows on the caster: cast time, range, cooldown (Spell.SpellModifications).
+         spell4 = SpellModifications.modify_spell(spell4, unit),
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
          :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do

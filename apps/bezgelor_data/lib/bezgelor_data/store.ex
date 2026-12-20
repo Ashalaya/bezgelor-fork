@@ -272,6 +272,8 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Modification: the numbers of ModifySpell (55) rows
+    :spell4_modifications,
     # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
     :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
@@ -436,6 +438,8 @@ defmodule BezgelorData.Store do
     :datacubes_by_zone,
     # Spell4Thresholds rows by spell4IdParent
     :spell4_thresholds_by_parent,
+    # Spell4Modification rows by their ModifySpell row (spell4EffectsId)
+    :spell4_modifications_by_effect,
     # SpellPhase rows by spell4IdOwner
     :spell_phases_by_owner
   ]
@@ -2246,6 +2250,18 @@ defmodule BezgelorData.Store do
     end
   end
 
+  @doc """
+  The Spell4Modification rows of a ModifySpell (55) effect row, by priority: what the modification
+  changes (`modificationParameterEnum`), how (`modificationTypeEnum`) and by how much (`data00`..`data03`).
+  """
+  @spec get_spell4_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_modifications(effect_id) do
+    :spell4_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_modifications, &1))
+    |> Enum.sort_by(&{Map.get(&1, :priority, 0), &1.id})
+  end
+
   @doc "Spell4Thresholds rows (further presses of a threshold spell) for a Spell4, by orderIndex."
   @spec get_spell4_thresholds(non_neg_integer()) :: [map()]
   def get_spell4_thresholds(spell4_id) do
@@ -3480,6 +3496,9 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:telegraph_damage, "TelegraphDamage.json", "telegraphdamage") end,
       fn ->
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
+      end,
+      fn ->
+        load_client_table(:spell4_modifications, "Spell4Modification.json", "spell4modification")
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
       fn ->
@@ -5068,6 +5087,7 @@ defmodule BezgelorData.Store do
         build_index(:faction_relationships, :faction_relationships_by_faction, :factionId0)
       end,
       fn -> build_index(:spell4_thresholds, :spell4_thresholds_by_parent, :spell4IdParent) end,
+      fn -> build_index(:spell4_modifications, :spell4_modifications_by_effect, :spell4EffectsId) end,
       fn -> build_index(:spell_phases, :spell_phases_by_owner, :spell4IdOwner) end
     ]
 
