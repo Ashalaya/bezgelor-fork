@@ -18246,10 +18246,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
   the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
   design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  its last step succeeds and the station's time goal (`run.time_goals`: 4608 for the Bargain Basement) has not failed: a
+  every objective of its last step succeeds and the station's time goal (`run.time_goals`: 4608 for the Bargain
+  Basement) has not failed: a
   station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
   each station won while they were a member (counted in the event by character id, so a short disconnect does not
-  lose it). Someone who arrives for the Main Event is paid 25 and nothing for the stations before them; someone
+  lose it); with the three finished stations a completed run pays 55. Someone who arrives for the Main Event is paid
+  25 and nothing for the stations before them; someone
   who left before the end is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the
   middle of a station, a station's optional objectives and a Main Event stage on their own pay nothing, and a kill
   is progress, never a win. There is no daily limit and nothing is stored: a second completed run pays again, and
@@ -18260,16 +18262,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `Run.station_won/2`, `PublicEvent.run_step_won/2` and `Zone.PublicEvents` (`{:run_pay, ...}` to the player's
   ordinary reward path). Status: designed.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
-  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement) and
-  4567 (Ferris Wheel Heights). The Ferris Wheel Heights is a station like the others: its gather (4567) and its
-  capture step (4566) are its two steps in the pool, and the gather opens when the run comes to it, after the
-  stations drawn before it (`Scripts.Winterfest.FerrisWheel`). The client's rows say so: 4567 (type 6, the group at
-  WorldLocation2 49035) and 4566 (type 5, count 20, flags 128) are Main objectives exactly as the Bargain Basement's
-  4609 and 4485 are, and nothing in the table makes the station a bonus beside the run. A run has as many stations
-  as are finished, up to `run.draw` (5), then the Main Event; a station that is not finished is never drawn, so it
-  leaves no unit, prompt or objective in a run, and the run completes and pays without it. A station joins the draw
-  with its id added to `run.finished` once it is done. The client does not say which stations a retail run drew; the
-  order and the draw are ours. Status: designed.
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement),
+  4567 (Ferris Wheel Heights) and 4526 (AutoMania), so a run draws all three, in any order, then the Main Event. The
+  Ferris Wheel Heights and AutoMania are stations like the others: their gathers (4567 and 4526) and their counting
+  steps (4566 and 4568 with 5102) are steps of the pool, and each gather opens when the run comes to it, after the
+  stations drawn before it (`Scripts.Winterfest.FerrisWheel`, `Scripts.Winterfest.AutoMania`). The client's rows say
+  so: 4567 (type 6, the group at WorldLocation2 49035) and 4566 (type 5, count 20, flags 128) are Main objectives
+  exactly as the Bargain Basement's 4609 and 4485 are, and nothing in the table makes either station a bonus beside
+  the run. A run has as many stations as are finished, up to `run.draw` (5), then the Main Event; a station that is
+  not finished is never drawn, so it leaves no unit, prompt or objective in a run, and the run completes and pays
+  without it. A station joins the draw with its id added to `run.finished` once it is done. The client does not say
+  which stations a retail run drew; the order and the draw are ours. Status: designed.
 - **The medal of a run: points, with thresholds worked out for each run** (2026-12-19): the 679 entry names
   `"medal": "points"`, as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue`
   of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
@@ -18280,19 +18283,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   run offers on top of them: its steps, the objectives that open beside them (`alongside`), its bonuses, and the
   objectives a script opens with one of those (`offers`: the Ferris Wheel's two optional goals 4488 and 4489,
   100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
-  the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the Bargain
-  Basement (goal 4608 and bobbleheads 4572, 100 each) and the Ferris Wheel (capture step 4566, nests 4488 and Mall
-  Slank 4489, 100 each) the run offers 500 points above the
-  300, so the thresholds are 400, 600 and 800. The two stations won in time and nothing optional score 500 (the
-  Main Event's 300, the Ferris Wheel's capture step and the Basement's goal, which comes with its plushies): bronze.
-  One or two of the optional goals (the bobbleheads, the nests, the Mall Slank, 100 each) make 600 or 700: silver;
-  all three make 800: gold. A Bargain Basement whose four minutes ran out scores nothing for its goal: with the
-  Ferris Wheel won the run has 400 points, still bronze (the station's count is closed for the run to go on, and
-  neither it nor the bobbleheads' 100 points are given for that; the bobbleheads stay open and score only when
-  found). With the Basement alone (the Ferris Wheel not drawn) the same rule gave 300, no medal. Each station that joins `run.finished` raises the
-  thresholds with its own points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall).
-  Also our design: the run starts when a player enters the mall, so a player who stays after a finished run has no
-  next one until they leave and enter again (the retail behaviour is not known). Status: designed.
+  the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the three
+  finished stations the run offers 800 points above the 300, so the thresholds are 460, 780 and 1100:
+  * the Bargain Basement offers 200 (its goal 4608, which succeeds with the plushies, and the bobbleheads 4572);
+  * the Ferris Wheel offers 300 (its capture step 4566, the nests 4488 and the Mall Slank 4489);
+  * AutoMania offers 300 (its display step 4568, its 210 s gate 4527 and "don't die" 4525).
+  The client marks 4527, 4525, 4608, 4572, 4488 and 4489 `Optional`, but 4608, 4527 and 4525 succeed by themselves
+  with the step they go with (`succeed_with`), so a station won in time scores them without anything optional
+  being played. The three stations won in time score 500 (4608, 4566, and AutoMania's 4568, 4527 and 4525) and
+  the Main Event's 300 makes 800: silver. The bobbleheads, the nests and the Mall Slank (100 each, found or
+  captured on top) make 900, 1000 or 1100; only all three make gold. A station that ran out of time scores less:
+  a Bargain Basement whose four minutes ran out scores nothing for its goal (4608 stays failed; its count 4485 has
+  no points), and an AutoMania whose gate ran out keeps only the 100 of its closed display step (4527 and 4525 are
+  failed and not scored), so with the other two stations won the run has 600 points, bronze (and with every
+  optional goal found 900, silver). Each station that joins `run.finished` raises the thresholds with its own
+  points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall). Also our design: the run
+  starts when a player enters the mall, so a player who stays after a finished run has no next one until they
+  leave and enter again (the retail behaviour is not known). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,
@@ -18301,6 +18308,107 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   aggro or aware sound, and no animation priority, and they have no creation visual effect. Where: `designed_live_event_stages.json`
   (`gather`, each stage's `line`), `LiveEventStages.gather_line/1`, `PublicEvent.stage_line/2`. Status: derived (the
   lines are the client's); the units' silence is a gap in the client data, not a choice.
+
+### The AutoMania station
+
+The upstairs AutoMania store's station of the run (public event 679): the gather inside the store (4526), the
+mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua display (5102), the 210 s gate
+(4527) and the optional "Don't die from the Salesbots and Helperbots" (4525). The script is
+`apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex`, the units are in
+`instances/protostar-supermall.json`, the lines in `public_event_definitions.json`.
+
+- **The bots' placement** (`guess`, 2026-12-19). The client names the store's five bots (Creature2 68266, 72461,
+  72464 and 72468 "Overly Friendly Salesbot" and 68286 "Hyper-Helpful Helperbot", their descriptions naming PO4483
+  AutoMania) and the six mount displays stand in the instance, but the client places no bot. Each bot therefore
+  stands once, on the store floor at y -884.2, between the displays' x 567 to 595 and z 432 to 462: the four
+  Salesbots at (573.0, 440.0), (590.0, 452.0), (568.0, 453.0) and (595.0, 440.0), the Helperbot at (581.0, 436.0).
+  Basis: the display positions the contributed data has, and the store floor's height. A retail recording of the
+  station would settle the spots.
+- **The bots' faction** (`derived`, 2026-12-19). The client's Creature2 rows give the four Salesbots (68266, 72461,
+  72464, 72468) Faction2 218 "Hates Player" and the Helperbot (68286) Faction2 219 "Friendly To All". The instance
+  places all five on 219 anyway, so that no station of the run is attacked while it does not run (designed, recorded
+  in each entry's `basis`); the station's script puts them on Faction2 218 (the same hostile faction the quest-foe
+  rule uses, its rows naming no player faction) while the display count runs and its gate has not run out, and back
+  on 219 when the station is over. Basis: the objective's text ("avoiding the Salesbots and Helperbots"), and the
+  client's own row for the Salesbots, which is hostile; the Helperbot's row is not, so its attack in the station is
+  the script's design as well. Standing them on 219 in the mall is our choice, so whether retail's Salesbots were
+  hostile outside the station is not settled by the client's rows alone. That the station only attacks while it
+  runs is our choice, so no other station of the run is attacked.
+- **The bots' roam** (`guess`, 2026-12-19). While the station runs they walk a four-point circuit of the store
+  floor, (570, 440) to (592, 440) to (592, 456) to (570, 456) and back, at 3.0 m/s with a 1.5 s pause at each
+  point, and fight what they meet. Basis: the displays' area (the circuit's points are all within 20 m of their
+  centre), the pace of an ordinary mall creature, and the objective's "roam and attack". When the station ends
+  they stop where they stand and their fight is dropped (`{:stop, ...}`, `{:evade, ...}`), and the circuit goes off
+  their AI: a stop alone halts the leg under way and the next idle tick starts the tour again, so the stand-down
+  also re-issues their patrol with a single point, which is the form `BezgelorCore.AI` reads as no patrol at all
+  (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
+  station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
+  resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
+- **A station is won when its last step is done in time; one that ran out of time is closed, not won, and pays
+  nothing** (`derived`, 2026-12-19, rule corrected 2026-12-20). The run pays 10 for each station won (the 679
+  entry's `run.time_goals` names each station's time goal: 4608 for the Bargain Basement and 4527 for AutoMania). A
+  station is won when every objective of its last step has succeeded (AutoMania's display count 4568 and the Chua
+  display 5102) and its time goal has not failed. When AutoMania's 210 s gate fails with the count still open, the
+  script closes the station: it fails the optional "Don't die from the Salesbots and Helperbots" (4525), makes the
+  display count and the Chua display done so the run goes on to its next step (as the Bargain Basement's script
+  does with its plushies), and the station is not counted as won. Before this rule the count stayed open after the
+  gate failed and a late pass over the displays still won the station and its 10 ColdCash. The optional objectives
+  of a station (4525, 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive off other the
+  shoppers from the last one in stock") change no pay and are not a condition of it. Basis: the client's category
+  column marks 4527, 4525 and the like `Optional` (PublicEventObjectiveCategoryEnum 1) while the steps are `Main`;
+  retail's reward amounts are not in the client tables, and a lost station's pay is not known from retail.
+  Status: designed.
+- **The gate and the count are the run's own lines** (`derived`, 2026-12-19). The gather 4526 is a step of the
+  679 run and the display count with the Chua display ([4568, 5102]) the step after it; the 210 s gate 4527 and
+  the optional 4525 open with the count (`alongside`), succeed with it (`succeed_with`), may fail without failing
+  the run (`may_fail`) and do not hold it up (`not_required`). Basis: the client's rows (4527 is type 5, one
+  count, 210000 ms of failure time and category Optional; 4568 is type 3 on TargetGroup 12429 with 18 counts and
+  category Main), and the shape the Deals station already uses (4476 with 4543). The `may_fail` lines for 4527 and
+  4525 are inert as things stand: the engine fails a run only for a failed Main objective, and both are Optional,
+  so the run stands on their failure either way. They are written to keep the shape the run's other stations have
+  (4543, also Optional, is listed the same way) and to hold if a category changes. The station's `time_goals`
+  entry (`"4526": 4527`) is what makes a failed gate a lost station (previous entry). The client's eighteen are the
+  group's examinations of its six units, each unit counting once per member; the step as the definition counts it
+  is six (next entry).
+- **The display step counts six, not the client's eighteen** (`guess`, 2026-12-19). The definition's 679 entry
+  counts 4568 at six (`"counts": {"4568": 6}`, the engine's dynamic maximum for the objective). Basis: the mall
+  admits one to five players (`instances/protostar-supermall.json`, `group_size`, derived from MatchingGameMap 97),
+  and the zone spends a display for a public event objective once per player per unit life: `Zone.Instance` records
+  the use and holds it for the unit's own respawn period, 300 s when the spawn has none, which is the case for the
+  instance's displays. A player therefore has each of the six displays once in a pass, and a solo player's one pass
+  is the six. The client's 18 fits a group of three, and with 18 a group of one or two cannot reach the step before
+  the 210 s gate 4527 has failed, with nothing on screen telling the player to wait out the displays' 300 s life. The
+  six is our reading of a group-size-dependent number the client fixes; a retail recording of a solo and of a
+  group of three would settle whether the units were re-creditable there. The value is in
+  `public_event_definitions.json`; the client's row keeps its 18.
+- **The station's five bots can be killed and stay dead for the instance** (`derived`, 2026-12-19). The four
+  Salesbots (68266, 72461, 72464, 72468) and the Helperbot (68286) are ordinary creatures of the mall instance: a
+  kill takes them out of the fight and they come back only on their own spawn's respawn timer, which an instance
+  spawn has none of (`Zone.InstanceHooks.spawn_def/2`: `respawn_time_ms` 0, "instanced content doesn't come back once
+  cleared"). A group that kills them all therefore faces no danger for the rest of that instance, and the display
+  count is then a walk between six units; the optional "Don't die from the Salesbots and Helperbots" (4525) is
+  credited for display only either way (the reward entry above). Basis: the client's rows make them creatures like
+  the displays, and nothing in the data replaces them; no retail recording of a group killing them is available, so
+  whether retail respawned them is not settled.
+- **The bots are level 50 while the mall admits level 10** (`derived`, 2026-12-19). The Creature2 rows of the four
+  Salesbots, the Helperbot and the gather marker give `minLevel`/`maxLevel` 50, and the spawns place them at level 50
+  (`instances/protostar-supermall.json`); the mall itself takes level 10 and up (InstancePortal 181, `minLevel`
+  10 and `maxLevel` 50, [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the
+  station. The levels are the client's own for these units and are kept as they are; whether the station should
+  scale them is a question for the whole mall's level band, not for this station, and is not settled here.
+- **A second player's press of a display inside the busy window is dropped without an answer** (`designed`,
+  2026-12-20; **open question, not a fix**). The display's activate spell marks the unit busy (SetBusy), and a
+  unit busy with one player refuses every other player's press until the mark ends: the row's own duration, or
+  5 s when it has none (`Spell.UnitEffects.default_busy_ms/0`, the shared rule, `Creatures.busy?`). The client is
+  told nothing, so a second player who examines a display within five seconds of the first sees no cast and no
+  count. Retail behaviour not yet checked (whether it refused with a message, let the second player in, or
+  made the display busy at all). Covered by "TWO PLAYERS examine the same display" in
+  `winterfest_automania_test.exs`. Status: designed, to check.
+- **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals
+  station (4476) and the first Doorbuster store (4537), its gather (4526) as the step and the display count with
+  the Chua display ([4568, 5102]) as the one after it. Basis: nothing in the client orders the stations; the
+  AutoMania store is upstairs, and the run walks the ground floor's stores first and the upstairs ones next. A
+  recording of a full retail run would settle the order.
 
 ## Default way back of the one-way ships (2026-12-05)
 
