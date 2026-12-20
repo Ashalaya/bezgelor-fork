@@ -56,6 +56,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # `active` is the set of fighters (combat or evade) and `autonomous` the creatures that can act with no player
   # near (`autonomous?/1`); the culled tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
+  #
+  # `by_creature` is the units of each creature, creature_id => %{guid => true} (`units_by_creature/1`), kept by
+  # put/2 and drop/2 from the first spawn on, or nil in a struct not made by new/1.
   defstruct world_id: nil,
             creatures: %{},
             loaded: false,
@@ -64,7 +67,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             grid_cells: %{},
             grid_mobile: %{},
             active: nil,
-            autonomous: nil
+            autonomous: nil,
+            by_creature: nil
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -82,7 +86,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc "No creatures yet, for `world_id`."
   @spec new(non_neg_integer() | nil) :: t()
-  def new(world_id), do: %__MODULE__{world_id: world_id, grid: %{}, active: %{}, autonomous: %{}}
+  def new(world_id),
+    do: %__MODULE__{world_id: world_id, grid: %{}, active: %{}, autonomous: %{}, by_creature: %{}}
 
   # -- spawning -------------------------------------------------------------------
 
@@ -617,6 +622,19 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc "How many creatures."
   @spec count(t()) :: non_neg_integer()
   def count(%__MODULE__{} = cs), do: map_size(cs.creatures)
+
+  @doc """
+  The units of each creature in the map (dead ones included): `%{creature_id => %{guid => true}}`, without the
+  creatures that have none. Read from the index; a map without one (a fixture) is walked.
+  """
+  @spec units_by_creature(t() | map()) :: %{non_neg_integer() => %{non_neg_integer() => true}}
+  def units_by_creature(%{by_creature: index}) when is_map(index), do: index
+
+  def units_by_creature(%{creatures: creatures}),
+    do:
+      Enum.reduce(creatures, %{}, fn {guid, c}, index ->
+        file_unit(index, guid, creature_id(c))
+      end)
 
   @doc """
   Live creatures within range of a position, where they are now. With
@@ -3031,6 +3049,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp put(cs, creature_state) do
     guid = creature_state.entity.guid
     old = Map.get(cs.creatures, guid)
+    cs = refile_unit(cs, guid, creature_id(old), creature_id(creature_state))
 
     grid_index(
       index_entries(%{cs | creatures: Map.put(cs.creatures, guid, creature_state)}, guid, creature_state),
@@ -3040,6 +3059,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp drop(cs, guid) do
+    cs = refile_unit(cs, guid, creature_id(Map.get(cs.creatures, guid)), nil)
+
     cs = %{
       cs
       | creatures: Map.delete(cs.creatures, guid),
@@ -3047,6 +3068,37 @@ defmodule BezgelorWorld.Zone.Creatures do
     }
 
     grid_delete(drop_entries(cs, guid), guid)
+  end
+
+  # `by_creature`: unit `guid` was of creature `old` and is of `new` now (nil: not in the map, or no creature id).
+  defp refile_unit(cs, _guid, same, same), do: cs
+
+  defp refile_unit(cs, guid, old, new) do
+    case Map.get(cs, :by_creature) do
+      index when is_map(index) ->
+        %{cs | by_creature: index |> unfile_unit(guid, old) |> file_unit(guid, new)}
+
+      _ ->
+        cs
+    end
+  end
+
+  defp file_unit(index, _guid, nil), do: index
+
+  defp file_unit(index, guid, creature_id),
+    do: Map.update(index, creature_id, %{guid => true}, &Map.put(&1, guid, true))
+
+  defp unfile_unit(index, guid, creature_id) do
+    case index do
+      %{^creature_id => units} when is_map_key(units, guid) and map_size(units) == 1 ->
+        Map.delete(index, creature_id)
+
+      %{^creature_id => units} ->
+        Map.put(index, creature_id, Map.delete(units, guid))
+
+      _ ->
+        index
+    end
   end
 
   defp drop_entries(cs, guid) do
@@ -3099,7 +3151,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   def reindex(%__MODULE__{grid: nil} = cs), do: cs
 
   def reindex(%__MODULE__{} = cs) do
-    base = %{cs | grid: %{}, grid_cells: %{}, grid_mobile: %{}, active: %{}, autonomous: %{}}
+    base =
+      Map.merge(cs, %{
+        grid: %{},
+        grid_cells: %{},
+        grid_mobile: %{},
+        active: %{},
+        autonomous: %{},
+        by_creature: units_by_creature(%{creatures: cs.creatures})
+      })
 
     Enum.reduce(cs.creatures, base, fn {guid, creature_state}, acc ->
       acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state)
@@ -3115,7 +3175,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     rebuilt.grid == cs.grid and rebuilt.grid_cells == cs.grid_cells and
       rebuilt.grid_mobile == cs.grid_mobile and rebuilt.active == cs.active and
-      rebuilt.autonomous == cs.autonomous
+      rebuilt.autonomous == cs.autonomous and rebuilt.by_creature == cs.by_creature
   end
 
   # -- spatial index (in_range/5) ---------------------------------------------------
