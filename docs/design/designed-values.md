@@ -18458,14 +18458,12 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   80273, the gather marker 68604, the load's own slow spells 77924/77926/77927 with the hazard levels 77907-77911 (a 0.95,
   0.9, 0.85, 0.8 multiplier of movement speed; effect type 80, ForceRemove, so they are never applied). The objective
   lines: 4602 opens beside 4601, succeeds with it, may fail, and is not required. The goal is 250 s.
-- **A gift's weight** (2026-12-19): Tiny Trinket 1, Natural Novelty 2, Heavy Hardware 4; any other unit 1. Basis: the
-  objectives call the gifts "heavy to light" and name three kinds, so the weights follow the kinds in that order.
-  Provenance: guess.
-- **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
-  already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can carry"),
-  and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper to the chest.
-  With this rule a load of light gifts always fits, and with one heavy gift in hand the second heavy gift does not
-  (room 5, and 4 + 4 > 5). Provenance: guess.
+- **A gift's weight, and the meter** (2026-12-20, retail first): the Carrying Weight meter (text 638999) was read every
+  second in recording H 12:30-14:05: Tiny Trinket +4%, Natural Novelty +8%, Heavy Hardware +12% (seen). One unit is 4%, so
+  the gifts weigh 1, 2 and 3 units and the meter's 100% is 25 units (derived from the seen steps). Any other unit weighs 1
+  (guess). Provenance: reference for the steps, derived for the units.
+- **A full shopper is refused** (2026-12-20): a gift that would take the load over 25 units is left standing. The
+  recordings do not show what happens at 100% (not shown). Provenance: guess.
 - **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a normal
   one, 77927 for a heavy one. The script applies the one that matches and takes it off when the load changes, is banked,
   or the shopper dies or leaves. Basis: the client files one slow per gift kind and the objective calls the heavier gifts
@@ -18477,17 +18475,20 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   picked up and regrows at its place after 10 s (`@regrow_ms`, scaled by `BezgelorCore.TimeScale` in a test build). Basis:
   26 gifts stand on the floor and 80 must be banked; a gift that stayed would let one shopper pick the same gift up again
   and again with no limit but the chest's trips. Provenance: guess.
-- **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the number
-  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. The bank is capped at what the
-  count still needs to reach 80, so the count never passes 80; the rest of the load is dropped. Basis: the count is 80 and
-  the chest is the only way to bank. Provenance: guess (the cap and the drop; a bank past 80 would overshoot the objective,
-  and the engine does not clamp it).
+- **Banking credits the load's weight** (2026-12-20): the chest's activation advances 4601 by the load's units, applies the
+  chest's spell 80171 to the shopper and takes the load's slow off. Seen: retail pays by weight, line 638561 "The more you
+  carry, the slower you go. And the heavier the item, the more it is worth!"; one unit is one of the 80 (worked out, the
+  bar is not read). The bank is capped at what the count still needs to reach 80, so the count never passes 80; the rest of
+  the load is dropped. Provenance: reference for the weight, guess for the cap and the drop.
 - **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
   they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
   shopper who leaves cannot bank it. Provenance: guess.
-- **The goal's running out closes the station with what was banked** (2026-12-19): 4602 failing while 4601 runs succeeds
-  4601 with its count, so the run goes on, and the station is not won (`PublicEvents` pays a station whose goal failed
-  nothing). Basis: the same rule the Bargain Basement's four-minute gate uses. Provenance: guess.
+- **The clock is a bonus: running out costs only the bonus** (2026-12-20): 4602 failing does not close 4601, so the station
+  goes on until its count is 80. Retail: "Shop till you drop as fast as you can" (4:10, optional) ran out in B and H (seen),
+  and the station went on to 80 (seen). The lines for the clock missed (638562) and the ordinary end (638563) are not sent
+  (see Not done). The run's pay does not count a station whose time goal failed, so the goal is no longer in
+  `run.time_goals` (a DEF line in the same branch: the bonus is not the station's loss). Provenance: seen (the behaviour);
+  the DEF change follows from it.
 - **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings 18-36 m
   from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), at the floor's
   height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
