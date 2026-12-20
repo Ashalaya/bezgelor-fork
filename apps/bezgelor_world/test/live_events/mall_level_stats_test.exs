@@ -24,7 +24,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStatsTest do
         "STATS class=#{class} real=50 props=#{inspect(Enum.sort(real50), limit: :infinity)}"
       )
 
-      for level <- [10, 25, 35] do
+      for level <- [10, 15, 25, 35] do
         gear = Kit.gear(class, level, :quest)
         # A boosted player: its own level's items, their power scaled to level 50 (variant b).
         boosted =
