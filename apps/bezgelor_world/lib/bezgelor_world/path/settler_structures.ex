@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   whose description starts "Settler Template - Improvement" or "Settler Improvement" ("Settler
   Template - Improvement - Activate - Max Health - Tier1": 25864, the Basic Max Health Station of
   the Maximum Health Booster). When several are, the one whose description names the tier
-  ("Tier2" for the second), then the builder's faction ("Exile", "Dominion"), then the lowest id.
+  ("Tier2" for the second), then the builder's faction ("Exile", "Dominion" or "Dom"), then the
+  lowest id.
 
   Where the client names none (a display spell with no effect, or a structure of several units),
   `priv/data/settler_structures.json` does, each group with its basis and provenance: the
@@ -230,20 +231,22 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   defp tier_key(_), do: nil
 
   defp pick(candidates, tier, faction_id) do
-    tier_tag = "Tier#{tier + 1}"
+    tier_tag = ~r/\bTier ?#{tier + 1}\b/i
     side = faction_word(faction_id)
 
     candidates
     |> Enum.sort_by(fn {id, description} ->
-      {if(String.contains?(description, tier_tag), do: 0, else: 1),
-       if(side && String.contains?(description, side), do: 0, else: 1), id}
+      {if(Regex.match?(tier_tag, description), do: 0, else: 1),
+       if(side && Regex.match?(side, description), do: 0, else: 1), id}
     end)
     |> hd()
     |> elem(0)
   end
 
-  defp faction_word(167), do: "Exile"
-  defp faction_word(166), do: "Dominion"
+  # The designers wrote the side three ways: "Exile"/"Exile1", "Dominion", and "Dom"/"DOM"
+  # (the Harvest Guides 23081/25852/25854 say "Tier1 Dom").
+  defp faction_word(167), do: ~r/\bExile/i
+  defp faction_word(166), do: ~r/\bDom(inion)?\b/i
   defp faction_word(_), do: nil
 
   # display spell -> [{creature_id, description}] of the Settler improvement creatures it activates

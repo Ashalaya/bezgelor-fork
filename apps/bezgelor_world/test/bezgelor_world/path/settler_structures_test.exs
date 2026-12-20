@@ -18,6 +18,14 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     assert [{25_873, 0, 0}] = SettlerStructures.units(group(12), 0)
   end
 
+  test "the builder's side picks the side's creature, also where the designers wrote \"Dom\"" do
+    # Harvest Guide (Wilderrun, Rotwood): "... Tier1 Exile ..." 21114 and "... Tier1 Dom ..." 23081.
+    assert [{21_114, 0, 0}] = SettlerStructures.units(group(2282), 0, 167)
+    assert [{23_081, 0, 0}] = SettlerStructures.units(group(2282), 0, 166)
+    assert [{25_852, 0, 0}] = SettlerStructures.units(group(2282), 1, 166)
+    assert [{25_854, 0, 0}] = SettlerStructures.units(group(2282), 2, 166)
+  end
+
   test "the groups the client names no creature for come from the data file" do
     assert [{18_838, 0, 0}] = SettlerStructures.units(group(2619), 0)
 
@@ -95,7 +103,9 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     groups = Paths.improvement_groups_for_depot(26_502)
 
     for id <- [482, 483, 484] do
-      assert [{_creature, {x, y, z}, _yaw}] = SettlerStructures.stand(group(id), 0, 166, groups, star_comm, 1387)
+      assert [{_creature, {x, y, z}, _yaw}] =
+               SettlerStructures.stand(group(id), 0, 166, groups, star_comm, 1387)
+
       assert_in_delta y, -1326.34, 6.0
       assert :math.sqrt((x + 2678.272) ** 2 + (z + 5912.436) ** 2) < 8.0
     end
