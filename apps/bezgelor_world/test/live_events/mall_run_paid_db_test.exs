@@ -25,6 +25,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   use BezgelorWorld.ScriptCase, async: false
 
   import BezgelorDb.DataCase, only: [account_with_character: 1]
+
+  alias BezgelorWorld.Zone.InstanceSupervisor
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorDb.Inventory
@@ -149,6 +151,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   defp play_until_showroom(zone, player) do
+    play_stations(zone, player, 2)
+    await_status(zone, @showroom_gather, :active)
+  end
+
+  # The greeting, then the first `n` stations of the drawn run, each when the run comes to it.
+  defp play_stations(zone, player, n) do
     move(zone, player, wl(@entry))
     await_status(zone, @greeter, :active)
 
@@ -162,14 +170,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     assert Enum.sort(stations) == [@ferris_gather, @bargain_gather], "drawn: #{inspect(stations)}"
 
-    for station <- stations do
+    for station <- Enum.take(stations, n) do
       case station do
         @bargain_gather -> play_bargain(zone, player)
         @ferris_gather -> play_ferris(zone, player)
       end
     end
-
-    await_status(zone, @showroom_gather, :active)
   end
 
   defp play_bargain(zone, player) do
@@ -246,6 +252,89 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     leave(zone, player)
     assert cold_cash(id) == 90
+    assert script_errors(zone) == []
+  end
+
+  # The zone is stopped and started again as a server restart does: its run, its objectives and its
+  # stations are the zone's own memory, and the instance comes back with nothing running.
+  defp restart(_zone) do
+    _ = InstanceSupervisor.stop_instance(@mall, 4_303)
+    zone()
+  end
+
+  test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the run paid #{cold_cash(id)}, not 45, before the restart")
+
+    zone = restart(zone)
+    assert cold_cash(id) == 45, "the restart changed ColdCash to #{cold_cash(id)}"
+
+    # The next login: nothing is running, and nothing pays for the finished run.
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    await_status(zone, @greeter, :active)
+    assert status(zone, @showroom_gather) != :succeeded, "the finished run is still running"
+    assert cold_cash(id) == 45, "the next login paid #{cold_cash(id)}, not 45"
+    leave(zone, player)
+    assert cold_cash(id) == 45
+    assert script_errors(zone) == []
+  end
+
+  test "a restart in the middle of a run pays nothing for it, and the next run is a fresh one",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    play_stations(zone, player, 1)
+    assert cold_cash(id) == 0
+
+    zone = restart(zone)
+    assert cold_cash(id) == 0, "a restart mid-run paid #{cold_cash(id)}"
+
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    await_status(zone, @greeter, :active)
+
+    assert status(zone, @bargain_gather) != :succeeded,
+           "the interrupted run's station carried over"
+
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the full run after the restart paid #{cold_cash(id)}, not 45")
+
+    leave(zone, player)
+    assert cold_cash(id) == 45
+    assert script_errors(zone) == []
+  end
+
+  test "leaving after the first station pays nothing, and re-entering starts a fresh run", %{
+    character: character
+  } do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    play_stations(zone, player, 1)
+    assert cold_cash(id) == 0
+
+    leave(zone, player)
+    assert cold_cash(id) == 0, "leaving after a station paid #{cold_cash(id)}"
+
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    await_status(zone, @greeter, :active)
+    assert status(zone, @bargain_gather) != :succeeded, "the left run's station carried over"
+
+    play_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 45 end, 5_000) ||
+             flunk("the fresh run paid #{cold_cash(id)}, not 45")
+
+    leave(zone, player)
+    assert cold_cash(id) == 45
     assert script_errors(zone) == []
   end
 end
