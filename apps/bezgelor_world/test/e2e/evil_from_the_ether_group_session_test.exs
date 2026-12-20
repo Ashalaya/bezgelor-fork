@@ -119,12 +119,20 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
   # The use's ServerSpellStart (the server's cast id u32, Spell4 18 bits): a spell that opens a game is answered as the
   # client does, 3 when it starts and 1 when it is won (ClientSpellClientSideInteraction).
   defp play_game(client) do
-    {client, <<cast_id::little-32, spell::little-32, _::binary>>} = TestClient.expect(client, :server_spell_start, 10_000)
-    {:ok, spell4} = BezgelorData.Store.get(:spells, Bitwise.band(spell, 0x3FFFF))
+    {client, answers} = TestClient.collect(client, 1_500)
 
-    if BezgelorWorld.Spell.CastMethod.of(spell4) == 5,
-      do: client |> answer(cast_id, 3) |> answer(cast_id, 1),
-      else: client
+    case Enum.find(answers, fn {op, _} -> op == :server_spell_start end) do
+      {_, <<cast_id::little-32, spell::little-32, _::binary>>} ->
+        {:ok, spell4} = BezgelorData.Store.get(:spells, Bitwise.band(spell, 0x3FFFF))
+
+        if BezgelorWorld.Spell.CastMethod.of(spell4) == 5,
+          do: client |> answer(cast_id, 3) |> answer(cast_id, 1),
+          else: client
+
+      # an instant use opens no cast and no game
+      nil ->
+        client
+    end
   end
 
   defp answer(client, cast_id, response) do
