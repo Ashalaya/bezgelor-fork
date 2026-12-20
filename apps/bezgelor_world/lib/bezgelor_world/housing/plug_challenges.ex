@@ -43,7 +43,14 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   stands on the ground beside it (`feeder_spot/0`), and the Bigpig's spawn point and the Flying
   Cubigs over it by a rule of ours (a **guess**). The
   Ice Pond's Anomaly Scanner stands where a recording shows it, between a snow boulder of the
-  cell and the ice. `place/2` puts an offset on a plot. A layout belongs to a plug world
+  cell and the ice. The Eldan Excavation's four units, invisible, stand on the props that draw
+  their objects (a machine, a fallen panel, a pod in a crater, a statue's lap), and its Research
+  Desk in front of the crates with books beside the machine, in reach from where the machine is
+  used, as a recording shows the start (the spot: a **guess**), the Lopp Party's
+  Celebratory Incense, invisible, beside the hookah where a recording shows it used
+  (`incense_spot/0`), and the Bone Pit's Spirit Zapper by the pit's camp where a recording shows
+  it; the Bone Pit's three Spirit Trappers stand around the pit by a rule of ours (a **guess**).
+  `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
 
@@ -97,6 +104,10 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   # shows beside the player who has just used the feeder.
   @feeder_spot {-1.0, 0.0, 0.0}
   @invisible_display 21_780
+
+  # The Spirit Trappers' StandStates (`trapper_lit/0`, `trapper_dark/0`).
+  @trapper_lit 5
+  @trapper_dark 3
 
   # The Cubig Feeder's Bigpig Spawnpoint (Creature2 47863, invisible): the Bigpig the feeder
   # brings (45439, a Cubig drawn at modelScale 2.0, 4.4 m wide and 8.3 m long by its model's header
@@ -160,6 +171,14 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   # snowman and the fir). Derived from the recording and the cell's props.
   @ice_pond_scanner {-9.6, 0.0, 1.4}
 
+  # The Lopp Party's Celebratory Incense (Creature2 42280, its own model the Lopp carrot hookah): on
+  # the ground 0.8 m south of the hookah that stands among the benches under the lanterns at the
+  # plot's north end (PRP_Hookah_LoppCarrot_000, its collision mesh 5.3 m high, from 3.7 to 0.4 m
+  # north of the unit), where a recording shows the incense used, drawn as the invisible man as the
+  # Cubig Feeder is (`feeder_spot/0`): a unit inside the hookah's mesh could not be used. Derived
+  # from the recording and the cell's props.
+  @incense_spot {-6.2, 0.0, -19.3}
+
   # Plug world id => the discs {dx, dz, radius} that are its challenges' area, for a plug whose
   # area is less than its plot (`area/2`). The Ice Pond's: the ice, and the ground within 3 m of
   # its scanner (with the margin, the scanner's 5 m use reaches no farther).
@@ -220,11 +239,66 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     # -1024.25. Its facings 0, 1 and 3 name worlds 1877 and 1700, whose cells hold only a build
     # animation or an under-construction sign. The Ice Anomalies are spawned on the ice
     # (`ice/0`) while a player runs the challenge.
-    1966 => [{42_370, @ice_pond_scanner, 0.0}]
+    1966 => [{42_370, @ice_pond_scanner, 0.0}],
+    # Eldan Excavation (plug 306, facing 2): world 1882, cell x -21280..-21248, z -32032..-31968,
+    # ground -1025.125. Its four units and the Research Desk are drawn as the invisible man (their
+    # Creature2 rows say so): the cell's props draw the objects, and each unit stands on the top of
+    # its prop's collision mesh, where the client's sight test reaches it.
+    1882 => [
+      # Decryption Machine: the bot reprogrammer under the green powerfield sphere at the north end of
+      # the deck (PRP_BotReprogrammer_Protostar_BrownGrey_000, its mesh 1.3 to 2.8 m).
+      {37_741, {-4.8, 2.8, 8.1}, 0.0},
+      # Eldan Fragments: the large Eldan panel lying at the deck's edge
+      # (PRP_Ruins_EldanTowerPanel_Large_000, its mesh 1.4 to 2.1 m), 2.8 m east of the machine.
+      {37_740, {-2.0, 2.1, 8.5}, 0.0},
+      # Curious Power Module: the glowing pod at the bottom of the crater west of the deck
+      # (PRP_Floor_Pod_EnergySwitch_000, its top at -0.3 m).
+      {37_742, {-7.7, -0.3, 1.2}, 0.0},
+      # Ancient Eldan Statue: the lap of the kneeling Eldan statue in the crater beside the Defiance
+      # generator (PRP_Statue_KneelingFemaleEldan_000, 1.2 m there), reached from the grass west of it.
+      {37_743, {8.0, 1.2, 19.0}, 0.0},
+      # Research Desk, which starts the challenge: on the deck's floor in front of the crates with
+      # books beside the machine (PRP_Crate_FramedWood_SilverBrown_000 and PRP_Books_Generic_005 at
+      # -7.66, 11.68), 3.1 m from the machine. A recording shows the clock at its full 1:40 with the
+      # machine's window already open, so the start was in reach from where the machine is used.
+      {41_266, {-6.75, 1.5, 10.5}, 0.0}
+    ],
+    # Lopp Party (plug 344, facing 2): world 1961, cell x -20768..-20736, z -28960..-28896, ground
+    # -1024.125. The Shiny Vind are spawned for a player who runs the challenge
+    # (`BezgelorWorld.Scripts.Housing.ShinyVindChase`).
+    1961 => [{42_280, @incense_spot, 0.0, %{display_info: @invisible_display}}],
+    # The Bone Pit (plug 128, every facing): world 1701, cell x -29472..-29440, z
+    # -26912..-26880, ground -1025.0. The pit is about 16 m across and 4 m deep, its centre near
+    # the cell's. The Spirits of the Darned are spawned in it by the Spirit Zapper's script
+    # (`BezgelorWorld.Scripts.Housing.ThatsTheSpirit`).
+    1701 => [
+      # Spirit Zapper: on the pit's west rim beside the camp's crates (PRP_Crate_SmugglerWeapon_Brown_000
+      # 2.0 m west), where a recording shows it; the terrain's height there.
+      {37_881, {-6.5, 1.0, 9.0}, 0.0},
+      # Spirit Trappers: on the grass around the pit, 13 to 16 m from its centre, one south, one
+      # north-west and one north-east. Guess: a recording shows dish-shaped pedestals around the pit
+      # ("in front of the pit, far left, far right"); no source gives their places. One per
+      # Creature2 row ("Ghost Trap 1", 2 and 3). Each comes lit, in its model's second state
+      # (`trapper_lit/0`; the script darkens one that takes a spirit).
+      {37_868, {4.5, 0.5, 13.5}, 0.0, %{stand_state: @trapper_lit}},
+      {37_873, {-12.0, 0.5, -7.5}, 0.0, %{stand_state: @trapper_lit}},
+      {37_874, {12.5, 0.5, -8.0}, 0.0, %{stand_state: @trapper_lit}}
+    ]
   }
 
   @doc "WorldZone id of the Housing zone (1630)."
   def housing_zone, do: @housing_zone
+
+  @doc """
+  The StandState of a Spirit Trapper that takes spirits: State2 (5), whose idle its model
+  (PRP_GeothermalMonitoringStation_Grey_003) has with the turns from and back to State0
+  (AP_State0_State2, AP_State2_Idle, AP_State2_State0). Guess: that the second state is the lit
+  dish the recording shows; State0 (3) is the dark one.
+  """
+  def trapper_lit, do: @trapper_lit
+
+  @doc "The StandState of a Spirit Trapper that has just taken a spirit: State0 (3)."
+  def trapper_dark, do: @trapper_dark
 
   @doc "The margin around a plot's rectangle that is still its challenge's area (m)."
   def margin, do: @margin
@@ -408,6 +482,9 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
 
   @doc "The Creature2DisplayInfo of the invisible man, which the Cubig Feeder unit is drawn as."
   def invisible_display, do: @invisible_display
+
+  @doc "Where the Lopp Party's Celebratory Incense stands, as an offset from its cell's centre and ground."
+  def incense_spot, do: @incense_spot
 
   @doc "The plug worlds that have a layout."
   def layout_worlds, do: Map.keys(@layouts)

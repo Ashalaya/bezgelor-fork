@@ -1282,6 +1282,20 @@
    "basis": "Retail recording: Watch WildStar, 'WildStar Housing - Whirlwind 1x1 Plot (Riders on the Storm)', 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8&t=69. Timer at the start: 0:59; housing challenge; the tracker is first readable at 1:09.5 with 00:59 and 1/18 (the first crystal touched started it), 00:58 at 1:10; 2014 client, read as 1:00."
   },
   {
+   "id": 632,
+   "name": "Cracking the Code",
+   "duration_ms": 100000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'How To: \"Cracking the Code\" Challenge [Wildstar Housing - Eldan Excavation]', 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8&t=17. Timer when first seen: 1:40; housing challenge; the interface is hidden until 0:17.0, where the tracker reads 01:40 (0/20) with the Decryption Machine's window open, 01:39 at 0:17.5; the start is not seen. Read as 1:40, the shortest limit it shows (1:45 would have started 4 s before the interface returns)."
+  },
+  {
+   "id": 636,
+   "name": "That's the Spirit!",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'Challenge Guide: That's the Spirit! [Wildstar Housing - Bone Pit FABkit]', 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs&t=6. Timer at the start: 2:59; housing challenge; the tracker fades in at 0:06.5 with 02:59 (0/20) after the Spirit Zapper's use, 02:59 at 0:07.0, 02:58 at 0:07.5; 2014 client, read as 3:00."
+  },
+  {
    "id": 647,
    "name": "Tanglevine Trouble",
    "duration_ms": 420000,

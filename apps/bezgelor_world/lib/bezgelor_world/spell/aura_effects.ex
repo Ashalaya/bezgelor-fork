@@ -603,9 +603,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   # DisguiseOutfit (112): the Creature2OutfitInfo in dataBits00 is worn over the unit's gear while the aura lasts (on a player:
-  # `Zone.OutfitAuras`, Fragment Zero's Space Helmet).
+  # `Zone.OutfitAuras`, Fragment Zero's Space Helmet), and the ItemDisplay in dataBits01 in the main weapon's place (the
+  # Bone Pit's Spirit Zapper, the Galeras rocket launchers).
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
-    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{outfit_info: Map.get(effect, :dataBits00, 0)})
+    do:
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+        outfit_info: Map.get(effect, :dataBits00, 0),
+        weapon_display: Map.get(effect, :dataBits01, 0)
+      })
 
   # ChangePlane (133) into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
   # 3.5 s. Removes all CC effects and drops the caster from any creature threat lists", Spell4 58428-58444)
