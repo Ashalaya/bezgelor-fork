@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   The content's own event is told by PublicEvent's type: 19 an expedition, 1 a dungeon (the raids' events are of type 1
   too, so the instance must be a dungeon), 7, 8, 12, 13, 14, 15 and 18 one adventure each. The two holiday
   expeditions' events are of type 0 and are named: the client's matching table lists their worlds (3044, 3094) with
-  the expeditions. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
+  the expeditions. They have no Prime form there (match types 11 and 15 do not list them), so they do the steps for any
+  expedition and never a Prime one, whatever difficulty the instance has. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
 
   Designed (docs/design/designed-values.md, Quests). Not here: PvP matches (21217, 21369 and the contracts), World
   Stories and housing expeditions, which have no public event of the server's that says they were completed.
@@ -23,7 +24,7 @@ defmodule BezgelorWorld.Quest.ContentSteps do
 
   @typedoc "The content a public event completes: its kind, difficulty, world and the medal earned (0 none, 1 bronze)."
   @type finish :: %{
-          kind: :expedition | :dungeon | :adventure,
+          kind: :expedition | :holiday_expedition | :dungeon | :adventure,
           veteran?: boolean(),
           world_id: non_neg_integer(),
           medal: non_neg_integer()
@@ -74,9 +75,12 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   end
 
   @doc "The kind of content whose end public event `event_id` is, or nil (a side event, a raid, the open world)."
-  @spec content_kind(non_neg_integer(), map() | nil) :: :expedition | :dungeon | :adventure | nil
+  @spec content_kind(non_neg_integer(), map() | nil) ::
+          :expedition | :holiday_expedition | :dungeon | :adventure | nil
   def content_kind(event_id, _instance) when event_id in @first_halves, do: nil
-  def content_kind(event_id, _instance) when event_id in @holiday_expeditions, do: :expedition
+
+  def content_kind(event_id, _instance) when event_id in @holiday_expeditions,
+    do: :holiday_expedition
 
   def content_kind(event_id, instance) do
     case Store.get(:public_events, event_id) do
@@ -98,6 +102,8 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   @spec steps(finish()) :: [non_neg_integer()]
   def steps(%{kind: :expedition, veteran?: veteran?}),
     do: @expeditions ++ if(veteran?, do: @prime_expeditions, else: [])
+
+  def steps(%{kind: :holiday_expedition}), do: @expeditions
 
   def steps(%{kind: :dungeon, veteran?: false}), do: @dungeons
 

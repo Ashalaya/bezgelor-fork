@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.EntityId
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
@@ -81,7 +82,7 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
     end
 
     test "the holiday expeditions" do
-      for id <- [597, 679], do: assert(ContentSteps.content_kind(id, nil) == :expedition)
+      for id <- [597, 679], do: assert(ContentSteps.content_kind(id, nil) == :holiday_expedition)
     end
 
     test "not a raid, whose event is of the dungeons' type, nor the first half of Rage Logic, nor a side event" do
@@ -107,6 +108,18 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
 
       prime = ContentSteps.completed_by(680, @prime_expedition, 3180, 1)
       assert 21_216 in prime and 21_219 in prime and 21_220 in prime
+    end
+
+    test "a SuperMall or Quiet Downs run counts as any expedition, never as a Prime one" do
+      for {event, world} <- [{679, 3094}, {597, 3044}],
+          instance <- [@expedition, @prime_expedition, nil] do
+        assert Enum.sort(ContentSteps.completed_by(event, instance, world, 3)) == [
+                 21_216,
+                 21_368,
+                 21_521,
+                 21_522
+               ]
+      end
     end
 
     test "the key's dungeon is one of the four it names" do
@@ -154,6 +167,32 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
       refute Enum.any?(progress_sent(), &(elem(&1, 0) == 10_493))
     end
 
+    for {name, difficulty} <- [normal: 0, veteran: 1] do
+      test "a SuperMall run on #{name} difficulty does not, and does Lend a Hand's" do
+        hold(10_493, 21_220)
+        index = hold(10_504, 21_216)
+        finish_event(679, %{kind: :expedition, difficulty: unquote(difficulty), prime_level: 0})
+        sent = progress_sent()
+        refute Enum.any?(sent, &(elem(&1, 0) == 10_493))
+        assert {10_504, index, 1} in sent
+      end
+    end
+
+    test "a run that is reset does not" do
+      hold(10_493, 21_220)
+      zone = start_event(680, @prime_expedition)
+      assert :ok = activity(zone, {:stop, 680, :reset})
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 10_493))
+    end
+
+    test "a player who left before the end gets nothing from it" do
+      hold(10_493, 21_220)
+      zone = start_event(680, @prime_expedition)
+      assert {:ok, _} = Instance.leave(zone, EntityId.player(@character))
+      assert :ok = activity(zone, {:stop, 680, :success})
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 10_493))
+    end
+
     test "Lend a Hand counts a normal run once" do
       index = hold(10_504, 21_216)
       finish_event(680, @expedition)
@@ -183,6 +222,13 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
   end
 
   defp finish_event(event_id, instance, result \\ :success) do
+    zone = start_event(event_id, instance)
+    assert :ok = activity(zone, {:stop, event_id, result})
+    await_packet(:server_public_event_end)
+  end
+
+  # A zone with the event running and the character in it.
+  defp start_event(event_id, instance) do
     event = %{
       "id" => event_id,
       "start" => %{"kind" => "script"},
@@ -199,8 +245,7 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
     enter(zone, connection(), position: {1.0, 0.0, 1.0}, id: @character)
     assert :ok = activity(zone, {:start, event_id, :gm})
     await_packet(:server_public_event_start, 3_000)
-    assert :ok = activity(zone, {:stop, event_id, result})
-    await_packet(:server_public_event_end)
+    zone
   end
 
   # The ServerQuestObjectiveUpdate packets sent in the next moment: {quest, index, progress}.

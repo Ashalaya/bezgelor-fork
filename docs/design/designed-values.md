@@ -5665,7 +5665,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   adventure, so the text alone says what completes them; Lend a Hand's text adds "Standard or Prime". The content's
   end is its own public event's success, told by PublicEvent's type (19 an expedition, 1 a dungeon, 7, 8, 12 to 15 and
   18 an adventure); the holiday expeditions' events 597 and 679 (type 0) count because the matching table lists their
-  worlds with the expeditions. Every member the event pays is credited, however they came in: the quests say "Use the
+  worlds with the expeditions, for the steps that ask for any expedition only: they have no Prime form. A failed or
+  reset run does nothing, nor does one the player left before its end. Every member the event pays is credited, however they came in: the quests say "Use the
   Content Finder", and whether a run entered on foot counted is not known. Not covered: PvP matches, World Stories
   and housing expeditions. Where: `Quest.ContentSteps`, `Zone.PublicEvents` (the reward). Status: designed
   (client-derived reading).
