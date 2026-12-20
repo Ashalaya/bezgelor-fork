@@ -54,6 +54,15 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
   defp advance(zone, objective, n \\ 1),
     do: assert(:ok = activity(zone, {:advance, 781, objective, n}))
 
+  # A step is advanced when it is open, unless it is done already (its creature was among those put down).
+  defp do_step(zone, objective, n) do
+    assert eventually(fn -> match?(%{status: s} when s in [:active, :succeeded], objective(zone, objective)) end, 30_000),
+           "objective #{objective} is #{inspect(objective(zone, objective))}"
+
+    if objective(zone, objective).status == :active, do: advance(zone, objective, n)
+    status(zone, objective, :succeeded)
+  end
+
   defp move(zone, player, position),
     do: Instance.player_moved(zone, player, position, {0.0, 0.0, 0.0})
 
@@ -111,8 +120,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
 
     step = fn objective, n ->
       pacify.()
-      status(zone, objective, :active)
-      advance(zone, objective, n)
+      do_step(zone, objective, n)
     end
 
     to_controls(zone, player, step)
@@ -129,7 +137,9 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     status(zone, 4920, :succeeded)
   end
 
-  setup ctx do
+  setup ctx, do: if(ctx[:pure], do: :ok, else: start(ctx))
+
+  defp start(ctx) do
     zone = efte_zone()
     conn = connection()
     player = enter(zone, conn, position: wl(50_210), id: 7_701, health: 100_000_000)
@@ -137,10 +147,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     assert eventually(fn -> public_events(zone)[781] end, 3_000)
 
     if ctx[:controls] do
-      to_controls(zone, player, fn objective, n ->
-        status(zone, objective, :active)
-        advance(zone, objective, n)
-      end)
+      to_controls(zone, player, &do_step(zone, &1, &2))
     else
       to_hall(zone, player)
       assert eventually(fn -> count(zone, @portal) == 1 end, 10_000)
@@ -230,6 +237,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     assert script_errors(zone) == []
   end
 
+  @tag :pure
   test "Prime brings the veteran organisms, and they count the same" do
     actions =
       EvilFromTheEther.Event.on_public_event_phase(17, %BezgelorWorld.Script.Context{
@@ -240,6 +248,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     refute Enum.any?(actions, &match?({:spawn, 71_133, _, _}, &1))
   end
 
+  @tag :pure
   test "a portal cannot be targeted" do
     assert [{:set_flags, 5, %{untargetable: true}}] ==
              EvilFromTheEther.on_add_to_map(
@@ -306,6 +315,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
   end
 
   describe "the way back to the group" do
+    @tag :pure
     test "the dead wake at the nearest place the group has reached, never back on the ship from the upper deck" do
       wake = fn at, reached ->
         {:ok, %{position: to}, _} =
