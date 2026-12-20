@@ -69,8 +69,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunDefinitionTest do
     # (the first station's timed bonus: open with it, done in time)
     assert 4543 in Map.get(alongside, 4476, [])
     assert 4543 in Map.get(succeed_with, 4476, [])
-    # (a bonus beside a step that is only met when its step is)
-    assert 4559 in Map.get(alongside, 4502, [])
+
+    # (the Doorbuster's clock: its script opens it eight seconds into the first store, so it is offered with
+    # that store and not opened beside it, and it succeeds with the last store)
+    assert 4559 in Map.get(definition().offers, 4502, [])
+    refute 4559 in Map.get(alongside, 4502, [])
+    assert 4559 in Map.get(succeed_with, 4505, [])
   end
 
   test "the three abilities name a spell and the creatures it counts on" do

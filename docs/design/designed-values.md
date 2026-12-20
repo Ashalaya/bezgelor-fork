@@ -11385,6 +11385,30 @@ four minutes (4608), with five optional Golden Protostar Bobbleheads (4572) besi
 - `The bobbleheads stand where they are, and nothing is despawned when the station ends` — they are hidden, not scattered, and the store's units belong to the instance: a run that plays the station again finds them where they stand — `Scripts.Winterfest.BargainBasement` — designed
 - `Presentation: the plushies hop (ServerEntityCommand's walk path) and the bobbleheads hold still; neither plays a line, an emote or a visual effect yet` — the client's rows give the units' activation texts but no idle animation, emote or sound for the station; the announcer's lines for it (texts 638724, 638751, 638753) are not in the mall's communicator data, so no talking head plays — `instances/protostar-supermall.json`, `talking_heads.json` — guess (nothing built)
 
+### The Doorbuster station
+
+The Doorbuster of the SuperMall (public event 679, world 3094; `Scripts.Winterfest.Doorbuster`): the group
+gathers at the stores (4537), then breaks the door of one store after the other, breaks its Doorbuster Presents
+and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all four stores before time runs out"
+(4559) beside them. "Recorded" below means seen in four player recordings of the station.
+
+- `The stores open one after the other in a fixed order, and fifteen gifts empty each` — the rows give the four steps, count 15 and virtual items 1180 to 1183, and the recordings show the same order in all four runs — definition 679 `run.stations` — derived
+- `The time limit (4559) opens 8 s after the first store` — recorded: 8.0 to 8.3 s in three runs; its 270 s are the row's `failureTimeMs` — `Scripts.Winterfest.Doorbuster:@clock_delay_ms` — derived (recordings)
+- `The time limit running out costs its bonus and nothing else on the spot: the stores stay open, the station is played to its end and the announcer says text 635730 instead of 635731` — the row marks 4559 optional and the client has both end lines; no recording shows a run out clock — `Scripts.Winterfest.Doorbuster` — derived
+- `A Doorbuster finished after the time limit is not a station won for the run's pay` — our rule, the same as the Bargain Basement's; nothing retail says so, and the row calls the limit optional — definition 679 `run.time_goals` — guess
+- `The announcer's lines (635724 at the gather, 635725 to 635728 as each store opens, 635731 or 635730 at the end) are communicator lines of Creature2 68307 to every player in the mall` — recorded, except 635730 — `Scripts.Winterfest.Doorbuster` — derived
+- `A present counts when its gift is taken, not when it breaks; every player who fought it has a gift of their own, and any member's gift counts for the store` — the steps are VirtualCollect rows; how retail shared a present between the members of a group is not known — `Zone.Loot.virtual_dropped/5` — guess (the sharing)
+- `An event unit leaves its gift also while the player has an earlier one waiting; a quest unit does not` — recorded: about ten presents broken before the gifts were taken, and the bar went from 0 to 66 percent at once — `Zone.Loot.virtual_dropped/5` — derived (recordings)
+- `A store's shutter is two units of the same display: the door that is broken (68250, 68329, 68331, 68333) and a door entity behind it (68187, 68328, 68330, 68332) that opens when the first one dies and stays open` — the mall's data places both at the same spot; recorded: the shutter slides down and the doorway stays open — `Scripts.Winterfest.Doorbuster` — derived
+- `A broken door leaves no gift, so a store takes fifteen presents` — the rows' TargetGroups (12401, 12402, ...) list the door and the wall beside the presents, but the client's text for the gift is "a prize found in a Doorbuster present you broke open" — script flag `no_gift`, `Zone.Loot.killed/4` — derived
+- `When a store's count is full its remaining presents break at once` — recorded, with the same burst — `Scripts.Winterfest.Doorbuster` — derived
+- `The doors and presents drop no ordinary loot` — recorded: no loot line while presents broke — script flag `no_loot` — derived
+- `The doors and presents do not aggro, swing or move` — recorded for the presents; a door is a shutter in a wall, but its row has a hostile faction and both share a model with an attack — script flags `passive`, `stationary` and `auto_attack` off, `Scripts.Winterfest.Doorbuster` — derived
+- `All four stores are stocked when a run starts, and a store is stocked again when its step opens` — the mall's placed units do not come back by themselves, and a door or presents broken before their turn would leave a store that cannot be emptied — `Scripts.Winterfest.Doorbuster` — designed
+- `A store whose presents are all broken with gifts still missing is stocked again after 10 s` — a gift lies there for one player and can leave with them — `Scripts.Winterfest.Doorbuster:@refill_ms` — designed
+- `Not shown: the shoppers' remarks about the sale (texts 684224, 684226, 684247, 684265, 684267, 684284)` — recorded, but not who says them or when — unknown
+- `Left to the client, and not yet checked in one: the impact sounds of the doors and presents (Creature2 soundImpactDescriptionIdTarget 4 and 10), their action sets (3810 for a door, State1 at its death; 3818 for a present, "Randomized Sparkles w/Invis Death", effects at its creation and death) and the arrows to the open door (the objective's row)` — the server sends none of these effects itself; whether the client plays the action sets unaided is not known, since the server sends such effects for a few other creatures (`BezgelorData.CreatureVisualEffects`) — unknown
+
 ## Challenges
 
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
