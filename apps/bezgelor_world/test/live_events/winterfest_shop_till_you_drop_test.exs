@@ -108,7 +108,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     end)
   end
 
-  test "the gather opens the station: the count beside the four-minute goal" do
+  test "the gather opens the station: the count beside the 250 s goal (four minutes ten seconds)" do
     e = at_the_station()
 
     assert e.objectives[@gather].status == :succeeded
@@ -130,13 +130,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
     {e, out} = bank(e, 1)
     assert e.objectives[@count].status == :succeeded
     assert e.objectives[@count].count == 80
-    # In time: the four-minute goal succeeds with it rather than running out.
+    # In time: the 250 s goal succeeds with it rather than running out.
     assert e.objectives[@timer].status == :succeeded
     assert Enum.any?(transitions(out), &match?({:objective, @timer, :succeeded, _}, &1))
     assert PublicEvent.contribution(e, @player.character_id) > 0
   end
 
-  test "out of time: the four-minute goal fails and the count stays open for the run to end" do
+  test "out of time: the 250 s goal fails and the count stays open for the run to end" do
     e = at_the_station()
     activated_at = e.objectives[@timer].activated_at
     assert is_integer(activated_at)
