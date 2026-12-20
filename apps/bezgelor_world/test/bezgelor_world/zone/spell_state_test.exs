@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Zone.SpellStateTest do
 
   # Read without `spell_state/2`, which this is about.
   defp bleeding?(zone, player) do
-    auras = :sys.get_state(zone_pid(zone)).player_info[player].auras
+    # The player's entry has no `:auras` key until its first effect lands.
+    auras = Map.get(:sys.get_state(zone_pid(zone)).player_info[player], :auras, %{})
     Enum.any?(Map.values(auras), &(&1.spell4_id == @bleed))
   end
 
