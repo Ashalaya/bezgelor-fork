@@ -3,8 +3,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
   Can a player's weapon break what the Doorbuster asks them to break (SuperMall in the Sky, world 3094,
   public event 679)? The four store doors (Creature2 68250, 68329, 68331, 68333) stand in faction 218 and
   the presents (68190, 68373, 68374, 68375) in faction 988. The station is played with the player's own
-  abilities, so a real cast (Kick, a Warrior's) has to hurt both, for an Exile and for a Dominion shopper,
-  and neither may fight back: a door and a present are no opponents.
+  abilities, so a real cast (Kick, a Warrior's) has to hurt both, for an Exile and for a Dominion shopper.
+  That neither fights back is in `BezgelorWorld.LiveEvents.WinterfestDoorbusterTest`.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -29,11 +29,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
       nil -> 0
       unit -> unit.entity.health
     end
-  end
-
-  defp player_health(zone, guid) do
-    {:ok, entity} = Instance.get_entity(zone, guid)
-    entity.health
   end
 
   # A shopper of its own for each unit: Kick's cost and cooldown are the caster's.
@@ -66,6 +61,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
         start_zone(
           world_id: @mall,
           instance_id: 4_800 + unquote(faction),
+          scripts: [
+            {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+            {:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}
+          ],
           instance: %{kind: :expedition, difficulty: 0, defeated: []}
         )
 
@@ -73,14 +72,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest do
         for creature <- @doors ++ @presents do
           player = shopper(zone, unquote(faction))
           unit = unit(zone, creature)
-          own = player_health(zone, player)
           before = health(zone, creature, unit.entity.guid)
 
           kick(zone, player, unit)
           hit? = eventually(fn -> health(zone, creature, unit.entity.guid) < before end, 3_000)
-
-          # The stores do not fight back.
-          assert player_health(zone, player) >= own
 
           {creature, hit?, before, health(zone, creature, unit.entity.guid)}
         end

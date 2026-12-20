@@ -124,6 +124,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     |> Enum.filter(&(&1.ai.state != :dead and (&1.entity.health || 0) > 0))
   end
 
+  defp health(zone, player) do
+    {:ok, entity} = Instance.get_entity(zone, player)
+    entity.health
+  end
+
   defp placed(creature) do
     Enum.filter(
       Instances.spawns(Instances.for_world(@mall), :normal),
@@ -331,6 +336,55 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     _ = Instance.info(zone)
     assert count(zone, step) == 5
     assert script_errors(zone) == []
+  end
+
+  test "a door and a present are no opponents: hit, they neither swing nor leave their place" do
+    zone = zone()
+    {_id, at_door} = shopper(zone)
+    {_id, at_present} = shopper(zone)
+    gather(zone, [at_door, at_present])
+    {_step, door, _wall, present, _item} = @first_store
+
+    # Each shopper stands beside a unit, within reach of a swing, and has hurt it.
+    beside =
+      for {player, creature} <- [{at_door, door}, {at_present, present}] do
+        [unit | _] = alive(zone, creature)
+        {x, y, z} = unit.entity.position
+        move(zone, player, {x - 2.0, y, z})
+        damage(zone, unit.entity.guid, player, 100)
+        {player, creature, unit.entity.guid, unit.entity.position, health(zone, player)}
+      end
+
+    # (a creature's swing comes every 1.5 s)
+    hurt = fn -> Enum.find(beside, fn {p, _, _, _, own} -> health(zone, p) < own end) end
+
+    with {player, creature, _, _, own} <- eventually(hurt, 6_000),
+         do: flunk("creature #{creature} hit back: #{health(zone, player)} of #{own} health left")
+
+    for {_, creature, guid, position, _} <- beside do
+      unit = Enum.find(alive(zone, creature), &(&1.entity.guid == guid))
+      assert unit.entity.position == position, "creature #{creature} left its place"
+      assert unit.entity.health < unit.entity.max_health, "creature #{creature} healed"
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "a present broken from across the store leaves its gift too" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    gather(zone, [player])
+    {_step, _door, _wall, present, item} = @first_store
+
+    [unit | _] = alive(zone, present)
+    {x, y, z} = unit.entity.position
+    move(zone, player, {x - 25.0, y, z})
+    damage(zone, unit.entity.guid, player, 100)
+    # (a zone tick or two, in which a unit may give up a target it cannot reach)
+    Process.sleep(1_000)
+    damage(zone, unit.entity.guid, player, @everything)
+    _ = Instance.info(zone)
+    assert gifts(zone) == [{:virtual, item}]
   end
 
   test "a store emptied of presents with gifts missing is stocked again" do
