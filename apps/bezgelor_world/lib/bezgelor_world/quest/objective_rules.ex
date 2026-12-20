@@ -804,7 +804,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
     16_585 => [{[:interact, :activate], 47_108}],
     16_586 => [{[:interact, :activate], 33_199}],
-    16_587 => [{[:interact, :activate], 34_955}]
+    16_587 => [{[:interact, :activate], 34_955}],
+    # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
+    # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
+    # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
+    16_257 => [{[:activate], 52_465}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an

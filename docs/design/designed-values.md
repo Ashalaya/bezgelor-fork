@@ -6103,6 +6103,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the cavern (12371-12374), and the captured vein stands 0.3 m from the first. The top-ups now stand on the other
   three. Where: `tools/designed_spawns/generate.py` `direction_spots`. Status: derived; the points' heights are the
   client's, the floor under them not checked in a client.
+- **Quest steps whose data is another creature's number** (2026-12-20). Five steps had designed props of a creature that
+  only shares a number with the step's `data`. Two need nothing: "Escape the blast" (12933, quest 6901) is a place, and
+  the Whistlewind Canimids of 7121 (quest 4985) are captured. Three have their own units now: the Exile Captives of
+  7942 (quest 5386; two of them stand twice for the count of six), the Holographic Recording Panels of 16300 (quest
+  9014; the fifth stands on the fifth point of QuestDirection 861, whose other four are the captured panels), and the
+  Golden Jabbits of 16257 (quest 8993; using one counts, as in the Dominion's 9003). The jabbits of the two quests are
+  counted each in their own area. Where: `tools/designed_spawns/generate.py` (`PLACEHOLDER_DATA`, `OWN_AREA_COUNT`),
+  `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the places of the
+  captives and jabbits are a ring on the step's marker, to be checked in the client.
 - **Poxbrew Enclave prisoners** (The New Plague, 5618): the three captured Black Hoods Cages
   (Creature2 13276) already take the cure, but the capture has no occupants. Creature2 13284 is
   the Enclave Prisoner for this quest and shares animation prerequisite 8402 with its cage.

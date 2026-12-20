@@ -601,6 +601,23 @@ ACTIVATE_GROUP = (14, 23)
 # Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
 NOT_UNIT_DATA = {16585, 16586, 16587}
 
+# The same for ActivateEntity and type 10 objectives whose `data` is the number of a nameless "[PH]" creature or a test unit:
+# objective -> the TargetGroup of its units, or None when nothing is to be placed.
+#  * "Escape the blast" (12933 of The Reaper's Harvest, 6901; `data` 4024, a "[PH]" citizen of Gallow) is a place to
+#    come to, at the end of the ride.
+#  * "Kill Whistlewind Canimid" (7121 of The Canimid Problem, 4985; `data` 1922, a "[PH]" pile of mill parts as a
+#    creature) is hidden and optional; as a TargetGroup the number is the canimids, 26 of them captured in that cave.
+#  * "Apply Shock Collars to Prisoners" (7942 of Due Process, 5386; `data` 2363, Alyosh, a world event's quest giver) has
+#    the four Exile Captives in its reward-pane group.
+#  * "Follow the Golden Jabbit" (16257 of Clean Room, 8993; `data` 1, the test unit "Generic Creature") has the jabbit's
+#    group there, which is the `data` of the same step in the Dominion's quest (16514 of Science Without Bounds, 9003).
+PLACEHOLDER_DATA = {12933: None, 7121: None, 7942: 2420, 16257: 8312}
+
+# Activation steps whose units are counted on their own markers, not all over the world: the Exile and the Dominion quest
+# above share one creature, the Golden Jabbit, in the Gilded Fields and the Auric Gardens, 550 m apart. Counted together,
+# the five of one quest left the other with none.
+OWN_AREA_COUNT = {16257, 16514}
+
 
 def display_entries(client_db):
     """Creature2DisplayGroupEntry rows by display group.
@@ -801,6 +818,8 @@ def main():
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
         if o['ID'] in NOT_UNIT_DATA:
             return None, []
+        if o['ID'] in PLACEHOLDER_DATA:
+            return 'activate', members(PLACEHOLDER_DATA[o['ID']])
         if t in KILL:
             return 'kill', [data]
         if t in KILL_GROUP:
@@ -830,7 +849,10 @@ def main():
         if t in ACTIVATE_GROUP:
             return 'activate', members(data)
         if t == 10:
-            return 'activate', [data] if data in creatures else members(data if data else tg)
+            # `data` is a TargetGroup (ObjectiveRules, Unknown10); a creature of the same number is another unit. "Activate
+            # the Holographic Recording" (16300 of From Genesis to Revelations, 9014): group 7933 is the recording panel
+            # 52589, creature 7933 a nameless "[PH]" undertaker of Malgrave.
+            return 'activate', members(data if data else tg) or ([data] if data in creatures else [])
         if t == 21:
             return 'activate', [data]
         if t == 28 and tg != 0:
@@ -2579,6 +2601,10 @@ def main():
                     if any(in_marker_area(p, mk) for p in captured_creatures[world]):
                         continue
                     needed = target - sum(1 for i in ids for p in placed[(world, i)] if in_marker_area(p, mk))
+                elif o['ID'] in OWN_AREA_COUNT:
+                    world = mk[0]['worldId']
+                    needed = target - sum(1 for i in ids for p in live_in_world[world].get(i, []) + placed[(world, i)]
+                                          if in_marker_area(p, mk))
                 else:
                     needed = target - sum(live_count(i) for i in ids)
                 if needed <= 0:
