@@ -1535,24 +1535,27 @@ Within each area the most gameplay-relevant entries come first.
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
   way, endless rows), from the tables (meaning, labels only).
-- **ChangePlane (Spell4Effects type 133), the Void:** while the aura lasts its
+- **ChangePlane (Spell4Effects type 133), the planes:** while the aura lasts its
   holder is seen in the planes of dataBits00 and sees those of dataBits01
-  (bit masks; every unit is in plane 1 otherwise). A creature neither aggroes
-  on nor keeps fighting a player in no plane it sees: it drops the player from
-  its threat list on its next combat tick (unlike stealth, which keeps a player
-  in a fight under way; GitHub #2509), and the player leaves combat once no
-  creature has them. When the aura ends the
-  player can be aggroed again. Basis: Void Slip's tooltip ("drops the caster
-  from any creature threat lists") on a spell with no ThreatModification row;
-  the values 4 (Void Slip, Avatus' Dimensional Rift), 5 ("Add Boss to Void")
-  and 1 ("Remove Boss from Void") read as masks; the order seen-in then sees
-  is that of ServerPlaneVisibilitySpellSlingerVoid's fields, which no row can
-  confirm (each row has the two equal). Not modelled: the plane does not keep
-  telegraphs, other players or the holder's own casts apart, dataBits04 is
-  not read, and the server does not send ServerPlaneVisibilitySpellSlingerVoid.
-  Where: `spell/aura_effects.ex`, `spell/auras.ex` `planes/1`, `seen_by?/2`,
-  `zone/creature_combat.ex` `in_plane?/2`. Status: designed (creatures only),
-  from the tables (the threat drop).
+  (bit masks; every unit is in plane 1 otherwise). A player's client is told of
+  each change with ServerPlaneVisibilitySpellSlingerVoid (0x0172, two 8-bit
+  masks) and draws the Void's sky itself while it sees plane 4 (ClientEvent 137
+  and 183, "SpellSlinger Void Plane Sky", prerequisite 28187, WorldSky 394;
+  GitHub #1039). It keeps the masks through a change of world and a logout, so
+  every zone entry sends plane 1. Basis: the values 4 (Void Slip, Avatus'
+  Dimensional Rift), 5 ("Add Boss to Void") and 1 ("Remove Boss from Void")
+  read as masks; the order seen-in then sees is that of the message's fields,
+  which no row can confirm (each row has the two equal). That the retail server
+  sent the message on these occasions is our reading of the client, not a
+  capture. Side effect from the client's own tables: it refuses to summon a
+  mount while it sees plane 4 (prerequisite 16018). The planes change nothing
+  for creatures: what they do is the next rule. Not modelled: hiding the units
+  of the other plane (the client has no code that does it from this message, so
+  whether and how retail did is unknown), telegraphs and casts across planes,
+  and dataBits04, which is not read. Where: `spell/aura_effects.ex`,
+  `spell/auras.ex` `planes/1`, `zone/player_auras.ex` `planes_packet/1`,
+  `zone/instance.ex` (zone entry). Status: from the client (the sky, the
+  message's layout), designed (when it is sent).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
@@ -1562,7 +1565,7 @@ Within each area the most gameplay-relevant entries come first.
   CCStateBreak row), and Avatus's Dimensional Rift (70511, 70512) puts units there
   the same way. Before, the client drew the golden ring and the fight went on.
   The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
-  stay looks. Not modelled: the second press that ends the Void early, and
+  only change the planes. Not modelled: the second press that ends the Void early, and
   whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
   `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
   designed (from the tooltip).

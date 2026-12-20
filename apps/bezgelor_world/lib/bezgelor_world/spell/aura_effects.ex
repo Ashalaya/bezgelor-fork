@@ -62,14 +62,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
       (PlanesCanBeSeen, PlanesCanSee; every row has the two equal). Units are in plane 1;
       Void Slip (Spell4Base 37920) and Avatus' Dimensional Rift move to 4, "Add Boss to
-      Void" to 5 (both). Creatures neither fight nor aggro on a player they cannot see
-      (`Auras.seen_by?/2`, `BezgelorWorld.Zone.CreatureCombat`): Void Slip's tooltip, "drops
-      the caster from any creature threat lists", has no ThreatModification row to do it.
+      Void" to 5 (both). A player's client is told (`BezgelorWorld.Zone.PlayerAuras`) and draws
+      the Void's sky. A timed row into the Void (`void_row?/1`) also drops its holder from every
+      creature's threat list and gives `aggro_immune: true` while it lasts: Void Slip's tooltip,
+      "drops the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71),
       Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
-      change). A timed ChangePlane into the Void (dataBits00 4, Void Slip) also drops its
-      holder from every creature's threat list and gives `aggro_immune: true` while it lasts. ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
+      change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
 
   **Acting on auras** (`{:remove_auras, guid, selector, reason, opts}`):
@@ -625,32 +625,29 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{outfit_info: Map.get(effect, :dataBits00, 0)})
 
-  # ChangePlane (133) into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
+  # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
+  # Into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
   # 3.5 s. Removes all CC effects and drops the caster from any creature threat lists", Spell4 58428-58444)
-  # and Avatus's Dimensional Rift. The client draws the plane; the server drops the holder from every
+  # and Avatus's Dimensional Rift. The client draws the Void's sky once it is told the planes
+  # (`Zone.PlayerAuras`); the server drops the holder from every
   # creature's threat list as it lands and, while it lasts, no creature starts a fight with it
   # (`aggro_immune`). GitHub #1989: before, only the golden ring was drawn and the fight went on.
-  # The dungeon "Add Boss to Void" rows (dataBits00 5, no duration) stay looks.
+  # The dungeon "Add Boss to Void" rows (dataBits00 5, no duration) only change the planes.
   defp run(@effect_change_plane, effect, effect_id, t, index, spell4, caster, acc) do
+    planes = {Map.get(effect, :dataBits00) || 0, Map.get(effect, :dataBits01) || 0}
+
     if void_row?(effect) do
       acc
-      |> then(&lasting(effect, effect_id, t, index, spell4, caster, &1, %{aggro_immune: true}))
+      |> then(&lasting(effect, effect_id, t, index, spell4, caster, &1, %{planes: planes, aggro_immune: true}))
       |> add_action({:threat, :all, t.unit.guid, :drop})
     else
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{planes: planes})
     end
   end
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
-
-  # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
-  defp run(@effect_change_plane, effect, effect_id, t, index, spell4, caster, acc),
-    do:
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
-        planes: {Map.get(effect, :dataBits00) || 0, Map.get(effect, :dataBits01) || 0}
-      })
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
   # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
