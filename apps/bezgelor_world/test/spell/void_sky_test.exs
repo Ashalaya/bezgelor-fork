@@ -47,7 +47,9 @@ defmodule BezgelorWorld.Spell.VoidSkyTest do
   end
 
   defp void_aura(zone, player) do
-    zone_state(zone).player_info[player].auras
+    # (a player who has had no aura since entering has no `:auras` yet)
+    zone_state(zone).player_info[player]
+    |> Map.get(:auras, %{})
     |> Map.values()
     |> Enum.find(&Map.has_key?(&1, :planes))
   end
