@@ -9405,8 +9405,12 @@ stated.
   on it, timed or until removed, and the ride's end removes them; a cast the rider's own state refuses
   (as the restriction refuses abilities, Spell4CCConditions) leaves the rider mounted, since it starts
   nothing. The client tables name nothing that removes 85563: removing it with the ride is our choice.
+  85563 stays only while the rider is under 85562 (Spell4Aura prerequisiteIdCasterPersistence 41771,
+  UnderSpell). A rider counts as under the spell that summoned its ride for as long as it rides: the
+  SummonMount row lasts until removed (flags 0x2).
   Where: `zone/mounts.ex` `ride_spells/1`, `spell/aura_effects.ex` `own_cc?/4`,
-  `spell/caster.ex` `refused_by_state?/2`, `zone/instance.ex` `dismount_player/3` and the cast path.
+  `spell/caster.ex` `refused_by_state?/2`, `spell/prerequisite.ex` (UnderSpell), `zone/instance.ex`
+  `dismount_player/3` and the cast path.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
