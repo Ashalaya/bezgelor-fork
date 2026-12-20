@@ -4672,6 +4672,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :pets_go_to,
     :proxy_tick,
     :proxy_pulse,
+    :field_pulse,
     :avoided,
     :glanced,
     :cast_started,
@@ -6361,6 +6362,9 @@ defmodule BezgelorWorld.Zone.Instance do
             {:proxy_pulse, caster_guid, pulse}, state ->
               proxy_pulse(state, caster_guid, pulse, now)
 
+            {:field_pulse, holder_guid, pulse}, state ->
+              field_pulse(state, holder_guid, pulse, now)
+
             _other, state ->
               state
           end)
@@ -6463,6 +6467,52 @@ defmodule BezgelorWorld.Zone.Instance do
             state,
             &cast_for(&2, caster_guid, %{spell4_id: &1}, now)
           )
+        end)
+    end
+  end
+
+  # A Settler protection field's tick (`Caster.periodic_tick/3`, `:field`): the row's damage on each
+  # unit round its holder that the field takes now (`Caster.field_targets/4`), as a periodic hit of
+  # the holder's.
+  defp field_pulse(state, holder_guid, %{effect: effect, spell4: spell4} = pulse, now) do
+    case unit_of(state, holder_guid, now) do
+      nil ->
+        state
+
+      holder ->
+        hit = %{
+          effect_unique_id: pulse.effect_unique_id,
+          caster_guid: holder_guid,
+          periodic: %{effect: effect, spell4: spell4, caster: holder}
+        }
+
+        opts = [caster_present: true, now: now] ++ live_damage_auras(state, holder_guid)
+
+        effect
+        |> Caster.field_targets(spell4, holder, spell_world(state))
+        |> Enum.reduce(state, fn target, state ->
+          hit
+          |> Caster.periodic_tick(target, opts)
+          |> Enum.reduce(state, fn
+            {:to_all, opcode, data}, state ->
+              send_near_unit(state, target.guid, opcode, data)
+              state
+
+            {:damage, _target, _amount, _source} = damage, state ->
+              apply_state_action(state, holder_guid, damage)
+
+            {:consume_absorb, victim, amount}, state ->
+              apply_state_action(state, holder_guid, {:consume_absorb, victim, {:at, now, amount}})
+
+            {:threat, _creature, _attacker, _change} = threat, state ->
+              aura_action(state, holder_guid, threat)
+
+            {:remove_auras, _target, _selector, _reason, _opts} = action, state ->
+              aura_action(state, holder_guid, action)
+
+            _other, state ->
+              state
+          end)
         end)
     end
   end
@@ -7421,6 +7471,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp aura_action(state, _guid, {:proxy_pulse, caster, pulse}),
     do: proxy_pulse(state, caster, pulse, now())
+
+  defp aura_action(state, _guid, {:field_pulse, holder, pulse}),
+    do: field_pulse(state, holder, pulse, now())
 
   # An attack was avoided (deflected): the victim's procs (51), and a creature
   # out of combat turns on the player it deflected (designed: a deflected

@@ -623,6 +623,17 @@ Within each area the most gameplay-relevant entries come first.
   of that shape are not changed. Where: `BezgelorWorld.Spell.Caster` (`pulse_row/3`, `pulse_targets/4`),
   `Spell.AuraEffects`, `Spell.DesignedLinks`, `Zone.Instance`. Status: client (spells, ranges, durations, the
   prerequisite), designed (the tick's reselection and the buff link).
+- **A Settler protection field hurts the other side round its holder** (2026-12-20, GitHub 2580). The Settler
+  "Friend or Foe" field (improvement 4516 of group 2276, Wilderrun; 46399 Dominion, 46733 Exile, 69075/69077
+  Grimvault) is an endless buff the depot gives its side's players, with a Damage row every 1 s (targetFlags 4, AoE
+  target constraints 352/354, parameter 7 at 0.2) and a target prerequisite naming the other side (19645: base faction
+  not 166 or 170; 19748 for the Exiles). As an endless spell's periodic Damage row it struck once at the cast, and the
+  prerequisite left that hit off as well, so no unit near the field took damage (playtest). Ours: for these four
+  spells only, cast by a player, the row goes on the holder, and each tick deals its damage to the units the
+  constraints take round the holder then (foes by `can_damage?`, the row's target prerequisite with the holder as the
+  other unit); the holder takes none. The other 157 endless rows of this shape keep their single hit. Where:
+  `BezgelorWorld.Spell.Caster` (`field_row/3`, `field_targets/4`), `Zone.Instance` (`field_pulse/4`). Status: client
+  (spells, rows, prerequisites, constraints), designed (the tick's reselection round the holder).
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic

@@ -4662,7 +4662,8 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
-        |> pulse_row(spell4, caster_unit))
+        |> pulse_row(spell4, caster_unit)
+        |> field_row(spell4, caster_unit))
     )
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
   end
@@ -4765,6 +4766,48 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def pulse_targets(_effect, _spell4, _caster_unit, _world), do: []
+
+  # A Settler "Friend or Foe" protection field (designed; docs/design/designed-values.md, "A Settler
+  # protection field hurts the other side round its holder"): an endless buff the depot gives its
+  # side's players (46399 Dominion, 46733 Exile, 69075/69077 Grimvault), whose Damage row (every
+  # 1 s, targetFlags 4, AoE target constraints 352/354, target prerequisite 19645/19748: not the
+  # holder's side) hurts the units round the holder. As an endless spell's periodic Damage row it
+  # struck once at the cast (`bound_periodic_damage/2`), and its target prerequisite left the holder
+  # itself out, so nothing was hurt. The row goes on the holder (`:field`, prerequisite kept in
+  # `:field_target_prereq`), and each tick hurts the units the constraints take round the holder
+  # then (`field_targets/4`). Only these four spells: 157 endless rows of other content have the
+  # same shape and keep what they did.
+  @settler_fields [46_399, 46_733, 69_075, 69_077]
+
+  defp field_row(row, %{id: id, duration: @endless_duration}, %{type: :player})
+       when id in @settler_fields do
+    if Map.get(row, :effectType) == @effect_damage and (Map.get(row, :tickTime) || 0) > 0 do
+      row
+      |> Map.put(:targetFlags, @target_caster)
+      |> Map.put(:field, true)
+      |> Map.put(:field_target_prereq, Map.get(row, :prerequisiteIdTargetApply, 0))
+      |> Map.put(:prerequisiteIdTargetApply, 0)
+    else
+      row
+    end
+  end
+
+  defp field_row(row, _spell4, _caster_unit), do: row
+
+  @doc """
+  The units a tick of a Settler protection field (`:field`, `field_row/3`) hurts: the units
+  `spell4`'s AoE target constraints take round `holder` now (foes, `Spell.AoeTargets`) that meet
+  the row's target prerequisite (`:field_target_prereq`) with the holder as the other unit.
+  """
+  @spec field_targets(map(), map(), map(), world()) :: [map()]
+  def field_targets(effect, spell4, %{position: {_, _, _} = at} = holder, world) do
+    %{ground_position: at, spell4: spell4}
+    |> AoeTargets.select(holder, world, &can_damage?/2)
+    |> Enum.filter(&(&1.guid != holder.guid))
+    |> Enum.filter(&proxy_target_holds?(Map.get(effect, :field_target_prereq, 0), &1, holder))
+  end
+
+  def field_targets(_effect, _spell4, _holder, _world), do: []
 
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.
@@ -5873,6 +5916,33 @@ defmodule BezgelorWorld.Spell.Caster do
     {targets, actions ++ action, proxies}
   end
 
+  # A Settler protection field (`field_row/3`): a lasting aura on its holder whose ticks hurt the
+  # units round it (`periodic_tick/3`, `:field`); the holder takes no damage.
+  defp apply_effect(
+         @effect_damage,
+         %{field: true} = effect,
+         effect_id,
+         t,
+         _index,
+         spell4,
+         caster_unit,
+         _opts,
+         acc
+       ) do
+    {targets, actions, proxies} = acc
+
+    periodic = %{
+      kind: :field,
+      effect: effect,
+      spell4: spell4,
+      caster: attacker(caster_unit),
+      tick_ms: effect.tickTime
+    }
+
+    aura = AuraEffects.aura(effect, effect_id, spell4, caster_unit, %{periodic: periodic})
+    {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+  end
+
   # Damage over time (a tickTime and a duration): an aura on the target that
   # deals the effect's damage every tick for the duration (`periodic_tick/3`,
   # driven by the zone). The SpellGo entry shows it as a debuff.
@@ -6897,6 +6967,17 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec periodic_tick(map(), map(), keyword()) :: [action()]
   def periodic_tick(aura, victim, opts \\ [])
+
+  # A Settler protection field (`field_row/3`) on its holder: the zone takes the units round it
+  # (`field_targets/4`) and deals the row's damage to each.
+  def periodic_tick(%{periodic: %{kind: :field} = p} = aura, holder, _opts) do
+    if Map.get(holder, :alive?, true),
+      do: [
+        {:field_pulse, aura.caster_guid,
+         %{effect: p.effect, spell4: p.spell4, effect_unique_id: aura.effect_unique_id}}
+      ],
+      else: []
+  end
 
   # A pulse (`pulse_row/3`) on its holder, the caster: the zone takes the units round it
   # (`pulse_targets/4`) and casts the spell at each.
