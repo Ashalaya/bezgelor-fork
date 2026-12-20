@@ -170,11 +170,19 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
           |> BezgelorWorld.Inventory.load()
           |> BezgelorWorld.Inventory.items()
           |> Enum.find(&(&1.item_id == item_id)),
-        {:ok, packets} <- [
-          BezgelorWorld.Housing.add_item_to_crate(%{character: ctx.character}, item.id)
-        ],
-        packet <- packets,
-        do: packet
+        packet <- crate_packets(ctx, item) do
+      packet
+    end
+  end
+
+  # A refused crate gives the item back: the client is told of the delete and of the item it gets back
+  # (it may have a new guid), so it can still use it.
+  defp crate_packets(ctx, item) do
+    case Housing.add_item_to_crate_packets(%{character: ctx.character}, item.id) do
+      {:ok, packets} -> packets
+      {:error, _reason, packets} -> packets
+      {:error, _reason} -> []
+    end
   end
 
   # A refused completion still ends the client's craft (its window waits for

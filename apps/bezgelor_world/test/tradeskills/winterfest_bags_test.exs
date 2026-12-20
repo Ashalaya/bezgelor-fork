@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
   alias BezgelorWorld.{Housing, Inventory, SupplySatchel}
   alias BezgelorWorld.Crafting.{LootBags, Salvage}
   alias BezgelorWorld.Handler.TradeskillHandler
+  alias BezgelorProtocol.Packets.World.{ServerItemAdd, ServerItemDelete}
   alias BezgelorWorld.Account.{Currencies, Unlocks}
   alias BezgelorWorld.Spell.EffectCoverage
 
@@ -84,6 +85,17 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
     others = [@collection, @cider, @emblem, @sno_blo] -- [id]
     assert Enum.map(others, &count(cid, &1)) == [0, 0, 0]
   end
+
+  defp item_guid_given(packets, item_id) do
+    %ServerItemAdd{guid: guid} =
+      Enum.find(packets, &match?(%ServerItemAdd{item_id: ^item_id}, &1))
+
+    guid
+  end
+
+  # The item is found by its new guid (a refusal because the crate is still full is fine: it was found)
+  defp refused_or_ok({:error, :crate_full, _packets}), do: {:ok, :found}
+  defp refused_or_ok(other), do: other
 
   defp item_ids(cid), do: cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id)
 
@@ -202,8 +214,21 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
                  %{}
                )
 
-      assert answer == packets
+      # The client is told what happened to the item: deleted from its slot, given back (maybe under a new
+      # guid), and the item it is then told of is the one in the bags, so it can still be used
+      old_guid = item_guid_given(packets, @sno_blo)
+      extra = answer -- packets
+      assert Enum.any?(extra, &match?(%ServerItemDelete{guid: ^old_guid}, &1)), inspect(extra)
+
+      assert %ServerItemAdd{guid: new_guid} =
+               Enum.find(extra, &match?(%ServerItemAdd{item_id: @sno_blo}, &1))
+
       assert count(cid, @sno_blo) == 1
+      assert item(cid, @sno_blo).id == new_guid
+
+      assert {:ok, _} =
+               Housing.add_item_to_crate_packets(%{character: c}, new_guid) |> refused_or_ok()
+
       assert %{crated: 0} = BezgelorDb.Housing.decor_counts(Housing.residence_of(cid).id)
     end
 
