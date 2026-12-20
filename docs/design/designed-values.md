@@ -18233,9 +18233,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   need are constants of `BezgelorWorld.WinterfestStations`.
 - **A time goal that runs out ends the station without a win** (2026-12-19, designed). When a station's timed goal
   fails while its step is open, the step succeeds (`Scripts.Winterfest.Batteries`), so the
-  run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Shop Till You Drop's
-  pattern (`Scripts.Winterfest.ShopTillYouDrop.closing/1`). In the recordings a station whose clock ran out went on
-  and lost only its bonus, as AutoMania, the Doorbuster and the Bargain Basement now do.
+  run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Chain Store's
+  pattern too (its count succeeds as 4539 fails). In the recordings a station whose clock ran out went on and lost only
+  its bonus, as all five stations a run draws now do (AutoMania, the Shop, the Doorbuster, the Bargain Basement; the
+  Ferris Wheel's clocks are its optional goals').
 - **Batteries Not Included (4581, 22 toybots)**. From the client: the 22 toybots (Creature2 68226), the Recharging
   Beam (Spell4 80344) and its caster's prerequisite "Battery Boost" (Spell4 80343), the toybots' recharged look
   (77311) and "Toybots Start Knockdown" (77731), and the countdown (4509, 250 s, the client's row).
@@ -18340,8 +18341,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
   the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
   design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  every objective of its last step succeeds and the station's time goal (`run.time_goals`: 4602 for the Shop Till You
-  Drop) has not failed: a
+  every objective of its last step succeeds and the station's time goal (`run.time_goals`: none for the
+  five stations of today) has not failed: a
   station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
   each station won while they were a member (counted in the event by character id, so a short disconnect does not
   lose it); with the three finished stations a completed run pays 55. Someone who arrives for the Main Event is paid
@@ -18447,8 +18448,8 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
 - **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
   2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
   station won (the 679 entry's `run.time_goals` names a station's time goal only for the stations whose clock closes
-  them: the Shop Till You Drop, 4603 by 4602; the Bargain Basement's four minutes, 4608, cost only their bonus since
-  2026-12-20). A station is won when every objective of its last step has succeeded
+  them, and none of the five does: the Shop Till You Drop's 4602 and the Bargain Basement's 4608 cost only their bonus
+  since 2026-12-20). A station is won when every objective of its last step has succeeded
   (AutoMania's display count 4568 and the Chua display 5102). AutoMania's 210 s gate (4527) is not a time goal: when
   it runs out it fails, its 100 medal points are not scored, and the station goes on with its bots in the room until
   the count is done; the station is then won and paid as if done in time. Basis: the recordings of AutoMania C and E

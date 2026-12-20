@@ -353,10 +353,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   end
 
   test "a station that ran out of time is not won: the run pays the Main Event and the other stations" do
-    {seed, lost} = Stations.seed_with_timed_station(definition())
-    {e, out} = start(seed, [@a]) |> lost_on_time(lost)
+    # No station of the mall has a time goal today (a clock costs only its bonus), so the Shop is given its
+    # clock as one here: the rule is the run's, for a station that closes when its time is up.
+    timed = put_in(definition(), [:run, :time_goals], %{4603 => 4602})
+    {seed, lost} = Stations.seed_with_timed_station(timed)
+    {e, out} = start(seed, [@a], timed) |> lost_on_time(lost)
 
-    goal = Run.time_goal(definition(), lost)
+    goal = Run.time_goal(timed, lost)
     assert e.objectives[goal].status == :failed
 
     drawn = Stations.drawn_ids(definition(), Run.draw(definition(), seed))

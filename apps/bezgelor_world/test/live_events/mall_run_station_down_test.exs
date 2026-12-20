@@ -3,7 +3,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
   A SuperMall run with one of its five stations out. A station that is taken off `run.finished` is not
   drawn: the run plays the other four, and then starts and ends like any other. Its Main Event opens, its
   pay arrives, its medal is measured against what the four stations offer, and the shoppers leave through
-  the Mall Exit Portal. A station lost on its clock, and one a game master moves on by hand
+  the Mall Exit Portal. A station whose clock ran out, and one a game master moves on by hand
   (`/c event advance 679 <objective> 100`), leave the run going too.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -170,12 +170,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
     move(zone, player, portal.entity.position)
     collect_packets(200)
     Instance.activate_unit(zone, player, portal.entity.guid, :cast, 7)
-    assert_receive {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _}, 3_000
-    Instance.client_side_interaction(zone, player, cast_id, 3)
-    Instance.client_side_interaction(zone, player, cast_id, 1)
-    guid = portal.entity.guid
-    assert_receive {:connection_message, {:use_portal, ^guid}}, 3_000
+    assert through?(zone, player, portal.entity.guid, 10), "the portal let nobody out"
     assert {:ok, _entity} = Instance.leave(zone, player)
+  end
+
+  # Answers the casts the shopper is shown (the mall's own units cast as well) until the portal's is done.
+  defp through?(_zone, _player, _portal, 0), do: false
+
+  defp through?(zone, player, portal, left) do
+    receive do
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+        Instance.client_side_interaction(zone, player, cast_id, 3)
+        Instance.client_side_interaction(zone, player, cast_id, 1)
+        through?(zone, player, portal, left - 1)
+
+      {:connection_message, {:use_portal, ^portal}} ->
+        true
+    after
+      3_000 -> false
+    end
   end
 
   # A time limit is over: its start is set back by that much.
@@ -300,10 +313,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
     assert script_errors(zone) == []
   end
 
-  test "a run of five whose Shop is lost on its clock goes on to the Main Event and pays the other four" do
+  test "a run of five whose Shop ran out of time goes on to the Main Event and pays all five" do
     definition = Stations.definition()
-    assert Run.time_goal(definition, @shop) == @shop_clock
-
     zone = zone(definition)
     {id, player} = shopper(zone)
     greet(zone, [player])
@@ -318,16 +329,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
         await_status(zone, @shop_clock, :active)
         run_out(zone, @shop_clock, @shop_ms)
         await_status(zone, @shop_clock, :failed)
-        await_status(zone, @shop_count, :succeeded)
-      else
-        succeed_station(zone, rest)
+        assert status(zone, @shop_count) == :active, "the clock closed the Shop"
       end
+
+      succeed_station(zone, rest)
     end
 
     play_main_event(zone, [player])
-    paid(id, Stations.pay(definition, 4))
+    paid(id, Stations.pay(definition, 5))
     assert %{^id => medal} = medals(zone)
-    assert medal >= 1, "a run with one station lost has no medal"
+    assert medal >= 1, "a run with one station out of time has no medal"
 
     leave_by_portal(zone, player)
     assert script_errors(zone) == []
