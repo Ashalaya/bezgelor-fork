@@ -250,6 +250,14 @@ defmodule BezgelorWorld.MallRunStations do
         scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}],
         win: &win_doorbuster/3,
         lose: &lose_doorbuster/1
+      },
+      # The Chain Store: the gather in its volume opens the store; the fourteen trinkets are used where
+      # they stand, while the chains sweep the room. It has a five-minute goal, so it can be lost by time.
+      4615 => %{
+        name: "Chain Store",
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.ChainStore, nil}],
+        win: &win_chain/3,
+        lose: &lose_chain/1
       }
     }
   end
@@ -301,6 +309,12 @@ defmodule BezgelorWorld.MallRunStations do
   @plushies 4485
   @plushie 68_341
   @four_minutes 4608
+
+  @chain_gather 4615
+  @chain_marker 49_273
+  @chain_station 4479
+  @chain_timer 4539
+  @trinket 68_214
 
   @ferris_gather 4567
   @ferris_marker 49_035
@@ -470,6 +484,42 @@ defmodule BezgelorWorld.MallRunStations do
     Enum.reduce(@doorbuster_stores, {e, out ++ o ++ o2}, fn {id, _, _}, acc -> step(acc, id) end)
   end
 
+  defp win_chain(zone, player, others) do
+    await_status(zone, @chain_gather, :active)
+    gather(zone, [player | others], wl(@chain_marker))
+    await_status(zone, @chain_gather, :succeeded)
+    await_status(zone, @chain_station, :active)
+
+    trinkets = zone |> alive(@trinket) |> Enum.take(14)
+    assert length(trinkets) == 14, "only #{length(trinkets)} trinkets stand in the store"
+
+    for {unit, n} <- Enum.with_index(trinkets, 1), do: use_trinket(zone, player, unit, n, 3)
+
+    await_status(zone, @chain_station, :succeeded, 15_000)
+    :ok
+  end
+
+  # A catch can interrupt a collect under way: the member goes back to the trinket and collects it again.
+  defp use_trinket(zone, _player, _unit, n, 0),
+    do: flunk("trinket #{n} did not count: #{inspect(running(zone))}")
+
+  defp use_trinket(zone, player, unit, n, tries) do
+    move(zone, player, unit.entity.position)
+    Instance.activate_unit(zone, player, unit.entity.guid, :cast)
+
+    if eventually(fn -> count(zone, @chain_station) == n end, 4_000),
+      do: :ok,
+      else: use_trinket(zone, player, unit, n, tries - 1)
+  end
+
+  # The Chain Store run out of time as the game plays it: the gather is done, the five minutes fail, and
+  # the station's script then succeeds the count (4479) so the run can go on, not won.
+  defp lose_chain({e, out}) do
+    {e, out} = step({e, out}, @chain_gather)
+    {e, o} = PublicEvent.fail(e, @chain_timer, 15)
+    step({e, out ++ o}, @chain_station)
+  end
+
   # -- small helpers (the tests' own, in one place) ----------------------------------------
 
   defp step({e, out}, id) do
@@ -523,6 +573,13 @@ defmodule BezgelorWorld.MallRunStations do
       flunk(
         "objective #{id} counts #{objective_count(zone, id)}, not #{n}: #{inspect(running(zone))}"
       )
+  end
+
+  defp count(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
+    end
   end
 
   defp alive(zone, creature) do
