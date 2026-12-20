@@ -3651,7 +3651,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     places could never be finished. The placed rows of these ids carry `respawn_time_ms` 30000 in
     `designed_live_event_spawns.json`, copied from the captures' source (PR #408), not the 3000 ms this entry first
     chose: a value of ours that the file does not carry. The conversion's DespawnUnit takes the unit out 12 s after the cast, and at 30 s it
-    comes back once it has gone; the 3000 ms choice is open for the lead to decide. No client row states a respawn; a replacement unit and a unit that stays
+    comes back once it has gone. The 30000 ms of the captures stays (decided 2026-12-20): each capital places far more units than a step counts, so the wait never holds a player up. No client row states a respawn; a replacement unit and a unit that stays
     converted are both possible in retail, and the data names neither. Status: designed.
   * *The conversion and package abilities reach 20 m.* No table grants the player the conversion spell (Spell4 83225 /
     83244 "Call Educational Hologram") or the package spell (83263 "Package Collection"); they are put on the quest
