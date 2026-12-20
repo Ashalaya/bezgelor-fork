@@ -26,6 +26,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       06 a condition on the proc's target, 07 and 08 the spells that set it off,
       09 a condition on the holder); see `BezgelorWorld.Spell.Procs`.
     * ModifyInterruptArmor (52): `interrupt_armor` dataBits00 points.
+    * ModifySpell (55), the verified rows only, on the caster: `spell_mod` (the row), which changes
+      the cast time, cooldown and costs of the spells it selects (`Spell.SpellModification`).
     * ModifySpellCooldown (73): `cooldown_mod` changes matching personal and
       shared cooldowns as they start, as well as updating running timers on application.
     * SpellEffectImmunity (79): `effect_immunity` dataBits00, the SpellEffectType the
@@ -94,7 +96,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
+  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModification}
   alias BezgelorWorld.Spell.ThreatControl
 
   @effect_vital_modifier 0x01
@@ -218,6 +220,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Barrier's five-second Crisis Wave bonus, verified by build 16042 tooltip 640563.
   def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect),
     do: lasting?(effect)
+
+  # The verified ModifySpell rows (Spell.SpellModification): they change other spells while they last.
+  def handles?(%{effectType: @effect_modify_spell, id: id} = effect) when is_integer(id),
+    do: lasting?(effect) and SpellModification.row?(id)
 
   # The verified class rows apply a timed shield disable, not a shield drain.
   def handles?(%{effectType: @effect_shield_overload, id: id, durationTime: duration})
@@ -508,8 +514,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
+    extra = if SpellModification.row?(effect), do: %{spell_mod: effect.id}, else: %{}
+
     if t.unit.guid == caster.guid,
-      do: lasting(effect, effect_id, t, i, spell4, caster, acc, %{}),
+      do: lasting(effect, effect_id, t, i, spell4, caster, acc, extra),
       else: acc
   end
 

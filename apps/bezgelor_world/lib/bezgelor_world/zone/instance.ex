@@ -8375,6 +8375,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:personal_mods, Auras.personal_mods(own_auras))
     |> Map.put(:cooldown_mods, Auras.cooldown_mods(own_auras))
+    # Its ModifySpell auras: other spells' cast time, cooldown and costs (Spell.SpellModification).
+    |> Map.put(:spell_mods, BezgelorWorld.Spell.SpellModification.auras(active_own))
     |> Map.put(:aura_caster_stacks, caster_stacks)
     |> Map.put(:cc_states, Auras.cc_states(Map.get(info, :auras, %{}), at))
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
