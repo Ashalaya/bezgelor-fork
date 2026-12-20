@@ -5768,20 +5768,21 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   its Exile twin 7372 (step 13601), both event 366, runs as the quest holdouts above. Standing at the marker did the step
   until then, with no probe to fight.
   - From the client: the kind, the first wave's delay (3 s), the time between waves (30 s), the limit (180 s), the four
-    waves, the attackers' rows ("Q7372 Holdout") and the three places they come from, WorldLocation2 28383 to 28385:
-    reference.
+    waves and the attackers' rows ("Q7372 Holdout"): reference.
   - From a recording ([Ghost Ravenstorm, captured 2016 to 2018](https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880), read
     at 2 to 10 frames a second): investigating the Deactivated Probe (36163) starts it; three Flamedancer Probes; an
     Executioner and two Probes; a Defender and two Probes; an Eldan Execution, a Neutralization and a Termination Probe; who
     comes from which place; the next wave 15.3 s after a wave is dead (once; twice the clock ran out before that, 12.7 and
     13.3 s after): reference. 15 s here.
+  - The places the attackers come from are WorldLocation2 28383 to 28385, which no quest step names, matched to where the
+    recording shows the waves: derived.
   - The Flamedancer ones appear in a burst of green light, sparks following them: each casts Spell4 29569 on itself as it
     comes ("Exo-Lab - Teleport In - Fluff Spell", the two visuals of the Probe's own Creature2ActionSet 979, "Teleport
     In"). It also draws a tall beam, which the recording (360 lines) does not show. The client draws the Eldan ones'
     arrival by itself: derived.
-  - Designed: that who comes from which place is the same each time (one recording); the Exile's quest goes by the
-    Dominion's recording; each quest has a run of its own, so an Exile and a Dominion player there at once each have their
-    probes.
+  - The Exile's quest goes by the Dominion's recording: its steps name the same unit, event and marker: derived.
+  - Designed: that who comes from which place is the same each time (one recording); each quest has a run of its own, so an
+    Exile and a Dominion player there at once each have their probes.
   Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
   WorldLocation2 13150) runs as the quest holdouts above, with attackers who run in from far off, a wave that comes
@@ -6107,7 +6108,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   waited for such a run (5724, 6919, 7068, 7069, 7095, 7372, 7426, 7464, 7670, 7753, 8075, 8095, 8568, 9493,
   9494) all have a marker in the open world and an objective text that describes an open-world task ("Defend
   the Locked Cryo Pod", "Survive the attacking Probes", "Destroy the Eldan Defense Constructs guarding Stealth
-  Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
+  Generator Epsilon"). Two of them, 7372 and 8568, are not done by their marker: their step is a quest holdout
+  ("Heresy Cubed", above). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
   while its Exile twin 8127 names an event the server does not run, so its marker already did the step; the
   2015-05-05 patch notes call it an open-world holdout of five, then three, waves. No source names the
   attackers, so being at the marker does the step and no wave spawns. Since 2026-12-20 the same holds for an

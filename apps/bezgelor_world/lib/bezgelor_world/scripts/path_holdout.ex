@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
       from its place to the farthest point its attackers come from;
+    * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
     * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.

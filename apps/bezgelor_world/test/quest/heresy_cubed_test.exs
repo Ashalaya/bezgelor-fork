@@ -69,6 +69,7 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
                  start: {:use, @idol},
                  world: 1061,
                  type: 0,
+                 ring: 16_585,
                  initial_spawn_time: 3_000,
                  max_time_between_waves: 30_000,
                  max_event_time: 180_000,
@@ -95,8 +96,12 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
       step = Enum.find(info.objectives, &(&1.id == 15_258))
       assert step.type == 25 and step.data == @event
 
-      ours = @waves |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
-      assert [@probe, @neutralization, @termination, @execution] -- ours == []
+      {:ok, group} = Store.get_target_group(step.target_group)
+      marked = for i <- 0..6, id = Map.get(group, :"data#{i}"), id not in [0, nil], do: id
+      assert Enum.sort(marked) == Enum.sort([@probe, @neutralization, @termination, @execution])
+
+      attackers = for w <- QuestHoldouts.get(15_258).waves, {c, _} <- w.spawns, uniq: true, do: c
+      assert marked -- attackers == []
     end
   end
 
@@ -108,12 +113,11 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
         guid = beside_idol(zone, id, quest, [0, 0])
 
         # (nor the clock that looks for who stands there: the idol starts it)
-        hold_timers(zone, script(zone, "QuestHoldouts").id, 0)
+        hold_timers(zone, script_id(zone, "QuestHoldouts"), 0)
         use_idol(zone, guid)
-        run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
 
         # (the first wave comes by itself, 3 s later; the others when the test says so, however slow the machine)
-        hold_timers(zone, run.id, 4_000)
+        hold_timers(zone, script_id(zone, "PathHoldout"), 4_000)
 
         for {wave, i} <- Enum.with_index(@waves) do
           if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
@@ -156,7 +160,11 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
       Application.put_env(:bezgelor_world, :holdout_time_scale, 0.1)
       on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
       guid = beside_idol(zone, id, 8568, [0, 0])
+      hold_timers(zone, script_id(zone, "QuestHoldouts"), 0)
       use_idol(zone, guid)
+
+      # (the run's limit, 18 s at this pace, is held: a slow machine does not end it; its 3 s between waves are not)
+      hold_timers(zone, script_id(zone, "PathHoldout"), 4_000)
 
       # (nobody is killed: the clock brings the waves, and the ones before are still there)
       for i <- 0..3, do: assert(next_wave() == {@event, i})
@@ -177,21 +185,29 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
 
       for {_quest, step} <- @quests,
           do:
-            assert(Map.keys(QuestHoldouts.get(step).arrival) == [@probe, @executioner, @defender])
-
-      for h <- QuestHoldouts.all(), h.quest_id not in [8568, 7372], do: assert(h.arrival == %{})
+            assert(
+              QuestHoldouts.get(step).arrival == %{
+                @probe => @flash,
+                @executioner => @flash,
+                @defender => @flash
+              }
+            )
     end
 
-    test "being there does neither step", %{id: id, zone: zone} do
-      guid = beside_idol(zone, id, 8568, [0, 0])
-      :ok = Instance.update_entity_position(zone, guid, @idol_at)
+    test "coming to the idol does not do the second step", %{id: id, zone: zone} do
       {:ok, info} = BezgelorWorld.Quest.Info.get(8568)
 
       for o <- info.objectives,
           do: refute(BezgelorWorld.Quest.ObjectiveRules.location_objective?(o))
 
-      assert objectives(id, 8568) == [0, 0]
-      assert script(zone, "PathHoldout") == nil
+      # The report: the first step done, the player comes to the idol. (No run starts: its check is held.)
+      hold_timers(zone, script_id(zone, "QuestHoldouts"), 0)
+      {x, y, z} = @beside
+      guid = beside_idol(zone, id, 8568, [1, 0], {x - 20.0, y, z})
+      Instance.player_moved(zone, guid, @idol_at, {0.0, 0.0, 0.0})
+      # (the move is a cast: a call after it comes after it)
+      assert script_errors(zone) == []
+      assert objectives(id, 8568) == [1, 0]
     end
 
     test "who lost it fights again by standing there", %{id: id, zone: zone} do
@@ -203,7 +219,7 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
   defp attackers(%{spawns: spawns, from: from}),
     do: spawns |> Enum.flat_map(fn {c, n} -> List.duplicate(c, n) end) |> Enum.zip(from)
 
-  defp beside_idol(zone, id, quest, progress) do
+  defp beside_idol(zone, id, quest, progress, position \\ @beside) do
     MemoryStore.save_quest(id, %{
       id: quest,
       state: 1,
@@ -216,7 +232,7 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
     guid =
       enter(zone, connection(),
         id: id,
-        position: @beside,
+        position: position,
         character: [level: 45],
         health: 5_000_000
       )
@@ -225,6 +241,13 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
     :ok = BezgelorWorld.GodMode.set(guid, true)
     on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
     guid
+  end
+
+  # The id of a script that must be running (a run starts a moment after the idol is used).
+  defp script_id(zone, name) do
+    s = eventually(fn -> script(zone, name) end, @patience)
+    assert s, "no script #{name} runs in world 1061"
+    s.id
   end
 
   defp use_idol(zone, guid) do
