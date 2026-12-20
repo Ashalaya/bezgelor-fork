@@ -126,6 +126,38 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   defp drawn(zone), do: Stations.drawn_in_zone(zone)
 
+  # The Ferris Wheel's two bonus goals (4488 nests, 4489 Mall Slank) are opened by its script when the gather
+  # succeeds (scripts/winterfest/ferris_wheel.ex), and count toward the medal when they succeed.
+  @ferris 4567
+  @ferris_nests 4488
+  @ferris_slank 4489
+
+  test "the Ferris Wheel's nests and Mall Slank open at its gather and count when they succeed", %{id: id} do
+    zone = zone()
+    a = arrive(zone, id)
+    before = Enum.take_while(drawn(zone), &(&1 != @ferris))
+    for s <- before, do: Stations.win(zone, s, a, [])
+    Stations.win(zone, @ferris, a, [])
+
+    assert status(zone, @ferris_nests) == :active, "the nests did not open with the gather"
+    assert status(zone, @ferris_slank) == :active, "the Mall Slank did not open with the gather"
+
+    points = fn -> medal_points(zone) end
+    before_points = points.()
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_nests}])
+    await_status(zone, @ferris_nests, :succeeded)
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_slank}])
+    await_status(zone, @ferris_slank, :succeeded)
+
+    assert points.() == before_points + 200, "the two goals scored #{points.() - before_points}, not 200"
+  end
+
+  defp medal_points(zone) do
+    %{public_events: pe} = :sys.get_state(zone)
+    PublicEvent.medal_points(Map.fetch!(pe.events, @event))
+  end
+
   # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
   defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
 
