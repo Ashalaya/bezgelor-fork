@@ -3590,8 +3590,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   store ends they stand where they are on a one-point patrol; a `{:stop}` halts only the leg under way, and the bot
   walks on (AutoMania found this).
 - **The three-minute goal running out** while the store is open (designed, `guess`): the store's count is met for the
-  run, so the run moves on, and the store is not won (the run's `time_goals` names 4539 for 4479, so the store pays
-  nothing). Retail's own rule for the time-out is not captured.
+  run, so the run moves on, and the store is not won. The run's `time_goals` names 4539 for 4615, the station's
+  first step (a station is known by its first step, `Run.station_id/2`), so the time goal is found and the store
+  pays nothing. Retail's own rule for the time-out is not captured.
 - **A second run in the same instance starts clean** (designed): the bots walk their rounds again; caught and the
   open flag are reset when the run finishes.
 - **Presentation.** Sent: the collect cast (the client's own spell 83653) and the Chained spell of a caught member

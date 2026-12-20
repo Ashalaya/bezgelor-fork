@@ -174,7 +174,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     # (`Run.station_id/2`) and checks the time goal under that id (`station_timed_out?`), so the
     # goal of a store that ran out is found only when `run.time_goals` is keyed by the gather.
     group = [[@gather], [@station]]
-    d = definition(group, %{"stations" => [group], "time_goals" => %{"#{@station}" => @timer}})
+    d = definition(group, %{"stations" => [group], "time_goals" => %{"#{@gather}" => @timer}})
 
     station = Run.station_won(d, @station)
     assert station == @gather, "the store's station is #{inspect(station)}, not its first step"
