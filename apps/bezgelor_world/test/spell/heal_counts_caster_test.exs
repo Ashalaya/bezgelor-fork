@@ -97,6 +97,12 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
       )
   end
 
+  # A cast made a little later (the one at a field unit placed at the line's end).
+  defp follow(state, [{:delayed_cast, ms, request} | rest], caster, world, now, left) when left > 0 do
+    {state, more} = Caster.cast(state, request, caster, now + ms)
+    more ++ follow(state, more ++ rest, caster, world, now + ms, left - 1)
+  end
+
   defp follow(state, [_ | rest], caster, world, now, left),
     do: follow(state, rest, caster, world, now, left)
 
