@@ -8,6 +8,32 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest.Relay do
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
+defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest.SweepOnly do
+  @moduledoc false
+  # The station's script without its arrival grant: every hook is the station's own, except
+  # on_add_to_map, so a boost can only come from the sweep (on_timer).
+  use BezgelorWorld.Script
+
+  alias BezgelorWorld.Scripts.Winterfest.Batteries
+
+  @impl true
+  def on_load(ctx), do: Batteries.on_load(ctx)
+
+  @impl true
+  def on_public_event_objective(event, objective, status, count, ctx),
+    do: Batteries.on_public_event_objective(event, objective, status, count, ctx)
+
+  @impl true
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  @impl true
+  def on_timer(name, data, ctx), do: Batteries.on_timer(name, data, ctx)
+
+  @impl true
+  def on_public_event_finish(event, result, ctx),
+    do: Batteries.on_public_event_finish(event, result, ctx)
+end
+
 defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
   @moduledoc """
   BATTERIES NOT INCLUDED in a real zone instance (`BezgelorWorld.ScriptCase`): the toy store's station
@@ -68,13 +94,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
     d
   end
 
-  defp zone do
+  defp zone(station_script \\ BezgelorWorld.Scripts.Winterfest.Batteries) do
     start_zone(
       world_id: @mall,
       instance_id: 4_401 + System.unique_integer([:positive]),
       public_events: [definition()],
       scripts: [
-        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.Batteries, nil},
+        {:map, [@mall], station_script, nil},
         {:map, :all, BezgelorWorld.LiveEvents.WinterfestBatteriesTest.Relay, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
@@ -269,6 +295,25 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
 
     assert eventually(fn -> has_aura?(Instance.spell_state(zone, late), @boost) end, 1_000),
            "late member 7702 joined the running station and got no boost within 1 s (the sweep is held)"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the sweep alone gives a member revived during the station the boost, within its period" do
+    zone = zone(BezgelorWorld.LiveEvents.WinterfestBatteriesTest.SweepOnly)
+    {x, y, z} = WinterfestStations.center(:batteries)
+    player = enter(zone, watching(zone), position: {x, y, z}, health: 10_000_000)
+    Instance.death_admin(zone, player, :kill)
+
+    assert :ok = activity(zone, {:start, @event, :gm})
+    await_packet(:server_public_event_start, 3_000)
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @station)) end, 3_000)
+
+    # No arrival grant in this script: the revived member can only get the boost from the sweep.
+    Instance.death_admin(zone, player, :revive)
+
+    assert eventually(fn -> has_aura?(Instance.spell_state(zone, player), @boost) end, 3_000),
+           "the sweep gave the revived member no boost within 3 s (no arrival grant in this script)"
 
     assert script_errors(zone) == []
   end
