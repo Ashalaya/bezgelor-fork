@@ -26,10 +26,12 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   #{div(64_000_000, 1_000_000)} MB. At most 1,000 reports are kept; past that a report is answered and
   dropped, so an anonymous sender cannot fill the disk.
 
-  **An upload that ends early keeps its whole parts** (#2499). In production every upload's
-  connection closed before the body reached its `Content-Length` (the front web server logged
-  "unexpected EOF" at about 239,000 bytes; the plug saw "Unrecoverable error: closed"), so the
-  parser refused all of them and nothing was kept. The plug reads the body itself, a kilobyte at a
+  **The front web server must pass `POST /errors.php` on over plain HTTP** (#2499, deploy/caddy-site.tmpl).
+  The client opens its request without WinHTTP's secure flag, whatever its address says, and writes the body as it
+  goes, so WinHTTP has no copy to send again after a redirect: the repeated request declares the full
+  `Content-Length` and carries no body. While the site redirected plain HTTP to HTTPS, no report arrived.
+
+  **An upload that ends early keeps its whole parts** (#2499). The plug reads the body itself, a kilobyte at a
   time, and when the connection closes first it parses what arrived: the parts that arrived whole are
   kept, and a part cut off is left out (with the last kilobyte read, the closing boundary may be lost
   and the last part with it). `Id` and `Info` come first, so a crash is filed from them even when its dump is

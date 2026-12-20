@@ -316,6 +316,15 @@ built with them stay on the server; they are never published or offered for down
 * **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
   `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
   [observability.md](../observability.md#grafana-in-the-admin-area).
+* **A new version of the Caddy site:** a deploy does not change `/etc/caddy/sites/<i>.caddy`. When
+  `deploy/caddy-site.tmpl` has changed, copy the new template to `/usr/local/share/bezgelor/caddy-site.tmpl` on the
+  server, then run `bezgelor-instance add <i> --host <site>` again with the options the instance was created with
+  (`--www`, `--auth`): it keeps the settings file, writes the site again, checks it and reloads Caddy; the game server
+  is not restarted. Changes made by hand in the site file are lost, so compare first. Or copy only the changed block
+  into the site file (put the host name and `PORT` in place of `@HOST@` and `@PORTAL_PORT@`), then
+  `runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile` and `systemctl reload caddy`.
+  A site file from before `http://<site>` had a block of its own redirects the game client's crash reports, and they
+  are lost.
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:
