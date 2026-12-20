@@ -123,7 +123,7 @@ defmodule BezgelorWorld.Zone.AuraMaxShieldTest do
 
   # A settled creature spell, so that no roll or mitigation changes the amount. The creature is a peaceful one.
   defp strike(zone, via, guid, amount) do
-    {:ok, creature} = spawn_creature(zone, 7_613, {10.0, 0.0, 10.0})
+    {:ok, creature} = Instance.spawn_creature(zone, 7_613, {10.0, 0.0, 10.0})
     send(GenServer.whereis(via), {:creature_spell_impact, creature, guid, [{:damage, guid, amount, nil}], nil})
   end
 
