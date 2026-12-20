@@ -98,10 +98,27 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 
       assert {:ok, _} = ItemUseHandler.handle(use_packet(100 + slot, slot), state) |> normalise()
-      flush = fn flush -> receive do {:sent, op, _} -> [op | flush.(flush)] after 2_500 -> [] end end
-      seen = flush.(flush)
+      seen = until_go()
       assert :server_spell_go in seen, "bow #{bow}: sent #{inspect(seen)}"
       assert Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow)) == nil, "bow #{bow} was not used up"
+    end
+  end
+
+  # A drink may cast for some seconds: collect what the zone sends until the spell goes, then what follows
+  defp until_go do
+    receive do
+      {:sent, :server_spell_go, _} -> [:server_spell_go | drain()]
+      {:sent, op, _} -> [op | until_go()]
+    after
+      8_000 -> []
+    end
+  end
+
+  defp drain do
+    receive do
+      {:sent, op, _} -> [op | drain()]
+    after
+      700 -> []
     end
   end
 
