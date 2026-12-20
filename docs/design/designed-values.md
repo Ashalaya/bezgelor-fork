@@ -18243,10 +18243,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the Bargain
   Basement (goal 4608 and bobbleheads 4572, 100 each) and the Ferris Wheel (capture step 4566, nests 4488 and Mall
   Slank 4489, 100 each) the run offers 500 points above the
-  300, so the thresholds are 400, 600 and 800: the Basement in time is bronze (400), two more goals are silver
-  (600), everything is gold (800). A Bargain Basement whose four minutes ran out scores nothing (300 points, no
-  medal): its count is closed for the run to go on, and neither it nor the bobbleheads' 100 points are given for
-  that (the bobbleheads stay open and score only when found). Each station that joins `run.finished` raises the
+  300, so the thresholds are 400, 600 and 800. The two stations won in time and nothing optional score 500 (the
+  Main Event's 300, the Ferris Wheel's capture step and the Basement's goal, which comes with its plushies): bronze.
+  One or two of the optional goals (the bobbleheads, the nests, the Mall Slank, 100 each) make 600 or 700: silver;
+  all three make 800: gold. A Bargain Basement whose four minutes ran out scores nothing for its goal: with the
+  Ferris Wheel won the run has 400 points, still bronze (the station's count is closed for the run to go on, and
+  neither it nor the bobbleheads' 100 points are given for that; the bobbleheads stay open and score only when
+  found). With the Basement alone (the Ferris Wheel not drawn) the same rule gave 300, no medal. Each station that joins `run.finished` raises the
   thresholds with its own points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall).
   Also our design: the run starts when a player enters the mall, so a player who stays after a finished run has no
   next one until they leave and enter again (the retail behaviour is not known). Status: designed.
