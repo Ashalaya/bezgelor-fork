@@ -4395,7 +4395,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     caster_target =
       if took_caster?,
-        do: %{caster_target | flags: Bitwise.bor(caster_target.flags, @target_telegraph)},
+        do:
+          caster_target
+          |> Map.put(:flags, Bitwise.bor(caster_target.flags, @target_telegraph))
+          |> Map.put(:taken_by_area, true),
         else: caster_target
 
     {[caster_target | primary] ++ telegraphed, missed}
@@ -5272,6 +5275,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         targets
         |> Enum.with_index()
+        |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
           if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) do
             opts =
@@ -6269,6 +6273,14 @@ defmodule BezgelorWorld.Spell.Caster do
     do: Map.get(effect, :dataBits08, 0) != 1 and Map.get(effect, :dataBits00, 0) in ids
 
   defp scripted_proxy?(_effect, _unit), do: false
+
+  # A Proxy row with a number of casts gives them to the others its area took before the caster: Epiphany "plants a
+  # lesser thought seed in up to 3 allies healed", and the Esper takes a seed only when one is left.
+  defp caster_last([{%{taken_by_area: true}, _} = own | others], @effect_proxy, effect) do
+    if is_integer(proxy_limit(effect)), do: others ++ [own], else: [own | others]
+  end
+
+  defp caster_last(targets, _type, _effect), do: targets
 
   # How many casts a Proxy row makes in one execution: `:infinity`, a count, or `:per_unit` (one
   # for each unit it hit). Whiplash 39157 ("damage twice to $(spell=39157.aoeTc) foes", 5) has its

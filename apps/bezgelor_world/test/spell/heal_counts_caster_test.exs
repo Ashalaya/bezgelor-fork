@@ -225,6 +225,20 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     end
   end
 
+  test "Epiphany's three seeds go to the allies it heals, and the Esper gets one only when one is left" do
+    esper = player(@caster, 3, @pos, 50_000)
+    allies = for n <- 1..3, do: player(@ally + n, 3, ahead(1.5 + n / 2), 50_000)
+
+    seeded = fn units ->
+      for {:delayed_cast, _, %{spell4_id: 88_292} = request} <- cast(88_086, units, nil),
+          do: Map.get(request, :target_id, @caster)
+    end
+
+    assert Enum.sort(seeded.([esper | allies])) == for(a <- allies, do: a.guid)
+    assert Enum.sort(seeded.([esper, hd(allies)])) == [@caster, @ally + 1]
+    assert seeded.([esper]) == [@caster]
+  end
+
   test "Extricate does not heal the Medic" do
     assert healed(@extricate, [player(@caster, 4, @pos, 50_000)]) == []
   end

@@ -54,12 +54,14 @@ defmodule BezgelorWorld.Spell.RunicHealingTest do
     assert [%{vital: 15, amount: 16}] = Vital.costs(@tier_eight, %{stationary | auras: []})
 
     {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: @tier_eight}, stationary, 0)
+    assert [{:schedule, _, channel}] = Enum.filter(actions, &match?({:schedule, _, _}, &1))
 
     assert {_, _, _, [10, 16, 16, 10]} =
              Enum.reduce([stationary, moving, moving, stationary], {caster, actions, 0, []}, fn
                unit, {caster, actions, t, costs} ->
+                 # (Each phase heals the Spellslinger, who then also gets the spell's buff, a cast of its own.)
                  assert [{:schedule, delay, cast_id}] =
-                          Enum.filter(actions, &match?({:schedule, _, _}, &1))
+                          Enum.filter(actions, &match?({:schedule, _, ^channel}, &1))
 
                  at = t + delay
                  {caster, actions} = Caster.execute(caster, cast_id, unit, at, world())

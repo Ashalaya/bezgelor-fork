@@ -1257,7 +1257,8 @@ Within each area the most gameplay-relevant entries come first.
   (targetType 2) always counts it, another one when the caster stands in it. Extricate ("party members") has no 0x20.
   Where: `spell/aoe_targets.ex` `counts_caster/2`, `spell/caster.ex` `select_targets/5`. Status: derived (the bit's
   meaning, from the class tooltips and the patch notes of 2016-03-30, "Now heals the lowest health ally (or self)
-  within 35m" for Mending Banner; its name is not in the client).
+  within 35m" for Mending Banner; its name is not in the client). A Proxy row with a number of casts gives them to the
+  others the area took first (Epiphany's 88086: "up to 3 allies healed"), and to the caster when one is left: designed.
 - **Warden with no ally in its line stands at the line's end** (2026-12-19, GitHub #1126). The patch notes of
   2016-08-15 (wiki copy): "It is now a line target and will attach a Warden to the end of the line or the ally with the
   most missing health", healing 15.7% Support Power every second for 10 s, as the client's 36660 does. The press 33392
