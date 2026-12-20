@@ -37,16 +37,17 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     :ok
   end
 
-  defp attach do
+  # Sends the test the slow ticks of `from`: a handler runs in the process that ticked, and a zone another
+  # test left running ticks too.
+  defp attach(from \\ self()) do
     me = self()
     id = "tick-phases-test-#{System.unique_integer([:positive])}"
 
     :telemetry.attach(
       id,
       [:bezgelor, :zone, :slow_tick],
-      # A handler runs in the process that sends the event: a zone another test left running ticks too.
       fn _event, measurements, metadata, _ ->
-        if self() == me, do: send(me, {:slow_tick, measurements, metadata})
+        if self() == from, do: send(me, {:slow_tick, measurements, metadata})
       end,
       nil
     )
@@ -469,7 +470,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
     test "a slow tick says how long the zone spent on view diffs, relays, entries and the rest since the tick before",
          %{zone: zone} do
-      attach()
+      attach(zone)
       :ok = GenServer.call(zone, {:view_diff, 3})
       :ok = GenServer.call(zone, {:view_diff, 3})
       GenServer.cast(zone, {:relay_from_player, 2})
@@ -494,7 +495,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     test "each tick starts the counts again, and the tick is not counted as a message", %{
       zone: zone
     } do
-      attach()
+      attach(zone)
       :ok = GenServer.call(zone, {:view_diff, 1})
       GenServer.cast(zone, {:relay_from_player, 1})
       :ok = GenServer.call(zone, {:enter, 1})
@@ -537,7 +538,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
       {:ok, pid} =
         GenServer.start_link(Zoneish, zone(40), debug: SlowMessages.debug_options(51, 1))
 
-      attach()
+      attach(pid)
 
       log =
         capture_log(fn ->
