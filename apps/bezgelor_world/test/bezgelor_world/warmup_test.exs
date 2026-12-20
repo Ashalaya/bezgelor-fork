@@ -31,6 +31,7 @@ defmodule BezgelorWorld.WarmupTest do
   # The modules whose tables Warmup builds (their `:persistent_term` keys start with the module).
   @modules [
     Pets,
+    BezgelorWorld.BindPoint,
     Abilities,
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
@@ -145,6 +146,14 @@ defmodule BezgelorWorld.WarmupTest do
     assert Enum.map(timings, &elem(&1, 0)) == Enum.map(Warmup.steps(), &elem(&1, 0))
 
     assert scans(&first_uses/0) == []
+  end
+
+  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
+  # 0.35 to 0.6 s (DeadPoseTest).
+  test "after run/0 the bind points are built" do
+    refute loaded?(BezgelorWorld.BindPoint)
+    Warmup.run()
+    assert loaded?(BezgelorWorld.BindPoint)
   end
 
   # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and

@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Warmup do
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},
+    {:bind_points, &BezgelorWorld.BindPoint.all/0},
     {:creature_combat, &BezgelorWorld.Zone.CreatureCombat.warm/0},
     {:settler_structures, &BezgelorWorld.Path.SettlerStructures.warm/0},
     {:loot, &BezgelorData.Loot.families/0},
