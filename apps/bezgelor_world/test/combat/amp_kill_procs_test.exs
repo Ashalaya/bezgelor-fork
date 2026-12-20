@@ -18,8 +18,6 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
   # Killing Spree (Warrior AMP 148): "Killing a foe restores 100% health" (row 141788 casts 60979,
   # a 100% heal on the holder).
   @killing_spree 148
-  @max_health 1_000_000
-  @low_health 100_000
 
   setup do
     packet_log()
@@ -28,7 +26,7 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
   end
 
   defp warrior(ctx, id, amp) do
-    player = enter_player(ctx.zone, id, class: 1, level: 50, position: @pos, health: @max_health)
+    player = enter_player(ctx.zone, id, class: 1, level: 50, position: @pos)
 
     if amp do
       {:ok, %{spell4IdAugment: augment}} = Amps.get(amp)
@@ -48,6 +46,11 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
     player
   end
 
+  # Half the player's own max health (its level's, not a test value above it).
+  defp half_health(ctx, player) do
+    set_player_health(ctx.zone, player, div(player(ctx.zone, player).max_health, 2))
+  end
+
   # Kill a 1-health creature in front of the player with its default attack.
   defp kill(ctx, player) do
     creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 2.0), health: 1)
@@ -60,7 +63,7 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
   test "Killing Spree: a kill restores the holder's health to full", ctx do
     player = warrior(ctx, 1, @killing_spree)
-    set_player_health(ctx.zone, player, @low_health)
+    half_health(ctx, player)
 
     kill(ctx, player)
 
@@ -73,7 +76,7 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
   test "without the AMP a kill heals nothing", ctx do
     player = warrior(ctx, 2, nil)
-    set_player_health(ctx.zone, player, @low_health)
+    half_health(ctx, player)
 
     kill(ctx, player)
 
