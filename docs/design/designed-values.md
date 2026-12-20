@@ -19108,5 +19108,57 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 
 ## Run-end lines and the run achievements (SuperMall, 2026-12-20)
 
-- **Papa Phineas's closing line (638728), speaker creature 68307.** Said once to the players in event 679 when the run succeeds. Provenance: reference (recordings D and F show the line at the end of a completed run); the speaker is the announcer the stations already use. A failed run says nothing. The record-time line (638810) is not in any recording and is not implemented.
+- **Papa Phineas's closing line (638728), speaker creature 68307.** Said once, when the run succeeds, to every player then in the SuperMall instance (the event is instance-wide, so these are the run's players; a player who left hears nothing). Provenance: reference (recordings D and F show the line at the end of a completed run); the speaker is the announcer the stations already use. A failed run says nothing. The record-time line (638810) is not in any recording and is not implemented.
 - **"Mall or Nothing" (6865) and "To Rule the Mall" (6866).** Trigger: the client rows (type 57, objectId 679, objectIdAlt 1 and 3). Provenance: reference, from the client row and not from a recording. A run below bronze (tier 0) earns neither achievement, because the row says bronze or better. Basis for the award: the existing public-event path (`public_event_finished` with the reward tier, counted at "at least" objectIdAlt).
+
+## The level-50 rule in the SuperMall (Winterfest 1.2.7)
+
+The rule (the Controller's design): in a world whose flags have bit 8, a living player below 50 plays at
+effective level 50 for as long as it is in that world. Real level, abilities, tiers, AMPs, quests, rewards and
+unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `BezgelorWorld.Zone.Instance`
+(`apply_boost/3`, `rescale/3`, death and wake).
+
+- **Worlds with flag 8: 3044 (Shade's Eve) and 3094 (the SuperMall).** Provenance `derived`. Basis: our inference
+  from World.json (flag value 8 on those two worlds only), the mmorpg.com guide of Shade's Eve (8 Oct 2015: "It's a
+  level 50 instance, with anyone not at level cap being boosted up"), a player blog of 21 Oct 2015, the client texts
+  550875, 564505, 564497 and 541784, and Unit.IsRallied. Not confirmed against the client's code.
+- **The boost level 50.** Provenance `reference` (the client's level cap; the stage units' level 50 is the client's
+  too, see `designed_live_event_stages.json`).
+- **Base properties at level 50; gear power scaled by 50 / real level (variant b).** Provenance `derived`. Basis: a
+  level 10 item's power (its stats at its own level) is multiplied in proportion, so the gear reads as level 50
+  power. Variant a (base properties only, gear at its own power) could not finish the Main Event's stages at levels
+  10 to 25 in the measured fights (`test/live_events/mall_level_fight_test.exs`, `LV_RUN=1`). Status: measured, see
+  the engineering report.
+- **Death ends the boost, the wake restores it.** Provenance `guess`. Basis: the Controller's list of endings (death
+  and release, the Holo-Crypt, leaving the world, relog, world change). The wake in the world restores it, so a
+  player who wakes in the mall is boosted again; a player who wakes elsewhere is not. Status: guessed; to check
+  against retail's Holo-Crypt behaviour in 2015 (no source found).
+- **Stat 11 says 50 while boosted.** Provenance `derived`. Basis: the zone already sends Stat 11 for scaling
+  (LevelScaling); the client's reading (IsRallied or IsMentoring) is to be checked by the owner on vm1 (see the report).
+- **Kill experience, quest credit, loot, gear and consumable level checks use the real level.** Provenance
+  `reference` (the code paths are unchanged: `KillExperience.for_kill` reads the entity's real level).
+
+- **No kill experience while boosted (SuperMall, Shade's Eve).** Provenance `guess`; status: our choice, not a
+  retail value. Basis: the mall's units are level 50, so a boosted level 10 killing them would level up quickly
+  (a level 10 kill of a level 50 turret gives 36 XP, of a bot 60, at level 35 a bot gives 4,713), which would be a
+  levelling shortcut. Kill experience is zero while `boost` is set (`Zone.Instance.grant_kill_experience/3`); quest
+  and event rewards are unchanged, and so are kills outside a flag-8 world. The alternative (a same-level cap) was
+  not chosen.
+- **Persistence.** Provenance `derived`. The experience and level the zone saves are the real ones (the quest store
+  `save_experience` writes what `PlayerQuests.grant_xp` computes from the real level). Tested in
+  `test/live_events/mall_level_db_test.exs`: after a kill, leaving, a death and a disconnect that leaves the zone,
+  the saved XP and level are 1000 and 10. A server restart is not tested live (the zone's state is simply gone).
+- **Cap on a boosted player's maximum health and assault / support ratings (properties 7, 35, 36).** Provenance
+  `guess`; status: our choice, not a retail value. Basis: a boosted level 10 with quest gear was above a real 50 in
+  health and ratings (Engineer assault 4,435 against 4,010; Esper and Spellslinger health 28,000 against 27,820;
+  Medic and Stalker health 28,000 to 28,570 against 27,850). The reference is one real level 50 kit per class,
+  `Kit.gear(class, 50, :quest)` through `PlayerProperties.for_character/3` at 50, stored once in
+  `BezgelorWorld.LevelScaling` (`@boost_reference`, `boost_cap/2`). Derived: the table's values, from the pure stat
+  computation (`test/live_events/mall_level_stats_test.exs`, LV_RUN=1). Measured: Warrior's health (31,675) and the
+  Medic's and Spellslinger's health in the matrix's real-50 runs. The cap applies to the level and gear part only,
+  before buffs and shields, and never lowers a player below its own unboosted value at its real level. Armour
+  (42), shield and the other ratings are not capped; a boosted Medic is above real 50 in armour by up to 1.9%
+  (6,064.6 against 5,950 at level 25), which is left as it is. Test: `test/live_events/mall_level_cap_test.exs`.
+- **Status (armour, not capped, no change).** A boosted player's armour (property 42) is above a real level 50 of its class
+  at levels 10, 15, 25 and 35 by 0.8% to 1.9% (Esper 4,500 to 4,523 against 4,455; Medic and Stalker 6,000 to 6,065 against
+  5,950). Warrior and Engineer are below. Derived from the pure stat run (LV_RUN=1); left as it is by decision.
