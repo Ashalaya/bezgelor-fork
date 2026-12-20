@@ -440,7 +440,11 @@ Within each area the most gameplay-relevant entries come first.
   client's own count per stack is not established), the results are rounded to whole numbers,
   and only the rows checked against a tooltip that names their Spell4Modification row run
   (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854, the Spellslinger's AMP
-  277). Nano Field's and Barrier's rows keep their own handling. Where:
+  277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
+  now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
+  57747's Empower, each with its On Start or AMP proc row enabled in `spell/procs.ex` and its rank
+  gate read in `spell/prerequisite.ex`). "Next Mortar Strike is free" lasts its 5 s: no row
+  removes it when Mortar Strike is cast. Nano Field's and Barrier's rows keep their own handling. Where:
   `spell/spell_modification.ex`, `spell/vital.ex`, `spell/caster.ex`. Status: designed (the
   formula is the client's; the row list and the rounding are ours).
 - **ModifySpellCooldown** modes and selectors, as the client applies the effect

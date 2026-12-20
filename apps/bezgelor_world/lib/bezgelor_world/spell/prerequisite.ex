@@ -381,8 +381,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # The class tier gates of Spell.SpellModification's rows, each "the ability on the bar" (221) and its
+  # rank against the ability's own Spell4 of that tier: 28977 Bio Shell tier 5 (55335, also between 30
+  # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
+  # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504).
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 28_977, 29_841, 36_657, 35_940]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).

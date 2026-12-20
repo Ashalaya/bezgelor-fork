@@ -121,9 +121,11 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
+  # The Esper AMP 57747 takes it too: "Landing a Finisher grants an Empower" (row 138268, group 236), the
+  # shorter Telekinetic Strike and Mind Over Body of 57753 (Spell.SpellModification).
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
   @only_spells %{
-    @spell_landed => [51_963, 56_992, 58_910],
+    @spell_landed => [51_963, 56_992, 58_910, 57_747],
     @spell_cast => [41_594],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
@@ -140,8 +142,10 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # These always-present passives expose only selected rows (Zone.SpecHooks).
   # The Medic's Dual Shock and Stalker's Decimate rows are gated separately by effect.
+  # The Engineer's On Start takes trigger 12 for its one row, Mortar Strike's tier 5 (200684: a direct
+  # hit of group 567 grants "Next Mortar Strike is free", 77119).
   @only_triggers %{
-    58_450 => [@dealt_multi_hit, @glanced],
+    58_450 => [@dealt_multi_hit, @glanced, @dealt_damage],
     @medic_start => [@dealt_multi_hit],
     69_704 => [@dealt_crit]
   }
@@ -157,8 +161,12 @@ defmodule BezgelorWorld.Spell.Procs do
   # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event.
   @multi_heal_rows [141_665, 141_551]
 
-  # Only verified automatic shutoffs listen for this event.
-  @vital_changed_rows [210_339, 210_455, 210_642]
+  # Only verified automatic shutoffs listen for this event, and the class tier rows whose buffs are
+  # ModifySpell rows (Spell.SpellModification): the Engineer's On Start (58450) puts "Bio Shell is now
+  # instant" (69557, row 174680) and "Ricochet is now instant" (70521, row 179192) on at tier 5 between 30
+  # and 70 Volatility, the Esper's (75261) "Pyrokinetic Flame is now instant" (78231, row 205153) at 3
+  # Psi Points.
+  @vital_changed_rows [210_339, 210_455, 210_642, 174_680, 179_192, 205_153]
 
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct
   # hits that consume it. The cast and its ordinary damage proxy have
