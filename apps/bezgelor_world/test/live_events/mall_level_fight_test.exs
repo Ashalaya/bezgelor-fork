@@ -353,16 +353,16 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     end
   end
 
-  # A press a player would not make: an ability the server just refused for its cooldown (15),
-  # its caster prerequisite (151) or its charges (182) is not pressed again until every ability of
-  # the rotation has been refused; the rotation then starts over. Only the next ready ability is
-  # pressed, so the presses are the ones a player with the cooldown bar in view would make.
+  # A press a player would not make: an ability the server refused for its cooldown (15), caster
+  # prerequisite (151) or charges (182) is not pressed again for `@refuse_ms` (a cooldown bar's
+  # pause); the rotation presses the next ready ability instead. A press during a cast (13) waits
+  # the cast out.
   @refused [15, 151, 182]
+  @refuse_ms 1_500
   defp ready_ability(kit) do
     spell4_to_base = Map.new(kit.spell4, fn {b, s} -> {s, b} end)
+    now = System.monotonic_time(:millisecond)
 
-    # A press during a cast (SpellAlreadyCasting, 13) is refused: the player waits for the cast to
-    # end (about its cast time) before it presses again.
     if Enum.any?(Process.get(:rejected, []), fn {_, code} -> code == 13 end),
       do: Process.sleep(500)
 
@@ -370,20 +370,15 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         code in @refused,
         b = spell4_to_base[s4],
         b != nil do
-      Process.put(:blocked, MapSet.put(Process.get(:blocked, MapSet.new()), b))
+      Process.put(:blocked, Map.put(Process.get(:blocked, %{}), b, now + @refuse_ms))
     end
 
     Process.put(:rejected, [])
     abilities = if kit.damage == [], do: kit.all, else: kit.damage
-    blocked = Process.get(:blocked, MapSet.new())
-    ready = Enum.reject(abilities, &MapSet.member?(blocked, &1))
+    blocked = Process.get(:blocked, %{})
+    ready = Enum.reject(abilities, &(Map.get(blocked, &1, 0) > now))
 
-    if ready == [] do
-      Process.put(:blocked, MapSet.new())
-      abilities
-    else
-      ready
-    end
+    if ready == [], do: abilities, else: ready
   end
 
   for {class, tier} <- [{1, :quest}, {7, :quest}, {1, :dungeon}] do
