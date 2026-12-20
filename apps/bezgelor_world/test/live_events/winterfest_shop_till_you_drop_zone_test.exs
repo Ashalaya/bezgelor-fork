@@ -326,7 +326,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     [heavy, heavy2 | _] = floor(zone, @heavy)
     pick_up(zone, player, @heavy, heavy)
 
-    # Room for four weight with empty hands: one heavy gift fills it.
+    # Room for four weight with empty hands, and five with one heavy gift (4) in hand: the second heavy
+    # gift (4 + 4 > 5) is the one refused.
     move(zone, player, heavy2.entity.position)
     Instance.activate_unit(zone, player, heavy2.entity.guid, :plain)
     Process.sleep(300)

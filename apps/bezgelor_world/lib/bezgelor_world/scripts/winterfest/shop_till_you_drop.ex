@@ -29,7 +29,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
     * a shopper at the limit cannot pick a gift up;
     * a gift picked up leaves the floor and comes back in #{10}s (`regrow_ms/0`, scaled in a test build
       by `BezgelorCore.TimeScale` as a respawn is), where it was placed;
-    * banking credits 4601 once per gift put in the chest;
+    * banking credits 4601 once per gift put in the chest, and no more than the 80 the count still needs (the
+      rest of the load is dropped);
     * a shopper who leaves the zone or dies drops the load (the gifts are not returned to the floor);
     * when the 250 s goal runs out the station closes with what was banked, so the run goes on; a
       station closed that way is not won (`BezgelorWorld.Zone.PublicEvents` pays a station whose goal
@@ -56,6 +57,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @weights %{@light => 1, @normal => 2, @heavy => 4}
   @default_weight 1
   @gifts [@light, @normal, @heavy]
+
+  # The station's count (designed: the 80 gifts the objective asks for).
+  @target 80
 
   # The carry limit and its growth (designed).
   @base_capacity 4
@@ -121,7 +125,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   defp slow_for_weight(w) when w >= 2, do: @slow_normal
   defp slow_for_weight(_w), do: @slow_light
 
-  @doc "How many gifts a load banks at the chest (one per gift)."
+  @doc "How many gifts a load banks at the chest (one per gift; the chest banks at most what the count still needs)."
   def banked(carried), do: length(carried)
 
   @doc "The load left after banking: nothing."
@@ -202,7 +206,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       when kind in [:activate, :plain] do
     s = Context.state(ctx)
     carried = Map.get(s.carried, guid, [])
-    n = banked(carried)
+    n = min(banked(carried), remaining(ctx))
 
     if station_open?(ctx) and n > 0 do
       actions =
@@ -320,6 +324,16 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   # -- the station -------------------------------------------------------------------------
+
+  # What the count still needs to reach the station's eighty (0 once it is met).
+  defp remaining(ctx), do: max(@target - count_of(ctx), 0)
+
+  defp count_of(ctx) do
+    case PublicEvents.get(ctx.z).events[@event] do
+      %{objectives: %{} = objectives} -> (objectives[@count] || %{})[:count] || 0
+      _ -> 0
+    end
+  end
 
   # The objectives of the running event, by status (`%{}` when it does not run).
   defp statuses(ctx) do

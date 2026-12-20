@@ -18464,7 +18464,8 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
 - **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
   already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can carry"),
   and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper to the chest.
-  With this rule a load of light gifts always fits and a fourth heavy gift does not. Provenance: guess.
+  With this rule a load of light gifts always fits, and with one heavy gift in hand the second heavy gift does not
+  (room 5, and 4 + 4 > 5). Provenance: guess.
 - **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a normal
   one, 77927 for a heavy one. The script applies the one that matches and takes it off when the load changes, is banked,
   or the shopper dies or leaves. Basis: the client files one slow per gift kind and the objective calls the heavier gifts
@@ -18477,8 +18478,10 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   26 gifts stand on the floor and 80 must be banked; a gift that stayed would let one shopper pick the same gift up again
   and again with no limit but the chest's trips. Provenance: guess.
 - **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the number
-  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. Basis: the count is 80 and the
-  chest is the only way to bank. Provenance: guess.
+  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. The bank is capped at what the
+  count still needs to reach 80, so the count never passes 80; the rest of the load is dropped. Basis: the count is 80 and
+  the chest is the only way to bank. Provenance: guess (the cap and the drop; a bank past 80 would overshoot the objective,
+  and the engine does not clamp it).
 - **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
   they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
   shopper who leaves cannot bank it. Provenance: guess.
@@ -18502,6 +18505,13 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
     server never applies them, so the client shows the slow only;
   - the chest's banking has no look of its own beyond its spell 80171 (what the client plays);
+  - the announcer lines are not sent: 638559 (gather), 638560, 638561 (the pay by weight), 638562 (the clock ran out),
+    638563 (the end without the bonus), 638564 (the end with it) and 638744 (the start); the station's text is not
+    played, and no line of the client's is attached to any step;
+  - the "Carrying Weight" meter (text 638999, 0 to 100%) is not shown: the client's own meter, which reads 4% a unit
+    in retail, is not driven by the server;
+  - the gift's cast (retail: "Collecting Tiny Trinket" and the others, about 1.5 to 2.5 s, the heavy one longest) is not
+    played: a pickup is instant here, and only the gift's own activate spell plays (see Presentation);
 
 ## Default way back of the one-way ships (2026-12-05)
 

@@ -414,6 +414,11 @@ defmodule BezgelorWorld.MallRunStations do
   defp lose_shop({e, out}) do
     {e, out} = step({e, out}, @shop_gather)
     {e, o} = PublicEvent.fail(e, @shop_timer, 15)
+
+    assert e.objectives[@shop_count].count < @shop_target,
+           "the Shop's clock ran out with its count met (#{e.objectives[@shop_count].count} of #{@shop_target}): " <>
+             "a loss is a clock out before the eighty"
+
     step({e, out ++ o}, @shop_count)
   end
 
