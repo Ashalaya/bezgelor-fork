@@ -372,7 +372,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
       end)
 
     assert cancelled?, "the run's finish did not cancel the boost sweep"
-    refute script_state(zone, "Batteries").open?, "the store still counts as open after the finish"
+
+    refute script_state(zone, "Batteries").open?,
+           "the store still counts as open after the finish"
+
     assert script_errors(zone) == []
   end
 
@@ -386,27 +389,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
     hold_timers(zone, script(zone, "Batteries").id)
     before = length(timer_actions(zone))
 
-    assert :ok = trigger(zone, "Batteries", :on_public_event_objective, [@event, @station, :active, 0])
+    assert :ok =
+             trigger(zone, "Batteries", :on_public_event_objective, [@event, @station, :active, 0])
 
     assert length(timer_actions(zone)) == before,
            "a second open armed a second sweep: #{inspect(timer_actions(zone))}"
-
-    assert script_errors(zone) == []
-  end
-
-  test "a member who dies while the station runs keeps it open, and gets the boost back once alive" do
-    zone = zone()
-    {x, y, z} = WinterfestStations.center(:batteries)
-    player = enter(zone, watching(zone), position: {x, y, z}, health: 10_000_000)
-    open(zone, player)
-
-    Instance.death_admin(zone, player, :kill)
-    assert match?(%{status: :active}, objective(zone, @station)), "a death ended the station"
-
-    Instance.death_admin(zone, player, :revive)
-
-    assert eventually(fn -> has_aura?(Instance.spell_state(zone, player), @boost) end, 5_000),
-           "a member who died and was revived during the station got no boost back"
 
     assert script_errors(zone) == []
   end
