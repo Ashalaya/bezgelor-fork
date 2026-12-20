@@ -18794,3 +18794,30 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Known issue: the Arcterra tunnel (3457) has no nodes.** It came after Jabbithole's data, so there are no
   sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
   at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.
+
+## The level-50 rule in the SuperMall (Winterfest 1.2.7)
+
+The rule (the Controller's design): in a world whose flags have bit 8, a living player below 50 plays at
+effective level 50 for as long as it is in that world. Real level, abilities, tiers, AMPs, quests, rewards and
+unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `BezgelorWorld.Zone.Instance`
+(`apply_boost/3`, `rescale/3`, death and wake).
+
+- **Worlds with flag 8: 3044 (Shade's Eve) and 3094 (the SuperMall).** Provenance `derived`. Basis: our inference
+  from World.json (flag value 8 on those two worlds only), the mmorpg.com guide of Shade's Eve (8 Oct 2015: "It's a
+  level 50 instance, with anyone not at level cap being boosted up"), a player blog of 21 Oct 2015, the client texts
+  550875, 564505, 564497 and 541784, and Unit.IsRallied. Not confirmed against the client's code.
+- **The boost level 50.** Provenance `reference` (the client's level cap; the stage units' level 50 is the client's
+  too, see `designed_live_event_stages.json`).
+- **Base properties at level 50; gear power scaled by 50 / real level (variant b).** Provenance `derived`. Basis: a
+  level 10 item's power (its stats at its own level) is multiplied in proportion, so the gear reads as level 50
+  power. Variant a (base properties only, gear at its own power) could not finish the Main Event's stages at levels
+  10 to 25 in the measured fights (`test/live_events/mall_level_fight_test.exs`, `LV_RUN=1`). Status: measured, see
+  the engineering report.
+- **Death ends the boost, the wake restores it.** Provenance `guess`. Basis: the Controller's list of endings (death
+  and release, the Holo-Crypt, leaving the world, relog, world change). The wake in the world restores it, so a
+  player who wakes in the mall is boosted again; a player who wakes elsewhere is not. Status: guessed; to check
+  against retail's Holo-Crypt behaviour in 2015 (no source found).
+- **Stat 11 says 50 while boosted.** Provenance `derived`. Basis: the zone already sends Stat 11 for scaling
+  (LevelScaling); the client's reading (IsRallied or IsMentoring) is to be checked by the owner on vm1 (see the report).
+- **Kill experience, quest credit, loot, gear and consumable level checks use the real level.** Provenance
+  `reference` (the code paths are unchanged: `KillExperience.for_kill` reads the entity's real level).
