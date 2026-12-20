@@ -4247,6 +4247,23 @@ defmodule BezgelorWorld.Spell.Caster do
             ),
           do: {t, candidate.guid, target(@target_telegraph, candidate)}
 
+    # "Yourself or an ally" (Triage, Runic Healing, the Esper's banners): the caster is one of the units such an
+    # area chooses from, the only one when nobody else is near (Spell.AoeTargets `counts_caster/2`, GitHub #2777).
+    telegraphed =
+      case hit_areas != [] and AoeTargets.counts_caster(cast.spell4, unit) do
+        false ->
+          telegraphed
+
+        where ->
+          own =
+            for t <- hit_areas,
+                where == :always or
+                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                do: {t, unit.guid, target(@target_telegraph, unit)}
+
+          own ++ telegraphed
+      end
+
     # The hit areas of one execution are one area: a unit inside several of them is one target
     # (NexusForever adds one per row). Paralytic Surge's square and cone (rows 2888, 2889) draw one
     # shape, and its tooltip deals its damage and Stun once and destroys the Stun row's dataBits03
@@ -4269,6 +4286,10 @@ defmodule BezgelorWorld.Spell.Caster do
       |> MapSet.new(& &1.guid)
 
     telegraphed = Enum.filter(telegraphed, &MapSet.member?(taken, &1.unit.guid))
+
+    # The caster has one entry, its own (below): taken by the area, it is hit by the rows aimed at the telegraph too.
+    {own, telegraphed} = Enum.split_with(telegraphed, &(&1.unit.guid == unit.guid))
+    took_caster? = own != []
 
     # A cast placed at a point with no telegraph takes its "telegraph" targets by the spell's AoE
     # target constraints round the point (Spell.AoeTargets).
@@ -4371,6 +4392,11 @@ defmodule BezgelorWorld.Spell.Caster do
            Bitwise.band(caster_flags, @target_primary) == 0,
          do: Map.put(target(Bitwise.bor(caster_flags, @target_primary), unit), :self_named, true),
          else: target(caster_flags, unit)
+
+    caster_target =
+      if took_caster?,
+        do: %{caster_target | flags: Bitwise.bor(caster_target.flags, @target_telegraph)},
+        else: caster_target
 
     {[caster_target | primary] ++ telegraphed, missed}
   end

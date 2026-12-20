@@ -1250,6 +1250,13 @@ Within each area the most gameplay-relevant entries come first.
   though its row 74594 is aimed at them (prerequisite 5222) and its Activate row counts them for
   "destroy murgh huts" (6540). Where: `spell/aoe_targets.ex` `named_targets/1`. No switch.
   Status: designed.
+  The caster is one of the units a player's ally area chooses from when the spell's Spell4TargetMechanics
+  `flags` have 0x20 (2026-12-19, GitHub #2777, #1125, #1126): Triage ("to yourself or an ally based on who has the
+  lowest health"), Runic Healing, Regenerative Pulse, Dual Fire, Mending Banner, Warden and the healing fields, which
+  have rows for telegraph targets only and healed nobody when the caster was alone. An area that starts at the caster
+  (targetType 2) always counts it, another one when the caster stands in it. Extricate ("party members") has no 0x20.
+  Where: `spell/aoe_targets.ex` `counts_caster/2`, `spell/caster.ex` `select_targets/5`. Status: derived (the bit's
+  meaning, from the class tooltips; its name is not in the client).
 - **A cast the server makes at another unit names that unit as its primary target** (bez-njow,
   Mending Probes): the Proxy row of 41333 casts the HoT 41334 at the Medic and at each ally it took;
   the HoT's missile (Spell4ClientMissile 5333, revolver, `originUnitEnum` 0, `targetFlags` 0x2) is
