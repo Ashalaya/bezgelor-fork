@@ -11413,8 +11413,8 @@ four minutes (4608), with five optional Golden Protostar Bobbleheads (4572) besi
 
 - `The station's four-minute gate (4608) opens beside the count (4485) and is met with it; the optional bobbleheads (4572) open with the count too and close with the station` — the objectives' client rows: 4608 and 4572 both carry the area of 4485 (WorldLocation2 51215) and the optional category, and 4608's `failureTimeMs` is 240,000; the step order and the areas are the 679 definition's — definition 679 `alongside`, `succeed_with` — derived
 - `The gate may run out without failing the run and is not one of the steps the run waits for` — the other stations' timed bonuses (4543, 4559, 4647, 4570, 4509) are listed the same way: an optional goal that failed must not end the run, and a TimedWin must not hold up the sequence — definition 679 `may_fail`, `not_required` — derived
-- `When the four-minute gate has run out, the station's count succeeds for the run's purposes, so the definition activates the next store` — otherwise a group that did not gather forty plushies in time sat at the store with nothing left to do and the run could not go on; the objectives the station opened keep their counts for the summary the event ends with — `Scripts.Winterfest.BargainBasement.closing/1` — guess
-- `A station's reward depends only on its gating objective (AutoMania 4527, Bargain Basement 4608, Last One in Stock 4481 with 4645); the optional objectives (4525, 4572, 5122) are credited for display and change no reward` — the client makes the optionals optional (category Optional, flag 0x04) and the gates required; that the reward follows the gate alone is our reading of the tracker retail showed — definitions of the stations' objectives — guess
+- `When the four minutes have run out, the store stays open: the count goes on to its forty plushies, the station is then won and paid like one done in time, and only the 100 medal points of 4608 are lost` (2026-12-20; replaces the 2026-12-19 rule that closed the store when the clock ran out) — the recordings: a Basement went on past 4:00 until the forty were gathered, about 5:20, and ended with the ordinary line (LocalizedText 638751) rather than the bonus one (638755); no recorded station whose clock ran out closed or ended the run — definition 679 `run.time_goals` (no entry for 4609), `Scripts.Winterfest.BargainBasement.station_over?/1`, `test/live_events/winterfest_bargain_basement_zone_test.exs` — derived
+- `A station's reward depends only on its gating objective (Last One in Stock 4481 with 4645); the optional objectives (4525, 4572, 5122), AutoMania's clock 4527 and the Bargain Basement's clock 4608 are credited for display and change no reward` — the client makes the optionals optional (category Optional, flag 0x04) and the gates required; that the reward follows the gate alone is our reading of the tracker retail showed — definitions of the stations' objectives — guess
 - `The forty Golden Plushies (Creature2 68341) stand in a ring on the store's floor round WorldLocation2 51215, and the five Golden Protostar Bobbleheads (68415) in its corners and by its back wall` — the client names the units and their activation texts ("Collecting", "Not your average bobblehead!") but no placement; every unit stays inside the store's 62 m area — `instances/protostar-supermall.json` — guess
 - `A shopper within 8 m of a plushie startles it and it hops 2 m directly away at 3 m/s, and no hop ends further than 45 m from the store's centre` — retail scattered plushies that had to be chased; how near a shopper has to be, how far a plushie hops and how fast are our choice, and the 45 m bound keeps them inside the store's area however long the station runs — `Scripts.Winterfest.BargainBasement`, `test/live_events/winterfest_bargain_basement_test.exs` — guess
 - `The bobbleheads stand where they are, and nothing is despawned when the station ends` — they are hidden, not scattered, and the store's units belong to the instance: a run that plays the station again finds them where they stand — `Scripts.Winterfest.BargainBasement` — designed
@@ -18233,8 +18233,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   need are constants of `BezgelorWorld.WinterfestStations`.
 - **A time goal that runs out ends the station without a win** (2026-12-19, designed). When a station's timed goal
   fails while its step is open, the step succeeds (`Scripts.Winterfest.Batteries`), so the
-  run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Bargain Basement's
-  pattern (`Scripts.Winterfest.BargainBasement.closing/1`). Retail's own time-out is not captured.
+  run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Shop Till You Drop's
+  pattern (`Scripts.Winterfest.ShopTillYouDrop.closing/1`). In the recordings a station whose clock ran out went on
+  and lost only its bonus, as AutoMania, the Doorbuster and the Bargain Basement now do.
 - **Batteries Not Included (4581, 22 toybots)**. From the client: the 22 toybots (Creature2 68226), the Recharging
   Beam (Spell4 80344) and its caster's prerequisite "Battery Boost" (Spell4 80343), the toybots' recharged look
   (77311) and "Toybots Start Knockdown" (77731), and the countdown (4509, 250 s, the client's row).
@@ -18334,8 +18335,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
   the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
   design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  every objective of its last step succeeds and the station's time goal (`run.time_goals`: 4608 for the Bargain
-  Basement) has not failed: a
+  every objective of its last step succeeds and the station's time goal (`run.time_goals`: 4602 for the Shop Till You
+  Drop) has not failed: a
   station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
   each station won while they were a member (counted in the event by character id, so a short disconnect does not
   lose it); with the three finished stations a completed run pays 55. Someone who arrives for the Main Event is paid
@@ -18441,8 +18442,8 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
 - **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
   2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
   station won (the 679 entry's `run.time_goals` names a station's time goal only for the stations whose clock closes
-  them: the Bargain Basement, 4609 by 4608, which still closes with its plushies, and the Shop Till You Drop,
-  4603 by 4602). A station is won when every objective of its last step has succeeded
+  them: the Shop Till You Drop, 4603 by 4602; the Bargain Basement's four minutes, 4608, cost only their bonus since
+  2026-12-20). A station is won when every objective of its last step has succeeded
   (AutoMania's display count 4568 and the Chua display 5102). AutoMania's 210 s gate (4527) is not a time goal: when
   it runs out it fails, its 100 medal points are not scored, and the station goes on with its bots in the room until
   the count is done; the station is then won and paid as if done in time. Basis: the recordings of AutoMania C and E
