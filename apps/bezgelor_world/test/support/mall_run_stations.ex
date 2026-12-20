@@ -233,8 +233,9 @@ defmodule BezgelorWorld.MallRunStations do
         win: &win_automania/3
       },
       # The Shop Till You Drop: the gather at the store's marker opens the station. The player carries
-      # gifts off the shop floor to the drop-off chest in rounds, and eighty banked is the win. Its goal
-      # is timed (250 s), so a loss is the goal failing with the count still to make.
+      # gifts off the shop floor to the drop-off chest in rounds, and eighty units banked is the win. Its
+      # 250 s goal is a bonus: when it runs out the station goes on, so the lose plays a clock out with
+      # the count unmet and then the station to its eighty.
       4603 => %{
         name: "Shop Till You Drop",
         scripts: [
@@ -409,17 +410,26 @@ defmodule BezgelorWorld.MallRunStations do
     end
   end
 
-  # The Shop as the game times it: the gather is done, the 250 s goal fails, and the count then
-  # succeeds with what was banked (here nothing) so the run can go on.
+  # The Shop as retail plays a clock out: the gather is done, the 250 s bonus runs out with the count
+  # still unmet (the bonus is lost, and nothing else), and the station goes on to its eighty, which the
+  # run needs. The count is brought up by hand here (the shoppers' own banking is the zone test's).
   defp lose_shop({e, out}) do
     {e, out} = step({e, out}, @shop_gather)
     {e, o} = PublicEvent.fail(e, @shop_timer, 15)
+    count = e.objectives[@shop_count].count
 
-    assert e.objectives[@shop_count].count < @shop_target,
-           "the Shop's clock ran out with its count met (#{e.objectives[@shop_count].count} of #{@shop_target}): " <>
+    assert count < @shop_target,
+           "the Shop's clock ran out with its count met (#{count} of #{@shop_target}): " <>
              "a loss is a clock out before the eighty"
 
-    step({e, out ++ o}, @shop_count)
+    {e, o2} = PublicEvent.advance(e, @shop_count, @shop_target - count, 15)
+
+    {e, o3} =
+      if e.objectives[@shop_count].status == :active,
+        do: PublicEvent.succeed(e, @shop_count, 15),
+        else: {e, []}
+
+    {e, out ++ o ++ o2 ++ o3}
   end
 
   # -- small helpers (the tests' own, in one place) ----------------------------------------
