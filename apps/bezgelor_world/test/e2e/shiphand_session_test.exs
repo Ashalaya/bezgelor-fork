@@ -332,12 +332,35 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     idx >= 0 and Bitwise.band(Bitwise.bsl(1, idx), count) != 0
   end
 
+  # Infestation's vent creatures (Scuttling Shredder, Lashing Horror; normal and veteran) near `at`.
+  @vent_creatures [36_505, 36_506, 69_020, 69_021]
+
+  defp vent_attackers(key, at, range),
+    do: for(c <- Instance.creatures_in_range(key, at, range), c.entity.creature_id in @vent_creatures, do: c)
+
+  # Kills the vent creatures within 40 m of `at` (the vent's group and the three that come at a player whose contamination
+  # reached the top) and waits until none is left alive there. One that is evading (it chased the player past its leash
+  # when the player was moved here) takes no damage until it is home again, so each look strikes whoever still stands.
+  defp clear_attackers(key, guid, at) do
+    cleared =
+      eventually(fn ->
+        case vent_attackers(key, at, 40.0) do
+          [] -> true
+          alive -> Enum.each(alive, &Instance.damage_creature(key, &1.entity.guid, guid, 100_000_000)) && false
+        end
+      end)
+
+    assert cleared, "the vent's attackers are still alive: #{inspect(Enum.map(vent_attackers(key, at, 40.0), &{&1.entity.guid, &1.ai.state}))}"
+  end
+
   # Player report 1003 (1.1.2): "close a vent: the counter ticks up by 1 but the other vents disappear".
   test "Infestation: closing one vent of the Blue Sparrow leaves the other two to close", ctx do
     {client, key, guid} = into(ctx, 1232)
     assert eventually(fn -> event_state(key, 95) end)
     vents_objective = fn -> Enum.find(event_state(key, 95).objective_states, &(&1.id == 228)) end
-    assert %{status: :active, count: 0} = vents_objective.()
+    # (the vents come after the first few metres onto the ship, objective 1005)
+    Instance.player_moved(key, guid, {0.03, -499.88, 26.0}, {0.0, 0.0, 0.0})
+    assert eventually(fn -> match?(%{status: :active, count: 0}, vents_objective.()) end)
 
     vents =
       eventually(fn ->
@@ -347,6 +370,13 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
 
     assert vents, "the three Vents (22493) are not there"
     [first | others] = Enum.map(vents, & &1.entity)
+
+    # The vents' groups (Scripts.InfestationShip: three Lashing Horrors and Scuttling Shredders beside each vent) come with
+    # the vents and attack the player standing there. A Lashing Horror's Slashing Frenzy (39866) lands an interrupting
+    # crowd control, which stops the vent's activation cast (42366, CastResult 0x101) as it stops any cast, and the vent
+    # does not count: whether the hit fell inside the cast was a matter of timing, so the first vent counted in some runs
+    # and not in others. As a player does, the test clears a vent's attackers before it closes the vent.
+    assert eventually(fn -> length(vent_attackers(key, first.position, 200.0)) >= 9 end), "the vents' groups"
     {client, _} = TestClient.collect(client, 500)
 
     # Each vent in turn: it counts, it goes for the player, and the vents still open stay in view.
@@ -355,6 +385,7 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
       |> Enum.with_index(1)
       |> Enum.reduce({client, []}, fn {vent, n}, {client, closed} ->
         Instance.player_moved(key, guid, vent.position, {0.0, 0.0, 0.0})
+        clear_attackers(key, guid, vent.position)
         client = TestClient.send_packet(client, :client_activate_unit_cast, <<n::little-32, vent.guid::little-32>>)
         assert eventually(fn -> vents_objective.().count == n end), "vent #{n}: #{inspect(vents_objective.())}"
         {client, inbox} = TestClient.collect(client, 1_000)
@@ -363,7 +394,10 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
         hidden = Instance.hidden_units(key, guid)
         assert vent.guid in hidden, "the closed vent #{n} stayed in view"
 
-        count = vents_objective.().count
+        # What the client is sent as the objective's count: a checklist objective's bitmask of the entries done,
+        # here the bits of the vents closed (their QuestChecklistIdx, PublicEvent.credit/6), not the number closed.
+        count = Map.get(vents_objective.(), :entries, 0)
+        assert Enum.count(0..31, &client_counts_unit?(&1, count)) == n
 
         for g <- open do
           refute g in hidden, "vent #{g} vanished after #{n} closed (hidden: #{inspect(hidden)})"

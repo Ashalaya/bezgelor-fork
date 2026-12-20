@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorDb.Housing, as: Db
   alias BezgelorProtocol.ClientOracle
   alias BezgelorProtocol.Connection
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.Commands
@@ -240,6 +241,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert_receive {:event, :item_removed, %{character_id: ^owner_id, item_id: ^item, sink: :housing}}
     assert BezgelorDb.Inventory.count_item(owner.id, item) == 2
     assert %{plug_item_id: ^well} = plot(rid)
+
+    # The item taken (three stacks of one) goes as a housing contribution (ItemUpdateReason 0x1F),
+    # as a FABkit spent on its plug does; PlayerRequested made the client say "You destroy" it.
+    assert_receive {:"$gen_cast", {:send_packet, :server_item_delete, data}}, 2_000
+    {:ok, _guid, reader} = BezgelorProtocol.PacketReader.read_uint64(BezgelorProtocol.PacketReader.new(data))
+    assert {:ok, 0x1F, _} = BezgelorProtocol.PacketReader.read_bits(reader, 6)
   end
 
   test "the owner gathers a node; a visitor may not; a neighbour does and the owner is mailed its share", %{owner: owner, visitor: visitor, state: state} do
@@ -301,6 +308,86 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     Instance.loot_list(pid)
     refute Enum.any?(nodes(key), &(&1.guid == second.guid))
     assert BezgelorDb.Mail.count(owner.id) == mail_before
+  end
+
+  # The client builds a node's "F" prompt from an activate spell the node's creature lacks: each node needs the
+  # invisible companion unit (Creature2 6153) that carries it, or the client offers nothing to press (#1020).
+  @companion 6_153
+
+  defp companions(key, position),
+    do: for(c <- Instance.creatures_in_range(key, position, 1.0), c.entity.creature_id == @companion, do: c)
+
+  # What the client is told of a node: its Health (stat 0) and Level (stat 10), as a captured node is sent.
+  # Without them it is a plain entity with no health, drawn dead and lying on the ground (#1020).
+  defp sent_alive?(key, guid) do
+    %{stats: stats} = ServerEntityCreate.from_creature(Instance.get_creature(key, guid))
+    Enum.any?(stats, &match?({0, _, h} when h >= 1, &1)) and Enum.any?(stats, &match?({10, _, l} when l >= 1, &1))
+  end
+
+  # ... and its Creature2 faction ("Mining Node" 876, "Farming Node" 994, ...), as a captured node is sent.
+  defp sent_faction(key, guid), do: ServerEntityCreate.from_creature(Instance.get_creature(key, guid)).faction1
+
+  defp creature2_faction(creature_id),
+    do: elem(BezgelorData.Store.get_creature_full(creature_id), 1).factionId
+
+  test "each plug node has the companion the client's F prompt comes from; pressing it gathers the node (#1020)",
+       %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "#{@mining_plug}"], state)
+    wait_until(fn -> length(nodes(key)) == 4 end, 3_000)
+    placed = nodes(key)
+
+    for node <- placed, do: assert([_] = companions(key, node.position), "node #{node.guid} has no companion")
+    for node <- placed, do: assert(sent_alive?(key, node.guid), "node #{node.guid} is sent without health")
+    for node <- placed, do: assert(sent_faction(key, node.guid) == creature2_faction(node.creature_id))
+    assert creature2_faction(hd(placed).creature_id) == 876
+
+    {:ok, _} = Tradeskills.learn(%{id: owner.id, name: owner.name}, 13, 0)
+    {:ok, [tool | _]} = BezgelorDb.Inventory.add_item(owner.id, 12_631, 1)
+    {:ok, _} = BezgelorDb.Inventory.move_item(tool, :equipped, 0, 6)
+
+    # The owner presses the companion, as the client does: the node and its companion go.
+    [first | _] = placed
+    [companion] = companions(key, first.position)
+    oguid = EntityId.player(owner.id)
+    Instance.update_entity_position(key, oguid, first.position)
+    Instance.activate_unit(key, oguid, companion.entity.guid, :plain)
+    Instance.loot_list(pid)
+    refute Enum.any?(nodes(key), &(&1.guid == first.guid))
+    assert companions(key, first.position) == []
+
+    # The node comes back with its companion.
+    send(pid, {:harvest_respawn, first.spawn_def})
+    wait_until(fn -> length(nodes(key)) == 4 end, 2_000)
+    assert [_] = companions(key, first.position)
+
+    # Removing the plug takes the companions with the nodes.
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 2_000)
+    for node <- placed, do: assert(companions(key, node.position) == [])
+  end
+
+  test "a grown garden plant has the companion too; the growing stages and the ground have none (#1020)",
+       %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "8"], state)
+    wait_until(fn -> length(nodes(key)) == 6 end, 3_000)
+    [ground | _] = grounds = nodes(key)
+    for g <- grounds, do: assert(companions(key, g.position) == [])
+
+    oguid = state.session_data.entity_guid
+    # Honeywheat (plant 3), sown a day ago: grown.
+    :sys.replace_state(pid, fn st ->
+      st = HousingPlugs.plant(st, oguid, ground.guid, 3)
+      garden = Map.new(st.housing.residence.garden, fn {k, [plant, sown]} -> {k, [plant, sown - 86_400]} end)
+      st = put_in(st.housing.residence.garden, garden)
+      Enum.reduce(Map.keys(garden), st, &HousingPlugs.grown(&2, &1))
+    end)
+
+    assert [plant] = Enum.filter(nodes(key), &(&1.kind == :plant))
+    assert [_] = companions(key, plant.position)
+    assert sent_alive?(key, plant.guid), "the grown plant is sent without health"
+    assert sent_faction(key, plant.guid) == 994
   end
 
   test "!house decay runs a plug out at once; !house here lists the position and the anchors", %{owner: owner, state: state} do

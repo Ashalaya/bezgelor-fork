@@ -24,7 +24,9 @@ defmodule BezgelorWorld.MarketplacePropertiesTest do
   @weapons [800_101, 800_102]
   @players 4
   @gold 5_000_000
-  @t0 ~U[2026-10-12 12:00:00.000000Z]
+  # The real date: marketplace mail lasts 30 days, and the mail service's expiry sweep, which runs
+  # on the real clock, would delete the mail of an older start with the credits and items in it.
+  @t0 DateTime.utc_now()
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)

@@ -86,7 +86,7 @@ defmodule BezgelorWorld.BugReport.Challenges do
 
     if entry.activated do
       Map.merge(snapshot, %{
-        "count" => entry.current_count,
+        "count" => run_count(s.active[id], entry.current_count),
         "goal" => entry.goal_count,
         "tier" => entry.current_tier,
         "remaining_ms" => entry.time_activated_dt,
@@ -96,6 +96,13 @@ defmodule BezgelorWorld.BugReport.Challenges do
       snapshot
     end
   end
+
+  # The run's own count: a Combat challenge's is weighted (a Fodder kill adds a part of 1), and
+  # CurrentCount, whole, can read 0 after two kills. A whole count is written without ".0".
+  defp run_count(%{count: n}, _current) when is_float(n) and n == trunc(n), do: trunc(n)
+  defp run_count(%{count: n}, _current) when is_float(n), do: Float.round(n, 6)
+  defp run_count(%{count: n}, _current) when is_integer(n), do: n
+  defp run_count(_run, current), do: current
 
   defp player(session) do
     with world when is_integer(world) <- session[:world_id],

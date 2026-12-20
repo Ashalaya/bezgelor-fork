@@ -57,7 +57,11 @@ defmodule BezgelorWorld.Zone.ChallengeQuickSnogTest do
       ] do
     test "the first #{name} killed starts A Quick Snog(lug) and counts" do
       s = on_the_shore() |> kill(unquote(cid)) |> challenges()
-      assert s.active[@quick_snog].count == 1
+
+      # (by the creature's rank, `PlayerChallenges.kill_weight/2`)
+      weight = PlayerChallenges.kill_weight(unquote(cid), %Entity{}.level)
+      assert weight > 0
+      assert_in_delta s.active[@quick_snog].count, weight / Challenge.weight_per_count(@quick_snog), 1.0e-5
     end
   end
 end

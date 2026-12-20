@@ -46,6 +46,7 @@ defmodule BezgelorWorld.Quest.Info do
     :objective05
   ]
   @prerequisite_keys [:preq_quest0, :preq_quest01, :preq_quest02]
+  @exclusion_keys [:questIdExclusionPreq0, :questIdExclusionPreq1, :questIdExclusionPreq2]
   @pushed_item_keys [
     {:pushed_itemId0, :pushed_itemCount0},
     {:pushed_itemId01, :pushed_itemCount01},
@@ -468,6 +469,20 @@ defmodule BezgelorWorld.Quest.Info do
 
   @doc "Quest2 flag 0x20: a Completed quest can be taken again (the client's checks above and 0x14043d870)."
   def retakeable?(info), do: flag?(info, @flag_retakeable)
+
+  @doc """
+  Quest2 `questIdExclusionPreq0`-`questIdExclusionPreq2`: the quests that shut this one out, the alternate
+  versions of one chain ("From the Wreckage" 3479 and "Reporting for Duty" 3480, "Boon of Hydris" 6785 and
+  "The Sunken Temple" 6794). The client's availability check (FUN_140552550, mask bit 7, reason 9, which
+  calls FUN_140552c80 when the bit is set) refuses a quest while one of them is in the log as Active
+  (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
+  and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
+  Ignored). An alternative only set aside that way does not shut the quest out, which is
+  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  """
+  @spec exclusions(t()) :: [non_neg_integer()]
+  def exclusions(info),
+    do: for(k <- @exclusion_keys, id = field(info, k), is_integer(id) and id > 0, do: id)
 
   @doc """
   A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability

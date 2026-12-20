@@ -29,7 +29,8 @@ defmodule BezgelorProtocol.Packets.World.ServerPathMissionUpdate do
       Demolition/Rescue whose PathSoldierActivate entry has a mode.
     * `state_flags` bit 0 is "started" for Scan/ScanChecklist (without it the
       mission reads as NoMission) and for Assassinate/Demolition/Rescue/SWAT
-      (Unlocked vs Started); other types are always Started until complete.
+      (Unlocked vs Started), bit 30 for ScavengerHunt (Unlocked vs Started; it fires
+      PlayerPathExplorerScavengerHuntStarted); other types are always Started until complete.
   """
 
   @behaviour BezgelorProtocol.Packet.Writable

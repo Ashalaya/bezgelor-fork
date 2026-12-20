@@ -23,10 +23,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
       A stealthed player is not seen, nor is one in a plane the creature does not see (a
       ChangePlane aura: Void Slip's Void, `BezgelorWorld.Spell.Auras.seen_by?/2`), and one
-      with an AggroImmune aura (a holoring boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
-      fight already under way, and its holder can still start one by attacking:
-      where a spell is meant to shed a fight it carries ThreatModification as well
-      ("Clear Aggro" 75992, 75768).
+      with an AggroImmune aura (a holoring boost, a cinematic) is left alone. Those three keep a
+      fight from starting only: one already under way goes on with a player who stealths or holds
+      AggroImmune, and its holder can still start one by attacking. Where a spell is meant to shed
+      a fight it carries a ThreatModification row of its own (Tactical Retreat's 34298, "Clear
+      Aggro" 75992, 75768), as Void Slip's plane change does.
     * **Sight**: a creature only fights a player whose client is shown it and
       that it has a line of sight to (`BezgelorWorld.Sight`): it doesn't aggro on
       a player beyond the view range, kept from the creature (a visibility gate)
@@ -246,6 +247,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
+  defp within_aggro_height?(creature_state, {_, y, _}, {_, py, _}) do
+    case Map.get(Map.get(creature_state, :spawn_def) || %{}, :aggro_height) do
+      h when is_number(h) -> abs(py - y) <= h
+      _ -> true
+    end
+  end
+
+  defp within_aggro_height?(_creature_state, _position, _player_position), do: true
+
   defp aggro_candidates(creature_state, players, position, flags) do
     # A script's own range keeps its meaning (plus both hit radii); the default is centre to centre.
     aggro_range = Map.get(flags, :aggro_range) || @notice_range
@@ -264,6 +274,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         not Map.get(player, :aggro_immune?, false),
         d = distance(position, player.position),
         d <= max(aggro_range, @aggro_range) + player.hit_radius + 2.0,
+        # A spawn's `aggro_height` (opt-in): no notice through a deck above or below (a ship's walkway over its bay,
+        # where the server has no line of sight to ask).
+        within_aggro_height?(creature_state, position, player.position),
         # Nor those a ReputationModify aura makes friendly or neutral with its faction
         # ("Settler Buff - Auroria Tract 1 - Canimid No Aggro", "q2164 - Friendly To Garr").
         # Asked after the range: it reads faction data.
@@ -606,7 +619,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def tick(%{ai: %{state: :combat}} = c, players, now) do
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate),
-        do: c |> freeze_facing(players, now) |> held_tick(players, now),
+        do: c |> stop_held(now) |> freeze_facing(players, now) |> held_tick(players, now),
         else: fight(c, players, now)
 
     {c |> sync_threat_list(players) |> sync_hostility(), casts}
@@ -803,6 +816,14 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       else: {c, []}
   end
 
+  # A creature that cannot act does not move: a move under way when the crowd control landed stops where it has got to.
+  # Without this the client went on walking it (Wrathbone, 2026-12-10: his Ground and Pound interrupted, he began to
+  # chase in the moment before his Moment of Opportunity held him, and walked in place through it). A script's motion
+  # (`script_pose/4`: a leap, a knockback) is left to end.
+  defp stop_held(c, now) do
+    if Map.get(c, :move) && not posed?(c, now), do: hold(c, current_position(c, now)), else: c
+  end
+
   # A creature that cannot act does not turn (designed: one rule for every incapacitating crowd control, a Moment of
   # Opportunity among them). Its viewers' clients keep turning it to the unit it was told to face
   # (SetRotationFaceUnit), so a stunned creature followed a player walking round it. On its first tick under such a
@@ -851,12 +872,17 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # the fight, interludes included (a boss gone for a 14 s phase change, invulnerable), and resets it.
   defp timeless?(c), do: Map.has_key?(c, :script_flags)
 
-  # The players a creature can fight: alive, not stealthed, in a plane it sees, and shown it.
-  # One that leaves for another plane (Void Slip: "drops the caster from any creature threat
-  # lists") is dropped as one that stealths is.
+  # The players a creature can fight: alive, in a plane it sees, and shown it. Stealth does not
+  # take a player out of a fight under way (GitHub #2509): the Stalker's Nano Skin is used in a
+  # fight, and every stance reads "Exiting Stealth in combat grants ...", so a stealthed Stalker is
+  # still in it. The innate's own text (760695, 760696) reads "No cooldown while out of combat",
+  # which is what 63366's reset on leaving combat is for. Stealth keeps a player out of a fight
+  # starting only (`aggro_candidates/4`). A spell that means to shed a fight says so: Tactical
+  # Retreat and "Clear Aggro" drop threat with a ThreatModification row, "Gadget - Vanish" 52608
+  # drops combat (`Spell.AuraEffects`), and a player in a plane the creature does not see (Void
+  # Slip: "drops the caster from any creature threat lists") is dropped here.
   defp live_players(c, players, position) do
     for {guid, %{alive?: true} = p} <- players,
-        not Map.get(p, :stealthed?, false),
         in_plane?(c, p),
         Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
@@ -885,15 +911,18 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp fight(c, players, now) do
     position = current_position(c, now)
-    # Stealthed players drop off: the creature loses them (designed; the
-    # Stalker's Tactical Retreat also drops its threat explicitly). So do players
-    # whose client is no longer shown it (BezgelorWorld.Sight): out of view range,
-    # or kept from them.
+    # A player whose client is no longer shown the creature drops off (BezgelorWorld.Sight): out of
+    # view range, or kept from them; so does one in a plane it does not see. A stealthed player does
+    # not: the creature goes on fighting them and swings at them, and the hit breaks their stealth
+    # by the existing trigger 16 rule (Stealth On casts "Cancel Stealth for Assassin" 72838).
+    # Tactical Retreat, "Clear Aggro" and "Gadget - Vanish" drop threat or combat of their own.
     live = live_players(c, players, position)
 
     flags = Map.get(c, :script_flags, %{})
     # An AI turret (EntityType 13) is fixed where it stands (designed).
     flags = if get_in(c, [Access.key(:spawn_def, %{}), :entity_type]) == 13, do: Map.put(flags, :stationary, true), else: flags
+    # So is an ore wurm (Zone.OreWurms): it fights from the hole it came up from (a community tester).
+    flags = if Map.has_key?(Map.get(c, :spawn_def) || %{}, :ore_wurm), do: Map.put(flags, :stationary, true), else: flags
 
     threat = Map.filter(c.ai.threat_table, fn {guid, _} -> MapSet.member?(live, guid) end)
     # A creature that never moves gives up a target beyond what it can cast at.
@@ -929,16 +958,40 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         in_reach? = distance(position, target.position) <= reach and level?(profile, position, target.position)
 
         cond do
+          # A script carries it through a motion (`script_pose/4`: Wrathbone's leap home): nothing of its own,
+          # no stop, no swing, no chase, until it arrives.
+          posed?(c, now) ->
+            {touch(c, target_guid, now), []}
+
           # A script's cast in progress (a boss ability): stand, face the
           # target, no swings, no chase (NF: NPCs stand still to cast).
           # And a moment after it, holding the cast's facing (`cast_done/2`).
+          # A script's own move within the cast goes on (`script_moving?/2`); once it has arrived it is let go
+          # without a stop (a stop turns the unit to its target, which cut the next scripted turn short: the
+          # Cyclopean Parasite's spins, a client test).
           casting?(c, now) or Map.has_key?(c, :facing_held) ->
-            {c |> stop(position, target_guid) |> touch(target_guid, now), []}
+            cond do
+              script_moving?(c, now) -> {touch(c, target_guid, now), []}
+              script_moved?(c) -> {c |> arrived(position) |> touch(target_guid, now), []}
+              true -> {c |> stop(position, target_guid) |> touch(target_guid, now), []}
+            end
 
           # Nothing to hit with (no swing, no ability, no script): it stands where it is rather
           # than run after its target (`no_attack?/2`).
           no_attack?(c, profile) ->
             {stop(c, position, target_guid), []}
+
+          # An ore wurm stands where it came up, but reaches a player beyond its Slam with an
+          # ability that does (Undermine, 50 m: it burrows to them; Zone.OreWurms).
+          not in_reach? and ore_wurm?(c) and not under?(cc, @cc_no_attack) and
+              Sight.clear?(Map.get(target, :world_id), position, target.position) ->
+            c = stop(c, position, target_guid)
+            edge = distance(position, target.position) - bodies(profile, target)
+
+            case use_ability(c, target_guid, target, edge, profile, now) do
+              {c, []} -> {c, []}
+              cast -> cast
+            end
 
           not in_reach? ->
             if under?(cc, @cc_root) or Map.get(flags, :stationary, false),
@@ -979,7 +1032,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             edge = distance(position, target.position) - bodies(profile, target)
 
             case use_ability(c, target_guid, target, edge, profile, now) do
-              {c, []} -> attack(c, target_guid, profile, now)
+              # (A wurm still under the ground swings at nobody: it comes up with its Undermine.)
+              {c, []} -> if ore_wurm?(c) and BezgelorWorld.Zone.OreWurms.burrowed?(c), do: {c, []}, else: attack(c, target_guid, profile, now)
               cast -> cast
             end
         end
@@ -995,7 +1049,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     abilities = Map.get(profile, :abilities, [])
 
     if abilities != [] and unscripted?(c) and attack_ready?(c, now) do
-      ready = Map.get(c, :ability_ready) || CreatureAbilityRotation.start(abilities, now)
+      ready = Map.get(c, :ability_ready) || opener(c, CreatureAbilityRotation.start(abilities, now), now)
       c = Map.put(c, :ability_ready, ready)
 
       case CreatureAbilityRotation.pick(abilities, ready, Map.get(c, :ability_last_at), edge, now) do
@@ -1413,6 +1467,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     do: (profile.hit_radius + (Map.get(target, :hit_radius) || 1.0)) * @radius_share
 
   defp attack_ready?(c, now), do: now >= (Map.get(c, :next_attack_at) || now)
+
+  # In the middle of a script's motion (`script_pose/4`).
+  defp posed?(c, now), do: match?(%{posed: true, arrives_at: at} when at > now, Map.get(c, :move))
 
   # Busy with a scripted cast (or held by a script) until `casting_until`.
   defp casting?(c, now) do
@@ -1844,7 +1901,38 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   """
   @spec script_move(map(), {float(), float(), float()}, number() | nil, integer()) :: map()
   def script_move(c, to, speed, now) do
-    move(c, current_position(c, now), to, (speed || base_run_speed(c, profile(c))) / 1, now)
+    from = current_position(c, now)
+    speed = (speed || base_run_speed(c, profile(c))) / 1
+
+    c = move(c, from, to, speed, now)
+
+    c
+    |> Map.put(:script_move_until, now + round(distance(from, to) / max(speed, 0.1) * 1000))
+    |> Map.put(:script_move, Map.get(c, :move))
+  end
+
+  # A script's move still under way: a cast in progress does not stop it (the Cyclopean Parasite steps within
+  # its Splattering Slime, Scripts.InfestationCyclopean).
+  defp script_moving?(c, now), do: (Map.get(c, :script_move_until) || 0) > now and script_moved?(c)
+
+  # (the move under way is the one the script began, not a chase begun since)
+  defp script_moved?(c), do: Map.get(c, :move) != nil and Map.get(c, :move) == Map.get(c, :script_move)
+
+  defp arrived(c, position),
+    do: c |> Map.put(:move, nil) |> Map.put(:script_move_until, nil) |> Map.put(:script_move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
+
+  @doc "A script's `{:move_path, who, points, speed}`: along `points` from where it stands, at `speed` (m/s)."
+  @spec script_path(map(), [{float(), float(), float()}], number() | nil, integer()) :: map()
+  def script_path(c, points, speed, now) do
+    from = current_position(c, now)
+    speed = (speed || base_run_speed(c, profile(c))) / 1
+    path = [from | points]
+    finish = List.last(points)
+    send_commands(c, CreatureMovement.path_commands(path, speed))
+    duration = trunc(path_length(path) / speed * 1000)
+    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
+
+    c |> Map.put(:move, move) |> then(&%{&1 | entity: %{&1.entity | position: finish}})
   end
 
   # Movement mode Free (ServerEntityCommand SetMode: 0 Walk, 1 Swim, 2 Slide, 3 Free).
@@ -1995,7 +2083,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     c
     |> carried_mark(opts)
-    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms}))
+    # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
+    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true}))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
   end
 
@@ -2124,6 +2213,29 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # -- the creature's combat profile ------------------------------------------------
 
   # Auto-attack spell, its reach and pace, run speed and hit radius; cached.
+  defp ore_wurm?(c), do: Map.has_key?(Map.get(c, :spawn_def) || %{}, :ore_wurm)
+
+  # An ore wurm opens its fight with its opener (Zone.OreWurms.opener/1: Undermine, Epicenter for the
+  # Iron Wurm), ready #{@opener_ms} ms after it came up: cast at once, 0.2 s after it spawned, the
+  # player's client had not shown the wurm yet and saw no Undermine (a community tester,
+  # 2026-12-15). Its other abilities keep their first wait.
+  @opener_ms 1_500
+  defp opener(c, ready, now) do
+    with true <- ore_wurm?(c),
+         id when is_integer(id) <- BezgelorWorld.Zone.OreWurms.opener(c.entity.creature_id),
+         true <- Map.has_key?(ready, id) do
+      Map.put(ready, id, now + @opener_ms)
+    else
+      _ -> ready
+    end
+  end
+
+  defp ore_wurm_range(c, range) do
+    if ore_wurm?(c),
+      do: max(range - Unit.hit_radius(c.entity.creature_id) - 1.0, 5.0),
+      else: range
+  end
+
   defp profile(%{profile: profile}), do: profile
 
   defp profile(c) do
@@ -2161,7 +2273,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       attacks: attacks(spell4_id),
       object?: auto_attack == 0,
       flyer?: CorpseFall.flyer?(c.entity.creature_id),
-      range: range,
+      # An ore wurm's Slam (30015) reaches 35 m in the client's tables: 35 m from where it stands to the
+      # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
+      # community tester saw it hit from 60 m, and ranged players must still be hit).
+      range: ore_wurm_range(c, range),
       interval: max(interval, @min_attack_interval),
       run_speed: (model_info && Store.get_model_run_speed(model_info)) || @default_run_speed,
       # What Unit.from_creature/1 gives it, without building the whole unit.

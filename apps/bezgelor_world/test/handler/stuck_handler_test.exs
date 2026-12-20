@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Handler.StuckHandlerTest do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Handler.StuckHandler
   alias BezgelorWorld.Stuck.Cooldowns
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Duels, Instance, InstanceSupervisor}
 
   @here {100.0, 10.0, 100.0}
 
@@ -117,6 +117,43 @@ defmodule BezgelorWorld.Handler.StuckHandlerTest do
     end
   end
 
+  # Puts player `guid` in an active duel. Every creature tick (250 ms) works out again who is in
+  # combat, from the creatures' threat lists and the duels, so a guid only put in
+  # `players_in_combat` is out of combat again at the next tick.
+  defp fight(zone, guid) do
+    opponent = guid + 1
+
+    duel = %{
+      id: 1,
+      challenger: guid,
+      opponent: opponent,
+      names: %{guid => "Stuck", opponent => "Opponent"},
+      character_ids: %{guid => 1, opponent => 2},
+      faction: 167,
+      phase: :active,
+      requested_at: 0,
+      accepted_at: 0,
+      started_at: 0,
+      center: @here,
+      flag: nil,
+      outside: MapSet.new(),
+      timers: %{}
+    }
+
+    :sys.replace_state(zone_pid(zone), fn s ->
+      duels = %{
+        Duels.new()
+        | duels: %{1 => duel},
+          by_player: %{guid => 1, opponent => 1},
+          next_id: 2
+      }
+
+      s
+      |> Map.put(:duels, duels)
+      |> Map.put(:players_in_combat, MapSet.put(s.players_in_combat, guid))
+    end)
+  end
+
   # The System chat lines the zone sent to the player's connection (this test process).
   defp zone_lines do
     receive do
@@ -149,11 +186,7 @@ defmodule BezgelorWorld.Handler.StuckHandlerTest do
   end
 
   test "action 3 in combat is refused with a System chat line, and no cast starts", ctx do
-    guid = ctx.guid
-
-    :sys.replace_state(zone_pid(ctx.zone), fn s ->
-      %{s | players_in_combat: MapSet.put(s.players_in_combat, guid)}
-    end)
+    fight(ctx.zone, ctx.guid)
 
     _ = zone_lines()
     assert reply(ctx.state, 3, 43) == {[], []}

@@ -708,7 +708,16 @@ defmodule BezgelorWorld.Zone.MountTest do
       Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
       sent = collect_for(:rider, 1_500)
       refute :server_vehicle_passenger_remove in ops(sent)
-      refute :server_spell_start in ops(sent)
+
+      # The board's own spells (the riding spells, Riding License 52539 and the like, and its Ability
+      # Disable) are cast after the mount appears and may still be starting here; no other spell
+      # starts, Relentless Strikes (32078) included. A Spell4 id is the low 18 bits of the start's
+      # second word.
+      started =
+        for {:server_spell_start, <<_::32, id::little-32, _::bits>>} <- sent,
+            do: Bitwise.band(id, 0x3FFFF)
+
+      assert started -- [@ability_disable | BezgelorWorld.Zone.Mounts.riding_spells()] == []
       assert :server_spell_cast_result in ops(sent)
       assert %{guid: ^board} = mount_of(zone, @rider)
     end

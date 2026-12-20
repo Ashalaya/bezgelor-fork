@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Path.Explorer do
   client's GetNumNeeded is the node count). The client reports a reached node
   with ClientPathExplorerProgressReport (mission, node index) after the path
   action there. A scavenger hunt (PathExplorerScavengerHunt) is a list of
-  clues (PathExplorerScavengerClue: ActivateCreature 0, CreatureDrop 1, Dig 2,
+  clues (PathExplorerScavengerClue: CreatureDrop 0, ActivateCreature 1, Dig 2,
   with a creature / target group or a minimap place and an active radius);
   bit = clue index. A power map (PathExplorerPowerMap) collects
   collectQuantity orbs. A door (PathExplorerDoor) is an entrance creature
@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Path.Explorer do
       own map; the server completes it on the client's report or when the
       player has entered #{75}% of the episode zone's subzones (one bit per
       subzone kept in the flags, which the client doesn't read for this type);
-    * a scavenger hunt starts when its start creature is activated; an
+    * a scavenger hunt starts when its start creature is activated and stays
+      started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a
       CreatureDrop clue by killing one, a Dig clue by searching within its
       radius (at least #{20}) of its place;
@@ -170,9 +171,12 @@ defmodule BezgelorWorld.Path.Explorer do
     |> Enum.uniq()
   end
 
-  @doc "Clue kinds (ExplorerScavengerClueType)."
-  def clue_kind(%{explorerScavengerClueTypeEnum: 0}), do: :activate
-  def clue_kind(%{explorerScavengerClueTypeEnum: 1}), do: :kill
+  @doc """
+  Clue kinds (PathMission.ExplorerScavengerClueType, as the client registers them for Lua at
+  `0x14067b41b`: CreatureDrop 0, ActivateCreature 1, Dig 2).
+  """
+  def clue_kind(%{explorerScavengerClueTypeEnum: 0}), do: :kill
+  def clue_kind(%{explorerScavengerClueTypeEnum: 1}), do: :activate
   def clue_kind(%{explorerScavengerClueTypeEnum: 2}), do: :dig
   def clue_kind(_), do: :activate
 

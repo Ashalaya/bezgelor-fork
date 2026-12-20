@@ -20,17 +20,24 @@ spell (Spell4 56766, QuestAdvanceObjective 7006 index 0) advances too.
 
 A Taxi with a passenger seat that has no spawn and no activate spell is a vehicle the quest's script
 seats its rider in: it is boarded from its twin, a unit with a spawn and an activate spell that has the
-same name, Creature2ModelInfo and Creature2DisplayGroup and that a quest objective names, one to one
-(the seven Taxis of the housing trams share one such unit, and none of them goes). It takes the
+same name, Creature2ModelInfo, Creature2DisplayGroup and level and that a quest objective names (itself,
+or as a member of its TargetGroup), one to one. Where several units match, the twin is the one whose
+internal description is the Taxi's without the word that says a script spawns it: the seven Protostar
+Trams of "Housing of the Future" (9159, 9160), 56215 "Housing Taxi Spawned - Thayd - HOTF - Galeras
+Entrance" from 54143 "Housing Taxi - Thayd - HOTF - Galeras Entrance", all seven of level 20. It takes the
 twin's spawn and objective, and the record names the twin (`boarded_from`): using the twin flies the
 route (BezgelorWorld.VehicleRoutes). Lukov's Speeder of "The Reaper's Harvest" (6901): the player uses
 32821 ("Q6901 - Vhandir's Speeder ... (Quest Target)", Spell4 46148 "Embarking", "Embark on
-$(creature=32821)", 12650) and rides 33812 ("... (Quest Utility)", UnitVehicle 414).
+$(creature=32821)", 12650) and rides 33812 ("... (Quest Utility)", UnitVehicle 414). The level tells the
+two Lopp Caravans of "Convoy to Wigwalli" (5669) apart: 25221 "[Exiles]" (25) and 51507 "[Exiles] Ravel
+Spawn" (25), 25417 "[Dominion]" (24) and 51506 "[Dominion] Ravel Spawn" (24). An ActivateTargetGroup
+objective names the twins its TargetGroup (`data`) holds: 8437's is 2705, both caravans.
 
 Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 
   * no TaxiRoute and no captured creature (`entity_splines.json`) uses, and has no camera field of
-    view on its nodes (`fovy`: the cinematic camera splines, such as 6560 beside the Stinger);
+    view on its nodes (`fovy`: the cinematic camera splines, such as 6560 beside the Stinger), but for a
+    Taxi boarded from its twin, whose script may play it a timed path (below);
   * travels at least MIN_LENGTH;
   * starts (its first travelled node, ordinal 1) within START_RANGE of the vehicle, sideways;
   * ends (its last travelled node) within END_RANGE, sideways, of a place the quest goes (for an
@@ -42,6 +49,12 @@ Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 Of several, the one that starts nearest, then the one that ends nearest. The rider is set down at
 the spline's end (`destination`), unless it hovers more than HOVER above the nearest unit standing
 within STANDING of it sideways (and at most DROP below): then at that unit's height.
+
+A timed path: a linear Spline2 (splineType 0) with a field of view on its nodes and a `frameTime` on each. The
+world's own ships fly such paths in the captures (8301 and 20280 in world 22, 20341 and 20342 in world 51, all at
+speed -1, which plays the nodes' times). Seven that nothing uses, 20325, 20328, 20330 and 20337 to 20340, start
+within 7 m of the seven housing trams and end at the exhibits' doors. A timed path comes before any other
+candidate of a Taxi boarded from its twin, and `speed` is -1.
 
 Rule `designed` (guess), for a vehicle with no such spline: a straight line from the vehicle to its
 quest's receiver location in the same world, else the first marker of a later objective of the
@@ -58,6 +71,13 @@ for one in the air. A spline route keeps its nodes' heights: the ground ones wer
 With no terrain file for the world, or no model, no `speed`: the server flies it at the taxi speed
 (BezgelorWorld.Taxi.flight_speed/0). See docs/design/designed-values.md ("Quest vehicles fly a route")
 and docs/research/2026-10-21-quest-vehicle-routes.md.
+
+The lines (`lines`, derived): what a city tour's vehicle says at the numbered nodes (Spline2Node
+`eventId`) of its spline, LINES below. The client's LocalizedText has the guides' lines (650145-657167)
+and no table names them, so each was matched to a node by what it describes: the taxi kiosk, the bank,
+the mailbox "on your left", the zone the node lies in. The node's `delay` agrees every time: the nodes
+that wait 12 s or more have two lines, the ones that wait 5 to 8 s have one. Nodes with no line that
+fits: 22114's 6 and 22115's 7, where the vehicle does not stop.
 
     python3 -I tools/vehicle_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
@@ -80,7 +100,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 
 TAXI = 9                 # Creature2 CreationTypeEnum: EntityType 9 Taxi
 START_RANGE = 30.0       # a route's first travelled node is this close to the vehicle, sideways
-END_RANGE = 30.0         # ... and its last this close to where the quest goes
+END_RANGE = 40.0         # ... and its last this close to where the quest goes: 29977 lands 39.0 m from its receiver
 MARKER_RADIUS = 15.0     # the server counts an objective marker at least this wide (ObjectiveRules @min_radius)
 MIN_LENGTH = 50.0        # shorter splines are a creature's fidget, not a ride
 STANDING = 15.0          # the rider lands at the height of the nearest unit this close to the end, sideways ...
@@ -91,8 +111,33 @@ CRUISE = 20.0            # ... this far above the highest terrain within CLEARAN
 CLEARANCE = 20.0
 SMOOTH = 5               # ... heights: the highest of 2*SMOOTH+1 neighbours, then their average
 GROUND = 3.0             # a route whose nodes stand a median of at most this above the terrain is on the ground
+# Spline2 -> its nodes' eventId -> the LocalizedText ids said there, in order.
+LINES = {
+    # Jakke's: taxi, mailbox, ships, Eldan dig, XAS HQ, guilds, business, crafting.
+    22053: {1: [650145], 2: [650928], 3: [650151], 4: [650929],
+            5: [650152, 650730], 6: [650153], 7: [650154, 650729], 8: [650303]},
+    # Beraxa's: dyes, Traverse Tunnels, Court, Arborian Gardens, Shindig Hollow, bazaar, auctions, bank.
+    22091: {1: [651189], 2: [651193], 3: [651194], 4: [651195],
+            5: [651198], 6: [651199], 7: [651200, 651262], 8: [651201]},
+    # Darak's: housing, Elder Gems, Black Hoods, transmat, mounts, merchants of war.
+    22092: {1: [651190], 2: [651205, 651557], 3: [651206],
+            4: [651207, 651559], 5: [653984, 653985], 6: [653986]},
+    # Aexa's: taxi, ships, business, mailbox, Enigma Chamber, Parade Grounds, mounts, housing, transmat.
+    22113: {1: [653250], 2: [654798], 3: [654806, 654808], 4: [654811], 5: [654813, 654814],
+            6: [654817], 7: [654829, 654830], 8: [654831], 9: [654893, 654897]},
+    # Vector's: crafting, dyes, Conqueror's Square, merchants of war, business, training grounds and chapel.
+    22114: {1: [653249], 2: [654832], 3: [654833],
+            4: [655360], 5: [655363, 655365], 7: [657164, 657167]},
+    # Crydax's: guilds, market, Elder Gems, Cathedral, bank, the gate to Auroria.
+    22115: {1: [653248], 2: [655374], 3: [655375, 655381],
+            4: [655380], 5: [655382, 655748], 6: [655743]},
+}
+ACTIVATE_TARGET_GROUP = 23   # QuestObjectiveType: activate a unit of TargetGroup `data`
 OBJECTIVE_KEYS = ['objective0'] + ['objective0%d' % i for i in range(1, 6)]
 CREATURE_LINK = re.compile(r'\$\(creature=(\d+)\)')
+SCRIPT_SPAWNED = re.compile(r'\b(?:ravel )?spawn(?:ed)?\b')
+LINEAR = 0               # Spline2 splineType
+OWN_TIMES = -1.0         # `speed`: the client plays the spline by its nodes' frameTime
 
 
 def data_dir(arg):
@@ -162,6 +207,9 @@ class Tables:
         for name in ('designed_spawns.json', 'designed_scenery.json'):
             for s in read_json(os.path.join(PRIV, name))['spawns']:
                 self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
+        self.target_groups = {
+            g['ID']: {v for k, v in g.items() if k.startswith('data') and v} if g.get('type') == 1 else set()
+            for g in load(d, 'TargetGroup.json')}
         self.next_quests = {}
         for q in self.quests.values():
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
@@ -191,11 +239,20 @@ class Tables:
         if c.get('spell4IdActivate00'):
             return []
         name = self.texts.get(str(c.get('localizedTextIdName') or 0))
-        key = (c.get('creature2ModelInfoId'), c.get('creature2DisplayGroupId'))
-        return [o for o, u in sorted(self.creatures.items())
-                if o != cid and u.get('spell4IdActivate00') and u.get('CreationTypeEnum') != TAXI
-                and (u.get('creature2ModelInfoId'), u.get('creature2DisplayGroupId')) == key
-                and name and self.texts.get(str(u.get('localizedTextIdName') or 0)) == name]
+        same = ('creature2ModelInfoId', 'creature2DisplayGroupId', 'minLevel', 'maxLevel')
+        key = [c.get(k) for k in same]
+        found = [o for o, u in sorted(self.creatures.items())
+                 if o != cid and u.get('spell4IdActivate00') and u.get('CreationTypeEnum') != TAXI
+                 and [u.get(k) for k in same] == key
+                 and name and self.texts.get(str(u.get('localizedTextIdName') or 0)) == name]
+        if len(found) > 1:
+            return [o for o in found if self.unspawned(o) == self.unspawned(cid)] or found
+        return found
+
+    def unspawned(self, cid):
+        """Creature `cid`'s internal description without the word that says a script spawns it, or spaces."""
+        text = (self.creatures[cid].get('description') or '').lower()
+        return ''.join(SCRIPT_SPAWNED.sub('', text).split())
 
     def is_ridden_taxi(self, cid):
         c = self.creatures.get(cid)
@@ -204,15 +261,19 @@ class Tables:
         v = self.vehicles.get(c.get('unitVehicleId') or 0)
         return bool(v and v.get('numberPassengers', 0) > 0)
 
-    def objective_naming(self, cid):
-        """(quest, objective) pairs whose objective names creature `cid`, in quest order."""
+    def objective_naming(self, cid, grouped=False):
+        """(quest, objective) pairs whose objective names creature `cid`, in quest order; `grouped`: or
+        counts it as a member of its TargetGroup."""
         found = []
         for qid in sorted(self.quests):
             for oid in self.quest_objectives(qid):
                 o = self.objectives[oid]
                 text = self.texts.get(str(o.get('localizedTextIdFull') or 0), '')
                 named = {int(m) for m in CREATURE_LINK.findall(text)}
-                if o.get('data') == cid or cid in named:
+                members = self.target_groups.get(o.get('data'), set()) if o['type'] == ACTIVATE_TARGET_GROUP else set()
+                if grouped:
+                    members = members | self.target_groups.get(o.get('targetGroupIdRewardPane') or 0, set())
+                if o.get('data') == cid or cid in named or cid in members:
                     found.append((qid, oid))
         if not found:
             c = self.creatures.get(cid) or {}
@@ -266,13 +327,22 @@ def length(points):
     return sum(math.dist(a, b) for a, b in zip(points, points[1:]))
 
 
-def candidates(t, world, at, goals):
+def timed(s, ns):
+    """Is Spline2 `s` (nodes `ns`) a timed path (see the docstring)?"""
+    times = [n.get('frameTime') or 0.0 for n in travelled(ns)]
+    return (s['splineType'] == LINEAR and all(n.get('fovy') for n in ns) and len(times) > 1
+            and times[-1] > times[0] and all(a <= b for a, b in zip(times, times[1:])))
+
+
+def candidates(t, world, at, goals, scripted=False):
+    """The splines from `at` to one of `goals`, best first; `scripted`: timed paths too, before the others."""
     out = []
     for sid, ns in t.nodes.items():
         s = t.splines.get(sid)
         if not s or s['worldId'] != world or sid in t.taxi_splines or sid in t.entity_splines:
             continue
-        if any(n.get('fovy') for n in ns):
+        own_times = scripted and timed(s, ns)
+        if any(n.get('fovy') for n in ns) and not own_times:
             continue
         tn = travelled(ns)
         if not tn:
@@ -288,8 +358,9 @@ def candidates(t, world, at, goals):
                       if h(last, p) - reach <= END_RANGE)
         if ends:
             out.append(dict(spline_id=sid, start=start, end=ends[0][0], goal=ends[0][1], goal_wl=ends[0][2],
-                            reach=ends[0][3], last=last, points=points))
-    out.sort(key=lambda c: (round(c['start'], 3), round(c['end'], 3), c['spline_id']))
+                            reach=ends[0][3], last=last, points=points,
+                            seconds=tn[-1]['frameTime'] - tn[0]['frameTime'] if own_times else None))
+    out.sort(key=lambda c: (c['seconds'] is None, round(c['start'], 3), round(c['end'], 3), c['spline_id']))
     return out
 
 
@@ -387,23 +458,23 @@ def build(d, terrain_dir, report=False):
     spawned = {cid for _w, cid, _at in t.spawns}
     twins = {cid: t.twin(cid) for cid in sorted(t.creatures) if cid not in spawned and t.is_ridden_taxi(cid)}
     for cid, found in twins.items():
-        # One to one: the housing trams' seven Taxis share one twin (54251), a unit of another kind.
+        # One to one.
         if len(found) != 1 or sum(found == other for other in twins.values()) != 1:
             continue
         for twin in found:
             for world, unit, at in t.spawns:
-                if unit == twin and (cid, world) not in seen and t.objective_naming(twin):
+                if unit == twin and (cid, world) not in seen and t.objective_naming(twin, grouped=True):
                     seen[(cid, world)] = at
                     boarded_from[(cid, world)] = twin
     routes = []
     for (cid, world), at in sorted(seen.items()):
         twin = boarded_from.get((cid, world))
-        naming = t.objective_naming(twin or cid)
+        naming = t.objective_naming(twin or cid, grouped=bool(twin))
         if not naming:
             continue
         qid, oid = naming[0]
         goals = targets(t, world, qid, oid)
-        found = candidates(t, world, at, goals)
+        found = candidates(t, world, at, goals, scripted=bool(twin))
         if report:
             print('creature %d (world %d, quest %d, objective %d) at %s' % (cid, world, qid, oid, [round(c) for c in at]))
             for c in found:
@@ -420,6 +491,9 @@ def build(d, terrain_dir, report=False):
             dest = ground_under(t, world, c['last'])
             drop = c['last'][1] - dest[1]
             speed, speed_basis = route_speed(t, cid, c['points'], height)
+            if c['seconds']:
+                speed = {**speed, 'speed': OWN_TIMES}
+                speed_basis = ' Played by its nodes\' own times, %.1f s.' % c['seconds']
             record.update({
                 'spline_ids': [c['spline_id']],
                 'destination': [r(v) for v in dest],
@@ -436,6 +510,9 @@ def build(d, terrain_dir, report=False):
                              ', %.1f m down on the ground the units beside it stand on' % drop if drop > 0.05 else '',
                              speed_basis, ' Also matching: %s.' % others if others else '')),
             })
+            if c['spline_id'] in LINES:
+                record['lines'] = [{'event': event, 'text_ids': ids}
+                                   for event, ids in sorted(LINES[c['spline_id']].items())]
             routes.append(record)
             continue
         dest = designed_goal(goals)
@@ -463,7 +540,8 @@ def build(d, terrain_dir, report=False):
                      'are in its docstring). `spline_ids`: the Spline2 the vehicle follows; `points`: a designed path '
                      'instead; `destination`: where the rider is set down, facing `destination_yaw`; `at`: the '
                      'vehicle the route starts from; `speed`: the vehicle model\'s own (runLand on the `ground`, '
-                     'runAir in the air), else the taxi speed. Flown with the taxi\'s takeoff and landing '
+                     'runAir in the air), else the taxi speed; `lines`: the LocalizedText ids the vehicle says at the '
+                     'spline\'s numbered nodes (Spline2Node eventId). Flown with the taxi\'s takeoff and landing '
                      '(docs/design/designed-values.md, "Quest vehicles fly a route").'),
         'vehicle_routes': routes,
     }

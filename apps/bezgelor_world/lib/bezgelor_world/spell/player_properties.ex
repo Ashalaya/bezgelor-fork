@@ -81,8 +81,9 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     3 => [{10, 0, 5.0}] ++ @focus,
     # Medic: medic core cap
     4 => [{10, 0, 4.0}] ++ @focus,
-    # Stalker: suit power cap and regen
-    5 => [{12, 0, 100.0}, {19, 0, 0.035}],
+    # Stalker: suit power cap and regen. The regen is 0.07 of the cap per second, retail's
+    # 7 Suit Power a second (a retail player's account, GitHub #2530); NexusForever seeds 0.035.
+    5 => [{12, 0, 100.0}, {19, 0, 0.07}],
     # Spellslinger: spell power cap; its regeneration (ResourceRegenMultiplier_4)
     # isn't seeded by NexusForever: 0.05 of the cap per second is designed
     # (base abilities don't build Spell Power, surged ones cost 25).
