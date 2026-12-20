@@ -47,6 +47,7 @@ defmodule BezgelorWorld.MallRunStations do
 
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
+  alias BezgelorCore.TimeScale
   alias BezgelorWorld.Zone.Instance
 
   @event 679
@@ -230,6 +231,17 @@ defmodule BezgelorWorld.MallRunStations do
         scripts: [{:public_event, [@event], BezgelorWorld.Scripts.Winterfest.AutoMania, nil}],
         win: &win_automania/3,
         lose: &lose_automania/1
+      },
+      # The Shop Till You Drop: the gather at the store's marker opens the station. The player carries
+      # gifts off the shop floor to the drop-off chest in rounds, and eighty banked is the win. Its goal
+      # is timed (250 s), so a loss is the goal failing with the count still to make.
+      4603 => %{
+        name: "Shop Till You Drop",
+        scripts: [
+          {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, nil}
+        ],
+        win: &win_shop/3,
+        lose: &lose_shop/1
       }
     }
   end
@@ -298,6 +310,15 @@ defmodule BezgelorWorld.MallRunStations do
   @ferris_marker 49_035
   @ferris_captures 4566
 
+  @shop_gather 4603
+  @shop_count 4601
+  @shop_timer 4602
+  @shop_marker {530.16, -908.09, 273.74}
+  @shop_light 68_832
+  @shop_chest 68_855
+  @shop_target 80
+  @shop_round 12
+
   defp win_bargain(zone, player, others) do
     await_status(zone, @bargain_gather, :active)
     gather(zone, [player | others], wl(@bargain_marker))
@@ -339,6 +360,75 @@ defmodule BezgelorWorld.MallRunStations do
     :ok
   end
 
+  # The group stands at the store's marker, the gather succeeds, and the player banks eighty gifts in
+  # rounds of twelve. A gift comes back after its regrowth, so the regrowth is shortened for the
+  # station's turn (a designed 10 s is a tenth of a second here) and the factor is put back after it.
+  defp win_shop(zone, player, others) do
+    await_status(zone, @shop_gather, :active)
+    gather(zone, [player | others], @shop_marker)
+    await_status(zone, @shop_gather, :succeeded)
+    await_status(zone, @shop_count, :active)
+
+    with_regrowth(100, fn -> bank_shop(zone, player) end)
+
+    await_status(zone, @shop_count, :succeeded, 15_000)
+    await_status(zone, @shop_timer, :succeeded)
+    :ok
+  end
+
+  defp bank_shop(zone, player) do
+    banked = objective_count(zone, @shop_count)
+
+    if banked < @shop_target do
+      gifts =
+        eventually(fn -> alive(zone, @shop_light) != [] end, 5_000) &&
+          Enum.take(alive(zone, @shop_light), min(@shop_round, @shop_target - banked))
+
+      gifts || flunk("no light gift came back to the shop floor: #{inspect(running(zone))}")
+
+      for gift <- gifts, do: take_gift(zone, player, gift)
+
+      chest = hd(creatures_of(zone, @shop_chest, {0.0, 0.0, 0.0}, 100_000.0))
+      move(zone, player, chest.entity.position)
+      Instance.activate_unit(zone, player, chest.entity.guid, :plain)
+
+      await_count(zone, @shop_count, banked + length(gifts))
+      bank_shop(zone, player)
+    end
+  end
+
+  # Walks to a gift and uses it; the gift is gone from the floor once it is picked up.
+  defp take_gift(zone, player, gift) do
+    move(zone, player, gift.entity.position)
+    Instance.activate_unit(zone, player, gift.entity.guid, :plain)
+
+    gone = fn ->
+      not Enum.any?(alive(zone, @shop_light), &(&1.entity.guid == gift.entity.guid))
+    end
+
+    eventually(gone, 5_000) ||
+      flunk("gift #{gift.entity.guid} stayed on the shop floor after its pickup")
+  end
+
+  defp with_regrowth(factor, fun) do
+    previous = TimeScale.factor()
+    TimeScale.put_factor!(factor)
+
+    try do
+      fun.()
+    after
+      TimeScale.put_factor!(previous)
+    end
+  end
+
+  # The Shop as the game times it: the gather is done, the 250 s goal fails, and the count then
+  # succeeds with what was banked (here nothing) so the run can go on.
+  defp lose_shop({e, out}) do
+    {e, out} = step({e, out}, @shop_gather)
+    {e, o} = PublicEvent.fail(e, @shop_timer, 15)
+    step({e, out ++ o}, @shop_count)
+  end
+
   # -- small helpers (the tests' own, in one place) ----------------------------------------
 
   defp step({e, out}, id) do
@@ -371,6 +461,20 @@ defmodule BezgelorWorld.MallRunStations do
     eventually(fn -> status(zone, id) == status end, ms) ||
       flunk(
         "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
+  end
+
+  defp objective_count(zone, id) do
+    case running(zone) do
+      nil -> 0
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count] || 0
+    end
+  end
+
+  defp await_count(zone, id, n, ms \\ 8_000) do
+    eventually(fn -> objective_count(zone, id) == n end, ms) ||
+      flunk(
+        "objective #{id} counts #{objective_count(zone, id)}, not #{n}: #{inspect(running(zone))}"
       )
   end
 
