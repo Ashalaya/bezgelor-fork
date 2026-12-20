@@ -170,8 +170,9 @@ pictures.
   The client sends a report over plain HTTP only, even when the address it was given says `https://`, and does not
   send it again after a redirect. A web server in front that redirects everything to HTTPS must therefore pass
   `POST /errors.php` on to the portal over plain HTTP, with `X-Forwarded-Proto: https`; the Caddy site file of the
-  [deployment guide](../../deploy/README.md) does. A report holds the computer's name and part of the game's memory,
-  and it crosses the network unencrypted: say so in your privacy page.
+  [deployment guide](../../deploy/README.md) does. A report holds the computer's name, the Windows user name, the
+  whole command line the game was started with, the game's log and part of its memory, and it crosses the network
+  unencrypted: say so in your privacy page. Never start the game with a password on its command line.
 
 ## Development or a release
 

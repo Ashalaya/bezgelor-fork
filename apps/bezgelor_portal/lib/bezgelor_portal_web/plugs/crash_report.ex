@@ -5,8 +5,9 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   `multipart/form-data` with four parts, in this order:
 
     * `Id` (text): `Program=`, `Build=`, `Type=`, `Address=`, `Hash=`, `Machine=`, `Date=`, `Time=` lines;
-    * `Info` (file): a text report, the exception, CPU and modules, and a call stack;
-    * `Dump` (file): a Windows minidump;
+    * `Info` (file): a text report, the exception, CPU and modules, a call stack, the Windows user and computer
+      name, and the whole command line the client was started with (a `/password` on it included);
+    * `Dump` (file): a Windows minidump (the stacks of all threads; all memory only with `/fulldump`);
     * `Log` (file): the game's log.
 
   Each report is kept under the server's data folder (`BezgelorPortal.ClientFiles`):
