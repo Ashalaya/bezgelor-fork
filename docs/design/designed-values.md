@@ -18188,14 +18188,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
-- **The Sky Remodel (85125) is sold for 75 ColdCash, and it unlocks the sky** (2026-12-19). Using the item completes
+- **The Sky Remodel (85125) is not sold, and it unlocks the sky** (decided 2026-12-19: held off sale until the remodel is shown to change the plot's sky end to end; the unit tests cover the lock, not the client's view of the sky or a relog). Before that decision it was priced at 75 ColdCash, our choice between the 30 of the consumables and the 100 of the Orbitron mount, provenance guess; that price is gone from `designed_vendor_stock.json`. Using the item completes
   achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
   is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
   wallpaper or decor row with `prerequisiteIdUnlock`) that is not yet bought while the player's facts do not meet it
   (`{:error, :locked}`), and the hooks refuse it with the invalid-option code. The price 75 is our choice between the
   30 of the consumables and the 100 of the Orbitron mount; the client gives the item no buy price. Where:
-  `designed_vendor_stock.json` (`prices`, 85125, provenance guess), `Housing.Rules.remodel/3`. Status: guess (the
-  price); derived (the lock). The second Orbitron (92114) stays off sale.
+  `Housing.Rules.remodel/3`. Status: derived (the lock). The second Orbitron (92114) stays off sale.
 - **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
