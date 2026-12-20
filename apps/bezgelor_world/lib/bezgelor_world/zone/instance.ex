@@ -4713,6 +4713,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal, _, _}), do: true
   defp state_action?({:heal_threat, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
+  defp state_action?({:absorb_hit, _, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
   defp state_action?({:carry_unit, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
@@ -4998,6 +4999,27 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, guid, {:consume_absorb, target, damage}),
     do: apply_absorb_spend(state, guid, target, damage, now())
+
+  # A player's absorb is about to take a hit (`Spell.Caster`, just before the pool is spent): the
+  # holder's absorb procs, 131 when the hit destroys the pool and 130 when it holds (`Spell.Procs`).
+  defp apply_state_action(state, attacker, {:absorb_hit, target, amount, source}) do
+    case state.player_info[target] do
+      %{auras: auras} = info when map_size(auras) > 0 ->
+        event =
+          case PlayerResources.active_absorb(info, now()) do
+            %{amount: left} when amount >= left -> :absorb_broken
+            %{} -> :absorb_hit
+            nil -> nil
+          end
+
+        if event && Procs.watches?(auras, event),
+          do: fire_player_procs(state, target, event, attacker, source: source),
+          else: state
+
+      _ ->
+        state
+    end
+  end
 
   # The player's activate spell succeeded on a unit (an Activate effect, or the cast of a
   # ClientSideInteraction answered yes): the activation counts.
@@ -5285,6 +5307,23 @@ defmodule BezgelorWorld.Zone.Instance do
           PlayerAuras.apply(info, target_guid, aura, now(), stack_count)
         end)
         |> psi_charge_landed(guid, target_guid, aura)
+        |> buff_procs(guid, target_guid, aura)
+    end
+  end
+
+  # A player's cast put a lasting effect on a player (itself included): the caster's procs on trigger
+  # 23, which name the effect's spell (Flame Armor and Frost Armor on the Spellslinger's absorbs,
+  # `Spell.Procs` `@buff_amps`). Only once the aura is really on the target.
+  defp buff_procs(state, caster, target, aura) do
+    with %{auras: auras} when map_size(auras) > 0 <- state.player_info[caster],
+         true <- Procs.watches?(auras, :buffed),
+         %{auras: held} <- state.player_info[target],
+         true <- Map.has_key?(held, aura.effect_unique_id) do
+      fire_player_procs(state, caster, :buffed, target,
+        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
+      )
+    else
+      _ -> state
     end
   end
 
@@ -6181,6 +6220,9 @@ defmodule BezgelorWorld.Zone.Instance do
         apply_state_action(state, guid, action)
 
       {:consume_absorb, _target, _amount} = action, state ->
+        apply_state_action(state, guid, action)
+
+      {:absorb_hit, _target, _amount, _source} = action, state ->
         apply_state_action(state, guid, action)
 
       # A creature's or pet's hit on a gathering node lands nothing, and there is nobody to tell.

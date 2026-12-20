@@ -67,6 +67,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:heal, guid, amount}` - restore a player's health
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
+    * `{:absorb_hit, guid, amount, source}` - a player's absorb is about to take `amount` of a hit
+      of `source` (sent just before its `:consume_absorb`; the absorb's procs, `Spell.Procs`)
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
     * `{:carry_unit, guid, launch, flight}` - fly a held player along `launch` (`Spell.LaunchLanding`) (the XAS cannon's launch,
       inside the `{:impact, ...}` of its ForcedMove row, so at the row's delayTime)
@@ -447,6 +449,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:heal, non_neg_integer(), non_neg_integer()}
           | {:dealt_multi_heal, non_neg_integer(), non_neg_integer(), source()}
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
+          | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
           | {:carry_unit, non_neg_integer(), map(), map()}
           | {:teleport_unit, non_neg_integer(), tuple()}
@@ -6609,6 +6612,14 @@ defmodule BezgelorWorld.Spell.Caster do
         true ->
           []
       end
+
+    # A player's absorb took the hit: its procs (triggers 130 and 131, `Spell.Procs`) read the hit's
+    # spell, so the zone gets it before the pool is spent (it tells a hit the pool held from one that
+    # destroyed it).
+    consumed =
+      if consumed != [] and match?(%{type: :player}, victim),
+        do: [{:absorb_hit, victim.guid, absorbed + multi_absorbed, source} | consumed],
+        else: consumed
 
     log_creature_hit(caster_unit, victim, d, dealt)
 

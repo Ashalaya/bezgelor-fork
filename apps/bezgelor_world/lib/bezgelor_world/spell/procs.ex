@@ -59,6 +59,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
   | 154 | the holder's shield changed (a hit on it, a shield heal, its regeneration; `Zone.Instance`) | the rows read the shield in their conditions: Fortify's buffs "While Shields are active" (prerequisite 7216, Vital Shield), Energy Banks' heal and Boost's Empower "While above ? shields" (14946 and 37078, at least 50% of the shield), the rune sets' and shield specials' rows. Only the three class AMPs listen (`@shield_amps`); Tech Shield (shared, its buff deprecated), the item specials and rune sets stay off |
   | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Only these nine AMPs listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
+  | 23 | the holder put a lasting effect on a unit (its cast's aura landed on a player, itself included; `Zone.Instance`; the source is the aura's spell) | the item special "On Buff Other Decrease Threat" (8986); Flame Armor's and Frost Armor's rows name the Spellslinger's absorbs (groups 592 Runes of Protection, 593 Astral Infusion, 594 Healing Torrent's absorb, 598 Hyper Shield) and put a proc aura on the unit they landed on (target 12), which lasts while that unit has one of those absorbs from the Spellslinger (persistence 36838: Prerequisite 130 on the four groups). The AMPs' tooltips: "When you or your allies under your absorb take direct damage ..." (Flame Armor, Frost Armor). Only these two AMPs listen (`@buff_amps`); the item special and the Prevention and Clean Coat rune sets stay off |
+  | 130 / 131 | the holder's absorb took a hit and held / was destroyed (`Zone.Instance`, a player's absorb pool; the source is the hit's spell, the other unit the attacker) | the AMPs' tooltips on 131: "When your absorb is destroyed, gain a Defense for 8s" (Defense Protocol), "... gain a Beacon for 8s" (Helpin' Hand); the bosses' absorbs: Hut-Hut's "Absorb Shield" stuns its holder on 131 ("Going All The Way"), Morthun's Shieldbreaker Burst its "Stunned Visual", the miniboss Canimid's Terra Form throws Stone Shrapnel at the attacker on 130 and is removed on 131. Flame Armor's and Frost Armor's proc auras (78867, 79151) carry both, each naming group 333 (direct hits) and casting at the attacker (target 12). Only these four listen (`@absorb_amps`); creatures' absorbs, the rune sets and specials stay off |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -129,6 +131,9 @@ defmodule BezgelorWorld.Spell.Procs do
   @cc_break 153
   @shield_changed 154
   @health_changed 40
+  @buffed 23
+  @absorb_hit 130
+  @absorb_broken 131
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -226,9 +231,40 @@ defmodule BezgelorWorld.Spell.Procs do
     # Defense 41141; its persistence 30606 is health at least 70%)
     41_139
   ]
+  # Trigger 23 (the holder put a lasting effect on a unit) is open to the Spellslinger's two absorb
+  # armors; their rows name the absorbs (groups 592-594, 598). The item special and the rune sets on it
+  # stay off.
+  @buff_amps [
+    # Frost Armor: "When you or your allies under your absorb take direct damage, apply Snare to the
+    # attacker" (rows 207954-207957 put the proc aura 79151 on the absorb's holder)
+    57_085,
+    # Flame Armor: "... return 100% magic damage to the attacker" (rows 136262, 206561, 206562 and
+    # 207482 put the proc aura 78867 on the absorb's holder)
+    57_135
+  ]
+  # Triggers 130 and 131 (the holder's absorb took a hit and held / was destroyed): the two armors' proc
+  # auras (both triggers, direct hits only, group 333) and, on 131, the Engineer's two AMPs.
+  @absorb_procs [
+    # Flame Armor's proc aura: Flame Armor - Damage (57136) at the attacker (rows 206560, 221369)
+    78_867,
+    # Frost Armor's proc aura: Frost Armor - Snare (57087) at the attacker, not on a foe still under
+    # 79152 (rows 207959, 221368; "Can only occur every 10s per foe")
+    79_151
+  ]
+  @absorb_broken_amps @absorb_procs ++
+                        [
+                          # Engineer, Helpin' Hand: "When your absorb is destroyed, gain a Beacon for 8s" (row 98647)
+                          43_167,
+                          # Engineer, Defense Protocol: "When your absorb is destroyed, gain a Defense for 8s"
+                          # (row 137158)
+                          57_431
+                        ]
   @only_spells %{
     @shield_changed => @shield_amps,
     @health_changed => @health_amps,
+    @buffed => @buff_amps,
+    @absorb_hit => @absorb_procs,
+    @absorb_broken => @absorb_broken_amps,
     @cc_break => @cc_break_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
@@ -327,7 +363,10 @@ defmodule BezgelorWorld.Spell.Procs do
       killed_foe: @killed_foe,
       cc_break: @cc_break,
       shield_changed: @shield_changed,
-      health_changed: @health_changed
+      health_changed: @health_changed,
+      buffed: @buffed,
+      absorb_hit: @absorb_hit,
+      absorb_broken: @absorb_broken
     }
 
   @doc """
@@ -362,6 +401,19 @@ defmodule BezgelorWorld.Spell.Procs do
       Enum.any?(auras, fn {_id, aura} ->
         match?(%{proc: %{trigger: @health_changed}}, aura) and event_allowed?(:health_changed, @health_changed, aura)
       end)
+
+  @doc """
+  Does a proc in `auras` listen for `event` (an atom of `triggers/0`)? For the events the zone fires
+  only for a unit that listens (`:buffed`, `:absorb_hit`, `:absorb_broken`).
+  """
+  @spec watches?(Auras.t(), atom()) :: boolean()
+  def watches?(auras, event) do
+    id = Map.fetch!(triggers(), event)
+
+    Enum.any?(auras, fn {_id, aura} ->
+      match?(%{proc: %{trigger: ^id}}, aura) and event_allowed?(event, id, aura)
+    end)
+  end
 
   @doc """
   `trigger` (an atom of `triggers/0`) happened to the unit `holder` (guid)
