@@ -112,6 +112,11 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapZoneTest do
     assert entity.max_health == 27_820
 
     assert {:ok, _} = Instance.leave(zone, player)
-    assert MemoryStore.dump(character.id) |> Map.get(:level, 10) == 10
+
+    # The database holds the real level and XP after the boosted session (nothing boosted is written).
+    WriteBehind.flush(character.id)
+    row = Characters.get_character(character.id)
+    assert row.level == 10, "saved level #{row.level} after a boosted session, not 10"
+    assert row.total_xp == 1_000
   end
 end
