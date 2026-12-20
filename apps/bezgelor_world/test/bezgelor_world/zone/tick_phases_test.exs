@@ -44,7 +44,10 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     :telemetry.attach(
       id,
       [:bezgelor, :zone, :slow_tick],
-      fn _event, measurements, metadata, _ -> send(me, {:slow_tick, measurements, metadata}) end,
+      # A handler runs in the process that sends the event: a zone another test left running ticks too.
+      fn _event, measurements, metadata, _ ->
+        if self() == me, do: send(me, {:slow_tick, measurements, metadata})
+      end,
       nil
     )
 
