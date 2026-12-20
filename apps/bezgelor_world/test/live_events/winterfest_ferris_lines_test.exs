@@ -247,7 +247,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisLinesTest do
     step(zone, @nests, :succeed)
     step(zone, @captures, :succeed)
 
-    assert station_lines() == [636_241, 636_242, 636_239]
+    # The players in the zone each receive the broadcast, so each line is on the wire once per
+    # connection: twice here. A repeated line would show as four.
+    lines = station_lines()
+    assert Enum.dedup(lines) == [636_241, 636_242, 636_239]
+    assert Enum.frequencies(lines) == %{636_241 => 2, 636_242 => 2, 636_239 => 2}
     assert script_errors(zone) == []
   end
 end
