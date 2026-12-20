@@ -121,9 +121,9 @@ defmodule BezgelorWorld.Zone.AuraMaxShieldTest do
     assert info(via, guid).shield_hit_at == hit_at
   end
 
-  # A settled creature spell, so that no roll or mitigation changes the amount. The creature is a peaceful one.
+  # A settled creature spell, so that no roll or mitigation changes the amount. The creature is the passive training dummy.
   defp strike(zone, via, guid, amount) do
-    {:ok, creature} = Instance.spawn_creature(zone, 7_613, {10.0, 0.0, 10.0})
+    {:ok, creature} = Instance.spawn_creature(zone, 1, {10.0, 0.0, 10.0})
     send(GenServer.whereis(via), {:creature_spell_impact, creature, guid, [{:damage, guid, amount, nil}], nil})
   end
 
