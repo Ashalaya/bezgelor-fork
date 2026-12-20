@@ -69,7 +69,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 36 | SpellSuccess4 | hypothesis | 6 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
 | 37 | LearnTradeskill | probable | 4 | 100% | `BezgelorWorld.Tradeskills.QuestHooks` |
 | 38 | ObtainSchematic | probable | 2520 | 61% | `BezgelorWorld.Quest.Info.collect_item/1`, `BezgelorWorld.Tradeskills.QuestHooks` |
-| 39 | Unknown39 | hypothesis | 2 | 0% |  |
+| 39 | Unknown39 | hypothesis | 2 | 0% | `BezgelorWorld.Quest.FinishedQuestSteps.counts?/2` |
 | 40 | Unknown40 | hypothesis | 2 | 0% |  |
 | 41 | PvPKills | probable | 2 | 0% |  |
 | 42 | EarnCurrency | probable | 2 | 0% |  |
@@ -140,9 +140,9 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:118` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:120` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:128` | id list attribute `@counted_by_unit` | 6629, 9588, 9589 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:760` | map keyed by ids `%{18_341 =>` | 18_341 | #1775 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:912` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:912` | comparison with an id `id == 12_905` | 12_905 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:761` | map keyed by ids `%{18_341 =>` | 18_341 | #1775 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:913` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:913` | comparison with an id `id == 12_905` | 12_905 | #1778 |
 
 ### Open questions: values the data uses whose meaning is unknown
 

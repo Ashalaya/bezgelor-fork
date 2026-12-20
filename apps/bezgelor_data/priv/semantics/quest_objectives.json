@@ -2051,7 +2051,9 @@
      "note": "2 rows, data 0"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Quest.FinishedQuestSteps.counts?/2"
+   ],
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
