@@ -5,7 +5,7 @@ defmodule BezgelorWorld.WarmupTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.{BindPoint, Challenge, Faction, Warmup}
+  alias BezgelorWorld.{Challenge, Faction, Warmup}
   alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
   alias BezgelorWorld.Zone.Pets
 
@@ -14,6 +14,7 @@ defmodule BezgelorWorld.WarmupTest do
   # The modules whose tables Warmup builds (their `:persistent_term` keys start with the module).
   @modules [
     Pets,
+    BezgelorWorld.BindPoint,
     Abilities,
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
@@ -22,7 +23,6 @@ defmodule BezgelorWorld.WarmupTest do
     TagAuras,
     Challenge,
     Faction,
-    BindPoint,
     BezgelorWorld.Zone.CreatureCombat
   ]
 
@@ -111,6 +111,14 @@ defmodule BezgelorWorld.WarmupTest do
     assert scans(&first_uses/0) == []
   end
 
+  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
+  # 0.35 to 0.6 s (DeadPoseTest).
+  test "after run/0 the bind points are built" do
+    refute loaded?(BezgelorWorld.BindPoint)
+    Warmup.run()
+    assert loaded?(BezgelorWorld.BindPoint)
+  end
+
   # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and
   # answered nobody for over a second (a Power Regulator, RegulatorFreezeTest).
   test "after run/0 the first use of a unit reads no table" do
@@ -126,14 +134,6 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> ScanSteps.unit?(24_999) end) == []
     assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
-  end
-
-  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
-  # 0.35 to 0.6 s (DeadPoseTest).
-  test "after run/0 the bind points are built" do
-    refute loaded?(BindPoint)
-    Warmup.run()
-    assert loaded?(BindPoint)
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do
