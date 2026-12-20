@@ -124,6 +124,9 @@ defmodule BezgelorWorld.Combat.AmpShieldProcsTest do
   test "Fortify: a Defense stays while the shield is up", ctx do
     player = holder(ctx, 973, @fortify, 1)
 
+    # Below full, so the shield regenerates and its changes reach the AMP.
+    :sys.replace_state(via(ctx.zone), fn state -> put_in(state.player_info[player][:shield], 600) end)
+
     # What the player holds every 100 ms for 3 s, printed for the log.
     timeline =
       for step <- 0..29 do
