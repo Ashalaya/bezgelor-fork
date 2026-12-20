@@ -2001,6 +2001,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@displays 4568",
+     "ids": [
+      4568
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
     }
    ],
    "next_experiment": "",
@@ -3409,6 +3418,15 @@
      ],
      "issue": "bez-3hdq",
      "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
+     "match": "@gate 4527",
+     "ids": [
+      4527
+     ],
+     "issue": "bez-wnxy",
+     "reason": "The Winterfest AutoMania script names the station's 210 s gate (an Optional Script objective of event 679) by id to stand the bots down when the gate has run out while the display count is unfinished."
     }
    ],
    "next_experiment": "",

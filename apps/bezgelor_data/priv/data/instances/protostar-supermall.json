@@ -198,6 +198,86 @@
    "basis": "Gather marker at WorldLocation2 48958, as placed in the data contributed by michaeln23 (Discord). The events are not built."
   },
   {
+   "id": "salesbot-automania-1",
+   "creature_id": 68266,
+   "position": [
+    573.0,
+    -884.2,
+    440.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the AutoMania station: an Overly Friendly Salesbot (Creature2 68266) on the store floor among the mount displays of TargetGroup 12429, at a designed walking height; the client places no bot. Its Creature2 row is Faction2 218 (Hates Player) and it is placed on 219 (Friendly To All) here, so that no station outside AutoMania is attacked; the station's script turns it hostile while the station runs."
+  },
+  {
+   "id": "salesbot-automania-2",
+   "creature_id": 72461,
+   "position": [
+    590.0,
+    -884.2,
+    452.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the AutoMania station: an Overly Friendly Salesbot (Creature2 72461) on the store floor among the mount displays of TargetGroup 12429, at a designed walking height; the client places no bot. Its Creature2 row is Faction2 218 (Hates Player) and it is placed on 219 (Friendly To All) here, so that no station outside AutoMania is attacked; the station's script turns it hostile while the station runs."
+  },
+  {
+   "id": "salesbot-automania-3",
+   "creature_id": 72464,
+   "position": [
+    568.0,
+    -884.2,
+    453.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the AutoMania station: an Overly Friendly Salesbot (Creature2 72464) on the store floor among the mount displays of TargetGroup 12429, at a designed walking height; the client places no bot. Its Creature2 row is Faction2 218 (Hates Player) and it is placed on 219 (Friendly To All) here, so that no station outside AutoMania is attacked; the station's script turns it hostile while the station runs."
+  },
+  {
+   "id": "salesbot-automania-4",
+   "creature_id": 72468,
+   "position": [
+    595.0,
+    -884.2,
+    440.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the AutoMania station: an Overly Friendly Salesbot (Creature2 72468) on the store floor among the mount displays of TargetGroup 12429, at a designed walking height; the client places no bot. Its Creature2 row is Faction2 218 (Hates Player) and it is placed on 219 (Friendly To All) here, so that no station outside AutoMania is attacked; the station's script turns it hostile while the station runs."
+  },
+  {
+   "id": "helperbot-automania",
+   "creature_id": 68286,
+   "position": [
+    581.0,
+    -884.2,
+    436.0
+   ],
+   "yaw": 0.0,
+   "level": 50,
+   "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement for the AutoMania station: a Hyper-Helpful Helperbot (Creature2 68286) at the store's entrance side, among the mount displays of TargetGroup 12429; the client places no bot. Its Creature2 row is Faction2 219 (Friendly To All) and it is placed on 219 here; the station's script turns it hostile while the station runs."
+  },
+  {
    "id": "shopper-entrance-1",
    "creature_id": 68900,
    "position": [
