@@ -815,6 +815,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Health (1) and ShieldCapacity (3) are the unit's own fields, not resource vitals (`Vital.current_and_max/2`):
+  # Fortify's Defenses last "While Shields are active" (7216, Shield above 0); read from the vitals they were
+  # always 0. Six conditions name them (7216, 26442, 26446 and 37434 Shield: Fortify, Bolt Caster Tier 9;
+  # 3467 Health, deprecated).
+  defp condition_met?({@type_vital, comparison, vital, value}, unit) when vital in [1, 3] do
+    {current, _max} = Vital.current_and_max(unit, vital)
+    compare_value(comparison, current, value)
+  end
+
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), value)
 
