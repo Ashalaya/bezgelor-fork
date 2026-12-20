@@ -7,12 +7,12 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorDb.DataCase
+  alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
   @mall 3094
   @entry 47_085
-  @turret 72_396
 
   defp zone(instance_id) do
     start_zone(
@@ -35,14 +35,25 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
     character
   end
 
-  defp turret(zone) do
-    eventually(
-      fn -> match?([_ | _], creatures_of(zone, @turret, wl(@entry), 100_000.0)) end,
-      3_000
-    )
+  # The mall's own units (its turrets and bots) drop nothing even for a real level 50, so the kill
+  # here is a Famished Boreal Snowstalker (11441, a standard tier creature with loot) spawned in the
+  # mall at the entry, as the zone loot test spawns its own.
+  @snowstalker 11_441
 
-    [t | _] = creatures_of(zone, @turret, wl(@entry), 100_000.0)
-    t
+  defp spawn_snowstalker(zone) do
+    {:ok, guid} = CreatureManager.spawn_creature(1, wl(@entry), @mall)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        entity = %{c.entity | creature_id: @snowstalker, health: 30, max_health: 30, level: 10, faction: 1208}
+        entity = Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0, 58 => 0.0, 164 => 0.0})
+
+        c
+        |> Map.put(:entity, entity)
+        |> Map.put(:spawn_def, %{faction1: 1208, faction2: 1208, entity_type: 0})
+      end)
+
+    guid
   end
 
   # The pinatas the kill dropped in the zone.
@@ -51,21 +62,21 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
     Instance.loot_list(pid).drops
   end
 
-  # A player at `level` in the mall kills a turret; returns the drops it left.
-  defp kill_turret(instance_id, level) do
+  # A player at `level` in the mall kills a snowstalker; returns the drops it left.
+  defp kill_snowstalker(instance_id, level) do
     zone = zone(instance_id)
     character = character!(level)
     player = enter(zone, connection(), id: character.id, position: wl(@entry), character: [level: level])
-    t = turret(zone)
-    damage(zone, t.entity.guid, player, 100_000_000)
+    guid = spawn_snowstalker(zone)
+    damage(zone, guid, player, 100_000_000)
     drops(zone)
   end
 
   test "a boosted level 10 kill in the mall drops the turret's loot, as a real level 50's does" do
-    boosted = kill_turret(4_641, 10)
-    control = kill_turret(4_642, 50)
+    boosted = kill_snowstalker(4_641, 10)
+    control = kill_snowstalker(4_642, 50)
 
-    assert length(control) > 0, "the real level 50's kill dropped nothing: the turret has no loot to test"
+    assert length(control) > 0, "the real level 50's kill dropped nothing"
 
     assert length(boosted) > 0,
            "a boosted level 10's kill dropped #{length(boosted)} pinatas (the real 50's dropped #{length(control)})"
