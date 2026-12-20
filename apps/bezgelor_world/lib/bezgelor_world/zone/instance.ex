@@ -11916,6 +11916,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # -- zone scripts (BezgelorWorld.Zone.ScriptHooks) ----------------------------------
 
+  @doc false
+  # For the zone's modules that credit an event without being handed the effects (`Zone.Loot`'s pick-ups).
+  def script_effects(state, effect), do: script_effect(state, effect)
+
   # What script actions need from the zone's own machinery, applied in order.
   defp script_effect(state, {:creature_cast, guid, request}),
     do: update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now()))

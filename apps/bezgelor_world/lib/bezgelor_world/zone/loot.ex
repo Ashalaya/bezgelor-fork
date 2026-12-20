@@ -954,7 +954,7 @@ defmodule BezgelorWorld.Zone.Loot do
             recipient,
             virtual_id,
             count || 1,
-            nil
+            &BezgelorWorld.Zone.Instance.script_effects/2
           )
 
         {:ok, state}
