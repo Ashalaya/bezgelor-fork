@@ -13,8 +13,9 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   Each report is kept under the server's data folder (`BezgelorPortal.ClientFiles`):
   `crash-reports/<hash>/<UTC date and time>-<n>/` with `id.txt`, `info.txt`, `dump.dmp` and `log.txt` (the
   parts it had). `<hash>` is the `Hash=` value (letters and digits only; `unknown` without one), the crash's
-  signature, so the reports of one crash are together. The client reads nothing but the status code; any
-  answer is fine, and it retries a failed upload after 30 s, then doubling. The answer is always 200.
+  signature, so the reports of one crash are together. The client reads nothing but the status code, and it retries
+  a failed upload after 30 s, then doubling. The answer is 200 whether or not the report was kept, so that it does
+  not send one again that would be refused again; only an upload that found no free place gets 503.
 
   **No password or sign-in token of the command line is stored**: the client takes `/password` and `/authtoken`
   there and writes them into `Info` as they are. `without_secrets/1` removes their values from the text parts
@@ -32,10 +33,13 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   (`BezgelorDb.Schema.BugReport.client_account_id/0`) with no character, and the `Machine=` line is
   not copied into it.
 
-  The plug runs before `Plug.Parsers`, so a report may be larger than the site's forms: at most
-  #{div(64_000_000, 1_000_000)} MB. At most 1,000 reports are kept; past that a report is answered and
-  dropped, so an anonymous sender cannot fill the disk. `BezgelorPortal.CrashReportRetention` deletes a report
-  after 90 days.
+  **Anyone can send one, without signing in, so every cost has a limit.** At most two uploads are read at once
+  (`BezgelorPortal.CrashUploads`); a further one is answered 503 before its body is read. An upload is at most
+  #{div(64_000_000, 1_000_000)} MB, all parts together: one that declares more, or no length, is refused unread. It has
+  60 seconds to arrive. Of `Id` and `Info` the first 4 MB are kept, of `Log` the last 4 MB. The body is held in
+  memory once and its parts are not copied. At most 1,000 reports and 2 GB of them are kept; past that a report is
+  dropped. `BezgelorPortal.CrashReportRetention` deletes a report after 90 days. The connection closes after the
+  answer.
 
   **The front web server must pass `POST /errors.php` on over plain HTTP** (#2499, deploy/caddy-site.tmpl).
   The client opens its request without WinHTTP's secure flag, whatever its address says, and writes the body as it
@@ -56,10 +60,16 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   alias BezgelorDb.BugReports
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorPortal.ClientFiles
+  alias BezgelorPortal.{ClientFiles, CrashUploads}
 
-  @max_bytes 64_000_000
+  # The plug's options, for tests: a whole upload's bytes, and the time it may take.
+  @limits %{max_bytes: 64_000_000, upload_ms: 60_000}
   @max_reports 1_000
+  @max_kept_bytes 2_000_000_000
+  @max_text_bytes 4_000_000
+  @max_part_headers 8_192
+  # The client sends four.
+  @max_parts 20
   # The body is read this much at a time: a read the connection's close cuts short loses what it had
   # read (Bandit reads exactly the length asked for, `Bandit.HTTP1.Socket.read_data/2`), so an upload
   # that ends early loses at most its last kilobyte.
@@ -81,63 +91,108 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   @max_command_line 100_000
 
   @impl true
-  def init(opts), do: opts
+  def init(opts), do: Map.merge(@limits, Map.new(opts))
 
   @impl true
-  def call(%Plug.Conn{method: "POST", path_info: ["errors.php"]} = conn, _opts) do
-    conn = receive_report(conn)
+  def call(%Plug.Conn{method: "POST", path_info: ["errors.php"]} = conn, limits) do
+    case CrashUploads.enter() do
+      {:ok, place} ->
+        try do
+          conn = receive_report(conn, limits)
+          # The upload's memory goes before its place does.
+          :erlang.garbage_collect()
+          answer(conn, 200, "OK")
+        after
+          CrashUploads.leave(place)
+        end
 
-    try do
-      conn |> put_resp_content_type("text/plain") |> send_resp(200, "OK") |> halt()
-    rescue
-      # The client has gone: nothing to answer.
-      _ -> halt(conn)
+      :busy ->
+        Logger.info("[CrashReport] refused: two uploads are being read")
+        answer(conn, 503, "Busy")
     end
   end
 
-  def call(conn, _opts), do: conn
+  def call(conn, _limits), do: conn
+
+  # Closing the connection also keeps the server from reading what is left of a refused body.
+  defp answer(conn, status, text) do
+    conn
+    |> put_resp_header("connection", "close")
+    |> put_resp_content_type("text/plain")
+    |> send_resp(status, text)
+    |> halt()
+  rescue
+    # The client has gone: nothing to answer.
+    _ -> halt(conn)
+  end
 
   # Parameters given as such (a test's `post/3` with a map): nothing to read.
-  defp receive_report(%Plug.Conn{body_params: params} = conn)
+  defp receive_report(%Plug.Conn{body_params: params} = conn, _limits)
        when not is_struct(params, Plug.Conn.Unfetched) do
     store(params)
     conn
   end
 
-  defp receive_report(conn) do
-    case read_all(conn, []) do
+  defp receive_report(conn, %{max_bytes: max_bytes, upload_ms: upload_ms}) do
+    case declared_length(conn) do
+      nil ->
+        # In pieces of any size each piece could take its own time.
+        Logger.info("[CrashReport] refused: no Content-Length")
+        conn
+
+      length when length > max_bytes ->
+        Logger.info("[CrashReport] refused: over #{max_bytes} bytes")
+        conn
+
+      length ->
+        read_report(conn, length, max_bytes, now() + upload_ms)
+    end
+  end
+
+  defp read_report(conn, length, max_bytes, deadline) do
+    case read_all(conn, [], 0, max_bytes, deadline) do
       {:ok, body, conn} ->
         parse_and_store(conn, body)
         conn
 
       {:closed, body, reason} ->
         Logger.info(
-          "[CrashReport] the upload ended early (#{IO.iodata_length(body)} of " <>
-            "#{declared_length(conn)} bytes, #{reason}): keeping its whole parts"
+          "[CrashReport] the upload ended early (#{IO.iodata_length(body)} of #{length} bytes, #{reason}): " <>
+            "keeping its whole parts"
         )
 
-        parse_and_store(conn, whole_parts(IO.iodata_to_binary(body), boundary(conn)))
+        parse_and_store(conn, body)
         conn
 
       {:too_large, conn} ->
-        Logger.info("[CrashReport] refused: over #{@max_bytes} bytes")
+        Logger.info("[CrashReport] refused: over #{max_bytes} bytes")
         conn
     end
   end
 
+  defp now, do: System.monotonic_time(:millisecond)
+
   # The whole body: `{:ok, iodata, conn}`, `{:closed, iodata so far, reason}` when the connection
-  # closed first (the server raises), or `{:too_large, conn}`.
-  defp read_all(conn, acc, size \\ 0) do
-    case read_body(conn, length: @read_bytes, read_length: @read_bytes) do
-      {:ok, data, conn} ->
-        {:ok, [acc, data], conn}
+  # closed first (the server raises) or the time is up, or `{:too_large, conn}`.
+  defp read_all(conn, acc, size, max_bytes, deadline) do
+    left = deadline - now()
 
-      {:more, data, conn} ->
-        size = size + byte_size(data)
-        if size > @max_bytes, do: {:too_large, conn}, else: read_all(conn, [acc, data], size)
+    if left <= 0 do
+      {:closed, acc, "too slow"}
+    else
+      case read_body(conn, length: @read_bytes, read_length: @read_bytes, read_timeout: left) do
+        {more?, data, conn} when more? in [:ok, :more] ->
+          size = size + byte_size(data)
 
-      {:error, reason} ->
-        {:closed, acc, inspect(reason)}
+          cond do
+            size > max_bytes -> {:too_large, conn}
+            more? == :ok -> {:ok, [acc, data], conn}
+            true -> read_all(conn, [acc, data], size, max_bytes, deadline)
+          end
+
+        {:error, reason} ->
+          {:closed, acc, inspect(reason)}
+      end
     end
   rescue
     e -> {:closed, acc, Exception.message(e)}
@@ -145,82 +200,66 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     :exit, reason -> {:closed, acc, inspect(reason)}
   end
 
-  # Reads the parts of a multipart body, in memory, and keeps the report. What went wrong is logged by its kind only:
-  # an error's message can quote the upload.
+  # What went wrong is logged by its kind only: an error's message can quote the upload.
   defp parse_and_store(conn, body) do
-    if boundary(conn) do
-      body_conn =
-        Plug.Adapters.Test.Conn.conn(
-          %Plug.Conn{req_headers: Enum.filter(conn.req_headers, &(elem(&1, 0) == "content-type"))},
-          "POST",
-          "/errors.php",
-          IO.iodata_to_binary(body)
-        )
-
-      body_conn |> read_parts(%{}) |> store()
-    else
-      :ignored
-    end
+    body |> IO.iodata_to_binary() |> whole_parts(boundary(conn)) |> store()
   rescue
     e ->
       Logger.info("[CrashReport] refused: #{inspect(e.__struct__)}")
       :refused
   end
 
-  defp read_parts(conn, parts) do
-    case read_part_headers(conn) do
-      {:ok, headers, conn} ->
-        {data, conn} = read_part(conn, [])
-        name = part_name(headers)
-        read_parts(conn, if(Map.has_key?(@parts, name), do: Map.put(parts, name, data), else: parts))
-
-      {:done, _conn} ->
-        parts
-
-      {:error, :too_large, _conn} ->
-        raise Plug.Parsers.RequestTooLargeError
-    end
-  end
-
-  defp read_part(conn, acc) do
-    case read_part_body(conn, length: @max_bytes) do
-      {:ok, data, conn} -> {IO.iodata_to_binary([acc, data]), conn}
-      {:more, data, conn} -> read_part(conn, [acc, data])
-      {:done, conn} -> {IO.iodata_to_binary(acc), conn}
-    end
-  end
-
-  # `form-data; name="Info"; filename="..."`
-  defp part_name(headers) do
-    with {_, disposition} <- List.keyfind(headers, "content-disposition", 0),
-         [_, params] <- :binary.split(disposition, ";") do
-      Plug.Conn.Utils.params(params)["name"]
-    else
-      _ -> nil
-    end
-  end
-
   @doc """
-  The parts of a multipart `body` cut off at some point that arrived whole: the body up to the start of
-  the part that was cut off, closed with the final boundary. A body that has its final boundary is
-  returned as it is; one with no whole part is `""`.
+  The parts of a multipart `body` that arrived whole, by name (only the four the client sends): a part is whole when
+  the next boundary follows it. Each is a piece of `body` itself, not a copy.
   """
-  @spec whole_parts(binary(), String.t() | nil) :: binary()
-  def whole_parts(body, nil), do: body
+  @spec whole_parts(binary(), String.t() | nil) :: %{String.t() => binary()}
+  def whole_parts(_body, nil), do: %{}
 
   def whole_parts(body, boundary) do
-    delimiter = "--" <> boundary
+    delimiter = "\r\n--" <> boundary
+    <<_, _, first::binary>> = delimiter
 
-    if String.contains?(body, delimiter <> "--") do
-      body
+    cond do
+      String.starts_with?(body, first) -> next_part(body, byte_size(first), delimiter, %{}, @max_parts)
+      at = find(body, delimiter, 0) -> next_part(body, at + byte_size(delimiter), delimiter, %{}, @max_parts)
+      true -> %{}
+    end
+  end
+
+  # `at` is just after a boundary: the rest of its line, the part's headers, an empty line, its content.
+  defp next_part(_body, _at, _delimiter, parts, 0), do: parts
+
+  defp next_part(body, at, delimiter, parts, left) do
+    with false <- at + 2 <= byte_size(body) and binary_part(body, at, 2) == "--",
+         line when line != nil <- find(body, "\r\n", at),
+         stop when stop != nil <- find(body, delimiter, line) do
+      parts =
+        with gap when gap != nil <- find(body, "\r\n\r\n", line, min(stop + 2, line + @max_part_headers)),
+             name when is_map_key(@parts, name) <- part_name(binary_part(body, line, gap - line)) do
+          Map.put(parts, name, binary_part(body, gap + 4, max(stop - gap - 4, 0)))
+        else
+          _ -> parts
+        end
+
+      next_part(body, stop + byte_size(delimiter), delimiter, parts, left - 1)
     else
-      case :binary.matches(body, "\r\n" <> delimiter) do
-        [] ->
-          ""
+      _ -> parts
+    end
+  end
 
-        matches ->
-          binary_part(body, 0, elem(List.last(matches), 0)) <> "\r\n" <> delimiter <> "--\r\n"
-      end
+  defp find(body, pattern, from, to \\ nil) do
+    case :binary.match(body, pattern, scope: {from, max((to || byte_size(body)) - from, 0)}) do
+      {at, _length} -> at
+      :nomatch -> nil
+    end
+  end
+
+  # `Content-Disposition: form-data; name="Info"; filename="..."`
+  defp part_name(headers) do
+    case Regex.run(~r/^content-disposition:[^;\r\n]*;([^\r\n]*)/im, headers) do
+      [_, params] -> Plug.Conn.Utils.params(params)["name"]
+      nil -> nil
     end
   end
 
@@ -231,38 +270,65 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   """
   @spec without_secrets(binary()) :: binary()
   def without_secrets(text) when is_binary(text) do
-    option = Regex.compile!(@secret, "i")
+    remove_secrets(text, 0, secret_patterns(), [])
+  end
 
-    if Regex.match?(option, text) do
-      text
-      |> :binary.split("\n", [:global])
-      |> Enum.map_join("\n", &line_without_secrets(&1, option))
-    else
-      text
+  # Only the lines that have such an option are taken out of the text: a text can be nothing but line breaks.
+  defp remove_secrets(text, from, patterns, done) do
+    case Regex.run(patterns.option, text, return: :index, offset: from) do
+      nil ->
+        IO.iodata_to_binary([done, binary_part(text, from, byte_size(text) - from)])
+
+      [{at, _length}] ->
+        start = line_start(text, at, from)
+        stop = find(text, "\n", at) || byte_size(text)
+        line = line_without_secrets(binary_part(text, start, stop - start), patterns)
+        remove_secrets(text, stop, patterns, [done, binary_part(text, from, start - from), line])
     end
+  end
+
+  defp line_start(_text, from, from), do: from
+
+  defp line_start(text, at, from),
+    do: if(:binary.at(text, at - 1) == ?\n, do: at, else: line_start(text, at - 1, from))
+
+  defp secret_patterns do
+    %{
+      # (One dash: a text of dashes would be searched to its end from each of them.)
+      option: Regex.compile!(@dash <> "(?:password|authtoken)", "i"),
+      # "/password=two words", then: /password "two words", /password word, /password=word
+      one_argument: Regex.compile!(~s/"(#{@secret}[ \\t]*[=: \\t])#{@quoted}/, "i"),
+      two_arguments:
+        Regex.compile!(
+          ~s/(?<![^\\s"])(#{@secret}(?:[ \\t]*[=:][ \\t]*|[ \\t]+))(?:"#{@quoted}|[^ \\r\\n]+)/,
+          "i"
+        )
+    }
   end
 
   # Too long for a command line, and for a search through it: cut after the option.
-  defp line_without_secrets(line, option) when byte_size(line) > @max_command_line do
-    case Regex.run(option, line, return: :index) do
-      [{at, length}] -> binary_part(line, 0, at + length) <> " [removed]"
-      nil -> line
+  defp line_without_secrets(line, patterns) when byte_size(line) > @max_command_line do
+    [{at, length}] = Regex.run(patterns.option, line, return: :index)
+    binary_part(line, 0, at + length) <> " [removed]"
+  end
+
+  defp line_without_secrets(line, patterns) do
+    line = Regex.replace(patterns.one_argument, line, ~S("\1[removed]"))
+    Regex.replace(patterns.two_arguments, line, ~S(\1[removed]))
+  end
+
+  # A long text part: the beginning, where the option stays with what is left of its value, or of the log the end,
+  # from a new line on, so that no value stays without its option.
+  defp shortened(_field, text) when byte_size(text) <= @max_text_bytes, do: text
+
+  defp shortened("Log", text) do
+    case find(text, "\n", byte_size(text) - @max_text_bytes) do
+      nil -> ""
+      at -> binary_part(text, at + 1, byte_size(text) - at - 1)
     end
   end
 
-  defp line_without_secrets(line, _option) do
-    # "/password=two words", then: /password "two words", /password word, /password=word
-    one_argument = Regex.compile!(~s/"(#{@secret}[ \\t]*[=: \\t])#{@quoted}/, "i")
-
-    two_arguments =
-      Regex.compile!(
-        ~s/(?<![^\\s"])(#{@secret}(?:[ \\t]*[=:][ \\t]*|[ \\t]+))(?:"#{@quoted}|[^ \\r\\n]+)/,
-        "i"
-      )
-
-    line = Regex.replace(one_argument, line, ~S("\1[removed]"))
-    Regex.replace(two_arguments, line, ~S(\1[removed]))
-  end
+  defp shortened(_field, text), do: binary_part(text, 0, @max_text_bytes)
 
   defp boundary(conn) do
     with [content_type | _] <- get_req_header(conn, "content-type"),
@@ -274,7 +340,14 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     end
   end
 
-  defp declared_length(conn), do: List.first(get_req_header(conn, "content-length")) || "unknown"
+  defp declared_length(conn) do
+    with [value] <- get_req_header(conn, "content-length"),
+         {length, ""} when length >= 0 <- Integer.parse(value) do
+      length
+    else
+      _ -> nil
+    end
+  end
 
   @doc false
   # `chmod` sets a file's or folder's mode, as `File.chmod/2` does.
@@ -285,15 +358,15 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
     files =
       for {field, file} <- @parts, text = params[field], is_binary(text) do
-        {file, if(field in @text_parts, do: without_secrets(text), else: text)}
+        {file, if(field in @text_parts, do: field |> shortened(text) |> without_secrets(), else: text)}
       end
 
     cond do
       files == [] ->
         :ignored
 
-      count(root) >= @max_reports ->
-        Logger.warning("[CrashReport] #{@max_reports} reports kept already: one dropped")
+      full?(root, files) ->
+        Logger.warning("[CrashReport] #{@max_reports} reports or #{@max_kept_bytes} bytes kept already: one dropped")
         :full
 
       true ->
@@ -378,10 +451,10 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     "#{now}-#{System.unique_integer([:positive])}"
   end
 
-  defp count(root) do
-    case File.ls(root) do
-      {:ok, hashes} -> Enum.sum(for h <- hashes, {:ok, reports} <- [File.ls(Path.join(root, h))], do: length(reports))
-      _ -> 0
-    end
+  defp full?(root, files) do
+    reports = Path.wildcard(Path.join(root, "*/*"))
+    kept = for file <- Path.wildcard(Path.join(root, "*/*/*")), {:ok, stat} <- [File.stat(file)], do: stat.size
+    new = for {_name, content} <- files, do: byte_size(content)
+    length(reports) >= @max_reports or Enum.sum(kept) + Enum.sum(new) > @max_kept_bytes
   end
 end

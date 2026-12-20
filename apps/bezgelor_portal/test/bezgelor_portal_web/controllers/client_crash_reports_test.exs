@@ -184,6 +184,72 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     end
   end
 
+  test "the removal of secrets needs little memory for a text of line breaks only" do
+    text = :binary.copy("\n", 4_000_000) <> "/password secret /lang en"
+
+    words =
+      fn ->
+        Process.flag(:max_heap_size, %{size: 5_000_000, kill: true, error_logger: false})
+        CrashReport.without_secrets(text)
+      end
+      |> Task.async()
+      |> Task.await(30_000)
+
+    assert words == :binary.copy("\n", 4_000_000) <> "/password [removed] /lang en"
+  end
+
+  # Searched to its end from each of its dashes, 50,000 of them took 49 seconds; a million boundaries, 2 seconds.
+  test "a text of dashes and a body of boundaries cost little time" do
+    dashes = :binary.copy("-", 4_000_000)
+    boundaries = :binary.copy("--b\r\n\r\n", 8_000_000)
+    {time, _} = :timer.tc(fn -> {CrashReport.without_secrets(dashes), CrashReport.whole_parts(boundaries, "b")} end)
+    assert time < 5_000_000
+  end
+
+  test "a long text part is cut to 4 MB without leaving a secret: the log keeps its end", %{conn: conn} do
+    long = :binary.copy("0123456789 line\n", 400_000)
+    info = "first\n" <> long
+    # The cut of the log falls into the value of an option: the rest of that line goes.
+    log = "start /password " <> :binary.copy("s", 4_000_000) <> "ecret\nlast line"
+
+    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => info, "Log" => log}).status == 200
+    [dir] = Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "AB12cd34", "*"]))
+    assert File.read!(Path.join(dir, "info.txt")) == binary_part(info, 0, 4_000_000)
+    assert File.read!(Path.join(dir, "log.txt")) == "last line"
+  end
+
+  test "past 2 GB of kept reports one more is dropped, and still answered", %{conn: conn} do
+    old = Path.join([ClientFiles.crash_reports_dir(), "OLD", "20261219T221530Z-1"])
+    File.mkdir_p!(old)
+    # A file with a hole: its size without its disk space.
+    {:ok, file} = :file.open(Path.join(old, "dump.dmp"), [:write, :raw])
+    {:ok, _} = :file.position(file, 2_000_000_000)
+    :ok = :file.truncate(file)
+    :ok = :file.close(file)
+
+    assert post(conn, "/errors.php", %{"Id" => @id}).status == 200
+    refute File.exists?(Path.join(ClientFiles.crash_reports_dir(), "AB12cd34"))
+    assert crash_reports() == []
+  end
+
+  test "the whole parts of a body, by name" do
+    part = fn name, data -> ~s(--b\r\nContent-Disposition: form-data; name="#{name}"; filename="f"\r\n\r\n#{data}\r\n) end
+    body = part.("Id", "id") <> part.("Other", "x") <> part.("Info", "") <> part.("Log", "a\r\n-b\r\n")
+    parts = %{"Id" => "id", "Info" => "", "Log" => "a\r\n-b\r\n"}
+
+    assert CrashReport.whole_parts(body <> "--b--\r\n", "b") == parts
+    assert CrashReport.whole_parts("preamble\r\n" <> body <> "--b--", "b") == parts
+    # Cut off anywhere: only parts with a boundary after them.
+    assert CrashReport.whole_parts(body, "b") == Map.delete(parts, "Log")
+
+    for size <- 0..byte_size(body) do
+      cut = CrashReport.whole_parts(binary_part(body, 0, size), "b")
+      assert cut == Map.take(parts, Map.keys(cut))
+    end
+
+    assert CrashReport.whole_parts(body, nil) == %{}
+  end
+
   test "a post with none of the parts keeps nothing, files nothing and is still answered", %{conn: conn} do
     assert post(conn, "/errors.php", %{"other" => "x"}).status == 200
     refute File.exists?(ClientFiles.crash_reports_dir())
