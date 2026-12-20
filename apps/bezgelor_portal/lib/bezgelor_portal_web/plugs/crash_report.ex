@@ -18,7 +18,12 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   **No password or sign-in token of the command line is stored**: the client takes `/password` and `/authtoken`
   there and writes them into `Info` as they are. `without_secrets/1` removes their values from the text parts
-  before they are written. The dump is kept as it is.
+  before they are written. The dump is kept as it is. The parts are read in memory: `Plug.Parsers` would first write
+  each file part, as it arrived, to a file in the machine's temporary folder that other accounts can read.
+
+  **Only the server's own account can open a report**, as the privacy page says: the folders are 0700 and the files
+  0600, whatever the umask (`BezgelorPortal.ClientFiles.keep_crash_report/4`). A report whose files cannot be made
+  private is not kept.
 
   Each kept report is also a bug report (`BezgelorDb.BugReports`, source `client_crash`, area
   `other`), so crashes reach staff the way players' reports do: one open report per crash hash on this
@@ -140,23 +145,59 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     :exit, reason -> {:closed, acc, inspect(reason)}
   end
 
-  # Parses a multipart body (as the site's parser would, with this plug's limit) and keeps the report.
+  # Reads the parts of a multipart body, in memory, and keeps the report. What went wrong is logged by its kind only:
+  # an error's message can quote the upload.
   defp parse_and_store(conn, body) do
-    parsers = Plug.Parsers.init(parsers: [:multipart], pass: ["*/*"], length: @max_bytes)
+    if boundary(conn) do
+      body_conn =
+        Plug.Adapters.Test.Conn.conn(
+          %Plug.Conn{req_headers: Enum.filter(conn.req_headers, &(elem(&1, 0) == "content-type"))},
+          "POST",
+          "/errors.php",
+          IO.iodata_to_binary(body)
+        )
 
-    body_conn =
-      Plug.Adapters.Test.Conn.conn(
-        %Plug.Conn{req_headers: Enum.filter(conn.req_headers, &(elem(&1, 0) == "content-type"))},
-        "POST",
-        "/errors.php",
-        IO.iodata_to_binary(body)
-      )
-
-    store(Plug.Parsers.call(body_conn, parsers).body_params)
+      body_conn |> read_parts(%{}) |> store()
+    else
+      :ignored
+    end
   rescue
-    e in [Plug.Parsers.RequestTooLargeError, Plug.Parsers.ParseError, Plug.BadRequestError] ->
-      Logger.info("[CrashReport] refused: #{Exception.message(e)}")
+    e ->
+      Logger.info("[CrashReport] refused: #{inspect(e.__struct__)}")
       :refused
+  end
+
+  defp read_parts(conn, parts) do
+    case read_part_headers(conn) do
+      {:ok, headers, conn} ->
+        {data, conn} = read_part(conn, [])
+        name = part_name(headers)
+        read_parts(conn, if(Map.has_key?(@parts, name), do: Map.put(parts, name, data), else: parts))
+
+      {:done, _conn} ->
+        parts
+
+      {:error, :too_large, _conn} ->
+        raise Plug.Parsers.RequestTooLargeError
+    end
+  end
+
+  defp read_part(conn, acc) do
+    case read_part_body(conn, length: @max_bytes) do
+      {:ok, data, conn} -> {IO.iodata_to_binary([acc, data]), conn}
+      {:more, data, conn} -> read_part(conn, [acc, data])
+      {:done, conn} -> {IO.iodata_to_binary(acc), conn}
+    end
+  end
+
+  # `form-data; name="Info"; filename="..."`
+  defp part_name(headers) do
+    with {_, disposition} <- List.keyfind(headers, "content-disposition", 0),
+         [_, params] <- :binary.split(disposition, ";") do
+      Plug.Conn.Utils.params(params)["name"]
+    else
+      _ -> nil
+    end
   end
 
   @doc """
@@ -236,11 +277,19 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   defp declared_length(conn), do: List.first(get_req_header(conn, "content-length")) || "unknown"
 
   @doc false
-  def store(params) when is_map(params) do
+  # `chmod` sets a file's or folder's mode, as `File.chmod/2` does.
+  def store(params, chmod \\ &File.chmod/2)
+
+  def store(params, chmod) when is_map(params) do
     root = ClientFiles.crash_reports_dir()
 
+    files =
+      for {field, file} <- @parts, text = params[field], is_binary(text) do
+        {file, if(field in @text_parts, do: without_secrets(text), else: text)}
+      end
+
     cond do
-      not Enum.any?(Map.keys(@parts), &Map.has_key?(params, &1)) ->
+      files == [] ->
         :ignored
 
       count(root) >= @max_reports ->
@@ -248,32 +297,22 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
         :full
 
       true ->
-        dir = Path.join([root, hash(params["Id"]), stamp()])
-        File.mkdir_p!(dir)
+        dir = Path.join(hash(params["Id"]), stamp())
 
-        for {field, file} <- @parts, value = params[field], value != nil do
-          case value do
-            %Plug.Upload{path: path} when field in @text_parts ->
-              File.write!(Path.join(dir, file), path |> File.read!() |> without_secrets())
+        case ClientFiles.keep_crash_report(root, dir, files, chmod) do
+          :ok ->
+            Logger.info("[CrashReport] kept #{dir}")
+            file_report(params["Id"], dir)
+            {:ok, Path.join(root, dir)}
 
-            %Plug.Upload{path: path} ->
-              File.cp!(path, Path.join(dir, file))
-
-            text when is_binary(text) ->
-              File.write!(Path.join(dir, file), without_secrets(text))
-
-            _ ->
-              :ok
-          end
+          {:error, reason} ->
+            Logger.error("[CrashReport] not kept, its files could not be written privately: #{inspect(reason)}")
+            {:error, reason}
         end
-
-        Logger.info("[CrashReport] kept #{Path.relative_to(dir, root)}")
-        file_report(params["Id"], Path.relative_to(dir, root))
-        {:ok, dir}
     end
   end
 
-  def store(_params), do: :ignored
+  def store(_params, _chmod), do: :ignored
 
   # Files the kept report as a bug report, or counts it on the open one for the same crash. A
   # failure is logged: the files are kept and the client is answered all the same.

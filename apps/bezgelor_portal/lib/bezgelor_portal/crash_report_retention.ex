@@ -7,6 +7,8 @@ defmodule BezgelorPortal.CrashReportRetention do
   Runs once a day, the first time ten minutes after the start. A report's age is the time in its folder's name
   (UTC), or the folder's own time when the name has none. One that cannot be deleted is logged and tried again the
   next day; the others go on.
+
+  At the start it also makes the reports' folder private (`BezgelorPortal.ClientFiles.close_crash_reports/0`).
   """
   use GenServer
 
@@ -28,6 +30,9 @@ defmodule BezgelorPortal.CrashReportRetention do
 
   @impl true
   def init(opts) do
+    with {:error, reason} <- ClientFiles.close_crash_reports(),
+         do: Logger.error("[CrashReport] the reports' folder could not be made private: #{inspect(reason)}")
+
     Process.send_after(self(), :purge, Keyword.get(opts, :first_ms, @first_ms))
     {:ok, nil}
   end

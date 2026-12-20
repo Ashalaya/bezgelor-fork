@@ -167,7 +167,8 @@ pictures.
 - **Crash reports**: the client posts them to `/errors.php`. Each is kept in
   `crash-reports/<hash>/<date and time>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
   crash share the hash folder. At most 1,000 are kept and each may be up to 64 MB. A report is
-  deleted after 90 days, once a day; the bug report it filed stays.
+  deleted after 90 days, once a day; the bug report it filed stays. Only the account the server runs as can open the
+  folder and the files in it.
   The client sends a report over plain HTTP only, even when the address it was given says `https://`, and does not
   send it again after a redirect. A web server in front that redirects everything to HTTPS must therefore pass
   `POST /errors.php` on to the portal over plain HTTP, with `X-Forwarded-Proto: https`; the Caddy site file of the

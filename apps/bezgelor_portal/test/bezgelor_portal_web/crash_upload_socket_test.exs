@@ -150,4 +150,36 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     refute File.exists?(Path.join(dir, "dump.dmp"))
     refute File.exists?(Path.join(dir, "log.txt"))
   end
+
+  # `Plug.Parsers` writes a file part to the temporary folder as it arrived, password and all, readable by every
+  # account, and deletes it when the connection ends.
+  test "no copy of an upload is left in the temporary folder, also while its connection is open", %{port: port} do
+    marker = "marker-#{System.unique_integer([:positive])}"
+
+    body =
+      part("Id", nil, @id) <>
+        part("Info", "info.txt", "  C:\\W.exe /password #{marker} /lang en\r\n") <>
+        part("Dump", "crash.dmp", "MDMP") <> "--#{@boundary}--\r\n"
+
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+
+    :ok =
+      :gen_tcp.send(
+        socket,
+        "POST /errors.php HTTP/1.1\r\nHost: crash.na.wildstar-online.com\r\n" <>
+          "Content-Type: multipart/form-data; boundary=#{@boundary}\r\n" <>
+          "Content-Length: #{byte_size(body)}\r\nConnection: Keep-Alive\r\n\r\n" <> body
+      )
+
+    assert {:ok, "HTTP/1.1 200" <> _} = :gen_tcp.recv(socket, 0, 5_000)
+
+    copies =
+      for file <- Path.wildcard(Path.join(System.tmp_dir!(), "plug-*/*")),
+          match?({:ok, _}, File.read(file)) and File.read!(file) =~ marker,
+          do: {Path.basename(file), Integer.to_string(File.stat!(file).mode, 8)}
+
+    assert copies == []
+    assert File.read!(Path.join(kept(), "info.txt")) == "  C:\\W.exe /password [removed] /lang en\r\n"
+    :gen_tcp.close(socket)
+  end
 end

@@ -31,11 +31,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     :ok
   end
 
-  defp upload(name, body) do
-    path = Path.join(System.tmp_dir!(), "#{name}-#{System.unique_integer([:positive])}")
-    File.write!(path, body)
-    %Plug.Upload{path: path, filename: name, content_type: "application/octet-stream"}
-  end
+  defp mode(path), do: Bitwise.band(File.stat!(path).mode, 0o777)
 
   @id "Program=WildStar64\r\nBuild=16042\r\nType=FatalError\r\nAddress=0x1400\r\nHash=AB12cd/../34\r\nMachine=X\r\n"
 
@@ -45,9 +41,9 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     conn =
       post(conn, "/errors.php", %{
         "Id" => @id,
-        "Info" => upload("info", "stack"),
-        "Dump" => upload("dump", "MDMP"),
-        "Log" => upload("log", "log lines")
+        "Info" => "stack",
+        "Dump" => "MDMP",
+        "Log" => "log lines"
       })
 
     assert conn.status == 200
@@ -58,6 +54,70 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     assert File.read!(Path.join(report, "info.txt")) == "stack"
     assert File.read!(Path.join(report, "dump.dmp")) == "MDMP"
     assert File.read!(Path.join(report, "log.txt")) == "log lines"
+  end
+
+  test "only the server's own account can open a report, also in a folder that was open before", %{conn: conn} do
+    root = ClientFiles.crash_reports_dir()
+    hash = Path.join(root, "AB12cd34")
+    File.mkdir_p!(hash)
+    for dir <- [root, hash], do: File.chmod!(dir, 0o777)
+
+    params = %{"Id" => @id, "Info" => "stack", "Dump" => "MDMP", "Log" => "log lines"}
+    assert post(conn, "/errors.php", params).status == 200
+
+    [report] = Path.wildcard(Path.join(hash, "*"))
+    assert for(dir <- [root, hash, report], do: mode(dir)) == [0o700, 0o700, 0o700]
+    files = File.ls!(report)
+    assert length(files) == 4
+    for file <- files, do: assert({file, mode(Path.join(report, file))} == {file, 0o600})
+  end
+
+  # The umask belongs to the whole process, so the report is written by a second one with none.
+  test "the modes do not depend on the umask" do
+    home = Path.dirname(Path.dirname(ClientFiles.crash_reports_dir()))
+    paths = Enum.flat_map(:code.get_path(), &[~c"-pa", &1])
+
+    {:ok, peer, _node} =
+      :peer.start_link(%{
+        connection: :standard_io,
+        exec: {~c"/bin/sh", [~c"-c", ~c"umask 000; exec erl \"$@\"", ~c"sh"]},
+        args: paths
+      })
+
+    plain = Path.join(home, "plain")
+    :ok = :peer.call(peer, File, :write, [plain, ""])
+    assert mode(plain) == 0o666
+
+    root = Path.join(home, "loose/crash-reports")
+    files = [{"id.txt", "id"}, {"dump.dmp", "MDMP"}]
+    assert :peer.call(peer, ClientFiles, :keep_crash_report, [root, "AB/1", files]) == :ok
+    :peer.stop(peer)
+
+    assert File.read!(Path.join(root, "AB/1/dump.dmp")) == "MDMP"
+    for dir <- ["", "AB", "AB/1"], do: assert(mode(Path.join(root, dir)) == 0o700)
+    for file <- ["AB/1/id.txt", "AB/1/dump.dmp"], do: assert(mode(Path.join(root, file)) == 0o600)
+  end
+
+  test "a report whose files cannot be made private is not kept, and its content is not logged" do
+    params = %{"Id" => @id, "Info" => "stack of somebody", "Dump" => "MDMP"}
+    root = ClientFiles.crash_reports_dir()
+
+    # The first mode set (the folder), a later one (a file), and one that is accepted without effect.
+    no_folder = fn _path, _mode -> {:error, :eperm} end
+    no_file = fn path, mode -> if mode == 0o600, do: {:error, :eperm}, else: File.chmod(path, mode) end
+    no_effect = fn path, mode -> if mode == 0o600, do: File.chmod(path, 0o644), else: File.chmod(path, mode) end
+
+    for {chmod, reason} <- [{no_folder, :eperm}, {no_file, :eperm}, {no_effect, :mode_not_set}] do
+      logged =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert CrashReport.store(params, chmod) == {:error, reason}
+        end)
+
+      assert logged =~ "[CrashReport] not kept"
+      refute logged =~ ~r/somebody|Machine|AB12/
+      assert Path.wildcard(Path.join(root, "**/*.{txt,dmp}")) == []
+      assert crash_reports() == []
+    end
   end
 
   # The client writes its whole command line into Info, as `  <exe> /auth <host> ...`, an argument with a space in
@@ -74,7 +134,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
 
     logged =
       ExUnit.CaptureLog.capture_log([level: :info], fn ->
-        assert post(conn, "/errors.php", %{"Id" => id, "Info" => upload("info", info), "Log" => upload("log", log)}).status ==
+        assert post(conn, "/errors.php", %{"Id" => id, "Info" => info, "Log" => log}).status ==
                  200
       end)
 
@@ -131,7 +191,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   end
 
   test "a crash files one bug report by the client's system identity, without the machine name", %{conn: conn} do
-    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => upload("info", "stack")}).status == 200
+    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => "stack"}).status == 200
 
     [report] = crash_reports()
     assert report.account_id == BugReport.client_account_id()

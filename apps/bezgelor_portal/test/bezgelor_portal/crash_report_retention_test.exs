@@ -44,6 +44,18 @@ defmodule BezgelorPortal.CrashReportRetentionTest do
     name
   end
 
+  defp mode(path), do: Bitwise.band(File.stat!(path).mode, 0o777)
+
+  test "a reports' folder that others could open is closed at the start; none is made" do
+    start_supervised!({CrashReportRetention, name: :closes_nothing}, id: :none)
+    refute File.exists?(ClientFiles.crash_reports_dir())
+
+    File.mkdir_p!(ClientFiles.crash_reports_dir())
+    File.chmod!(ClientFiles.crash_reports_dir(), 0o755)
+    start_supervised!({CrashReportRetention, name: :closes_the_folder}, id: :open)
+    assert mode(ClientFiles.crash_reports_dir()) == 0o700
+  end
+
   defp path(name), do: Path.join(ClientFiles.crash_reports_dir(), name)
 
   defp row(hash, dirs) do
