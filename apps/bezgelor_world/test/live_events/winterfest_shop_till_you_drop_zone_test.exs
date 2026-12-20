@@ -135,7 +135,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
   defp await_status(zone, id, status, ms \\ 8_000) do
     eventually(fn -> status(zone, id) == status end, ms) ||
-      flunk("objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}")
+      flunk(
+        "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
   end
 
   defp await_count(zone, id, n, ms \\ 8_000) do
@@ -178,7 +180,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
       not Enum.any?(floor(zone, creature_id), &(&1.entity.guid == unit.entity.guid))
     end
 
-    eventually(gone, 5_000) || flunk("gift #{unit.entity.guid} stayed on the floor after its pickup")
+    eventually(gone, 5_000) ||
+      flunk("gift #{unit.entity.guid} stayed on the floor after its pickup")
   end
 
   # Picks up up to `n` gifts of a kind that stand; returns how many were picked up.
@@ -310,7 +313,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "the chest banks what is carried, counts it on 4601, and takes the load's slow off", %{id: id} do
+  test "the chest banks what is carried, counts it on 4601, and takes the load's slow off", %{
+    id: id
+  } do
     zone = zone(4_306)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -324,13 +329,16 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     bank_and_wait(zone, player, 2)
 
     assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
+
     # The chest's own spell is cast on the shopper (its heal and its look); the spell packet is the check.
     await_spell_start(@bank_spell)
     assert Enum.all?(auras(zone, player), &(&1 not in @removal_spells))
     assert script_errors(zone) == []
   end
 
-  test "the station is WON: eighty gifts banked in time, and the count and the goal succeed", %{id: id} do
+  test "the station is WON: eighty gifts banked in time, and the count and the goal succeed", %{
+    id: id
+  } do
     zone = zone(4_307)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -398,7 +406,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a shopper who dies drops the load and its slow; the next load starts with empty hands", %{id: id} do
+  test "a shopper who dies drops the load and its slow; the next load starts with empty hands", %{
+    id: id
+  } do
     zone = zone(4_311)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -430,13 +440,17 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     win(zone, player)
 
     assert eventually(fn -> length(floor(zone, @light)) == 12 end, 8_000) ||
-             flunk("the gifts did not come back to the floor: #{length(floor(zone, @light))} of 12")
+             flunk(
+               "the gifts did not come back to the floor: #{length(floor(zone, @light))} of 12"
+             )
 
     assert eventually(fn -> load_slows(zone, player) == [] end, 3_000)
     assert script_errors(zone) == []
   end
 
-  test "drawn as one of the run's stations, the Shop is played and the run goes on after it", %{id: id} do
+  test "drawn as one of the run's stations, the Shop is played and the run goes on after it", %{
+    id: id
+  } do
     zone = zone(4_313)
     player = enter_player(zone, id)
     greet(zone, player)

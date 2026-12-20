@@ -253,7 +253,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @impl true
   def on_death(%{guid: guid}, _killer, ctx) do
     s = Context.state(ctx)
-    off = for spell <- @slow_spells, Context.has_aura?(ctx, guid, spell), do: {:remove_aura, guid, spell}
+
+    off =
+      for spell <- @slow_spells,
+          Context.has_aura?(ctx, guid, spell),
+          do: {:remove_aura, guid, spell}
+
     {off, %{s | carried: Map.delete(s.carried, guid)}}
   end
 
