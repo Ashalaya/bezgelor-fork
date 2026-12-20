@@ -8966,6 +8966,23 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Galeras stays open). Basis: the client's own table, and the precedent above. The client turned out to offer no press
   for most of them (next entry). Status: derived. Where: `tools/objective_teleports/generate.py`,
   `objective_teleports.json`, `Zone.ExplorerPromptDoorsTest`.
+- **Explorer doors with neither an activate spell nor a prompt are walked into as well** (2026-12-20, issues 1090 and
+  2711, report 1612; generator rule `explorer_door`, `walked_into`). The walk-in rule of the next entry takes such a
+  door as soon as it has a destination, but the generator still wrote no destination for it. Six more rows of
+  PathExplorerDoorEntrance are written now, both ways: 52 and 53 (the Reinforced Chua Tunnels 57037 and 57048 of
+  Galeras, and the ladders out), 17 and 18 (the Abandoned Cache of Whitevale: door 21165, ladder 22186, hatches 21912
+  and 21201), 22 (the hatch 23183 of Deadrock Prison into Cragshank Passage) and 55 (the barn cellar 26599 of Cubig Farms into
+  Protostar Deep Storage). A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
+  23182, whose row has no surface marker) and the rows whose units have no capture. Status: derived (which doors,
+  where they lead) / designed (walking in). Where: `tools/objective_teleports/generate.py`,
+  `objective_teleports.json`, `Zone.WalkInDoorsTest`.
+- **Exo-Lab K58's teleport pads** (2026-12-20, issue 2711, report 3256). The pad at the XAS Campsite (Whitevale, Creature2
+  21063, "m793 - Explorer Door - Surface Teleport Pad") moved nobody, so the lab and its mission "EXPLORATION: The Eldan
+  Dig" (793) could not be reached. The pad now leads to the pad in the lab's first hall and back. Basis (derived):
+  PathExplorerDoorEntrance 13 gives the surface marker 15605, on the pad; WorldLocation2 15604 stands on the same pad and
+  15606 on the exit marker of the first hall (24925, WorldZone 1649). Designed: the pad carries anyone who steps on it, with no
+  use of the console beside it (39889). Where: `eldan_teleporters.json` (`exo-lab-k58:in`, `:out`, rule designed),
+  `test/teleporters_test.exs`. Not checked in a client.
 - **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
   and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
   unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest

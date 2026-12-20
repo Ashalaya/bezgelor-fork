@@ -104,6 +104,7 @@ SKIPPED = [
 DOOR_SURFACE_NEAR = 10.0      # the entrance row's surface marker from the surface unit
 DOOR_INSIDE_NEAR = 15.0       # the inside landing from the inside (micro) unit
 NO_UNIT = (0, 0xFFFFFFFF)
+OPENS_IN_PLACE = 2            # PathExplorerDoorTypeEnum of a floor or rock the Explorer opens where it is
 
 
 def explorer_doors(creatures, units, moves, wl, wz, hand):
@@ -119,9 +120,10 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         nearest the inside unit within that distance;
       * the inside unit lands on the row's surface marker, which must stand within DOOR_SURFACE_NEAR of the surface
         unit (two rows name the wrong one: 38 and 54);
-      * each unit has one spawn, both in one world, and an activate spell: the client offers a click on a unit
-        with one, and the server's activation then runs the exit unit (a unit without one is pressed with
-        ClientActivateUnit, which runs no exit unit; whether the client offers these doors to anyone is not known);
+      * each unit has one spawn, both in one world, and the server has a use for it: an activate spell, a prompt
+        (`pressable`), or neither, and then the player walks into it (`walked_into`);
+      * the entrance is not a floor or a rock that opens in place (PathExplorerDoorTypeEnum 2,
+        BezgelorWorld.Scripts.ExplorerSurfaceDoors);
       * neither unit moves the player already, and neither has a hand-written entry (the hand entry stays, and the
         rule's answer for it is reported beside it: the Whitevale Geyser, 24927 / 24928, is one).
 
@@ -166,6 +168,13 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         c = creatures.get(cid) or {}
         return has_spell(cid) or bool(c.get('localizedTextIdActivateSpellText'))
 
+    def walked_into(cid):
+        """A unit the client offers no press for (no activate spell, no prompt, no prerequisiteIdAnimState) and that is
+        no portal: the player walks into it (BezgelorWorld.Zone.PortalPads.walk_in_door?/1)."""
+        c = creatures.get(cid) or {}
+        return (not has_spell(cid) and not c.get('localizedTextIdActivateSpellText')
+                and not c.get('prerequisiteIdAnimState') and not c.get('instancePortalId'))
+
     entries, lines = [], []
     for row in load('PathExplorerDoorEntrance.json'):
         s, m, rid = row['creature2IdSurface'], row['creature2IdMicro'], row['ID']
@@ -206,16 +215,21 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
             lines.append((0, 0, rid, 'explorer door row %d: hand-written, the rule %s (%s)'
                           % (rid, 'agrees' if same else 'DIFFERS', '; '.join(agree))))
             continue
-        if not (pressable(s) and pressable(m)):
-            skip('no activate spell or prompt on %s: the client offers no click by our reading, and pressing it runs no exit unit'
-                 % ' and '.join(str(u) for u in (s, m) if not pressable(u)))
+        if row['pathExplorerDoorTypeEnumSurface'] == OPENS_IN_PLACE:
+            skip('the entrance opens in place')
+            continue
+        unused = [u for u in (s, m) if not (pressable(u) or walked_into(u))]
+        if unused:
+            skip('no activate spell or prompt on %s, and it has an animation prerequisite: no use of it runs an exit unit'
+                 % ' and '.join(map(str, unused)))
             continue
         for unit, to, why in pair:
             name = (creatures.get(unit) or {}).get('description') or ''
             entries.append({'creature': unit, 'quest': None,
                             'label': 'Explorer door %d: %s' % (row['pathExplorerDoorId'], name),
                             'to': {'world_location': to}, 'provenance': 'derived', 'rule': 'explorer_door',
-                            'derived': 'Activate only, or a prompt with no activate spell (no move effect). ' + why + '. No quest gate.', 'generated': True})
+                            'derived': ('Activate only, or a prompt with no activate spell (no move effect). ' if pressable(unit) else
+                                        'No activate spell and no prompt: walked into. ') + why + '. No quest gate.', 'generated': True})
         lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface)))
     return entries, lines
 

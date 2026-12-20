@@ -113,6 +113,25 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     end
   end
 
+  # {name, the entrance, the WorldLocation2 inside, the unit inside, the WorldLocation2 outside}
+  @explorer_doors [
+    {"the Groundswell Tunnels by Tempest Refuge", 57_037, 15_617, 21_149, 15_612},
+    {"the Groundswell Tunnels by Windward Notch", 57_048, 15_616, 21_150, 15_613},
+    {"the Abandoned Cache by its door", 21_165, 15_674, 22_186, 32_138},
+    {"the Abandoned Cache by its hatch", 21_912, 20_729, 21_201, 32_139},
+    {"Cragshank Passage", 23_183, 20_734, 58_899, 32_391},
+    {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768}
+  ]
+
+  for {name, entrance, inside, way_out, outside} <- @explorer_doors do
+    test "issues 1090 and 2711: the Explorer door into #{name} leads in and back out" do
+      for {unit, to} <- [{unquote(entrance), unquote(inside)}, {unquote(way_out), unquote(outside)}] do
+        assert %{to: %{position: position}} = ObjectiveTeleports.exit_unit(unit, nil)
+        assert distance(position, marker(to)) < 0.5
+      end
+    end
+  end
+
   test "the doors walked into are exactly the exit units for anyone that a client cannot press" do
     doors =
       for {{creature_id, nil}, _} <- ObjectiveTeleports.all().units,
@@ -120,8 +139,13 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
           do: creature_id
 
     for id <- [26_655, 26_672, 19_149, 21_134, 35_319], do: assert(id in doors)
+    # The Explorer doors with neither an activate spell nor a prompt (issues 1090 and 2711): the Chua tunnels of
+    # Galeras, the Abandoned Cache's door, ladder and hatches, Deadrock Prison's hatch, the Cubig barn's cellar.
+    for id <- [57_037, 57_048, 21_165, 22_186, 21_912, 21_201, 23_183, 26_599], do: assert(id in doors)
     # A press works: an activation prompt with its prerequisite, an activate spell.
-    for id <- [45_987, 24_827, 24_834], do: refute(id in doors)
+    for id <- [45_987, 24_827, 24_834, 21_149, 21_150, 58_899, 38_678], do: refute(id in doors)
+    # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).
+    for id <- [23_263, 23_715, 23_716, 23_717], do: refute(id in doors)
 
     # Each has a way back: another exit unit for anyone stands near the place it leads to.
     for id <- doors do
