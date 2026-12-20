@@ -90,6 +90,28 @@ defmodule BezgelorWorld.Zone.BlindingLightTest do
       refute_packet(:server_cinematic_notify, 500)
     end
 
+    # The pad reads the saved step, nothing of the scene: whoever leaves the game while it plays, or closes
+    # it, is never stuck in the chamber.
+    test "a player who disconnects during the scene finds the pad lit on their return", %{
+      id: id,
+      zone: zone
+    } do
+      guid = join(zone, id, [1, 1, 0, 0])
+      use_panel(zone, guid)
+      await_packet(:server_cinematic_notify, 8_000)
+      assert eventually(fn -> Enum.at(objectives(id), 2) == 1 end, 3_000)
+      Instance.remove_entity(zone, guid)
+      saved = objectives(id)
+
+      guid = join(zone, id, saved)
+      refute_packet(:server_cinematic_notify, 500)
+      exit_unit = unit(zone, @exit, @exit_at)
+      refute MapSet.member?(Instance.hidden_units(zone, guid), exit_unit)
+
+      walk(zone, guid, [@panel_at, @exit_at])
+      assert_receive {:connection_message, {:use_portal, ^exit_unit}}, 3_000
+    end
+
     test "the Exit Teleporter is dark until the panel is used, then takes the player to Level Two",
          %{id: id, zone: zone} do
       guid = join(zone, id, [1, 1, 0, 0])
