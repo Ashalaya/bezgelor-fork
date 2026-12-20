@@ -59,6 +59,11 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
         class: Info.field(info, :preq_class),
         faction: faction,
         meets_prerequisite: fn _ -> true end,
+        # A live event's quest (a Winterfest daily) is refused with :event_closed while its event is
+        # off, and the event is global state other tests switch (`LiveEvents.override/2`): these
+        # properties are about the quest log's rules, so every event counts as on here. The refusal
+        # itself is tested in live_events/winterfest_rotation_test.exs.
+        live_event_on: fn _event -> true end,
         item: nil,
         now: ~U[2026-10-12 12:00:00Z]
       },
