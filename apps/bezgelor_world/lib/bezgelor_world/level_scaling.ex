@@ -158,8 +158,7 @@ defmodule BezgelorWorld.LevelScaling do
 
   @doc "Whether the Group Finder rallies a run: normal dungeons and adventures (retail)."
   @spec group_finder_rally?(atom(), non_neg_integer()) :: boolean()
-  def group_finder_rally?(kind, difficulty),
-    do: difficulty == 0 and kind in [:dungeon, :adventure]
+  def group_finder_rally?(kind, difficulty), do: difficulty == 0 and kind in [:dungeon, :adventure]
 
   defp real_level(info), do: max(info |> Map.get(:character, %{}) |> Map.get(:level) || 1, 1)
 end

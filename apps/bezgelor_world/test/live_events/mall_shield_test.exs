@@ -69,6 +69,7 @@ defmodule BezgelorWorld.LiveEvents.MallShieldTest do
     assert PlayerResources.shield_max(i) == trunc(boosted[41])
     assert PlayerResources.shield(i) == PlayerResources.shield_max(i), "the shield did not enter full"
     assert PlayerResources.shield_max(i) > trunc(outside[41]), "the boost did not raise the shield"
+    assert PlayerResources.shield_max(i) < 14_850, "the boosted shield is not below the real 50's 52810 (14,850)"
     assert Map.get(i.properties, 175) == Map.get(outside, 175), "the absorb share changed in the mall"
   end
 
