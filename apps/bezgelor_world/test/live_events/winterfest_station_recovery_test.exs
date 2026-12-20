@@ -10,6 +10,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
 
   alias BezgelorCore.TimeScale
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.Winterfest.{FerrisWheel, Gathers}
   alias BezgelorWorld.Zone.Instance
 
@@ -56,8 +57,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     {w.position0 / 1, w.position1 / 1, w.position2 / 1}
   end
 
-  defp shopper(zone),
-    do: enter(zone, connection(), position: wl(@entry), character: [level: 50])
+  # A shopper of their own: a character id (and so a player guid) no other shopper has.
+  defp shopper(zone) do
+    id = 977_400_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+  end
 
   defp objective(zone, id) do
     zone
