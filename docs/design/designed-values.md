@@ -3574,7 +3574,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Designed: all 19 are on faction 219 (Friendly To All), so nothing in the store attacks a player; the sweep is
     what catches a member. The client's faction rows for the anchor and the bot were not re-checked for this station.
 - **The goal and its lines** are the run's (`public_event_definitions.json`, event 679): the store's goal 4479
-  (14 trinkets) is credited for the client's activate row on Creature2 68214; the three-minute goal 4539 is
+  (14 trinkets) is credited for the client's activate row on Creature2 68214; the five-minute goal 4539 is
   `alongside` and `succeed_with`, the optional lose rule 4540 is `alongside` and `may_fail`/`not_required`. Derived
   from the client's PublicEventObjective rows.
 - **The trinkets count by their collect cast.** Derived: the definition's credit counts a member's cast of
@@ -3589,7 +3589,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **The chain bots** walk an 8 m square round their posts at 2.5 m/s while the store is open (`guess`). When the
   store ends they stand where they are on a one-point patrol; a `{:stop}` halts only the leg under way, and the bot
   walks on (AutoMania found this).
-- **The three-minute goal running out** while the store is open (designed, `guess`): the store's count is met for the
+- **The five-minute goal running out** (the row gives 300,000 ms; recorded runs took 2:55 to 3:39) while the store is open (designed, `guess`): the store's count is met for the
   run, so the run moves on, and the store is not won. The run's `time_goals` names 4539 for 4615, the station's
   first step (a station is known by its first step, `Run.station_id/2`), so the time goal is found and the store
   pays nothing. Retail's own rule for the time-out is not captured.
