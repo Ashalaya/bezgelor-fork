@@ -123,6 +123,51 @@ defmodule BezgelorWorld.PublicEvent.Run do
   defp steps(group), do: Enum.map(List.wrap(group), &List.wrap/1)
 
   @doc """
+  The Creature2 ids of the closed stations: the stations of `run.stations` that `run.finished` does
+  not name. A closed station's units are inert (its creatures are not spawned, see
+  `BezgelorWorld.Zone.InstanceHooks`): the ids its objectives credit or cast at, with the objectives
+  they open beside and succeed with. An id that an open station also uses stays open, so no open
+  station is left half-built. A definition with no `run.finished` has no closed stations.
+  """
+  @spec closed_creatures(map()) :: [non_neg_integer()]
+  def closed_creatures(definition) do
+    case Map.get(Map.get(definition, :run) || %{}, :finished) do
+      nil ->
+        []
+
+      finished ->
+        {open, closed} =
+          Enum.split_with(all_stations(definition), &(station_id(definition, &1) in finished))
+
+        creatures_of(definition, closed) -- creatures_of(definition, open)
+    end
+  end
+
+  defp creatures_of(definition, groups) do
+    credit = Map.get(definition, :credit) || %{}
+    abilities = Map.get(definition, :abilities) || %{}
+    alongside = Map.get(definition, :alongside) || %{}
+    succeed_with = Map.get(definition, :succeed_with) || %{}
+
+    objectives =
+      groups
+      |> List.flatten()
+      |> Enum.flat_map(&[&1 | Map.get(alongside, &1, []) ++ Map.get(succeed_with, &1, [])])
+
+    for o <- Enum.uniq(objectives),
+        c <- credited(credit, o) ++ Map.get(Map.get(abilities, o) || %{}, :creatures, []),
+        uniq: true,
+        do: c
+  end
+
+  defp credited(credit, o) do
+    case Map.get(credit, o) do
+      %{} = c -> Map.get(c, :activate, []) ++ Map.get(c, :kill, [])
+      _ -> []
+    end
+  end
+
+  @doc """
   Draw a run after another one has been played (`redraw`): the seed is worked forward from the seed
   of the run that ended and from how many runs came before it (`plays`), so the next entry plays a
   different set of stations rather than the same one again.

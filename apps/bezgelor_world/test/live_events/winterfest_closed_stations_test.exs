@@ -244,8 +244,24 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
     [bronze, silver, gold] = PublicEvent.run_thresholds(e)
 
     main = get_in(definition, [:run, :main_event_objective])
-    ids = drawn.sequence |> List.flatten() |> Enum.uniq()
-    may_fail = definition.may_fail || []
+
+    closed =
+      closed_groups(definition)
+      |> steps_of()
+      |> Enum.flat_map(&[&1 | Map.get(definition.alongside || %{}, &1, [])])
+
+    offers = definition.offers || %{}
+
+    # What the run offers: its steps, the objectives they open beside, its bonuses and what those offer
+    # (the set PublicEvent.run_thresholds sums), without the Main Event's own points.
+    steps = drawn.sequence |> List.flatten() |> Enum.uniq()
+    beside = Enum.flat_map(steps, &Map.get(definition.alongside || %{}, &1, []))
+    ids = Enum.uniq(steps ++ beside)
+
+    ids =
+      Enum.uniq(ids ++ Enum.flat_map(ids, &Map.get(offers, &1, [])) ++ (definition.bonus || []))
+
+    offered = Enum.reject(ids, &(&1 == main))
 
     points = fn id ->
       case e.objectives[id] do
@@ -254,14 +270,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
       end
     end
 
-    offered = ids |> Enum.map(points) |> Enum.sum()
-    reachable = ids |> Enum.reject(&(&1 in may_fail)) |> Enum.map(points) |> Enum.sum()
+    may_fail = definition.may_fail || []
+    total = points.(main) + Enum.sum(Enum.map(offered, points))
+    reachable = points.(main) + Enum.sum(for id <- offered, id not in may_fail, do: points.(id))
+    may = Enum.sum(for id <- offered, id in may_fail, do: points.(id))
 
     IO.puts(
-      "[closed-stations] finished #{inspect(definition.run.finished)}, drawn #{length(drawn.stations)} stations, " <>
-        "main #{main} = #{points.(main)} points; thresholds bronze #{bronze} silver #{silver} gold #{gold}; " <>
-        "offered #{offered}, reachable without may_fail #{reachable}"
+      "[closed-stations] finished #{inspect(definition.run.finished)}; drawn #{length(drawn.stations)} stations; " <>
+        "main #{main} = #{points.(main)}; offered #{length(offered)} objectives = #{total - points.(main)} points " <>
+        "(may fail #{may}); thresholds bronze #{bronze} silver #{silver} gold #{gold}; reachable #{reachable}"
     )
+
+    assert Enum.reject(offered, &(&1 in closed)) == offered,
+           "the run offers closed objectives: #{inspect(Enum.filter(offered, &(&1 in closed)))}"
 
     assert gold <= reachable,
            "gold #{gold} is more than the reachable points #{reachable} of the finished stations and the Main Event"
