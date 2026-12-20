@@ -648,6 +648,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  setup do
+    original = BezgelorWorld.OpenStation.open([4526])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   alias BezgelorData.Instances
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.Winterfest.AutoMania

@@ -54,6 +54,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  setup do
+    original = BezgelorWorld.OpenStation.open([4562])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.WinterfestStations

@@ -128,6 +128,31 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   # -- the draw -----------------------------------------------------------------------------
 
+  # One test per closed station. The list is pinned (a literal), not read from the data, so that a
+  # station put back into run.finished fails its own test instead of dropping out of the list.
+  @closed_stations [4526, 4609, 4562, 4615, 4574, 4616, 4575, 4618, 4573]
+
+  for station <- @closed_stations do
+    test "closed station #{station} is a no-op: not finished, never drawn, its units absent" do
+      definition = definition()
+      station = unquote(station)
+
+      assert station not in definition.run.finished,
+             "closed station #{station} is in run.finished, so the run plays it"
+
+      groups = for g <- definition.run.stations, Run.station_id(definition, g) == station, do: g
+      steps = groups |> steps_of() |> Enum.uniq()
+
+      for seed <- 1..@seeds do
+        drawn = Run.draw(definition, seed).sequence |> List.flatten()
+        refute Enum.any?(steps, &(&1 in drawn)), "seed #{seed} draws closed station #{station}"
+      end
+
+      pool = definition |> Run.pool() |> List.flatten()
+      refute station in pool, "closed station #{station} is in the pool"
+    end
+  end
+
   test "the definition has closed stations to test" do
     closed = closed_station_ids(definition())
 

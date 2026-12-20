@@ -25,6 +25,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  setup do
+    original = BezgelorWorld.OpenStation.open([4615])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
