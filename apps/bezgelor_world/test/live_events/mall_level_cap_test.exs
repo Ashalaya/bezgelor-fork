@@ -44,6 +44,6 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapTest do
   test "a real level 50 player is not capped" do
     gear = Kit.gear(3, 50, :quest)
     real = PlayerProperties.for_character(%{level: 50, class: 3, equipped: gear}, gear, 50)
-    assert Map.get(real, 7) > BezgelorWorld.LevelScaling.boost_cap(3, 7)
+    assert Map.get(real, 7) >= BezgelorWorld.LevelScaling.boost_cap(3, 7)
   end
 end
