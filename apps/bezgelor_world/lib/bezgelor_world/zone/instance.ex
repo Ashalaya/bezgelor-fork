@@ -8460,10 +8460,18 @@ defmodule BezgelorWorld.Zone.Instance do
     if Procs.watches_vital_changes?(auras) do
       # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive; the range buffs
       # check the resource and their own buff.
+      # The max properties too: a percent condition (prerequisite 71, Radiate at full Kinetic
+      # Energy) divides by the resource's max property.
+      properties =
+        case state.entities[guid] do
+          %Entity{} = entity -> entity |> player_combat_properties(info, now()) |> elem(3)
+          _ -> %{}
+        end
+
       met? = fn prerequisite, holder, _other ->
         at = now()
         active = for {_id, aura} <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
-        unit = %{guid: guid, class: class, vitals: info.vitals, auras: active}
+        unit = %{guid: guid, class: class, vitals: info.vitals, auras: active, properties: properties}
         holder == guid and BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
       end
 
