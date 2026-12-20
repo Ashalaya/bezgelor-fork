@@ -44,16 +44,18 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
 
   describe "the switch" do
     test "Winterfest is off unless scheduled or forced on, and a GM override wins" do
-      assert %{live_event_id: 14, public_event_ids: [671], world_ids: [@mall]} =
-               LiveEvents.get("winterfest")
+      # The mall is its own event since the 1.2.7 split: Winterfest keeps the cities, supermall the mall.
+      assert %{live_event_id: 14, public_event_ids: [671], world_ids: []} = LiveEvents.get("winterfest")
+      assert %{public_event_ids: [679], world_ids: [@mall]} = LiveEvents.get("supermall")
+      refute LiveEvents.active?("supermall")
 
       refute LiveEvents.active?("winterfest")
       refute LiveEvents.active?("nothing")
       refute LiveEvents.world_open?(@mall)
       assert LiveEvents.world_open?(@illium)
 
-      LiveEvents.schedule(["winterfest"])
-      assert LiveEvents.active() == ["winterfest"]
+      LiveEvents.schedule(["winterfest", "supermall"])
+      assert LiveEvents.active() == ["winterfest", "supermall"]
       assert LiveEvents.world_open?(@mall)
 
       assert :ok = LiveEvents.override("winterfest", :off)
@@ -93,6 +95,7 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         assert event_units(state) == []
 
         LiveEvents.override("winterfest", :on)
+        LiveEvents.override("supermall", :on)
         {state, added} = LiveEventHooks.sync(state)
         assert length(added) == length(event_units(state))
         # The event's own units (the city's Winterfest dailies) stand beside these two.
@@ -102,6 +105,7 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
         assert Enum.sort(expected -- event_units(state)) == []
 
         LiveEvents.override("winterfest", :off)
+        LiveEvents.override("supermall", :off)
         {state, []} = LiveEventHooks.sync(state)
         assert event_units(state) == []
       end
@@ -109,6 +113,7 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
 
     test "an instance of a world gets none of them" do
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
       assert {_, []} = LiveEventHooks.sync(%{empty(@illium) | instance_id: 2})
     end
   end
@@ -164,6 +169,7 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   describe "the standing cast" do
     setup do
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
 
       zone =
         start_zone(

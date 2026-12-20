@@ -721,8 +721,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     quests =
       for q <- given ++ received, uniq: true do
         cond do
-          LiveEventGivers.event_of(q) != "winterfest" and q in given ->
-            "#{label}: quest #{q} is not a Winterfest quest"
+          LiveEventGivers.event_of(q) not in ["winterfest", "supermall"] and q in given ->
+            "#{label}: quest #{q} is not a Winterfest or SuperMall quest"
 
           true ->
             nil

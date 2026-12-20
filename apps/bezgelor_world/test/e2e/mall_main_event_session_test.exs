@@ -58,6 +58,7 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     :ok = LiveEvents.override("winterfest", :on)
+    :ok = LiveEvents.override("supermall", :on)
 
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)

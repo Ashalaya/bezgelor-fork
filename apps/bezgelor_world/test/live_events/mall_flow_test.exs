@@ -140,6 +140,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     # Switched on with the player standing there: the teleporter and Papa Phineas appear, the
     # client is shown them and the event.
     :ok = LiveEvents.override("winterfest", :on)
+    :ok = LiveEvents.override("supermall", :on)
     wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
     assert unit({@thayd, 1}, 68_652) != nil
     teleporter = unit({@thayd, 1}, 68_654)
@@ -178,6 +179,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     assert {@mall, _} = state.session_data.zone_key
     mailbox()
     :ok = LiveEvents.override("winterfest", :off)
+    :ok = LiveEvents.override("supermall", :off)
     messages = mailbox()
     assert updates(messages) == [{671, false}]
     assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
