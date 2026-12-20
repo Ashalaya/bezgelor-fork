@@ -38,10 +38,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   @probe 68_468
   @exit_portal 68_926
 
-  # AutoMania's 210 s gate: a goal whose clock costs only the bonus. (The Doorbuster's clock, 4559, is
-  # not played here: the registry's win of the Doorbuster ends by refuting a failed clock.)
+  # AutoMania's 210 s gate and the Doorbuster's clock: goals whose clock costs only the bonus.
   @automania 4526
   @automania_gate 4527
+  @doorbuster 4537
+  @doorbuster_clock 4559
 
   defp zone do
     start_zone(
@@ -363,7 +364,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       {id_b, b} = another_player(zone, 1)
       assert running(zone) != nil
 
-      # The late player is a member of the run (the event's area takes them in), at the showroom too.
+      # The late player is a member of the run (the event's area takes them in on the event's tick: a
+      # player who arrives seconds before the last kill is not one yet, which is a race of this test, not
+      # of the run), at the showroom too.
       assert eventually(fn -> running(zone).members == 2 end, 8_000) ||
                flunk("the player who joined in the Main Event is not a member: #{running(zone).members} of 2")
 
@@ -381,18 +384,24 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   # ------------------------------------------------------------------------------------------
   describe "a goal lost" do
-    test "the Main Event lost: the run ends, pays what it won and lets the players out", %{id: id} do
+    # Retail pays everything at once when the last boss dies and nothing per station (the stations
+    # recordings), so a run lost at the last boss pays nothing (`PublicEvent.run_completed/1` runs only
+    # when the Main Event succeeds): a rule, named in designed-values.
+    test "the Main Event lost: the run ends within its time, pays nobody, and lets the players out",
+         %{id: id} do
       zone = zone()
-      a = arrive(zone, id)
-      Stations.play_drawn(zone, a)
-      showroom(zone, [a])
+      {id_b, b} = another_player(zone, 1)
+      a = arrive(zone, id, [b])
+      Stations.play_drawn(zone, a, [b])
+      showroom(zone, [a, b])
 
       assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @main}])
 
       assert eventually(fn -> running(zone) == nil end, 8_000) ||
                flunk("a lost Main Event left the run hanging: #{inspect(running(zone))}")
 
-      paid(id, full_pay(), "the player of a lost Main Event")
+      Process.sleep(500)
+      assert cold_cash(id) == 0 and cold_cash(id_b) == 0, "a run lost at the last boss paid"
 
       use_exit_portal(zone, a)
       fresh_run?(zone, id)
@@ -400,7 +409,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     end
 
     for {station, clock, name} <- [
-          {@automania, @automania_gate, "AutoMania's 210 s gate"}
+          {@automania, @automania_gate, "AutoMania's 210 s gate"},
+          {@doorbuster, @doorbuster_clock, "the Doorbuster's clock"}
         ] do
       test "#{name} ran out with the count unfinished: the station goes on, is won, and the run reaches the Main Event",
            %{id: id} do
@@ -417,7 +427,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, clock}])
         await_status(zone, clock, :failed)
 
-        Stations.win(zone, station, a, [])
+        # (the Doorbuster's win has a variant that lets its failed clock stand)
+        if Map.has_key?(Stations.registry()[station], :win_late),
+          do: Stations.win_late(zone, station, a, []),
+          else: Stations.win(zone, station, a, [])
+
         after_it = Enum.drop_while(drawn(zone), &(&1 != station)) |> tl()
         for s <- after_it, do: Stations.win(zone, s, a, [])
 

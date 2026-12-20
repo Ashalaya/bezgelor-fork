@@ -18432,6 +18432,12 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   (`patrol_enabled` is set only from two points up). A bot then stands where it halted until the next run of the
   station puts it back on the circuit. A run that ends while they are out (its last player leaves and the map script
   resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
+- **A run lost at the last boss pays nothing; retail pays when the last boss dies** (`derived`, 2026-12-20). The
+  recordings of the stations say everything is paid at once when the last boss dies and nothing per station, so the
+  run's pay (25 and 10 for each station won while a member) is made when the Main Event (4577) succeeds, and a run
+  whose Main Event fails (or that is left before it) pays no member and awards no medal: the run ends within its
+  time, the players leave through the Mall Exit Portal and the next arrival starts a fresh run
+  (`PublicEvent.run_completed/1`; tested in `mall_run_safety_test.exs`). Status: designed.
 - **A station is won when every objective of its last step is done; its clock costs only the bonus** (`derived`,
   2026-12-20; replaces the 2026-12-19 rule that closed a station when its clock ran out). The run pays 10 for each
   station won (the 679 entry's `run.time_goals` names a station's time goal only for the stations whose clock closes
