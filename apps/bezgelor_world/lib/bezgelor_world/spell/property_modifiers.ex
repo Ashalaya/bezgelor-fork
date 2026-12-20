@@ -46,6 +46,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
     145_187,
     147_730,
     147_783,
+    148_125,
     148_057,
     148_058,
     148_059,

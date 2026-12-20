@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
   alias BezgelorData.Amps
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Spell.Vital
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Instance, PlayerResources}
 
   @moduletag timeout: 120_000
 
@@ -105,6 +105,21 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
     assert @swiftness in started, "Speed Burst did not go off on a dash: #{inspect(started)}"
     assert_aura(ctx, player, @swiftness, "Swiftness")
     assert_consistent(ctx.zone, grace_ms: 800)
+  end
+
+  # "Stacks 2 times", "$(eff=148125.data03pct) per stack": two dashes in the proc's window (two per
+  # 1000 ms) give two stacks, +0.075 Movement Speed (property 100) each.
+  test "Warrior, Speed Burst: two dashes stack the Swiftness to +15% Movement Speed", ctx do
+    player = dasher(ctx, 1, 907, @speed_burst)
+
+    assert @swiftness in dash(ctx, 907, player, 300)
+    assert @swiftness in dash(ctx, 907, player, 300)
+    assert_aura(ctx, player, @swiftness, "Swiftness")
+
+    info = zone_state(ctx.zone).player_info[player]
+    swiftness = info.auras |> Map.values() |> Enum.find(&(&1.spell4_id == @swiftness))
+    assert swiftness.stacks == 2
+    assert_in_delta PlayerResources.effective_properties(info)[100], 1.15, 0.0001
   end
 
   test "Stalker, Dash for Heals!: a dash grants the Beacon", ctx do
