@@ -386,7 +386,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     nest = zone |> nest_units() |> hd()
     press_nest(zone, player, nest)
     assert eventually(fn -> count(zone, @nest_slank) == FerrisSlanks.per_nest() end, 5_000)
-    assert length(nest_units(zone)) == 13
+
+    assert eventually(fn -> length(nest_units(zone)) == 13 end, 5_000) ||
+             flunk("the destroyed nest stayed in the world")
 
     # The capture step done: the station is over, the slanks stand and the Nest Slanks are gone.
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @captures}])
