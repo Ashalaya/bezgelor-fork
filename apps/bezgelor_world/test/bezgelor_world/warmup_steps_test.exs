@@ -10,6 +10,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   alias BezgelorWorld.Quest.{Communicator, Relations, ScanSteps, StarterItems, TagAuras}
   alias BezgelorWorld.Path.SettlerStructures
+  alias BezgelorWorld.Quest.StepForms
   alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Warmup
 
@@ -33,5 +34,13 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   test "the first depot a player builds on finds the settler structure tables built at start-up" do
     assert {:settler_structures, &SettlerStructures.warm/0} in Warmup.steps()
+  end
+
+  test "the first quest log change finds the step forms built at start-up" do
+    assert {:step_forms, &StepForms.rules/0} in Warmup.steps()
+  end
+
+  test "the activate spells and the step forms come before every other step" do
+    assert [:activate_spells, :step_forms | _] = Enum.map(Warmup.steps(), &elem(&1, 0))
   end
 end

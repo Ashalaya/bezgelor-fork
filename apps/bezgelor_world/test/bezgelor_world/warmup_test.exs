@@ -15,6 +15,7 @@ defmodule BezgelorWorld.WarmupTest do
     Relations,
     ScanSteps,
     StarterItems,
+    StepForms,
     TagAuras
   }
 
@@ -40,7 +41,8 @@ defmodule BezgelorWorld.WarmupTest do
     Faction,
     BezgelorWorld.Zone.CreatureCombat,
     AuraEffects,
-    SettlerStructures
+    SettlerStructures,
+    StepForms
   ]
 
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
@@ -114,6 +116,7 @@ defmodule BezgelorWorld.WarmupTest do
     Pets.swing_phase(33_353, 1)
     AuraEffects.activate_spell?(1)
     SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
+    StepForms.wanted(QuestLog.new())
   end
 
   setup do
@@ -197,6 +200,16 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> SettlerStructures.units(group, 0) end) == []
     assert :persistent_term.get({SettlerStructures, :overrides}, nil) != nil
+  end
+
+  # The first change of a quest log in a zone (Quest.StepForms.wanted/1: every Spell4Effect row, 66 to 150 ms).
+  test "after run/0 the first quest log change reads no table" do
+    assert :spell4_effects in scans(fn -> StepForms.wanted(QuestLog.new()) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StepForms.wanted(QuestLog.new()) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do
