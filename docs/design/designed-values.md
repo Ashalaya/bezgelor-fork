@@ -3816,6 +3816,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   published or checked. Where: `Rewards.Rotations`. Status: reference (on the contributor's account) and designed;
   not tried in a client.
 
+- **The rotating quests of the day are drawn from a hash of the quest day** (`ServerQuestInit` DailyRandomSeed,
+  `:erlang.phash2` of the day number over 32 bits; a day turns at 10:00 UTC). The client draws by itself which quests
+  of a PeriodicQuestGroup are on offer, seeding its generator with the group's id plus this number (client
+  0x14048a676), so a fixed number offers the same quests every day. That it changes daily and is the same for
+  everyone: the field's name and the once-a-day offers the 2015 and 2017 guides describe. Retail's own numbers are not
+  known; the hash is ours. A player who stays online past 10:00 UTC sees the new offers after the next login
+  (ServerQuestPeriodicReset is not sent). Where: `quest/quest_log.ex` `daily_seed/1`. Status: designed.
+
 - **A rotation essence quest reward (Quest2Reward type 10, the 86 level 50 dailies and weeklies: `objectId` 0,
   `objectAmount` 24, 40 or 240) pays the amount in the essence of the day, chosen by `rem(quest day, essences)` over
   the distinct AccountCurrencyTypes of the `RewardRotationEssence` rows the character's level allows (15 Crimson,

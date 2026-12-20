@@ -398,6 +398,21 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert achieved == (0x04 ||| 0x08)
   end
 
+  test "ServerQuestInit carries a seed that is new with each quest day, so the rotating quests change" do
+    seed = fn now -> QuestLog.init_packet(QuestLog.new(), now).daily_random_seed end
+
+    # One quest day runs from 10:00 UTC to 10:00 UTC.
+    assert seed.(~U[2026-10-10 10:00:00Z]) == seed.(~U[2026-10-11 09:59:59Z])
+    refute seed.(~U[2026-10-11 09:59:59Z]) == seed.(~U[2026-10-11 10:00:00Z])
+
+    # The client draws a group from its id plus the seed: no two days may be as close as two group ids, or a group
+    # would repeat its neighbour's draw of the day before.
+    seeds = for day <- 0..364, do: seed.(DateTime.add(~U[2026-10-10 12:00:00Z], day, :day))
+    assert Enum.all?(seeds, &(&1 in 1..0xFFFF_FFFF))
+    gaps = seeds |> Enum.zip(tl(seeds)) |> Enum.map(fn {a, b} -> abs(a - b) end)
+    assert Enum.min(gaps) > 100
+  end
+
   test "daily and weekly resets at 10:00 UTC" do
     assert QuestLog.next_reset(1, ~U[2026-10-10 09:00:00Z]) == ~U[2026-10-10 10:00:00Z]
     assert QuestLog.next_reset(1, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-11 10:00:00Z]

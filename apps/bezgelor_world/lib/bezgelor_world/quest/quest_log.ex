@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
   alias BezgelorData.Store
+  alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
@@ -1526,6 +1527,17 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # ServerQuestInit (QuestManager.SendInitialPackets)
   # ---------------------------------------------------------------------------
 
+  @doc """
+  The number the client draws the day's rotating quests from (ServerQuestInit's DailyRandomSeed, client
+  0x14048a676): which of a PeriodicQuestGroup's quests a giver or the Contract Board offers. The client adds the
+  group's id to it, so the day number itself would give one group tomorrow what its neighbour had today: the day is
+  hashed. The same for everyone, and a new one with each quest day (10:00 UTC).
+  """
+  @spec daily_seed(DateTime.t()) :: non_neg_integer()
+  def daily_seed(%DateTime{} = now) do
+    now |> RotationEssence.quest_day() |> Date.to_gregorian_days() |> :erlang.phash2(0x1_0000_0000)
+  end
+
   @doc "The ServerQuestInit (0x035F) packet for the log."
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
   def init_packet(%__MODULE__{quests: quests}, now \\ DateTime.utc_now()) do
@@ -1550,7 +1562,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
             objectives: wire_objectives(q),
             timer: 0
           }
-        end
+        end,
+      daily_random_seed: daily_seed(now)
     }
   end
 
