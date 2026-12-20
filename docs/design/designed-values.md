@@ -5821,6 +5821,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the step (`Scripts.NoRefunds`); the steps are no longer places. The target the steps name (Creature2 31716,
   "Veggie Cannon Marker - Personal Phase - Q6779") has no captured spawn, so a cast needs none. Status: designed (the
   spells are the client's, named by the steps' text; that a cast is the step is ours).
+  2026-12-20 (GitHub #2807, "the targets for the veggie cannon never appear"): the target now stands on the marker of the
+  four steps (WorldLocation2 24474), as `TEXT_TARGETS` in `tools/designed_spawns/generate.py`. Basis: the client's marker
+  and the unit's description (derived). It is shown to everyone, not only to players on the quest as its description says,
+  and a cast still needs no target. Status: designed.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature

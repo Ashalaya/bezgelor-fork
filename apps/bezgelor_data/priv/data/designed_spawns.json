@@ -8641,6 +8641,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31716,
+   "entity_type": 0,
+   "position": [
+    -2620.413,
+    -798.955,
+    -3722.523
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 22418,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 6779,
+   "role": "cast",
+   "basis": "objective 10594 marker (WorldLocation2 24474): the target of the four Veggie Cannon steps (#2807)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 31857,
    "entity_type": 0,
    "position": [
