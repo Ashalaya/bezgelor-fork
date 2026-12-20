@@ -233,6 +233,22 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
       assert :persistent_term.get(SpawnDefs.key(3335, new), nil) != nil
     end
 
+    test "prune/0 erases nothing while the data is being loaded" do
+      Application.put_env(:bezgelor_world, :spawn_def_cache, true)
+      {:ok, _} = SpawnDefs.fetch(3335)
+
+      BezgelorData.Derived.loading()
+
+      try do
+        assert SpawnDefs.generation() == nil
+        assert SpawnDefs.prune() == 0
+      after
+        BezgelorData.Derived.loaded()
+      end
+
+      assert SpawnDefs.info().lists == 1
+    end
+
     test "zones that ask together share one build" do
       Application.put_env(:bezgelor_world, :spawn_def_cache, true)
 

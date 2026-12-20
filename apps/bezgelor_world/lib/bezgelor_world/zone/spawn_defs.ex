@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
   zone sends as another entity type (`Zone.InstanceHooks.entity_types/1`, which Alizar has):
   the list is built with them, as the zone's own load applies them before its per-spawn steps. A key a running zone may use is never replaced
   or erased: replacing or erasing a `:persistent_term` key makes the VM copy the old value into
-  every process that still points at it. Old keys stay until `prune/0` is called.
+  every process that still points at it. Old keys stay until the next restart; `prune/0` is for
+  tests and empty servers.
 
   Off with `config :bezgelor_world, spawn_def_cache: false`, which the tests use.
   """
@@ -56,6 +57,9 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     BezgelorWorld.Vendor,
     BezgelorWorld.CreatureProperties,
     BezgelorWorld.Faction,
+    BezgelorWorld.Quest.Relations,
+    BezgelorData,
+    BezgelorData.Names,
     BezgelorData.Paths,
     BezgelorData.Tradeskills,
     BezgelorData.Store
@@ -180,13 +184,20 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
 
   Each zone still using an erased list then gets a copy of the whole list on its own heap (the VM
   copies an erased `:persistent_term` value into every process that points at it), for as long as
-  it runs. Call it once the zones started before a data reload or a code load have restarted.
-  Never called on its own.
+  it runs. For tests and servers with no players: never call it on a live server, where the zones
+  of the open worlds run until the next restart. Does nothing while the data is being loaded.
+  Nothing calls it.
   """
   @spec prune() :: non_neg_integer()
   def prune do
-    current = generation()
+    case generation() do
+      # The data is being loaded: there is no current generation, and every list would be "old".
+      nil -> 0
+      current -> erase_except(current)
+    end
+  end
 
+  defp erase_except(current) do
     for {{{__MODULE__, _world_id}, generation, _types} = key, _value} <- :persistent_term.get(),
         generation != current,
         reduce: 0 do
