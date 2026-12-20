@@ -18080,6 +18080,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   than 5 m over or under the ground its own captured units show is the floor. The order the units take their
   markers is the row order of the TargetGroup, so it is our choice. The contributor data of PR #408 (Quantica) is a possible second source for these positions; it is not used here, so the positions are the client's rule applied directly and the entries' `basis` say so. Where: `designed_live_event_spawns.json`,
   `events.winterfest.spawns`. Status: derived; a retail recording of a city in Winterfest would settle it.
+- **City units from PR #408 (Quantica): none ported** (2026-12-19). The contributor's file holds 453 units of 42 creature
+  ids in Illium (world 22) and Thayd (world 51). Each of the 42 ids is already placed by `designed_live_event_spawns.json`
+  in the same world (the Cheer Coordinator 67507 by the entry described under "The Cheer Coordinator in the two
+  capitals"; the dailies' units from their client markers), so no id is missing and the rule "do not copy units of ids
+  we already place" leaves nothing to port. Not taken: the extra units of those ids. Per id and world the contributor
+  has more places than we do, for example 67677 (Illium) 18 against our 2, 67867 22 against 2, 72283 (Thayd) 35 against 1,
+  72269 (Illium) 27 against 1, 72257 (Thayd) 23 against 1. The owner may want those places: they are the contributor's
+  data, unconfirmed by any client table we have, and each would need a placement rule like the one above. Where: none
+  added; `designed_live_event_spawns.json` is unchanged by this decision. Status: decided, open to the owner.
+- **The Sky Remodel (85125) is sold for 75 ColdCash, and it unlocks the sky** (2026-12-19). Using the item completes
+  achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
+  is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
+  wallpaper or decor row with `prerequisiteIdUnlock`) that is not yet bought while the player's facts do not meet it
+  (`{:error, :locked}`), and the hooks refuse it with the invalid-option code. The price 75 is our choice between the
+  30 of the consumables and the 100 of the Orbitron mount; the client gives the item no buy price. Where:
+  `designed_vendor_stock.json` (`prices`, 85125, provenance guess), `Housing.Rules.remodel/3`. Status: guess (the
+  price); derived (the lock). The second Orbitron (92114) stays off sale.
 - **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
