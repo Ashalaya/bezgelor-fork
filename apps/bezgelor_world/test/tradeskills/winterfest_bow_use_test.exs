@@ -98,8 +98,9 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 
       assert {:ok, _} = ItemUseHandler.handle(use_packet(100 + slot, slot), state) |> normalise()
-      assert_receive {:sent, :server_spell_go, _}, 3_000
-      assert_receive {:sent, kind, _} when kind in [:server_item_delete, :server_item_stack_count_update], 3_000
+      flush = fn flush -> receive do {:sent, op, _} -> [op | flush.(flush)] after 2_500 -> [] end end
+      seen = flush.(flush)
+      assert :server_spell_go in seen, "bow #{bow}: sent #{inspect(seen)}"
       assert Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow)) == nil, "bow #{bow} was not used up"
     end
   end

@@ -150,6 +150,14 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     {:ok, packets ++ crate_decor(ctx, yield)}
   end
 
+  # No room for what the salvage gives: the client's own "inventory full" message (as for a loot or
+  # mail reward), not silence. Without it the item seems to go and comes back with nothing
+  # (owner's retest 2026-11-30: 'the item is salvaged but just returns to the inventory').
+  def loot_bag_result({:error, :item_inventory_full}, _ctx, message),
+    do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
+
+  def loot_bag_result({:error, _} = error, _ctx, _message), do: error
+
   # Decor a bag gave goes straight to the crate ("sent to your Crate", as seen in the Winterfest pack). When the
   # crate refuses it (no residence, full) the item stays in the bags, where the player can add it later.
   defp crate_decor(ctx, yield) do
@@ -160,14 +168,6 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
         packet <- packets,
         do: packet
   end
-
-  # No room for what the salvage gives: the client's own "inventory full" message (as for a loot or
-  # mail reward), not silence. Without it the item seems to go and comes back with nothing
-  # (owner's retest 2026-11-30: 'the item is salvaged but just returns to the inventory').
-  def loot_bag_result({:error, :item_inventory_full}, _ctx, message),
-    do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
-
-  def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # A refused completion still ends the client's craft (its window waits for
   # ServerCraftingFinish): a fail with no item and no XP; a grid craft paid for

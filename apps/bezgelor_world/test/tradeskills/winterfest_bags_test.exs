@@ -154,6 +154,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
       end
     end
 
+    # ItemSlot 3 (ArmorHead) has equippedSlotFlags 4: the equipped index 2
     test "the hat can be worn: the server lets it into its slot" do
       %{c: c, cid: cid} = character(5, 50)
       give(cid, @bag, 1)
@@ -161,7 +162,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBagsTest do
 
       model = Inventory.load(cid)
       worn = Inventory.get_item_by_guid(model, item(cid, hat).id)
-      assert Inventory.can_move_item(model, worn, 0, Store.get_item_slot(hat)) == nil
+      assert Inventory.can_move_item(model, worn, 0, 2) == nil
       assert BezgelorWorld.Marketplace.Rules.equippable_by?(hat, 1, 5, 167, 50)
     end
 
