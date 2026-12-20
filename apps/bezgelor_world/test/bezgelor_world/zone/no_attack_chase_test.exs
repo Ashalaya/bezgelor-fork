@@ -194,10 +194,13 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
     # the other side's players (Zone.CreatureCombat.guard_of_one_side?/2, PR 2168, issue 1015). It had
     # no swing before, which this test used to pin with Skydrop Specialist (Grimvault).
     test "an armed guard of one side with listed abilities (Skydrop Specialist 38510) swings and casts" do
-      {creature, far} = hit_from(1061, 38_510, @exile, 10.0)
-      assert creature.profile.attacks != []
+      # (the shared rifle attack: a Plasma Rifle in its hands, 25 m)
+      {creature, far} = hit_from(1061, 38_510, @exile, 40.0)
+      assert creature.profile.attacks == [2_764]
       assert creature.profile.abilities != []
       assert moves?(creature, far)
+      {creature, in_range} = hit_from(1061, 38_510, @exile, 20.0)
+      refute moves?(creature, in_range), "it walked up to shoot"
       {creature, near} = hit_from(1061, 38_510, @exile, 1.0)
       assert casts_spell?(creature, near)
     end

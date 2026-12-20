@@ -47,7 +47,9 @@ It runs these producers in order, into `--out`:
 3. `tools/tbl_extractor/item_special.py` writes `ItemSpecial.json` and `item_specials.json`.
    With `--client-dir`, `tools/tbl_extractor/model_events.py` then writes `ModelEvents.json`: the time
    each creature's and character's spell animation takes to reach its Hit, read from the models in
-   `ClientData.archive` (the server lands a swing's damage then). Without it the step is skipped.
+   `ClientData.archive` (the server lands a swing's damage then), the animations each has, and which
+   kind of weapon each ItemDisplay is (what a creature holds, and so strikes with). Without it the step
+   is skipped.
 4. `tools/terrain/extract_terrain.py` writes the terrain height files, but only when you pass
    `--terrain`. Those go to their own directory (see below), not into `--out`.
 

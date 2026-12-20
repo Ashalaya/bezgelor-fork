@@ -174,11 +174,12 @@ Within each area the most gameplay-relevant entries come first.
   Designed: a sequence with variants (the client picks one at random per cast,
   by weight) uses the weighted mean of their times; a player's weapon is the
   class's (each class has one weapon type); swimming, hovering, flying and
-  seats (ModelSequenceByMode, BySeatPosture) do not swap the sequence; a
-  humanoid creature's weapon is the first weapon among its display's
-  itemDisplayIds. Where: `spell/hit_timing.ex` `@class_weapons`,
-  `tools/tbl_extractor/model_events.py` `hit_times/5`. Status: derived (timing),
-  designed (variants, mode and seat swaps, creature weapons).
+  seats (ModelSequenceByMode, BySeatPosture) do not swap the sequence. A
+  creature's weapon is the one its Creature2 row gives it
+  (`itemIdDisplayItemRight`, an ItemDisplay; `Store.held_weapon/1`): derived.
+  Where: `spell/hit_timing.ex` `@class_weapons`,
+  `tools/tbl_extractor/model_events.py` `hit_times/5`. Status: derived (timing,
+  creature weapons), designed (variants, mode and seat swaps).
 - **A cast blocked only by the global cooldown is queued** (one slot per
   channel) rather than rejected. NF rejects. Where: `spell/caster.ex`
   `queue/4`. Status: NF deviation.
@@ -2026,15 +2027,34 @@ Within each area the most gameplay-relevant entries come first.
   the realm's creature damage multiplier. A player's parameterless row still deals 0. Where:
   `Spell.DamageCalculator.calculate/4`, `auto_attack_damage/2`. Status: designed.
 
+- **An armed humanoid strikes with its weapon (2026-12-20).** A creature holds what its Creature2 row names in
+  `itemIdDisplayItemRight`, an ItemDisplay; no Creature2DisplayInfo has a weapon. Read from the display, every armed
+  humanoid held nothing and struck with its fists, its weapon gone from its hand meanwhile. Its shared humanoid attack
+  goes by the weapon's Item2Type now: one-handed swords 5960; greatswords and hammers 32867; the hammers of the Osun and
+  the Triton Guards 28998; staves, spears and scythes 34062; rifles and heavy guns 2764; pistols 27545; claws 2605;
+  resonators 33432.
+  - Basis: the archived ability lists (`creature_abilities.json`: retail captures and Jabbithole's pages). 392 creatures
+    hold a weapon and have a shared attack in their list; 385 of them strike as it says (a test). Derived.
+  - Guns and staves reach 15 m (pistols) and 25 m (rifles, heavy guns, staves), as their Spell4 rows say: those who hold
+    one shoot from there and no longer walk up to punch.
+  - A model can play an attack when it has the animation (`plays` in ModelEvents.json), not when that has a Hit later than
+    0 ms: a rifle's shot hits as it starts. One that cannot play its weapon's attack takes the first it can of: for a gun,
+    the rifle's, the pistols', then as for the rest, the two-handed swing, the one-handed, the fists. Designed.
+  - 1,936 of the 14,521 kinds of creatures with a spawn hold a weapon. A family's own attack stays (the falkrin's), and
+    a creature with a psyblade strikes with its fists as before.
+  - Needs a ModelEvents.json extracted since (`tools/extract/extract_all.py --client-dir`): with an older one a creature
+    holds nothing, as before.
+  Where: `Zone.CreatureCombat` `playable_attack/3`, `Store.held_weapon/1`, `Store.model_plays?/2`,
+  `tools/tbl_extractor/model_events.py` (`itemweapons`, `plays`). Status: derived, designed (what stands in for an attack
+  a model cannot play).
 - **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
   shared humanoid one-handed sword auto-attack (5960) from the extraction, but many models have no
   animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
-  swing on screen (player report). When the sequence the attack plays (`Store.spell_sequence/2`, for the
-  display's model and weapon) has no Hit event in the model (`Store.model_event_ms/3`), the creature takes the
-  first shared humanoid attack that has one, in the order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764,
-  Unarmed 5649, Claws 2605 (both models above: the 2H attack, Hit at 633 / 634 ms). A family's own attack,
+  swing on screen (player report). When the model has no animation for the attack of a creature that holds
+  nothing (`Store.model_plays?/2`), the creature takes the unarmed attack 5649, or the first shared humanoid attack
+  it has one for, in the order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764, Claws 2605. A family's own attack,
   a model with none of them and an unknown display are left as they were. Where:
-  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status: designed.
+  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/3`). Status: designed.
 - **Staged fights: creatures placed squaring off spar while no player is involved (2026-12-02).** The
   Northern Wilds Landing Site's Crash Survivors (11172 / 11173, Friendly To All 219) and the Yeti Snowstalkers
   made for them (51126 "... - Survivor", faction 1208, Beloved towards 219 by Faction2Relationship 2363, so

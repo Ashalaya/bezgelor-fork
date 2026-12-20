@@ -251,6 +251,8 @@ defmodule BezgelorData.Store do
     :race_models,
     :spell_sequences,
     :weapon_sequences,
+    # The kind of weapon an ItemDisplay is (ModelEvents.json): what a creature holds
+    :item_weapons,
     # A spell's AoE target constraints and AoE target prerequisites (Spell4
     # spell4AoeTargetConstraintsId, prerequisiteIdAoeTarget, prerequisiteIdAoePreferredTarget), by Spell4 id
     :spell4_aoe_targets,
@@ -1879,6 +1881,38 @@ defmodule BezgelorData.Store do
 
   def model_event_ms(_model, _sequence, _event), do: 0
 
+  @model_event_hit 2
+
+  @doc """
+  Does a model have an animation for ModelSequence `sequence`, its own or one up the fallback chain? (A ModelEvents.json
+  extracted before 2026-12-20 does not say: one with a Hit, then.)
+  """
+  @spec model_plays?(pos_integer() | nil, pos_integer() | nil) :: boolean()
+  def model_plays?(model, sequence) when is_integer(model) and is_integer(sequence) do
+    case get(:model_hits, model) do
+      {:ok, %{plays: plays}} -> sequence in plays
+      _ -> model_event_ms(model, sequence, @model_event_hit) > 0
+    end
+  end
+
+  def model_plays?(_model, _sequence), do: false
+
+  @doc """
+  The weapon a creature holds, `{item2_type, weapon}` (`weapon` a ModelSequenceByWeapon index, 1-10), or `nil`: the
+  ItemDisplay its Creature2 row names in `itemIdDisplayItemRight`. No Creature2DisplayInfo has a weapon.
+  """
+  @spec held_weapon(non_neg_integer() | nil) :: {pos_integer(), 1..10} | nil
+  def held_weapon(creature_id) when is_integer(creature_id) do
+    with {:ok, %{itemIdDisplayItemRight: display}} when is_integer(display) and display > 0 <- get_creature_full(creature_id),
+         {:ok, %{type: type, weapon: weapon}} <- get(:item_weapons, display) do
+      {type, weapon}
+    else
+      _ -> nil
+    end
+  end
+
+  def held_weapon(_creature_id), do: nil
+
   @doc """
   Client ClientSideInteraction row (the window of a castMethod 5 spell, named by its Spell4Base
   `clientSideInteractionId`): `interactionType`, `threshold`, `duration` (ms), `flags`, ...
@@ -3459,6 +3493,7 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:race_models, "ModelEvents.json", "racemodels") end,
       fn -> load_client_table(:spell_sequences, "ModelEvents.json", "spellsequences") end,
       fn -> load_client_table(:weapon_sequences, "ModelEvents.json", "weaponsequences") end,
+      fn -> load_client_table(:item_weapons, "ModelEvents.json", "itemweapons") end,
       fn -> load_client_table(:spell4_aoe_targets, "Spell4AoeTarget.json", "spell4aoetarget") end,
       fn ->
         load_client_table(

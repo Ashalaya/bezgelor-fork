@@ -2239,7 +2239,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           do:
             model_info
             |> model_attack(c.entity.creature_id)
-            |> playable_attack(Map.get(c.entity, :display_info)),
+            |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info)),
           else: appearance_attack(c)
         )
 
@@ -2288,7 +2288,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         # casts: it gets no swing, and is not made an object.
         attack == 0 and Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) -> nil
         attack == 0 -> 0
-        fightable?(c) -> playable_attack(attack, display)
+        fightable?(c) -> playable_attack(attack, id, display)
         true -> nil
       end
     else
@@ -2380,7 +2380,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       model_info ->
         model_info
         |> model_attack(creature_id)
-        |> playable_attack(display_info)
+        |> playable_attack(creature_id, display_info)
         |> attacks()
     end
   end
@@ -2421,48 +2421,69 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end)
   end
 
-  # The shared humanoid attacks (tools/tbl_extractor SHARED_WEAPON_AUTO_ATTACKS: 1H Sword, 2H,
-  # Pistol, Rifle, Unarmed, Claws).
-  @shared_humanoid_attacks [5960, 32867, 27545, 2764, 5649, 2605]
-  @unarmed_attack 5649
-  # The shared attack of a display's weapon (its ModelSequenceByWeapon index, as
-  # Spell.HitTiming reads the classes' weapons: 2 greatsword, 5 pistols, 6 claws, 10 heavy gun).
-  @weapon_attacks %{2 => 32867, 5 => 27545, 6 => 2605, 10 => 2764}
-  @hit_event 2
+  # The shared humanoid attacks (tools/tbl_extractor SHARED_WEAPON_AUTO_ATTACKS): what the extraction gives a
+  # humanoid model, whatever its creature holds.
+  @one_handed 5960
+  @two_handed 32_867
+  @pistols 27_545
+  @rifle 2764
+  @unarmed 5649
+  @claws 2605
+  @shared_humanoid_attacks [@one_handed, @two_handed, @pistols, @rifle, @unarmed, @claws]
+  @osun_hammer 28_998
+  @staff 34_062
+  @shock_paddles 33_432
+  # The attack of each kind of weapon (Item2Type) a creature can hold: the one the archived ability lists of the
+  # creatures with such a weapon have (`BezgelorData.CreatureAbilities`; docs/design/designed-values.md).
+  @held_attacks %{
+    47 => @one_handed,
+    59 => @one_handed,
+    # greatswords and hammers; the hammers of the Osun and the Triton Guards
+    51 => @two_handed,
+    52 => @osun_hammer,
+    # staves and spears, scythes
+    50 => @staff,
+    78 => @staff,
+    # rifles, heavy guns
+    49 => @rifle,
+    204 => @rifle,
+    45 => @pistols,
+    48 => @claws,
+    348 => @claws,
+    79 => @shock_paddles
+  }
+  # What a model that has no animation for its weapon's attack does with it instead, the nearest first.
+  @other_gun [@rifle, @pistols]
+  @other_swing [@two_handed, @one_handed, @unarmed]
 
-  # A shared humanoid attack the creature's model has no animation for (no Hit in the sequence
-  # the spell plays, for the model and weapon of its display: the 1H Sword attack on the Crash
-  # Survivors and the Granok Mercenaries, whose swings never showed although their hits landed,
-  # player report 2026-12-02) is swapped for one the model can play: its weapon's attack first,
-  # the unarmed one for a display that holds none (a 2H swing on empty hands showed a sword that
-  # wasn't there, report of the same day), then the rest in order. A model with none, an unknown
-  # display or a family's own attack is left as it is. Designed.
-  defp playable_attack(spell4_id, display_info)
-       when spell4_id in @shared_humanoid_attacks and is_integer(display_info) do
+  # A shared humanoid attack gives way to the one that goes with what the creature holds (`Store.held_weapon/1`), its
+  # fists when that is nothing: the first its model has an animation for. (The 1H Sword attack on the Crash Survivors
+  # and the Granok Mercenaries never showed although their hits landed, player report 2026-12-02; a 2H swing on empty
+  # hands showed a sword that wasn't there, report of the same day; a punch from somebody armed takes the weapon out of
+  # their hand.) A model with none, and a family's own attack, are left as they are. Designed.
+  defp playable_attack(spell4_id, creature_id, display_info) when spell4_id in @shared_humanoid_attacks do
+    {type, weapon} = Store.held_weapon(creature_id) || {nil, 0}
+    held = Map.get(@held_attacks, type)
+
     case Store.display_model(display_info) do
-      {model, weapon} ->
-        if animated?(model, spell4_id, weapon) and preferred(weapon) in [nil, spell4_id],
-          do: spell4_id,
-          else:
-            Enum.find(
-              Enum.uniq(List.wrap(preferred(weapon)) ++ @shared_humanoid_attacks),
-              spell4_id,
-              &animated?(model, &1, weapon)
-            )
+      {model, _} ->
+        Enum.find(
+          ways(held),
+          spell4_id,
+          &Store.model_plays?(model, Store.spell_sequence(&1, weapon))
+        )
 
+      # (an appearance we do not know)
       nil ->
-        spell4_id
+        held || spell4_id
     end
   end
 
-  defp playable_attack(spell4_id, _display_info), do: spell4_id
+  defp playable_attack(spell4_id, _creature_id, _display_info), do: spell4_id
 
-  # The attack a display's weapon asks for: the unarmed one when it holds none.
-  defp preferred(0), do: @unarmed_attack
-  defp preferred(weapon), do: Map.get(@weapon_attacks, weapon)
-
-  defp animated?(model, spell4_id, weapon),
-    do: Store.model_event_ms(model, Store.spell_sequence(spell4_id, weapon), @hit_event) > 0
+  defp ways(nil), do: [@unarmed | @shared_humanoid_attacks]
+  defp ways(gun) when gun in @other_gun, do: [gun | @other_gun] ++ @other_swing
+  defp ways(held), do: [held | @other_swing]
 
   defp attacks(spell4_id) when is_integer(spell4_id) and spell4_id > 0,
     do: [spell4_id | List.wrap(second_attack(spell4_id))]

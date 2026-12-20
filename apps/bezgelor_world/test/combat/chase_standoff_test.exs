@@ -143,6 +143,23 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     assert Enum.any?(steps, & &1.swing?)
   end
 
+  # What a humanoid holds says how it strikes (`CreatureCombat`, Creature2 itemIdDisplayItemRight).
+  test "a rifleman shoots from where it stands, and walks in from beyond its range" do
+    # Dominion Gunner: a rifle, so the shared rifle attack (2764, 25 m).
+    gunner = creature()
+    gunner = %{gunner | entity: %{gunner.entity | creature_id: 11_953, display_info: 26_022}}
+
+    steps = fight(gunner, fn _ -> 20.0 end, 4_000)
+    assert Enum.all?(steps, &(&1.creature == 0.0)), "it walked up to shoot"
+    assert Enum.any?(steps, & &1.swing?)
+
+    far = fight(gunner, fn _ -> 45.0 end, 8_000)
+    refute hd(far).swing?
+    final = List.last(far)
+    assert final.gap <= 25.0 + @contact and final.gap > 15.0, "it stopped #{final.gap} m off"
+    assert Enum.any?(far, & &1.swing?)
+  end
+
   describe "a creature whose swings are off" do
     @melee_mech 68_242
     @zap 77_292
