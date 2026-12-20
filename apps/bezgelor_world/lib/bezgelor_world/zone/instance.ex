@@ -7677,7 +7677,11 @@ defmodule BezgelorWorld.Zone.Instance do
           send(connection, {:dash_granted})
         end
 
-        state
+        # An accepted dash (not a knockdown dive) sets off the holder's dash procs
+        # (Spell.Procs trigger 124: Speed Burst, Dash for Heals!, the Hustle item special).
+        if started? and match?({:dash, _}, request),
+          do: fire_player_procs(state, guid, :dashed, nil),
+          else: state
     end
   end
 

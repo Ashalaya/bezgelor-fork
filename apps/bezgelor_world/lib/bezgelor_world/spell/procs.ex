@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
+  | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -118,6 +119,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @resource_gained 95
   @moved 11
   @stopped 214
+  @dashed 124
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -143,7 +145,10 @@ defmodule BezgelorWorld.Spell.Procs do
   @only_triggers %{
     58_450 => [@dealt_multi_hit, @glanced],
     @medic_start => [@dealt_multi_hit],
-    69_704 => [@dealt_crit]
+    69_704 => [@dealt_crit],
+    # Tactician also carries a dash row (227048, "Delay Proxy Tactician Buff"); its tooltip
+    # names only standing still, so it listens to its movement events alone.
+    57_745 => [@moved, @stopped]
   }
 
   # Only the verified On Start rows listen. Other sources use their generic Glance rows.
@@ -189,7 +194,8 @@ defmodule BezgelorWorld.Spell.Procs do
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
       moved: @moved,
-      stopped: @stopped
+      stopped: @stopped,
+      dashed: @dashed
     }
 
   @doc "Does the unit have a verified vital-change listener?"
