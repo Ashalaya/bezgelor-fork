@@ -18843,3 +18843,6 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
   before buffs and shields, and never lowers a player below its own unboosted value at its real level. Armour
   (42), shield and the other ratings are not capped; a boosted Medic is above real 50 in armour by up to 1.9%
   (6,064.6 against 5,950 at level 25), which is left as it is. Test: `test/live_events/mall_level_cap_test.exs`.
+- **Status (armour, not capped, no change).** A boosted player's armour (property 42) is above a real level 50 of its class
+  at levels 10, 15, 25 and 35 by 0.8% to 1.9% (Esper 4,500 to 4,523 against 4,455; Medic and Stalker 6,000 to 6,065 against
+  5,950). Warrior and Engineer are below. Derived from the pure stat run (LV_RUN=1); left as it is by decision.
