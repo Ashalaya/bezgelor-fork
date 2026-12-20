@@ -95,6 +95,30 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The steps a run can score points in, flattened to objective ids: its opening, the stations it drew
+  that are finished (`run.finished`, so a station not on the list never counts, drawn or not), and its
+  Main Event. The medal thresholds of a run are the share of the points of these steps and of the
+  objectives that open beside them (`BezgelorWorld.PublicEvent.run_thresholds/1`). The definition's
+  static `sequence` is not used: it is the undrawn list and has no finished station it leaves out.
+  """
+  @spec scoring_ids(map()) :: [non_neg_integer()]
+  def scoring_ids(definition) do
+    run = Map.get(definition, :run) || %{}
+    finished = Map.get(run, :finished)
+
+    stations = Map.get(run, :stations) || pool(definition)
+
+    stations =
+      case finished do
+        nil -> stations
+        list -> Enum.filter(stations, &(station_id(definition, &1) in list))
+      end
+
+    (opening(run) ++ Enum.flat_map(stations, & &1) ++ main_event(run))
+    |> List.flatten()
+  end
+
+  @doc """
   The station groups a run draws among: the finished ones (`run.finished`, each named by its id,
   `station_id/2`) of the whole pool of the definition's `run.stations` (`run.pool` once a run has
   been drawn from it), each a list of steps. A definition that names no `finished` draws among the

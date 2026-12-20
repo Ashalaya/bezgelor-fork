@@ -233,4 +233,35 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     assert Run.signature(30) == 37
     assert Run.signature(10) == 12
   end
+
+  # The five recorded runs (the recordings file, "Where gold starts"): each run's points on the retail
+  # scale (the Main Event's 300 and 1,500 bonus points, 1,800 in all) and the medal the recording shows.
+  # The 80% rule (bronze 20, silver 60, gold 80 of the bonus) is applied to that scale.
+  @recorded [{"A", 1700, 3}, {"I", 1700, 3}, {"C", 1400, 2}, {"B", 1300, 2}, {"E", 1200, 2}, {"E", 1400, 2}]
+
+  defp medal_of(points, [b, s, g]), do: Enum.count([b, s, g], &(points >= &1))
+
+  test "the 80% rule puts each recorded run in the medal its recording shows" do
+    retail = [300 + div(1500 * 20, 100), 300 + div(1500 * 60, 100), 300 + div(1500 * 80, 100)]
+    assert retail == [600, 1200, 1500]
+
+    for {run, points, medal} <- @recorded do
+      assert medal_of(points, retail) == medal,
+             "recorded run #{run} (#{points} of 1,800) should be medal #{medal} on the retail scale"
+    end
+  end
+
+  test "the five open stations' thresholds are 580, 1,140 and 1,420, and a run reaches gold at 1,420" do
+    drawn = Run.draw(definition(), 1)
+    assert length(drawn.stations) == 5
+    {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+
+    # 1,400 bonus points on the five finished stations (the client's medalPointValue rows), 300 for the
+    # Main Event: 300 + 20%, 60% and 80% of 1,400.
+    assert e.thresholds == [580, 1140, 1420]
+    assert PublicEvent.tier(e, 1420) == 3
+    assert PublicEvent.tier(e, 1419) == 2
+    assert PublicEvent.tier(e, 1140) == 2
+    assert PublicEvent.tier(e, 300) == 0, "the Main Event alone is no medal"
+  end
 end
