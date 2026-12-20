@@ -29,7 +29,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
   depot, each group of the depot at its own angle (groups in id order); on the terrain where
-  there is some. Each unit of a structure stands at its offset from that place, facing the depot.
+  that is within 6 units of the depot's height, else at the depot's height (a depot in an interior,
+  such as Star-Comm Station's in Levian Bay, stands under the terrain). Each unit of a structure stands at its offset from that place, facing the depot.
   """
 
   alias BezgelorData.{Store, Terrain}
@@ -41,6 +42,9 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @same_depot 5.0
   # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
   @ground_snap 2.0
+  # A structure on the ring round its depot takes the terrain within this many units of the depot's
+  # height (a slope 7 units away), else the depot's height.
+  @ring_snap 6.0
 
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
@@ -87,7 +91,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     for {creature, ox, oz} <- units do
       x = px + ox
       z = pz + oz
-      y = Terrain.height_at(world_id, x, z) || py
+      y = ground(world_id, x, py, z, @ring_snap)
       {creature, {x * 1.0, y * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
     end
   end
@@ -137,9 +141,12 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     end)
   end
 
-  defp ground(world_id, x, y, z) do
+  # The terrain's height where it is near `y`, else `y`: a depot in an interior (Star-Comm Station in
+  # Levian Bay, the Elder Vault, 300 units under the hill) stands under the terrain, whose height there
+  # is the hilltop's.
+  defp ground(world_id, x, y, z, snap \\ @ground_snap) do
     case Terrain.height_at(world_id, x, z) do
-      h when is_number(h) and abs(h - y) <= @ground_snap -> h
+      h when is_number(h) and abs(h - y) <= snap -> h
       _ -> y
     end
   end

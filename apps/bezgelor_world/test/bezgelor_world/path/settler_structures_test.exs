@@ -87,6 +87,20 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     assert [] = SettlerStructures.units(group(468), 0)
   end
 
+  test "a station beside a depot in an interior stands on its floor, not on the terrain above" do
+    # Star-Comm Station (Levian Bay, depot 26502) is in the Elder Vault, under the hill: its three
+    # stations (Attribute 482, Healing 483, Experience 484) went up on the hilltop's terrain, out of
+    # sight of the players at the depot.
+    star_comm = {-2678.272, -1326.34, -5912.436}
+    groups = Paths.improvement_groups_for_depot(26_502)
+
+    for id <- [482, 483, 484] do
+      assert [{_creature, {x, y, z}, _yaw}] = SettlerStructures.stand(group(id), 0, 166, groups, star_comm, 1387)
+      assert_in_delta y, -1326.34, 6.0
+      assert :math.sqrt((x + 2678.272) ** 2 + (z + 5912.436) ** 2) < 8.0
+    end
+  end
+
   test "a buff the client gives by using its station is not cast on the players near the depot" do
     # Basic Shield Capacity Booster 25867 (2 s activation) and the Attribute station 25697 stand for
     # their spells; the vendors' display spell (40746) has none.
