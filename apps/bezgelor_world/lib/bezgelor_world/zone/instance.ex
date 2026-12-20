@@ -5329,16 +5329,26 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # CC state 0, a stun (`Spell.InterruptArmor`).
+  @cc_stun 0
+
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
     state = %{state | zone_creatures: zone_creatures}
+    by = Map.get(aura, :caster_guid)
 
     # An interrupting CC that got through stops the creature's cast.
-    if is_integer(aura[:cc_state]) and
-         BezgelorWorld.Spell.InterruptArmor.interrupt?(aura.cc_state),
-       do: interrupt_creature_cast(state, target_guid),
-       else: state
+    state =
+      if is_integer(aura[:cc_state]) and
+           BezgelorWorld.Spell.InterruptArmor.interrupt?(aura.cc_state),
+         do: interrupt_creature_cast(state, target_guid, by),
+         else: state
+
+    # A stun that landed: its caster's procs on stunning a foe (proc trigger 156).
+    if aura[:cc_state] == @cc_stun and creature_holds?(state, target_guid, aura),
+      do: foe_proc(state, by, target_guid, :stunned_foe, aura_source(aura)),
+      else: state
   end
 
   # Spell.AuraEffects actions: aura removal, interrupt armor, threat, pets,
@@ -6698,7 +6708,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # An interrupting CC that got through stops the player's cast.
     state =
       if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
-        do: interrupt_player_cast(state, guid),
+        do: interrupt_player_cast(state, guid, cc_caster(Map.get(changes, :events, []))),
         else: state
 
     # Crowd control from another unit landed or ended: the AMPs that act on it (proc triggers 41, 46, 159,
@@ -7064,11 +7074,52 @@ defmodule BezgelorWorld.Zone.Instance do
   # player has going, to it.
   @cast_result_cc_interrupt 0x101
 
-  defp interrupt_player_cast(state, guid) do
-    update_caster(state, guid, fn caster, unit ->
-      Caster.interrupt(caster, @cast_result_cc_interrupt, unit, now())
-    end)
+  # `by`: the other unit whose interrupt or crowd control it was, or nil (the player's own flight). When a
+  # cast stopped, the player's procs on its cast being interrupted (proc trigger 236) and the
+  # interrupter's on interrupting a foe (206) go off.
+  defp interrupt_player_cast(state, guid, by \\ nil) do
+    {state, stopped} =
+      update_caster_actions(state, guid, fn caster, unit ->
+        Caster.interrupt(caster, @cast_result_cc_interrupt, unit, now())
+      end)
+
+    if is_integer(by) and by != guid and stopped not in [nil, []] do
+      state
+      |> foe_proc(guid, by, :cast_interrupted, nil)
+      |> foe_proc(by, guid, :interrupted_foe, nil)
+    else
+      state
+    end
   end
+
+  # A player's procs on an event with another unit (`other`), when it has a proc that listens.
+  defp foe_proc(state, guid, other, trigger, source) do
+    case state.player_info[guid] do
+      %{auras: auras} when is_integer(other) and map_size(auras) > 0 ->
+        if Procs.watches?(auras, trigger),
+          do: fire_player_procs(state, guid, trigger, other, source: source),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
+  # Did the aura land on the creature (not refused: dead, evading, immune, diminished)?
+  defp creature_holds?(state, guid, aura) do
+    id = Map.get(aura, :effect_unique_id)
+
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{auras: auras} when is_map(auras) and not is_nil(id) ->
+        Enum.any?(Map.values(auras), &(Map.get(&1, :effect_unique_id) == id))
+
+      _ ->
+        false
+    end
+  end
+
+  defp aura_source(aura),
+    do: %{spell4_id: Map.get(aura, :spell4_id, 0), root_spell4_id: Map.get(aura, :root_spell4_id) || 0}
 
   # Dead: cancel casts and charge windows, and drop held keys and queued casts
   # so neither a timer nor a held-key repeat fires after the wake-up.
@@ -7180,7 +7231,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp interrupt_creature_cast(state, guid) do
+  # `by`: the unit whose interrupt it was, or nil. A player's interrupt that stopped a cast sets off its
+  # procs on interrupting a foe (proc trigger 206).
+  defp interrupt_creature_cast(state, guid, by \\ nil) do
     case Map.get(state.creature_casters, guid) do
       nil ->
         state
@@ -7189,8 +7242,13 @@ defmodule BezgelorWorld.Zone.Instance do
       # Moment of Opportunity an interrupt earlier in the same execution started) goes on.
       caster ->
         case Caster.interrupt_under_way(caster, @cast_result_cc_interrupt) do
-          {_caster, _actions, stopped} when map_size(stopped) == 0 -> state
-          {caster, _actions, stopped} -> creature_cast_interrupted(state, guid, caster, stopped)
+          {_caster, _actions, stopped} when map_size(stopped) == 0 ->
+            state
+
+          {caster, _actions, stopped} ->
+            state
+            |> creature_cast_interrupted(guid, caster, stopped)
+            |> foe_proc(by, guid, :interrupted_foe, nil)
         end
     end
   end
@@ -7396,10 +7454,10 @@ defmodule BezgelorWorld.Zone.Instance do
     do: Pets.order(state, owner, {:go_to, point}, now())
 
   # An instant interrupting CC (Spell.AuraEffects): the target's casts stop.
-  defp aura_action(state, _guid, {:interrupt_cast, target}) do
+  defp aura_action(state, guid, {:interrupt_cast, target}) do
     if Map.has_key?(state.player_info, target),
-      do: interrupt_player_cast(state, target),
-      else: interrupt_creature_cast(state, target)
+      do: interrupt_player_cast(state, target, guid),
+      else: interrupt_creature_cast(state, target, guid)
   end
 
   # The unit's own SpellCounter (a dash, Sprint, "Cancel Cast"): a player's casts stop as above,
@@ -8647,11 +8705,24 @@ defmodule BezgelorWorld.Zone.Instance do
   @cc_root 2
   @cc_snare 21
 
-  defp cc_procs(state, guid, {:added, %{cc_state: cc, caster_guid: caster}}) when is_integer(cc) and caster != guid do
+  # The unit whose interrupting crowd control just landed (`player_aura_changes/4` events), or nil.
+  defp cc_caster(events) do
+    Enum.find_value(events, fn
+      {:added, %{cc_state: cc, caster_guid: caster}} when is_integer(cc) ->
+        if BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: caster
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp cc_procs(state, guid, {:added, %{cc_state: cc, caster_guid: caster} = aura})
+       when is_integer(cc) and caster != guid do
     state
     |> cc_proc(BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), guid, :crowd_controlled, caster)
     |> cc_proc(cc == @cc_root, guid, :rooted, caster)
     |> cc_proc(cc == @cc_snare, guid, :snared, caster)
+    |> then(&if(cc == @cc_stun, do: foe_proc(&1, caster, guid, :stunned_foe, aura_source(aura)), else: &1))
   end
 
   defp cc_procs(state, guid, {:removed, %{cc_state: cc, caster_guid: caster}, _reason})
