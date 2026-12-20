@@ -12,9 +12,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopTillYouDropTest do
   the Deals station's are (4476 with 4543).
 
   The weight rule and the chest are `BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop`'s, designed
-  (docs/design/designed-values.md, "The Shop Till You Drop station"): each gift has a weight, the carry
-  limit grows with each gift picked up, a heavy load slows the shopper (the client's own slow spells), and
-  the drop-off chest banks what is carried and takes the load off.
+  (docs/design/designed-values.md, "The Shop Till You Drop station"): each gift has a weight (1, 2 or 3,
+  the retail meter's steps), the meter holds 25 units, a heavy load slows the shopper (the client's own
+  slow spells), and the drop-off chest banks what is carried by weight and takes the load off.
   """
   use ExUnit.Case, async: true
 
