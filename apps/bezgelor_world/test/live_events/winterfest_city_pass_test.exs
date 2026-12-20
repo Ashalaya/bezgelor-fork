@@ -577,12 +577,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     Instance.activate_unit(key, player, guid, :cast, 3)
     label = "world #{world}: #{id} #{name(id)}"
 
+    # Answered by a cast: the plain spells with ServerSpellConfirmCast, a ClientSideInteraction spell (the
+    # uniform) with ServerSpellStart, which the client answers yes (`Zone.ClientSideInteractions`).
     answered =
       receive do
         {:sent, :server_spell_confirm_cast, data, verdict} ->
           if BezgelorWorld.Test.SpellPacketDecode.confirm(data).primary_target_id == guid,
             do: verdict,
             else: :other_target
+
+        {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+          Instance.client_side_interaction(key, player, cast_id, 3)
+          Instance.client_side_interaction(key, player, cast_id, 1)
+          :ok
       after
         4_000 -> :silence
       end
