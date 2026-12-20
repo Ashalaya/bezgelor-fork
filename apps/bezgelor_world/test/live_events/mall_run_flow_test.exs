@@ -18,6 +18,26 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
   @mall 3094
   @event 679
+  @closed_creatures [
+    68_226,
+    68_238,
+    68_408,
+    68_831,
+    68_863,
+    70_760,
+    68_546,
+    68_823,
+    68_922,
+    68_311,
+    68_335,
+    68_338,
+    68_947,
+    68_946,
+    68_308,
+    68_214,
+    68_245,
+    68_150
+  ]
 
   # The greeter step of the run, and the marker at which it gathers.
   @greeter 4388
@@ -88,19 +108,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     ids = MapSet.new(lively_creatures(zone))
     definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
 
-    # The units of a closed station are placed in the document but never stand (the station is not
-    # finished: its creatures are left out, and so are its interactive units inside its area). Every
-    # other placed unit must stand.
-    closed = BezgelorWorld.PublicEvent.Run.closed_creatures(definition)
+    # The creatures of the closed stations (Batteries, Slashing Prices, Fire Sale, Deals, and the units
+    # the definition ties to Chain Store, Last One in Stock and BOGO): placed in the document, never
+    # standing. A literal, so this test does not depend on the code it checks (the closed-stations test
+    # checks it against the definition).
+    closed = @closed_creatures
 
     placed =
       for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
           spawn.creature_id not in closed,
-          not BezgelorWorld.PublicEvent.Run.closed_unit?(
-            definition,
-            spawn.creature_id,
-            spawn.position
-          ),
           do: spawn
 
     for spawn <- placed, do: assert(spawn.creature_id in ids, "creature #{spawn.creature_id}")

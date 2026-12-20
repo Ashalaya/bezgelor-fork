@@ -1,20 +1,21 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   @moduledoc """
-  The SuperMall's closed stations: every station of the definition's `run.stations` that is not in
-  `run.finished` is closed, and a closed station is inert (public event 679, world 3094).
+  The SuperMall's closed stations (public event 679, world 3094): every station the run does not
+  finish is closed, whether it is one of `run.stations` or not, and a closed station is inert.
 
-  The closed stations are read from the definition, not named here. The test then checks, for a
-  real zone and for the draw:
+  What is closed is read from the definition: the stations of `run.stations` and of `run.units` that
+  `run.finished` does not name. Their creatures are the ids their objectives credit or cast at, and the
+  units the definition ties to them (`run.units`). The test:
 
-    * the draw never picks a closed station: over 500 seeds, after a loss (`draw_again`) and for a
-      player who joins a running run late;
-    * walking into a closed station's area finds none of its units standing there, and changes
-      nothing in the event (no objective of it opens, no station line is sent);
-    * the medal thresholds of a run are reachable with the finished stations and the Main Event.
+    * the draw never picks a closed station: over 500 seeds, after a loss (`draw_again`), and for a
+      player who joins a run late;
+    * walking into each closed station's area finds none of its creatures standing there, unit by
+      unit, and the event does not change;
+    * an open station's creatures are not closed, and they stand;
+    * the medal thresholds are reachable with the finished stations and the Main Event.
 
-  The units of a closed station are found from the definition as its objectives' credit and
-  abilities (with the objectives they open beside and succeed with), and placed from the instance
-  document. The walk visits each place the document puts one of them.
+  The creatures of a closed station are computed here from the definition, not with the code under
+  test, and checked against `PublicEvent.Run.closed_creatures/1`.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -24,23 +25,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
+  alias BezgelorWorld.Scripts.Winterfest.Batteries
+  alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Zone.Instance
 
   @mall 3094
   @event 679
   @entry 47_085
   @seeds 500
+  # A fixed sample of players' seeds for the late-joiner case (a run is a seed).
+  @late_seeds [3, 17, 101, 256, 999, 1234, 4321, 7777, 9001, 31_337]
 
   defp definition, do: Definitions.get(@event)
 
   # -- the closed stations, read from the definition ----------------------------------------
 
-  # The station groups of the pool that the definition does not finish.
-  defp closed_groups(definition) do
-    finished = definition.run.finished
+  # Every station id the definition knows: the groups of `run.stations` and the stations of `run.units`.
+  defp all_station_ids(definition) do
+    from_groups = for group <- definition.run.stations, do: Run.station_id(definition, group)
+    Enum.uniq(from_groups ++ Map.keys(definition.run.units || %{}))
+  end
 
+  defp closed_station_ids(definition),
+    do: Enum.reject(all_station_ids(definition), &(&1 in definition.run.finished))
+
+  # The groups of `run.stations` a station is (none for a station that is not in the pool).
+  defp closed_groups(definition) do
     for group <- definition.run.stations,
-        Run.station_id(definition, group) not in finished,
+        Run.station_id(definition, group) in closed_station_ids(definition),
         do: group
   end
 
@@ -57,8 +69,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
       end)
   end
 
-  # The Creature2 ids a group's objectives use: what they credit (activate, kill) and what their
-  # abilities are cast at.
+  # The Creature2 ids a group's objectives use: what they credit (activate, kill) and cast at.
   defp creatures_of_group(definition, group) do
     for o <- objectives_of(definition, group),
         c <- credit_creatures(definition, o) ++ ability_creatures(definition, o),
@@ -74,18 +85,42 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   defp ability_creatures(definition, o),
     do: Map.get(Map.get(definition.abilities || %{}, o, %{}), :creatures, [])
 
+  # A closed station's creatures: its groups' and the units tied to it.
+  defp closed_creatures_of(definition, station) do
+    groups = Enum.filter(closed_groups(definition), &(Run.station_id(definition, &1) == station))
+    tied = Map.get(definition.run.units || %{}, station, [])
+    Enum.uniq(Enum.flat_map(groups, &creatures_of_group(definition, &1)) ++ tied)
+  end
+
+  # Every closed station's creatures, as the test derives them.
+  defp closed_creatures(definition),
+    do:
+      closed_station_ids(definition)
+      |> Enum.flat_map(&closed_creatures_of(definition, &1))
+      |> Enum.uniq()
+
   # -- the draw -----------------------------------------------------------------------------
 
-  test "the definition has closed stations to test (the draw pool is the finished ones)" do
-    closed = closed_groups(definition())
+  test "the definition has closed stations to test" do
+    closed = closed_station_ids(definition())
 
     assert closed != [],
            "every station is finished: this test has nothing closed to check (finished #{inspect(definition().run.finished)})"
   end
 
+  test "the test's closed creatures are the code's: Run.closed_creatures/1 agrees with the definition" do
+    definition = definition()
+
+    assert Run.closed_creatures(definition) |> Enum.sort() ==
+             closed_creatures(definition) |> Enum.sort()
+  end
+
   test "a run never draws a closed station: over #{@seeds} seeds, after a loss, and for a late joiner" do
     definition = definition()
-    closed = steps_of(closed_groups(definition))
+
+    closed =
+      Enum.uniq(steps_of(closed_groups(definition)) ++ Map.keys(definition.run.units || %{}))
+
     assert closed != []
 
     for seed <- 1..@seeds do
@@ -103,9 +138,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
       end
     end
 
-    # A player who joins a run already started: the run's sequence is the drawn one, closed steps
-    # not in it.
-    for seed <- Enum.take_random(1..@seeds, 20) do
+    # A player who joins a run already started: the run's sequence is the drawn one.
+    for seed <- @late_seeds do
       drawn = Run.draw(definition, seed)
       {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
 
@@ -127,110 +161,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   # -- the zone -----------------------------------------------------------------------------
 
-  describe "walking into a closed station's area" do
-    setup do
-      Stations.check!()
-      :ok
-    end
-
-    test "finds none of its units standing there and changes nothing in the event" do
-      definition = definition()
-      closed = closed_groups(definition)
-
-      closed_creatures =
-        closed |> Enum.flat_map(&creatures_of_group(definition, &1)) |> Enum.uniq()
-
-      assert closed_creatures != [],
-             "the closed stations name no creature: nothing to check"
-
-      assert placed_count(definition, closed) > 0,
-             "the instance places none of the closed stations' creatures: nothing to walk to"
-
-      zone =
-        start_zone(
-          world_id: @mall,
-          instance_id: 4_303,
-          scripts: Stations.zone_scripts(),
-          instance: %{kind: :expedition, difficulty: 0, defeated: []}
-        )
-
-      player =
-        enter(zone, connection(), id: 975_900_001, position: wl(@entry), character: [level: 20])
-
-      assert eventually(fn -> running(zone) != nil end, 8_000) ||
-               flunk("the arrival did not start event #{@event}")
-
-      before = states(zone)
-
-      # The places the instance document puts each closed creature, station by station.
-      placed =
-        for group <- closed,
-            spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
-            spawn.creature_id in creatures_of_group(definition, group),
-            do: {Run.station_id(definition, group), spawn}
-
-      for {station, spawn} <- placed do
-        {x, y, z} = spawn.position
-        move(zone, player, {x, y, z})
-
-        standing =
-          for c <- creatures_of_group(definition, closed_group(closed, station)),
-              unit <- creatures_of(zone, c, {x, y, z}, 3.0),
-              unit.ai.state != :dead,
-              do: {c, unit.entity.guid}
-
-        assert standing == [],
-               "closed station #{station}: #{inspect(standing)} stands at #{inspect({x, y, z})} " <>
-                 "(spawn #{spawn.id}), so a player can use it"
-      end
-
-      assert states(zone) == before,
-             "walking through the closed stations changed the event: #{inspect(states(zone) -- before)}"
-
-      for group <- closed, o <- objectives_of(definition, group) do
-        status = (objective(zone, o) || %{})[:status]
-
-        assert status in [nil, :inactive],
-               "closed objective #{o} (station #{Run.station_id(definition, group)}) is #{inspect(status)}"
-      end
-    end
-  end
-
   describe "walking into each closed station's area, unit by unit" do
     setup do
       Stations.check!()
       :ok
     end
 
-    test "finds none of its interactive units standing, for every closed station" do
+    test "finds none of its creatures standing, for every closed station, and the event does not change" do
       definition = definition()
-      finished = definition.run.finished
-      interactive = definition.run.units.interactive
-      areas = definition.run.areas
+      stations = closed_station_ids(definition)
 
-      # Each closed station: its areas (the client's WorldLocation2 rows), and the instance's units of
-      # the interactive kinds inside them, read from the document, not from the code under test.
-      closed =
-        for {station, locations} <- areas, station not in finished do
-          circles =
-            for id <- locations,
-                {:ok, w} <- [BezgelorData.get_world_location(id)],
-                do: {w.position0 / 1, w.position2 / 1, w.radius / 1}
+      # The placed units of each closed station, from the instance document (not from the code).
+      placed =
+        for station <- stations,
+            creature <- closed_creatures_of(definition, station),
+            spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+            spawn.creature_id == creature,
+            do: {station, spawn}
 
-          units =
-            for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
-                spawn.creature_id in interactive,
-                {x, _y, z} = spawn.position,
-                Enum.any?(circles, fn {cx, cz, r} ->
-                  :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) <= r
-                end),
-                do: spawn
+      # Last One in Stock is not in the pool (`run.stations`) and is closed by the definition's units: its
+      # unit must be placed for the walk to test it.
+      refute Enum.any?(definition.run.stations, &(Run.station_id(definition, &1) == 4618))
 
-          {station, units}
-        end
-
-      assert Enum.sum(for {_, units} <- closed, do: length(units)) > 0,
-             "no interactive unit of a closed station is placed in its area: nothing to walk to"
+      assert Enum.any?(placed, &match?({4618, _}, &1)),
+             "Last One in Stock has no placed unit to test"
 
       zone =
         start_zone(
@@ -246,7 +200,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
       assert eventually(fn -> running(zone) != nil end, 8_000) ||
                flunk("the arrival did not start event #{@event}")
 
-      for {station, units} <- closed, spawn <- units do
+      before = states(zone)
+
+      for {station, spawn} <- placed do
         {x, y, z} = spawn.position
         move(zone, player, {x, y, z})
 
@@ -259,49 +215,108 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
                "closed station #{station}: creature #{spawn.creature_id} (#{spawn.id}) stands at " <>
                  "#{inspect({x, y, z})}, so a player can use it"
       end
+
+      assert states(zone) == before,
+             "walking through the closed stations changed the event: #{inspect(states(zone) -- before)}"
+
+      for group <- closed_groups(definition), o <- objectives_of(definition, group) do
+        status = (objective(zone, o) || %{})[:status]
+
+        assert status in [nil, :inactive],
+               "closed objective #{o} (station #{Run.station_id(definition, group)}) is #{inspect(status)}"
+      end
+
+      # Non-vacuous: the document places closed creatures to walk to.
+      assert placed != [], "the instance places none of the closed stations' creatures"
+    end
+
+    test "an open station's creatures are not closed, and they stand where the document places them" do
+      definition = definition()
+      finished = definition.run.finished
+      closed = Run.closed_creatures(definition)
+
+      open_creatures =
+        for(
+          group <- definition.run.stations,
+          Run.station_id(definition, group) in finished,
+          creature <- creatures_of_group(definition, group),
+          do: creature
+        ) ++
+          for {station, ids} <- definition.run.units || %{},
+              station in finished,
+              id <- ids,
+              do: id
+
+      open_creatures = Enum.uniq(open_creatures)
+      assert open_creatures != []
+
+      assert Enum.filter(open_creatures, &(&1 in closed)) == [],
+             "open creatures are closed: #{inspect(Enum.filter(open_creatures, &(&1 in closed)))}"
+
+      zone =
+        start_zone(
+          world_id: @mall,
+          instance_id: 4_305,
+          scripts: Stations.zone_scripts(),
+          instance: %{kind: :expedition, difficulty: 0, defeated: []}
+        )
+
+      player =
+        enter(zone, connection(), id: 975_900_003, position: wl(@entry), character: [level: 20])
+
+      assert eventually(fn -> running(zone) != nil end, 8_000) ||
+               flunk("the arrival did not start event #{@event}")
+
+      placed_open =
+        for creature <- open_creatures,
+            spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+            spawn.creature_id == creature,
+            do: spawn
+
+      # Every open creature the document places stands at its first placement.
+      for creature <- open_creatures,
+          spawn <- Enum.take(Enum.filter(placed_open, &(&1.creature_id == creature)), 1) do
+        {x, y, z} = spawn.position
+        move(zone, player, {x, y, z})
+
+        standing = creatures_of(zone, creature, {x, y, z}, 5.0)
+
+        assert standing != [],
+               "open creature #{creature} (#{spawn.id}) does not stand at #{inspect({x, y, z})}"
+      end
+
+      assert placed_open != [], "the document places none of the open stations' creatures"
     end
   end
 
-  defp placed_count(definition, closed) do
-    creatures = closed |> Enum.flat_map(&creatures_of_group(definition, &1))
+  # -- the closed-station unit cases ----------------------------------------------------------
 
-    Enum.count(
-      Instances.spawns(Instances.for_world(@mall), :normal),
-      &(&1.creature_id in creatures)
-    )
+  test "a closed station's data (its batteries boost) does nothing when the station never opened" do
+    # Batteries (4562) is closed here. Its finish hook is a no-op for a run in which it was never open.
+    assert {[], _state} =
+             Batteries.on_public_event_finish(@event, :succeeded, %Context{state: nil})
+
+    assert {[], _state} = Batteries.on_public_event_finish(@event, :reset, %Context{state: nil})
   end
 
-  defp closed_group(closed, station),
-    do: Enum.find(closed, &(Run.station_id(definition(), &1) == station))
+  # -- the sharing rule (a fixture: the data has no station sharing a creature with a closed one) ----
 
-  defp wl(id) do
-    {:ok, w} = BezgelorData.get_world_location(id)
-    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
+  test "a creature an open station uses stays open even when a closed station uses it too" do
+    fixture = %{
+      run: %{
+        stations: [[[1], [10]], [[2], [20]]],
+        finished: [1],
+        units: %{}
+      },
+      credit: %{10 => %{kill: [500]}, 20 => %{kill: [500, 600]}},
+      abilities: %{},
+      alongside: %{},
+      succeed_with: %{}
+    }
+
+    assert Run.closed_creatures(fixture) == [600],
+           "the shared creature 500 must stay open: #{inspect(Run.closed_creatures(fixture))}"
   end
-
-  defp running(zone) do
-    zone
-    |> activity(:public_events)
-    |> Map.get(:running)
-    |> Enum.find(&(&1.id == @event))
-  end
-
-  defp objective(zone, id) do
-    case running(zone) do
-      nil -> nil
-      e -> Enum.find(e.objective_states, &(&1.id == id))
-    end
-  end
-
-  # The event's objectives as the zone sees them, to compare before and after the walk.
-  defp states(zone) do
-    case running(zone) do
-      nil -> :none
-      e -> e.objective_states |> Enum.map(&{&1.id, &1.status}) |> Enum.sort()
-    end
-  end
-
-  # -- the medal ------------------------------------------------------------------------------
 
   test "the medal thresholds are reachable with the finished stations and the Main Event" do
     definition = definition()
