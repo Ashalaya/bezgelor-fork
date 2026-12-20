@@ -60266,12 +60266,62 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 46027,
-   "entity_type": 0,
+   "creature_id": 51705,
+   "entity_type": 14,
+   "position": [
+    3968.68,
+    -721.66,
+    -5125.59
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1490,
+   "display_info": 23861,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8793,
+   "role": "entrance",
+   "basis": "the instance entrance of quest 8793, at the place its definition gives, with its source (instances/space-madness.json, WorldLocation2 41069); corrected by hand: where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker (https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 46003,
+   "entity_type": 14,
    "position": [
     4424.82,
     -708.33,
     -5587.08
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1491,
+   "display_info": 23861,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8794,
+   "role": "entrance",
+   "basis": "the instance entrance of quest 8794, at the place its definition gives, with its source (instances/space-madness.json, WorldLocation2 37726); corrected by hand: where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker (https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 46027,
+   "entity_type": 0,
+   "position": [
+    4426.0,
+    -708.5,
+    -5597.0
    ],
    "rotation": [
     0.0,
@@ -60286,7 +60336,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8794,
    "role": "giver",
-   "basis": "quest 8794 giver at the first objective marker (WorldLocation2 37726)",
+   "basis": "quest 8794 giver at the first objective marker (WorldLocation2 37726); corrected by hand: 2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) (https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); the marker is the transport's place",
    "provenance": "derived"
   },
   {

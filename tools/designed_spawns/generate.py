@@ -241,7 +241,20 @@ FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)
 SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
                   "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
                   "floor, and ran through the console platform (GitHub #2261)")
+TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
+                  "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 CORRECTED_PLACES = {
+    # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
+    # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
+    # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
+    # as the Dominion's 46001, so the Exiles' stands 2 m beside that unit and the transport on the marker.
+    (1421, 46027, 8794): ((4426.0, -708.5, -5597.0),
+                          "2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) ("
+                          "https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); "
+                          "the marker is the transport's place"),
+    # The Dominion's transport (51705) is the page's other sighting, (3968, -5125), on the marker of 8793 (WorldLocation2 41069).
+    (1421, 46003, 8794): ((4424.82, -708.33, -5587.08), TRANSPORT_SEEN, 'reference'),
+    (1421, 51705, 8793): ((3968.68, -721.66, -5125.59), TRANSPORT_SEEN, 'reference'),
     # The Sim Core holograms (8833, 8834): three on an arc of 12 to 14 m round the marker, on its entrance side.
     (22, 47368, 8833): ((-2739.55, -955.07, -1173.18), SIM_CORE_FLOOR),
     (22, 47371, 8833): ((-2746.55, -954.88, -1171.3), SIM_CORE_FLOOR),
@@ -2695,6 +2708,8 @@ def main():
     # the client's own arrow sends the player: the teleporter stands there, one for each quest, as
     # the sibling stands at both M.A.C. givers (about 9 units from the arrow).
     # The Drusera micro instances' portals are placed the same way: each is shown on its two quests only.
+    # An entrance whose definition has both a quest and a place (the transports to Space Station Venture, which Jabbithole's
+    # users saw on the marker of each faction's step) stands at that place.
     def place_training_entrances():
         for f in sorted(os.listdir(DATA + 'instances')):
             if not f.endswith('.json'):
@@ -2702,9 +2717,16 @@ def main():
             doc = json.load(open(DATA + 'instances/' + f))
             for e in [e for i in doc.get('instances', [doc]) for e in i.get('entrances', [])]:
                 cid, world = e.get('creature_id'), e.get('world_id')
-                if (e.get('kind') != 'open_world_portal' or e.get('position') or cid not in creatures
+                if (e.get('kind') != 'open_world_portal' or (e.get('position') and not e.get('quest_id')) or cid not in creatures
                         or creatures[cid].get('CreationTypeEnum') != INSTANCE_PORTAL or in_world[world].get(cid)):
                     continue
+                # An entrance whose definition names its quest and its place stands there.
+                if e.get('position'):
+                    point = point_marker(e['position'], 0.0, (wl.get(e.get('world_location_id') or 0) or {}).get('worldZoneId', 0))
+                    if place_on(world, cid, [point], 0, 1, e['quest_id'], 'entrance',
+                                'the instance entrance of quest %d, at the place its definition gives, with its source (instances/%s, WorldLocation2 %d)'
+                                % (e['quest_id'], f, e.get('world_location_id') or 0), 0):
+                        continue
                 noun = 'training room entrance' if cid in TRAINING_ENTRANCES else 'instance entrance'
                 prereq = prerequisites.get(creatures[cid].get('prerequisiteIdVisibility') or 0) or {}
                 shown_by = sorted(prereq['objectId%d' % i] for i in range(3)
