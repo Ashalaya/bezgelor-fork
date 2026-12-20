@@ -535,8 +535,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
     # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
-    # (83632, the Common Dye Bag, opens now: it is a dye box)
-    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
+    # (83632, the Common Dye Bag, opens now: it is a dye box; 83616, the Housing Decor Bag, opens now: it is a decor
+    # chest, test/housing/decor_chests_test.exs)
+    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 84_945, 84_943, 84_944, 75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do

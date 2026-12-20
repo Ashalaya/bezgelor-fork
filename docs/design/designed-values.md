@@ -12665,8 +12665,8 @@ Nexus Survival Kit, had been salvaged into materials).
 - **Not designed, so refused:** the other loot bags of the login days
   (Plump Purse, Crafting Vouchers, Elder Gem
   Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
-  Runecrafting Bag, Crafting Material Bag, Housing Decor Bag, Phageform Mount
-  Customization, Nexus Survival Kit). Their tooltips name what they hold, but
+  Runecrafting Bag, Crafting Material Bag, Phageform Mount
+  Customization, Nexus Survival Kit; the Housing Decor Bag now opens, below). Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
 
@@ -12723,6 +12723,52 @@ Nexus Survival Kit, had been salvaged into materials).
   Where: `Crafting.LootBags.dye_collection/1`,
   `Account.Unlocks.learnable_entry_ids/1`, `Crafting.Salvage`. Status: designed
   (the quality-to-price mapping and the single dye).
+
+- **A housing decor chest (Item2Type 451) opens into the bags.** Issue #924.
+  The contents are in `decor_chests.json`, written by
+  `tools/housing/decor_chests.py`:
+  - Quaint Furniture Set (41983) and Adventurer's Furniture Set (41984) give
+    their five decor items, and the Feretory of Fascinating Furnishings (38317)
+    gives one item, from the "Contains" lists of their archived Jabbithole
+    pages (reference). For a set, an item recorded less than half as often as
+    the most recorded one is left out as noise (designed); the Feretory's pick
+    is weighted by how often each item was recorded.
+  - Train Set, Train Set (Dominion) and Train Set (Exile) (89005-89007) give the
+    train decor items just before them in Item2 (88998-89004), three, two and
+    two, as many pieces as their tooltips name (derived).
+  - Shardspire Canyon FABKit Unlock (Account) (86684) gives AccountItem 907, the
+    Shardspire Canyon FABkit its tooltip names, in the account inventory
+    (derived).
+  - Only live rows are given: no Item2 row with the retired flag 0x4000
+    (`Marketplace.Rules.retired_item?/1`).
+  - Everything a chest gives goes to the bags as items, decor and FABkits
+    alike, and the player sends decor to the crate from there with a
+    right-click. The client's crate takes decor from the inventory: its
+    `ItemSentToCrate` event "fires whenever the player sends a decor item from
+    their inventory to the crate" (`docs/community/lua-api/events/I.md`), and
+    the archived Jabbithole pages record the chests' contents as items. A
+    chest whose items do not fit in the bags is refused and kept, like any
+    loot bag; the Spring Decor Bag, with the whole block of 27 pieces, needs
+    that many free slots, less its own.
+  - **Guesses, for the chests no source lists** (no archived page lists their
+    contents), so that every decor chest opens:
+    - Collection of Capital Chattel (84809): its tooltip is the Feretory's, so
+      it gives one item from the Feretory's list, with its weights.
+    - Housing Decor Bag (83616), "a few items for your house": three different
+      items from the Feretory's list, with its weights. Three is our number.
+    - Outdoor Furniture Set (41985): the Quaint and Adventurer's sets, with the
+      same tooltip, give five items each; this gives five different items from
+      the landscape decor (trees, bushes, grasses, fencing) of the Feretory's
+      list, with its weights.
+    - Spring Tea Set (86898), Spring Fencing (86899) and Spring Decor Bag
+      (86905): their tooltips name a tea set, fencing and spring flora. Item2
+      holds one block of spring decor (86655-86681). The tea set bag gives the
+      tea set, garden flowers and flower pots (86655-86670), the fencing bag the
+      flowering vines, arbors and white picket fence (86671-86681), the Spring
+      Decor Bag the whole block. Which flora goes in which bag is a guess.
+  Where: `Crafting.LootBags.decor_chest/1` and `open_chest/2`,
+  `Crafting.Salvage`. Status: contents reference, derived or guess as above;
+  the noise rule designed; to the bags after the client's crate flow.
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at
