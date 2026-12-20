@@ -84,4 +84,50 @@ defmodule BezgelorWorld.LiveEvents.MallLevelTest do
     {:ok, e} = Instance.get_entity(zone, player)
     assert e.max_health == max_health_at(50)
   end
+
+  test "death ends the boost and the wake brings it back, nobody is killed by the change", %{
+    id: id
+  } do
+    zone = zone(4_403)
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 10])
+    assert eventually(fn -> max_of(zone, player) == max_health_at(50) end, 3_000)
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+
+    # Dead: the player is at its own level, and the corpse keeps 0 health (not killed by the change).
+    assert eventually(fn -> max_of(zone, player) == max_health_at(10) end, 3_000) ||
+             flunk(
+               "dead player max health #{max_of(zone, player)}, not its own #{max_health_at(10)}"
+             )
+
+    {:ok, dead} = Instance.get_entity(zone, player)
+    assert dead.health == 0
+
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+
+    assert eventually(fn -> max_of(zone, player) == max_health_at(50) end, 3_000) ||
+             flunk(
+               "revived player max health #{max_of(zone, player)}, not the boosted #{max_health_at(50)}"
+             )
+
+    {:ok, alive} = Instance.get_entity(zone, player)
+    assert alive.health > 0
+  end
+
+  test "leaving ends the boost and entering again gives it back", %{id: id} do
+    zone = zone(4_404)
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 10])
+    assert eventually(fn -> max_of(zone, player) == max_health_at(50) end, 3_000)
+
+    assert {:ok, _} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 10])
+    assert eventually(fn -> max_of(zone, player) == max_health_at(50) end, 3_000)
+  end
+
+  defp max_of(zone, player) do
+    {:ok, e} = Instance.get_entity(zone, player)
+    e.max_health
+  end
 end

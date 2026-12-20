@@ -108,8 +108,15 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     real = Map.get(character, :level)
     level = level || real
     base = base(Map.get(character, :class), level)
-    # Scaled down: items count at most at the effective level (nil: as they are).
-    max_power_level = if is_integer(real) and is_integer(level) and level < real, do: level
+    # Scaled down: items count at most at the effective level (nil: as they are). Boosted
+    # (LevelScaling.boost_level/2): their power is scaled up in proportion to the level gained,
+    # so a level 10 item in its wearer's hands is worth about its level 50 power.
+    max_power_level =
+      cond do
+        is_integer(real) and is_integer(level) and level < real -> level
+        is_integer(real) and is_integer(level) and level > real -> {:scale, level / real}
+        true -> nil
+      end
 
     # A broken item (durability 0, BezgelorWorld.Durability) gives no stats.
     worn =

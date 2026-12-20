@@ -5628,16 +5628,50 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # Scale player `guid` to `level` (BezgelorWorld.LevelScaling) or end its scaling (nil after
-  # `LevelScaling.normalize/2`): its properties are computed again as on an equipment change, its
-  # health and shield keep their fraction of the new maximum, and the zone's players are told its
-  # effective level in Stat 11 (0: none).
+  # `LevelScaling.normalize/2`).
   defp apply_effective_level(state, guid, level) do
-    with %{character: character} = info <- Map.get(state.player_info, guid),
+    rescale(state, guid, fn info ->
+      Map.put(info, :effective_level, LevelScaling.normalize(level, Map.get(info.character, :level) || 1))
+    end)
+  end
+
+  # The level boost of a world with flag 8 (LevelScaling.boost_level/2): on while the player is
+  # alive in the world, off while it is dead (its corpse, its release and the Holo-Crypt).
+  defp apply_boost(state, guid, false) do
+    case Map.get(state.player_info, guid) do
+      %{boost: true} -> rescale(state, guid, &Map.put(&1, :boost, false))
+      _ -> state
+    end
+  end
+
+  defp apply_boost(state, guid, true) do
+    real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
+
+    case Map.get(state.player_info, guid) do
+      %{boost: true} ->
+        state
+
+      %{} ->
+        if LevelScaling.boost_level(state.zone_id, real),
+          do: rescale(state, guid, &Map.put(&1, :boost, true)),
+          else: state
+
+      nil ->
+        state
+    end
+  end
+
+  # Re-derive a player's level after `change` (its properties, equipment, shield and the zone's
+  # Stat 11): its properties are computed again as on an equipment change, its health and shield
+  # keep their fraction of the new maximum (a corpse stays at 0), and the zone's players are told
+  # its effective level in Stat 11 (0: none). Nobody is killed by a change.
+  defp rescale(state, guid, change) do
+    with %{character: character} = info0 <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
-      old_shield = PlayerResources.shield(info)
-      old_shield_max = PlayerResources.shield_max(info)
-      effective = LevelScaling.normalize(level, Map.get(character, :level) || 1)
-      info = Map.put(info, :effective_level, effective)
+      old_shield = PlayerResources.shield(info0)
+      old_shield_max = PlayerResources.shield_max(info0)
+      info = change.(info0)
+      effective = LevelScaling.effective_level(info)
       state = put_in(state.player_info[guid], info)
       state = BezgelorWorld.EquipmentRefresh.refresh(state, guid)
 
@@ -5694,8 +5728,16 @@ defmodule BezgelorWorld.Zone.Instance do
         apply_effective_level(state, guid, level)
 
       _ ->
-        send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), 0)
-        state
+        # Not rallied: a level 50 world (flag 8) boosts a player below the cap while alive.
+        case rally == nil && LevelScaling.boost_level(state.zone_id, real) do
+          level when is_integer(level) ->
+            alive? = (get_in(state.entities, [guid, Access.key(:health)]) || 0) > 0
+            apply_boost(state, guid, alive?)
+
+          _ ->
+            send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), 0)
+            state
+        end
     end
   end
 
@@ -8057,6 +8099,10 @@ defmodule BezgelorWorld.Zone.Instance do
       "Player #{guid} died in zone #{state.zone_id}#{if attacker == :falling, do: " (a fall)", else: ""}"
     )
 
+    # A dead player is at its own level (the boost of LevelScaling ends with life; the corpse
+    # keeps its health at 0, so nothing is killed by the change).
+    state = apply_boost(state, guid, false)
+
     # The event stream records a fall (killer_type :falling) and the kill board shows it
     # (PvpHooks: death reason Falling); scripts get no killer, as for any death by no unit.
     killer = if attacker == :falling, do: nil, else: attacker
@@ -8146,8 +8192,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # healed (a level up while dead did, E6) is still woken rather than left dead while the
   # wake is logged.
   defp revive(state, guid, method, health_fun) do
-    with %{ghost: %{guid: ghost_guid}, connection: connection} = info <- state.player_info[guid],
-         %Entity{} = entity <- state.entities[guid] do
+    with %{ghost: %{guid: ghost_guid}, connection: connection} <- state.player_info[guid],
+         %Entity{} <- state.entities[guid] do
+      # Alive again in the world: the level boost (LevelScaling.boost_level/2) comes back first,
+      # so the health the wake sets is a fraction of the boosted maximum.
+      state = apply_boost(state, guid, true)
+      %{} = info = state.player_info[guid]
+      %Entity{} = entity = state.entities[guid]
       health = health_fun.(entity)
       state = put_in(state.entities[guid], %{entity | health: health})
       Logger.info("Player #{guid} woke up in zone #{state.zone_id} (#{method})")

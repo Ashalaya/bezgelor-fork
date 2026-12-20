@@ -53,25 +53,53 @@ defmodule BezgelorWorld.LevelScaling do
       items again.
   """
 
+  @boost_level 50
+  @boost_flag 8
+
   @doc """
-  The level a player plays at: its effective level when scaled, otherwise its
-  real level. `info` is the zone's player info (`:character`, `:effective_level`).
+  The level a player plays at: 50 while it is boosted (below the cap in a world whose flags have
+  bit 8, see `boost_level/2`), else its effective level when scaled, otherwise its real level.
+  `info` is the zone's player info (`:character`, `:boost`, `:effective_level`).
   """
   @spec level(map()) :: pos_integer()
   def level(info) do
     real = real_level(info)
 
-    case Map.get(info, :effective_level) do
-      level when is_integer(level) and level >= 1 and level < real -> level
-      _ -> real
+    cond do
+      Map.get(info, :boost) == true and real < @boost_level ->
+        @boost_level
+
+      is_integer(Map.get(info, :effective_level)) and Map.get(info, :effective_level) >= 1 and
+          Map.get(info, :effective_level) < real ->
+        Map.get(info, :effective_level)
+
+      true ->
+        real
     end
   end
 
-  @doc "The effective level when the player is scaled, otherwise nil."
+  @doc "The effective level when the player is scaled or boosted, otherwise nil."
   @spec effective_level(map()) :: pos_integer() | nil
   def effective_level(info) do
     level = level(info)
-    if level < real_level(info), do: level
+    if level != real_level(info), do: level
+  end
+
+  @doc """
+  The level a player below the cap is boosted to in a world whose flags have bit 8 (the
+  SuperMall, 3094; Shade's Eve, 3044), else nil. DERIVED (our inference, see
+  docs/design/designed-values.md): World.json has flag 8 on those two worlds only, and the
+  2015 Shade's Eve guide says the instance is level 50 with anyone below the cap boosted up.
+  """
+  @spec boost_level(non_neg_integer(), pos_integer()) :: pos_integer() | nil
+  def boost_level(world_id, real) when is_integer(real) do
+    flags =
+      case BezgelorData.Store.get_world(world_id) do
+        {:ok, %{flags: flags}} when is_integer(flags) -> flags
+        _ -> 0
+      end
+
+    if Bitwise.band(flags, @boost_flag) != 0 and real < @boost_level, do: @boost_level
   end
 
   @doc """
@@ -103,7 +131,8 @@ defmodule BezgelorWorld.LevelScaling do
 
   @doc "Whether the Group Finder rallies a run: normal dungeons and adventures (retail)."
   @spec group_finder_rally?(atom(), non_neg_integer()) :: boolean()
-  def group_finder_rally?(kind, difficulty), do: difficulty == 0 and kind in [:dungeon, :adventure]
+  def group_finder_rally?(kind, difficulty),
+    do: difficulty == 0 and kind in [:dungeon, :adventure]
 
   defp real_level(info), do: max(info |> Map.get(:character, %{}) |> Map.get(:level) || 1, 1)
 end
