@@ -687,27 +687,38 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations).
+  # Cast an improvement's spell on the players near its depot, when no station stands for it. A
+  # station (the Basic Max Health Station 25864, the Basic Attribute Enhancement Station 25697) gives
+  # its buff when used, after its 2 s activation cast, as the client has it: the Attribute station's
+  # spell swaps the action bar for the Damage, Heal and Defense boosters (GitHub 2580), and the
+  # buffs of one stack group (383: health, shield, regen, resistance) replace each other, so casting
+  # every built buff on everyone near swapped them back and forth.
   defp pulse_improvement(state, position, improvement, effect) do
     case Map.get(improvement, :spell4IdDisplay, 0) do
-      0 ->
-        state
+      spell when is_integer(spell) and spell > 0 ->
+        if SettlerStructures.station?(spell),
+          do: state,
+          else: cast_near(state, position, spell, effect)
 
-      spell ->
-        for(
-          {g, _} <- state.player_info,
-          %Entity{position: p, health: hp} <- [state.entities[g]],
-          hp > 0,
-          distance(p, position) <= Settler.buff_range(),
-          do: g
-        )
-        |> Enum.reduce(state, fn g, state ->
-          effect.(
-            state,
-            {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
-          )
-        end)
+      _ ->
+        state
     end
+  end
+
+  defp cast_near(state, position, spell, effect) do
+    for(
+      {g, _} <- state.player_info,
+      %Entity{position: p, health: hp} <- [state.entities[g]],
+      hp > 0,
+      distance(p, position) <= Settler.buff_range(),
+      do: g
+    )
+    |> Enum.reduce(state, fn g, state ->
+      effect.(
+        state,
+        {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
+      )
+    end)
   end
 
   defp depot_info(depot, group, standing) do

@@ -7803,7 +7803,11 @@ messages; everything below is ours.
 - **Settler builds:** a tier's resource costs taken from the bags; it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands; the build credits the
+  the depot when built and every 30 s while it stands, unless a station stands
+  for that spell (a Settler improvement creature whose activation spell it is:
+  the client gives that buff when the station is used, after its 2 s
+  activateSpellCastTime, and the Attribute station's spell swaps the action
+  bar for three boosters, so the zone leaves it to the player, GitHub 2580); the build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
   are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:

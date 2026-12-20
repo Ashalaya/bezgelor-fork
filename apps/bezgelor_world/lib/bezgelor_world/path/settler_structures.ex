@@ -66,6 +66,15 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   end
 
   @doc """
+  Does a station stand for `spell4_id` (a tier's display spell): a Settler improvement creature
+  whose activation spell it is ("Basic Shield Capacity Booster" 25867 for 31497)? Such a station
+  gives its buff when a player uses it (its Creature2 activateSpellCastTime, 2 s), so the zone casts
+  only the display spells no station stands for on the players near the depot.
+  """
+  @spec station?(non_neg_integer()) :: boolean()
+  def station?(spell4_id), do: Map.has_key?(index(), spell4_id)
+
+  @doc """
   Where each unit of the structure stands: `[{creature_id, {x, y, z}, yaw}]`, from the depot's
   position, in `world_id`.
   """

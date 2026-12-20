@@ -86,4 +86,13 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     # The Royal Collegium Camp beside it has neither a creature nor an agreed unit: nothing goes up.
     assert [] = SettlerStructures.units(group(468), 0)
   end
+
+  test "a buff the client gives by using its station is not cast on the players near the depot" do
+    # Basic Shield Capacity Booster 25867 (2 s activation) and the Attribute station 25697 stand for
+    # their spells; the vendors' display spell (40746) has none.
+    assert SettlerStructures.station?(31_497)
+    assert SettlerStructures.station?(31_308)
+    refute SettlerStructures.station?(40_746)
+    refute SettlerStructures.station?(0)
+  end
 end
