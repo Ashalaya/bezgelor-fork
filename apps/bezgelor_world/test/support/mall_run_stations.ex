@@ -222,6 +222,14 @@ defmodule BezgelorWorld.MallRunStations do
         name: "Ferris Wheel Heights",
         scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil}],
         win: &win_ferris/3
+      },
+      # The Doorbuster: the gather at the stores, then each store's door broken, fifteen of its presents
+      # broken and their gifts taken.
+      4537 => %{
+        name: "Doorbuster",
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}],
+        win: &win_doorbuster/3,
+        lose: &lose_doorbuster/1
       }
     }
   end
@@ -235,6 +243,17 @@ defmodule BezgelorWorld.MallRunStations do
   @ferris_gather 4567
   @ferris_marker 49_035
   @ferris_captures 4566
+
+  @doorbuster_gather 4537
+  @doorbuster_marker 48_965
+  @doorbuster_clock 4559
+  # Each store's step, its door and its presents, in the order they open.
+  @doorbuster_stores [
+    {4502, 68_250, 68_190},
+    {4503, 68_329, 68_373},
+    {4504, 68_331, 68_374},
+    {4505, 68_333, 68_375}
+  ]
 
   defp win_bargain(zone, player, others) do
     await_status(zone, @bargain_gather, :active)
@@ -277,11 +296,51 @@ defmodule BezgelorWorld.MallRunStations do
     :ok
   end
 
+  defp win_doorbuster(zone, player, others) do
+    await_status(zone, @doorbuster_gather, :active)
+    gather(zone, [player | others], wl(@doorbuster_marker))
+    await_status(zone, @doorbuster_gather, :succeeded)
+
+    for {step, door, present} <- @doorbuster_stores do
+      await_status(zone, step, :active)
+      for unit <- alive(zone, door), do: break(zone, player, unit)
+
+      presents = alive(zone, present)
+      assert length(presents) >= 15, "only #{length(presents)} presents stand in store #{step}"
+
+      for unit <- Enum.take(presents, 15) do
+        break(zone, player, unit)
+        Instance.loot(zone, player, :vacuum)
+      end
+
+      await_status(zone, step, :succeeded)
+    end
+
+    refute status(zone, @doorbuster_clock) == :failed
+    :ok
+  end
+
+  # The Doorbuster out of time: the time limit fails while the first store is open, the stores stay open and
+  # are played to the last.
+  defp lose_doorbuster({e, out}) do
+    {e, out} = step({e, out}, @doorbuster_gather)
+    {e, o} = PublicEvent.activate(e, @doorbuster_clock, 10)
+    {e, o2} = PublicEvent.fail(e, @doorbuster_clock, 15)
+
+    Enum.reduce(@doorbuster_stores, {e, out ++ o ++ o2}, fn {id, _, _}, acc -> step(acc, id) end)
+  end
+
   # -- small helpers (the tests' own, in one place) ----------------------------------------
 
   defp step({e, out}, id) do
     {e, o} = PublicEvent.succeed(e, id, 10)
     {e, out ++ o}
+  end
+
+  # A player goes to a unit and breaks it.
+  defp break(zone, player, unit) do
+    move(zone, player, unit.entity.position)
+    Instance.damage_creature(zone, unit.entity.guid, player, 100_000_000)
   end
 
   defp gather(zone, players, position), do: for(p <- players, do: move(zone, p, position))
