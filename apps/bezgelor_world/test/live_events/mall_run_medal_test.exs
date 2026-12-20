@@ -84,12 +84,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
       |> Enum.map(&elem(&1, 0))
       |> Enum.sort()
 
-    Enum.reduce_while(open, {e, out}, fn id, {e, out} ->
+    # An objective that would lift the run past `target` is skipped (one goal can carry a run from
+    # bronze to gold), so the run stops at the medal asked for.
+    Enum.reduce(open, {e, out}, fn id, {e, out} ->
       if PublicEvent.medal_tier(e, 0) >= target do
-        {:halt, {e, out}}
+        {e, out}
       else
-        {e, out} = step({e, out}, id)
-        {:cont, {e, out}}
+        {e2, out2} = step({e, out}, id)
+        if PublicEvent.medal_tier(e2, 0) > target, do: {e, out}, else: {e2, out2}
       end
     end)
   end
