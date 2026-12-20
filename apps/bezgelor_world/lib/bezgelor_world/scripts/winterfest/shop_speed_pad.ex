@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopSpeedPad do
 
   @impl true
   def on_enter_range(%{guid: guid}, ctx) do
-    if station_open?(ctx), do: [{:apply_aura, guid, @aura, ctx.owner}], else: []
+    if station_open?(ctx), do: [{:apply_aura, guid, @aura}], else: []
   end
 
   def on_enter_range(_player, _ctx), do: []

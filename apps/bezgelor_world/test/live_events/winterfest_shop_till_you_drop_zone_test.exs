@@ -683,6 +683,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
       flunk("the meter at the chest is #{inspect(meter_values(zone, player))}, not 0")
 
     # Twenty-five units: six heavy (18), two normal (4) and three light (3). The meter reads 100%.
+    eventually(fn -> length(floor(zone, @heavy)) >= 6 end, 5_000) ||
+      flunk("fewer than six heavy gifts on the floor")
+
     assert pick_up_some(zone, player, @heavy, 6) == 6
     assert pick_up_some(zone, player, @normal, 2) == 2
     assert pick_up_some(zone, player, @light, 3) == 3
@@ -710,9 +713,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     [gift | _] = floor(zone, @normal)
     move(zone, player, gift.entity.position)
+    started = System.monotonic_time(:millisecond)
     Instance.activate_unit(zone, player, gift.entity.guid, :cast)
     await_spell_start(77_917)
-    started = System.monotonic_time(:millisecond)
 
     assert Enum.any?(floor(zone, @normal), &(&1.entity.guid == gift.entity.guid)),
            "the gift left the floor before its cast ended"
