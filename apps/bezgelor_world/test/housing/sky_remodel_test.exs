@@ -34,7 +34,9 @@ defmodule BezgelorWorld.Housing.SkyRemodelTest do
     end
 
     test "the use is an event the engine counts" do
-      assert Engine.probes({:item_consumed, @sky_remodel}) == [{:item_consume, @sky_remodel, 0, 1}]
+      assert Engine.probes({:item_consumed, @sky_remodel}) == [
+               {:item_consume, @sky_remodel, 0, 1}
+             ]
     end
   end
 
@@ -48,9 +50,14 @@ defmodule BezgelorWorld.Housing.SkyRemodelTest do
     end
 
     test "is granted once achievement 6873 is completed" do
-      facts = %{achievements: MapSet.new([@sky_achievement]), achievement_data: %{}, titles: MapSet.new()}
+      facts = %{
+        achievements: MapSet.new([@sky_achievement]),
+        achievement_data: %{},
+        titles: MapSet.new()
+      }
 
-      assert {:ok, %{sky_wallpaper_id: @sky}, _prices} = Rules.remodel(@residence, %{sky: @sky}, facts)
+      assert {:ok, %{sky_wallpaper_id: @sky}, _prices} =
+               Rules.remodel(@residence, %{sky: @sky}, facts)
     end
 
     test "without facts the rule is not read (remodel/2 keeps its contract)" do
