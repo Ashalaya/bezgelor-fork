@@ -18325,6 +18325,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `opening`, `main_event`, `main_event_objective`, `redraw`); `PublicEvent.Run.draw/2`, `Run.draw_again/3`. Status:
   derived (that a run is five stations and a finale is the contributor's and retail's account), designed (the
   draw and the seed).
+- **A station that breaks while a run plays it** (2026-12-20, designed). The run does not skip it: the run waits at its
+  step, the shoppers can leave through the Mall Exit Portal unpaid, and a game master moves it on with
+  `/c event advance 679 <objective> 100` for each open step (100 is more than any step of the run asks for; a gather
+  takes it from a second after it opened). `test/live_events/mall_run_gm_advance_test.exs` moves every step so.
+- **A gather waits a minute for the missing** (2026-12-20, designed). "Everyone gather ..." asks for every member of the
+  run in its area, so one idle shopper held the run for all. Once somebody has stood at the marker for 60 s without a
+  break the gather is done (`Scripts.Winterfest.Gathers`): longer than the walk from one station to the next, short
+  enough to wait out. How retail treated a missing member is not recorded. Provenance `guess`.
+- **Killed slanks come back** (2026-12-20, designed). The slanks of the Ferris Wheel Heights can be fought, and an
+  instance's units stay dead, so a group that killed all 24 could not finish the captures (4566). The station's slanks
+  and nests are restocked when its gather opens, and its slanks 10 s after the last one died
+  (`Scripts.Winterfest.FerrisWheel`), without loot, as the Doorbuster's presents are. Provenance `guess`.
+- **A taken plushie counts again after five minutes** (`Zone.Instance`, a used unit's life): the store holds forty for the
+  forty the step asks for, so a shopper alone who cannot get at one is held up for at most that long.
 - **A run redraws when it ends** (2026-12-19): the zone draws a run on every entry
   (`Zone.PublicEvents.start/4`): the first entry draws from a fresh seed, and a later one works the seed forward
   from the run that ended (`Run.draw_again/3`), so leaving the mall and coming back does not play the same five
