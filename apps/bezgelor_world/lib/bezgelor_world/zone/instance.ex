@@ -8453,14 +8453,17 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp check_builder_watchers(state, guid, %{character: %{class: 1}, auras: auras} = info)
-       when map_size(auras) > 0 do
+  # The Warrior's Kinetic Energy and the Medic's Actuators (In Flux) also change outside a spell
+  # (drain, regeneration): their range buffs follow them here.
+  defp check_builder_watchers(state, guid, %{character: %{class: class}, auras: auras} = info)
+       when class in [1, 4] and map_size(auras) > 0 do
     if Procs.watches_vital_changes?(auras) do
-      # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive.
+      # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive; the range buffs
+      # check the resource and their own buff.
       met? = fn prerequisite, holder, _other ->
         at = now()
         active = for {_id, aura} <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
-        unit = %{guid: guid, class: 1, vitals: info.vitals, auras: active}
+        unit = %{guid: guid, class: class, vitals: info.vitals, auras: active}
         holder == guid and BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
       end
 

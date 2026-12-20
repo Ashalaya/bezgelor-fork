@@ -184,8 +184,27 @@ defmodule BezgelorWorld.Spell.Procs do
   # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event.
   @multi_heal_rows [141_665, 141_551]
 
-  # Only verified automatic shutoffs listen for this event.
-  @vital_changed_rows [210_339, 210_455, 210_642]
+  # Only verified automatic shutoffs listen for this event, and the AMPs that hold a buff while a
+  # resource is in a range, each with its buff row and its removal row, both under a condition on
+  # the resource: Kinetic Fury ("While above ? Kinetic Energy gain an Empower", 141700 at 500, 147349
+  # at 750, 147382 removes both below 500), Kinetic Buffer and Full Defense ("While above ? Kinetic
+  # Energy gain a Defense", 148129/148130, 147855/147856), the Medic's In Flux ("While between ? and ?
+  # Actuators gain an Empower", 147232/147235). The Engineer's Volatility AMPs stay off: their buffs
+  # have no removal row, duration or persistence, so they would never end.
+  @vital_changed_rows [
+    210_339,
+    210_455,
+    210_642,
+    141_700,
+    147_349,
+    147_382,
+    148_129,
+    148_130,
+    147_855,
+    147_856,
+    147_232,
+    147_235
+  ]
 
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct
   # hits that consume it. The cast and its ordinary damage proxy have
