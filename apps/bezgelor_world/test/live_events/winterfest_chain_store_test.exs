@@ -26,7 +26,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
-  alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
   @event 679
   @station 4479
@@ -42,37 +42,39 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
   @friendly 219
   # (an earlier step of the run: the store's step is not yet its turn while it is active)
   @before 4388
+  # The station's group in the run: its gather step, then the store's goal.
+  @gather 4615
 
   # The run's lines for the store, as the definition will carry them (the store's own goal, its
   # optional lose rule and its three-minute goal; the goal is not may_fail, a catch fails 4540 only).
-  defp definition(sequence \\ [[@station]]) do
+  defp definition(sequence \\ [[@station]], run \\ nil) do
+    event = %{
+      "id" => @event,
+      "start" => %{"kind" => "script"},
+      "anchor" => [434.739, -885.248, 496.667],
+      "radius" => 200,
+      "sequence" => sequence,
+      "alongside" => %{"#{@station}" => [@timer, @lose_rule]},
+      "succeed_with" => %{"#{@station}" => [@timer]},
+      "may_fail" => [@timer, @lose_rule],
+      "not_required" => [@timer, @lose_rule],
+      "credit" => %{"#{@station}" => %{"activate" => [@trinket]}}
+    }
+
     [d] =
       Definitions.parse(%{
-        "events" => [
-          %{
-            "id" => @event,
-            "start" => %{"kind" => "script"},
-            "anchor" => [434.739, -885.248, 496.667],
-            "radius" => 200,
-            "sequence" => sequence,
-            "alongside" => %{"#{@station}" => [@timer, @lose_rule]},
-            "succeed_with" => %{"#{@station}" => [@timer]},
-            "may_fail" => [@timer, @lose_rule],
-            "not_required" => [@timer, @lose_rule],
-            "credit" => %{"#{@station}" => %{"activate" => [@trinket]}}
-          }
-        ]
+        "events" => [if(run, do: Map.put(event, "run", run), else: event)]
       })
       |> Map.values()
 
     d
   end
 
-  defp zone(sequence \\ [[@station]]) do
+  defp zone(sequence \\ [[@station]], run \\ nil) do
     start_zone(
       world_id: @mall,
       instance_id: 4_502 + System.unique_integer([:positive]),
-      public_events: [definition(sequence)],
+      public_events: [definition(sequence, run)],
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.ChainStore, nil},
         {:map, :all, BezgelorWorld.LiveEvents.WinterfestChainStoreTest.Relay, nil}
@@ -165,6 +167,20 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
            "succeed_with: the three-minute goal did not succeed with the store"
 
     assert script_errors(zone) == []
+  end
+
+  test "a timed-out store is not recorded as won: its station's time goal is found through the real definition" do
+    # The run's station: the gather, then the store. The engine finds a station by its first step
+    # (`Run.station_id/2`) and checks the time goal under that id (`station_timed_out?`), so the
+    # goal of a store that ran out is found only when `run.time_goals` is keyed by the gather.
+    group = [[@gather], [@station]]
+    d = definition(group, %{"stations" => [group], "time_goals" => %{"#{@station}" => @timer}})
+
+    station = Run.station_won(d, @station)
+    assert station == @gather, "the store's station is #{inspect(station)}, not its first step"
+
+    assert Run.time_goal(d, station) == @timer,
+           "the store's station has no time goal: a timed-out store would be recorded as won"
   end
 
   test "a trinket used before the store's step opens does not open it, by either use" do
