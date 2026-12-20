@@ -180,6 +180,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
        when kind in [:unit, :portal],
        do: first_ok(cids, c, o, index, id, &portal_or_unit(&1, o, id, c, index))
 
+  defp run(%{kind: :lit_door, claim: %{"creatures" => cids}} = c, o, index, id),
+    do: first_ok(cids, c, o, index, id, &light_and_walk(&1, o, id, c, index))
+
   defp run(c, _o, _index, _id), do: {:error, "no drill for #{inspect(c.kind)}"}
 
   defp first_ok(candidates, c, o, index, id, try_one) do
@@ -404,6 +407,43 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
         press(zone, guid, unit)
         expect_move(id, c, index, to)
       end
+    end
+  end
+
+  # A step that lights a pad: walked onto before the step it moves nobody; using the step's unit credits the
+  # step and moves nobody either; then the pad, left and walked onto again, takes the player through (the move
+  # itself is the connection's, `Instances.portal_interact/2`: Zone.BlindingLightTest).
+  defp light_and_walk(pad, o, id, c, index) do
+    with :ok <- clickable(o.data),
+         [{world, near_at} | _] <- unit_spots(o.data, o),
+         [{^world, pad_at} | _] <- unit_spots(pad, o),
+         zone = zone_for(world),
+         {:ok, unit, unit_at} <- live_unit(zone, o.data, near_at),
+         {:ok, stand} <- standing_spot(c, world, unit_at, o.data),
+         :ok <- in_reach(o.data, stand, unit_at) do
+      {guid, shown_ids, conn} = enter_at(zone, id, stand)
+      onto = [stand, pad_at]
+
+      with :ok <- shown(shown_ids, o.data),
+           :ok <- shown(shown_ids, pad),
+           :ok <- walk(zone, guid, conn, onto ++ [stand]),
+           {:dark, false} <- {:dark, moved?(conn)},
+           _ = press(zone, guid, unit),
+           :ok <- credited(id, c, index),
+           {:step, false} <- {:step, moved?(conn)} do
+        walk(zone, guid, conn, onto)
+
+        if moved?(conn),
+          do: :ok,
+          else: {:error, "walking onto the lit pad #{pad} moved nobody"}
+      else
+        {:dark, true} -> {:error, "the pad #{pad} moved the player before the step"}
+        {:step, true} -> {:error, "the step itself moved the player"}
+        error -> error
+      end
+    else
+      [] -> {:error, "no spawn of Creature2 #{o.data} or #{pad}"}
+      error -> error
     end
   end
 

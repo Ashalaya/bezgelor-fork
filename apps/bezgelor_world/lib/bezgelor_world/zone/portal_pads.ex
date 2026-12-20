@@ -67,6 +67,10 @@ defmodule BezgelorWorld.Zone.PortalPads do
   has one. Applied only when every such prerequisite is one the server reads from the quest log
   alone (`Zone.VisibilityGates.quest_gate?/1`); another pad keeps firing as before.
 
+  A door without a press follows the same rule: the Exit Teleporter of the Recombination Chamber (33884,
+  "Blinding Light" 6882) plays AP_State1_Idle (1120) under 12104, the quest's objective 2 done (the panel
+  beside it used), and AP_State0_Idle (1118) otherwise.
+
   Designed (docs/design/designed-values.md, "Instanced maps"): the fraction of the hit radius,
   and that a portal of these types is used by walking into it. Logs `[Portal]`; telemetry
   `[:bezgelor, :portal_pad, :use]` with `creature_id` and `world_id`.
@@ -179,12 +183,45 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  # The doors without a press among a zone's creatures (`walk_in_door?/1`); they have no dim look.
+  # The doors without a press among a zone's creatures (`walk_in_door?/1`), each with its look rule.
   defp doors(creatures) do
     for id <- creatures |> Creatures.list() |> Enum.map(& &1.entity.creature_id) |> Enum.uniq(),
         walk_in_door?(id),
         into: %{},
-        do: {id, nil}
+        do: {id, lit_rule(id)}
+  end
+
+  # Prerequisite type QuestObjective (`Spell.Prerequisite`): objective `value` of quest `objectId` is done.
+  @quest_objective 68
+  @equal 1
+
+  @doc """
+  Does using a unit of Creature2 `creature_id` light one of `pads`: is the step the unit serves (its
+  `questAnimStateId`, a quest, and `questAnimObjectiveIndex`) the one a pad's look asks for? The Exit
+  Teleporter Panel (33443) of "Blinding Light" (6882, objective 2) and the Exit Teleporter (33884). Such a
+  switch stays where it is once used: the pad is what the player goes on to.
+  """
+  @spec switch?([pad()], non_neg_integer()) :: boolean()
+  def switch?(pads, creature_id) do
+    with [_ | _] = rules <- for(%{lit: [_ | _] = rule} <- pads, do: rule),
+         {:ok, unit} <- Store.get_creature_full(creature_id),
+         quest when is_integer(quest) and quest > 0 <- Map.get(unit, :questAnimStateId) do
+      step = {quest, Map.get(unit, :questAnimObjectiveIndex) || 0}
+      Enum.any?(rules, fn rule -> Enum.any?(rule, fn {_sequence, p} -> asked_step(p) == step end) end)
+    else
+      _ -> false
+    end
+  end
+
+  # The quest step a prerequisite asks to be done, `{quest, objective index}`, or nil.
+  defp asked_step(prerequisite) do
+    case Store.get_prerequisite(prerequisite) do
+      {:ok, %{prerequisiteTypeId0: @quest_objective, prerequisiteComparisonId0: @equal} = row} ->
+        {row.objectId0, row.value0}
+
+      _ ->
+        nil
+    end
   end
 
   defp no_activate_spell?(creature),

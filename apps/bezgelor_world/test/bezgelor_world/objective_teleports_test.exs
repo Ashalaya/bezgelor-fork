@@ -230,8 +230,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
 
     # The eight hand-written entries with a destination (Enter the Station's two, Last Resistance, A Daring
     # Escape, Camp Icefury's ship controls, the Celestion portal, the whirlwind of 5515, the Woodhaven
-    # hoverbike) and the two generated
-    # ones (13949, the panel 33443), and five doors with their ways back (ten units: four Eastern, Deadrock
+    # hoverbike) and the generated
+    # one (13949), the Recombination Chamber's Exit Teleporter (33884, issue 2747), and five doors with their ways back (ten units: four Eastern, Deadrock
     # Prison's trap door), five more doors with theirs (ten units: the Slave Den, the Whitevale Geyser,
     # the Spider Burrow, the Exile War Room's levers, Viscera Enclave's vending machine) and the
     # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (each faction's dynamo in,
