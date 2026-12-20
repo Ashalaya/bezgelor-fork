@@ -6181,6 +6181,13 @@ in that zone (Ravenous Ravine: Specialist Millburn 27367 and Specialist Fifield 
 the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). WorldLocation2 21155 is
 in `TERRAIN_MARKERS`: its three Expedition Supplies of Picking Up the Pieces (6155) stand on the terrain, not at the
 centre's -692.8, under the camp where the 65 units players saw in its area stand (-604.5 to -585.5).
+Sightings of two units with one name (2026-12-20, #2686): the archive keys a creature by its name, so one unit had the
+sightings of both, often one faction's of the other's. A quest's unit that stood nowhere gets its own back
+(`tools/spawn_importer/jabbithole_spawns.py`, step 5; provenance derived): those inside its step's marker, or all when
+no quest of the world names the other unit; a giver of one faction, the one among the most units of its faction within
+45 m (the radius is our choice; the camps are 400 to 700 m apart); where the client shows each unit to one faction
+only, both on each spot. 23 units: 8 of the Northern Wastes, 9 of the Crimson Badlands, 4 of Farside, 2 of Star-Comm
+Basin. Not seen in a client.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
