@@ -297,6 +297,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         })
 
         Process.sleep(400)
+        drain_cast_packets()
 
         log =
           if rem(tick, 5) == 0 do
@@ -310,6 +311,30 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
           end
 
         fight(zone, player, class, kit, t0, last_hp, tick + 1, log, ids, limit)
+    end
+  end
+
+  # Cast outcomes the fight's presses got: ServerSpellGo (started) and ServerSpellCastResult
+  # (rejected, with its CastResult code), counted in the process dictionary per stage.
+  defp drain_cast_packets do
+    receive do
+      {:sent, :server_spell_go, _data, _} ->
+        Process.put(:casts_go, Process.get(:casts_go, 0) + 1)
+        drain_cast_packets()
+
+      {:sent, :server_spell_cast_result, data, _} ->
+        r = BezgelorProtocol.PacketReader.new(data)
+        {_, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+        {_, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
+        {code, _} = BezgelorProtocol.PacketReader.read_bits(r, 9)
+        counts = Process.get(:casts_result, %{})
+        Process.put(:casts_result, Map.update(counts, code, 1, &(&1 + 1)))
+        drain_cast_packets()
+
+      {:sent, _, _, _} ->
+        drain_cast_packets()
+    after
+      0 -> :ok
     end
   end
 
@@ -482,6 +507,13 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
           )
 
         {e, left} = snapshot(zone, player, ids)
+
+        IO.puts(
+          "CASTS class=#{@lclass} level=#{@level} stage=#{stage} go=#{Process.get(:casts_go, 0)} results=#{inspect(Process.get(:casts_result, %{}), charlists: :as_lists)}"
+        )
+
+        Process.put(:casts_go, 0)
+        Process.put(:casts_result, %{})
 
         # The stage's target hit points at its start (max health of the units standing), and the
         # damage per second the player's kills of them took (targets / time to kill).
