@@ -403,6 +403,14 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     pick_up_some(zone, stayer, @light, 1)
     bank_and_wait(zone, stayer, 1)
+    before = count(zone, @shop_count)
+
+    # The same character comes back with empty hands: its two gifts were dropped when it left, so
+    # its one new gift banks as one, not as three.
+    back = enter_player(zone, id)
+    assert pick_up_some(zone, back, @light, 1) == 1
+    bank_and_wait(zone, back, 1)
+    assert count(zone, @shop_count) == before + 1
 
     assert script_errors(zone) == []
   end
