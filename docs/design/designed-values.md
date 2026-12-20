@@ -18821,3 +18821,14 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
   (LevelScaling); the client's reading (IsRallied or IsMentoring) is to be checked by the owner on vm1 (see the report).
 - **Kill experience, quest credit, loot, gear and consumable level checks use the real level.** Provenance
   `reference` (the code paths are unchanged: `KillExperience.for_kill` reads the entity's real level).
+
+- **No kill experience while boosted (SuperMall, Shade's Eve).** Provenance `guess`; status: our choice, not a
+  retail value. Basis: the mall's units are level 50, so a boosted level 10 killing them would level up quickly
+  (a level 10 kill of a level 50 turret gives 36 XP, of a bot 60, at level 35 a bot gives 4,713), which would be a
+  levelling shortcut. Kill experience is zero while `boost` is set (`Zone.Instance.grant_kill_experience/3`); quest
+  and event rewards are unchanged, and so are kills outside a flag-8 world. The alternative (a same-level cap) was
+  not chosen.
+- **Persistence.** Provenance `derived`. The experience and level the zone saves are the real ones (the quest store
+  `save_experience` writes what `PlayerQuests.grant_xp` computes from the real level). Tested in
+  `test/live_events/mall_level_db_test.exs`: after a kill, leaving, a death and a disconnect that leaves the zone,
+  the saved XP and level are 1000 and 10. A server restart is not tested live (the zone's state is simply gone).
