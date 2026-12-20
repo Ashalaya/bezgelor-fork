@@ -439,7 +439,7 @@ defmodule BezgelorWorld.Housing.Rules do
   @spec remodel(map(), map(), map() | nil) ::
           {:ok, map(), [{pos_integer(), pos_integer()}]}
           | {:error, :invalid_option | :locked}
-  def remodel(residence, request, facts \\ nil) do
+  def remodel(residence, request, facts) do
     Enum.reduce_while(@remodel_fields, {:ok, %{}, []}, fn {key, column, kind},
                                                           {:ok, attrs, prices} ->
       case Map.get(request, key, 0) do

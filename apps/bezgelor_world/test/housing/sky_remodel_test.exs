@@ -60,8 +60,8 @@ defmodule BezgelorWorld.Housing.SkyRemodelTest do
                Rules.remodel(@residence, %{sky: @sky}, facts)
     end
 
-    test "without facts the rule is not read (remodel/2 keeps its contract)" do
-      assert {:ok, %{sky_wallpaper_id: @sky}, _} = Rules.remodel(@residence, %{sky: @sky})
+    test "with no facts (nil) no prerequisite is read" do
+      assert {:ok, %{sky_wallpaper_id: @sky}, _} = Rules.remodel(@residence, %{sky: @sky}, nil)
     end
   end
 end
