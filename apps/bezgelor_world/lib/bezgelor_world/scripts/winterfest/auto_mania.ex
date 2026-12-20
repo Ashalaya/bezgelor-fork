@@ -18,15 +18,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
       attacked (the client's rows give the four Salesbots 218 and the Helperbot 219; 219 in the mall
       is our placement, see the designed-values entry);
     * while hostile they walk a circuit of the store floor at #{3.0} m/s and fight what they meet;
-    * when the station is over (its count done, its 210 s gate failed, or the run ended) they stop,
+    * when the station is over (its count done, or the run ended) they stop,
       drop their fight and stand on the mall's faction again where they halted, with the circuit off
       their AI so no idle tick walks them on;
     * the optional "Don't die from the Salesbots and Helperbots" (4525) is credited for display and
-      gates nothing: the bots go on attacking until the count is done or the gate fails;
-    * a station whose 210 s gate ran out is closed: the display count and the Chua display are made
-      done so the run goes on to its next step (as the Bargain Basement does), and "don't die" is
-      failed, not credited. The gate is the station's time goal (`run.time_goals`), so the run does
-      not count the closed station as won and pays nothing for it.
+      gates nothing: the bots go on attacking until the count is done;
+    * the 210 s gate (4527) costs only its own bonus: when it runs out the station goes on, with the
+      bots in the room, until the count is done, and the station is won and paid as one done in time
+      (retail, recordings C and E: "the 3:30 ran out and the station went on to 18").
   """
   use BezgelorWorld.Script, public_event: 679
 
@@ -34,9 +33,6 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
 
   @event 679
   @displays 4568
-  @chua 5102
-  @gate 4527
-  @no_deaths 4525
   @salesbots [68_266, 72_461, 72_464, 72_468]
   @helperbot 68_286
   @bots @salesbots ++ [@helperbot]
@@ -72,47 +68,13 @@ defmodule BezgelorWorld.Scripts.Winterfest.AutoMania do
 
   @doc """
   Are the bots out for these objective statuses (`%{objective_id => status}`)? They are while the
-  display count runs and its 210 s gate has not run out.
+  display count runs. The 210 s gate (4527) running out does not change it: retail's station went on
+  after the clock (recordings C and E) until the count was done, with the bots in the room.
   """
   def raiding?(statuses) when is_map(statuses),
-    do: Map.get(statuses, @displays) == :active and Map.get(statuses, @gate) != :failed
+    do: Map.get(statuses, @displays) == :active
 
   def raiding?(_statuses), do: false
-
-  @doc """
-  The actions that close the station from its objectives' statuses (`%{objective id => status}`):
-  when the gate has run out with the display count still open, the optional "don't die" is failed
-  and the count and the Chua display are made done, so the run goes on. The run does not count the
-  station as won (the gate is its time goal). Nothing otherwise.
-  """
-  @spec closing(map()) :: [tuple()]
-  def closing(statuses) do
-    if Map.get(statuses, @gate) == :failed and Map.get(statuses, @displays) == :active do
-      fail_optional =
-        if Map.get(statuses, @no_deaths) == :active,
-          do: [{:public_event, :fail, @event, @no_deaths}],
-          else: []
-
-      fail_optional ++
-        [
-          {:public_event, :succeed, @event, @displays},
-          {:public_event, :succeed, @event, @chua}
-        ]
-    else
-      []
-    end
-  end
-
-  # The gate's own failure (its 210 s ran out) closes the station at once.
-  @impl true
-  def on_objective_status(@gate, _count, ctx) do
-    case closing(station(ctx)) do
-      [] -> :ok
-      actions -> actions
-    end
-  end
-
-  def on_objective_status(_objective_id, _count, _ctx), do: :ok
 
   @impl true
   def on_load(_ctx), do: {[{:timer, :tick, @tick_ms}], %{out?: false}}
