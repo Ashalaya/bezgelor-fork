@@ -222,8 +222,70 @@ defmodule BezgelorWorld.MallRunStations do
         name: "Ferris Wheel Heights",
         scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil}],
         win: &win_ferris/3
+      },
+      # AutoMania: the gather inside the store (WorldLocation2 48958), then one player's pass over the
+      # six mount displays (the step counts six); lost when the 210 s gate (4527) runs out.
+      4526 => %{
+        name: "AutoMania",
+        scripts: [{:public_event, [@event], BezgelorWorld.Scripts.Winterfest.AutoMania, nil}],
+        win: &win_automania/3,
+        lose: &lose_automania/1
       }
     }
+  end
+
+  @automania_gather 4526
+  @automania_marker 48_958
+  @automania_displays 4568
+  @automania_chua 5102
+  @automania_gate 4527
+  @automania_no_deaths 4525
+  @automania_display_ids [68_507, 68_508, 68_509, 68_510, 68_511, 68_513]
+
+  defp win_automania(zone, player, others) do
+    await_status(zone, @automania_gather, :active)
+    gather(zone, [player | others], wl(@automania_marker))
+    await_status(zone, @automania_gather, :succeeded)
+    await_status(zone, @automania_displays, :active)
+
+    # The store's bots are level 50: the players are given health the fight cannot take.
+    for p <- [player | others],
+        do: Instance.update_entity(zone, p, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+
+    units =
+      for id <- @automania_display_ids,
+          c <- creatures_of(zone, id, wl(@automania_marker), 60.0),
+          do: c.entity.guid
+
+    assert length(units) == 6, "the store holds #{length(units)} of the six displays"
+
+    for {unit, n} <- Enum.with_index(units, 1) do
+      Instance.activate_unit(zone, player, unit, :cast, 1)
+
+      assert eventually(fn -> count(zone, @automania_displays) == n end, 5_000) ||
+               flunk("display #{n} did not count: #{inspect(running(zone))}")
+    end
+
+    await_status(zone, @automania_displays, :succeeded, 15_000)
+    await_status(zone, @automania_chua, :succeeded)
+    :ok
+  end
+
+  # AutoMania run out of time as the game plays it: the gather is done, the gate and "don't die" fail,
+  # and the station's script then makes the display count and the Chua display done.
+  defp lose_automania({e, out}) do
+    {e, out} = step({e, out}, @automania_gather)
+    {e, o1} = PublicEvent.fail(e, @automania_gate, 15)
+    {e, o2} = PublicEvent.fail(e, @automania_no_deaths, 15)
+    {e, out} = step({e, out ++ o1 ++ o2}, @automania_displays)
+    step({e, out}, @automania_chua)
+  end
+
+  defp count(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
+    end
   end
 
   @bargain_gather 4609
