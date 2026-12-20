@@ -162,11 +162,18 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     assert spell in started,
            "item #{item_id}: spell #{spell} not started, started #{inspect(started)}"
 
-    entries =
-      for {:server_spell_go, d} <- sent, entry <- go_effects(d, guid), do: entry
+    entries = for {:server_spell_go, d} <- sent, entry <- go_effects(d, guid), do: entry
 
-    assert {row.id, row.durationTime} in entries,
-           "item #{item_id}: #{inspect({row.id, row.durationTime})} not in #{inspect(entries)}"
+    case row do
+      # The cider: a Proxy (type 26) that casts its one second visual (dataBits01) every five seconds
+      %{effectType: 26, dataBits01: tick} ->
+        assert tick in started,
+               "item #{item_id}: tick spell #{tick} not cast, started #{inspect(started)}"
+
+      _ ->
+        assert {row.id, row.durationTime} in entries,
+               "item #{item_id}: #{inspect({row.id, row.durationTime})} not in #{inspect(entries)}"
+    end
   end
 
   # ServerSpellGo (see `SpellTargetInfo`): the {effect id, time remaining} entries listed for `guid`
@@ -213,7 +220,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     receive do
       {:sent, op, d} -> [{op, d} | drain()]
     after
-      700 -> []
+      6_500 -> []
     end
   end
 
