@@ -531,6 +531,25 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   defp settler_depot(state, _guid, _info, _unit_id, _creature_id, _path), do: state
 
+  # A group that needs another standing first (Vendbot 9000 after the Invasion Point) is refused,
+  # with its own result, until it does.
+  defp outpost_ready(state, guid, info, group) do
+    if Settler.outpost_ready?(group, hooks(state).settler.improvements, now()) do
+      :ok
+    else
+      Logger.warning(
+        "[Path] #{guid} build of group #{group.id} refused: needs group #{group.pathSettlerImprovementGroupIdOutpostRequired} first"
+      )
+
+      send_to(info, %W.ServerPathSettlerBuildResult{
+        result: Settler.result_refused(),
+        path_settler_improvement_group_id: group.id
+      })
+
+      {:refused, state}
+    end
+  end
+
   @doc """
   ClientPathSettlerImprovementBuildTier: build `tier` of `group_id` at the
   depot the player opened (it must be within reach): costs from the bags,
@@ -547,6 +566,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
          true <- distance(pos, depot_pos) <= @interact_range * 2,
          %{} = group <- PathData.row(:improvement_group, group_id),
          true <- group.creature2IdDepot == depot_creature,
+         :ok <- outpost_ready(state, guid, info, group),
          %{} = improvement <- Settler.tier(group, tier),
          %{} = hub <- PathData.row(:settler_hub, group.pathSettlerHubId) do
       costs = Settler.costs(hub, improvement)
@@ -570,6 +590,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
           state
       end
     else
+      {:refused, state} ->
+        state
+
       _ ->
         Logger.warning(
           "[Path] #{guid} build of group #{group_id} tier #{tier} refused: not at its depot"

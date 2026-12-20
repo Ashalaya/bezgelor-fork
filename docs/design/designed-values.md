@@ -7810,8 +7810,10 @@ messages; everything below is ours.
   bar for three boosters, so the zone leaves it to the player, GitHub 2580); the build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
-  are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
-  designed.
+  are zone memory (lost on restart). BuildResult 0 built, 1 refused; a group
+  with pathSettlerImprovementGroupIdOutpostRequired is refused until that
+  group stands (Vendbot 9000 after the Invasion Point, 74 groups; client
+  table, retail recording). Status: designed.
 - **Settler structures** (2026-12-05): while an improvement stands, its
   structure stands too, and goes when it ends; building another tier replaces
   it. The structure of a tier is the creature whose activation spell is the
