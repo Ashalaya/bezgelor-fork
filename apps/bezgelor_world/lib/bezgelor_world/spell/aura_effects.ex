@@ -1062,26 +1062,35 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   read from the creature table once (37 of the 445 spells with a caster-only CCState row are in it).
   """
   @spec activate_spell?(term()) :: boolean()
-  def activate_spell?(spell4_id) do
-    set =
-      case :persistent_term.get({__MODULE__, :activate_spells}, nil) do
-        nil ->
-          set =
-            for c <- BezgelorData.Store.list(:creatures_full),
-                k <- 0..3,
-                id = Map.get(c, :"spell4IdActivate0#{k}"),
-                is_integer(id) and id > 0,
-                into: MapSet.new(),
-                do: id
+  def activate_spell?(spell4_id), do: MapSet.member?(activate_spells(), spell4_id)
 
-          if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :activate_spells}, set)
-          set
+  @doc """
+  Build the set `activate_spell?/1` reads, now, not in the first zone to ask (`BezgelorWorld.Warmup`): the
+  first timed control effect a player cast on themselves read every Creature2 row there.
+  """
+  @spec warm() :: :ok
+  def warm do
+    activate_spells()
+    :ok
+  end
 
-        set ->
-          set
-      end
+  defp activate_spells do
+    case :persistent_term.get({__MODULE__, :activate_spells}, nil) do
+      nil ->
+        set =
+          for c <- BezgelorData.Store.list(:creatures_full),
+              k <- 0..3,
+              id = Map.get(c, :"spell4IdActivate0#{k}"),
+              is_integer(id) and id > 0,
+              into: MapSet.new(),
+              do: id
 
-    MapSet.member?(set, spell4_id)
+        if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :activate_spells}, set)
+        set
+
+      set ->
+        set
+    end
   end
 
   # As Caster's damage check (NexusForever target.CanAttack(caster)).

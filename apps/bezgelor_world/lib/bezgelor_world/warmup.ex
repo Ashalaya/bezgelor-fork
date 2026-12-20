@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Warmup do
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},
     {:creature_combat, &BezgelorWorld.Zone.CreatureCombat.warm/0},
+    {:activate_spells, &BezgelorWorld.Spell.AuraEffects.warm/0},
     {:loot, &BezgelorData.Loot.families/0},
     {:creature_abilities, &BezgelorData.CreatureAbilities.index/0},
     {:creature_data, &__MODULE__.creature_data/0}

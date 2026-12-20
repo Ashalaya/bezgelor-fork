@@ -18,6 +18,7 @@ defmodule BezgelorWorld.WarmupTest do
     TagAuras
   }
 
+  alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Zone.Pets
 
   @moduletag timeout: 300_000
@@ -35,7 +36,8 @@ defmodule BezgelorWorld.WarmupTest do
     Communicator,
     Challenge,
     Faction,
-    BezgelorWorld.Zone.CreatureCombat
+    BezgelorWorld.Zone.CreatureCombat,
+    AuraEffects
   ]
 
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
@@ -107,6 +109,7 @@ defmodule BezgelorWorld.WarmupTest do
     Challenge.area_index()
     Pets.pet_attack(33_353)
     Pets.swing_phase(33_353, 1)
+    AuraEffects.activate_spell?(1)
   end
 
   setup do
@@ -166,6 +169,17 @@ defmodule BezgelorWorld.WarmupTest do
     Warmup.run()
 
     assert scans(fn -> Relations.faction_group_creatures(1) end) == []
+  end
+
+  # The first timed control effect a player casts on themselves (AuraEffects, every Creature2 row: 0.8 to 1.2 s
+  # in the zone).
+  test "after run/0 the first look for an activate spell reads no table" do
+    assert :creatures_full in scans(fn -> AuraEffects.activate_spell?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> AuraEffects.activate_spell?(1) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

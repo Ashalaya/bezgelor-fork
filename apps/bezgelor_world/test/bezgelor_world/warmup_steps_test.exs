@@ -9,6 +9,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
   @moduletag :no_client_data
 
   alias BezgelorWorld.Quest.{Communicator, Relations, ScanSteps, StarterItems, TagAuras}
+  alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Warmup
 
   test "the first use of a unit finds its tables built at start-up" do
@@ -23,5 +24,9 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   test "the first accept of a faction group kill quest finds its table built at start-up" do
     assert {:faction_group_creatures, &Relations.warm_faction_groups/0} in Warmup.steps()
+  end
+
+  test "the first timed control effect of a player on themselves finds its table built at start-up" do
+    assert {:activate_spells, &AuraEffects.warm/0} in Warmup.steps()
   end
 end
