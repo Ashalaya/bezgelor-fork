@@ -373,7 +373,11 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     Process.put(:rejected, [])
     abilities = if kit.damage == [], do: kit.all, else: kit.damage
     blocked = Process.get(:blocked, %{})
-    ready = Enum.reject(abilities, &(Map.get(blocked, &1, 0) > now))
+    # (the pause is off: the rotation presses in turn, as before the refusal rule)
+    ready =
+      if System.get_env("LV_PAUSE") == "1",
+        do: Enum.reject(abilities, &(Map.get(blocked, &1, 0) > now)),
+        else: abilities
 
     if ready == [], do: abilities, else: ready
   end
