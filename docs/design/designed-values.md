@@ -9318,6 +9318,14 @@ stated.
   Murgh Hut", have no spawn in the captures, NexusForever or the client tables: four are placed on the
   four script units of WorldLocation2 12818 (`designed_scenery.json`, provenance guess; retail's
   positions are unknown). Status: guess.
+- **Storm the Gates (4670): the rockets harm the quest's Murgh alone** (2026-12-20, GitHub #2820). Rocket
+  Barrage (Spell4 36177) has one damage row, 74589: three times the target's maximum health, with target
+  prerequisite 26653 (IsCreature 22374, 22373 or 61710, any of them). IsCreature (type 38) is checked only for the
+  prerequisites `Spell.Prerequisite` lists, and 26653 was not one, so a rocket killed every enemy it reached, in
+  the quest area and outside it. It is listed now. The damage of one shot on a Murgh is unchanged; the huts count through row
+  74594 as before. Status: derived (the client's row). Not settled: whether retail kept the bike inside an area.
+  No client row found limits where it may go (UnitVehicle 317, the summon spells 39310 and 29420), so it still
+  may be ridden anywhere.
 - **Storm the Gates (4670): the pilot stays aboard the rocket bike when hit** (2026-12-12). Before, a creature's hit
   dismounted every rider, so the bike vanished on the first hit and the quest could not be finished
   (reports 2123, 2470). Basis: the bar's abilities are the pilot's only actions and the

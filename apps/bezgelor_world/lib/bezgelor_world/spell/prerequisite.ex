@@ -376,8 +376,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 36882 (68096 or 71209, Super-Invulnotron): the target of Electrical Field 78985's Proxy row, Pillar
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
+  #   * 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670): the target of Rocket Barrage 36177's
+  #     damage row 74589, three times the target's maximum health. Unchecked, the quest bike killed any enemy in
+  #     Galeras with one shot (GitHub #2820). No other row names it.
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  @checked_is_creature [36_882, 26_653]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
