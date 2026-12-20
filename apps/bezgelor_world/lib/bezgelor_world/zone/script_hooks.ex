@@ -2260,9 +2260,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A line the client looks up itself (ServerStoryTextUnit): its voice-over and its visual are the client's.
   defp talk(state, key, who, {:line, text_id}, _channel, range) when is_integer(text_id) do
-    for guid <- units(state, key, who), %{} = c <- [creature(state, guid)] do
-      position = CreatureCombat.current_position(c, now())
-
+    for guid <- units(state, key, who), {_name, position, heard?} <- speaker(state, guid) do
       data =
         encode(%World.ServerStoryTextUnit{
           text_id: text_id,
@@ -2273,7 +2271,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
-          heard?(c, guid, pg, info),
+          heard?.(pg, info),
           do: Connection.send_packet(conn, :server_story_text_unit, data)
     end
 
@@ -2283,12 +2281,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp talk(state, key, who, text, channel, range) do
     text = text(text)
 
-    for guid <- units(state, key, who), %{entity: e} = c <- [creature(state, guid)] do
-      position = CreatureCombat.current_position(c, now())
-
+    for guid <- units(state, key, who), {name, position, heard?} <- speaker(state, guid) do
       line = %ServerChat{
         channel_type: channel,
-        from_name: e.name || "",
+        from_name: name || "",
         text: text,
         unit_id: guid
       }
@@ -2298,11 +2294,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
-          heard?(c, guid, pg, info),
+          heard?.(pg, info),
           do: Connection.send_packet(conn, :server_chat, data)
     end
 
     state
+  end
+
+  # Who says a line: its name, where it is, and who can hear it. A creature, or a player a script gives a line to (the
+  # song of "Darkspur Karaoke": the recordings show it as "[NPC Say]" under the player's name).
+  defp speaker(state, guid) do
+    case {creature(state, guid), player_view(state, guid)} do
+      {%{entity: e} = c, _} -> [{e.name, CreatureCombat.current_position(c, now()), &heard?(c, guid, &1, &2)}]
+      {nil, %{name: name, position: position}} -> [{name, position, fn _, _ -> true end}]
+      _ -> []
+    end
   end
 
   # A unit's say and yell do not reach a player it is kept from: another player than the one it was

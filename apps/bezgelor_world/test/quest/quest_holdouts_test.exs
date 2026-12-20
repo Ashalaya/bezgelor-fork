@@ -47,6 +47,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @scientist 23_993
   @probe 22_290
   @augmentor 22_293
+  # "Darkspur Karaoke" (test/quest/darkspur_karaoke_test.exs)
+  @karaoke_step 13_274
   @pool 6956
   @pool_step 12_725
   # "Seeking the Source", the quest before it: who is on 6956 has done it (prerequisite 22484 shows Polovic to them)
@@ -84,7 +86,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
-               @dusk_step
+               @dusk_step,
+               @karaoke_step
              ]
 
       for h <- QuestHoldouts.all() do
@@ -107,7 +110,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian|Darkspur)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 

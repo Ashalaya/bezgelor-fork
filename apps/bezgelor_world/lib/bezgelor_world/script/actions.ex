@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Script.Actions do
   ## Talk
 
     * `{:say, who, text}` - NPCSay (ChatChannelType 20) to players within 155
-      units (NF `WorldEntity.NpcSay`)
+      units (NF `WorldEntity.NpcSay`); `who` can be a player, who says it under their own name
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)

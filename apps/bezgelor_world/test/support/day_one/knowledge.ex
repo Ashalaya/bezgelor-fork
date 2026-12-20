@@ -58,9 +58,13 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   def holdout_budget(holdout), do: holdout.initial_spawn_time + holdout.max_event_time + 20_000
 
   @doc """
-  How a holdout starts: the quest's objective that counts the unit it starts with, `{objective, index}`; that unit when
-  no objective counts it, `{:unit, creature}` (Chronicler Holt, "Gallow's Departed"); or nil (it starts on the accept).
+  How a holdout starts: the quest's objective that counts the unit it starts with, or that starts it once it is done,
+  `{objective, index}`; that unit when no objective counts it, `{:unit, creature}` (Chronicler Holt, "Gallow's
+  Departed"); or nil (it starts on the accept).
   """
+  def holdout_start(%{start: {:step, objective_id}, quest_id: quest_id}),
+    do: info(quest_id).objectives |> Enum.with_index() |> Enum.find(fn {o, _} -> o.id == objective_id end)
+
   def holdout_start(%{start: {how, creature}, quest_id: quest_id}) do
     step = if how == :talk, do: {:talk, [creature]}, else: {:activate, [creature]}
 

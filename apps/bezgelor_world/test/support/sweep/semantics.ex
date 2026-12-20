@@ -109,6 +109,10 @@ defmodule BezgelorWorld.Sweep.Semantics do
       BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(o.id) ->
         :quest_script
 
+      # A step its script names as its own (`use BezgelorWorld.Script, objectives: [...]`): the rules below do not do it.
+      BezgelorWorld.Script.Registry.owned_objective?(o.id) ->
+        :quest_script
+
       o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         :quest_script
 
