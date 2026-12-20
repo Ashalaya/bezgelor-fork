@@ -3564,6 +3564,40 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+## The Winterfest Chain Store (the SuperMall's station, 1.2.7)
+
+- **The store's units** (2026-12-19). From the client: the trinkets (Creature2 68214, the Chain Store Tchotchke,
+  collect spell 83653), the Chain Anchor (68245) and the Protostar Chainbot (68150), with their Chained spells
+  (77322 orange, 77324 bot). The run's instance document places 19 of them: 14 trinkets in a 10 m ring round
+  WorldLocation2 48845, 3 anchors inside the ring, 2 bots beyond it (`instances/protostar-supermall.json`,
+  provenance `guess`, each unit with its basis). The client's rows place none of them.
+  - Designed: all 19 are on faction 219 (Friendly To All), so nothing in the store attacks a player; the sweep is
+    what catches a member. The client's faction rows for the anchor and the bot were not re-checked for this station.
+- **The goal and its lines** are the run's (`public_event_definitions.json`, event 679): the store's goal 4479
+  (14 trinkets) is credited for the client's activate row on Creature2 68214; the three-minute goal 4539 is
+  `alongside` and `succeed_with`, the optional lose rule 4540 is `alongside` and `may_fail`/`not_required`. Derived
+  from the client's PublicEventObjective rows.
+- **The trinkets count by their collect cast.** Derived: the definition's credit counts a member's cast of
+  Creature2 68214 once per member. A plain use counts nothing, and a use before the store's step is active counts
+  nothing (the script never advances the store itself).
+- **The sweep** (designed, `anchor_period_ms` 2 000, `anchor_reach` 3.5 m; provenance `guess`). While 4479 is open, a
+  live member within 3.5 m of an anchor or a bot is caught, and the Chained spell of the unit that caught them plays.
+  A member is caught once. The sweep is one timer, from the store's opening to its end.
+- **A catch costs the lose rule's points, not the store** (designed, `guess`). 4540 fails once; the goal 4479, the
+  trinkets already collected and the store go on, and the others can still win it. Retail's own punishment for a
+  catch is not captured.
+- **The chain bots** walk an 8 m square round their posts at 2.5 m/s while the store is open (`guess`). When the
+  store ends they stand where they are on a one-point patrol; a `{:stop}` halts only the leg under way, and the bot
+  walks on (AutoMania found this).
+- **The three-minute goal running out** while the store is open (designed, `guess`): the store's count is met for the
+  run, so the run moves on, and the store is not won (the run's `time_goals` names 4539 for 4479, so the store pays
+  nothing). Retail's own rule for the time-out is not captured.
+- **A second run in the same instance starts clean** (designed): the bots walk their rounds again; caught and the
+  open flag are reset when the run finishes.
+- **Presentation.** Sent: the collect cast (the client's own spell 83653) and the Chained spell of a caught member
+  (77322 or 77324). Not sent: any sound or animation for the sweep. The client's rows for the chains' sound and
+  animation were not looked up for this station, so the player misses them.
+
 ## Quests
 
 - **Winterfest's daily rotation: the day's three come from the client's sets, turned by the day** (2026-12-18, task W3
