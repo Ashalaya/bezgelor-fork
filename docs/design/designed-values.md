@@ -7974,11 +7974,22 @@ messages; everything below is ours.
   the Maximum Health Booster); of several, the one whose description names the
   tier ("Tier2"), then the builder's faction, then the lowest id. Status:
   derived. Where the client names none, `settler_structures.json` does, each
-  group with its basis and provenance (the bank box, the Exile Mortar Strike
-  Team, the Militia Outpost, the Aurin War Council). It stands at the group's
+  entry with its basis and provenance: by group the Exile Mortar Strike Team,
+  the Militia Outpost, the Support Drone Station of Savage Coast (its container
+  24925) and the Aurin War Council; by display spell the bank box
+  (2026-12-19: Spell4 40755 "Bank Box - Settler Improvement" is the display
+  spell of every bank improvement, so each puts up Creature2 18838, "Settler
+  Template - Improvement - Digital Bank Box", a banker). It stands at the group's
   display point when that is more than 3 units from the depot, else on a
   7-unit ring round the depot, each group at its own angle, on the terrain;
   each unit faces the depot. Status: designed. `Path.SettlerStructures`.
+- **Settler depot of Savage Coast** (2026-12-19): the depot (Creature2 24882,
+  "Scrap Part Repository") of hub mission 1155 on Crimson Isle, which the
+  captured world data lacks, stands at the display point of its three
+  improvements (WorldLocation2 19243), where 282 of 295 captured depot kinds
+  stand within 1 m of theirs, and faces as that point says, turned half round
+  (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
+  `tools/designed_spawns/generate.py`. Status: derived.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the
