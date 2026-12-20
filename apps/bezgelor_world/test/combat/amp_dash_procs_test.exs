@@ -62,6 +62,22 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
 
   defp has_aura?(ctx, player, spell4), do: Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
 
+  # Poll for the buff for 2 s; on failure name the auras the player does have.
+  defp assert_aura(ctx, player, spell4, name) do
+    deadline = System.monotonic_time(:millisecond) + 2_000
+
+    Stream.repeatedly(fn ->
+      Process.sleep(50)
+      has_aura?(ctx, player, spell4) or System.monotonic_time(:millisecond) > deadline
+    end)
+    |> Enum.find(& &1)
+
+    assert has_aura?(ctx, player, spell4),
+           "no #{name} (#{spell4}) on the player after the dash; its auras: #{inspect(aura_ids(ctx, player))}"
+  end
+
+  defp aura_ids(ctx, player), do: auras(ctx, player) |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.sort()
+
   defp start_of(data) do
     r = PacketReader.new(data)
     {:ok, _id, r} = PacketReader.read_uint32(r)
@@ -86,7 +102,7 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
 
     started = dash(ctx, 901, player)
     assert @swiftness in started, "Speed Burst did not go off on a dash: #{inspect(started)}"
-    eventually(fn -> has_aura?(ctx, player, @swiftness) end, 2_000, "no Swiftness on the player after the dash")
+    assert_aura(ctx, player, @swiftness, "Swiftness")
     assert_consistent(ctx.zone, grace_ms: 800)
   end
 
@@ -95,7 +111,7 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
 
     started = dash(ctx, 902, player)
     assert @beacon in started, "Dash for Heals! did not go off on a dash: #{inspect(started)}"
-    eventually(fn -> has_aura?(ctx, player, @beacon) end, 2_000, "no Beacon on the player after the dash")
+    assert_aura(ctx, player, @beacon, "Beacon")
   end
 
   test "without the AMP a dash grants no Swiftness", ctx do
