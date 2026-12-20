@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   @floor_radius 20.0
   @near 30.0
   @enter_area 22
+  @activate_place 5
   @activate_entity 12
 
   setup_all do
@@ -150,7 +151,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
        when is_integer(unit),
        do: use_and_expect(unit, o, id, c, index, e.to)
 
-  defp run(%{kind: :objective, entry: e} = c, %{type: @enter_area} = o, index, id) do
+  # An ActivateEntity (5) done at its place ("Locate Stephanus the Traitor", 17874) is walked into too.
+  defp run(%{kind: :objective, entry: e} = c, %{type: type} = o, index, id)
+       when type in [@enter_area, @activate_place] do
     with {:ok, {world, place}} <- credit_place(o) do
       walk_and_expect(world, place, id, c, index, e.to)
     end

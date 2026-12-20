@@ -2788,6 +2788,81 @@
    "provenance": "guess"
   },
   {
+   "world_id": 1061,
+   "creature_id": 25454,
+   "entity_type": 10,
+   "position": [
+    4313.405,
+    -967.062,
+    -4695.061
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4181,
+   "display_info": 23102,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way back into the Resonance Tower's Control Room for The Game's Afoot (9179, 9185) and Endgame (9180, 9186), in the tower's centre (WorldLocation2 43518, the marker of the steps that find Trinette and Stephanus). No capture has a way into the room. Creature2 25454 'Eldan Control Panel' stands in no capture; we chose it for its name and its prompt: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 51123,
+   "entity_type": 32,
+   "position": [
+    4278.962,
+    -1212.804,
+    -4683.276
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4161,
+   "display_info": 23102,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way out of the Resonance Tower's Control Room (the Dominion copy, WorldZone 4161), on WorldLocation2 46906, a marker on the room's floor. No capture has one. Creature2 51123 is described 'Return Teleport Panel' (Grimvault, mission 3122) and stands in no capture: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 51123,
+   "entity_type": 32,
+   "position": [
+    4368.288,
+    -1212.788,
+    -4682.779
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4160,
+   "display_info": 23102,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The way out of the Resonance Tower's Control Room (the Exile copy, WorldZone 4160), on WorldLocation2 44439, a marker on the room's floor. No capture has one. Creature2 51123 is described 'Return Teleport Panel' (Grimvault, mission 3122) and stands in no capture: guess",
+   "provenance": "guess"
+  },
+  {
    "world_id": 1421,
    "creature_id": 44777,
    "entity_type": 10,

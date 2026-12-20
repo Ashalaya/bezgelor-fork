@@ -283,6 +283,15 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # `"place": true`: the objective's `data` is not what the step is about, so it is done at the designed place
+  # only, as one without `data` is.
+  defp put_designed_area(%{type: @activate_entity, target_group: 0} = o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{place: true} = area -> %{o | data: 0, locations: area.world_locations}
+      _ -> o
+    end
+  end
+
   defp put_designed_area(o), do: o
 
   # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done

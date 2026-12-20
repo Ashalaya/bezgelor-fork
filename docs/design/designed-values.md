@@ -8567,6 +8567,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   units at the landing are all accepted by the client's parser (client oracle). The cause is not proven: the
   entries of 67490 and of its way back (46185, 46182 before 2026-12-06) carry `world_change: true`, so the move takes the full world
   change as the other ships do. Remove the flag if a client test shows the crash with it.
+- **Objective teleports: the Control Room under the Exanite Resonance Tower, "The Game's Afoot" (9179, 9185) and
+  "Endgame" (9180, 9186)** (2026-12-20, #2742, a player report: nothing happens where the map sends you for "Locate
+  Stephanus the Traitor"). The step's `data` (17874: 8701) named a placeholder creature, which stood at the marker and
+  did nothing. Stephanus (55079) and, for the Exiles, Trinette (55061) are captured in two rooms about 245 m under the
+  tower (WorldZones 4161 and 4160, "Resonance Tower Control Room"), and nothing leads into either. The step that finds
+  the target is now done by reaching the tower's centre (WorldLocation2 43518; `designed_quest_areas.json`, `place`
+  and `stand_in`) and moves the player to the exit location of their faction's room (44329 Dominion, 43517 Exile), 37 m
+  from the target. Two units we chose stand there too: Creature2 25454 "Eldan Control Panel" in the tower's centre
+  takes a player with one of the four quests back in, and 51123 "Return Teleport Panel" in each room (WorldLocation2
+  46906 and 44439) takes anyone out to the tower's floor (46995). Provenance guess: the rooms, the targets and the
+  markers are the client's and the capture's; that arrival moves the player, and both panels, are ours. The force field
+  the report remembers is not built. Not seen in a client. Where: `objective_teleports.json`, `designed_scenery.json`.
 - **Objective teleports: the Transits to Palaver Point, "Walk Like a Pirate Day" (10588, 10593)** (2026-12-05, a
   tester's report: the transit was refused with unknown_destination). "Use the Transit to Palaver Point" (21450
   Exile, 21465 Dominion) is an EnterZone (6016, Palaver Point, world 3519 `Map\MordechaiReturns`). The transits

@@ -599,7 +599,9 @@ ACTIVATE_GROUP = (14, 23)
 # fire elemental, while each marker stands on the real unit (Mailbox 47108, Taxi Kiosk 33199, Transmat Terminal
 # 34955, all in the world data). Placing the creatures put a stray power crystal and fire elemental in Lightreach
 # Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
-NOT_UNIT_DATA = {16585, 16586, 16587}
+# "The Game's Afoot" (9185, GitHub #2742): "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874) has `data`
+# 8701, the placeholder "[PH] Warmaster Vek"; the step is done in the tower (designed_quest_areas.json).
+NOT_UNIT_DATA = {16585, 16586, 16587, 17874}
 
 
 def display_entries(client_db):
