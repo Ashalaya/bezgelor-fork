@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 27 | the holder's spell landed: a hit (`Zone.Instance`, the Esper's Psi Charge stack too) or, for the AMPs that name heals, a direct heal or shield heal (`Spell.SupportEffects`, `:heal_landed`; not a tick of a heal over time). The other unit is the one hit or healed | the AMPs' tooltips: "Landing an Assault Finisher grants an Empower" (Follow Through), "Landing a Finisher grants an Empower" (Inspirational Charge), "Landing a hit with an Assault Finisher ..." (Duelist), "Landing a hit will deal an additional 100% damage ..." (Shrapnel Rounds), "Healing an ally with a Builder grants ? stack of Build Up to the ally" (Build Up), "your Support Finishers generate 40 Focus" (Focus Mastery), "Landing a direct Shield Heal grants a Defense to the target" (Invigorating Shields), "Landing a direct Shield heal on an ally with shields below ? restores ..." (Reboot), "your direct Shield heals grant an immunity to Overload" (Hypercharge), "Upon detonating Devastator Probes or Mending Probes, reset the respective ability's cooldown" (Renewable Probes). Only these AMPs and the Psi Charge row listen (`@landed_amps`, `@heal_landed_amps`); the item specials and rune sets stay off |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
+  | 49 | the holder landed a critical hit (`Zone.Instance`; a critical tick of a damage over time is `:periodic_crit_landed`) | the Esper rows already open (41579, 61006); the AMPs' tooltips: "Landing a direct Critical Hit grants an Empower" (Overwhelming Presence), "Critical Hits deal 100% damage every ?s for 8s" (Fatal Wounds), "Your Critical Hits deal 100% physical damage to foes below ? health" (Devastate), "Landing a Critical Hit has a 100% chance to grant a Swiftness" (Keep Up). Their rows name direct hits (group 333), so they listen to direct critical hits only (`@crit_landed_amps`) |
+  | 147 | the holder landed a critical direct heal (`Spell.SupportEffects`, `:heal_crit`; not a tick of a heal over time) | the AMPs' tooltips: "When you critically heal an ally they gain a 100% Absorption Shield" (Spectral Shield), "Landing a Critical Heal generates 6 Spell Power" (Burst Power), "Landing a direct Critical Heal grants a 100% absorb for 5s" (Hyper Shield); their rows name heals (group 248). Only these three AMPs listen (`@heal_crit_amps`); the item specials (Probing Strike, Pyropulse, Rage, Pile On), item sets and old rank rows on it stay off |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
@@ -147,6 +149,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @entered_combat 57
   @took_crit 146
   @attack_deflected 52
+  @heal_crit 147
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -351,6 +354,35 @@ defmodule BezgelorWorld.Spell.Procs do
     # Stalker, Strong-Legged: "When Snared you gain a Swiftness" (row 148255)
     59_460
   ]
+  # Trigger 49 (the holder landed a critical hit) is open to the class AMPs whose tooltips say so. Their
+  # rows name direct hits (group 333), so a critical tick of a damage over time does not set them off
+  # (`:periodic_crit_landed`).
+  @crit_landed_amps [
+    # Warrior, Overwhelming Presence: "Landing a direct Critical Hit grants an Empower for 10s" (row
+    # 147629)
+    59_082,
+    # Stalker, Fatal Wounds: "Critical Hits deal 100% damage every ?s for 8s. Damage Pierces 100%
+    # Armor." (row 91485)
+    40_933,
+    # Stalker, Devastate: "Your Critical Hits deal 100% physical damage to foes below ? health" (row
+    # 91568, target below the threshold: 14954)
+    40_963,
+    # Stalker, Keep Up: "Landing a Critical Hit has a 100% chance to grant a Swiftness" (row 142295)
+    59_414
+  ]
+  # Trigger 147 (the holder landed a critical heal: a direct heal, `Spell.SupportEffects`) is open to the
+  # class AMPs whose tooltips name critical heals; their rows name heals (group 248).
+  @heal_crit_amps [
+    # Esper, Spectral Shield: "When you critically heal an ally they gain a 100% Absorption Shield"
+    # (row 136258, on the unit healed)
+    57_133,
+    # Spellslinger, Burst Power: "Landing a Critical Heal generates 6 Spell Power. Can only occur every
+    # 6000s." (row 137867)
+    57_644,
+    # Spellslinger, Hyper Shield: "Landing a direct Critical Heal grants a 100% absorb for 5s" (row
+    # 135971)
+    57_034
+  ]
   # Trigger 27 (the holder's spell landed). A hit fires it (`:spell_landed`); the class AMPs below whose
   # tooltips say "landing a hit" listen to that.
   @landed_amps [
@@ -402,7 +434,8 @@ defmodule BezgelorWorld.Spell.Procs do
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910 | @landed_amps],
     @spell_cast => [41_594 | @cast_amps],
-    @crit_landed => [41_579, 61_006],
+    @crit_landed => [41_579, 61_006 | @crit_landed_amps],
+    @heal_crit => @heal_crit_amps,
     @resource_gained => [57_786],
     @moved => [57_745],
     @stopped => [57_745]
@@ -489,6 +522,8 @@ defmodule BezgelorWorld.Spell.Procs do
       spell_cast: @spell_cast,
       actuators_spent: @spell_cast,
       crit_landed: @crit_landed,
+      periodic_crit_landed: @crit_landed,
+      heal_crit: @heal_crit,
       resource_gained: @resource_gained,
       moved: @moved,
       stopped: @stopped,
@@ -657,6 +692,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # A heal landing sets off only the AMPs whose rows name heals (`@heal_landed_amps`).
   defp event_allowed?(:heal_landed, @spell_landed, aura),
     do: enabled?(aura, @spell_landed) and Map.get(aura, :spell4_id) in @heal_landed_amps
+
+  # A critical tick of a damage over time sets off the Esper's listeners on trigger 49, not the class
+  # AMPs whose rows name direct hits (`@crit_landed_amps`).
+  defp event_allowed?(:periodic_crit_landed, @crit_landed, aura),
+    do:
+      event_allowed?(:crit_landed, @crit_landed, aura) and
+        Map.get(aura, :spell4_id) not in @crit_landed_amps
 
   defp event_allowed?(_event, trigger, aura) do
     enabled?(aura, trigger) and

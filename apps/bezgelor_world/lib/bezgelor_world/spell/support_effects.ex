@@ -116,7 +116,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   ServerSpellGo effect info and the actions (CombatLogHeal, `{:heal, guid,
   amount}`, `{:heal_landed, caster, target, source}` for a direct heal or shield heal, and
   `{:dealt_heal, caster, target, source}` for the caster's procs on a
-  heal landed, `Spell.Procs` trigger 20, even when the target was at full health).
+  heal landed, `Spell.Procs` trigger 20, even when the target was at full health;
+  `{:heal_crit, caster, target, source}` for a critical direct heal, trigger 147).
   Direct player health heals can also report a separate Multi-Heal and proc event.
   A timed heal keeps its rolls but settles both amounts against the target on impact,
   including the owner-specific healing modifiers active then.
@@ -215,7 +216,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     {result,
      actions ++
-       extra_actions ++ crit_procs(d, caster_unit, target, source) ++ landed ++ extra_procs}
+       extra_actions ++ crit_procs(d, caster_unit, target, source) ++
+       heal_crit_procs(d, heal, caster_unit, target, source) ++ landed ++ extra_procs}
   end
 
   defp roll_multi_heal_severity(%{type: :player} = caster, %{type: :player}, amount, opts) do
@@ -669,6 +671,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: [{:dealt_crit, caster_unit.guid, target.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _target, _source), do: []
+
+  # A critical direct heal (not a tick of a heal over time): the healer's procs on a critical heal
+  # (Spell.Procs trigger 147: Spectral Shield, Burst Power, Hyper Shield).
+  defp heal_crit_procs(%{combat_result: 1}, %{direct?: true}, caster_unit, target, source),
+    do: [{:heal_crit, caster_unit.guid, target.guid, source}]
+
+  defp heal_crit_procs(_d, _heal, _caster_unit, _target, _source), do: []
 
   defp pick([], _random), do: nil
 
