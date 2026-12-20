@@ -47,7 +47,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   Mk. V, the level-20 step of their ladders), the step by level our guess. The Assorted Runecrafting Bag
   (83667, "a random assortment of runecrafting supplies", login day 14 and every ten days after) rolls as the
   challenge Runecrafting Bag (`BezgelorCore.ChallengeBags`) of the highest rune tier the opener can use; the
-  client gives no contents, so that is a designed guess.
+  client gives no contents, so that is a designed guess. The Runecrafting Bag (85262, "an assortment of
+  Runecrafting components", a loot bag no reward hands out) rolls the same way.
 
   Listed: the eight path Upgrade Kits (49993-50000), the PathReward items of path levels 15 and 30 (`path_kit/1`).
   Each gives two items on every open: at 15 its path's AMP Power Upgrade and a Festival Tier 3 FABkit, at 30 its
@@ -77,7 +78,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
 
   # The Daily Rewards bags whose contents follow the opener's level.
-  @level_bags %{84_942 => :plump_purse, 83_615 => :survival_kit, 83_667 => :runecrafting_bag}
+  @level_bags %{
+    84_942 => :plump_purse,
+    83_615 => :survival_kit,
+    83_667 => :runecrafting_bag,
+    85_262 => :runecrafting_bag
+  }
   # The Plump Purse: a hundred kills at the opener's level, at 1.25 x level^2 copper a kill.
   @purse_credits_per_level_squared 125
   # The Nexus Survival Kit. A pre-launch report from the free-to-play PTR ("Notes from Nexus", 2015-08-19)
@@ -115,9 +121,10 @@ defmodule BezgelorWorld.Crafting.LootBags do
   # Class.startingItemProficiencies: bit value 2 heavy, 4 medium, 8 light armour
   @armour_bits [{2, :heavy}, {4, :medium}, {8, :light}]
 
-  # The Assorted Runecrafting Bag. The client's runes of each tier, Lesser to Superb, require these levels (Item2,
-  # for example the Fire Rune: Critical Hit of each tier, 78240-78320). The bag rolls as the challenge
-  # Runecrafting Bag of the highest tier the opener can use (83755-83760, Lesser to Superb): our guess.
+  # The Assorted Runecrafting Bag and the Runecrafting Bag (85262). The client's runes of each tier, Lesser
+  # to Superb, require these levels (Item2, for example the Fire Rune: Critical Hit of each tier, 78240-78320).
+  # The bags roll as the challenge Runecrafting Bag of the highest tier the opener can use (83755-83760,
+  # Lesser to Superb): our guess.
   @rune_tier_levels [0, 10, 20, 30, 40, 50]
   @rune_bags 83_755..83_760
 
@@ -278,9 +285,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   end
 
   @doc """
-  A Daily Rewards bag whose contents follow the opener's level (the Plump Purse, the Nexus Survival Kit, the
-  Assorted Runecrafting Bag), or nil: `by_level` names it, and `for_level/2` gives its contents once the level
-  is known.
+  A bag whose contents follow the opener's level (the Daily Rewards' Plump Purse, Nexus Survival Kit and
+  Assorted Runecrafting Bag, and the Runecrafting Bag 85262), or nil: `by_level` names it, and `for_level/2`
+  gives its contents once the level is known.
   """
   @spec level_bag(non_neg_integer()) :: contents() | nil
   def level_bag(item_id) do
@@ -294,7 +301,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   What a level bag gives an opener of `level`: `{items, credits}` for the Plump Purse (125 x level^2 copper)
   and the Nexus Survival Kit (five VendiShots and five food of the opener's step, Mk. I and Unflavored Jerky at
   levels 1-4 up to Mk. X and Cold Pasta from 45, and five Go Juice); `{:challenge, rule}` for the Assorted
-  Runecrafting Bag, the roll of the challenge Runecrafting Bag of the opener's rune tier (Lesser below level
+  Runecrafting Bag and the Runecrafting Bag, the roll of the challenge Runecrafting Bag of the opener's rune tier (Lesser below level
   10, Normal from 10, Greater from 20, Refined from 30, High from 40, Superb from 50).
   """
   @spec for_level(level_bag(), non_neg_integer()) ::

@@ -213,6 +213,39 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert %{by_level: :runecrafting_bag} = LootBags.contents(83_667)
     end
 
+    # Every runecrafting bag of the client opens into rune materials: a bag named for a tier (Lesser to Divine,
+    # and the Gladiator's Superb) into that tier's fragments, the Runecrafting Starter Bag of the first
+    # runecrafting system into the Lesser ones, and the two assortments by the opener's level (designed guesses,
+    # Crafting.LootBags and BezgelorCore.ChallengeBags). Before, the Item2Type 212 bags with no rule were
+    # salvaged into crafting materials and the Runecrafting Bag (85262) was refused.
+    test "every runecrafting bag opens into the rune fragments of its tier or of the opener's level" do
+      name = fn id -> BezgelorData.Names.text(row(id).name_text_id) || "" end
+
+      bags =
+        for %{id: id} <- BezgelorData.Store.list(:items),
+            name.(id) =~ ~r/Runecrafting.*Bag/,
+            not BezgelorWorld.Marketplace.Rules.retired_item?(id),
+            do: id
+
+      assert length(bags) == 12, "runecrafting bags: #{inspect(Enum.sort(bags))}"
+      tier_word = ~r/Lesser|Normal|Greater|Refined|High|Superb|Pure|Divine|Starter/
+
+      for bag <- bags do
+        case Regex.run(tier_word, name.(bag)) do
+          [tier] ->
+            tier = if tier == "Starter", do: "Lesser", else: tier
+
+            assert %{challenge: {:runecrafting, fragment, _, _, _}} = LootBags.contents(bag),
+                   "bag #{bag}"
+
+            assert name.(fragment) == "#{tier} Rune Fragment", "bag #{bag}: fragment #{fragment}"
+
+          nil ->
+            assert %{by_level: :runecrafting_bag} = LootBags.contents(bag), "bag #{bag}"
+        end
+      end
+    end
+
     # The path Upgrade Kits, the PathReward items of path levels 15 and 30. The archived Jabbithole pages of the
     # Soldier's, Scientist's and Explorer's kits (2015-03-17) record two items in each, each in half the recorded
     # openings: at 15 the path's AMP Power Upgrade and a Festival Tier 3 FABkit (20587), at 30 the path's Ability
@@ -443,6 +476,28 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       assert count(cid, 83_667) == 0
       assert total(cid, 78_089) == 5 + 2
+    end
+
+    # A Pure Runecrafting Bag (Item2Type 212) was salvaged into crafting materials and the Runecrafting Bag
+    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (8) and signs (10), and
+    # the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
+    test "a Pure Runecrafting Bag and a Runecrafting Bag give rune fragments and signs",
+         %{c: c, cid: cid} do
+      for {bag, level, yield} <- [
+            {83_761, 50, [{78_102, 8}, {78_089, 10}]},
+            {85_262, 30, [{78_099, 4}, {78_089, 5}]}
+          ] do
+        give(cid, bag)
+        before = for {id, _} <- yield, do: total(cid, id)
+
+        assert {:ok, _packets, ^yield} =
+                 Salvage.salvage(Map.put(c, :level, level), guid(cid, bag), rand: seq([0.0]))
+
+        assert count(cid, bag) == 0
+
+        for {{id, n}, had} <- Enum.zip(yield, before),
+            do: assert(total(cid, id) == had + n, "bag #{bag}: item #{id}")
+      end
     end
 
     # Report 3374: a Scientist's Upgrade Kit was refused. Both Scientist's kits open into their two items.

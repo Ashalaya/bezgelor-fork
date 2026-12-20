@@ -13179,6 +13179,27 @@ Nexus Survival Kit, had been salvaged into materials).
   before (report 3374). Where: `Crafting.LootBags.level_bag/1` and
   `for_level/2`, `Crafting.Salvage`. Status: designed guess (the tier levels
   derived); retail contents unknown.
+- **The other runecrafting bags open by their tier.** No quest, reward track,
+  vendor, loot table or login reward hands out the Pure (83761), Divine (83762)
+  and Gladiator's Superb (85146) Runecrafting Bags, the Runecrafting Starter Bag
+  (29663) or the Runecrafting Bag (85262); they are in Item2 and
+  SalvageException only, and their tooltips name no item. The four of Item2Type
+  212 were salvaged into crafting materials before, and the Runecrafting Bag
+  (Item2Type 449) was refused. The Pure and Divine bags give 8-10 Pure and 9-12
+  Divine Rune Fragments (78102, 78103) and 10-15 and 12-18 signs drawn as in
+  the Superb bag (78089-78095). That is the Superb bag's share of one basic rune
+  of the tier: a basic Superb, Pure and Divine rune takes 8, 10 and 12 fragments
+  and 16, 20 and 24 signs (TradeskillSchematic2), and the Superb bag gives 3/4
+  to all of its fragments and 1/2 to 3/4 of its signs. Pure and Divine runes
+  require level 50 like Superb ones, at power levels 100 and 120 against 80.
+  The Gladiator's Superb bag ("random PvP Runecrafting resources") rolls as the
+  Superb bag, since Item2 holds no PvP runecrafting material. The Runecrafting
+  Starter Bag comes from the first runecrafting system, whose signs and
+  fragments are retired (flag 0x4000), and rolls as the Lesser bag. The
+  Runecrafting Bag ("an assortment of Runecrafting components") rolls as the
+  Assorted Runecrafting Bag, by the opener's rune tier. Where:
+  `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status:
+  designed guess (the recipe costs and tiers derived); retail contents unknown.
 - **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
   item.** They are the PathReward items of path levels 15 (49993-49996) and 30
   (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,
