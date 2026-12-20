@@ -324,7 +324,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     bank_and_wait(zone, player, 2)
 
     assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
-    assert @bank_spell in auras(zone, player), "the chest's own spell (80171) did not play on the shopper"
+    # The chest's own spell is cast on the shopper (its heal and its look); the spell packet is the check.
+    await_spell_start(@bank_spell)
     assert Enum.all?(auras(zone, player), &(&1 not in @removal_spells))
     assert script_errors(zone) == []
   end
@@ -370,13 +371,15 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     leaver = enter_player(zone, id)
     open_shop(zone, leaver)
 
+    # Another shopper stays: a run whose last member leaves ends, so the stayer joins first.
+    {_id, stayer} = another_player(zone, 1)
+    move(zone, stayer, @shop_marker)
+
     assert pick_up_some(zone, leaver, @light, 2) == 2
     assert {:ok, _entity} = Instance.leave(zone, leaver)
     _ = Instance.info(zone)
 
-    {_id, stayer} = another_player(zone, 1)
-    [light | _] = floor(zone, @light)
-    pick_up(zone, stayer, @light, light)
+    pick_up_some(zone, stayer, @light, 1)
     bank_and_wait(zone, stayer, 1)
 
     assert script_errors(zone) == []
