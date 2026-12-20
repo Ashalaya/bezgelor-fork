@@ -2094,6 +2094,7 @@
   "stormtalons-lair": {"name":{"text_id":46436},"kind":"dungeon","world_id":382,"level":"3","creature_levels":{"breeze_binder":"2","drift_catcher":"2"}},
   "the-gauntlet": {"name":{"text_id":441544},"kind":"expedition","world_id":2183,"level":"1"},
   "the-slaughterdome": {"name":{"text_id":313866},"kind":"pvp","world_id":1535},
+  "truthbound-exo-lab": {"name":{"text_id":220559},"kind":"micro","world_id":1318},
   "ultimate-protogames": {"name":{"text_id":507230},"kind":"dungeon","world_id":2980,"level":"2"},
   "walatiki-temple": {"name":{"text_id":310742},"kind":"pvp","world_id":797},
   "war-of-the-wilds": {"name":{"text_id":224954},"kind":"adventure","world_id":1393,"level":"2"},

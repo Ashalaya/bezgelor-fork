@@ -27022,31 +27022,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 23419,
-   "entity_type": 0,
-   "position": [
-    2433.433,
-    -996.444,
-    196.989
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1175,
-   "display_info": 27190,
-   "faction1": 821,
-   "faction2": 821,
-   "level": 24,
-   "respawn_time_ms": 60000,
-   "quest_id": 5398,
-   "role": "kill",
-   "basis": "objective 7969 marker WorldLocation2 17278 (kill of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 23457,
    "entity_type": 0,
    "position": [

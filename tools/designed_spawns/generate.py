@@ -571,7 +571,8 @@ def instance_units():
     object inside a quest map ("Boss Xagg's Due", 4516: Boss Xagg 16707, the Bridge Controls 16733 and the exit
     panel 23758 of the Dust Stalker, world 1138). Their objectives have no marker in the open world, and the guess
     round the quest giver put a second Boss Xagg, level 19, in the Camp Dustdevil settlement (report 2052) while the
-    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it."""
+    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it,
+    unless the objective has one in an instance's map as well (`target_markers`: then the one outside is the way in)."""
     ids = set()
     for f in sorted(os.listdir(DATA + 'instances')):
         if not f.endswith('.json'):
@@ -1046,6 +1047,11 @@ def main():
             inside = way_in_markers(o, worlds)
             if inside:
                 return inside
+        if ids and all(i in instance_spawned for i in ids) and any(m['worldId'] in instance_worlds for m in markers(o)):
+            # The instance spawns the target, and the objective has a marker in an instance's map: its marker out here is
+            # the way in ("The Ascendant Champion", 5398: the Truthbound Harbinger 23419 inside world 1318, and the
+            # portal to it in the Truthbound Encampment).
+            return []
         mk = [m for m in markers(o) if m['worldId'] in worlds]
         if mk or role != 'activate' or not units_short(o, ids):
             return mk
