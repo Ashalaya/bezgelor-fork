@@ -31,7 +31,6 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   copy or the bit.
   """
   @behaviour BezgelorProtocol.Packet.Writable
-  @behaviour BezgelorProtocol.Packet.Readable
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.PacketWriter
@@ -51,7 +50,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   @impl true
   def opcode, do: :server_entity_visual_update
 
-  @impl true
+  # Not the Readable behaviour: it and Writable both declare `opcode/0`, and a module that names both
+  # warns about the conflict. `read/1` is the test helper the moduledoc describes.
   def read(reader) do
     with {:ok, unit_id, reader} <- PacketReader.read_uint32(reader),
          {:ok, race, reader} <- PacketReader.read_bits(reader, 5),

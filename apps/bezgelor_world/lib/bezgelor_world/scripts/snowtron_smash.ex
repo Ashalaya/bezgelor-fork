@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   def snowball_damage, do: @snowball_damage
 
   @impl true
-  def on_add_to_map(ctx) do
+  def on_add_to_map(_ctx) do
     # The unit, whether or not an event holds it yet (the festival's standing Snowtron): it does not
     # fight and cannot be killed, only snowballed.
     [{:set_flags, :self, %{passive: true, stationary: true, invulnerable: true}}]
@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   # The event ended, won or lost: its timers stop and its music comes off. A Snowtron the zone stood
   # there itself (`spawned: false`, the festival's) stays where it is for the next run; one the event
   # spawned goes.
-  def on_public_event_status(result, ctx) when result in [:success, :failure, :reset] do
+  def on_public_event_status(result, _ctx) when result in [:success, :failure, :reset] do
     {[{:cancel_timers}, remove_music()], %{event: nil, pilot: nil, max: 0, hits: 0}}
   end
 
