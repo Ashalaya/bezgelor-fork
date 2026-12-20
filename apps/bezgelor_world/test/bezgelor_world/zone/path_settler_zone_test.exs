@@ -149,6 +149,37 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
   end
 
+  # Reports 3305, 3307: the player built at Elderoot Refuge's depot (28512) and was "stuck in the attribute selection".
+  # That depot builds the Attribute Boost Selector (736) and the Aurin War Council (1453). The selector's display spell
+  # 31308 "Settler Template Improvement Activate - Attribute Action Bar" puts a bar of attributes in place of the
+  # player's, with no time limit; it was cast on everyone near the depot at the build and every 30 s after it.
+  test "a selector's bar comes up for the player who uses its station, not for everyone near the depot" do
+    {zone, guid, character} = start(1)
+
+    {:ok, model} = Inventory.create(Inventory.load(character.id), @salvaged_parts, 30, :path_reward)
+    {:ok, _} = Inventory.commit(model)
+
+    depot = spawn_at(zone, 28_512, @resource_place)
+    Instance.activate_unit(zone, guid, depot)
+    _ = await_packet(:server_path_settler_build_invoke, 60_000)
+
+    # The selector, then the War Council twice.
+    for group <- [736, 1453, 1453] do
+      Instance.path_mission(zone, guid, {:build_tier, group, 0})
+      packets = collect_packets(1_000)
+      assert List.keymember?(packets, :server_path_settler_build_result, 0)
+      refute List.keymember?(packets, :server_show_action_bar, 0), "the build of #{group} put up a bar"
+    end
+
+    assert %{improvements: improvements} = Instance.path_summary(zone)
+    assert improvements |> Enum.map(& &1.group_id) |> Enum.sort() == [736, 1453]
+
+    # Its station (25697) still does.
+    station = spawn_at(zone, 25_697, @resource_place)
+    Instance.activate_unit(zone, guid, station)
+    _ = await_packet(:server_show_action_bar, 10_000)
+  end
+
   # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier
   # (32), time left (32), bundles (32). `%{group_id => tier}`.
   defp status_list do

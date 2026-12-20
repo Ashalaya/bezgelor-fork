@@ -620,7 +620,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
 
-    state = pulse_improvement(state, depot_pos, improvement, effect)
+    state = pulse_improvement(state, depot_pos, group, tier, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
     hub_missions =
@@ -688,26 +688,27 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations).
-  defp pulse_improvement(state, position, improvement, effect) do
-    case Map.get(improvement, :spell4IdDisplay, 0) do
-      0 ->
-        state
+  # Cast an improvement's spell on the players near its depot (buff stations). Not a selector's, which its
+  # station casts on who uses it (`SettlerStructures.cast_by_use?/2`).
+  defp pulse_improvement(state, position, group, tier, improvement, effect) do
+    spell = Map.get(improvement, :spell4IdDisplay, 0)
 
-      spell ->
-        for(
-          {g, _} <- state.player_info,
-          %Entity{position: p, health: hp} <- [state.entities[g]],
-          hp > 0,
-          distance(p, position) <= Settler.buff_range(),
-          do: g
+    if spell == 0 or SettlerStructures.cast_by_use?(group, tier) do
+      state
+    else
+      for(
+        {g, _} <- state.player_info,
+        %Entity{position: p, health: hp} <- [state.entities[g]],
+        hp > 0,
+        distance(p, position) <= Settler.buff_range(),
+        do: g
+      )
+      |> Enum.reduce(state, fn g, state ->
+        effect.(
+          state,
+          {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
         )
-        |> Enum.reduce(state, fn g, state ->
-          effect.(
-            state,
-            {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
-          )
-        end)
+      end)
     end
   end
 
@@ -1610,7 +1611,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         with %{} = group <- PathData.row(:improvement_group, id),
              %{} = improvement <- Settler.tier(group, imp.tier),
              [pos | _] <- Map.get(depots, group.creature2IdDepot, []) do
-          pulse_improvement(state, pos, improvement, effect)
+          pulse_improvement(state, pos, group, imp.tier, improvement, effect)
         else
           _ -> state
         end

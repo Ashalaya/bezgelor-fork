@@ -44,6 +44,27 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     end
   end
 
+  # ActionBarSet: the spell puts a bar of its own in place of the player's.
+  @action_bar_set 0x17
+
+  @doc """
+  Is the tier's display spell one the player gets only by using the structure? A selector (Attribute Boost Selector,
+  Resistance Boost Selector, Combat Aid Selector) and the single-use stations (Bazooka Dispenser) put a bar to choose
+  from in place of the player's own, with no time limit. Cast on everyone near the depot like a buff, it took the bar
+  again every 30 s from a player who had just chosen (report 3305). False when no structure stands for the tier,
+  because then there is nothing to use.
+  """
+  @spec cast_by_use?(map(), non_neg_integer()) :: boolean()
+  def cast_by_use?(group, tier) do
+    with key when is_atom(key) and key != nil <- tier_key(tier),
+         {:ok, %{spell4IdDisplay: spell}} <- Store.get(:path_settler_improvements, Map.get(group, key, 0)),
+         true <- Enum.any?(Store.get_spell4_effects(spell), &(Map.get(&1, :effectType) == @action_bar_set)) do
+      derived(group, tier, nil) != []
+    else
+      _ -> false
+    end
+  end
+
   @doc """
   Where each unit of the structure stands: `[{creature_id, {x, y, z}, yaw}]`, from the depot's
   position, in `world_id`.
