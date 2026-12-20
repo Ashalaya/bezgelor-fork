@@ -5418,6 +5418,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **A Sticky Situation (5101): the tank is also located from the honey** (2026-12-08, reports 705, 1975). 7536 is
   done also inside WorldLocation2 15700 (radius 50), the quest's own marker for the clear and escort steps, not only
   at its 1 m marker 37 m away. `designed_quest_areas.json`. Status: derived, not checked in a client.
+- **Fade from Black (6880): either augmentation wing is the Augmentation wing** (2026-12-20, report 3299). 12734 has no
+  marker, and its QuestDirection 110 names two places on the same floor: the west wing (WorldLocation2 25459), which
+  the server took, and the east wing (25993), with the same monitors and creatures. Both count now.
+  `designed_quest_areas.json`. Status: derived, not checked in a client.
 - **A Frosty Request (5588): the snow mound is a selectable unit** (2026-12-10, #954, reports 464, 2285). "Build a
   Snowlopp on Avanti's Snow Mound" (8393) is a SpellSuccess of Spell4 30858, a unit-target spell (Spell4Base 17247,
   target mechanic 20). The mound, Creature2 25165 "Lumpy Snow", is captured in world 51 as a Simple entity (EntityType
