@@ -825,7 +825,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
     # The world entry enters the player's zone (647, BezgelorProtocol.WorldZone.entry_complete/1), and
     # its calls ring then. One call at a time: calls sent together hide each other in the Datachron.
+    # The call waits until the client reports the zone it is in (BezgelorProtocol.HeldCalls).
     client = ctx |> log_in() |> enter_world(ctx.character)
+    client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 647))
     {client, packets} = TestClient.collect(client, 1_500)
     assert [_] = calls.(packets)
 
