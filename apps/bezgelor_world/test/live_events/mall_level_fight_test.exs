@@ -363,9 +363,6 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     spell4_to_base = Map.new(kit.spell4, fn {b, s} -> {s, b} end)
     now = System.monotonic_time(:millisecond)
 
-    if Enum.any?(Process.get(:rejected, []), fn {_, code} -> code == 13 end),
-      do: Process.sleep(500)
-
     for {s4, code} <- Process.get(:rejected, []),
         code in @refused,
         b = spell4_to_base[s4],
