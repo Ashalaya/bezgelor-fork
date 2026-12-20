@@ -7014,6 +7014,14 @@ defmodule BezgelorWorld.Zone.Instance do
         |> esper_hit_procs(attacker, trigger, victim, source)
   end
 
+  # A direct attack was deflected: the attacker's procs on its attack being deflected (trigger 52).
+  # A deflected tick of a damage over time sets off none (it does not come through here).
+  defp deflected_procs(state, attacker, victim, source) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, attacker, :attack_deflected, victim, source: source)
+  end
+
   defp avoidance_procs(state, victim, attacker, source) do
     if hit_from_proc?(state, attacker, source),
       do: state,
@@ -7504,14 +7512,6 @@ defmodule BezgelorWorld.Zone.Instance do
     state
     |> avoidance_procs(victim, attacker, source)
     |> deflected_procs(attacker, victim, source)
-  end
-
-  # A direct attack was deflected: the attacker's procs on its attack being deflected (trigger 52).
-  # A deflected tick of a damage over time sets off none (it does not come through here).
-  defp deflected_procs(state, attacker, victim, source) do
-    if hit_from_proc?(state, attacker, source),
-      do: state,
-      else: fire_unit_procs(state, attacker, :attack_deflected, victim, source: source)
   end
 
   # An attack glanced: the victim's glance procs (trigger 249).
