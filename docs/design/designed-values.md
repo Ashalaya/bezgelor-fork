@@ -7957,7 +7957,11 @@ messages; everything below is ours.
 - **Settler builds:** a tier's resource costs taken from the bags; it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands; the build credits the
+  the depot when built and every 30 s while it stands. An effect of that spell
+  whose row names no duration holds for 35 s from each cast, one pulse and a
+  margin: it ends soon after the player leaves the station's area or the
+  improvement ends (`Settler.hold_ms/0`, `Spell.AuraEffects.bounded/2`;
+  2026-12-19). Two single-use button bars stay until used. The build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
   are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
