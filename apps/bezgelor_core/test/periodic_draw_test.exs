@@ -30,6 +30,9 @@ defmodule BezgelorCore.PeriodicDrawTest do
     assert PeriodicDraw.first_number(5489 + 0x1_0000_0000) == 3_499_211_612
   end
 
+  # The weights are Quest2 periodicQuestWeight (1 for each of the 231 periodic quests in the client's table) and the
+  # offer counts PeriodicQuestGroup periodicQuestsOffered: group 50 offers 3, 53 offers 3, 54 offers 1, 88 and 90 offer
+  # 1, 89 and 91 offer 2. Checked against the client's tables (PeriodicQuestGroup.tbl, quests.json) when this was written.
   test "the seed 0 draws the contracts players asked for while every day had that seed" do
     assert Enum.sort(draw(53, 3, @excellent, 0)) == [9894, 9935, 10_106]
     assert draw(54, 1, @superb, 0) == [9891]

@@ -3,6 +3,12 @@ defmodule BezgelorWorld.Quest.HolidayDailiesDrawTest do
   The Winterfest dailies are offered as the client draws them: a giver shows the quests its
   PeriodicQuestGroup draws from the DailyRandomSeed the server sent at login (`BezgelorCore.PeriodicDraw`).
   Whatever the client shows, the server must accept, on every day of the event and for both sides.
+
+  What this checks: the server's offers are the draw of the same module (`BezgelorCore.PeriodicDraw`) on the
+  groups of the designed file, with the seed of the day. It does not check the client: the client's draw
+  is pinned by the seed 0 values (`BezgelorCore.PeriodicDraw` tests, and `holiday_dailies_seed0_test.exs` on
+  the fallback) and by the byte-level login test. The draw of a day other than seed 0 against the client
+  itself is unverified; no client capture exists for it.
   """
   use ExUnit.Case, async: false
 
