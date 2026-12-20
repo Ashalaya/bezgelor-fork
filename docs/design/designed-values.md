@@ -439,8 +439,8 @@ Within each area the most gameplay-relevant entries come first.
   Our choices: a stacked aura counts once per stack (Neutralize's tooltip, "for each stack"; the
   client's own count per stack is not established), the results are rounded to whole numbers,
   and only the rows checked against a tooltip that names their Spell4Modification row run
-  (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854, the Spellslinger's AMP
-  277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
+  (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854 and Unfair Advantage (865),
+  the Spellslinger's AMP 277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
   now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
   57747's Empower, each with its On Start or AMP proc row enabled in `spell/procs.ex` and its rank
   gate read in `spell/prerequisite.ex`). "Next Mortar Strike is free" lasts its 5 s: no row
