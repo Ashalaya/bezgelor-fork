@@ -14339,6 +14339,15 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   5 m circle: issue 2594's player stood 10.7 m from the marker, in the room, with nothing to fight and a pad that did
   nothing. 36 m takes in the pad itself (32.6 m away), so nobody in the room can miss it, and not the controls (65 m).
   Where: event 781, `radii`. Status: guess (the size).
+- **Evil from the Ether: where a dead player wakes, and the way back to the group.** No walk leads from Captain Weir's ship
+  to the Shade's Medical Bay or upper deck; the event moves the group there once. A dead player wakes at the nearest place
+  the group has reached: the ship, the Medical Bay (after 4908), the Crew Quarters (4974), the teleporter's room (4976) or the
+  upper deck (4979), each at the marker the step already uses (WorldLocation2 50210, 50688, 50622, 50623, 50343). A player who
+  enters the map on the ship once the group has left (one who joins late), or who steps into the ship's airlock, is taken to
+  the last place reached: 2 s after they enter, 10 s after the group was moved at the earliest, at most once in 15 s. Not once
+  the group is back on the ship. No source shows a death or a late arrival in this expedition. Where:
+  `instances/evil-from-the-ether.json` (`routes.holocrypts`, `after`), `BezgelorWorld.HoloCrypt`, `Scripts.EvilFromTheEther`.
+  Status: guess.
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
   their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000

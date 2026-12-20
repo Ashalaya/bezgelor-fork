@@ -30,6 +30,15 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   is gone, killed or taken out of the zone any other way, the portal dies, which is
   the kill the objectives (4921, 4923) wait for: a portal cannot stay standing for good
   with nothing left to kill. The portal itself cannot be targeted (designed).
+
+  ## The way back to the group
+
+  No walk leads from Captain Weir's ship to the parts of the Shade the group was taken to
+  (the Medical Bay, the upper deck): the event moves the group there once. A player who is on
+  the ship later (one who joins late, or `/c stuck`) is taken after it, to the last place the group has
+  reached (`routes.holocrypts` of the instance data): two seconds after they enter the map there,
+  or as soon as they step into the ship's airlock, as the group did. Not once the group is back on the ship.
+  Those who die wake at the nearest of the same places (`BezgelorWorld.HoloCrypt`).
   """
   use BezgelorWorld.Script, map: 3404
 
@@ -43,6 +52,17 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @portals [71_132, 71_221]
   # Etheric Beam - Being to Portal: the tether between an organism and its portal (a channel of one second).
   @beam 81_640
+  # The way back to the group (designed): the ship's start and airlock, and the objective that takes the group back there.
+  @ship {-438.36, -845.09, 118.85}
+  @ship_radius 100.0
+  @airlock {-397.61, -842.03, 119.84}
+  @airlock_radius 8.6
+  @returned 4927
+  # The event itself moves the group as a place is reached; only after that are stragglers looked for, each at most once in @again_ms.
+  @settle_ms 10_000
+  @again_ms 15_000
+  @arrive_ms 2_000
+  @look_ms 1_000
 
   @doc "The expedition's public event."
   def public_event, do: @public_event
@@ -72,7 +92,82 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   def on_add_to_map(%{type: :creature, creature_id: id, guid: guid}, _ctx) when id in @portals,
     do: [{:set_flags, guid, %{untargetable: true}}]
 
+  # A player enters once the group has left the ship: they are taken after it, when their client is in the world.
+  def on_add_to_map(%{type: :player, guid: guid}, ctx) do
+    if place(ctx), do: [{:timer, {:follow, guid}, @arrive_ms}], else: :ok
+  end
+
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  # The group has reached a place of the Shade, or is on its way back to the ship.
+  @impl true
+  def on_public_event_objective(@public_event, @returned, :succeeded, _count, ctx),
+    do: {[], (state(ctx) || %{}) |> Map.delete(:place) |> Map.put(:returned, true)}
+
+  def on_public_event_objective(@public_event, objective, :succeeded, _count, _ctx) do
+    if reached(objective), do: [{:timer, {:reached, objective}, @settle_ms}], else: :ok
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  @impl true
+  def on_timer({:reached, objective}, _data, ctx) do
+    state = state(ctx) || %{}
+
+    cond do
+      state[:returned] -> :ok
+      state[:place] -> {[], Map.put(state, :place, reached(objective))}
+      true -> {[{:timer, :airlock, @look_ms}], Map.put(state, :place, reached(objective))}
+    end
+  end
+
+  def on_timer({:follow, guid}, _data, ctx) do
+    case Context.player(ctx, guid) do
+      %{} = player -> follow(Enum.filter([player], &near?(&1, @ship, @ship_radius)), ctx)
+      nil -> :ok
+    end
+  end
+
+  def on_timer(:airlock, _data, ctx) do
+    if place(ctx) do
+      {actions, state} = follow(Enum.filter(Context.players(ctx), &near?(&1, @airlock, @airlock_radius)), ctx)
+      {[{:timer, :airlock, @look_ms} | actions], state}
+    else
+      :ok
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # These players are taken to the place the group has reached.
+  defp follow(players, ctx) do
+    state = state(ctx) || %{}
+    now = Context.now(ctx)
+    followed = Map.reject(state[:followed] || %{}, fn {_guid, at} -> now - at >= @again_ms end)
+
+    case state[:place] do
+      %{position: position, yaw: yaw} ->
+        guids = for %{guid: guid, alive?: true} <- players, not is_map_key(followed, guid), do: guid
+        to = %{world_id: 3404, position: position, rotation: {yaw, 0.0, 0.0}}
+        {for(guid <- guids, do: {:teleport, guid, to}), Map.put(state, :followed, Map.merge(followed, Map.new(guids, &{&1, now})))}
+
+      _ ->
+        {[], state}
+    end
+  end
+
+  defp near?(%{position: at}, place, radius), do: Context.distance(at, place) <= radius
+  defp place(ctx), do: (state(ctx) || %{})[:place]
+
+  # The place an objective reaches (`routes.holocrypts` of the instance data, `after`), or nil.
+  defp reached(objective) do
+    stations = get_in(BezgelorData.Instances.for_world(3404) || %{}, ["routes", "holocrypts", "stations"]) || []
+
+    Enum.find_value(stations, fn
+      %{"after" => ^objective, "position" => [x, y, z]} = s -> %{position: {x / 1, y / 1, z / 1}, yaw: (s["yaw"] || 0) / 1}
+      _ -> nil
+    end)
+  end
 
   # An organism that leaves the zone without being killed (despawned) counts as gone: its portal must not stay up.
   @impl true

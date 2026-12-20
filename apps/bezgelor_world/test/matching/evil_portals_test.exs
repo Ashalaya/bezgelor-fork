@@ -70,6 +70,20 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
   defp kill(zone, creature, who \\ nil),
     do: damage(zone, creature.entity.guid, who || player_guid(), 100_000_000)
 
+  # From the first talk to the teleport controls (4978), which are not used yet.
+  defp to_controls(zone, player, step) do
+    advance(zone, 4895)
+    move(zone, player, wl(50_278))
+    for {o, n} <- [{4937, 1}, {4956, 3}, {4957, 1}, {4938, 1}, {4939, 1}], do: step.(o, n)
+    move(zone, player, wl(50_631))
+    status(zone, 4940, :succeeded)
+    step.(4941, 2)
+    move(zone, player, wl(50_622))
+    status(zone, 4974, :succeeded)
+    step.(4975, 1)
+    status(zone, 4978, :active)
+  end
+
   # Up to the hall's portal step (phase 17): the earlier steps are advanced (they are tested in
   # expedition_zone_test.exs); the teleports are not followed (the fake connection moves nobody).
   defp to_hall(zone, player) do
@@ -101,15 +115,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
       advance(zone, objective, n)
     end
 
-    advance(zone, 4895)
-    move(zone, player, wl(50_278))
-    for {o, n} <- [{4937, 1}, {4956, 3}, {4957, 1}, {4938, 1}, {4939, 1}], do: step.(o, n)
-    move(zone, player, wl(50_631))
-    status(zone, 4940, :succeeded)
-    step.(4941, 2)
-    move(zone, player, wl(50_622))
-    status(zone, 4974, :succeeded)
-    step.(4975, 1)
+    to_controls(zone, player, step)
     step.(4978, 1)
     # (where the player of issue 2594 stood: in the teleporter's room, 10.7 m from the marker)
     status(zone, 4976, :active)
@@ -123,14 +129,23 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     status(zone, 4920, :succeeded)
   end
 
-  setup do
+  setup ctx do
     zone = efte_zone()
     conn = connection()
     player = enter(zone, conn, position: wl(50_210), id: 7_701, health: 100_000_000)
     flush()
     assert eventually(fn -> public_events(zone)[781] end, 3_000)
-    to_hall(zone, player)
-    assert eventually(fn -> count(zone, @portal) == 1 end, 10_000)
+
+    if ctx[:controls] do
+      to_controls(zone, player, fn objective, n ->
+        status(zone, objective, :active)
+        advance(zone, objective, n)
+      end)
+    else
+      to_hall(zone, player)
+      assert eventually(fn -> count(zone, @portal) == 1 end, 10_000)
+    end
+
     {:ok, zone: zone, player: player}
   end
 
@@ -248,5 +263,80 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     for c <- alive(zone, @organism), do: kill(zone, c, player_guid(7_702))
     _ = late
     status(zone, 4921, :succeeded)
+  end
+
+  describe "finding the teleporter (issue 2594)" do
+    @describetag :controls
+    @in_the_room {13.1, -840.2, 169.7}
+
+    test "a player who stands in the room when the step begins has found it", %{zone: zone, player: player} do
+      move(zone, player, @in_the_room)
+      advance(zone, 4978)
+      status(zone, 4976, :succeeded)
+      status(zone, 4977, :active)
+    end
+
+    test "one member in the room finds it for a group whose others are behind, once", %{zone: zone} do
+      behind = enter(zone, connection(), position: wl(50_622), id: 7_702, health: 100_000_000)
+      second = enter(zone, connection(), position: wl(50_622), id: 7_703, health: 100_000_000)
+      assert eventually(fn -> map_size(public_events(zone)[781].members) == 3 end, 5_000)
+      advance(zone, 4978)
+      status(zone, 4976, :active)
+      move(zone, second, @in_the_room)
+      status(zone, 4976, :succeeded)
+      status(zone, 4977, :active)
+      assert eventually(fn -> count(zone, 71_628) == 2 end, 5_000), "the two organisms, once"
+      move(zone, behind, @in_the_room)
+      Process.sleep(2_500)
+      assert count(zone, 71_628) == 2
+      assert %{status: :active, count: 0} = objective(zone, 4977)
+    end
+
+    test "nobody on the way there has found it: the controls, the door, the crew logs, the deck above",
+         %{zone: zone, player: player} do
+      advance(zone, 4978)
+      status(zone, 4976, :active)
+
+      for at <- [{10.28, -845.18, 111.18}, {0.2, -844.9, 119.0}, {-8.6, -845.2, 126.7}, {-32.9, -844.0, 143.4}, {-53.4, -845.0, 164.5}] do
+        move(zone, player, at)
+        Process.sleep(1_500)
+        assert %{status: :active} = objective(zone, 4976), "found at #{inspect(at)}"
+      end
+    end
+  end
+
+  describe "the way back to the group" do
+    test "the dead wake at the nearest place the group has reached, never back on the ship from the upper deck" do
+      wake = fn at, reached ->
+        {:ok, %{position: to}, _} =
+          BezgelorWorld.HoloCrypt.instance(%{world_id: 3404, position: at, faction_id: 167}, &(&1 in reached))
+
+        to
+      end
+
+      near = fn at, marker -> BezgelorWorld.Script.Context.distance(at, wl(marker)) < 0.1 end
+      # (a death on the ship; in the Medical Bay; the power plant; by the controls; in the teleporter's room; on the bridge)
+      assert near.(wake.({-420.0, -845.0, 119.0}, []), 50_210)
+      assert near.(wake.({50.0, -850.0, -100.0}, [4908]), 50_688)
+      assert near.(wake.({-53.0, -846.0, 33.0}, [4908]), 50_688)
+      assert near.(wake.({10.3, -845.2, 111.2}, [4908, 4974]), 50_622)
+      assert near.(wake.({-32.9, -844.0, 143.4}, [4908, 4974]), 50_622)
+      assert near.(wake.({37.3, -840.1, 173.4}, [4908, 4974, 4976]), 50_623)
+      assert near.(wake.({-54.0, -836.0, 362.0}, [4908, 4974, 4976, 4979]), 50_343)
+    end
+
+    test "a player who joins on the ship, or steps into its airlock, is taken to the group once", %{zone: zone} do
+      # (the place counts ten seconds after the group was moved)
+      Process.sleep(10_500)
+      flush()
+      late = enter(zone, connection(), position: wl(50_210), id: 7_702, health: 100_000_000)
+      assert_receive {:teleport_to, %{world_id: 3404, position: to}}, 5_000
+      assert BezgelorWorld.Script.Context.distance(to, wl(50_343)) < 0.1
+      # (the fake connection moved nobody: still on the ship, in the airlock, not taken a second time at once)
+      move(zone, late, wl(50_278))
+      refute_receive {:teleport_to, _}, 3_000
+      assert_receive {:teleport_to, %{position: ^to}}, 15_000
+      assert script_errors(zone) == []
+    end
   end
 end

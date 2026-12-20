@@ -5168,5 +5168,62 @@
  "notes": [
   "left out (entity types the server cannot show): 71265 x1 (type 11)",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py, docs/research/2026-10-11-matching.md \"Boss encounters\"."
- ]
+ ],
+ "routes": {
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "Captain Weir's ship",
+     "position": [
+      -438.36,
+      -845.09,
+      118.85
+     ],
+     "yaw": -1.5621
+    },
+    {
+     "name": "the Shade's Medical Bay",
+     "position": [
+      38.21,
+      -852.85,
+      -72.48
+     ],
+     "yaw": -0.7744,
+     "after": 4908
+    },
+    {
+     "name": "the Shade's Crew Quarters",
+     "position": [
+      -53.51,
+      -844.94,
+      118.81
+     ],
+     "yaw": 3.1416,
+     "after": 4974
+    },
+    {
+     "name": "the teleporter's room",
+     "position": [
+      4.81,
+      -840.19,
+      176.4
+     ],
+     "yaw": -1.5708,
+     "after": 4976
+    },
+    {
+     "name": "the Shade's upper deck",
+     "position": [
+      -53.35,
+      -841.45,
+      164.51
+     ],
+     "yaw": 3.1416,
+     "after": 4979
+    }
+   ],
+   "provenance": "guess",
+   "basis": "Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that reaches it). The places are the markers the steps already use (WorldLocation2 50210, 50688, 50622, 50623, 50343; derived); that a player wakes there is our choice, as no source shows a death in this expedition. Without them a player woke on Captain Weir's ship, from where no walk leads to the upper deck. No Holo-Crypt unit stands there."
+  }
+ }
 }

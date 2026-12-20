@@ -10,8 +10,9 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     * the rooms' creatures appear as their phase begins; the Katja Zarkhov fight is the creature's
       death by damage (she is killed, not fought), the drive schematics drop where she stood;
     * the controls, the crates, the portals' organisms and the schematics are the real steps: the leader walks up and
-      uses each unit over the wire, and the creatures are killed (issues 1575, 2560, 2594); only the two talks with
-      Captain Weir and the crew logs are advanced through the GM interface;
+      uses each unit over the wire (Captain Weir's two talks and the seven crew logs too), and the creatures are
+      killed (issues 1575, 2560, 2594): nothing is advanced by hand;
+    * one member dies on the upper deck and wakes there, with the group, not on Captain Weir's ship;
     * the event ends in success with all three bonus objectives (gold): every client gets
       ServerPublicEventEnd, ServerExperienceGained and MatchFinished; five medals; no lockout.
 
@@ -20,12 +21,16 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
   """
   use BezgelorDb.DataCase
 
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{GroupRun, Instances, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   import GroupRun, only: [move: 2, until: 2]
 
   @moduletag timeout: 900_000
+
+  # InteractionType TalkTo (ClientEntityInteract)
+  @talk 0x25
 
   @world 3404
   @map 107
@@ -68,9 +73,6 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         "objective #{id} #{wanted}: #{inspect(GroupRun.objective_status(zone, @event, id))}"
       )
 
-  defp advance(zone, id, n \\ 1),
-    do: assert(:ok = Instance.activity(zone, {:advance, @event, id, n}))
-
   defp count(zone, id), do: length(GroupRun.alive(zone, id))
 
   # The real step: the creatures are killed by damage, as a player's hits would (the kill path, its credit).
@@ -96,6 +98,51 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     [leader | others]
   end
 
+  # The real step: the leader walks up to a unit and talks to it (ClientEntityInteract, as the client's Talk does).
+  defp talk([leader | others], zone, id) do
+    [c | _] = GroupRun.alive(zone, id)
+    leader = move(leader, c.entity.position)
+    leader = TestClient.send_packet(leader, :client_entity_interact, interact(c.entity.guid, @talk))
+    {leader, _} = TestClient.collect(leader, 1_000)
+    [leader | others]
+  end
+
+  defp interact(guid, type),
+    do: PacketWriter.new() |> PacketWriter.write_uint32(guid) |> PacketWriter.write_bits(type, 7) |> PacketWriter.to_binary()
+
+  # A member dies and wakes at the Holo-Crypt: the client is sent to the place, and loads there.
+  defp die_and_wake([leader, member | others], zone, character, place) do
+    member = member |> TestClient.clear() |> GroupRun.chat("!death kill")
+    {member, _} = TestClient.expect(member, :server_resurrection_show, 10_000)
+    # (the countdown before the choice)
+    Process.sleep(1_200)
+
+    accept =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_bits(0x02, 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
+    member = member |> TestClient.clear() |> TestClient.send_packet(:client_resurrect_accept, accept)
+    {member, @world} = GroupRun.change_world(member)
+    {member, _} = TestClient.expect(member, :server_instance_settings)
+    member = GroupRun.loaded(member)
+    {x, y, z} = wl(place)
+
+    until(
+      fn ->
+        case Instance.get_entity(zone, BezgelorCore.EntityId.player(character.id)) do
+          {:ok, %{position: {px, _, pz}}} -> abs(px - x) < 2 and abs(pz - z) < 2
+          _ -> false
+        end
+      end,
+      "the member wakes at #{inspect({x, y, z})}"
+    )
+
+    [leader, member | others]
+  end
+
   defp wait_count(zone, id, n),
     do: until(fn -> count(zone, id) == n end, "#{n} of creature #{id}, have #{count(zone, id)}")
 
@@ -110,14 +157,14 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
   end
 
-  defp play(zone, clients, killer) do
+  defp play(zone, clients, killer, second) do
     pacify(zone, killer)
 
     for id <- [4944, 4947, 4942],
         do: assert(GroupRun.objective_status(zone, @event, id) == :active)
 
     # Captain Weir -> the airlock (phase 1); the group gathers there.
-    advance(zone, 4895)
+    clients = talk(clients, zone, 70_999)
     status(zone, 4908, :active)
     wait_count(zone, 71_003, 1)
     clients = gather(clients, 50_278)
@@ -199,6 +246,15 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
       "the five in the event on the upper deck"
     )
 
+    # The second member dies there: the Holo-Crypt is the upper deck's start, not Captain Weir's ship.
+    pacify(zone, killer)
+    clients = die_and_wake(clients, zone, second, 50_343)
+
+    until(
+      fn -> GroupRun.public_event(zone, @event).members == 5 end,
+      "the one who died in the event again"
+    )
+
     pacify(zone, killer)
     clients = gather(clients, 50_348)
     status(zone, 4920, :succeeded)
@@ -230,6 +286,10 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     clients = click(clients, zone, 71_821)
     status(zone, 5013, :succeeded)
 
+    # The seven crew logs, all still lying where they were.
+    wait_count(zone, 71_234, 7)
+    clients = click(clients, zone, 71_234)
+
     # The escape: standing at the teleporter completes 4927; back to Weir's ship; all the crew logs; the last talk.
     status(zone, 4927, :active)
     clients = gather(clients, 50_343)
@@ -249,9 +309,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     )
 
     status(zone, 4948, :active)
-    advance(zone, 4947, 7)
-    advance(zone, 4948)
-    clients
+    talk(clients, zone, 70_999)
   end
 
   defp run(ctx, enter) do
@@ -259,7 +317,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     clients = enter.([leader | members])
     zone = GroupRun.instance_zone(@world, ctx.players, @event)
     killer = BezgelorCore.EntityId.player(hd(ctx.players).character.id)
-    {zone, play(zone, clients, killer)}
+    {zone, play(zone, clients, killer, Enum.at(ctx.players, 1).character)}
   end
 
   defp assert_gold(zone) do
