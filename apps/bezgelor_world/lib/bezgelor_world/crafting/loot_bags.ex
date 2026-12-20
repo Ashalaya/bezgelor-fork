@@ -30,6 +30,14 @@ defmodule BezgelorWorld.Crafting.LootBags do
   amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
   the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
   before (reports 1514, 1800).
+
+  Listed: the two Winterfest run rewards and the Proto-Bow Collection. One roll gives one kind of item, no
+  currency (`roll_pick/3`): the Winterfest Promotional Pack (85133, silver) gives 2 x Proto-Bow Collection, a
+  Winterfest Festive Emblem or a Winterfest Sno-Blo-Matic; the Winterfest Bonus Bag (85134, gold) gives a
+  Superb Winterfest hat in the opener's own armour class or Papa Phineas's Jacket; a Proto-Bow Collection (85108)
+  gives one of the six Proto-Bows (85102 to 85107). What was seen is in the recordings (6 and 4 openings); the
+  weights, the hats of other armour classes and levels and the equal chance of the six bows are our choice
+  (`docs/design/designed-values.md`, "Winterfest bags").
   """
 
   alias BezgelorCore.ChallengeBags
@@ -43,6 +51,26 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @token_sacks %{84_946 => 30, 84_949 => 140}
   @omnibit 6
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
+
+  # The Winterfest run rewards and the Proto-Bow Collection: {weight, alternatives}. An alternative is
+  # {item, count}; one chosen with equal chance when a group holds several. :hat is the opener's hat.
+  @promo_pack 85_133
+  @bonus_bag 85_134
+  @proto_bow_collection 85_108
+  @proto_bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
+  @pick_bags %{
+    @promo_pack => [{4, [{85_108, 2}]}, {1, [{50_448, 1}]}, {1, [{50_436, 1}]}],
+    @bonus_bag => [{3, :hat}, {1, [{84_811, 1}]}],
+    @proto_bow_collection => [{1, Enum.map(@proto_bows, &{&1, 1})}]
+  }
+  # The Winterfest hats: the first item of each level step (required level, Superb 50 down to plain 10); in a
+  # step the items are Carouser's Cap, Carouser's Hat, Reveler's Cap, Reveler's Cover, Reveler's Hat,
+  # Merrymaker's Cap, Merrymaker's Cover. Cap is the assault hat and Cover the support hat (seen); heavy armour
+  # has no Cover, so its two hats are Cap and Hat (inferred).
+  @hat_steps [{50, 85_494}, {40, 85_501}, {30, 85_508}, {20, 85_515}, {10, 85_522}]
+  @hat_offsets %{heavy: [0, 1], medium: [2, 3], light: [5, 6]}
+  # Class.startingItemProficiencies: bit value 2 heavy, 4 medium, 8 light armour
+  @armour_bits [{2, :heavy}, {4, :medium}, {8, :light}]
 
   # Each tier repeats eleven named bags in this Item2 slot order. The eight crates follow.
   @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
@@ -63,6 +91,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
   @type contents :: %{
+          optional(:pick) => [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
           optional(:gear) => gear(),
@@ -116,6 +145,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
     end
   end
 
+  def contents(id) when is_map_key(@pick_bags, id),
+    do: %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, pick: Map.fetch!(@pick_bags, id)}
+
   def contents(item_id) do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
@@ -151,6 +183,39 @@ defmodule BezgelorWorld.Crafting.LootBags do
     else
       _ -> nil
     end
+  end
+
+  @doc """
+  Roll one result of a `pick` bag for a character (`%{class, level}`): a group by weight, then one of its
+  alternatives with equal chance. Returns `[{item_id, count}]`. `rand` returns a float in [0, 1).
+  """
+  @spec roll_pick([{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}], %{class: integer() | nil, level: integer()}, (-> float())) ::
+          [{pos_integer(), pos_integer()}]
+  def roll_pick(groups, %{class: class, level: level}, rand) do
+    total = groups |> Enum.map(&elem(&1, 0)) |> Enum.sum()
+    point = rand.() * total
+
+    {_, alternatives} =
+      Enum.reduce_while(groups, {point, nil}, fn {weight, alts}, {left, _} ->
+        if left < weight, do: {:halt, {0, alts}}, else: {:cont, {left - weight, alts}}
+      end)
+
+    alternatives = if alternatives == :hat, do: Enum.map(hats(class, level), &{&1, 1}), else: alternatives
+    [Enum.at(alternatives, min(trunc(rand.() * length(alternatives)), length(alternatives) - 1))]
+  end
+
+  @doc "The armour class (`:heavy`, `:medium`, `:light`) of a character class, from its item proficiencies."
+  @spec armour_class(integer() | nil) :: :heavy | :medium | :light
+  def armour_class(class) do
+    mask = BezgelorData.Loot.class_proficiency(class)
+    Enum.find_value(@armour_bits, :light, fn {bit, name} -> if Bitwise.band(mask, bit) != 0, do: name end)
+  end
+
+  @doc "The Winterfest hats (assault and support) of the character's armour class at the highest level step it has reached (the lowest step below level 10)."
+  @spec hats(integer() | nil, integer()) :: [pos_integer()]
+  def hats(class, level) do
+    {_, base} = Enum.find(@hat_steps, List.last(@hat_steps), fn {required, _} -> level >= required end)
+    for offset <- Map.fetch!(@hat_offsets, armour_class(class)), do: base + offset
   end
 
   @doc "Roll one Challenger's reward for the opener's class, or nil if none fits."

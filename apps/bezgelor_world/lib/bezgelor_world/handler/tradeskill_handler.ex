@@ -144,10 +144,21 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   @doc false
   # The answer to ClientItemUseLootBag from what `Salvage.use_item/2` returned.
-  def loot_bag_result({:ok, packets, _yield}, ctx, _message) do
+  def loot_bag_result({:ok, packets, yield}, ctx, _message) do
     # The bags changed: a quest collecting what the salvage gave (or the item it took) recounts
     BezgelorWorld.Tradeskills.QuestHooks.items_changed(ctx.session)
-    {:ok, packets}
+    {:ok, packets ++ crate_decor(ctx, yield)}
+  end
+
+  # Decor a bag gave goes straight to the crate ("sent to your Crate", as seen in the Winterfest pack). When the
+  # crate refuses it (no residence, full) the item stays in the bags, where the player can add it later.
+  defp crate_decor(ctx, yield) do
+    for {item_id, _} <- yield,
+        BezgelorData.Housing.item_decor(item_id),
+        item = ctx.character.id |> BezgelorWorld.Inventory.load() |> BezgelorWorld.Inventory.items() |> Enum.find(&(&1.item_id == item_id)),
+        {:ok, packets} <- [BezgelorWorld.Housing.add_item_to_crate(%{character: ctx.character}, item.id)],
+        packet <- packets,
+        do: packet
   end
 
   # No room for what the salvage gives: the client's own "inventory full" message (as for a loot or
