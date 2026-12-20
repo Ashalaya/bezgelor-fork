@@ -172,11 +172,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
              display_info: spawn.display_info,
              outfit_info: spawn.outfit_info}
 
-    flags =
-      for id <- ids,
-          do: {:set_flags, {:creature_id, id}, %{no_loot: true, no_gift: is_map_key(@doors, id)}}
+    missing ++ Enum.flat_map(ids, &furnish/1)
+  end
 
-    missing ++ flags
+  # A door or a present is a thing to break, not an opponent: their model has an attack, and a door's faction is
+  # hostile, so without this they would swing at the shoppers and run after them.
+  defp furnish(id) do
+    flags = %{no_loot: true, no_gift: is_map_key(@doors, id), passive: true, stationary: true}
+    [{:set_flags, {:creature_id, id}, flags}, {:auto_attack, {:creature_id, id}, false}]
   end
 
   defp status(ctx, objective) do
