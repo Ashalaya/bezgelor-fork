@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 15 UnderSpell - the unit is under (has an active) Spell4 `value`.
       NexusForever doesn't handle it. The unit's `:auras` list the Spell4 ids it is
       under (Relentless Strikes' Kinetic Energy grant is gated on "not under 42908").
+      A rider is also under the spell that summoned its ride (`:ride_summon`).
     * 44 InTargetGroup - the unit is (Equal) or is not (NotEqual) in TargetGroup `value`: a
       creature whose Creature2 the group lists (TargetGroup types 1, and 10 and 11 through the
       groups they list; `BezgelorData.Paths.target_group_creatures/1`). The client's check
@@ -747,6 +748,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :aura_stacks,
         :aura_casters,
         :aura_caster_stacks,
+        :ride_summon,
         :prerequisite_other_unit,
         :position,
         :rotation,
@@ -848,8 +850,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # A rider is under the spell that summoned its ride (`:ride_summon`) for as long as it rides: the
+  # SummonMount row lasts until removed (Spell4Effects flags 0x2) but leaves no aura here. The tutorial
+  # hoverboard's "Ability Disable" (85563) stays on its rider only under the board's 85562 (Prerequisite 41771).
   defp condition_met?({@type_under_spell, comparison, _object_id, spell4_id}, unit),
-    do: compare_membership(comparison, spell4_id, Map.get(unit, :auras, []))
+    do:
+      compare_membership(comparison, spell4_id, [
+        Map.get(unit, :ride_summon) | Map.get(unit, :auras, [])
+      ])
 
   # SpellObj (129): the unit has an active spell in Spell4Group `objectId`.
   # The client (WildStar64.exe 0x1404a2b5a, case 129 of the switch at

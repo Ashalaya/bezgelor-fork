@@ -8416,6 +8416,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
     # The spells its ride's summoning spell casts on it (Mounts.ride_spells/1, Spell.AuraEffects).
     |> Map.put(:ride_spells, Mounts.ride_spells(info[:mount]))
+    # The spell that summoned its ride: it is under it until the ride ends (UnderSpell, Spell.Prerequisite).
+    |> Map.put(:ride_summon, get_in(info, [:mount, :spell4_id]))
     |> Map.put(:personal_damage_modifiers, Auras.personal_damage_modifiers(own_auras))
     |> Map.put(:forced_actions, forced_actions)
     |> Map.put(
