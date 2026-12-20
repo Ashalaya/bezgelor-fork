@@ -311,7 +311,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     break_door(zone, player, door)
     assert gifts(zone) == [], "a broken door left #{inspect(gifts(zone))}"
 
-    for unit <- Enum.take(alive(zone, present), 5), do: break(zone, player, unit)
+    # The five nearest the door: the store is 36 m across and the vacuum reaches 30 m, so one of any five
+    # can lie too far off for a single vacuum.
+    [%{position: at}] = placed(door)
+
+    near =
+      Enum.sort_by(
+        alive(zone, present),
+        &BezgelorWorld.Script.Context.distance(&1.entity.position, at)
+      )
+
+    for unit <- Enum.take(near, 5), do: break(zone, player, unit)
     _ = Instance.info(zone)
     assert count(zone, step) == 0, "a broken present counted before its gift was taken"
 
