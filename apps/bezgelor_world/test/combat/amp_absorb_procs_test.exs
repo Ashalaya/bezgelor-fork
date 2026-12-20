@@ -208,9 +208,18 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
     give_absorb(ctx, slinger, engineer)
     foe = attacker(ctx)
 
+    # A swing takes 10 of a level 50 absorb of about 2,500: leave 25 of it, so the third swing breaks it.
+    :sys.replace_state(via(ctx.zone), fn state ->
+      update_in(state.player_info[engineer][:absorbs], fn pools ->
+        Map.new(pools, fn {id, pool} -> {id, %{pool | amount: 25}} end)
+      end)
+    end)
+
+    assert absorb_left(ctx, engineer) == 25
+
     # Hits until the absorb is gone; the Defense must not come while it still holds.
     hits =
-      Enum.reduce_while(1..30, [], fn n, log ->
+      Enum.reduce_while(1..10, [], fn n, log ->
         held_before = absorb_left(ctx, engineer)
         land_hit(ctx, foe, engineer)
         left = absorb_left(ctx, engineer)
