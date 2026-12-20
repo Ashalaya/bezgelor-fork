@@ -150,6 +150,12 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 9318 and 9323 "Assemble Your Crew" (Exile and Dominion, level 50, The Defile; GitHub #1210): the Defile is no levelling
 # zone; the objective markers of both (WorldLocation2 44019-44022, Havoc's Threshold) are in world 1061.
 EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061}
+# Receivers that get a spawn at their quest's receiver location although `place_far_receivers` leaves the quest out (a
+# level 50 daily the player can also hand in over the datachron): quest -> (receiver, why).
+# GitHub #2770: "Every Defiler Has Its Day" is a pair of twins, 9955 (Exile) and 9954 (Dominion), with one receiver,
+# Drusera 68209. The capture has her on 9955's receiver location (WorldLocation2 48860, the Exile camp at Hope's Dare);
+# 9954's is 48861, in the Dominion camp 134 m away, where nobody stood.
+CAMP_RECEIVERS = {9954: (68209, 'the capture has her on the Exile twin 9955\'s location 48860 only')}
 # Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
 # objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
@@ -1978,6 +1984,13 @@ def main():
         return len(out) - before
 
     place_far_receivers()
+
+    # CAMP_RECEIVERS: one named receiver each, on the quest's own receiver location.
+    for qid, (cid, why) in sorted(CAMP_RECEIVERS.items()):
+        w = wl[quests[qid]['WorldLocation2IdReceiver']]
+        if cid in receivers[qid] and not receiver_in_view([cid], w, MARKER_RANGE):
+            place_on(w['worldId'], cid, [w], 0, 1, qid, 'receiver',
+                     'quest %d receiver location (WorldLocation2 %d): %s' % (qid, w['ID'], why), 0)
 
     # A quest with a receiver location of its own and an alternate one under a prerequisite: the client marks the
     # alternate while its prerequisiteIdAltReceiver0N holds, so the receiver has moved there for that part of the

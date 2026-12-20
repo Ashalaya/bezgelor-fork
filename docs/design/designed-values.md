@@ -6396,6 +6396,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   sends the player; also 5610 and 5726. An alternate with no prerequisite is left out: those are mostly the
   places of an NPC's quest-state copies, which have gates of their own. Basis: the client tables (derived);
   that the copy is always shown rather than only while the prerequisite holds is designed. Status: designed.
+- **Drusera stands in both camps at Hope's Dare** (GitHub #2770). "Every Defiler Has Its Day" is a pair of twin dailies,
+  9955 (Exile) and 9954 (Dominion), with one receiver, Drusera (68209). The capture has her on 9955's receiver location
+  (WorldLocation2 48860, the Exile camp) and nobody on 9954's (48861, the Dominion camp, 134 m away). The rule above leaves
+  both quests out (level 50 dailies, which the player can also hand in over the datachron), so `CAMP_RECEIVERS` in
+  `tools/designed_spawns/generate.py` names this one. Basis: the client's receiver location and the capture of its twin
+  (derived). Both copies are shown to both factions: the client gives her no visibility prerequisite. Status: designed.
 - **One receiver per hand-in** (2026-10-21, report 52, bez-95d). A quest's
   receivers (Creature2 `questIdReceive`) are alternatives: any of them takes the
   hand-in, so one stands at the receiver location: one with no captured spawn
