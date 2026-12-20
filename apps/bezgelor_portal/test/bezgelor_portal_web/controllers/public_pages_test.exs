@@ -369,7 +369,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 15, 2026."
+      assert text =~ "Draft of December 19, 2026."
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
@@ -471,6 +471,22 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
                "email addresses, IP addresses, links, account and character ids, access tokens and your character's name"
 
       assert text =~ "cannot recognise other people's names or other personal things you type"
+    end
+
+    # GitHub #2499. The days and the number are the ones the server uses.
+    test "the privacy policy says what a crash report holds, that it comes unencrypted, and how long it is kept", %{
+      conn: conn
+    } do
+      {html, text} = page_text(conn, "/privacy")
+      assert html =~ ~s(id="crash-reports")
+
+      for phrase <- ["your Windows user name", "the command line the game was started with",
+                     "sign-in data such as your password", "over an unencrypted connection",
+                     "delete each report after #{BezgelorPortal.CrashReportRetention.days()} days and keep at most 1,000",
+                     "It holds no name, account, character or IP address",
+                     "except for the game client's crash reports, which the client can only send unencrypted"] do
+        assert text =~ phrase, "privacy policy does not mention #{phrase}"
+      end
     end
 
     test "the privacy policy no longer says what the server does not do", %{conn: conn} do

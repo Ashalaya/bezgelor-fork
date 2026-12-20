@@ -29,7 +29,8 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   The plug runs before `Plug.Parsers`, so a report may be larger than the site's forms: at most
   #{div(64_000_000, 1_000_000)} MB. At most 1,000 reports are kept; past that a report is answered and
-  dropped, so an anonymous sender cannot fill the disk.
+  dropped, so an anonymous sender cannot fill the disk. `BezgelorPortal.CrashReportRetention` deletes a report
+  after 90 days.
 
   **The front web server must pass `POST /errors.php` on over plain HTTP** (#2499, deploy/caddy-site.tmpl).
   The client opens its request without WinHTTP's secure flag, whatever its address says, and writes the body as it

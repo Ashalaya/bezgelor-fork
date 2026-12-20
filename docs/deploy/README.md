@@ -324,7 +324,13 @@ built with them stay on the server; they are never published or offered for down
   into the site file (put the host name and `PORT` in place of `@HOST@` and `@PORTAL_PORT@`), then
   `runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile` and `systemctl reload caddy`.
   A site file from before `http://<site>` had a block of its own redirects the game client's crash reports, and they
-  are lost.
+  are lost. Before such a site file gets that block, deploy the release whose privacy page has the section "Crash
+  reports" (`https://<site>/privacy#crash-reports`) and which deletes the reports after 90 days. The block starts
+  the collection, so it comes last:
+  1. deploy the release, and check that the page shows the section;
+  2. then change the site file as above, check it and reload Caddy;
+  3. check with `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://<site>/errors.php` (200, and nothing is
+     kept, because the request has no report), and the same with another path (308).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:
