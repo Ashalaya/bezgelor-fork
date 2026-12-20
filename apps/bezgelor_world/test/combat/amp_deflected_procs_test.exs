@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Combat.AmpDeflectedProcsTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.Amps
-  alias BezgelorWorld.Spell.Procs
+  alias BezgelorWorld.Spell.{Procs, Vital}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Combat.AmpDeflectedProcsTest do
   # Riposte (Stalker AMP 899): augment 59438, row 148234 casts the Empower 61031 (direct hits: group 333).
   @riposte 899
   @empower 61_031
+
+  # "Riposte Regen" (79258): +10 to Resource3 (Vital 8), the Stalker's Suit Power, while under the Empower.
+  @suit_power 8
 
   # Shred's damage (38767, group 333) under its base spell 38765.
   @shred %{spell4_id: 38_767, root_spell4_id: 38_765}
@@ -94,6 +97,29 @@ defmodule BezgelorWorld.Combat.AmpDeflectedProcsTest do
       fn -> has?(ctx, stalker, @empower) end,
       3_000,
       "no Riposte Empower (#{@empower}) after a deflected Shred; auras: #{inspect(ids(ctx, stalker))}"
+    )
+  end
+
+  test "Riposte: a second deflect while under the Empower gives 10 Suit Power", ctx do
+    stalker = holder(ctx, 974, @riposte)
+    creature = foe(ctx)
+    {:ok, key, _stat, _max} = Vital.resource(@suit_power, @stalker)
+    suit_power = fn -> Map.get(zone_state(ctx.zone).player_info[stalker].vitals, key, 0) || 0 end
+
+    :sys.replace_state(via(ctx.zone), fn state -> put_in(state.player_info[stalker].vitals[key], 0) end)
+
+    deflect(ctx, :spell_impact, stalker, creature, @shred)
+    eventually(fn -> has?(ctx, stalker, @empower) end, 3_000, "no Riposte Empower after the first deflect")
+    first = suit_power.()
+
+    # The rows fire once a second (dataBits04 1000).
+    Process.sleep(1_100)
+    deflect(ctx, :spell_impact, stalker, creature, @shred)
+
+    eventually(
+      fn -> suit_power.() >= first + 10 end,
+      3_000,
+      "no +10 Suit Power on the second deflect (#{first} -> #{suit_power.()}); auras: #{inspect(ids(ctx, stalker))}"
     )
   end
 
