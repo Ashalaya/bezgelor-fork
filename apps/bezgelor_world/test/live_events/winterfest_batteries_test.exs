@@ -41,6 +41,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
   @boost 80_343
   @recharged 77_311
   @knockdown 77_731
+  @sweep :boost_sweep
   @mall 3094
 
   # The station's own lines of the run, opened by the event's start.
@@ -260,13 +261,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
     player = enter(zone, watching(zone), position: {x, y, z}, health: 10_000_000)
     open(zone, player)
 
+    # Hold the station's sweep, so the only way the late member can get the boost within a second
+    # is the grant on arrival.
+    hold_timers(zone, script(zone, "Batteries").id)
+
     late = enter(zone, watching(zone), id: 7_702, position: {x, y, z}, health: 10_000_000)
 
-    assert eventually(
-             fn -> has_aura?(Instance.spell_state(zone, late), @boost) end,
-             3_000
-           ),
-           "a member who joined the running station got no boost"
+    assert eventually(fn -> has_aura?(Instance.spell_state(zone, late), @boost) end, 1_000),
+           "late member 7702 joined the running station and got no boost within 1 s (the sweep is held)"
 
     assert script_errors(zone) == []
   end
@@ -306,6 +308,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
 
   defp timer_actions(zone),
     do: for({_name, {:timer, _, _} = action} <- actions(zone), do: action)
+
+  test "the run's finish takes the boost off every member and cancels the sweep, with no stop and no restart" do
+    zone = zone()
+    {x, y, z} = WinterfestStations.center(:batteries)
+    player = enter(zone, watching(zone), position: {x, y, z}, health: 10_000_000)
+    open(zone, player)
+
+    assert :ok = trigger(zone, "Batteries", :on_public_event_finish, [@event, :success])
+
+    assert eventually(fn -> not has_aura?(Instance.spell_state(zone, player), @boost) end, 2_000),
+           "the run's finish left the boost on a member"
+
+    cancelled? =
+      Enum.any?(actions(zone), fn
+        {_, {:cancel_timer, @sweep}} -> true
+        _ -> false
+      end)
+
+    assert cancelled?, "the run's finish did not cancel the boost sweep"
+    refute script_state(zone, "Batteries").open?, "the store still counts as open after the finish"
+    assert script_errors(zone) == []
+  end
 
   test "a second open of the station arms no second boost sweep" do
     zone = zone()

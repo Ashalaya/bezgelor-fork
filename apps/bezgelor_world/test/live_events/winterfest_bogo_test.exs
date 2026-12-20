@@ -333,6 +333,27 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBogoTest do
     end
   end
 
+  test "the run's finish empties the store's pair state and closes the store, with no stop and no restart" do
+    zone = zone()
+    {x, y, z} = WinterfestStations.center(:bogo)
+    player = enter(zone, connection(), position: {x, y, z}, health: 10_000_000)
+    open(zone)
+
+    [green1, green2 | _] = gifts(zone, @grid)
+    pick(zone, player, green1)
+    pick(zone, player, green2)
+    assert eventually(fn -> match?(%{count: 1}, objective(zone, @station)) end, 3_000)
+
+    assert :ok = trigger(zone, "Bogo", :on_public_event_finish, [@event, :success])
+
+    state = script_state(zone, "Bogo")
+    assert MapSet.size(state.matched) == 0,
+           "the finish left #{MapSet.size(state.matched)} matched gift(s) in the store's state"
+
+    refute state.open?, "the store still counts as open after the finish"
+    assert script_errors(zone) == []
+  end
+
   test "a second run in the same zone starts clean: the count is 0 again, the board's gifts stay, and a pair counts once" do
     zone = zone()
     {x, y, z} = WinterfestStations.center(:bogo)
