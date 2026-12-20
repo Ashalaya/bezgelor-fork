@@ -9,6 +9,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
   @moduletag :no_client_data
 
   alias BezgelorWorld.Quest.{Communicator, Relations, ScanSteps, StarterItems, TagAuras}
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Warmup
 
@@ -28,5 +29,9 @@ defmodule BezgelorWorld.WarmupStepsTest do
 
   test "the first timed control effect of a player on themselves finds its table built at start-up" do
     assert {:activate_spells, &AuraEffects.warm/0} in Warmup.steps()
+  end
+
+  test "the first depot a player builds on finds the settler structure tables built at start-up" do
+    assert {:settler_structures, &SettlerStructures.warm/0} in Warmup.steps()
   end
 end
