@@ -25,6 +25,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})
+    BezgelorWorld.SuperMallOpen.open()
     Application.delete_env(:bezgelor_world, :live_event_calendar_on)
 
     {:ok, account} =
