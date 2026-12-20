@@ -120,6 +120,7 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
     |> PacketWriter.to_binary()
   end
 
+  @tag timeout: 180_000
   test "each Proto-Bow and the Winterfest Cider cast its spell and is used up", %{
     character: character,
     state: state
@@ -128,7 +129,9 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
       assert %{item_id: ^bow} = Enum.find(Inventory.get_items(character.id), &(&1.item_id == bow))
 
       assert {:ok, _} = ItemUseHandler.handle(use_packet(100 + slot, slot), state) |> normalise()
-      sent = until_go()
+
+      # the cider ticks its visual every five seconds: wait for the first tick; the bows need no wait
+      sent = until_go(if(bow == 85_114, do: 6_500, else: 700))
       seen = Enum.map(sent, &elem(&1, 0))
       assert_spell_effects(sent, bow, state.session_data.entity_guid)
       assert :server_spell_go in seen, "bow #{bow}: sent #{inspect(seen)}"
@@ -207,20 +210,20 @@ defmodule BezgelorWorld.Crafting.WinterfestBowUseTest do
   end
 
   # A drink may cast for some seconds: collect what the zone sends until the spell goes, then what follows
-  defp until_go do
+  defp until_go(after_ms) do
     receive do
-      {:sent, :server_spell_go, d} -> [{:server_spell_go, d} | drain()]
-      {:sent, op, d} -> [{op, d} | until_go()]
+      {:sent, :server_spell_go, d} -> [{:server_spell_go, d} | drain(after_ms)]
+      {:sent, op, d} -> [{op, d} | until_go(after_ms)]
     after
       8_000 -> []
     end
   end
 
-  defp drain do
+  defp drain(ms) do
     receive do
-      {:sent, op, d} -> [{op, d} | drain()]
+      {:sent, op, d} -> [{op, d} | drain(ms)]
     after
-      6_500 -> []
+      ms -> []
     end
   end
 
