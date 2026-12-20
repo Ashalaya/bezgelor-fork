@@ -1929,6 +1929,14 @@ defmodule BezgelorWorld.Spell.Caster do
                |> Tether.to_place(Map.get(cast, :place_tether_anchor, false))
                |> with_subdue_at(Map.get(cast, :subdue_at))}
 
+            # A SpellForceRemove of the spell's own Spell4/Spell4Base spares what this cast put on
+            # (`Spell.AuraEffects` `spare_own_cast/4`).
+            {:remove_auras, target, selector, reason, opts} when is_list(opts) ->
+              case Keyword.pop(opts, :spare_own_cast) do
+                {nil, _} -> {:remove_auras, target, selector, reason, opts}
+                {guid, opts} -> {:remove_auras, target, selector, reason, [{:spare_cast, {guid, cast_id}} | opts]}
+              end
+
             # The cast a pet came from (its root, through the proxies): Spectral Swarm's
             # three Proxy rows each cast the summon, and those pets stand together
             # (Zone.Pets.summon/3).

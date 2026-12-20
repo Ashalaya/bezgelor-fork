@@ -300,10 +300,19 @@ defmodule BezgelorWorld.Spell.Auras do
 
   `stacks: n` subtracts that many stacks per selected application, removing
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
+
+  `spare_cast: {caster_guid, cast_id}` leaves that cast's auras alone (a SpellForceRemove
+  naming the casting spell's own base, `Spell.AuraEffects`).
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
-    selected = auras |> Map.values() |> Enum.filter(selector(fun))
+    spared = Keyword.get(opts, :spare_cast)
+
+    selected =
+      auras
+      |> Map.values()
+      |> Enum.filter(selector(fun))
+      |> Enum.reject(&(spared != nil and Map.get(&1, :cast_key) == spared))
 
     selected =
       if Keyword.get(opts, :whole_application, true) do

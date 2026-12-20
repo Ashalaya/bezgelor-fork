@@ -656,7 +656,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
           force_remove_opts(effect, caster)} do
       {{:ok, kind}, opts} when is_list(opts) ->
         selector = {kind, Map.get(effect, :dataBits01, 0)}
-        opts = Keyword.merge(BezgelorWorld.Spell.Illusion.removal_opts(spell4, selector), opts)
+
+        opts =
+          BezgelorWorld.Spell.Illusion.removal_opts(spell4, selector)
+          |> Keyword.merge(opts)
+          |> spare_own_cast(selector, spell4, caster)
 
         acc
         |> listed(t, index, effect, effect_id)
@@ -666,6 +670,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         acc
     end
   end
+
+  # A SpellForceRemove that names the casting spell's own Spell4 or Spell4Base clears the older casts
+  # of it (a lower tier, an earlier application), never the auras this very cast just put on: the
+  # Settler Physical Resistance buff (31322) puts its aura on and then removes Spell4Base 17703, its
+  # own, so a character under level 10 lost the buff the moment it landed. `Caster.execute/5` turns
+  # `spare_own_cast` into `spare_cast: {caster_guid, cast_id}` (`Spell.Auras.remove/4`). A toggle's
+  # off press is a cast of its own and still removes the earlier on press (`Caster.toggle?/1`).
+  defp spare_own_cast(opts, {:spell4_base, id}, %{base_spell_id: id}, %{guid: guid}) when id > 0,
+    do: Keyword.put(opts, :spare_own_cast, guid)
+
+  defp spare_own_cast(opts, {:spell4, id}, %{id: id}, %{guid: guid}) when id > 0,
+    do: Keyword.put(opts, :spare_own_cast, guid)
+
+  defp spare_own_cast(opts, _selector, _spell4, _caster), do: opts
 
   # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
   # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum

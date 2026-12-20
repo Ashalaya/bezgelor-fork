@@ -255,6 +255,19 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert {^auras, []} = Auras.remove(auras, {:cc_mask, 1}, :removed)
     end
 
+    # A SpellForceRemove of the casting spell's own base (`Spell.AuraEffects`): the cast it came with
+    # keeps its auras, an older cast loses them.
+    test "spare_cast leaves that cast's auras and removes the others" do
+      {auras, _} = add(%{}, aura(@surge_buff, id: 1, cast: 1, duration: 0))
+
+      assert {^auras, []} = Auras.remove(auras, {:spell4, @surge_buff}, :removed, spare_cast: {@me, 1})
+
+      assert {left, [{:removed, %{effect_unique_id: 1}, :removed}]} =
+               Auras.remove(auras, {:spell4, @surge_buff}, :removed, spare_cast: {@me, 2})
+
+      assert left == %{}
+    end
+
     # A hit wakes a sleeper (`Caster` `cc_breaks/2`): only the Sleep effect (CCState 1) goes, not the
     # cast's other lasting effects, and a stun (CCState 0) stays.
     test "waking removes only the Sleep effect of an application" do

@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties}
   alias BezgelorWorld.Test.SpellPacketDecode
 
   @pos {100.0, 0.0, 100.0}
@@ -299,6 +299,29 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     mob = creature(1)
     actions = run(%{spell4_id: 81_649, target_id: mob.guid, user_initiated: false}, player(5), [mob])
     assert Enum.any?(actions, &match?({:stop_casts, _, {:spell4_base, 26_061}, 81_649}, &1)), inspect(actions, limit: 20)
+  end
+
+  # 31322 (Settler "Physical Resistance" station buff) puts its aura on (row 58036, level 9 and below)
+  # and then has a SpellForceRemove of Spell4Base 17703, its own base (row 85279). Replayed in order on
+  # the holder, the buff this cast put on stays: only older casts of the base go.
+  test "a buff that force-removes its own base keeps what this cast put on (Settler 31322)" do
+    settler = player(1)
+    actions = run(%{spell4_id: 31_322}, settler) |> landed()
+
+    assert [{guid, aura} | _] = for({:apply_aura, g, %{spell4_id: 31_322} = a} <- actions, do: {g, a})
+    assert guid == settler.guid
+
+    assert [opts] = for({:remove_auras, ^guid, {:spell4_base, 17_703}, :removed, opts} <- actions, do: opts)
+    assert opts[:spare_cast] == {settler.guid, aura.cast_id}
+
+    held =
+      Enum.reduce(actions, %{}, fn
+        {:apply_aura, ^guid, a}, held -> held |> Auras.add(a, 0) |> elem(0)
+        {:remove_auras, ^guid, selector, reason, opts}, held -> held |> Auras.remove(selector, reason, opts) |> elem(0)
+        _, held -> held
+      end)
+
+    assert Enum.any?(Map.values(held), &(&1.spell4_id == 31_322))
   end
 
   test "Artillerybot summons its pet (the Exile model, by faction prerequisite)" do
