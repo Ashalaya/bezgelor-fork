@@ -5862,16 +5862,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   first step with no song until then, and standing at the stage the second.
   - From the client: the microphone's cast bar (3 s, "Preparing for Greatness"); the kind, the first wave's delay (3 s),
     the time between waves (40 s), the limit (180 s), the four waves, the attackers' rows ("Q7154 - Darkspur ..."); the
-    three songs and what the player says after each (texts 546899 to 546912, 423745, 428363 to 428365): reference.
+    three songs and what the player says after each (texts 546899, 546900, 546902 to 546906, 546908, 546910 to 546912, 423745, 428363 to 428365): reference.
   - From four recordings ([partyontheobjective](https://www.youtube.com/watch?v=e041yuvXYGU&t=8),
     [Kirsti, 2015](https://www.youtube.com/watch?v=2MJq9E4gOlk&t=277), [Alwayz Silent,
     2015](https://www.youtube.com/watch?v=cxwXeaSqPxw), [GuruGaming, 2015](https://www.youtube.com/watch?v=ZgHqEwvtIvw&t=187),
     read at 1 to 6 frames a second): the scene lasts 20 s for a song of four lines (three times) and 15 s for one of
-    three; it starts with a fade to black and back, ends with none, and leaves the units of the bar in view; a line every
+    three; it starts with a fade to black and back (1.5 s each), ends with none, offers no way to skip it, and leaves the units of the bar in view; a line every
     5 s from 1.5 s on, as "[NPC Say]" under the player's name, and after the scene "Hey! Who cut the music?" and the
     complaint that goes with the song, in the same beat; the step is done and the brawl starts as the scene ends; two
-    Darkspur Loaders, a Hitman and a Loader, a Butcher, an Enforcer; the next wave 12.0 s after a wave is dead, three
-    times; the microphone gone from about a second after the song until the victory (the third): reference.
+    Darkspur Loaders, a Hitman and a Loader, a Butcher, an Enforcer; the next wave 12.0 to 12.1 s after a wave is
+    dead, three times; the microphone gone from about a second after the song until the victory (the third): reference.
   - The camera is Spline2 10751 (world 1061), a circle of 6 m round the microphone that looks inwards; the notes round the
     singer are VisualEffects 17553 and 17554, the same model for 15 s and for 20 s, which no Spell4 uses. The camera goes
     1.5 times as fast as the spline's own times: seven landmarks cross the middle of the picture at the recording's times,

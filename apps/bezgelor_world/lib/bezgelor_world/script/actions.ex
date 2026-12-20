@@ -27,12 +27,13 @@ defmodule BezgelorWorld.Script.Actions do
   visual a `$(self.visual=...)` token names. `:say` and `:yell` do not reach a player the
   unit is kept from: another player when it was spawned for one (`only_for`), or a player whose
   client is not sent it (a visibility gate, a unit used up or held back by the zone, a script's
-  `:hide_from`).
+  `:hide_from`). Who says either can be a player: every player in range hears it. A string or a
+  `{:text_id, id}` is sent with the player's own name.
 
   ## Talk
 
     * `{:say, who, text}` - NPCSay (ChatChannelType 20) to players within 155
-      units (NF `WorldEntity.NpcSay`); `who` can be a player, who says it under their own name
+      units (NF `WorldEntity.NpcSay`)
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)

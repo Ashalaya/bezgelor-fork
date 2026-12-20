@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Cinematic do
   `packets/2` follows NF `CinematicBase.StartPlayback`: ServerCinematicNotify
   (flags, cancel mode, duration, id), the start transition, the actors (each
   ServerCinematicActorAdd, ActorAngle, its visual effects and extra packets),
-  the player actor with ServerCinematicStart / ActorVisibility (hide) /
+  the player actor with ServerCinematicStart / ActorVisibility (hide, unless `hide_units: false`) /
   ServerCinematic022B / TransitionPosition, the subtitles, the cameras, then the
   cinematic's own `play_extra` packets (NF's overridden `Play`: the scale
   transition and the keyframes), the end transition, a closing

@@ -287,6 +287,11 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  # Darkspur Karaoke's song (`BezgelorWorld.Scripts.DarkspurKaraoke`), whose script owns the step.
+  defp counts_text(%{id: 13_273}, _ids) do
+    {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>

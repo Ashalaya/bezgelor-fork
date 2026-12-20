@@ -9,8 +9,8 @@ defmodule BezgelorWorld.Scripts.DarkspurKaraoke do
   Lopp chief who knows..."; the client's texts have a third, of a Granok, with a complaint of its own (428363) beside
   the other two's. Which one a player sings is drawn here: no recording tells whether it was.
 
-  A player who uses the microphone while they sing, or whose step is done, does not start another. One who drops the
-  quest or leaves stops.
+  A player who uses the microphone while they sing, or whose step is done, or who has not taken the quest, does not start
+  another. One who drops the quest or leaves stops, and says no more of it.
   """
   use BezgelorWorld.Script, map: 1061, objectives: [13_273]
 
@@ -21,12 +21,14 @@ defmodule BezgelorWorld.Scripts.DarkspurKaraoke do
   @step 13_273
   @microphone 34_783
   @accepted 1
+  @achieved 2
+  @completed 3
 
   # The first line comes as the scene fades in, and each next one 5 s later, past its end.
   @first_line_ms 1_500
   @line_ms 5_000
   @who_cut_the_music 423_745
-  # A client that does not say the scene is over (it crashed, the packet was lost): the step is done this long after.
+  # A client that does not say the scene is over (the packet was lost): the step is done this long after.
   @grace_ms 3_000
 
   @songs [
@@ -77,7 +79,16 @@ defmodule BezgelorWorld.Scripts.DarkspurKaraoke do
 
   def on_cinematic_end(_player, _cinematic, _ctx), do: :ok
 
+  # Dropped: what is left of the song is not said, also when the song is over (its last lines come after the scene).
+  # Handed in or achieved, it goes on: a player who joins a running brawl can win it before their last line.
   @impl true
+  def on_quest_state_change(%{guid: guid}, @quest, new, _old, ctx) when new not in [@accepted, @achieved, @completed] do
+    case stop(ctx, guid) do
+      :ok -> lines(guid)
+      stopped -> stopped
+    end
+  end
+
   def on_quest_state_change(%{guid: guid}, @quest, new, _old, ctx) when new != @accepted,
     do: stop(ctx, guid)
 
@@ -101,13 +112,15 @@ defmodule BezgelorWorld.Scripts.DarkspurKaraoke do
   defp stop(ctx, player) do
     s = state(ctx)
 
-    if is_map_key(s, player) do
-      lines = for i <- 0..5, do: {:cancel_timer, {:line, player, i}}
-      {[{:cancel_timer, {:song_over, player}} | lines], Map.delete(s, player)}
-    else
-      :ok
-    end
+    if is_map_key(s, player),
+      do: {[{:cancel_timer, {:song_over, player}} | lines(player)], Map.delete(s, player)},
+      else: :ok
   end
 
-  defp open?(ctx, player), do: match?([0 | _], Context.quest_objectives(ctx, player, @quest))
+  defp lines(player), do: for(i <- 0..5, do: {:cancel_timer, {:line, player, i}})
+
+  defp open?(ctx, player),
+    do:
+      Context.quest_state(ctx, player, @quest) == @accepted and
+        match?([0 | _], Context.quest_objectives(ctx, player, @quest))
 end

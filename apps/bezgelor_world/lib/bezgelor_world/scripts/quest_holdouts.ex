@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     for %{quest_id: ^quest_id, start: {:step, _}} = h <- QuestHoldouts.in_world(ctx.world_id),
         unit_step(h) == index,
         done?(ctx, guid, h, index),
+        # (and its own step still to do: `/c quest complete` does both at once)
+        on_step?(ctx, guid, h),
         match?(%{alive?: true}, Context.player(ctx, guid)),
         action <- start(ctx, h, guid),
         do: action

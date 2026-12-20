@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
+    * the creatures its plan hides are out of its players' view while it runs;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance

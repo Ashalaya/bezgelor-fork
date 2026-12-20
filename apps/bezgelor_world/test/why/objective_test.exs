@@ -57,6 +57,14 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
+    {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
+    assert result.answer == :nothing_wrong
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "Darkspur Microphone"
+    refute counts =~ "I can't tell"
+  end
+
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)

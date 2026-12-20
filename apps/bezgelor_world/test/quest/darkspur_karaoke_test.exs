@@ -39,7 +39,9 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
   ]
 
   @cinematic_ended 3
+  @fail_death 6
   @success 9
+  @ignored 7
   @patience 30_000
 
   setup do
@@ -120,23 +122,38 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
     test "the songs are the client's", %{} do
       assert for(
                s <- DarkspurKaraoke.songs(),
-               do: {text(hd(s.lines)), text(List.last(s.lines)), text(s.complaint)}
+               do: {Enum.map(s.lines, &text/1), text(s.complaint)}
              ) == [
-               {"There's a Lopp chief who knows...",
-                "...it resides in the stairwell, my brethren!", "What? No Stairwell?"},
-               {"If I stay here with you, Earl...", "and this bot you cannot chaaaange...!",
-                "C'mon! No Freebot?"},
-               {"On the day I was chiseled, the carvers all gathered round...",
-                "...cause this Granok here, is bad to the stone!\"", "No Bad to the Stone?!"}
+               {[
+                  "There's a Lopp chief who knows...",
+                  "...where gold's hidden below...",
+                  "...it resides in the stairwell, my brethren!"
+                ], "What? No Stairwell?"},
+               {[
+                  "If I stay here with you, Earl...",
+                  "...my memory chip, you'd try to change...",
+                  "...but I'm as free as a Freebot...",
+                  "and this bot you cannot chaaaange...!"
+                ], "C'mon! No Freebot?"},
+               {[
+                  "On the day I was chiseled, the carvers all gathered round...",
+                  "...they gazed in wide wonder, at the Granok they'd ground...",
+                  "...the head carver spoke up, said, \"If only we could clone...",
+                  "...cause this Granok here, is bad to the stone!\""
+                ], "No Bad to the Stone?!"}
              ]
+
+      assert text(423_745) == "Hey! Who cut the music?"
     end
 
     test "the player says the lines, in the chat and over the head", %{id: id, zone: zone} do
       guid = on_stage(zone, id)
       flush()
       trigger(zone, "DarkspurKaraoke", :on_timer, [{:line, guid, 0}, 546_903])
-      {channel, unit, text} = chat(await_packet(:server_chat, @patience))
+      {channel, unit, text, name} = chat(await_packet(:server_chat, @patience))
       assert {channel, unit, text} == {20, guid, "If I stay here with you, Earl..."}
+      # (under the player's own name)
+      assert name == "Scripted#{id}"
     end
 
     test "somebody else in the bar hears the song", %{id: id, zone: zone} do
@@ -146,7 +163,7 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
       enter(zone, other, id: id + 1, position: {2816.0, -801.0, 4240.0}, character: [level: 43])
       trigger(zone, "DarkspurKaraoke", :on_timer, [{:line, singer, 0}, 546_899])
       assert_receive {:other, {:"$gen_cast", {:send_packet, :server_chat, data}}}, @patience
-      assert {20, ^singer, "There's a Lopp chief who knows..."} = chat(data)
+      assert {20, ^singer, "There's a Lopp chief who knows...", _} = chat(data)
     end
 
     test "using it again while singing starts nothing more", %{id: id, zone: zone} do
@@ -159,11 +176,17 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
       assert length(for {_, {:cinematic, _, _}} <- actions(zone), do: 1) == 1
     end
 
-    test "no song without the quest, nor once it is sung", %{id: id, zone: zone} do
+    test "no song without the quest, nor once it is sung, nor while it is hidden", %{
+      id: id,
+      zone: zone
+    } do
       [mic] = creatures_of(zone, @mic, @mic_at, 5.0)
       unit = %{guid: mic.entity.guid, creature_id: @mic}
       save(id + 1, [1, 0])
+      # (in the log, not taken: hidden)
+      save(id + 2, [0, 0], @ignored)
       without = enter(zone, connection(), id: id, position: @on_stage, character: [level: 43])
+      hidden = enter(zone, connection(), id: id + 2, position: @on_stage, character: [level: 43])
 
       sung =
         enter(zone, connection(),
@@ -172,7 +195,7 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
           character: [level: 43]
         )
 
-      for guid <- [without, sung],
+      for guid <- [without, sung, hidden],
           do: trigger(zone, "DarkspurKaraoke", :on_activate, [%{guid: guid}, unit, :activate])
 
       assert for({_, {:cinematic, _, _}} <- actions(zone), do: 1) == []
@@ -193,10 +216,67 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
       assert script(zone, "PathHoldout") == nil
     end
 
-    test "walking onto the stage does neither step", %{id: id, zone: zone} do
-      _ = on_stage(zone, id)
-      Process.sleep(2_500)
+    test "coming to the stage does not do the brawl's step", %{id: id, zone: zone} do
+      # (no brawl starts: the check that looks for who stands there is held)
+      hold_timers(zone, script(zone, "QuestHoldouts").id, 0)
+      save(id, [1, 0])
+      {x, y, z} = @on_stage
+      guid = enter(zone, connection(), id: id, position: {x, y, z + 20.0}, character: [level: 43])
+      Instance.player_moved(zone, guid, @on_stage, {0.0, 0.0, 0.0})
+      # (the move is a cast: a call after it comes after it)
+      _ = actions(zone)
+      assert objectives(id) == [1, 0]
+    end
+
+    test "the end of either scene does the step", %{id: id, zone: zone} do
+      # (not the clock past the scene)
+      hold_timers(zone, script(zone, "DarkspurKaraoke").id, 15_000)
+      scenes = DarkspurKaraoke.songs() |> Enum.map(& &1.scene) |> Enum.uniq()
+      assert Enum.sort(scenes) == Enum.sort([Scene.ThreeLines, Scene.FourLines])
+
+      for {scene, i} <- Enum.with_index(scenes) do
+        guid = on_stage(zone, id + i)
+        use_mic(zone, guid)
+        assert_action(zone, {:cinematic, ^guid, _}, @patience)
+        trigger(zone, "DarkspurKaraoke", :on_cinematic_end, [guid, scene])
+        assert eventually(fn -> objectives(id + i) == [1, 0] end, @patience), inspect(scene)
+      end
+    end
+
+    test "dropping the quest after the song: the lines still to come are not said", %{
+      id: id,
+      zone: zone
+    } do
+      guid = on_stage(zone, id)
+      use_mic(zone, guid)
+      assert_action(zone, {:cinematic, ^guid, _}, @patience)
+      Instance.cinematic_state(zone, guid, @cinematic_ended)
+      assert eventually(fn -> objectives(id) == [1, 0] end, @patience)
+      {:ok, _} = Instance.quest_command(zone, guid, {:reset, @quest})
+      for i <- 0..5, do: assert_action(zone, {:cancel_timer, {:line, ^guid, ^i}}, @patience)
+    end
+
+    test "leaving the zone during the song: its end does nothing", %{id: id, zone: zone} do
+      guid = on_stage(zone, id)
+      use_mic(zone, guid)
+      assert_action(zone, {:cinematic, ^guid, _}, @patience)
+      assert {:ok, _} = Instance.leave(zone, guid)
+      ^guid = enter(zone, connection(), id: id, position: @on_stage, character: [level: 43])
+      trigger(zone, "DarkspurKaraoke", :on_timer, [{:song_over, guid}, nil])
+      Process.sleep(300)
       assert objectives(id) == [0, 0]
+    end
+
+    test "a quest done at once on the stage starts no brawl", %{id: id, zone: zone} do
+      guid = on_stage(zone, id)
+      {:ok, _} = Instance.quest_command(zone, guid, {:complete, @quest})
+      assert eventually(fn -> objectives(id) == [1, 1] end, @patience)
+      _ = actions(zone)
+
+      refute Enum.any?(
+               actions(zone),
+               &match?({_, {:start_script, {:quest_holdout, @brawl_step}, _, _}}, &1)
+             )
     end
   end
 
@@ -262,8 +342,6 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
            id: id,
            zone: zone
          } do
-      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.1)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
       save(id, [0, 0])
 
       guid =
@@ -276,8 +354,11 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
 
       sing(zone, guid)
       run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
-      # (the clock's own next wave and its end are held: only a wave's death brings the next)
-      hold_timers(zone, run.id, 3_000)
+
+      # At full time, with the timers of 3.5 s and more held: the pause after each death, the window's clock and the end.
+      # Each pause is read from the zone's timer, and the next wave is brought by hand ("the next wave comes 10 s after
+      # a wave is dead" in quest_holdouts_test.exs shows that the pause's timer brings it).
+      hold_timers(zone, run.id, 3_500)
 
       waves = [
         %{@loader => 2},
@@ -287,11 +368,20 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
       ]
 
       for {wave, i} <- Enum.with_index(waves) do
+        if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
         assert next_wave() == {@event, i}
         units = brawlers(zone, wave)
         assert objectives(id) == [1, 0]
+        before = wave_timers(zone)
         for c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000)
-        if i < 3, do: assert_action(zone, {:timer, :wave, 1_200}, @patience)
+
+        if i < 3 do
+          assert eventually(fn -> length(wave_timers(zone)) > length(before) end, @patience),
+                 "no pause after wave #{i + 1}"
+
+          assert List.last(wave_timers(zone)) == 12_000,
+                 "after wave #{i + 1}: #{inspect(wave_timers(zone))}"
+        end
       end
 
       assert ending() == {@event, @success}
@@ -320,23 +410,79 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
 
       {:ok, _} = Instance.quest_command(zone, guid, {:reset, @quest})
       assert_action(zone, {:show_to, ^guid, {:creature_id, @mic}}, @patience)
-      refute Enum.any?(actions(zone), &match?({_, {:hide_from, ^other, {:creature_id, @mic}}}, &1))
+
+      refute Enum.any?(
+               actions(zone),
+               &match?({_, {:hide_from, ^other, {:creature_id, @mic}}}, &1)
+             )
     end
 
-    test "who sang and lost it fights again without singing", %{id: id, zone: zone} do
+    test "who sang and lost it gets the microphone back, and fights again without singing", %{
+      id: id,
+      zone: zone
+    } do
+      # (a tenth of the time, for the rest after a lost fight; the run's timers of 1 s and more held)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.1)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
       save(id, [1, 0])
 
-      enter(zone, connection(),
-        id: id,
-        position: @on_stage,
-        character: [level: 43],
-        health: 5_000_000
-      )
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @on_stage,
+          character: [level: 43],
+          health: 5_000_000
+        )
 
-      assert %{event: @event} =
-               status(await_packet(:server_path_soldier_holdout_status, @patience))
+      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      hold_timers(zone, run.id, 1_000)
+      assert next_wave() == {@event, 0}
+      _ = brawlers(zone, %{@loader => 2})
 
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {@event, @fail_death}
+      assert_action(zone, {:show_to, ^guid, {:creature_id, @mic}}, @patience)
+
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      assert next_wave() == {@event, 0}
       assert for({_, {:cinematic, _, _}} <- actions(zone), do: 1) == []
+    end
+
+    test "a second singer joins the running brawl", %{id: id, zone: zone} do
+      save(id, [1, 0])
+
+      first =
+        enter(zone, connection(),
+          id: id,
+          position: @on_stage,
+          character: [level: 43],
+          health: 5_000_000
+        )
+
+      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      hold_timers(zone, run.id, 3_500)
+      assert next_wave() == {@event, 0}
+      %{started_at: started} = script_state(zone, "PathHoldout")
+
+      second = on_stage(zone, id + 1)
+      sing(zone, second)
+      assert eventually(fn -> objectives(id + 1) == [1, 0] end, @patience)
+
+      assert eventually(
+               fn -> MapSet.member?(script_state(zone, "PathHoldout").participants, second) end,
+               @patience
+             )
+
+      assert %{started_at: ^started} = script_state(zone, "PathHoldout")
+      assert MapSet.member?(script_state(zone, "PathHoldout").participants, first)
+      assert_action(zone, {:hide_from, ^second, {:creature_id, @mic}}, @patience)
+
+      # Both drop the quest: the run ends, and each sees the microphone again.
+      for guid <- [first, second],
+          do: {:ok, _} = Instance.quest_command(zone, guid, {:reset, @quest})
+
+      for guid <- [first, second],
+          do: assert_action(zone, {:show_to, ^guid, {:creature_id, @mic}}, @patience)
     end
 
     test "the attackers come in from the four points round the stage, no two of a wave from the same one" do
@@ -447,11 +593,11 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
     living.()
   end
 
-  defp save(id, progress),
+  defp save(id, progress, state \\ 1),
     do:
       MemoryStore.save_quest(id, %{
         id: @quest,
-        state: 1,
+        state: state,
         flags: 2,
         objectives: progress,
         checklist: %{},
@@ -465,6 +611,9 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
     {:ok, text} = BezgelorData.get_text(id)
     text
   end
+
+  # The times of the run's `:wave` timers, in the order they were set.
+  defp wave_timers(zone), do: for({_, {:timer, :wave, ms}} <- actions(zone), do: ms)
 
   defp next_wave do
     r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, @patience))
@@ -493,14 +642,14 @@ defmodule BezgelorWorld.Quest.DarkspurKaraokeTest do
     r = PacketReader.new(data)
     {:ok, channel, r} = PacketReader.read_bits(r, 14)
     {:ok, _, r} = PacketReader.read_bits(r, 64 + 3 + 14 + 64)
-    {:ok, _, r} = PacketReader.read_wide_string(r)
+    {:ok, name, r} = PacketReader.read_wide_string(r)
     {:ok, _, r} = PacketReader.read_wide_string(r)
     {:ok, _, r} = PacketReader.read_bits(r, 3)
     {:ok, text, r} = PacketReader.read_wide_string(r)
     # (no formats, the cross-faction bit, the message id)
     {:ok, 0, r} = PacketReader.read_bits(r, 5 + 1 + 16)
     {:ok, unit, _} = PacketReader.read_bits(r, 32)
-    {channel, unit, text}
+    {channel, unit, text, name}
   end
 
   defp relay(test) do
