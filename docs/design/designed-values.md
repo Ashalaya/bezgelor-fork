@@ -1250,6 +1250,21 @@ Within each area the most gameplay-relevant entries come first.
   though its row 74594 is aimed at them (prerequisite 5222) and its Activate row counts them for
   "destroy murgh huts" (6540). Where: `spell/aoe_targets.ex` `named_targets/1`. No switch.
   Status: designed.
+  The caster is one of the units a player's ally area chooses from when the spell's Spell4TargetMechanics
+  `flags` have 0x20 (2026-12-19, GitHub #2777, #1125, #1126): Triage ("to yourself or an ally based on who has the
+  lowest health"), Runic Healing, Regenerative Pulse, Dual Fire, Mending Banner, Warden and the healing fields, which
+  have rows for telegraph targets only and healed nobody when the caster was alone. An area that starts at the caster
+  (targetType 2) always counts it, another one when the caster stands in it. Extricate ("party members") has no 0x20.
+  Where: `spell/aoe_targets.ex` `counts_caster/2`, `spell/caster.ex` `select_targets/5`. Status: derived (the bit's
+  meaning, from the class tooltips and the patch notes of 2016-03-30, "Now heals the lowest health ally (or self)
+  within 35m" for Mending Banner; its name is not in the client). A Proxy row with a number of casts gives them to the
+  others the area took first (Epiphany's 88086: "up to 3 allies healed"), and to the caster when one is left: designed.
+- **Warden with no ally in its line stands at the line's end** (2026-12-19, GitHub #1126). The patch notes of
+  2016-08-15 (wiki copy): "It is now a line target and will attach a Warden to the end of the line or the ally with the
+  most missing health", healing 15.7% Support Power every second for 10 s, as the client's 36660 does. The press 33392
+  proxies its circle at telegraph targets only, so an Esper alone got no Warden. It is one of the shots placed at an
+  empty point: 15 m ahead, with the Esper healed while inside its 12 m. Where: `spell/caster.ex`
+  `@shots_at_empty_point`. Status: reference (the place), derived (the 15 m, from its telegraph).
 - **A cast the server makes at another unit names that unit as its primary target** (bez-njow,
   Mending Probes): the Proxy row of 41333 casts the HoT 41334 at the Medic and at each ally it took;
   the HoT's missile (Spell4ClientMissile 5333, revolver, `originUnitEnum` 0, `targetFlags` 0x2) is
