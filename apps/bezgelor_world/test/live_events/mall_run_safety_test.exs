@@ -363,7 +363,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       {id_b, b} = another_player(zone, 1)
       assert running(zone) != nil
+
+      # The late player is a member of the run (the event's area takes them in), at the showroom too.
+      assert eventually(fn -> running(zone).members == 2 end, 8_000) ||
+               flunk("the player who joined in the Main Event is not a member: #{running(zone).members} of 2")
+
       move(zone, b, wl(@showroom))
+      assert eventually(fn -> running(zone).members == 2 end, 3_000) ||
+               flunk("the late player left the run at the showroom: #{running(zone).members} of 2")
+
       stages_two_three(zone, a)
 
       paid(id, full_pay(), "the player who was there from the start")
