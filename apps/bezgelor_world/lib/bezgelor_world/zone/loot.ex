@@ -443,14 +443,16 @@ defmodule BezgelorWorld.Zone.Loot do
   @doc """
   As `virtual_dropped/4`, with the drop's `source`: `:quest` for a quest unit's
   (`PlayerQuests.virtual_drops/2`) and `:event` for a public event objective's
-  (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way;
-  `source` only names where it came from in the loot log.
+  (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way.
+  Only a quest unit's item waits for the one before it: an event's unit leaves its own each time, so
+  ten units broken before a pick-up leave ten.
   """
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) ::
           map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
+          source != :event,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
