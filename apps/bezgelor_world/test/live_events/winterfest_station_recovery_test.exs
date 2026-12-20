@@ -121,15 +121,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     await_status(zone, gather, :succeeded)
   end
 
-  # The shoppers throw at the slanks that stand, each round at other ones (a slank counts once for a shopper,
-  # and again only after its time), until the captures are done.
-  defp catch_slanks(zone, shoppers, deadline, round \\ 0) do
+  # The shoppers throw at the slanks that stand, round after round, until the captures are done.
+  defp catch_slanks(zone, shoppers, deadline) do
     slanks = alive(zone, @slanks)
 
     for {player, i} <- Enum.with_index(shoppers),
         slanks != [],
         status(zone, @captures) == :active do
-      slank = Enum.at(slanks, rem(i + round * length(shoppers), length(slanks)))
+      slank = Enum.at(slanks, rem(i, length(slanks)))
       move(zone, player, slank.entity.position)
 
       Instance.cast_objective_ability(zone, player, %{
@@ -148,7 +147,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
 
       true ->
         Process.sleep(500)
-        catch_slanks(zone, shoppers, deadline, round + 1)
+        catch_slanks(zone, shoppers, deadline)
     end
   end
 
