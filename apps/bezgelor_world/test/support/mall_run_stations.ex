@@ -2,12 +2,16 @@ defmodule BezgelorWorld.MallRunStations.Steps do
   @moduledoc false
   # Succeeds a step the test names, as a station's own test does for a step that is played elsewhere
   # (the Ferris Wheel's twenty captures carry a 4 s cooldown each). Called as
-  # `trigger(zone, "Steps", :on_signal, [:succeed, {event, objective}])`.
+  # `trigger(zone, "Steps", :on_signal, [:succeed | :fail, {event, objective}])`.
   use BezgelorWorld.Script
 
   @impl true
   def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
+
+  # A goal the test makes fail (a clock that is too long to wait for), as a run does when it runs out.
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
 
   def on_signal(_name, _data, _ctx), do: :ok
 end
@@ -178,6 +182,15 @@ defmodule BezgelorWorld.MallRunStations do
     registry()[id].win.(zone, player, others)
   end
 
+  @doc """
+  Plays station `id` to a win after its clock ran out (the caller has failed the clock): only a station
+  whose clock costs only the bonus has this variant (`:win_late` of its entry).
+  """
+  def win_late(zone, id, player, others \\ []) do
+    check!()
+    registry()[id].win_late.(zone, player, others)
+  end
+
   @doc "Plays the stations the run drew, the first `count` of them (all by default), in the drawn order."
   def play_drawn(zone, player, others \\ [], count \\ :all) do
     ids = drawn_in_zone(zone)
@@ -250,7 +263,8 @@ defmodule BezgelorWorld.MallRunStations do
       4537 => %{
         name: "Doorbuster",
         scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.Doorbuster, nil}],
-        win: &win_doorbuster/3
+        win: &win_doorbuster/3,
+        win_late: &win_doorbuster_late/3
       },
       # The Chain Store: the gather in its volume opens the store; the fourteen trinkets are used where
       # they stand, while the chains sweep the room. It has a five-minute goal, so it can be lost by time.
@@ -465,7 +479,13 @@ defmodule BezgelorWorld.MallRunStations do
     {e, out ++ o ++ o2 ++ o3}
   end
 
-  defp win_doorbuster(zone, player, others) do
+  defp win_doorbuster(zone, player, others), do: play_doorbuster(zone, player, others, false)
+
+  # The same station with its clock (4559) failed first: it costs only the bonus, so the station is
+  # still won. Only this variant lets the clock stand failed at the end.
+  defp win_doorbuster_late(zone, player, others), do: play_doorbuster(zone, player, others, true)
+
+  defp play_doorbuster(zone, player, others, late?) do
     await_status(zone, @doorbuster_gather, :active)
     gather(zone, [player | others], wl(@doorbuster_marker))
     await_status(zone, @doorbuster_gather, :succeeded)
@@ -485,7 +505,10 @@ defmodule BezgelorWorld.MallRunStations do
       await_status(zone, step, :succeeded)
     end
 
-    refute status(zone, @doorbuster_clock) == :failed
+    if late?,
+      do: assert(status(zone, @doorbuster_clock) == :failed, "the late clock did not stay failed"),
+      else: refute(status(zone, @doorbuster_clock) == :failed)
+
     :ok
   end
 
