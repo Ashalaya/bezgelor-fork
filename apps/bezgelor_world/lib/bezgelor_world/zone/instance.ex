@@ -4364,12 +4364,13 @@ defmodule BezgelorWorld.Zone.Instance do
   #     the movement relay (`relay_from_player/4`: VisibilityBroadcaster, Teleport), a taxi flight's commands
   #     (`relay_flight/3`), a player's spell packets
   #     (`perform_spell_action` to_all and to_others), the resource packets it sends (`deliver/3`), a periodic tick
-  #     on it, its health, combat state, death state and faction (`send_packet_to_players/3`), its forced move,
+  #     on it, its vanity pet (`AppearanceHooks`), its health, combat state, death state and faction
+  #     (`send_packet_to_players/3`), its forced move,
   #     relocation and mount or taxi packets (`send_mount_outbound/3`), its destroy when it leaves.
   #   about one creature, to the connections that have it (`CreatureViewers`, `send_near_creature/4`):
   #     the actions of a creature's casts (`perform_creature_actions`), the casts it stops or has interrupted.
   #   everyone in the zone, as before: chat (its own range), zone, group and guild messages, emotes, titles,
-  #     public events and scoreboards, notices, world and zone-wide state, the ghost unit, vanity pets,
+  #     public events and scoreboards, notices, world and zone-wide state, the ghost unit,
   #     and any packet a module sends itself to every player of `state.player_info`.
   defp player_views(state), do: Map.get(state, :player_views, %{})
 
@@ -6083,6 +6084,9 @@ defmodule BezgelorWorld.Zone.Instance do
       if rem(n, @idle_ticks) == 0,
         do: BezgelorWorld.Zone.Breath.tick(state, &damage_player(&1, &2, &3, nil, &4)),
         else: state
+
+    # Vanity pets catch up with owners who stand still, once a second.
+    state = if rem(n, @idle_ticks) == 0, do: AppearanceHooks.follow_owners(state), else: state
     t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()
