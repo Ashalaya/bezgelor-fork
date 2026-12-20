@@ -66,7 +66,8 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
   defp move(zone, player, position),
     do: Instance.player_moved(zone, player, position, {0.0, 0.0, 0.0})
 
-  defp flush, do: receive(do: ({:sent, _, _, _} -> flush()), after: (30 -> :ok))
+  # Everything the fake connection passed on, the event's own moves of the group too.
+  defp flush, do: receive(do: ({tag, _, _, _} when tag == :sent -> flush(); {:teleport_to, _} -> flush()), after: (30 -> :ok))
   defp alive(zone, id), do: BezgelorWorld.GroupRun.alive(zone, id)
 
   defp signal(zone, name) do
@@ -266,7 +267,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     late = enter(zone, conn2, position: wl(50_348), id: 7_702, health: 100_000_000)
     flush()
 
-    assert eventually(fn -> map_size(public_events(zone)[781].members) == 2 end, 5_000),
+    assert eventually(fn -> public_events(zone)[781].members == 2 end, 5_000),
            "the late one is a member"
 
     for c <- alive(zone, @organism), do: kill(zone, c, player_guid(7_702))
@@ -288,7 +289,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     test "one member in the room finds it for a group whose others are behind, once", %{zone: zone} do
       behind = enter(zone, connection(), position: wl(50_622), id: 7_702, health: 100_000_000)
       second = enter(zone, connection(), position: wl(50_622), id: 7_703, health: 100_000_000)
-      assert eventually(fn -> map_size(public_events(zone)[781].members) == 3 end, 5_000)
+      assert eventually(fn -> public_events(zone)[781].members == 3 end, 5_000)
       advance(zone, 4978)
       status(zone, 4976, :active)
       move(zone, second, @in_the_room)
@@ -333,6 +334,8 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
       assert near.(wake.({-32.9, -844.0, 143.4}, [4908, 4974]), 50_622)
       assert near.(wake.({37.3, -840.1, 173.4}, [4908, 4974, 4976]), 50_623)
       assert near.(wake.({-54.0, -836.0, 362.0}, [4908, 4974, 4976, 4979]), 50_343)
+      # (beside the deck's start, with the teleporter's room below)
+      assert near.(wake.({-40.0, -842.0, 175.0}, [4908, 4974, 4976, 4979]), 50_343)
     end
 
     test "a player who joins on the ship, or steps into its airlock, is taken to the group once", %{zone: zone} do
@@ -352,12 +355,10 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     test "a dead player in the ship's airlock stays until they wake, then goes after the group", %{zone: zone, player: player} do
       Process.sleep(10_500)
       move(zone, player, wl(50_278))
-      assert {:ok, :killed} = Instance.death_admin(zone, player.guid, :kill)
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
       flush()
-      # (a move that was under way when they died is over: from here on nobody takes the dead)
-      receive(do: ({:teleport_to, _} -> :ok), after: (0 -> :ok))
       refute_receive {:teleport_to, _}, 17_000
-      assert {:ok, :revived} = Instance.death_admin(zone, player.guid, :revive)
+      assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
       assert_receive {:teleport_to, %{world_id: 3404, position: to}}, 5_000
       assert BezgelorWorld.Script.Context.distance(to, wl(50_343)) < 0.1
       assert script_errors(zone) == []

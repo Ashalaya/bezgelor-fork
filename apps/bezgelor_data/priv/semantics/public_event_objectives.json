@@ -2447,6 +2447,24 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@hall_step 4921",
+     "ids": [
+      4921
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script counts the death of the hall's one portal for objective 4921 of event 781. The portal dies by the script when its last Tethered Organism is gone, so no player is on its threat list and a kill credit would never come."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
+     "match": "@bridge_step 4923",
+     "ids": [
+      4923
+     ],
+     "issue": "#2560",
+     "reason": "The expedition's script counts the death of the bridge's three portals for objective 4923 of event 781. The portal dies by the script when its last Tethered Organism is gone, so no player is on its threat list and a kill credit would never come."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
      "match": "@returned 4927",
      "ids": [
       4927

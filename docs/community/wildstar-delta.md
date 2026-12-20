@@ -5061,7 +5061,7 @@ The older group instances, with their rooms and event chains. 1,560 records in 1
 | `encounters[2].script.encounter.abilities[0]` | Etheric Burst | derived (spell, telegraph, cast time) / guess (first cast, repeat, portal creature); Spell4 81986 cast 2500 ms. The portal creature is Creature2 71132 "Etheric Portal/Void Portal - Small" (the table lists a positional AoE helper... |
 | `encounters[2].script.encounter.abilities[1]` | Etheric Burst | derived (spell) / guess (cadence); faster in the ravenous phase ("vicious and stronger"): a guess |
 | `encounters[2].script.encounter.abilities[2]` | Ravenous Burst | derived (spell, telegraph, knockdown) / guess (first cast, repeat); Spell4 82855 has no cooldown; 25 s in the ravenous phase is a guess. Cast on herself: the circle\[15\] is placed on the caster |
-| `routes.holocrypts` | Evil from the Ether | Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that reaches it). The places are the markers the steps already use (WorldLocation2 50210, 50688, 50622, 50623, 50343; derived); |
+| `routes.holocrypts` | Evil from the Ether | Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that reaches it). Once the group is on the upper deck (4979) the places below it no longer count (`until`): the far end of the bridge... |
 
 #### Protostar's SuperMall-in-the-Sky
 

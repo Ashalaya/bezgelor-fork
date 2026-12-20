@@ -27,9 +27,10 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   The organisms (71133, veteran 71135) are spawns of the instance document; each is
   linked to the nearest portal when it comes into the zone and holds a beam to it
   (Spell4 81640, "Etheric Beam - Being to Portal"). When the last organism of a portal
-  is gone, killed or taken out of the zone any other way, the portal dies, which is
-  the kill the objectives (4921, 4923) wait for: a portal cannot stay standing for good
-  with nothing left to kill. The portal itself cannot be targeted (designed).
+  is gone, killed or taken out of the zone any other way, the portal dies, and its death
+  counts for the step (4921, 4923): a portal cannot stay standing for good with nothing
+  left to kill. No player is on the portal's threat list, so a kill credit of the event's
+  definition would never come; the script counts it. The portal itself cannot be targeted (designed).
 
   ## The way back to the group
 
@@ -50,6 +51,9 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @etheric_burst [81_986, 82_773]
   @organisms [71_133, 71_135]
   @portals [71_132, 71_221]
+  # The portals' steps: the hall's one portal, the bridge's three.
+  @hall_step 4921
+  @bridge_step 4923
   # Etheric Beam - Being to Portal: the tether between an organism and its portal (a channel of one second).
   @beam 81_640
   # The way back to the group (designed): the ship's start and airlock, and the objective that takes the group back there.
@@ -85,7 +89,7 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
 
       portal ->
         links = Map.put(links(ctx), guid, portal.guid)
-        {[{:cast, guid, @beam, portal.guid, %{repeat_ms: 1_000}}], Map.put(state(ctx) || %{}, :links, links)}
+        {[{:cast, guid, @beam, portal.guid, [repeat_ms: 1_000]}], Map.put(state(ctx) || %{}, :links, links)}
     end
   end
 
@@ -189,6 +193,13 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @impl true
   def on_unit_death(%{type: :creature, creature_id: id, guid: guid}, _killer, ctx) when id in @organisms,
     do: organism_gone(guid, ctx)
+
+  # (Katja's Etheric Burst opens the same small portal later: only the hall's, before the bridge has begun, counts)
+  def on_unit_death(%{type: :creature, creature_id: 71_132}, _killer, ctx),
+    do: if((state(ctx) || %{})[:bridge], do: :ok, else: [{:public_event, :advance, @public_event, @hall_step, 1}])
+
+  def on_unit_death(%{type: :creature, creature_id: 71_221}, _killer, _ctx),
+    do: [{:public_event, :advance, @public_event, @bridge_step, 1}]
 
   def on_unit_death(%{type: :player}, _killer, ctx) do
     if (state(ctx) || %{})[:bridge], do: [{:public_event, :fail, @public_event, @dont_get_hit}], else: :ok

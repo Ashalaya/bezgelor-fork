@@ -47,7 +47,8 @@ defmodule BezgelorWorld.HoloCrypt do
   An instance whose data places its Holo-Crypts (`routes.holocrypts`, Protogames
   Academy) uses those alone: the player wakes in front of the nearest
   (`docs/design/designed-values.md`). A station with an `after` objective counts once that
-  objective has succeeded (Evil from the Ether: the part of the ship the group has reached).
+  objective has succeeded, and one with `until` until that one has (Evil from the Ether: the part of the
+  ship the group has reached and can still walk to).
 
   Returns `{:ok, location, label}` with a teleport location, or nil.
   """
@@ -151,7 +152,7 @@ defmodule BezgelorWorld.HoloCrypt do
     ahead = (crypts["wake_m"] || 0) / 1
 
     candidates =
-      for %{"position" => [x, y, z]} = s <- stations, s["after"] == nil or succeeded?.(s["after"]) do
+      for %{"position" => [x, y, z]} = s <- stations, s["after"] == nil or succeeded?.(s["after"]), s["until"] == nil or not succeeded?.(s["until"]) do
         yaw = (s["yaw"] || 0) / 1
         at = {Float.round(x - :math.sin(yaw) * ahead, 2), y / 1, Float.round(z - :math.cos(yaw) * ahead, 2)}
         {{x / 1, y / 1, z / 1}, location(ctx.world_id, at, yaw), "the Holo-Crypt of this place"}
