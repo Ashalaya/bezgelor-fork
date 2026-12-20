@@ -103,6 +103,37 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
       LiveEvents.override("winterfest", :auto)
     end
 
+    test "each captured entry carries the source's display, factions and respawn (the fields designed spawns read)" do
+      fixture =
+        Path.expand("../fixtures/winterfest_captured_places.json", __DIR__)
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("spawns")
+
+      by_place =
+        Map.new(fixture, fn f -> {{f["world_id"], f["creature_id"], f["position"]}, f} end)
+
+      captured_entries =
+        for {{world, creature}, _} <- @captured,
+            entry <- entries(world),
+            entry["creature_id"] == creature,
+            do: entry
+
+      assert length(captured_entries) == 407
+      assert map_size(by_place) == 407
+
+      for entry <- captured_entries do
+        key = {entry["world_id"], entry["creature_id"], entry["position"]}
+        assert source = Map.get(by_place, key), "no captured place for #{inspect(key)}"
+
+        for field <- ~w(display_info faction1 faction2 respawn_time_ms) do
+          assert entry[field] == source[field],
+                 "entry creature #{entry["creature_id"]} in world #{entry["world_id"]} at #{inspect(entry["position"])}: " <>
+                   "#{field} is #{inspect(entry[field])}, the captured source has #{inspect(source[field])}"
+        end
+      end
+    end
+
     @tag :zone_map
     test "each captured place stands in the area of the client's own map, the one its entry names" do
       for {{world, creature}, _} <- @captured,
