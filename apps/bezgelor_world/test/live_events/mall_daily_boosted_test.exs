@@ -8,6 +8,7 @@ defmodule BezgelorWorld.LiveEvents.MallDailyBoostedTest do
   use BezgelorDb.DataCase, async: false
 
   alias BezgelorDb.Inventory
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.{DbStore, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -55,6 +56,10 @@ defmodule BezgelorWorld.LiveEvents.MallDailyBoostedTest do
 
   # Finish the daily from its giver through the mall; returns the experience the character has after it.
   defp finish(character, boosted?) do
+    # Papa Phineas is a Winterfest unit: his daily is offered while the event is on.
+    previous = LiveEvents.active?("winterfest")
+    LiveEvents.override("winterfest", :on)
+    on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)
     ctx = %{visible_creatures: [@phineas]}
     {info, _} = PlayerQuests.accept(info(character, boosted?), @quest, PlayerQuests.no_item(), ctx)
     {info, _} = PlayerQuests.zone_entered(info, @mall, @grand_entrance)
