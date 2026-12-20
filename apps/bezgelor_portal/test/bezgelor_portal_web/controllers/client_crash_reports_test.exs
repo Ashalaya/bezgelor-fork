@@ -13,6 +13,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   alias BezgelorDb.{BugReports, Repo}
   alias BezgelorDb.Schema.BugReport
   alias BezgelorPortal.ClientFiles
+  alias BezgelorPortalWeb.Plugs.CrashReport
 
   setup tags do
     :ok = BezgelorDb.DataCase.checkout_sandbox(tags)
@@ -57,6 +58,70 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     assert File.read!(Path.join(report, "info.txt")) == "stack"
     assert File.read!(Path.join(report, "dump.dmp")) == "MDMP"
     assert File.read!(Path.join(report, "log.txt")) == "log lines"
+  end
+
+  # The client writes its whole command line into Info, as `  <exe> /auth <host> ...`, an argument with a space in
+  # quotes.
+  test "a password or sign-in token on the client's command line is not stored anywhere", %{conn: conn} do
+    line = ~S(  C:\Games\WildStar64.exe /auth play.example /Password "two secret words" -authtoken=T0KEN-secret /lang en)
+    info = "// Exception\r\n#{line}\r\n  somebody@SOMEPC\r\n"
+    log = "start: /PASSWORD hunter2secret /lang en\r\nlog lines\r\n"
+    id = String.replace(@id, "Type=FatalError", "Type=FatalError /password idsecret")
+
+    level = Logger.level()
+    Logger.configure(level: :info)
+    on_exit(fn -> Logger.configure(level: level) end)
+
+    logged =
+      ExUnit.CaptureLog.capture_log([level: :info], fn ->
+        assert post(conn, "/errors.php", %{"Id" => id, "Info" => upload("info", info), "Log" => upload("log", log)}).status ==
+                 200
+      end)
+
+    assert logged =~ "[CrashReport] kept"
+    [dir] = Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "AB12cd34", "*"]))
+
+    assert File.read!(Path.join(dir, "info.txt")) ==
+             "// Exception\r\n" <>
+               ~S(  C:\Games\WildStar64.exe /auth play.example /Password [removed] -authtoken=[removed] /lang en) <>
+               "\r\n  somebody@SOMEPC\r\n"
+
+    assert File.read!(Path.join(dir, "log.txt")) == "start: /PASSWORD [removed] /lang en\r\nlog lines\r\n"
+
+    [report] = crash_reports()
+    stored = for file <- File.ls!(dir), do: File.read!(Path.join(dir, file))
+
+    for text <- [logged, report.description, inspect(report.context) | stored] do
+      refute text =~ ~r/secret/i
+    end
+  end
+
+  test "the values of /password and /authtoken are removed, however they are written" do
+    for {text, expected} <- [
+          {"/password hunter2 /lang en", "/password [removed] /lang en"},
+          {"/PassWord hunter2", "/PassWord [removed]"},
+          {"-password hunter2", "-password [removed]"},
+          {"/password=hunter2 /lang en", "/password=[removed] /lang en"},
+          {~S(/password "my long pass" /lang en), "/password [removed] /lang en"},
+          {~S(/password="my long pass" /lang en), "/password=[removed] /lang en"},
+          {~S("/password=my long pass" /lang en), ~S("/password=[removed] /lang en)},
+          {~S(/password "my "odd" pass" /lang en), "/password [removed] /lang en"},
+          {~S(/password a"b /lang en), "/password [removed] /lang en"},
+          {~S(/password "cut off in the), "/password [removed]"},
+          {"/authtoken A-b= /password x\r\nnext line", "/authtoken [removed] /password [removed]\r\nnext line"},
+          {<<"/password p", 0xE9, "ss /lang en">>, "/password [removed] /lang en"},
+          {<<0x96, "password x">>, <<0x96, "password [removed]">>}
+        ] do
+      assert CrashReport.without_secrets(text) == expected
+    end
+
+    # Too long for a command line: the rest of the line goes.
+    long = ~S(/password "a ) <> String.duplicate(~S(b" c), 100_000)
+    assert CrashReport.without_secrets("first\n" <> long <> "\nlast") == "first\n/password [removed]\nlast"
+
+    for text <- ["the password is wrong", "/passwords x", "/lang en", "", <<0xFF, 0, 1>>] do
+      assert CrashReport.without_secrets(text) == text
+    end
   end
 
   test "a post with none of the parts keeps nothing, files nothing and is still answered", %{conn: conn} do

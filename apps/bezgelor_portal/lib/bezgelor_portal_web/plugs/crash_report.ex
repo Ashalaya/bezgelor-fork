@@ -6,7 +6,7 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
     * `Id` (text): `Program=`, `Build=`, `Type=`, `Address=`, `Hash=`, `Machine=`, `Date=`, `Time=` lines;
     * `Info` (file): a text report, the exception, CPU and modules, a call stack, the Windows user and computer
-      name, and the whole command line the client was started with (a `/password` on it included);
+      name, and the whole command line the client was started with;
     * `Dump` (file): a Windows minidump (the stacks of all threads; all memory only with `/fulldump`);
     * `Log` (file): the game's log.
 
@@ -15,6 +15,10 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   parts it had). `<hash>` is the `Hash=` value (letters and digits only; `unknown` without one), the crash's
   signature, so the reports of one crash are together. The client reads nothing but the status code; any
   answer is fine, and it retries a failed upload after 30 s, then doubling. The answer is always 200.
+
+  **No password or sign-in token of the command line is stored**: the client takes `/password` and `/authtoken`
+  there and writes them into `Info` as they are. `without_secrets/1` removes their values from the text parts
+  before they are written. The dump is kept as it is.
 
   Each kept report is also a bug report (`BezgelorDb.BugReports`, source `client_crash`, area
   `other`), so crashes reach staff the way players' reports do: one open report per crash hash on this
@@ -57,6 +61,18 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   @parts %{"Id" => "id.txt", "Info" => "info.txt", "Dump" => "dump.dmp", "Log" => "log.txt"}
   # The `Id` lines a bug report keeps (not `Machine=`, the player's computer name).
   @id_keys ~w(Program Build Type Address)
+
+  @text_parts ~w(Id Info Log)
+
+  # The command line as the client prints it: the arguments with a space between them, one with a space in it in
+  # double quotes and nothing escaped. An option starts with `-`, `/` or a dash (bytes 0x96 and 0x97, or the same two
+  # in UTF-8). Bytes, not characters: the text has the player's own code page.
+  @dash ~S"(?:[-/\x96\x97]|\xE2\x80[\x93\x94])"
+  @secret "#{@dash}+(?:password|authtoken)"
+  # A quoted value goes on to the quote before the next option, or to the line's end: a quote inside it does not end it.
+  @quoted ~S"[^\r\n]*?" <> "(?:\"(?=[ \\t]+\"?#{@dash})|(?=[\\r\\n]|\\z))"
+  # Windows allows 32,767 characters in a command line.
+  @max_command_line 100_000
 
   @impl true
   def init(opts), do: opts
@@ -166,6 +182,46 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     end
   end
 
+  @doc """
+  `text` without the values of the client's `/password` and `/authtoken` options: in any case, quoted or not, after
+  a space, `=` or `:`, or with option and value in one pair of quotes. Where the end of a value is unclear, more is
+  removed rather than less.
+  """
+  @spec without_secrets(binary()) :: binary()
+  def without_secrets(text) when is_binary(text) do
+    option = Regex.compile!(@secret, "i")
+
+    if Regex.match?(option, text) do
+      text
+      |> :binary.split("\n", [:global])
+      |> Enum.map_join("\n", &line_without_secrets(&1, option))
+    else
+      text
+    end
+  end
+
+  # Too long for a command line, and for a search through it: cut after the option.
+  defp line_without_secrets(line, option) when byte_size(line) > @max_command_line do
+    case Regex.run(option, line, return: :index) do
+      [{at, length}] -> binary_part(line, 0, at + length) <> " [removed]"
+      nil -> line
+    end
+  end
+
+  defp line_without_secrets(line, _option) do
+    # "/password=two words", then: /password "two words", /password word, /password=word
+    one_argument = Regex.compile!(~s/"(#{@secret}[ \\t]*[=: \\t])#{@quoted}/, "i")
+
+    two_arguments =
+      Regex.compile!(
+        ~s/(?<![^\\s"])(#{@secret}(?:[ \\t]*[=:][ \\t]*|[ \\t]+))(?:"#{@quoted}|[^ \\r\\n]+)/,
+        "i"
+      )
+
+    line = Regex.replace(one_argument, line, ~S("\1[removed]"))
+    Regex.replace(two_arguments, line, ~S(\1[removed]))
+  end
+
   defp boundary(conn) do
     with [content_type | _] <- get_req_header(conn, "content-type"),
          {:ok, "multipart", "form-data", %{"boundary" => boundary}} <-
@@ -196,9 +252,17 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
         for {field, file} <- @parts, value = params[field], value != nil do
           case value do
-            %Plug.Upload{path: path} -> File.cp!(path, Path.join(dir, file))
-            text when is_binary(text) -> File.write!(Path.join(dir, file), text)
-            _ -> :ok
+            %Plug.Upload{path: path} when field in @text_parts ->
+              File.write!(Path.join(dir, file), path |> File.read!() |> without_secrets())
+
+            %Plug.Upload{path: path} ->
+              File.cp!(path, Path.join(dir, file))
+
+            text when is_binary(text) ->
+              File.write!(Path.join(dir, file), without_secrets(text))
+
+            _ ->
+              :ok
           end
         end
 
@@ -228,6 +292,7 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   end
 
   defp report_attrs(id, hash, dir) do
+    id = is_binary(id) && without_secrets(id)
     fields = for key <- @id_keys, value = id_line(id, key), into: %{}, do: {String.downcase(key), value}
 
     text =
