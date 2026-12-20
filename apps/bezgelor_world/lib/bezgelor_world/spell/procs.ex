@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
+  | 57 | the holder entered combat (`Zone.Instance` `update_players_in_combat/1`) | the item special "Ardor - Chance on entering combat to gain a buff to AP" (22826 -> 22827); the AMPs' tooltips: "Upon entering combat, and every ?s thereafter while in combat, grant an Empower" (Locked and Loaded), "Restores 100% health every ?s while in combat" (Regenerator), "While remaining in combat for ?s you restore 20 focus ..." (Attrition), "While in combat and Spell Surge is inactive, restore an additional 3 Spell Power every ?s" (Readiness); each AMP's spell lasts while its holder is in combat (Prerequisite 903, type 28). Only the seven AMPs listen (`@combat_amps`); Ardor, the Shield Modulator item specials and an unnamed test row stay off |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
@@ -134,6 +135,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @buffed 23
   @absorb_hit 130
   @absorb_broken 131
+  @entered_combat 57
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -259,12 +261,32 @@ defmodule BezgelorWorld.Spell.Procs do
                           # (row 137158)
                           57_431
                         ]
+  # Trigger 57 (the holder entered combat) is open to the seven AMPs whose spell runs "while in combat"
+  # (its persistence 903); Ardor, the Shield Modulator item specials and a test row stay off.
+  @combat_amps [
+    # Spellslinger (shared AMPs 240-242), "Series C1-C3": a heal every 5 s while in combat (rows
+    # 148118-148120)
+    56_952,
+    56_955,
+    56_956,
+    # Spellslinger, Readiness: "While in combat and Spell Surge is inactive, restore an additional 3
+    # Spell Power every ?s" (row 209903, not under Spell Surge 47439)
+    57_138,
+    # Spellslinger, Locked and Loaded: "Upon entering combat, and every ?s thereafter while in combat,
+    # grant an Empower" (row 138264 casts the proxy 79154)
+    57_143,
+    # Medic, Regenerator: "Restores 100% health every ?s while in combat" (row 141587)
+    58_977,
+    # Medic, Attrition: "While remaining in combat for ?s you restore 20 focus ..." (row 141648)
+    59_032
+  ]
   @only_spells %{
     @shield_changed => @shield_amps,
     @health_changed => @health_amps,
     @buffed => @buff_amps,
     @absorb_hit => @absorb_procs,
     @absorb_broken => @absorb_broken_amps,
+    @entered_combat => @combat_amps,
     @cc_break => @cc_break_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
@@ -366,7 +388,8 @@ defmodule BezgelorWorld.Spell.Procs do
       health_changed: @health_changed,
       buffed: @buffed,
       absorb_hit: @absorb_hit,
-      absorb_broken: @absorb_broken
+      absorb_broken: @absorb_broken,
+      entered_combat: @entered_combat
     }
 
   @doc """

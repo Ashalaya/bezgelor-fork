@@ -7680,8 +7680,15 @@ defmodule BezgelorWorld.Zone.Instance do
     entered = MapSet.difference(engaged, state.players_in_combat)
     state = %{state | players_in_combat: engaged}
 
-    # Entering combat stops an out-of-combat sprint (Zone.Mobility).
-    state = Enum.reduce(entered, state, &run_mobility(&2, &1, {:combat, true}))
+    # Entering combat stops an out-of-combat sprint (Zone.Mobility), and sets off the AMPs that act
+    # "Upon entering combat" (proc trigger 57, `Spell.Procs` `@combat_amps`), now that the player counts
+    # as in combat (their buffs last while in combat, Prerequisite 903).
+    state =
+      Enum.reduce(entered, state, fn guid, state ->
+        state
+        |> run_mobility(guid, {:combat, true})
+        |> fire_player_procs(guid, :entered_combat, nil)
+      end)
 
     # Leaving combat: procs 44 (Spell.Procs), the resource decay clock and
     # Sprint mode's sprint.
