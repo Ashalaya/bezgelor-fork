@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
   # Killing Spree (Warrior AMP 148): "Killing a foe restores 100% health" (row 141788 casts 60979,
   # a 100% heal on the holder).
   @killing_spree 148
+  @spree_row 141_788
+  @spree_heal 60_979
 
   setup do
     packet_log()
@@ -67,10 +69,27 @@ defmodule BezgelorWorld.Combat.AmpKillProcsTest do
 
     kill(ctx, player)
 
+    # The proc fired (its window counts the firing): the kill reached the AMP.
+    proc = Enum.find(Map.values(zone_state(ctx.zone).player_info[player].auras), &(&1[:effect_id] == @spree_row))
+    assert proc && Map.get(proc.proc, :fired, 0) >= 1, "the kill did not set off Killing Spree's proc: #{inspect(proc)}"
+
     eventually(
       fn -> player(ctx.zone, player).health == player(ctx.zone, player).max_health end,
       2_000,
       "the kill did not restore the player's health (#{player(ctx.zone, player).health})"
+    )
+  end
+
+  test "Killing Spree's heal (60979) cast on its own heals the holder to full", ctx do
+    player = warrior(ctx, 3, nil)
+    half_health(ctx, player)
+
+    cast(ctx.zone, player, {:spell4, @spree_heal}, player)
+
+    eventually(
+      fn -> player(ctx.zone, player).health == player(ctx.zone, player).max_health end,
+      2_000,
+      "the heal on its own did not restore the player's health (#{player(ctx.zone, player).health})"
     )
   end
 
