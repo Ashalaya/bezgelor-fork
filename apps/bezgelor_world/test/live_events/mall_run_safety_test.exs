@@ -17,6 +17,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
@@ -37,6 +38,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   @bots [68_469, 68_472]
   @probe 68_468
   @exit_portal 68_926
+  # The portal's Yes/No cast, "Exit Mall".
+  @exit_spell 78_057
 
   # AutoMania's 210 s gate and the Doorbuster's clock: goals whose clock costs only the bonus.
   @automania 4526
@@ -193,20 +196,42 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     collect_packets(200)
     Instance.activate_unit(zone, player, exit_unit.entity.guid, :cast, 7)
 
-    assert_receive {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _},
-                   3_000,
-                   "the Mall Exit Portal did not start its cast"
+    cast_id = portal_cast(30_000) || flunk("the Mall Exit Portal did not start its cast")
 
     Instance.client_side_interaction(zone, player, cast_id, 3)
     Instance.client_side_interaction(zone, player, cast_id, 1)
 
     assert_receive {:connection_message, {:use_portal, unit}},
-                   3_000,
+                   30_000,
                    "the Mall Exit Portal did not send the player through"
 
     assert unit == exit_unit.entity.guid
     assert {:ok, _entity} = Instance.leave(zone, player)
     _ = Instance.info(zone)
+  end
+
+  # The id of the portal's own cast (its Yes/No window), within `ms`. The recording connection hands a packet
+  # to the test once the client's parser has read it, so after a station that sends many (the Shop's gift
+  # rounds) its stream runs seconds behind the zone, and the spell starts ahead of the portal's can be the
+  # station's: they are passed over.
+  defp portal_cast(ms), do: portal_cast_until(System.monotonic_time(:millisecond) + ms)
+
+  defp portal_cast_until(deadline) do
+    left = max(deadline - System.monotonic_time(:millisecond), 0)
+
+    receive do
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>> = data, _} ->
+        if spell_of(data) == @exit_spell, do: cast_id, else: portal_cast_until(deadline)
+    after
+      left -> nil
+    end
+  end
+
+  # ServerSpellStart: the cast's id (32 bits), then its Spell4 (18).
+  defp spell_of(data) do
+    {:ok, _cast, reader} = PacketReader.read_uint32(PacketReader.new(data))
+    {:ok, spell4, _} = PacketReader.read_bits(reader, 18)
+    spell4
   end
 
   defp fresh_run?(zone, id) do
