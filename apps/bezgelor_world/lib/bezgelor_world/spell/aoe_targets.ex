@@ -268,15 +268,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   @doc """
   Is the caster one of the units a spell's hit areas choose from? Only a player's spell for allies whose target
-  mechanic has the flag 0x20. `:always` when the area starts at the caster (Triage's shape begins 1 m before the
-  Medic), `:inside` when it is elsewhere (a Warden, a field) and the caster has to stand in it, else `false`.
+  mechanic has the flag 0x20, and none with a row that harms telegraph targets (an explosion, a damage field).
+  `:always` when the area starts at the caster (Triage's shape begins 1 m before the Medic), `:inside` when it is
+  elsewhere (a Warden, a field) and the caster has to stand in it, else `false`.
   """
   @spec counts_caster(map(), map()) :: :always | :inside | false
-  def counts_caster(%{base_spell_id: base}, %{type: :player}) do
-    with {:ok, %{spell4TargetMechanicId: id}} <- Store.get_spell4_base(base),
-         {:ok, %{flags: flags} = mechanic} <- Store.get(:spell4_target_mechanics, id),
+  def counts_caster(%{id: id, base_spell_id: base}, %{type: :player}) do
+    with {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
+         {:ok, %{flags: flags} = mechanic} <- Store.get(:spell4_target_mechanics, mechanic_id),
          true <- band(flags, @mechanic_counts_caster) != 0,
-         true <- band(flags, @mechanic_allies) != 0 and band(flags, @mechanic_foes) == 0 do
+         true <- band(flags, @mechanic_allies) != 0 and band(flags, @mechanic_foes) == 0,
+         false <- :harm in effect_kinds(id, @target_telegraph, 0) do
       if Map.get(mechanic, :targetType) == @target_type_self, do: :always, else: :inside
     else
       _ -> false

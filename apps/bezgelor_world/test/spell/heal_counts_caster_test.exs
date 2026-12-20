@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   @runic_healing 38_507
   @mending_banner 33_345
   @warden_heal 36_660
+  @dual_fire 39_068
   # "Restore health and Pull party members": no flag 0x20.
   @extricate 42_241
 
@@ -97,9 +98,46 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     assert healed(@triage, [medic.(50_000), ally.(90_000)]) == [@caster]
   end
 
-  test "Runic Healing and Mending Banner heal their caster when alone" do
-    assert healed(@runic_healing, [player(@caster, 7, @pos, 50_000)]) == [@caster]
-    assert healed(@mending_banner, [player(@caster, 3, @pos, 50_000)]) == [@caster]
+  test "a Medic who is not hurt never takes a hurt ally's place" do
+    assert healed(@triage, [
+             player(@caster, 4, @pos, 100_000),
+             player(@ally, 4, ahead(10.0), 99_000)
+           ]) == [@ally]
+
+    assert healed(@mending_banner, [
+             player(@caster, 3, @pos, 100_000),
+             player(@ally, 3, ahead(10.0), 99_000)
+           ]) == [@ally]
+  end
+
+  test "Dual Fire heals 5: the most hurt, the Spellslinger among them only when more hurt than an ally" do
+    allies = for n <- 1..5, do: player(@ally + n, 7, ahead(6.0 + n), 90_000 - n * 1_000)
+    guids = Enum.map(allies, & &1.guid)
+
+    assert Enum.sort(healed(@dual_fire, [player(@caster, 7, @pos, 100_000) | allies])) == guids
+
+    # The least hurt of the five gives way to a Spellslinger at half health.
+    assert Enum.sort(healed(@dual_fire, [player(@caster, 7, @pos, 50_000) | allies])) ==
+             Enum.sort([@caster | tl(guids)])
+  end
+
+  for {name, spell4_id, class} <- [
+        {"Triage", 29_888, 4},
+        {"Mending Banner (#1125)", 33_345, 3},
+        {"Warden, its heal (#1126)", 36_660, 3},
+        {"Warden, the press (#1126)", 33_392, 3},
+        {"Runic Healing", 38_507, 7},
+        {"Runic Healing, Spell Surge", 52_707, 7},
+        {"Regenerative Pulse", 39_646, 7},
+        {"Regenerative Pulse, Spell Surge", 47_080, 7},
+        {"Dual Fire", 39_068, 7},
+        {"Dual Fire, Spell Surge", 53_286, 7}
+      ] do
+    test "#{name} heals its caster when alone" do
+      assert healed(unquote(spell4_id), [player(@caster, unquote(class), @pos, 50_000)]) == [
+               @caster
+             ]
+    end
   end
 
   test "which spells count their caster, and where it has to stand" do
@@ -117,6 +155,30 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     # Atomic Surge, for foes.
     assert counts.(32_351) == false
     assert AoeTargets.counts_caster(spell4(@triage), %{player | type: :creature}) == false
+  end
+
+  test "no spell with a row that harms telegraph targets, or a mechanic for foes, counts its caster" do
+    player = player(@caster, 4, @pos, 50_000)
+
+    counting =
+      for spell4 <- BezgelorData.Store.list(:spells),
+          AoeTargets.counts_caster(spell4, player) != false,
+          do: spell4
+
+    assert length(counting) > 200
+
+    for %{id: id, base_spell_id: base} <- counting do
+      {:ok, %{spell4TargetMechanicId: mechanic}} = BezgelorData.Store.get_spell4_base(base)
+      {:ok, %{flags: flags}} = BezgelorData.Store.get(:spell4_target_mechanics, mechanic)
+      assert Bitwise.band(flags, 0x38) == 0x28, "spell #{id}"
+
+      # Damage, DistanceDependentDamage, Transference.
+      refute Enum.any?(BezgelorData.Store.get_spell4_effects(id), fn row ->
+               Map.get(row, :effectType) in [0x08, 0x0C, 0x05] and
+                 Bitwise.band(Map.get(row, :targetFlags, 0), 4) != 0
+             end),
+             "spell #{id}"
+    end
   end
 
   test "Extricate does not heal the Medic" do
