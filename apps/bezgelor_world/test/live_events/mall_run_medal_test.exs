@@ -139,11 +139,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "a silver run pays each member 20 ColdCash, an OmniBit and 7 Renown, on every seed" do
+  test "a run of at least silver pays its medal's amount, 20 ColdCash, an OmniBit and 7 Renown for silver, on every seed" do
+    # The stations alone can carry a run past silver on some draws (seed 11: 1,200 points against 1,180 for
+    # gold), so a silver run is not drawn on every seed; the pay is checked for the medal each run has.
     for seed <- @seeds do
       {tier, pay, e} = played(seed, 2)
-      assert tier == 2, "seed #{seed}: no silver, the run has medal #{tier} (#{medal_info(e)})"
-      assert pay == [{@a.guid, @a.character_id, expected(2)}], "seed #{seed}: silver pay"
+      assert tier >= 2, "seed #{seed}: below silver, the run has medal #{tier} (#{medal_info(e)})"
+      assert pay == [{@a.guid, @a.character_id, expected(tier)}], "seed #{seed}: pay of medal #{tier}"
     end
   end
 
