@@ -5898,8 +5898,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
   while its Exile twin 8127 names an event the server does not run, so its marker already did the step; the
   2015-05-05 patch notes call it an open-world holdout of five, then three, waves. No source names the
-  attackers, so being at the marker does the step and no wave spawns. The level rule stays for open-world
-  events. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
+  attackers, so being at the marker does the step and no wave spawns. Since 2026-12-20 the same holds for an
+  open-world event of another world: Breaking and Entering (5078, Whitevale) names 100, which is Deradune's Bloodfire
+  Arena, the second flare of Here They Come (5655, Whitevale) 163, the Iron Sentry of Levian Bay, Bubble Blockade
+  (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus in Celestion. The numbers are
+  holdouts' (PathSoldierEvent has rows 100, 163, 548 and 593, with 3, 2, 3 and 7 waves), so the step waited for an event
+  its players never meet. The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
   designed (client check: does a level 6 Dominion character complete Recognition
   of Faith at the marker?).

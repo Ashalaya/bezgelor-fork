@@ -2057,9 +2057,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   marker stands in for it (a designed stand-in, see designed-values.md); an
   event with a definition (`BezgelorWorld.PublicEvent.Definitions`) credits the
   objective when it ends in success (`Zone.PublicEvents`) instead, unless the
-  definition does not serve the quest: an instance's event in a world that is
-  none of the quest's, or an open-world event whose level is above the quest's
-  (see `unserved?/1` below); the marker stands in then.
+  definition does not serve the quest: an event in a world that is none of the
+  quest's, or an open-world event whose level is above the quest's (see
+  `unserved?/1` below); the marker stands in then.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
@@ -2537,6 +2537,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
   #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
   #     8095, 9493, 9494);
+  #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
+  #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
+  #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
+  #     these events', and the quests waited for good;
   #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
   #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
   #     level 50 zone's event. A quest at or above it waits for the event.
@@ -2548,16 +2552,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          level when is_integer(level) <- Map.get(objective, :quest_level) do
       case definition do
         %{scope: :instance} ->
-          worlds = Map.get(objective, :quest_worlds, [])
-
-          worlds != [] and world not in worlds
+          elsewhere?(objective, world)
 
         _open_world ->
-          below?(level, Map.get(template, :min_level))
+          elsewhere?(objective, world) or below?(level, Map.get(template, :min_level))
       end
     else
       _ -> false
     end
+  end
+
+  defp elsewhere?(objective, world) do
+    worlds = Map.get(objective, :quest_worlds, [])
+    worlds != [] and is_integer(world) and world not in worlds
   end
 
   defp below?(level, min) when is_integer(min) and min > 0, do: level < min
