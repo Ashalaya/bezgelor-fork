@@ -18266,6 +18266,64 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (`gather`, each stage's `line`), `LiveEventStages.gather_line/1`, `PublicEvent.stage_line/2`. Status: derived (the
   lines are the client's); the units' silence is a gap in the client data, not a choice.
 
+### The Shop Till You Drop station (SuperMall, 2026-12-19)
+
+The station of the mall's run (public event 679): "Gather as many heavy to light gifts as you can carry and put them
+in the drop-off chest when you can't carry anymore" (4601, 80 banked), with "Shop till you drop as fast as you can"
+(4602, 250 s, four minutes ten seconds). Where: `Scripts.Winterfest.ShopTillYouDrop`, `instances/protostar-supermall.json`,
+the 679 entry of `public_event_definitions.json`, and the engine's public-event unit and death hooks
+(`Zone.ScriptHooks.unit_used/5` and `player_died/4`).
+
+- **From the client** (transcribed, not chosen): the three gifts (Creature2 68832 Tiny Trinket, 68833 Natural Novelty,
+  68834 Heavy Hardware), the drop-off chest 68855 with its own spell 80171 (a heal), the speed-boost unit 68923 with aura
+  80273, the gather marker 68604, the load's own slow spells 77924/77926/77927 with the hazard levels 77907-77911 (a 0.95,
+  0.9, 0.85, 0.8 multiplier of movement speed; effect type 80, ForceRemove, so they are never applied). The objective
+  lines: 4602 opens beside 4601, succeeds with it, may fail, and is not required. The goal is 250 s.
+- **A gift's weight** (2026-12-19): Tiny Trinket 1, Natural Novelty 2, Heavy Hardware 4; any other unit 1. Basis: the
+  objectives call the gifts "heavy to light" and name three kinds, so the weights follow the kinds in that order.
+  Provenance: guess.
+- **The carry limit grows with each gift** (2026-12-19): room for 4 weight with empty hands, 1 more for every gift
+  already in hand. Basis: the objective says the limit grows as the shopper gathers ("as many ... as you can carry"),
+  and 80 gifts must be reachable while a load of heavy gifts must still fill the hands and send the shopper to the chest.
+  With this rule a load of light gifts always fits and a fourth heavy gift does not. Provenance: guess.
+- **The slow is by the heaviest gift carried** (2026-12-19): the client's own 77924 for a light load, 77926 for a normal
+  one, 77927 for a heavy one. The script applies the one that matches and takes it off when the load changes, is banked,
+  or the shopper dies or leaves. Basis: the client files one slow per gift kind and the objective calls the heavier gifts
+  slower; one slow at a time is the client's own shape. Provenance: derived (the spells are the client's; which load
+  takes which is ours).
+- **A shopper at the limit cannot pick a gift up** (2026-12-19): the gift is left standing and nothing is said. Basis: the
+  objective's "when you can't carry anymore". Provenance: guess.
+- **A gift picked up comes back after 10 s, where it was placed** (2026-12-19): the gift leaves the floor when it is
+  picked up and regrows at its place after 10 s (`@regrow_ms`, scaled by `BezgelorCore.TimeScale` in a test build). Basis:
+  26 gifts stand on the floor and 80 must be banked; a gift that stayed would let one shopper pick the same gift up again
+  and again with no limit but the chest's trips. Provenance: guess.
+- **Banking credits one gift per gift put in the chest** (2026-12-19): the chest's activation advances 4601 by the number
+  carried, applies the chest's spell 80171 to the shopper and takes the load's slow off. Basis: the count is 80 and the
+  chest is the only way to bank. Provenance: guess.
+- **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
+  they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
+  shopper who leaves cannot bank it. Provenance: guess.
+- **The goal's running out closes the station with what was banked** (2026-12-19): 4602 failing while 4601 runs succeeds
+  4601 with its count, so the run goes on, and the station is not won (`PublicEvents` pays a station whose goal failed
+  nothing). Basis: the same rule the Bargain Basement's four-minute gate uses. Provenance: guess.
+- **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings 18-36 m
+  from the chest on the shop floor inside WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), at the floor's
+  height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
+  area is that location and no table records where the retail gifts stood; the ring keeps them off each other and off the
+  chest, the shopper and the boost units. Provenance: guess (gifts), derived (marker).
+- **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915 Activate
+  Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
+  sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
+  the spells, guess for playing them on the picker.
+- **Not done, and what the player does not get from this station**:
+  - the speed-boost units (68923, three of them) do nothing at runtime: no table says what touching one does, and nothing
+    applies its aura 80273;
+  - the pickup sound and the gift's animation: the server plays the gift's activate spell (its look); no sound was
+    looked for or played in this change;
+  - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
+    server never applies them, so the client shows the slow only;
+  - the chest's banking has no look of its own beyond its spell 80171 (what the client plays);
+
 ## Default way back of the one-way ships (2026-12-05)
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
