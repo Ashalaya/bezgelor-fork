@@ -237,7 +237,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   # -- the medal ------------------------------------------------------------------------------
 
-  test "the gold threshold is reachable with the finished stations and the Main Event" do
+  test "the medal thresholds are reachable with the finished stations and the Main Event" do
     definition = definition()
     drawn = Run.draw(definition, 1)
     {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
@@ -284,7 +284,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
     assert Enum.reject(offered, &(&1 in closed)) == offered,
            "the run offers closed objectives: #{inspect(Enum.filter(offered, &(&1 in closed)))}"
 
-    assert gold <= reachable,
-           "gold #{gold} is more than the reachable points #{reachable} of the finished stations and the Main Event"
+    # Gold is every point the open stations offer (the thresholds sum what the drawn run offers, so
+    # nothing of a closed station counts); bronze must not need the optional or timed points.
+    assert gold <= total,
+           "gold #{gold} counts #{gold - total} points the open stations do not offer"
+
+    assert bronze <= reachable,
+           "bronze #{bronze} needs timed or optional points (reachable without them: #{reachable})"
   end
 end
