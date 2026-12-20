@@ -392,17 +392,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert PublicEvent.medal_tier(e, 0) == 3, "no gold with every bonus (#{full} points)"
     end
 
-    test "the run with the Basement and the Ferris Wheel has thresholds of 400, 600 and 800" do
+    test "the run with the Basement and the Ferris Wheel has thresholds of 400, 600 and 765" do
       assert two_stations().medal == :points
-      assert two_stations().threshold_shares == [20, 60, 100]
+      assert two_stations().threshold_shares == [20, 60, 93]
 
       # The Main Event's own 300 points are earned by finishing and earn no medal; on top of them the
       # run offers the Basement's goal and bobbleheads (100 each) and the Ferris Wheel's capture step
       # and two optional goals (100 each, the two goals opened by its script): 500 points, of which
-      # bronze needs a fifth, silver three fifths and gold all.
+      # bronze needs a fifth, silver three fifths and gold 93 per cent (the guess in designed-values).
       {e, _} = start(424_242, [@a], two_stations())
       assert e.objectives[@main].def.medal_points == 300
-      assert e.thresholds == [400, 600, 800]
+      assert e.thresholds == [400, 600, 765]
     end
 
     # The medal of a run that played `goals` (objective ids succeeded on top of its stations in time).
