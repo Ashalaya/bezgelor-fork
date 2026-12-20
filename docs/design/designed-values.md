@@ -3760,7 +3760,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   trophy the quest text describes ("You've recovered a Soul Stone from Gloomstone's pile of rubble"). No
   client table says what drops it, so `tools/quest_starter_drops.py` writes
   `apps/bezgelor_data/priv/data/quest_starter_drops.json`: an archived Jabbithole NPC page's drop list holds the
-  item (provenance `reference`, the page in `basis`), else the `$(creature=N)` ids in the quest's text minus its
+  item (provenance `reference`, the page in `basis`), else a unit whose own gate asks that the quest is untaken and
+  the item is not held (`derived`: the Alchemist's Notes 31162 of 6658, the Mask of Life 39756 of 7987; using the
+  unit gives the item), else the `$(creature=N)` ids in the quest's text minus its
   givers and receivers (`derived`); the rest are `unplaced` with the reason. A kill of a listed creature gives
   the item (count 1, whatever the creature's rank) when the player has neither the item in the bags nor the
   quest in the log, a Completed quest counting as in the log unless it repeats. Where:
