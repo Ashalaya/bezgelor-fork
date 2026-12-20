@@ -18,9 +18,7 @@
    "id": "supermall",
    "name": "Protostar SuperMall",
    "live_event_id": 14,
-   "public_event_ids": [
-    679
-   ],
+   "public_event_ids": [],
    "world_ids": [
     3094
    ],

@@ -7,7 +7,7 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.{Instances, LiveEvents}
-  alias BezgelorWorld.Quest.{ClientActivation, LiveEventGivers}
+  alias BezgelorWorld.Quest.{ClientActivation, LiveEventGivers, QuestLog}
 
   @mall 3094
   @illium_teleporter 68_653
@@ -44,10 +44,11 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
   end
 
   describe "the data" do
-    test "the mall's world and its run belong to supermall alone" do
+    test "the mall's world belongs to supermall alone; the mall sends no UI trigger of its own" do
       assert event("winterfest")["world_ids"] == []
       assert event("supermall")["world_ids"] == [@mall]
-      assert event("supermall")["public_event_ids"] == [679]
+      # 679 was never a client trigger (its row has no liveEventIdLifetime): no public event trigger.
+      assert event("supermall")["public_event_ids"] == []
     end
 
     test "supermall does not share Winterfest's public event 671 (the client's UI trigger is per id)" do
@@ -112,6 +113,23 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
       Application.put_env(:bezgelor_world, :live_events, ["winterfest", "supermall"])
       assert @illium_teleporter in creatures_on(@illium)
       assert @thayd_teleporter in creatures_on(@thayd)
+    end
+
+    test "accepting 9829 or 9830 is refused with :event_closed while supermall is off" do
+      for quest <- [9829, 9830] do
+        ctx = %{
+          visible_creatures: MapSet.new([68_648, 68_652]),
+          level: 50,
+          race: 1,
+          class: 1,
+          faction: 166,
+          meets_prerequisite: fn _ -> true end,
+          item: nil,
+          now: DateTime.utc_now()
+        }
+
+        assert {:error, :event_closed} = QuestLog.accept(QuestLog.new(), quest, ctx)
+      end
     end
 
     test "quests 9829 and 9830 belong to supermall whatever the giver's order, in both cities" do
