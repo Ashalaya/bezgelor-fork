@@ -1801,8 +1801,10 @@ defmodule BezgelorWorld.PublicEvent do
       run == nil or Map.get(run, :reward) == nil ->
         {e, out}
 
+      # (the Main Event's objective ends the event: the pay is taken when the event finishes, after the
+      # goals held to the end have settled, in `finish_out/3`)
       id == Run.main_objective(run) ->
-        run_completed({e, out})
+        {e, out}
 
       true ->
         case Run.station_won(e.definition, id) do
@@ -1986,6 +1988,10 @@ defmodule BezgelorWorld.PublicEvent do
       end
 
     e = %{e | status: result, finished_at: now}
+
+    # A run pays once, when it finishes with success: after the held goals above have succeeded, so the medal
+    # is the one the run ends with (`run_completed/1`, once per event by `run_paid`).
+    {e, out} = if result == :success, do: run_completed({e, out}), else: {e, out}
     reason = if result == :success, do: @reason_success, else: @reason_failure
     team_stats = team_stats(e)
     participants = participant_stats(e)
