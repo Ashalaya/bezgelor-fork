@@ -283,8 +283,8 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
           move(zone, player, {x - 2.0, y, z})
         end
 
-        abilities = if kit.damage == [], do: kit.all, else: kit.damage
-        base = Enum.at(abilities, rem(tick, length(abilities)))
+        ready = ready_ability(kit)
+        base = Enum.at(ready, rem(tick, length(ready)))
         {:ok, %{position: from}} = Instance.get_entity(zone, player)
         yaw = BezgelorCore.Telegraph.angle_to(from, tpos)
         Instance.player_moved(zone, player, from, {yaw, 0.0, 0.0})
@@ -325,16 +325,45 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
       {:sent, :server_spell_cast_result, data, _} ->
         r = BezgelorProtocol.PacketReader.new(data)
         {:ok, _, r} = BezgelorProtocol.PacketReader.read_uint32(r)
-        {:ok, _, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
+        {:ok, spell4, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
         {:ok, code, _} = BezgelorProtocol.PacketReader.read_bits(r, 9)
         counts = Process.get(:casts_result, %{})
         Process.put(:casts_result, Map.update(counts, code, 1, &(&1 + 1)))
+        Process.put(:rejected, [{spell4, code} | Process.get(:rejected, [])])
         drain_cast_packets()
 
       {:sent, _, _, _} ->
         drain_cast_packets()
     after
       0 -> :ok
+    end
+  end
+
+  # A press a player would not make: an ability the server just refused for its cooldown (15),
+  # its caster prerequisite (151) or its charges (182) is not pressed again until every ability of
+  # the rotation has been refused; the rotation then starts over. Only the next ready ability is
+  # pressed, so the presses are the ones a player with the cooldown bar in view would make.
+  @refused [15, 151, 182]
+  defp ready_ability(kit) do
+    spell4_to_base = Map.new(kit.spell4, fn {b, s} -> {s, b} end)
+
+    for {s4, code} <- Process.get(:rejected, []),
+        code in @refused,
+        b = spell4_to_base[s4],
+        b != nil do
+      Process.put(:blocked, MapSet.put(Process.get(:blocked, MapSet.new()), b))
+    end
+
+    Process.put(:rejected, [])
+    abilities = if kit.damage == [], do: kit.all, else: kit.damage
+    blocked = Process.get(:blocked, MapSet.new())
+    ready = Enum.reject(abilities, &MapSet.member?(blocked, &1))
+
+    if ready == [] do
+      Process.put(:blocked, MapSet.new())
+      abilities
+    else
+      ready
     end
   end
 
