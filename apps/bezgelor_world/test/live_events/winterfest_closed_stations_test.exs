@@ -27,7 +27,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
   alias BezgelorWorld.Scripts.Winterfest.Batteries
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Zone.Instance
 
   @mall 3094
   @event 679
@@ -37,6 +36,34 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   @late_seeds [3, 17, 101, 256, 999, 1234, 4321, 7777, 9001, 31_337]
 
   defp definition, do: Definitions.get(@event)
+
+  defp wl(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
+  end
+
+  # The run while it is going: only the running events, not the last finished one.
+  defp running(zone) do
+    zone
+    |> activity(:public_events)
+    |> Map.get(:running)
+    |> Enum.find(&(&1.id == @event))
+  end
+
+  defp objective(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> Enum.find(e.objective_states, &(&1.id == id))
+    end
+  end
+
+  # Every objective's state while the run goes, as a list the test can compare and diff.
+  defp states(zone) do
+    case running(zone) do
+      nil -> []
+      e -> Enum.map(e.objective_states, &Map.take(&1, [:id, :status, :count]))
+    end
+  end
 
   # -- the closed stations, read from the definition ----------------------------------------
 
