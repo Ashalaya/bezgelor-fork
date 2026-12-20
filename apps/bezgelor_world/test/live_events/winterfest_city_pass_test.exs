@@ -595,21 +595,26 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       end
 
     # Let the cast and its despawn/respawn run; the unit must stand again, not busy.
-    back =
-      eventually(
-        fn ->
-          case Instance.get_creature(key, guid) do
-            %{busy: false} = c -> c.ai.state != :dead
-            _ -> false
-          end
-        end,
-        20_000
-      )
+    # (a caught unit comes back at its spawn, as a new unit: it is looked for by creature and place)
+    at = unit.entity.position
+
+    standing_again = fn ->
+      Enum.find(unit_list(key), fn c ->
+        c.entity.creature_id == id and distance(c.entity.position, at) < 2.0 and
+          c.ai.state != :dead and not Map.get(c, :busy, false)
+      end)
+    end
+
+    back = eventually(fn -> standing_again.() != nil end, 20_000)
+
+    seen =
+      for c <- unit_list(key), c.entity.creature_id == id, distance(c.entity.position, at) < 2.0,
+          do: {c.entity.guid, c.ai.state, Map.get(c, :busy), Map.get(c, :despawned)}
 
     Enum.reject(
       [
         if(answered != :ok, do: "#{label}: the press was not answered with a cast (#{inspect(answered)})"),
-        if(not back, do: "#{label}: the unit is not standing and free 20 s after the press")
+        if(not back, do: "#{label}: the unit is not standing and free 20 s after the press: #{inspect(seen)}")
       ],
       &is_nil/1
     )
