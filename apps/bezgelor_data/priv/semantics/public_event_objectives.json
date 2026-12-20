@@ -3427,6 +3427,15 @@
      ],
      "issue": "#242",
      "reason": "The SuperMall's Shop Till You Drop station script names objective 4602 (type 5, Main) of event 679 by id and advances, reads or waits for it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
+     "match": "@gather 4603",
+     "ids": [
+      4603
+     ],
+     "issue": "#242",
+     "reason": "The SuperMall's Shop Till You Drop station script names objective 4603 (the gather of event 679) by id; the data (type, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
