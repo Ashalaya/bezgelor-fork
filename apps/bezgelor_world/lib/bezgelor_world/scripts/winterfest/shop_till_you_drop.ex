@@ -269,7 +269,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
 
     # The station is over: the speed aura of the pads goes with it, whoever still stands in a pad's reach.
     boosted =
-      for p <- Context.players(ctx),
+      for p <- boosted_players(ctx),
           Context.has_aura?(ctx, p.guid, @speed_boost_spell),
           do: {:remove_aura, p.guid, @speed_boost_spell}
 
@@ -283,6 +283,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       spell -> [{:visual, guid, spell}]
     end
   end
+
+  # The players of the zone, when the script has one (a script run without its zone has none to clear).
+  defp boosted_players(%Context{z: %{}} = ctx), do: Context.players(ctx)
+  defp boosted_players(_ctx), do: []
 
   # The Carrying Weight meter of a shopper: sent as the load changes (its first gift enables it, and
   # every change after that updates it), 4% a unit. Empty hands read 0.
