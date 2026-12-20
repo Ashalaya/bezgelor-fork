@@ -74,6 +74,33 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   defp expected(tier), do: Run.payout(definition(), tier)
 
   # Succeeds the bonus goals still open, one at a time, until the run's medal is `target`.
+  # The goals the stations' scripts open (the engine-only test runs no scripts): the Ferris Wheel's nests and
+  # Mall Slank open when its gather succeeds (scripts/winterfest/ferris_wheel.ex:30-36), and the Doorbuster's
+  # clock opens when a store step is active (scripts/winterfest/doorbuster.ex:107-109).
+  defp script_goals({e, out}) do
+    e = if status_of(e, 4567) == :succeeded, do: activate_all(e, [4488, 4489]), else: e
+    e = if status_of(e, 4502) in [:active, :succeeded], do: activate_all(e, [4559]), else: e
+    {e, out}
+  end
+
+  defp status_of(e, id) do
+    case e.objectives[id] do
+      nil -> nil
+      o -> o.status
+    end
+  end
+
+  defp activate_all(e, ids) do
+    Enum.reduce(ids, e, fn id, e ->
+      if status_of(e, id) == :inactive do
+        {e2, _out} = PublicEvent.activate(e, id, 0)
+        e2
+      else
+        e
+      end
+    end)
+  end
+
   # Plays the open bonus goals until the run has `target`, repeating the pass: a goal that opens when another
   # succeeds is tried in the next pass. A goal that would lift the run past `target` is skipped (one goal can
   # carry a run from bronze to gold), so the run stops at the medal asked for.
@@ -110,7 +137,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   # Plays a run of `seed` to at least medal `target` (bonus goals only add points), completes it, and
   # returns {the medal the run has, the pay the zone is handed}.
   defp played(seed, target) do
-    {e, out} = start(seed, [@a]) |> stations_only() |> play_to_medal(target)
+    {e, out} = start(seed, [@a]) |> stations_only() |> script_goals() |> play_to_medal(target)
     {e, out} = finale({e, out}, @a.guid)
     assert e.status == :success, "seed #{seed}: the run did not complete: #{e.status}"
     {PublicEvent.medal_tier(e, 0), pays(out), e}
