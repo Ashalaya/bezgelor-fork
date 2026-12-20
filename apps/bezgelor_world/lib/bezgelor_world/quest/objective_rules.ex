@@ -268,7 +268,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # tour's sights does not count it.
   defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
-      (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
+      (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
@@ -605,11 +605,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # objective its route belongs to (vehicle_routes.json `objective_id`), whatever the objective's
   # TargetGroup holds: "Hop on $(creature=69791) for a tour of Illium" (18912) names Aexa's Tour Hot
   # Rod in its text, while its TargetGroup 12582 holds only the tour's sights (9898's 12558 holds its
-  # Grinder too). bez-yvb.
-  defp boards?(objective_id, {:activate, creature_id}),
-    do: match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id))
+  # Grinder too). bez-yvb. An EnterZone step is done in its zone, where the ride ends, not on
+  # boarding: "Take the Hot Rod to Hycrest" (18949, WorldZone 38).
+  defp boards?(%{id: objective_id} = objective, {:activate, creature_id}) do
+    destination_zone(objective) == nil and
+      match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id))
+  end
 
-  defp boards?(_objective_id, _event), do: false
+  defp boards?(_objective, _event), do: false
 
   # -- units the client ties to an objective --------------------------------------------
 
