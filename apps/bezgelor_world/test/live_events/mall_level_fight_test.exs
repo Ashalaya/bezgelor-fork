@@ -324,9 +324,9 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
 
       {:sent, :server_spell_cast_result, data, _} ->
         r = BezgelorProtocol.PacketReader.new(data)
-        {_, r} = BezgelorProtocol.PacketReader.read_uint32(r)
-        {_, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
-        {code, _} = BezgelorProtocol.PacketReader.read_bits(r, 9)
+        {:ok, _, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+        {:ok, _, r} = BezgelorProtocol.PacketReader.read_bits(r, 18)
+        {:ok, code, _} = BezgelorProtocol.PacketReader.read_bits(r, 9)
         counts = Process.get(:casts_result, %{})
         Process.put(:casts_result, Map.update(counts, code, 1, &(&1 + 1)))
         drain_cast_packets()
