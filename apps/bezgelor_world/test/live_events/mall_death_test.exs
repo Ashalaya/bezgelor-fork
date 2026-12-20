@@ -6,7 +6,7 @@ defmodule BezgelorWorld.LiveEvents.MallDeathTest do
   Holo-Crypt wakes the player at the Grand Entrance, the instance document's start, in the same world,
   so the run goes on for the player; the document names no Holo-Crypt station of its own.
   """
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   import Bitwise
 
@@ -15,6 +15,21 @@ defmodule BezgelorWorld.LiveEvents.MallDeathTest do
   @mall 3094
   @showroom {322.3, -862.4, 266.8}
   @grand_entrance {594.6, -896.3, 81.2}
+
+  # The test build lets Wake Here work everywhere (`config/test.exs` `death_overrides`); a server
+  # does not, and the mall is checked as a server has it.
+  setup do
+    overrides = Application.get_env(:bezgelor_world, :death_overrides, %{})
+
+    Application.put_env(
+      :bezgelor_world,
+      :death_overrides,
+      Map.delete(overrides, :wake_here_everywhere)
+    )
+
+    on_exit(fn -> Application.put_env(:bezgelor_world, :death_overrides, overrides) end)
+    :ok
+  end
 
   test "the mall is an instance for death: Holo-Crypt and Exit Instance, no Wake Here" do
     assert Death.place(@mall) == :instance
@@ -44,6 +59,6 @@ defmodule BezgelorWorld.LiveEvents.MallDeathTest do
 
     player = %{cooldown_left_ms: 0, credits: 1_000_000, cost: 0, group_in_combat?: false}
 
-    assert {:error, :not_offered} = Death.check(death, :wake_here, 1_000, player)
+    assert {:error, :not_offered} = Death.check(:wake_here, death, 1_000, player)
   end
 end
