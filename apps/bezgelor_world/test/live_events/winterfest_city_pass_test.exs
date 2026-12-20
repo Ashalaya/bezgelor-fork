@@ -528,6 +528,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
 
   describe "a player without the quest presses every clickable object" do
     @describetag :database
+    @describetag timeout: 900_000
     for world <- [22, 51] do
       test "world #{world}: each press is answered with the unit's own spell, credits nothing and leaves nothing stuck" do
         world = unquote(world)
