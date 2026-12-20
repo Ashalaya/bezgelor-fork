@@ -108,6 +108,27 @@ defmodule BezgelorWorld.LevelScaling do
     if Bitwise.band(flags, @boost_flag) != 0 and real < @boost_level, do: @boost_level
   end
 
+  # The cap on a boosted player's maximum health (property 7) and assault / support ratings
+  # (35, 36). One real level 50 reference kit per class: `Kit.gear(class, 50, :quest)` through
+  # `PlayerProperties.for_character/3` at 50. Health for Warrior (31675) was measured in the matrix's
+  # real-50 runs; the other values are from the same pure stat computation (stats test, LV_RUN=1).
+  # Our guess of the kit (the quest-tier gear of the encounter simulator), not a retail number.
+  @boost_reference %{
+    1 => %{7 => 31675.0, 35 => 7830.309375, 36 => 7830.309375},
+    2 => %{7 => 31675.0, 35 => 4009.879575, 36 => 5162.477175},
+    3 => %{7 => 27820.0, 35 => 7687.1925, 36 => 7687.1925},
+    4 => %{7 => 27850.0, 35 => 3867.87645, 36 => 5020.47405},
+    5 => %{7 => 27850.0, 35 => 3867.87645, 36 => 5020.47405},
+    7 => %{7 => 27820.0, 35 => 7687.1925, 36 => 7687.1925}
+  }
+
+  @doc """
+  The reference cap for a property of a boosted player of a class (see `@boost_reference`), or nil
+  when the class or property has none.
+  """
+  @spec boost_cap(non_neg_integer() | nil, non_neg_integer()) :: float() | nil
+  def boost_cap(class, property), do: get_in(@boost_reference, [class, property])
+
   @doc """
   The effective level to keep for a request: nil (not scaled) for 0 or a
   level at or above the real one, which scaling can't raise.
