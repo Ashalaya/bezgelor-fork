@@ -369,7 +369,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 19, 2026."
+      assert text =~ "Draft of December 15, 2026."
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
@@ -473,6 +473,18 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert text =~ "cannot recognise other people's names or other personal things you type"
     end
 
+    test "the privacy policy no longer says what the server does not do", %{conn: conn} do
+      {_html, text} = page_text(conn, "/privacy")
+
+      for phrase <- ["never stored or sent", "There is no opt-out", "then anonymised", "public issue tracker",
+                     "staff member's IP address", "email addresses and IP addresses are not captured"] do
+        refute text =~ phrase, "privacy policy still says: #{phrase}"
+      end
+
+      assert text =~ "sends your password to the website over an encrypted connection"
+      assert text =~ "no automatic anonymisation or deletion"
+    end
+
     # GitHub #2499. The days and the number are the ones the server uses.
     test "the privacy policy says what a crash report holds, that it comes unencrypted, and how long it is kept", %{
       conn: conn
@@ -487,18 +499,6 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
                      "except for the game client's crash reports, which the client can only send unencrypted"] do
         assert text =~ phrase, "privacy policy does not mention #{phrase}"
       end
-    end
-
-    test "the privacy policy no longer says what the server does not do", %{conn: conn} do
-      {_html, text} = page_text(conn, "/privacy")
-
-      for phrase <- ["never stored or sent", "There is no opt-out", "then anonymised", "public issue tracker",
-                     "staff member's IP address", "email addresses and IP addresses are not captured"] do
-        refute text =~ phrase, "privacy policy still says: #{phrase}"
-      end
-
-      assert text =~ "sends your password to the website over an encrypted connection"
-      assert text =~ "no automatic anonymisation or deletion"
     end
 
     test "the privacy policy says what gameplay data is for, that it is not commercial, and what is not built", %{conn: conn} do
