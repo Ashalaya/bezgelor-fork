@@ -309,7 +309,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     gather(zone, [player])
     {step, door, _wall, present, item} = @first_store
     break_door(zone, player, door)
-    assert gifts(zone) == [], "a broken door left a gift"
+    assert gifts(zone) == [], "a broken door left #{inspect(gifts(zone))}"
 
     for unit <- Enum.take(alive(zone, present), 5), do: break(zone, player, unit)
     _ = Instance.info(zone)
