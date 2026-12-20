@@ -144,6 +144,9 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     zone = efte_zone()
     conn = connection()
     player = enter(zone, conn, position: wl(50_210), id: 7_701, health: 100_000_000)
+    # (the ship's creatures fight back: a player who dies on the way would leave its body behind)
+    BezgelorWorld.GodMode.set(player, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(player, false) end)
     flush()
     assert eventually(fn -> public_events(zone)[781] end, 3_000)
 
