@@ -72,6 +72,17 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
 
   defp count(zone, id), do: length(GroupRun.alive(zone, id))
 
+  # The real step: the creatures are killed by damage, as a player's hits would (the kill path, its credit).
+  defp kill(zone, killer, id) do
+    for c <- GroupRun.alive(zone, id), do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
+  end
+
+  # The real step: a player uses the unit (a control, a console).
+  defp use_unit(zone, player, id) do
+    [c] = GroupRun.alive(zone, id)
+    Instance.activate_unit(zone, player, c.entity.guid, :cast)
+  end
+
   defp wait_count(zone, id, n),
     do: until(fn -> count(zone, id) == n end, "#{n} of creature #{id}, have #{count(zone, id)}")
 
@@ -138,13 +149,18 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     clients = gather(clients, 50_622)
     status(zone, 4974, :succeeded)
     wait_count(zone, 71_621, 1)
-    advance(zone, 4975)
+    kill(zone, killer, 71_621)
+    status(zone, 4975, :succeeded)
+    # (retail's order, the tracker of two recordings: restore the teleporter, find it, the organisms that come out of it)
+    wait_count(zone, 71_631, 1)
+    use_unit(zone, killer, 71_631)
+    status(zone, 4978, :succeeded)
+    status(zone, 4976, :active)
     clients = gather(clients, 50_623)
     status(zone, 4976, :succeeded)
     wait_count(zone, 71_628, 2)
-    advance(zone, 4977, 2)
-    wait_count(zone, 71_631, 1)
-    advance(zone, 4978)
+    kill(zone, killer, 71_628)
+    status(zone, 4977, :succeeded)
     clients = gather(clients, 50_632)
     status(zone, 4979, :succeeded)
 
@@ -167,13 +183,21 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     status(zone, 4920, :succeeded)
 
     # The bridge access hall, the bridge, the drive, Katja.
+    # The hall's portal: its three Tethered Organisms are tied to it; killing them destroys it (#2560).
     wait_count(zone, 71_132, 1)
-    advance(zone, 4921)
+    wait_count(zone, 71_133, 3)
+    kill(zone, killer, 71_133)
+    status(zone, 4921, :succeeded)
+    assert count(zone, 71_132) == 0
     status(zone, 4922, :active)
     clients = gather(clients, 50_349)
     status(zone, 4922, :succeeded)
+    # The bridge: three portals with four organisms each; the bar counts the portals destroyed.
     wait_count(zone, 71_221, 3)
-    advance(zone, 4923, 3)
+    wait_count(zone, 71_133, 12)
+    kill(zone, killer, 71_133)
+    status(zone, 4923, :succeeded)
+    assert count(zone, 71_221) == 0
     wait_count(zone, 71_228, 1)
     advance(zone, 4924)
     wait_count(zone, 71_037, 1)

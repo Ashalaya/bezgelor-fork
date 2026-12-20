@@ -18,6 +18,18 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   the Shade's bridge phase has begun. A player who dies after the bridge has begun
   loses it too: a death is a hit by something, and the portal is not the only
   damage on the bridge.
+
+  ## The portals
+
+  The hall's portal (71132) and the bridge's three large portals (71221) are destroyed
+  by killing the Tethered Organisms round them (retail footage: "Kill the Tethered
+  Organisms to destroy the portal", the bridge's bar counts portals: 33%, 66%, done).
+  The organisms (71133, veteran 71135) are spawns of the instance document; each is
+  linked to the nearest portal when it comes into the zone and holds a beam to it
+  (Spell4 81640, "Etheric Beam - Being to Portal"). When the last organism of a portal
+  is gone, killed or taken out of the zone any other way, the portal dies, which is
+  the kill the objectives (4921, 4923) wait for: a portal cannot stay standing for good
+  with nothing left to kill. The portal itself cannot be targeted (designed).
   """
   use BezgelorWorld.Script, map: 3404
 
@@ -27,6 +39,10 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @dont_get_hit 4942
   # Etheric Burst (Spell4 81986) and its veteran version (82773): the portal's burst, cast by the portal on itself.
   @etheric_burst [81_986, 82_773]
+  @organisms [71_133, 71_135]
+  @portals [71_132, 71_221]
+  # Etheric Beam - Being to Portal: the tether between an organism and its portal (a channel of one second).
+  @beam 81_640
 
   @doc "The expedition's public event."
   def public_event, do: @public_event
@@ -36,8 +52,34 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
     instance = BezgelorWorld.Script.Context.instance(ctx)
 
     {[{:public_event, :start, @public_event}, {:log, :info, "Evil from the Ether started (#{inspect(instance && instance.owner)})"}],
-     %{bridge: false}}
+     %{bridge: false, links: %{}}}
   end
+
+  # A Tethered Organism comes into the zone: it is tied to the nearest portal and holds a beam to it. A portal
+  # comes into the zone: it cannot be targeted.
+  @impl true
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid, position: position}, ctx) when id in @organisms do
+    case nearest_portal(ctx, position) do
+      nil ->
+        :ok
+
+      portal ->
+        links = Map.put(links(ctx), guid, portal.guid)
+        {[{:cast, guid, @beam, portal.guid, %{repeat_ms: 1_000}}], Map.put(state(ctx) || %{}, :links, links)}
+    end
+  end
+
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid}, _ctx) when id in @portals,
+    do: [{:set_flags, guid, %{untargetable: true}}]
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # An organism that leaves the zone without being killed (despawned) counts as gone: its portal must not stay up.
+  @impl true
+  def on_remove_from_map(%{type: :creature, creature_id: id, guid: guid}, ctx) when id in @organisms,
+    do: organism_gone(guid, ctx)
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_signal(:bridge, _data, ctx), do: {[], Map.put(state(ctx) || %{}, :bridge, true)}
@@ -50,6 +92,9 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
   @impl true
+  def on_unit_death(%{type: :creature, creature_id: id, guid: guid}, _killer, ctx) when id in @organisms,
+    do: organism_gone(guid, ctx)
+
   def on_unit_death(%{type: :player}, _killer, ctx) do
     if (state(ctx) || %{})[:bridge], do: [{:public_event, :fail, @public_event, @dont_get_hit}], else: :ok
   end
@@ -66,6 +111,35 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   end
 
   def on_creature_spell(_caster, _spell4_id, _hit, _ctx), do: :ok
+
+  defp links(ctx), do: (state(ctx) || %{})[:links] || %{}
+
+  # The nearest standing portal to a position (the organisms are placed round their portal).
+  defp nearest_portal(ctx, position) do
+    @portals
+    |> Enum.flat_map(&Context.creatures(ctx, &1))
+    |> Enum.min_by(&Context.distance(&1.position, position), fn -> nil end)
+  end
+
+  # One organism is gone (killed or removed): when it was the last of its portal's, the portal dies.
+  defp organism_gone(guid, ctx) do
+    case Map.pop(links(ctx), guid) do
+      {nil, _links} ->
+        :ok
+
+      {portal, links} ->
+        state = Map.put(state(ctx) || %{}, :links, links)
+        standing? = Enum.any?(links, fn {organism, p} -> p == portal and alive?(ctx, organism) end)
+        if standing?, do: {[], state}, else: {[{:kill, portal}], state}
+    end
+  end
+
+  defp alive?(ctx, guid) do
+    case Context.creature(ctx, guid) do
+      %{alive?: alive?} -> alive?
+      nil -> false
+    end
+  end
 end
 
 defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
@@ -95,7 +169,13 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @schematics 71821
 
   @impl true
-  def on_public_event_phase(phase, _ctx), do: Expedition.phase_actions(@world, phase) ++ special(phase)
+  def on_public_event_phase(phase, ctx), do: Expedition.phase_actions(@world, phase, difficulty(ctx)) ++ special(phase)
+
+  # Prime (veteran) runs: the instance's difficulty 1 (the veteran Creature2 rows where the document has them).
+  defp difficulty(ctx) do
+    instance = BezgelorWorld.Script.Context.instance(ctx)
+    if ((instance && instance[:difficulty]) || 0) == 1, do: :veteran, else: :normal
+  end
 
   defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
   defp special(16), do: [{:teleport, :players, {:world_location, @upper_deck}}]

@@ -14318,6 +14318,20 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   room; no table references it. The airlock door (map prop 7024525) and the
   shuttle's door (7024528) stay unbound and shut. Where:
   `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
+- **Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps.** Reference: two retail
+  recordings (the hall step and the bridge step): organisms stand round each portal, joined to it by beams; the player
+  fights the organisms, never the portal; the tracker reads "Kill the Tethered Organisms to destroy the portal(s)" and the
+  bridge's bar counts the portals (33%, 66%, done); no respawn was seen. Our choice: 3 organisms round the hall portal and
+  4 round each of the three bridge portals, on a circle of 6 m (no capture or table gives their number or places); a portal
+  dies when the last of its organisms is gone, killed or taken out of the zone in any other way, so it cannot stay up for
+  good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
+  organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
+  and 19), `Scripts.EvilFromTheEther`. Status: guess.
+- **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
+  tracker of two retail recordings shows "Restore Teleporter functions", then the gather ("Waiting for 1 more"), then
+  "Defeat the Etheric Organisms", then the teleport; the objectives' order in the client table is 4976, 4977, 4978.
+  Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference (the order), guess (that it was the
+  fault of the reports at "Find the Teleporter").
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
   their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000
