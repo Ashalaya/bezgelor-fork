@@ -9,6 +9,7 @@ defmodule BezgelorWorld.WarmupTest do
 
   alias BezgelorWorld.Quest.{
     Abilities,
+    Communicator,
     Info,
     MemoryStore,
     ObjectiveRules,
@@ -20,6 +21,8 @@ defmodule BezgelorWorld.WarmupTest do
     TagAuras
   }
 
+  alias BezgelorData.Paths
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorWorld.Spell.AuraEffects
   alias BezgelorWorld.Zone.{Instance, Pets}
 
@@ -28,6 +31,7 @@ defmodule BezgelorWorld.WarmupTest do
   # The modules whose tables Warmup builds (their `:persistent_term` keys start with the module).
   @modules [
     Pets,
+    BezgelorWorld.BindPoint,
     Abilities,
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
@@ -35,17 +39,19 @@ defmodule BezgelorWorld.WarmupTest do
     ScanSteps,
     TagAuras,
     StarterItems,
-    StepForms,
+    Communicator,
     Challenge,
     Faction,
-    BezgelorWorld.Zone.CreatureCombat
+    BezgelorWorld.Zone.CreatureCombat,
+    AuraEffects,
+    SettlerStructures,
+    StepForms
   ]
 
   # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
   @keys [
     {Relations, :faction_groups},
-    {Relations, :faction_group_creatures},
-    {AuraEffects, :activate_spells}
+    {Relations, :faction_group_creatures}
   ]
 
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
@@ -113,6 +119,8 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.event_success_objectives()
     ScanSteps.unit?(1)
     TagAuras.for_activation(1, QuestLog.new())
+    StarterItems.items(1)
+    Communicator.delivered?(1)
     Challenge.creature_groups(1)
     Challenge.area_index()
     Pets.pet_attack(33_353)
@@ -121,6 +129,7 @@ defmodule BezgelorWorld.WarmupTest do
     StepForms.wanted(QuestLog.new())
     Relations.faction_group_creatures(3513)
     AuraEffects.activate_spell?(1)
+    SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
   end
 
   setup do
@@ -137,6 +146,14 @@ defmodule BezgelorWorld.WarmupTest do
     assert Enum.map(timings, &elem(&1, 0)) == Enum.map(Warmup.steps(), &elem(&1, 0))
 
     assert scans(&first_uses/0) == []
+  end
+
+  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
+  # 0.35 to 0.6 s (DeadPoseTest).
+  test "after run/0 the bind points are built" do
+    refute loaded?(BezgelorWorld.BindPoint)
+    Warmup.run()
+    assert loaded?(BezgelorWorld.BindPoint)
   end
 
   # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and
@@ -215,6 +232,66 @@ defmodule BezgelorWorld.WarmupTest do
     after
       0 -> acc
     end
+  end
+
+  # The first bag change of a player with a quest accepted (StarterItems, every Creature2 row: 37 million words
+  # and 0.9 to 1.5 s in zone 51) and the first communicator call (every CommunicatorMessages row).
+  test "after run/0 the first starter item and communicator lookups read no table" do
+    assert :creatures_full in scans(fn -> StarterItems.items(1) end)
+    assert :communicator_messages in scans(fn -> Communicator.delivered?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StarterItems.items(1) end) == []
+    assert scans(fn -> Communicator.delivered?(1) end) == []
+  end
+
+  # The first accept of a quest that asks for a faction group's kills ("Reporting for Duty" 3480, Quest.Foes):
+  # every Creature2 row in zone 51, 2 s and 118 million words. Only that key is reset here: Relations' other
+  # tables are built by the application's start task, not by run/0.
+  test "after run/0 the creatures of the faction groups are built" do
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    assert :creatures_full in scans(fn -> Relations.faction_group_creatures(1) end)
+
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    Warmup.run()
+
+    assert scans(fn -> Relations.faction_group_creatures(1) end) == []
+  end
+
+  # The first timed control effect a player casts on themselves (AuraEffects, every Creature2 row: 0.8 to 1.2 s
+  # in the zone).
+  test "after run/0 the first look for an activate spell reads no table" do
+    assert :creatures_full in scans(fn -> AuraEffects.activate_spell?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> AuraEffects.activate_spell?(1) end) == []
+  end
+
+  # The first depot a player builds on after a start: the improvement creatures (every Creature2 row) and the
+  # data file of the structures the client names no creature for. Group 733 is the Maximum Health Booster.
+  test "after run/0 the first look for a settler structure reads no table" do
+    group = Paths.row(:improvement_group, 733)
+    assert :creatures_full in scans(fn -> SettlerStructures.units(group, 0) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> SettlerStructures.units(group, 0) end) == []
+    assert :persistent_term.get({SettlerStructures, :overrides}, nil) != nil
+  end
+
+  # The first change of a quest log in a zone (Quest.StepForms.wanted/1: every Spell4Effect row, 66 to 150 ms).
+  test "after run/0 the first quest log change reads no table" do
+    assert :spell4_effects in scans(fn -> StepForms.wanted(QuestLog.new()) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StepForms.wanted(QuestLog.new()) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

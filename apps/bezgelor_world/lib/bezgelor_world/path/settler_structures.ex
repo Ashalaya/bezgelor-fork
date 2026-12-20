@@ -31,6 +31,19 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   def radius, do: @radius
 
   @doc """
+  Build both tables now: the creature index (every Creature2 row) and the data file's groups.
+  `BezgelorWorld.Warmup` calls it at start-up, so that the first depot a player builds on after a
+  start does not read them inside its zone. An empty table (the client tables not yet loaded) is
+  not kept, so the next look builds it again.
+  """
+  @spec warm() :: :ok
+  def warm do
+    index()
+    overrides()
+    :ok
+  end
+
+  @doc """
   The units of a group's structure for `tier` (0-3) built by a player of `faction_id`:
   `[{creature_id, dx, dz}]`, `[]` when it has none.
   """
@@ -151,7 +164,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
             acc -> Map.update(acc, spell, [{c[:ID], description}], &[{c[:ID], description} | &1])
           end
 
-        :persistent_term.put(@key, index)
+        if index != %{}, do: :persistent_term.put(@key, index)
         index
 
       index ->
@@ -185,7 +198,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
             _ -> %{}
           end
 
-        :persistent_term.put(key, overrides)
+        if overrides != %{}, do: :persistent_term.put(key, overrides)
         overrides
 
       overrides ->
