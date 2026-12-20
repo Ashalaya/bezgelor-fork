@@ -34,6 +34,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   use BezgelorWorld.Script, public_event: 679
 
   alias BezgelorCore.TimeScale
+  alias BezgelorProtocol.Packets.World.{ServerHazardAction, ServerHazardList}
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Zone.PublicEvents
 
@@ -76,8 +77,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @slow_spells [@slow_light, @slow_normal, @slow_heavy]
   @bank_spell 80_171
 
-  # The speed-boost unit's aura (recorded; nothing applies it, see designed-values.md).
+  # The speed-boost unit's aura (Spell4 80273, applied by ShopSpeedPad while a shopper stands in its reach).
   @speed_boost_spell 80_273
+
+  # The Carrying Weight meter: Hazard 249 (text 638999, meter 0 to 101). A unit is 4% of it, so a full
+  # shopper (25 units) reads 100%.
+  @meter 249
+  @meter_max 101
+  @meter_per_unit 4.0
 
   @doc "The weight of a gift of this Creature2 id (1 for a unit that is not one of the three gifts)."
   def weight(creature_id), do: Map.get(@weights, creature_id, @default_weight)
@@ -173,7 +180,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
         {:carried, now} ->
           actions =
             pickup_actions(guid, cid) ++
-              slow_actions(guid, carried, now, ctx) ++ take_off_floor(unit)
+              slow_actions(guid, carried, now, ctx) ++
+              meter_actions(guid, carried, now) ++ take_off_floor(unit)
 
           state = %{
             s
@@ -202,6 +210,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       actions =
         [{:apply_aura, guid, @bank_spell}] ++
           slow_actions(guid, carried, after_banking(carried), ctx) ++
+          meter_actions(guid, carried, after_banking(carried)) ++
           [{:public_event, :advance, @event, @count, n}]
 
       {actions, %{s | carried: Map.put(s.carried, guid, after_banking(carried))}}
@@ -231,7 +240,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
           Context.has_aura?(ctx, guid, spell),
           do: {:remove_aura, guid, spell}
 
-    {off, %{s | carried: Map.delete(s.carried, guid)}}
+    {off ++ meter_actions(guid, Map.get(s.carried, guid, []), []),
+     %{s | carried: Map.delete(s.carried, guid)}}
   end
 
   def on_death(_player, _killer, _ctx), do: :ok
@@ -252,9 +262,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   def on_unload(ctx) do
     s = Context.state(ctx)
 
-    for {guid, {cid, position}} <- s.gone,
-        action <- [{:cancel_timer, {:regrow, guid}}, {:spawn, cid, position, []}],
-        do: action
+    regrown =
+      for {guid, {cid, position}} <- s.gone,
+          action <- [{:cancel_timer, {:regrow, guid}}, {:spawn, cid, position, []}],
+          do: action
+
+    # The station is over: the speed aura of the pads goes with it, whoever still stands in a pad's reach.
+    boosted =
+      for p <- Context.players(ctx),
+          Context.has_aura?(ctx, p.guid, @speed_boost_spell),
+          do: {:remove_aura, p.guid, @speed_boost_spell}
+
+    regrown ++ boosted
   end
 
   # The gift's own activate spell, played on the shopper who picked the gift up: its look and its sound.
@@ -263,6 +282,25 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       nil -> []
       spell -> [{:visual, guid, spell}]
     end
+  end
+
+  # The Carrying Weight meter of a shopper: sent as the load changes (its first gift enables it, and
+  # every change after that updates it), 4% a unit. Empty hands read 0.
+  defp meter_actions(guid, was, now) do
+    hazard =
+      ServerHazardList.hazard(
+        hazard_id: @meter,
+        type: 2,
+        meter: load(now) * @meter_per_unit,
+        max: @meter_max * 1.0
+      )
+
+    action = if was == [] and now != [], do: 0, else: 2
+
+    [
+      {:packet, guid, %ServerHazardList{hazards: [hazard]}},
+      {:packet, guid, %ServerHazardAction{hazard_id: @meter, action: action}}
+    ]
   end
 
   defp take_off_floor(unit) do

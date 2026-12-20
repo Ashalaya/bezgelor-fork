@@ -369,7 +369,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
 
     # The chest's own spell is cast on the shopper (its heal and its look); the spell packet is the check.
-    await_spell_start(@bank_spell)
+    # A longer absolute deadline: the recording connection can hand the packet over seconds late after the rounds.
+    await_spell_start(@bank_spell, 10_000)
 
     assert not removal_applied?(zone),
            "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
