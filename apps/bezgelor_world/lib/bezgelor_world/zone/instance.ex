@@ -5575,7 +5575,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp grant_kill_experience(state, guid, creature) do
     update_quests(state, guid, fn info, entity ->
       if info[:boost] == true do
-        info
+        {info, []}
       else
         xp = KillExperience.for_kill(creature.creature_id, creature.level || 1, entity.level || 1)
         PlayerQuests.grant_xp(info, xp, @xp_reason_kill_creature)
