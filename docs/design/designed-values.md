@@ -14330,8 +14330,15 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
 - **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
   tracker of two retail recordings shows "Restore Teleporter functions", then the gather ("Waiting for 1 more"), then
   "Defeat the Etheric Organisms", then the teleport; the objectives' order in the client table is 4976, 4977, 4978.
-  Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference (the order), guess (that it was the
-  fault of the reports at "Find the Teleporter").
+  Three recordings agree. The captured door between the crew quarters and the Auxiliary Power Plant (71266, phase 11)
+  comes with the controls step too, so the old order asked for the teleporter before that door was opened.
+  Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference.
+- **Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m.** The location
+  is a 1 m marker at the top of the stairs into the teleporter's room; in a recording the step is done as the player
+  comes into the room, and the organisms then stand at the pad in front of them. The room is wide enough to walk past a
+  5 m circle: issue 2594's player stood 10.7 m from the marker, in the room, with nothing to fight and a pad that did
+  nothing. 36 m takes in the pad itself (32.6 m away), so nobody in the room can miss it, and not the controls (65 m).
+  Where: event 781, `radii`. Status: guess (the size).
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
   their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000

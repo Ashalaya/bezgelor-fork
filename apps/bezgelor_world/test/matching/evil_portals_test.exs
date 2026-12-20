@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     use BezgelorWorld.Script, map: 3404
     @impl true
     def on_signal(:go, _data, _ctx), do: [{:despawn, {:creature_id, 71_133}}]
+    def on_signal(:home, _data, _ctx), do: [{:evade, {:creature_id, 71_133}}]
     def on_signal(_name, _data, _ctx), do: :ok
   end
 
@@ -50,10 +51,20 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
       eventually(fn -> match?(%{status: ^wanted}, objective(zone, objective)) end, 30_000) ||
         flunk("objective #{objective} is #{inspect(objective(zone, objective))}, not #{wanted}")
 
-  defp advance(zone, objective, n \\ 1), do: assert(:ok = activity(zone, {:advance, 781, objective, n}))
-  defp move(zone, player, position), do: Instance.player_moved(zone, player, position, {0.0, 0.0, 0.0})
+  defp advance(zone, objective, n \\ 1),
+    do: assert(:ok = activity(zone, {:advance, 781, objective, n}))
+
+  defp move(zone, player, position),
+    do: Instance.player_moved(zone, player, position, {0.0, 0.0, 0.0})
+
   defp flush, do: receive(do: ({:sent, _, _, _} -> flush()), after: (30 -> :ok))
-  defp alive(zone, id), do: creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0)
+  defp alive(zone, id), do: BezgelorWorld.GroupRun.alive(zone, id)
+
+  defp signal(zone, name) do
+    %{id: id} = Enum.find(script_list(zone), &(&1.module == Despawner))
+    Instance.scripts(zone, {:trigger, id, :on_signal, [name, nil]})
+  end
+
   defp count(zone, id), do: length(alive(zone, id))
 
   defp kill(zone, creature, who \\ nil),
@@ -63,7 +74,23 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
   # expedition_zone_test.exs); the teleports are not followed (the fake connection moves nobody).
   defp to_hall(zone, player) do
     pacify = fn ->
-      for id <- [71_025, 71_037, 71_040, 71_042, 71_066, 71_068, 71_074, 71_287, 71_466, 71_467, 71_468, 71_469, 71_621, 71_628, 71_630],
+      for id <- [
+            71_025,
+            71_037,
+            71_040,
+            71_042,
+            71_066,
+            71_068,
+            71_074,
+            71_287,
+            71_466,
+            71_467,
+            71_468,
+            71_469,
+            71_621,
+            71_628,
+            71_630
+          ],
           c <- alive(zone, id),
           do: damage(zone, c.entity.guid, player_guid(), 100_000_000)
     end
@@ -84,7 +111,9 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     status(zone, 4974, :succeeded)
     step.(4975, 1)
     step.(4978, 1)
-    move(zone, player, wl(50_623))
+    # (where the player of issue 2594 stood: in the teleporter's room, 10.7 m from the marker)
+    status(zone, 4976, :active)
+    move(zone, player, {13.1, -840.2, 169.7})
     status(zone, 4976, :succeeded)
     step.(4977, 2)
     move(zone, player, wl(50_632))
@@ -105,8 +134,11 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     {:ok, zone: zone, player: player}
   end
 
-  test "the hall's portal stands with three organisms, none of them kills it, the last one does", %{zone: zone} do
-    assert eventually(fn -> count(zone, @organism) == 3 end, 10_000), "three Tethered Organisms round the portal"
+  test "the hall's portal stands with three organisms, none of them kills it, the last one does",
+       %{zone: zone} do
+    assert eventually(fn -> count(zone, @organism) == 3 end, 10_000),
+           "three Tethered Organisms round the portal"
+
     [one, two, three] = alive(zone, @organism)
     assert %{status: :active} = objective(zone, 4921)
 
@@ -122,18 +154,83 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     assert script_errors(zone) == []
   end
 
-  test "organisms taken out of the zone any other way do not leave the portal standing for good", %{zone: zone} do
+  test "organisms taken out of the zone any other way do not leave the portal standing for good",
+       %{zone: zone} do
     assert eventually(fn -> count(zone, @organism) == 3 end, 10_000)
-    %{id: id} = Enum.find(script_list(zone), &(&1.module == Despawner))
-    Instance.scripts(zone, {:trigger, id, :on_signal, [:go, nil]})
+    signal(zone, :go)
     assert eventually(fn -> count(zone, @organism) == 0 end, 5_000), "the organisms are gone"
-    assert eventually(fn -> count(zone, @portal) == 0 end, 5_000), "the portal went with its last organism"
+
+    assert eventually(fn -> count(zone, @portal) == 0 end, 5_000),
+           "the portal went with its last organism"
+
     assert script_errors(zone) == []
   end
 
-  test "a portal cannot be targeted; an organism holds its beam to the portal from the moment it appears" do
+  test "organisms that lose their target and go home stand there still, and can be killed", %{
+    zone: zone
+  } do
+    assert eventually(fn -> count(zone, @organism) == 3 end, 10_000)
+    for c <- alive(zone, @organism), do: damage(zone, c.entity.guid, player_guid(7_701), 1)
+    signal(zone, :home)
+    Process.sleep(1_500)
+    assert count(zone, @organism) == 3
+    assert count(zone, @portal) == 1
+    assert %{status: :active} = objective(zone, 4921)
+
+    assert eventually(
+             fn ->
+               for(c <- alive(zone, @organism), do: kill(zone, c, player_guid(7_701))) &&
+                 count(zone, @organism) == 0
+             end,
+             15_000
+           )
+
+    status(zone, 4921, :succeeded)
+  end
+
+  test "the bridge: each portal goes with its own four organisms, and the step counts the portals",
+       %{zone: zone, player: player} do
+    for c <- alive(zone, @organism), do: kill(zone, c)
+    status(zone, 4922, :active)
+    move(zone, player, wl(50_349))
+    status(zone, 4923, :active)
+    assert eventually(fn -> count(zone, @large) == 3 and count(zone, @organism) == 12 end, 10_000)
+
+    for left <- [2, 1, 0] do
+      [portal | _] = alive(zone, @large)
+
+      alive(zone, @organism)
+      |> Enum.sort_by(
+        &BezgelorWorld.Script.Context.distance(&1.entity.position, portal.entity.position)
+      )
+      |> Enum.take(4)
+      |> Enum.each(&kill(zone, &1))
+
+      assert eventually(fn -> count(zone, @large) == left end, 5_000), "#{left} portals left"
+      refute portal.entity.guid in Enum.map(alive(zone, @large), & &1.entity.guid)
+      if left > 0, do: assert(%{status: :active} = objective(zone, 4923))
+    end
+
+    status(zone, 4923, :succeeded)
+    assert script_errors(zone) == []
+  end
+
+  test "Prime brings the veteran organisms, and they count the same" do
+    actions =
+      EvilFromTheEther.Event.on_public_event_phase(17, %BezgelorWorld.Script.Context{
+        z: %{zone_data: %{instance: %{difficulty: 1}}}
+      })
+
+    assert Enum.count(actions, &match?({:spawn, 71_135, _, _}, &1)) == 3
+    refute Enum.any?(actions, &match?({:spawn, 71_133, _, _}, &1))
+  end
+
+  test "a portal cannot be targeted" do
     assert [{:set_flags, 5, %{untargetable: true}}] ==
-             EvilFromTheEther.on_add_to_map(%{type: :creature, creature_id: @portal, guid: 5}, nil)
+             EvilFromTheEther.on_add_to_map(
+               %{type: :creature, creature_id: @portal, guid: 5},
+               nil
+             )
 
     assert [{:set_flags, 6, %{untargetable: true}}] ==
              EvilFromTheEther.on_add_to_map(%{type: :creature, creature_id: @large, guid: 6}, nil)
@@ -144,7 +241,10 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
     conn2 = connection()
     late = enter(zone, conn2, position: wl(50_348), id: 7_702, health: 100_000_000)
     flush()
-    assert eventually(fn -> map_size(public_events(zone)[781].members) == 2 end, 5_000), "the late one is a member"
+
+    assert eventually(fn -> map_size(public_events(zone)[781].members) == 2 end, 5_000),
+           "the late one is a member"
+
     for c <- alive(zone, @organism), do: kill(zone, c, player_guid(7_702))
     _ = late
     status(zone, 4921, :succeeded)

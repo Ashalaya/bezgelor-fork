@@ -9,8 +9,9 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
       (ClientEntityCommand), is taken into the Medical Bay, to the upper deck and back by the phase scripts;
     * the rooms' creatures appear as their phase begins; the Katja Zarkhov fight is the creature's
       death by damage (she is killed, not fought), the drive schematics drop where she stood;
-    * the clicks (the door control, the crates, the repaired control, the logs) are advanced through
-      the GM interface, as in the zone test (`matching/expedition_zone_test.exs`);
+    * the controls, the crates, the portals' organisms and the schematics are the real steps: the leader walks up and
+      uses each unit over the wire, and the creatures are killed (issues 1575, 2560, 2594); only the two talks with
+      Captain Weir and the crew logs are advanced through the GM interface;
     * the event ends in success with all three bonus objectives (gold): every client gets
       ServerPublicEventEnd, ServerExperienceGained and MatchFinished; five medals; no lockout.
 
@@ -77,10 +78,22 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     for c <- GroupRun.alive(zone, id), do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
   end
 
-  # The real step: a player uses the unit (a control, a console).
-  defp use_unit(zone, player, id) do
-    [c] = GroupRun.alive(zone, id)
-    Instance.activate_unit(zone, player, c.entity.guid, :cast)
+  # The real step: the leader walks up to each standing unit of `id` and uses it (ClientActivateUnitCast).
+  defp click([leader | others], zone, id) do
+    units = GroupRun.alive(zone, id)
+    assert units != [], "a unit of #{id} to use"
+
+    leader =
+      for {c, n} <- Enum.with_index(units, 1), reduce: leader do
+        leader ->
+          leader = move(leader, c.entity.position)
+          leader = TestClient.send_packet(leader, :client_activate_unit_cast, <<n::little-32, c.entity.guid::little-32>>)
+          # (a use is a cast: the next one waits for it)
+          {leader, _} = TestClient.collect(leader, 4_000)
+          leader
+      end
+
+    [leader | others]
   end
 
   defp wait_count(zone, id, n),
@@ -126,23 +139,31 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
 
     # The decontamination bay, the crates, the repaired control, the medbay.
     wait_count(zone, 71_283, 1)
-    advance(zone, 4937)
+    clients = click(clients, zone, 71_283)
+    status(zone, 4937, :succeeded)
     wait_count(zone, 71_322, 3)
-    advance(zone, 4956, 3)
+    clients = click(clients, zone, 71_322)
+    status(zone, 4956, :succeeded)
     status(zone, 4957, :active)
     wait_count(zone, 71_323, 1)
-    advance(zone, 4957)
+    clients = click(clients, zone, 71_323)
+    status(zone, 4957, :succeeded)
     wait_count(zone, 71_371, 1)
-    advance(zone, 4938)
+    pacify(zone, killer)
+    clients = click(clients, zone, 71_371)
+    status(zone, 4938, :succeeded)
     wait_count(zone, 71_287, 1)
-    advance(zone, 4939)
+    kill(zone, killer, 71_287)
+    status(zone, 4939, :succeeded)
 
     # The corridor of lasers; the power plant.
     wait_count(zone, 71_311, 22)
     clients = gather(clients, 50_631)
     status(zone, 4940, :succeeded)
     wait_count(zone, 71_374, 1)
-    advance(zone, 4941, 2)
+    pacify(zone, killer)
+    clients = clients |> click(zone, 71_374) |> click(zone, 71_375)
+    status(zone, 4941, :succeeded)
 
     # The crew quarters, the organism, the waves, the teleport controls.
     status(zone, 4974, :active)
@@ -153,7 +174,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     status(zone, 4975, :succeeded)
     # (retail's order, the tracker of two recordings: restore the teleporter, find it, the organisms that come out of it)
     wait_count(zone, 71_631, 1)
-    use_unit(zone, killer, 71_631)
+    clients = click(clients, zone, 71_631)
     status(zone, 4978, :succeeded)
     status(zone, 4976, :active)
     clients = gather(clients, 50_623)
@@ -199,13 +220,15 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     status(zone, 4923, :succeeded)
     assert count(zone, 71_221) == 0
     wait_count(zone, 71_228, 1)
-    advance(zone, 4924)
+    clients = click(clients, zone, 71_228)
+    status(zone, 4924, :succeeded)
     wait_count(zone, 71_037, 1)
     [katja] = GroupRun.alive(zone, 71_037)
     Instance.damage_creature(zone, katja.entity.guid, killer, 100_000_000)
     status(zone, 4925, :succeeded)
     wait_count(zone, 71_821, 1)
-    advance(zone, 5013)
+    clients = click(clients, zone, 71_821)
+    status(zone, 5013, :succeeded)
 
     # The escape: standing at the teleporter completes 4927; back to Weir's ship; all the crew logs; the last talk.
     status(zone, 4927, :active)
