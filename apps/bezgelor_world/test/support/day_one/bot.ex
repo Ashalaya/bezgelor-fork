@@ -6986,8 +6986,12 @@ defmodule BezgelorWorld.DayOne.Bot do
     |> blocker(:path_mission_unsupported, detail: detail)
   end
 
-  defp item_count(s, item_id),
-    do: BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(s.character_id), item_id)
+  # A settler resource that is a crafting material goes to the supply satchel first
+  # (`PlayerPaths.give_items/2`), so a gathered item is counted wherever it sits.
+  defp item_count(s, item_id) do
+    BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(s.character_id), item_id) +
+      BezgelorWorld.SupplySatchel.count(BezgelorWorld.SupplySatchel.load(s.character_id), item_id)
+  end
 
   # -- Settler hub (Expansion 19) -----------------------------------------------------------
   #

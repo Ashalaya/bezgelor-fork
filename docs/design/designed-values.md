@@ -7795,12 +7795,17 @@ messages; everything below is ours.
   door's targets or activating its surface entrance. Status: designed.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
-  when it has none; one item per activation, back after 60 s; spawned once
-  per zone when a Settler enters an episode with hubs. Where:
-  `path/settler.ex`, `zone/path_hooks.ex`. Status: designed. Still the only
-  source for the 16 hub resource items no world-data spawn drops (see Loot,
-  "Settler hub resource drops"); redundant for the 11 the archive places.
-- **Settler builds:** a tier's resource costs taken from the bags; it stands
+  when it has none; one item per activation, 2 with a 20% chance (a community
+  tester's retail recording shows a double collect,
+  https://youtu.be/nnWrAKr0vxw?t=73; no client table gives the rate), back
+  after 60 s; spawned once per zone when a Settler enters an episode with
+  hubs. A material item goes to the supply satchel first, as a harvested or
+  looted material does, not straight to the bags. Where: `path/settler.ex`,
+  `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status:
+  designed. Still the only source for the 16 hub resource items no
+  world-data spawn drops (see Loot, "Settler hub resource drops"); redundant
+  for the 11 the archive places.
+- **Settler builds:** a tier's resource costs taken from the satchel, then the bags; it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
   the depot when built and every 30 s while it stands; the build credits the
