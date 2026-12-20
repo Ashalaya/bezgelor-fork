@@ -375,6 +375,98 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert BezgelorWorld.PublicEvent.Run.time_goal(definition(), @gather) == @gate
   end
 
+  # -- the medal and the pay of the whole run, with the three finished stations -------------------
+
+  alias BezgelorWorld.PublicEvent.Run
+
+  @stages [5060, 5061, 5062]
+  @cold_cash 9
+
+  # The definition with the three stations of this station's own medal arithmetic (the Bargain Basement,
+  # the Ferris Wheel Heights and AutoMania): the thresholds and the pay below are for those three,
+  # whatever other stations join `run.finished`.
+  defp three_stations do
+    put_in(Definitions.get(@event), [:run, :finished], [4609, 4567, 4526])
+  end
+
+  defp full_run(seed) do
+    drawn = Run.draw(three_stations(), seed)
+    {e, _} = PublicEvent.new(Data.template(@event), drawn, 0)
+    elem(PublicEvent.join(e, @player, 1), 0)
+  end
+
+  defp finale({e, out}) do
+    definition = Definitions.get(@event)
+
+    Enum.reduce(@stages, {e, out}, fn stage, acc ->
+      creatures = Map.get(definition.credit[stage] || %{}, :kill, [])
+      n = Map.get(definition.counts, stage, 1)
+
+      creatures
+      |> Enum.flat_map(&List.duplicate(&1, n))
+      |> Enum.with_index()
+      |> Enum.reduce(acc, fn {creature, i}, {e, out} ->
+        {e, o} = PublicEvent.unit_killed(e, 8_000_000 + i, creature, [], @player.guid, 20 + i)
+        {e, out ++ o}
+      end)
+    end)
+  end
+
+  # The run's steps up to the Main Event's own, each succeeded in order; `lost?` makes AutoMania's gate
+  # run out first (the gate and "don't die" fail, the script then closes the step with both of its
+  # objectives).
+  defp play_stations(e, lost?) do
+    steps = e.definition.sequence |> List.flatten() |> Enum.take_while(&(&1 != 4577))
+
+    Enum.reduce(steps, {e, []}, fn
+      id, {e, out} when lost? and id == @displays ->
+        {e, o1} = PublicEvent.fail(e, @gate, 15)
+        {e, o2} = PublicEvent.fail(e, @no_deaths, 15)
+        {e, o3} = PublicEvent.succeed(e, @displays, 16)
+        {e, o4} = PublicEvent.succeed(e, @chua, 16)
+        {e, out ++ o1 ++ o2 ++ o3 ++ o4}
+
+      id, {e, out} ->
+        if e.objectives[id].status == :succeeded do
+          {e, out}
+        else
+          {e, o} = PublicEvent.succeed(e, id, 10)
+          {e, out ++ o}
+        end
+    end)
+  end
+
+  defp pays(out), do: for({:run_pay, _guid, 1, {:currency, @cold_cash, n}} <- out, do: n)
+
+  test "the three finished stations' medal thresholds are 460, 780 and 1100" do
+    assert 4526 in Definitions.get(@event).run.finished
+    e = full_run(5)
+    assert length(Run.draw(three_stations(), 5).stations) == 3
+    assert e.thresholds == [460, 780, 1100]
+  end
+
+  test "a run with AutoMania won in time scores 800 (silver) and pays 55" do
+    {e, out} = full_run(5) |> play_stations(false) |> finale()
+
+    assert e.status == :success
+    assert PublicEvent.medal_points(e) == 800
+    assert PublicEvent.tier(e, PublicEvent.medal_points(e)) == 2
+    assert pays(out) == [55]
+  end
+
+  test "a run that lost AutoMania scores 600 (bronze), not 800, and pays 45" do
+    {e, out} = full_run(5) |> play_stations(true) |> finale()
+
+    assert e.status == :success
+    assert e.objectives[@gate].status == :failed
+    assert e.objectives[@no_deaths].status == :failed
+
+    # The lost station keeps only the closed count's own 100: its gate's and its optional's are not scored.
+    assert PublicEvent.medal_points(e) == 600
+    assert PublicEvent.tier(e, PublicEvent.medal_points(e)) == 1
+    assert pays(out) == [45], "a lost AutoMania was paid for: #{inspect(pays(out))}"
+  end
+
   defp transitions(out), do: for({:transition, t} <- out, do: t)
 
   # -- the station's script ---------------------------------------------------------------
@@ -1070,29 +1162,55 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       Enum.all?(found, &(&1.entity.faction == @hostile and &1.ai.patrol_enabled))
   end
 
-  # A press by a player who came after the first one (or came back): the caster of a player who has
-  # only just entered answers a little after `enter/3` returns, so the press is made again, up to three
-  # times, until the cast is confirmed; what the player's connection received is named when it never is.
-  defp press_when_ready(zone, guid, unit, attempts \\ 3) do
+  # A press, answered or refused. The store's bots are hostile and fight the player while the count
+  # runs. The press is made once: a refusal (a ServerSpellCastResult, whose hex is in the failure) or
+  # no answer in ten seconds fails the test; an answer that comes late (over two seconds) passes and is
+  # printed, so a slow zone shows as that and not as a refused press. Confirms of other units are skipped.
+  defp press_when_ready(zone, guid, unit) do
+    started = System.monotonic_time(:millisecond)
     Instance.activate_unit(zone, guid, unit, :cast, 1)
+
+    case await_confirm(unit, started + 10_000, []) do
+      {:ok, _} ->
+        took = System.monotonic_time(:millisecond) - started
+        if took > 2_000, do: IO.puts("LATE CONFIRM: display #{unit} answered after #{took} ms")
+        :ok
+
+      {:none, []} ->
+        c = Instance.get_creature(zone, unit)
+
+        flunk(
+          "display #{unit}: no answer at all in ten seconds; the player's health is " <>
+            "#{inspect(player_health(zone, guid))}, the display count " <>
+            "#{inspect(object_count(zone, @displays))}, the unit " <>
+            "#{inspect(c && %{state: c.ai.state, faction: c.entity.faction, health: c.entity.health, position: c.entity.position})}"
+        )
+
+      {:none, results} ->
+        flunk(
+          "display #{unit}: the cast was refused, results (hex) " <>
+            "#{inspect(Enum.map(results, &Base.encode16/1))}; the player's health is " <>
+            "#{inspect(player_health(zone, guid))}"
+        )
+    end
+  end
+
+  defp await_confirm(unit, deadline, results) do
+    left = max(deadline - System.monotonic_time(:millisecond), 0)
 
     receive do
       {:sent, :server_spell_confirm_cast, data, verdict} ->
         assert verdict == :ok, "the client rejects the display's cast: #{inspect(verdict)}"
-        assert SpellPacketDecode.confirm(data).primary_target_id == unit
-    after
-      2_500 ->
-        if attempts > 1 do
-          _ = collect_packets_for(500)
-          press_when_ready(zone, guid, unit, attempts - 1)
-        else
-          got = for {:sent, op, _data, _verdict} <- collect_packets_for(500), do: op
 
-          flunk(
-            "no ServerSpellConfirmCast for display #{unit} in three presses; the connection got " <>
-              "#{inspect(Enum.uniq(got))}, the player's health is #{inspect(player_health(zone, guid))}"
-          )
-        end
+        if SpellPacketDecode.confirm(data).primary_target_id == unit,
+          do: {:ok, results},
+          else: await_confirm(unit, deadline, results)
+
+      # a refusal ends the wait: the cast will not be confirmed
+      {:sent, :server_spell_cast_result, data, _verdict} ->
+        {:none, results ++ [data]}
+    after
+      left -> {:none, results}
     end
   end
 
@@ -1139,6 +1257,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
   # The stations the drawn run plays from AutoMania's on (what a member present at AutoMania's start
   # is paid ten for each of, when they are won).
+  defp drawn_stations(zone), do: length(running(zone).run.stations)
+
   defp stations_from_automania(zone) do
     stations = running(zone).run.stations
     index = Enum.find_index(stations, fn st -> @displays in List.flatten(st) end)
@@ -1168,6 +1288,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       # for the run's purposes, and the run moves on to the next step.
       await_status(zone, @displays, :succeeded)
       await_status(zone, @chua, :succeeded)
+
+      # "Don't die" is failed with the station, not credited by the closed count, and the lost gate
+      # stays failed: a lost station scores neither.
+      await_status(zone, 4525, :failed)
+      assert status(zone, @gate) == :failed
       next = next_step(zone)
 
       if next != nil do
@@ -1183,13 +1308,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
       # The run goes to its end and pays 25 and ten for each station that was won: AutoMania's is
       # not one of them, the others of the run (and the run's own count) are.
+      owed = 25 + 10 * (drawn_stations(zone) - 1)
       finish_run(zone)
-      stations = 3
 
-      assert eventually(fn -> cold_cash(7_701) == 25 + 10 * (stations - 1) end, 5_000) ||
-               flunk(
-                 "a run that lost AutoMania paid #{cold_cash(7_701)}, not #{25 + 10 * (stations - 1)}"
-               )
+      assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
+               flunk("a run that lost AutoMania paid #{cold_cash(7_701)}, not #{owed}")
 
       assert script_errors(zone) == []
     end
@@ -1205,16 +1328,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       await_status(zone, @displays, :succeeded)
 
       # A player who still presses the displays adds nothing to the closed station.
-      for unit <- display_units(zone), do: press(zone, player, unit)
+      for unit <- display_units(zone), do: press_when_ready(zone, player, unit)
+      owed = 25 + 10 * (drawn_stations(zone) - 1)
       finish_run(zone)
 
-      assert eventually(fn -> cold_cash(7_701) == 45 end, 5_000) ||
-               flunk("a lost AutoMania paid #{cold_cash(7_701)}, not 25 + 10 + 10")
+      assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
+               flunk("a lost AutoMania paid #{cold_cash(7_701)}, not #{owed}")
     end
   end
 
   describe "WON, for the pay the lost station is compared with" do
-    test "a won station pays ten more: 55 for the three stations" do
+    test "a won station pays ten more than a lost one: 25 and ten for each station drawn" do
       zone = zone()
       player = at_the_station(zone)
 
@@ -1223,10 +1347,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
       examine_units(zone, player, display_units(zone))
       await_status(zone, @displays, :succeeded)
+      owed = 25 + 10 * drawn_stations(zone)
       finish_run(zone)
 
-      assert eventually(fn -> cold_cash(7_701) == 55 end, 5_000) ||
-               flunk("a run with three stations won paid #{cold_cash(7_701)}, not 55")
+      assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
+               flunk("a run with every station won paid #{cold_cash(7_701)}, not #{owed}")
     end
   end
 
@@ -1312,18 +1437,48 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       assert bots_out?(zone)
 
       # The late arrival has every display to themselves too: their three more make the six.
-      examine_units(zone, b, Enum.take(units, 3))
+      examine_units(zone, b, Enum.drop(units, 3))
       await_status(zone, @displays, :succeeded)
       assert status(zone, @gate) == :succeeded
 
       # Present from AutoMania on: ten for each station from it, and the Main Event's 25.
       owed = 25 + 10 * stations_from_automania(zone)
+      owed_a = 25 + 10 * drawn_stations(zone)
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(id_b) == owed end, 5_000) ||
                flunk("the late arrival was paid #{cold_cash(id_b)}, not #{owed}")
 
-      assert cold_cash(7_701) == 55
+      assert cold_cash(7_701) == owed_a
+    end
+  end
+
+  describe "TWO PLAYERS examine the same display" do
+    # The display's activate spell marks the unit busy (SetBusy, `Spell.UnitEffects`, five seconds when
+    # the row has no duration: designed). A press by another player in that window is dropped without an
+    # answer (the zone's `Creatures.busy?`), and the client is told nothing; the same press after it is
+    # answered and counts for the second player. This is the cause of a joined-late player's press being
+    # met with silence when it follows the first player's on the same display within five seconds.
+    test "the second player's press within the busy window is dropped, and after it counts" do
+      zone = zone()
+      a = at_the_station(zone)
+      :ok = Instance.update_entity(zone, a, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+      {_id_b, b} = another_player(zone, 3)
+      [unit | _] = display_units(zone)
+
+      examine_units(zone, a, [unit])
+      assert object_count(zone, @displays) == 1
+      assert Instance.get_creature(zone, unit).busy, "the display is not busy after a use"
+
+      Instance.activate_unit(zone, b, unit, :cast, 1)
+      refute_receive {:sent, :server_spell_confirm_cast, _, _}, 1_000
+      assert object_count(zone, @displays) == 1
+
+      assert eventually(fn -> not Instance.get_creature(zone, unit).busy end, 10_000) ||
+               flunk("the display stayed busy")
+
+      examine_units(zone, b, [unit])
+      assert object_count(zone, @displays) == 2
     end
   end
 
@@ -1366,10 +1521,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       examine_units(zone, player, display_units(zone))
       await_status(zone, @displays, :succeeded)
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) || flunk("the bots stayed out")
+      owed = 25 + 10 * drawn_stations(zone)
       finish_run(zone)
 
-      assert eventually(fn -> cold_cash(7_701) == 55 end, 5_000) ||
-               flunk("the second run paid #{cold_cash(7_701)}, not 55")
+      assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
+               flunk("the second run paid #{cold_cash(7_701)}, not #{owed}")
 
       assert script_errors(zone) == []
     end
