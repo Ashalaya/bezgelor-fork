@@ -288,9 +288,9 @@ defmodule BezgelorWorld.Zone.AppearanceTest do
       creates = for :server_entity_create <- about.(collect_for(:watcher, 300)), do: :create
       assert creates == [:create]
 
-      Process.sleep(1_100)
       Instance.player_moved(zone, owner, {1030.0, 10.0, 1000.0}, nil)
-      assert about.(collect_for(:watcher, 300)) == [:server_entity_command]
+      walk = collect_until(:watcher, &match?({:server_entity_command, <<^pet::little-32, _::binary>>}, &1))
+      assert about.(walk) == [:server_entity_command]
 
       # Another arrival sees it once, too.
       Instance.leave(zone, far)
@@ -298,6 +298,20 @@ defmodule BezgelorWorld.Zone.AppearanceTest do
       enter(zone, connection(:watcher), watcher)
       creates = for :server_entity_create <- about.(collect_for(:watcher, 300)), do: :create
       assert creates == [:create]
+    end
+
+    test "a pet catches up with an owner who has stopped", %{zone: zone, character: character} do
+      owner = enter(zone, connection(:owner), character)
+      Instance.summon_vanity_pet(zone, owner, @pet_creature)
+      collect_until(:owner, &match?({:server_path_scientist_unit_scan_parameters, _}, &1))
+      pet = pet_state(zone, owner).guid
+
+      # One step inside the pet's first second, too early for it to follow, and then the owner stands still.
+      Instance.player_moved(zone, owner, {1012.0, 10.0, 1000.0}, nil)
+      assert pet_state(zone, owner).to == @pos
+
+      collect_until(:owner, &match?({:server_entity_command, <<^pet::little-32, _::binary>>}, &1))
+      assert pet_state(zone, owner).to == {1009.0, 10.0, 1000.0}
     end
 
     test "the pet goes when its owner leaves", %{zone: zone, character: character, watcher: watcher} do

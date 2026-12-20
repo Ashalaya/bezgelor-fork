@@ -191,6 +191,18 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
   end
 
   @doc """
+  Once a second: the pets follow owners who stand still, too. A client sends no position while its player stands,
+  so a pet that only looked when its owner moved stopped short of an owner who had stopped.
+  """
+  @spec follow_owners(map()) :: map()
+  def follow_owners(state) do
+    for {guid, %{vanity_pet: %{}}} <- state.player_info,
+        %{position: position} <- [state.entities[guid]],
+        reduce: state,
+        do: (state -> moved(state, guid, position))
+  end
+
+  @doc """
   A player arrived: show it the pets that are out. With a view range set it got those of the players it sees
   with their owners (`Zone.Instance`, `introduce_player_to/3`).
   """

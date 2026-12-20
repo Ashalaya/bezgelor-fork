@@ -117,7 +117,8 @@ defmodule BezgelorWorld.Zone.VanityPets do
   end
 
   @doc """
-  The owner moved to `owner_position` at `now`. Once a second, a pet that has
+  The owner moved to `owner_position` at `now`. Once a second, whether or not the owner
+  still moves (`AppearanceHooks.follow_owners/1`), a pet that has
   fallen `#{@recalculate_distance}` m or more behind walks (or, from further than
   `#{@teleport_distance}` m, jumps) to beside its owner. Returns the pet and the
   packets for everyone.

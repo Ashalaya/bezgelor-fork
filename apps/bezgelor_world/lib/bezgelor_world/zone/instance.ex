@@ -6023,6 +6023,9 @@ defmodule BezgelorWorld.Zone.Instance do
       if rem(n, @idle_ticks) == 0,
         do: BezgelorWorld.Zone.Breath.tick(state, &damage_player(&1, &2, &3, nil, &4)),
         else: state
+
+    # Vanity pets catch up with owners who stand still, once a second.
+    state = if rem(n, @idle_ticks) == 0, do: AppearanceHooks.follow_owners(state), else: state
     t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()
