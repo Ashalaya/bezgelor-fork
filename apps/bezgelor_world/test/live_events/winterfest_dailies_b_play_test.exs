@@ -15,8 +15,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   | Rising Returns | ActivateEntity (5), `data` 0, TargetGroup 14202 / 14208, count 8, flag 0x4 | gather the Failed Deliveries | Spell4 83263 "Package Collection", which advances both steps |
   | Skinflint Savings | ActivateEntity (5), `data` 0, TargetGroup 14219 / 14237, count 8, flag 0x4 | `/makeitrain` (Emotes 404) on the Hesitant Customers | -- |
 
-  Every one of the four counts 8 (or 6) uses where the world places fewer units (6 plushies, 3
-  proselytizers in Illium and 1 watcher in Thayd, 1 Failed Delivery, 3 customers), and every one
+  Every one of the four counts 8 (or 6) uses where the world places fewer units (the designed rows
+  place 6 plushies, 3 proselytizers in Illium and 1 watcher in Thayd, 1 Failed Delivery, 3 customers;
+  the city decoration captures of PR #408 place more of the same ids, so the placed counts are checked
+  as a minimum), and every one
   carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
   designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
 
@@ -278,7 +280,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
           %{entity: %{guid: unit}} <- creatures_of(zone, plushie, @plushie_at[side], 400.0),
           do: unit
 
-    assert length(units) == 6, "the plushies placed in this capital: #{length(units)}"
+    assert length(units) >= 6, "the plushies placed in this capital: #{length(units)}"
 
     cast = catch_plushies(zone, guid, 8, side)
 
@@ -379,7 +381,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
         character: [level: 15, faction_id: side]
       )
 
-    [delivery] =
+    [delivery | _] =
       for %{entity: %{guid: guid}} <- creatures_of(zone, creature, @delivery_at[side], 400.0),
           do: guid
 
@@ -429,7 +431,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
           %{entity: %{guid: guid}} <- creatures_of(zone, customer, @customer_at[side], 800.0),
           do: guid
 
-    assert length(units) == 3, "the Hesitant Customers placed in this capital: #{length(units)}"
+    assert length(units) >= 3, "the Hesitant Customers placed in this capital: #{length(units)}"
 
     for round <- 1..8 do
       unit = Enum.at(units, rem(round - 1, length(units)))
