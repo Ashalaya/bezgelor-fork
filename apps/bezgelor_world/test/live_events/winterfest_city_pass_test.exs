@@ -626,12 +626,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   end
 
   # The persons the client's rows give each city; a person missing from the city is a problem of
-  # its own (the zone must spawn what the file places).
+  # its own (the zone must spawn what the file places). The mall's teleporters (68653, 68654) are not
+  # in it: they are the SuperMall's own units (live event `supermall`, off in 1.2.7), so a city shows
+  # them only while that event is on (test/live_events/supermall_split_test.exs).
   defp expected(@illium),
-    do: [67_507, 67_511, 68_648, 70_909, 72_263, 72_334, 72_416, 72_417, 72_585, 68_653, 72_248]
+    do: [67_507, 67_511, 68_648, 70_909, 72_263, 72_334, 72_416, 72_417, 72_585, 72_248]
 
   defp expected(@thayd),
-    do: [67_507, 67_511, 68_652, 70_909, 72_264, 72_335, 72_417, 72_518, 72_585, 68_654, 72_257]
+    do: [67_507, 67_511, 68_652, 70_909, 72_264, 72_335, 72_417, 72_518, 72_585, 72_257]
 
   defp standing({world, instance}) do
     case BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, {world, instance}) do
