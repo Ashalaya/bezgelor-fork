@@ -30,6 +30,9 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
   @main 4577
   @stages [5060, 5061, 5062]
 
+  # The AutoMania station's display step, the only other objective the definition counts by hand.
+  @displays 4568
+
   @turrets 72396
   @bots [68469, 68472]
   @probe 68468
@@ -103,7 +106,10 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
   end
 
   test "each stage's count and what counts toward it are the 679 definition's" do
-    assert definition().counts == %{5060 => 4, 5061 => 2, 5062 => 1}
+    # The three stages' counts, and the AutoMania station's display step, which the same `counts` map
+    # gives its six (designed: docs/design/designed-values.md, "The AutoMania station").
+    assert definition().counts == %{@displays => 6, 5060 => 4, 5061 => 2, 5062 => 1}
+    assert Map.take(definition().counts, @stages) == %{5060 => 4, 5061 => 2, 5062 => 1}
     assert definition().credit[5060].kill == [@turrets]
     assert definition().credit[5061].kill == @bots
     assert definition().credit[5062].kill == [@probe]

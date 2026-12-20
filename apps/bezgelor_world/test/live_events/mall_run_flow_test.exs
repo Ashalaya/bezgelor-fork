@@ -183,7 +183,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert drawn, "the running event reports no run: #{inspect(running(zone))}"
 
     # The finished stations (as many as are finished, up to the draw), none of them twice, each one of
-    # the pool's own groups.
+    # the pool's own stations (a station is a list of steps, and a step is the objectives it opens
+    # together: AutoMania's display count 4568 goes with the Chua display 5102).
     assert length(drawn.stations) == min(run.draw, length(run.finished))
     assert Enum.sort(station_ids(drawn.stations)) == Enum.sort(run.finished)
     assert station_ids(drawn.stations) == Enum.uniq(station_ids(drawn.stations))
@@ -191,7 +192,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     pool = BezgelorWorld.PublicEvent.Run.pool(definition)
 
     for group <- drawn.stations,
-        do: assert(List.flatten(group) in pool, "station #{inspect(group)} is not in the pool")
+        do: assert(group in pool, "station #{inspect(group)} is not in the pool")
 
     # (a station that is not finished is not in the pool a run draws from)
     unfinished_steps =
@@ -200,13 +201,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert unfinished_steps != []
     assert Enum.all?(unfinished_steps, &(&1 not in List.flatten(drawn.sequence)))
 
-    # The sequence the zone plays is the opening, the drawn stations in drawn order, then the Main
-    # Event.
+    # The sequence the zone plays is the opening, the drawn stations' steps in drawn order (a step a
+    # list of the objectives it opens together), then the Main Event.
     opening = Enum.map(run.opening, &List.flatten/1)
     main_event = Enum.map(run.main_event, &List.flatten/1)
 
-    steps =
-      Enum.flat_map(drawn.stations, fn group -> group |> List.flatten() |> Enum.map(&[&1]) end)
+    steps = Enum.flat_map(drawn.stations, & &1)
 
     assert drawn.sequence == opening ++ steps ++ main_event
 
