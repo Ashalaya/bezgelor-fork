@@ -214,7 +214,7 @@ defmodule BezgelorPortal.Oidc do
         do:
           Map.merge(claims, %{
             "email" => account.email,
-            "email_verified" => BezgelorDb.Accounts.email_verified?(account)
+            "email_verified" => BezgelorDb.Accounts.email_confirmed?(account)
           }),
         else: claims
 

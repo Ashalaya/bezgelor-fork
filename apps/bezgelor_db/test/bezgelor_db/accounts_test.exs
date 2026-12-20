@@ -1,5 +1,6 @@
 defmodule BezgelorDb.AccountsTest do
   use BezgelorDb.DataCase
+  import Ecto.Query, only: [from: 2]
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorDb.Schema.Account
 
@@ -256,6 +257,72 @@ defmodule BezgelorDb.AccountsTest do
       # Running it again changes nothing.
       assert migration().grandfather(Repo) == 0
       assert Accounts.get_by_id(pending.id).email_verified_at == stamped
+    end
+  end
+
+  describe "email_confirmed?/1" do
+    # The grandfather migration as it ran on some server: done at @ran, begun 3 seconds before.
+    @ran ~U[2026-11-30 12:00:05Z]
+    @stamped ~U[2026-11-30 12:00:02Z]
+
+    setup do
+      {1, _} =
+        Repo.update_all(from(m in "schema_migrations", where: m.version == 20_261_129_090_000),
+          set: [inserted_at: DateTime.to_naive(@ran)]
+        )
+
+      :ok
+    end
+
+    defp dated(made, verified) do
+      {:ok, account} =
+        Accounts.create_account("c#{System.unique_integer([:positive])}@example.com", "password1")
+
+      Repo.get!(Account, account.id)
+      |> Ecto.Changeset.change(inserted_at: made, email_verified_at: verified)
+      |> Repo.update!()
+    end
+
+    test "no for an account that only the migration marked; it can still sign in" do
+      account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+      refute Accounts.email_confirmed?(account)
+      assert Accounts.check_email_verified(account) == :ok
+    end
+
+    test "yes for a date of its own, before or after the migration" do
+      assert Accounts.email_confirmed?(dated(~U[2026-11-01 08:00:00Z], ~U[2026-11-01 08:05:00Z]))
+      assert Accounts.email_confirmed?(dated(~U[2026-11-01 08:00:00Z], ~U[2026-12-02 09:00:00Z]))
+    end
+
+    test "yes for an account made after the migration, however soon" do
+      assert Accounts.email_confirmed?(dated(~U[2026-11-30 12:00:06Z], ~U[2026-11-30 12:00:20Z]))
+    end
+
+    test "no without any date" do
+      refute Accounts.email_confirmed?(dated(~U[2026-12-01 08:00:00Z], nil))
+    end
+
+    test "the verification link, a password reset by mail and a change of address confirm it" do
+      for proof <- [
+            &Accounts.verify_email(&1),
+            &Accounts.reset_password(&1, "password2"),
+            &Accounts.change_email(&1, "n#{&1.id}@example.com", "password1")
+          ] do
+        account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+        refute Accounts.email_confirmed?(account)
+        assert {:ok, _} = proof.(account)
+        assert Accounts.email_confirmed?(Repo.get!(Account, account.id))
+      end
+    end
+
+    test "a new password on the settings page does not, and a reset leaves a date of its own alone" do
+      account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+      assert {:ok, _} = Accounts.update_password(account, "password2")
+      refute Accounts.email_confirmed?(Repo.get!(Account, account.id))
+
+      own = dated(~U[2026-11-01 08:00:00Z], ~U[2026-11-01 08:05:00Z])
+      assert {:ok, _} = Accounts.reset_password(own, "password2")
+      assert Repo.get!(Account, own.id).email_verified_at == ~U[2026-11-01 08:05:00Z]
     end
   end
 

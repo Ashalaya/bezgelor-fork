@@ -68,6 +68,7 @@ defmodule BezgelorPortalWeb.Router do
     get "/continue", OidcController, :continue
     get "/consent", OidcController, :consent
     post "/consent", OidcController, :decide
+    post "/confirm-email", OidcController, :confirm_email
   end
 
   # Public routes (no auth required)

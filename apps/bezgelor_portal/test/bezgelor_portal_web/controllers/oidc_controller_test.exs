@@ -7,6 +7,7 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
   @moduletag :database
   @moduletag no_client_data: :database
 
+  import Ecto.Query
   import ExUnit.CaptureLog
   import Phoenix.LiveViewTest
 
@@ -15,6 +16,7 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
   alias BezgelorDb.Schema.{Account, AdminAuditLog, OidcCode, OidcSubject}
   alias BezgelorDb.Oidc, as: Store
   alias BezgelorPortal.Oidc
+  alias Swoosh.Adapters.Local.Storage.Memory, as: Mailbox
 
   @issuer "https://portal.example.invalid"
   @client_id "site"
@@ -694,6 +696,103 @@ defmodule BezgelorPortalWeb.OidcControllerTest do
       conn = signed_in(ip, account) |> get("/oauth/authorize", request(verifier()))
       assert html_response(conn, 403) =~ "Verify your email address first"
       assert Repo.all(OidcCode) == []
+    end
+
+    test "an address nobody has confirmed: one mail, its link, and then the question", context do
+      %{account: account, ip: ip} = context
+      grandfathered(account)
+      Mailbox.delete_all()
+
+      conn = signed_in(ip, account) |> get("/oauth/authorize", request(verifier()))
+      page = conn |> html_response(200) |> LazyHTML.from_document()
+      text = page |> LazyHTML.query("#confirm-ask") |> LazyHTML.text() |> String.trim()
+
+      assert text ==
+               "The Site receives your email address, and we have never checked that this one is yours. " <>
+                 "We'll send an email to #{account.email}. Click the link in it, then sign in to The Site " <>
+                 "again. You do this once."
+
+      assert Mailbox.all() == []
+
+      conn = conn |> next(ip) |> post("/oauth/confirm-email")
+      assert html_response(conn, 200) =~ "We sent the email. The link in it works for 24 hours."
+      assert [mail] = Mailbox.all()
+      assert mail.to == [{"", account.email}]
+      assert Repo.all(OidcCode) == []
+
+      [path] = Regex.run(~r"/verify/[^\s]+", mail.text_body)
+      conn = conn |> next(ip) |> get(path)
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Your email address is verified."
+
+      conn = signed_in(ip, account) |> get("/oauth/authorize", request(verifier()))
+      assert redirected_to(conn) == "/oauth/consent"
+
+      # Confirmed: the form sends nothing more.
+      assert signed_in(ip, account) |> post("/oauth/confirm-email") |> redirected_to() ==
+               "/dashboard"
+
+      assert length(Mailbox.all()) == 1
+    end
+
+    test "an address nobody has confirmed, when the site asked without a page or without the address",
+         context do
+      %{account: account, ip: ip} = context
+      grandfathered(account)
+      agreed(account)
+
+      silent = request(verifier(), %{"prompt" => "none"})
+      conn = signed_in(ip, account) |> get("/oauth/authorize", silent)
+      assert returned(conn) == %{"error" => "interaction_required", "state" => "state-1"}
+
+      conn =
+        signed_in(ip, account)
+        |> get("/oauth/authorize", request(verifier(), %{"scope" => "openid"}))
+
+      assert returned(conn)["code"]
+    end
+
+    test "3 mails to confirm the address in 15 minutes, and none without the CSRF token or a session",
+         context do
+      %{account: account, ip: ip} = context
+      grandfathered(account)
+      Mailbox.delete_all()
+
+      for _ <- 1..3,
+          do: assert(signed_in(ip, account) |> post("/oauth/confirm-email") |> html_response(200))
+
+      assert signed_in(ip, account) |> post("/oauth/confirm-email") |> html_response(429)
+
+      assert_error_sent 403, fn ->
+        signed_in(ip, account) |> protected() |> post("/oauth/confirm-email")
+      end
+
+      assert visitor(ip) |> post("/oauth/confirm-email") |> redirected_to() == "/dashboard"
+      assert length(Mailbox.all()) == 3
+    end
+
+    test "a token never calls an unconfirmed address verified", %{account: account, ip: ip} do
+      verifier = verifier()
+      code = code(ip, account, verifier)
+      grandfathered(account)
+
+      assert claims((exchange(ip, code, verifier) |> json_response(200))["id_token"])[
+               "email_verified"
+             ] == false
+    end
+
+    # Marked verified by 20261129090000_grandfather_email_verification only.
+    defp grandfathered(account) do
+      {1, _} =
+        Repo.update_all(from(m in "schema_migrations", where: m.version == 20_261_129_090_000),
+          set: [inserted_at: ~N[2026-11-30 12:00:05]]
+        )
+
+      Repo.get!(Account, account.id)
+      |> Ecto.Changeset.change(
+        inserted_at: ~U[2026-11-01 08:00:00Z],
+        email_verified_at: ~U[2026-11-30 12:00:02Z]
+      )
+      |> Repo.update!()
     end
 
     test "changes between the code and its exchange count", %{ip: ip} do

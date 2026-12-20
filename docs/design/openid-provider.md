@@ -12,7 +12,7 @@ An ID token, valid for 5 minutes, with these claims and no others:
 |---|---|
 | `iss`, `aud`, `iat`, `exp`, `nonce` | The standard's: who issued it, for whom, when, until when, and the site's own value back |
 | `sub` | The account's subject: 24 random bytes, made at its first sign-in and the same ever after |
-| `email`, `email_verified` | The account's address, with the scope `email`. Always verified: an account with an unverified address is refused |
+| `email`, `email_verified` | The account's address, with the scope `email`. Always verified: an account with an unverified address is refused, and one whose address nobody confirmed is asked to first (below) |
 
 There is no `name`: an account has no public one. Characters, roles and the Discord link are not
 handed over. There is no userinfo endpoint and no refresh token; the access token in the answer is
@@ -52,10 +52,26 @@ code is issued and again when it is exchanged. A password reset in between voids
 Not supported, and answered with an error: PKCE `plain`, `prompt` other than `none` (which answers `login_required` or `consent_required` instead of a page), `max_age`, request
 objects, and the client secret in the body.
 
+## Addresses nobody confirmed
+
+When signing in began to need a verified address, a migration
+(`20261129090000_grandfather_email_verification`) marked every account of that day verified, without a
+mail. Those accounts sign in to this website and the game as before. Another site is not told that such an
+address is verified: before the first sign-in there, when the site asks for the address, a page offers to
+send the verification mail, and its link confirms the address for good. With `prompt=none` the site gets
+`interaction_required`.
+
+`Accounts.email_confirmed?/1` recognises them without a list or a fixed date: the account is older than the
+migration, and its date falls in the migration's run as this database noted it in `schema_migrations` (from
+10 minutes before to 1 minute after). The verification link, a password reset by mail and a change of address
+each set a new date, so they count as confirmed. An account that happened to confirm in those minutes is asked
+once more. An address that staff marked verified, or an account made by an operator's script, counts as
+confirmed.
+
 ## Limits and logs
 
 * 60 sign-in requests per 15 minutes from one visitor's address.
-* 20 codes per 15 minutes for one account, from all addresses together.
+* 20 codes per 15 minutes for one account, from all addresses together, and 3 mails to confirm its address.
 * 20 wrong client passwords per 15 minutes from one address. The right one is never counted or
   refused: all of the site's exchanges come from its one server.
 * Each code issued is an `oidc.sign_in` entry in the staff audit log, with the account and the client id.

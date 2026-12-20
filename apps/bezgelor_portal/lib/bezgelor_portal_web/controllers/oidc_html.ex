@@ -1,7 +1,7 @@
 defmodule BezgelorPortalWeb.OidcHTML do
   @moduledoc """
-  The pages of OidcController: the question before the first sign-in to the other site, and the one
-  shown when a visitor cannot be sent back to it.
+  The pages of OidcController: the question before the first sign-in to the other site, the one for an
+  address that nobody has confirmed, and the one shown when a visitor cannot be sent back to it.
   """
   use BezgelorPortalWeb, :html
 
@@ -42,6 +42,21 @@ defmodule BezgelorPortalWeb.OidcHTML do
     """
   end
 
+  def confirm_email(assigns) do
+    ~H"""
+    <Layouts.auth flash={@flash}>
+      <h2 class="card-title text-2xl justify-center mb-6">Confirm your email address</h2>
+      <p :if={@sent?} id="confirm-sent">We sent the email. The link in it works for 24 hours.</p>
+      <p :if={!@sent?} id="confirm-ask" class="break-words">
+        {@site} receives your email address, and we have never checked that this one is yours. We'll send an email to {@email}. Click the link in it, then sign in to {@site} again. You do this once.
+      </p>
+      <.form :if={!@sent?} for={%{}} id="confirm-form" action={~p"/oauth/confirm-email"} method="post" class="mt-6">
+        <.button type="submit" class="btn btn-primary w-full">Send the email</.button>
+      </.form>
+    </Layouts.auth>
+    """
+  end
+
   def error(assigns) do
     ~H"""
     <Layouts.auth flash={@flash}>
@@ -55,11 +70,13 @@ defmodule BezgelorPortalWeb.OidcHTML do
   end
 
   defp message(:rate_limited),
-    do: "Too many sign-in requests came from your connection. Try again in 15 minutes."
+    do: "Too many sign-in requests. Try again in 15 minutes."
 
   defp message(:email_not_verified),
     do:
       "Verify your email address first: open the email we sent when you created the account and click the link in it."
+
+  defp message(:mail_failed), do: "We could not send the email. Try again later."
 
   defp message(:not_a_person), do: "A bot's account cannot sign in to other sites."
 

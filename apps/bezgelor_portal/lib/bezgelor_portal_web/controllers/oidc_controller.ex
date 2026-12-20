@@ -11,6 +11,8 @@ defmodule BezgelorPortalWeb.OidcController do
     * `GET /oauth/consent` asks an account the first time, naming what the site receives. The answer
       is a `POST` with a CSRF token. Yes is recorded at once (`BezgelorDb.Oidc.consent/3`), so an
       abandoned sign-in does not ask again; no goes back to the site as `access_denied`.
+    * An account whose address nobody has confirmed (`Accounts.email_confirmed?/1`) is asked to do so
+      first, when the site wants the address: `POST /oauth/confirm-email` sends the verification mail.
     * `POST /oauth/token` exchanges the code. The site signs in with HTTP Basic; parameters count
       only in the body, so a code or verifier is never part of an address.
     * The two public documents: `GET /.well-known/openid-configuration` and `GET /oauth/jwks`.
@@ -25,7 +27,7 @@ defmodule BezgelorPortalWeb.OidcController do
 
   alias BezgelorDb.{Accounts, Authorization}
   alias BezgelorDb.Oidc, as: Store
-  alias BezgelorPortal.{Auth, Oidc, RateLimiter}
+  alias BezgelorPortal.{Auth, Notifier, Oidc, RateLimiter}
   alias BezgelorPortalWeb.{AuthController, ClientIp}
 
   @pending_key :oidc_request
@@ -233,14 +235,64 @@ defmodule BezgelorPortalWeb.OidcController do
       account ->
         case check_account(account) do
           :ok ->
-            if Store.consented?(account.id, request.client_id, request.scope),
-              do: issue(conn, account, request),
-              else: ask(conn, request)
+            cond do
+              not address_ready?(account, request.scope) ->
+                unconfirmed(conn, account, request)
+
+              Store.consented?(account.id, request.client_id, request.scope) ->
+                issue(conn, account, request)
+
+              true ->
+                ask(conn, request)
+            end
 
           {:error, reason} ->
             Logger.warning("[OIDC] authorisation refused: #{reason}, account #{account.id}")
             error_page(conn, :forbidden, reason)
         end
+    end
+  end
+
+  defp address_ready?(account, scope),
+    do: "email" not in String.split(scope) or Accounts.email_confirmed?(account)
+
+  defp unconfirmed(conn, _account, %{prompt: "none"} = request),
+    do: send_back(conn, request.redirect_uri, "interaction_required", request.state)
+
+  defp unconfirmed(conn, account, _request), do: confirm_page(conn, account, false)
+
+  defp confirm_page(conn, account, sent?) do
+    conn
+    |> put_view(html: BezgelorPortalWeb.OidcHTML)
+    |> render(:confirm_email,
+      page_title: "Confirm your email address",
+      site: conn.assigns.provider.client_name,
+      email: account.email,
+      sent?: sent?
+    )
+  end
+
+  @doc "POST /oauth/confirm-email: the mail an account needs before its address goes to the site."
+  def confirm_email(conn, _params) do
+    account = conn.assigns.current_account
+
+    if account == nil or Accounts.email_confirmed?(account) do
+      redirect(conn, to: ~p"/dashboard")
+    else
+      with :ok <- RateLimiter.check_oidc_mail(account.id),
+           {:ok, _mail} <- Notifier.deliver_verification_email(account) do
+        confirm_page(conn, account, true)
+      else
+        {:error, :rate_limited} ->
+          error_page(conn, :too_many_requests, :rate_limited)
+
+        {:error, reason} ->
+          Logger.warning(
+            "[OIDC] verification mail failed, account #{account.id}: #{inspect(reason)}"
+          )
+
+          error_page(conn, :service_unavailable, :mail_failed)
+      end
     end
   end
 
