@@ -7331,6 +7331,18 @@ defmodule BezgelorWorld.Zone.Instance do
       else: interrupt_creature_cast(state, target)
   end
 
+  # The unit's own SpellCounter (a dash, Sprint, "Cancel Cast"): a player's casts stop as above,
+  # except the instant casts the server set off that only wait for their execution (the buff a
+  # dash proc started, `Spell.Caster.counter_own/4`); a creature's as an interrupt stops them.
+  defp aura_action(state, _guid, {:interrupt_cast, target, :own_cast}) do
+    if Map.has_key?(state.player_info, target),
+      do:
+        update_caster(state, target, fn caster, unit ->
+          Caster.counter_own(caster, @cast_result_cc_interrupt, unit, now())
+        end),
+      else: interrupt_creature_cast(state, target)
+  end
+
   # SpellForceRemoveChanneled (Spell.AuraEffects): the target's casts under way of a Spell4 or a
   # Spell4Base stop, as retail does with CastResult 8; the spell carrying the effect goes on.
   @cast_result_force_removed 0x08

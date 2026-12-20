@@ -94,7 +94,8 @@ defmodule BezgelorWorld.Combat.AmpDashProcsTest do
     Instance.change_vital(ctx.zone, player, Vital.dash(), 200)
     flush_sent()
     Instance.mobility(ctx.zone, player, {:dash, 1})
-    for {:server_spell_start, d} <- collect(ms, id), {spell4, ^player} <- [start_of(d)], do: spell4
+    sent = collect(ms, id)
+    for {:server_spell_start, d} <- sent, {spell4, ^player} <- [start_of(d)], do: spell4
   end
 
   test "Warrior, Speed Burst: a dash grants the Swiftness", ctx do

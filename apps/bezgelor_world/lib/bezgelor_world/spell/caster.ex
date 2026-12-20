@@ -2931,6 +2931,26 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, actions ++ close}
   end
 
+  @doc """
+  The caster's own SpellCounter landed (a dash, Sprint, 75132 "Cancel Cast"): as `interrupt/4`,
+  except an instant cast the server set off (not pressed by the player: a proc, a proxy) that only
+  waits for its execution goes on. A dash's proc casts its buff when the dash starts and the dash's
+  counter runs a moment later, at its execution: it stopped the buff (Speed Burst's Swiftness, Dash
+  for Heals!' Beacon). The player's own presses and every cast under way stop as before.
+  """
+  @spec counter_own(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
+  def counter_own(%__MODULE__{} = caster, cast_result, unit, now) do
+    {caster, close} = cancel_charges(caster, unit, now, cast_result, fn _open -> true end)
+
+    {kept, stopped} =
+      Map.split_with(caster.pending, fn {_id, cast} ->
+        not Map.get(cast, :user_initiated, false) and CastMethod.duration(cast.spell4) == 0
+      end)
+
+    {caster, actions} = interrupt_pending(%{caster | pending: stopped}, cast_result, unit.guid)
+    {%{caster | pending: Map.merge(caster.pending, kept)}, actions ++ close}
+  end
+
   defp interrupt_pending(%__MODULE__{pending: pending} = caster, cast_result, guid) do
     why = "interrupted (CastResult 0x#{Integer.to_string(cast_result, 16)})"
     for {id, cast} <- pending, do: log_ended(guid, id, cast, why)
