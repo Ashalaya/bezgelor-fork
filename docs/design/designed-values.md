@@ -3590,8 +3590,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   10432, Skinflint Savings 10447 / 10448).
   * *QuestObjective flag 0x4 means the step counts a unit again, and only these objectives read it.* The four dailies'
     eight steps (QuestObjective 21083, 21094, 21095, 21096, 21097, 21115, 21135, 21136) ask for more uses (8 or 6)
-    than the world places units of the step (6 plushies, 3 proselytizers in Illium and 1 watcher in Thayd, 1 Failed
-    Delivery, 3 customers), and each carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
+    than the world places units of the step. The placed rows of `designed_live_event_spawns.json` (the city decoration
+    captures of PR #408 included; counted per capital, all rows of the event) are: plushies 61 in Illium (72197 x7,
+    72198 x10, 72231 x14, 72232 x15, 72233 x8, 72234 x7) and 46 in Thayd (72197 x7, 72198 x10, 72231 x8, 72232 x6,
+    72233 x6, 72234 x9); Dominion's proselytizers 26 in Illium (72248), Exile's watchers 23 in Thayd (72257); Failed
+    Deliveries 27 in Illium (72269) and 35 in Thayd (72283); Hesitant Customers 38 in each (Illium 72379 x13, 72388 x11,
+    72389 x14; Thayd 72519 x11, 72520 x12, 72521 x15). The play test (`winterfest_dailies_b_play_test.exs`) takes these
+    counts from the rows at run time and asserts that the units in reach are exactly the rows in reach. Each step
+    still carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
     $m(creature=24251)", quest 5593, the mine 24251) carries the same flag and the recorded behaviour of that quest is
     one count per mine ("ActivateEntity counts a unit once per player", above), so reading it for every quest with the
     flag regressed quest 5593 and its tests. The reading is scoped to the objective ids in
@@ -3604,10 +3610,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the conversion's proxied spell (83227 Illium / 83245 Thayd) carries a DespawnUnit row on the unit it converted
     (Spell4Effects 219771 / 219837, delayTime 12000); and the package spell 83263 takes its delivery out after 500 ms
     (219891). None of them makes the unit come back, and a step that needs more uses of fewer units than the world
-    places could never be finished. The spawns of the 6 plushies in each capital, of the 3 proselytizers, and of the
-    Concerned Wood Watcher therefore carry `respawn_time_ms` 3000 (`designed_live_event_spawns.json`), a value of ours:
-    long enough for the DespawnUnit to have taken the unit and short enough for a player to wait it out, and matched to
-    the conversion spell's own 5 s cooldown. No client row states a respawn; a replacement unit and a unit that stays
+    places could never be finished. The placed rows of these ids carry `respawn_time_ms` 30000 in
+    `designed_live_event_spawns.json`, copied from the captures' source (PR #408), not the 3000 ms this entry first
+    chose: a value of ours that the file does not carry. The conversion's DespawnUnit takes the unit out 12 s after the cast, and at 30 s it
+    comes back once it has gone; the 3000 ms choice is open for the lead to decide. No client row states a respawn; a replacement unit and a unit that stays
     converted are both possible in retail, and the data names neither. Status: designed.
   * *The conversion and package abilities reach 20 m.* No table grants the player the conversion spell (Spell4 83225 /
     83244 "Call Educational Hologram") or the package spell (83263 "Package Collection"); they are put on the quest
