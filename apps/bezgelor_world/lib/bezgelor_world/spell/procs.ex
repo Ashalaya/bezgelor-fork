@@ -56,6 +56,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 10 | the holder's cast executed (`Zone.Instance` `cast_procs/3`; the source is the spell cast) | Mental Overflow (41594); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
+  | 153 | the holder performed a CC Break (`Zone.Instance` `cast_procs/3`: its cast of a spell in group 623) | group 623 holds exactly the class CC breaks: Unstoppable Force, Leap, Fade Out, Shockwave, Calm, Shatter Impairment, Urgent Withdrawal, Void Slip, Purify, Stim Drone, Tactical Retreat (each with a CCStateBreak row); the AMPs' tooltips: "Performing a CC Break restores 100% health" (Bust Out), "... restores 100% shield and ? Dash Token" (Quick Dodge), "... grants a Dash Token" (Breakaway), "... grants a Swiftness for 5s" (Bust and Move). Only these four AMPs listen (`@cc_break_amps`); the old Spellslinger tier row and the Warrior's PvP Rebuke rows stay off |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -123,6 +124,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @stopped 214
   @dashed 124
   @killed_foe 1
+  @cc_break 153
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -165,7 +167,20 @@ defmodule BezgelorWorld.Spell.Procs do
     # Medic, Victory Spark: "Killing a foe builds 1 Actuator" (row 147633)
     58_888
   ]
+  # Trigger 153 (the holder performed a CC Break) is open to the four AMPs that start "Performing a CC
+  # Break ..."; its other rows (an old Spellslinger tier, the Warrior's PvP Rebuke) stay off.
+  @cc_break_amps [
+    # Warrior, Bust Out: "Performing a CC Break restores 100% health" (row 141866, below full health)
+    59_188,
+    # Medic, Quick Dodge: "... restores 100% shield and ? Dash Token" (row 145833)
+    60_393,
+    # Breakaway (shared): "Performing a CC Break grants a Dash Token" (row 93823)
+    41_582,
+    # Engineer, Bust and Move: "Performing a CC Break grants a Swiftness for 5s" (row 98743)
+    43_210
+  ]
   @only_spells %{
+    @cc_break => @cc_break_amps,
     @killed_foe => @kill_amps,
     @spell_landed => [51_963, 56_992, 58_910],
     @spell_cast => [41_594 | @cast_amps],
@@ -260,7 +275,8 @@ defmodule BezgelorWorld.Spell.Procs do
       moved: @moved,
       stopped: @stopped,
       dashed: @dashed,
-      killed_foe: @killed_foe
+      killed_foe: @killed_foe,
+      cc_break: @cc_break
     }
 
   @doc """

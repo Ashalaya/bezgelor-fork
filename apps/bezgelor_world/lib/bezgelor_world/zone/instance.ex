@@ -6799,10 +6799,19 @@ defmodule BezgelorWorld.Zone.Instance do
     }
   end
 
+  # The class CC breaks' spell group (`cast_procs/3`, proc trigger 153).
+  @cc_break_group 623
+
   # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs).
   defp cast_procs(state, guid, spell4_id) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-    fire_player_procs(state, guid, :spell_cast, guid, source: source)
+    state = fire_player_procs(state, guid, :spell_cast, guid, source: source)
+
+    # A class CC break (Spell4Group 623: Unstoppable Force, Fade Out, Calm, Void Slip, ...) is
+    # "Performing a CC Break" (proc trigger 153).
+    if @cc_break_group in BezgelorData.Store.get_spell4_groups(spell4_id),
+      do: fire_player_procs(state, guid, :cc_break, guid, source: source),
+      else: state
   end
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).
