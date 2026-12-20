@@ -8366,6 +8366,56 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -809.95,
+    -640.76,
+    -3590.892
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555 counts 4 units and fewer are captured: one more at node 7 of spline 9638, the patrol path of a captured one: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -793.351,
+    -640.811,
+    -3510.033
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555 counts 4 units and fewer are captured: one more at node 10 of spline 9638, the patrol path of a captured one: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
    "creature_id": 30313,
    "entity_type": 0,
    "position": [

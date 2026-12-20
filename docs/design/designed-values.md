@@ -6094,6 +6094,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
   `tools/designed_spawns/generate.py` `TOP_UP_SPOTS`. Status: guess until checked in the client.
+- **Two more Hijacked Eldan Probes** (2026-12-20, reports 3314, 3328; quest 6647, objective 11555): the step counts
+  four casts of Spell4 35436, which removes the probe it resets, and the capture has two probes (31474). Two more stand
+  at nodes 7 and 10 of spline 9638, the patrol path of a captured one, and come back after 60 s. Of the spell steps
+  whose spell removes its target and whose units are captured, this is the only one with fewer units than it counts.
+  Where: `tools/designed_spawns/generate.py`, `CAST_PATH_SPOTS`. Status: guess (number, places and time).
 - **Activation top-ups on their direction's points** (2026-12-14, reports 1563, 1597, 2209): an activation objective
   whose QuestDirection lists point locations (radius at most 1.5), one of which a captured unit of its targets stands
   on (within 2 m), has its top-ups on the points no unit of its targets holds, in the direction's order, before any
