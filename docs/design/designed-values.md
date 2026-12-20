@@ -3574,14 +3574,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Quest2 rows whose `periodicQuestGroupId` is the group, all of them category 69 (Holiday) and of one side's
   `questPlayerFactionEnum` (0 Exile, 1 Dominion). `designed_holiday_dailies.json` holds the sets; the day is the quest
   day of the other dailies (the 10:00 UTC reset, `Quest.QuestLog.next_reset/2` `CalculateResetTimes`).
-  The choice of **which quests** of a group a day offers is ours (no client table states it): the group's quests in
-  **id order**, turned by **one quest a day** — the day's number of days since the Gregorian epoch (`Date.to_gregorian_days/1`)
-  modulo the group's size — and the first `offer` of them. So every player of a faction gets the same quests on a day, a
-  restart changes nothing, every day is another draw, and every quest of a group comes up within as many days as the
-  group has. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
-  `BezgelorWorld.Quest.HolidayDailies` (`@designed`), `QuestLog.accept/3` (refusal `:not_offered_today`),
+  The choice of **which quests** of a group a day offers is the client's, not ours: it draws them with its Mersenne
+  Twister from the group's id and the DailyRandomSeed of ServerQuestInit (`BezgelorCore.PeriodicDraw`, read from the
+  client). The server sends the seed the player's login gave (`Quest.QuestLog.seed/2`; the day's number, `daily_seed/1`,
+  for a login of a new day), and draws the same quests from it, so a daily a giver shows is one the accept takes. Over the
+  days every quest of a group comes up. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
+  `BezgelorWorld.Quest.HolidayDailies`, `BezgelorCore.PeriodicDraw`, `QuestLog.accept/3` (refusal `:not_offered_today`),
   `apps/bezgelor_data/priv/data/designed_holiday_dailies.json` (derived). Status: derived for the sets, groups, counts and
-  quests; guess for the selection order and the one-a-day turn (ours, not from the data). The sets are offered only
+  quests; derived for the draw (the client's own rule, read from its code at 0x14048a578 and checked against the six contracts players were seen to ask for with seed 0). The sets are offered only
   while Winterfest is on (`BezgelorWorld.LiveEvents.active?/1`). "Commercial Caroling" (10459, 10460) is Quest2 category
   52 and no group, and "To the Lofty Outlet" (9829, 9830) has no group either: neither is in the rotation.
 

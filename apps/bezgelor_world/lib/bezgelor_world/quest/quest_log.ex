@@ -1585,7 +1585,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   hashed. The same for everyone, and a new one with each quest day (10:00 UTC).
   """
   @spec daily_seed(DateTime.t()) :: non_neg_integer()
-  def daily_seed(%DateTime{} = now \\ DateTime.utc_now()) do
+  def daily_seed(%DateTime{} = now \\ BezgelorCore.WallClock.now()) do
     now |> RotationEssence.quest_day() |> Date.to_gregorian_days() |> :erlang.phash2(0x1_0000_0000)
   end
 
@@ -1595,13 +1595,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   that number (`PlayerQuests.load/1`, from the session). Without one, the number of the day of `now`.
   """
   @spec seed(t(), DateTime.t()) :: non_neg_integer()
-  def seed(log, now \\ DateTime.utc_now())
+  def seed(log, now \\ BezgelorCore.WallClock.now())
   def seed(%__MODULE__{seed: seed}, _now) when is_integer(seed), do: seed
   def seed(%__MODULE__{}, now), do: daily_seed(now)
 
   @doc "The ServerQuestInit (0x035F) packet for the log."
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
-  def init_packet(%__MODULE__{quests: quests} = log, now \\ DateTime.utc_now()) do
+  def init_packet(%__MODULE__{quests: quests} = log, now \\ BezgelorCore.WallClock.now()) do
     sorted = quests |> Map.values() |> Enum.sort_by(& &1.id)
 
     %ServerQuestList{

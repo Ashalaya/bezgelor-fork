@@ -69,13 +69,16 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   `{:gives | :new | :receives | :talk_to, quest_id}`; empty when a right-click
   on it sends nothing for its quests. `quests` is the player's quest log,
   `%{quest_id => {state, progress}}` (states 1 Accepted, 2 Achieved, 3
-  Completed).
+  Completed). `seed` is the DailyRandomSeed the player's client got at login (`QuestLog.seed/2`), which
+  draws the day's rotating dailies the giver shows; nil is the day's number.
   """
-  @spec dialog(non_neg_integer(), quests()) :: [{atom(), non_neg_integer()}]
-  def dialog(creature_id, quests) do
+  @spec dialog(non_neg_integer(), quests(), non_neg_integer() | nil) :: [
+          {atom(), non_neg_integer()}
+        ]
+  def dialog(creature_id, quests, seed \\ nil) do
     gives =
       for q <- Relations.given_by(creature_id),
-          reason = give_reason(q, quests),
+          reason = give_reason(q, quests, seed),
           do: {reason, q}
 
     receives =
@@ -89,7 +92,7 @@ defmodule BezgelorWorld.Quest.ClientActivation do
 
   @doc "Whether a right-click on the creature opens its dialog for this player."
   @spec dialog?(non_neg_integer(), quests()) :: boolean()
-  def dialog?(creature_id, quests), do: dialog(creature_id, quests) != []
+  def dialog?(creature_id, quests, seed \\ nil), do: dialog(creature_id, quests, seed) != []
 
   @doc """
   The unfinished ActivateEntity2 (9) objectives naming the creature: the
@@ -99,10 +102,10 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   def interact(creature_id, quests),
     do: objectives(creature_id, quests, [@activate_entity2], :activate)
 
-  defp give_reason(quest_id, quests) do
+  defp give_reason(quest_id, quests, seed) do
     case state(quests, quest_id) do
       s when s in [@accepted, @achieved] -> :gives
-      s when s in [nil | @inactive] -> if may_take?(quest_id, s, quests), do: :new
+      s when s in [nil | @inactive] -> if may_take?(quest_id, s, quests, seed), do: :new
       _ -> nil
     end
   end
@@ -114,13 +117,13 @@ defmodule BezgelorWorld.Quest.ClientActivation do
   # daily is offered only on a day its set's rotation draws it, and only while the event is on
   # (`BezgelorWorld.Quest.HolidayDailies`); the side is not read here, as the client's faction
   # check is not either, and the accept refuses the other side's quest anyway.
-  defp may_take?(quest_id, state, quests) do
+  defp may_take?(quest_id, state, quests, seed) do
     case Info.get(quest_id) do
       {:ok, info} ->
         (state != nil or not Info.needs_mention?(info)) and
           Enum.all?(info.prerequisite_quests, &(state(quests, &1) == @completed)) and
           not Enum.any?(Info.exclusions(info), &(state(quests, &1) in @excluded_states)) and
-          HolidayDailies.offered?(quest_id, BezgelorCore.WallClock.now())
+          HolidayDailies.offered?(quest_id, BezgelorCore.WallClock.now(), seed)
 
       _ ->
         false
