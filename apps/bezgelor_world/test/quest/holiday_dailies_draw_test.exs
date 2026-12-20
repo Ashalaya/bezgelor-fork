@@ -42,7 +42,12 @@ defmodule BezgelorWorld.Quest.HolidayDailiesDrawTest do
         faction: row["faction"],
         groups:
           for group <- row["groups"] do
-            %{group: group["group"], offer: group["offer"], quests: group["quests"]}
+            %{
+              group: group["group"],
+              offer: group["offer"],
+              quests: group["quests"],
+              weights: Map.new(Enum.zip(group["quests"], group["weights"]))
+            }
           end
       }
     end
@@ -52,7 +57,7 @@ defmodule BezgelorWorld.Quest.HolidayDailiesDrawTest do
   defp client_draw(set, seed) do
     set.groups
     |> Enum.flat_map(fn group ->
-      quests = group.quests |> Enum.sort() |> Enum.map(&{&1, 1})
+      quests = group.quests |> Enum.sort() |> Enum.map(&{&1, Map.fetch!(group.weights, &1)})
       PeriodicDraw.draw(group.group, group.offer, quests, seed)
     end)
     |> Enum.sort()

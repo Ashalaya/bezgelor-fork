@@ -40,7 +40,12 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
           event: String.t(),
           faction: non_neg_integer(),
           groups: [
-            %{group: non_neg_integer(), offer: non_neg_integer(), quests: [non_neg_integer()]}
+            %{
+              group: non_neg_integer(),
+              offer: non_neg_integer(),
+              quests: [non_neg_integer()],
+              weights: %{non_neg_integer() => pos_integer()}
+            }
           ]
         }
 
@@ -122,10 +127,10 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   defp on?(set), do: LiveEvents.active?(set.event)
 
   # Each group's quests, as the client draws them from the seed (BezgelorCore.PeriodicDraw): the
-  # group's id, its offer, and every quest of weight 1 in id order.
+  # group's id, its offer, and each quest with its client weight (periodicQuestWeight) in id order.
   defp draw(set, seed) do
     Enum.flat_map(set.groups, fn group ->
-      quests = group.quests |> Enum.sort() |> Enum.map(&{&1, 1})
+      quests = group.quests |> Enum.sort() |> Enum.map(&{&1, Map.fetch!(group.weights, &1)})
       PeriodicDraw.draw(group.group, group.offer, quests, seed)
     end)
   end
@@ -164,10 +169,16 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
           faction: row["faction"],
           groups:
             for group <- row["groups"] do
+              quests = group["quests"] || []
+
+              # The client's periodicQuestWeight of each quest, in the order of "quests" (1 for all of them).
+              weights = group["weights"] || Enum.map(quests, fn _ -> 1 end)
+
               %{
                 group: group["group"],
                 offer: group["offer"],
-                quests: group["quests"] || []
+                quests: quests,
+                weights: Map.new(Enum.zip(quests, weights))
               }
             end
         }

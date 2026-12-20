@@ -3581,7 +3581,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   days every quest of a group comes up. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
   `BezgelorWorld.Quest.HolidayDailies`, `BezgelorCore.PeriodicDraw`, `QuestLog.accept/3` (refusal `:not_offered_today`),
   `apps/bezgelor_data/priv/data/designed_holiday_dailies.json` (derived). Status: derived for the sets, groups, counts and
-  quests; derived for the draw (the client's own rule, read from its code at 0x14048a578 and checked against the six contracts players were seen to ask for with seed 0). The sets are offered only
+  quests; derived for the draw, with the client's weights (periodicQuestWeight 1 for all 231 periodic quests of the client's
+  table, PeriodicQuestGroup weight 1 for groups 88 to 91; the group weight only chooses between groups, and both Winterfest
+  groups of a set are offered) (the client's own rule, read from its code at 0x14048a578 and checked against the six contracts players were seen to ask for with seed 0). The sets are offered only
   while Winterfest is on (`BezgelorWorld.LiveEvents.active?/1`). "Commercial Caroling" (10459, 10460) is Quest2 category
   52 and no group, and "To the Lofty Outlet" (9829, 9830) has no group either: neither is in the rotation.
 
