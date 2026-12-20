@@ -157,7 +157,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   # What each shopper carries, and the gifts that are off the floor (by their guid, with where they
   # stand and what they are), are kept in the script's state.
   @impl true
-  def on_load(_ctx), do: {[], %{carried: %{}, gone: %{}}}
+  def on_load(_ctx), do: {[], %{carried: %{}, gone: %{}, said: MapSet.new()}}
 
   # A gift picked up: room for it in hand, the load's slow on the shopper, and the gift off the floor
   # until it regrows. A shopper whose hands are full picks nothing up.
@@ -220,6 +220,42 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # Papa Phineas's lines (the recordings' Shop section). Each rule is a line and when it is said: the
+  # rules are in the order they are said, and each is said once per run (`said` in the state).
+  # The lines in the order they are said. Each is due when its moment's statuses hold (`due?/2`).
+  @lines [638_559, 638_560, 638_561, 638_744, 638_562, 638_563, 638_564]
+
+  defp due?(638_559, st), do: st[@gather] == :active
+  defp due?(638_560, st), do: st[@gather] == :succeeded
+  defp due?(638_561, st), do: st[@gather] == :succeeded
+  defp due?(638_744, st), do: st[@count] == :active
+  defp due?(638_562, st), do: st[@timer] == :failed and st[@count] == :active
+  defp due?(638_563, st), do: st[@count] == :succeeded and st[@timer] == :failed
+  defp due?(638_564, st), do: st[@count] == :succeeded and st[@timer] == :succeeded
+
+  @announcer 68_307
+
+  # The objectives change; the lines whose moment has come are said, in order, once each.
+  @impl true
+  def on_objective_status(_objective_id, _count, ctx) do
+    s = Context.state(ctx)
+    st = statuses(ctx)
+
+    {said, lines} =
+      Enum.reduce(@lines, {s.said, []}, fn line, {said, out} ->
+        if due?(line, st) and not MapSet.member?(said, line),
+          do: {MapSet.put(said, line), out ++ [line]},
+          else: {said, out}
+      end)
+
+    case lines do
+      [] -> :ok
+      _ -> {Enum.map(lines, &say/1), %{s | said: said}}
+    end
+  end
+
+  defp say(line), do: {:talking_head, :players, {:text, line, @announcer}}
 
   # A shopper who dies drops the load and its slow; the gifts stay as they were.
   @impl true
