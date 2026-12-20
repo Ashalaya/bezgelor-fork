@@ -197,10 +197,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest do
     _late = enter_player(zone, new_id())
     Task.await(task, 120_000)
 
-    # Both players in the zone receive each broadcast, so each line is on the wire twice, never four times.
+    # The three start lines were said before the late joiner came, so only the player on the station
+    # hears them. The end line is said to both players in the zone, so it is on the wire twice.
     lines = station_lines()
     assert Enum.dedup(lines) == [638_560, 638_561, 638_744, 638_564]
-    assert Enum.frequencies(lines) == %{638_560 => 2, 638_561 => 2, 638_744 => 2, 638_564 => 2}
+    assert Enum.frequencies(lines) == %{638_560 => 1, 638_561 => 1, 638_744 => 1, 638_564 => 2}
     assert script_errors(zone) == []
   end
 end
