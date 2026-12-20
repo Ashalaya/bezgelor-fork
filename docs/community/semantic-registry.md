@@ -603,7 +603,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 130 | SupportStuck | unknown | 2 | 100% |  |
 | 131 | MiniMapIcon | unknown | 3 | 0% |  |
 | 132 | Disembark | unknown | 63 | 100% |  |
-| 133 | ChangePlane | hypothesis | 16 | 100% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Zone.CreatureCombat` |
+| 133 | ChangePlane | hypothesis | 16 | 100% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Zone.PlayerAuras` |
 | 134 | ModifyRestedXP | probable | 3 | 100% | `BezgelorWorld.Spell.Caster`, `BezgelorWorld.Zone.PlayerQuests.modify_rested_xp/2` |
 | 135 | HousingPlantSeed | unknown | 20 | 100% |  |
 | 136 | UnlockVanityPet | established | 278 | 100% | `BezgelorWorld.Zone.AppearanceHooks` |
@@ -731,7 +731,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex:215` | function head with a literal id `def handles?(%{effectType: @effect_modify_spell, id: 188_986, dataBits00: 23_531} = effect)` | 188_986, 23_531 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex:219` | function head with a literal id `def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect)` | 228_563, 747 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex:224` | membership in literal ids `in [147_229, 176_991, 179_393]` | 147_229, 176_991, 179_393 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex:868` | function head with a literal id `def force_remove_prerequisite(%{id: 217_947, dataBits04: 1})` | 217_947 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex:865` | function head with a literal id `def force_remove_prerequisite(%{id: 217_947, dataBits04: 1})` | 217_947 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:204` | id list attribute `@round_caster_spells` | 40_599, 76_742, 82_381, 77_139, 76_329 | #837 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:1912` | comparison with an id `id == 34_573` | 34_573 | #949 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2119` | comparison with an id `id == 33_665` | 33_665 | #1723 |

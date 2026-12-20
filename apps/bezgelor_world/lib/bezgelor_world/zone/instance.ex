@@ -3135,6 +3135,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     send_player_stats(entity, character, properties, connection, true)
+    # The client keeps the plane of a Void it left by changing world or logging out
+    # (ServerPlaneVisibility): auras are not kept, so it is back in the world's plane.
+    {:to_player, opcode, data} = PlayerAuras.planes_packet(PlayerAuras.planes(info))
+    Connection.send_packet(connection, opcode, data)
     DuelHooks.introduce(state, connection)
     state = Loot.introduce(state, entity.guid, connection)
     AppearanceHooks.introduce(state, connection)
@@ -6013,9 +6017,6 @@ defmodule BezgelorWorld.Zone.Instance do
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
          aggro_immune?: PlayerAuras.aggro_immune?(info),
-         # The planes it is in (a ChangePlane aura: Void Slip's Void): creatures that do not see
-         # them neither fight nor aggro on it (Zone.CreatureCombat).
-         planes: PlayerAuras.planes(info),
          reputation: ReputationCache.get(Map.get(info.character, :id)),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
