@@ -179,7 +179,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         String.starts_with?(description, "Settler Improvement")
 
   defp overrides do
-    key = {__MODULE__, :named}
+    key = {__MODULE__, :overrides}
 
     case :persistent_term.get(key, nil) do
       nil ->
