@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
     {guids, creatures} =
       Enum.reduce(node_spawns(r, index, plug, gen, anchor), {[], state.zone_creatures}, fn spawn_def, {guids, cs} ->
-        case Creatures.spawn_dynamic(cs, spawn_def) do
+        case spawn_node(cs, spawn_def) do
           {{:ok, guid}, cs} ->
             {[guid | guids], cs}
 
@@ -146,6 +146,21 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
     :telemetry.execute([:bezgelor, :housing, :harvest_nodes], %{count: length(guids)}, %{plug_item_id: plug, plot: index})
     %{state | zone_creatures: creatures}
+  end
+
+  # A node and, for a gathering node, the invisible unit on it that carries the Activate spell the client
+  # builds the node's "F" prompt from (`Creatures.spawn_harvest_companion/3`). Without it the client offers
+  # nothing to press and the node looks dead. The companion is marked with the node's plot, so it goes
+  # when the plot's nodes go (`despawn/2`); a gathered node's companion goes with it (`Zone.Harvest`).
+  defp spawn_node(cs, %{housing: %{plot: index}} = spawn_def) do
+    case Creatures.spawn_dynamic(cs, spawn_def) do
+      {{:ok, _guid} = ok, cs} ->
+        companion = %{housing: %{plot: index, companion: true}}
+        {ok, Creatures.spawn_harvest_companion(cs, spawn_def, companion)}
+
+      error ->
+        error
+    end
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
@@ -164,7 +179,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   @doc "The harvest nodes the zone holds for a plot (their creature states)."
   @spec nodes(map(), non_neg_integer()) :: [map()]
   def nodes(state, index),
-    do: for(%{spawn_def: %{housing: %{plot: ^index}}} = c <- Creatures.list(state.zone_creatures), do: c)
+    do:
+      for(
+        %{spawn_def: %{housing: %{plot: ^index} = h}} = c <- Creatures.list(state.zone_creatures),
+        not Map.get(h, :companion, false),
+        do: c
+      )
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer), unless its plug is gone or decayed."
   @spec respawn(map(), map()) :: map()
@@ -176,7 +196,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   def respawn(state, %{housing: %{plot: index, plug_id: plug} = h} = spawn_def) do
     if get_in(state, [:housing, :nodes, index]) == {plug, Map.get(h, :gen)} do
-      {_, creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
+      {_, creatures} = spawn_node(state.zone_creatures, spawn_def)
       %{state | zone_creatures: creatures}
     else
       state
@@ -242,7 +262,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       ground = Map.get(sd.housing, :ground, sd)
       {stage, next} = Plugs.stage(total, max(System.os_time(:second) - sown, 0) * 1000)
       cs = Creatures.remove(state.zone_creatures, guid)
-      {result, cs} = Creatures.spawn_dynamic(cs, Plugs.grown_spawn(ground, Enum.at(stages, stage), stage))
+      {result, cs} = spawn_node(cs, Plugs.grown_spawn(ground, Enum.at(stages, stage), stage))
       if stage < 2, do: Process.send_after(self(), {:housing_plant_grown, key}, max(next, 1_000))
 
       planted = Map.get(state.housing, :planted, %{})

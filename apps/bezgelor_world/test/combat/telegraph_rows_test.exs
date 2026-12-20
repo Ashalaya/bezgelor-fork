@@ -244,7 +244,8 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
     assert {_, [], [{^medic, %{spell4_id: @gamma_refund, user_initiated: false} = request}]} =
              Procs.fire(auras, :dealt_damage, medic, target, fired_at + 500, source: next)
 
-    refute Map.has_key?(request, :target_id)
+    # A proc names the unit it is cast at, the holder included (PR 2285): the refund is aimed at the Medic itself.
+    assert request.target_id == medic
   end
 
   test "Tier 7 Gamma Rays still spends two Actuators when it lands", ctx do

@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   451 (Housing Decor Loot Chest). No client table holds what a bag contains, so
   every entry here is **designed** (`docs/design/designed-values.md`, "Loot bags").
 
-  A loot bag never turns into crafting materials. One with no entry here is
-  refused by `BezgelorWorld.Crafting.Salvage` and stays in the bags (`bag_type?/1`).
+  A loot bag with no entry here is refused by `BezgelorWorld.Crafting.Salvage`
+  and stays in the bags (`bag_type?/1`). The challenge reward containers of
+  type 212 use `BezgelorCore.ChallengeBags` before the ordinary salvage roll.
 
   Listed: Protostar's Revolutionary Rucksack 1-10 (80875-80884, required levels
   3, 5, 7, 10, 15, 20, 25, 30, 40, 50). Every new character gets the first one
@@ -31,6 +32,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
   before (reports 1514, 1800).
   """
 
+  alias BezgelorCore.ChallengeBags
   alias BezgelorData.{Loot, Store}
 
   @bag_types [449, 450, 451]
@@ -61,6 +63,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
   @type contents :: %{
+          optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
           optional(:gear) => gear(),
           items: [{non_neg_integer(), pos_integer()}],
@@ -91,7 +94,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @doc """
   The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
-  sacks, Challenger's gear, the OmniBits bags), a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
+  sacks, challenge rewards, the OmniBits bags), a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
   """
   @spec contents(non_neg_integer()) :: contents() | nil
   def contents(id) when id in 85_149..85_244 do
@@ -117,7 +120,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
+        challenge_bag(item_id) || voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -138,6 +141,15 @@ defmodule BezgelorWorld.Crafting.LootBags do
           dye: nil,
           omnibits: 0
         }
+    end
+  end
+
+  defp challenge_bag(id) do
+    with rule when not is_nil(rule) <- ChallengeBags.rule(id),
+         {:ok, %{type_id: 212}} <- Store.get(:items, id) do
+      %{challenge: rule, items: [], credits: 0, tokens: 0, currencies: [], dye: nil}
+    else
+      _ -> nil
     end
   end
 

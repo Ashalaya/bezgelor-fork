@@ -132,16 +132,19 @@ for k, a in enumerate(INCUBATION[2:7]):
     pack(3, a, [67551, 67553, 67551][:2 + k % 2], 3.5, 'Xenobyte wing trash: Creature2 67551 "W-672 Crawler" / 67553 "C-249 Creeper" ("Deep Space Crawler / Creeper", faction 248, derived) in the Incubation Complex; a pair on the unreferenced anchor %d is a guess')
 protos = [('alpha', 67526, 49360, 4423, 'Alpha'), ('beta', 67527, 48715, 4449, 'Beta'), ('delta', 67528, 49359, 4450, 'Delta')]
 # Alpha's and Delta's anchors lie under the floor of the wing (its rooms are props, which the server has no height of): their
-# height is the floor measured in game where they stand (2026-12-11).
+# height is the floor measured in game where they stand (2026-12-11), and the unit keeps it: sent with the client's default
+# movement state the client would set it down on the terrain under the prop floor, invisible (issue #952).
 PROTO_FLOOR = {67526: -788.2, 67528: -772.4}
 for key, cid, a, obj, nm in protos:
     at = wl(a)
     floor = ''
     if cid in PROTO_FLOOR:
         at = [at[0], PROTO_FLOOR[cid], at[2]]
-        floor = '; the height is the floor measured in game (the anchor lies %.2f m under it)' % (PROTO_FLOOR[cid] - wl(a)[1])
-    b.add(3, cid, at, facing(wl(a), wl(48711)), basis='Objective %d "Defeat Prototype %s inside the Incubation Complex" at WorldLocation2 %d (derived); TargetGroup %d = Creature2 %d / %d (derived)%s' % (obj, nm, a, {4423: 12269, 4449: 12270, 4450: 12271}[obj], cid, ids(cid)['veteran'], floor),
-          prov='derived', role='boss', encounter=key)
+        floor = '; the height is the floor measured in game (the anchor lies %.2f m under it), and it is kept (the client would set the unit on the terrain under the room\'s props)' % (PROTO_FLOOR[cid] - wl(a)[1])
+    s = b.add(3, cid, at, facing(wl(a), wl(48711)), basis='Objective %d "Defeat Prototype %s inside the Incubation Complex" at WorldLocation2 %d (derived); TargetGroup %d = Creature2 %d / %d (derived)%s' % (obj, nm, a, {4423: 12269, 4449: 12270, 4450: 12271}[obj], cid, ids(cid)['veteran'], floor),
+              prov='derived', role='boss', encounter=key)
+    if cid in PROTO_FLOOR:
+        s['keep_height'] = True
 
 # Phase 4: the Biomatics Chamber (the Gronyx wing).
 b.add(4, 67931, wl(48726), 0.0, basis='Objective 4432 "Search Crewmate Syrus\' corpse" (TargetGroup 12264 = Creature2 67931) at WorldLocation2 48726 (derived)', prov='derived')

@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Quest.SylvanTestOfHeartTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
-  alias BezgelorWorld.Zone.PlayerQuests
+  alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
 
   @quest 7025
   @energy_spell 36_774
@@ -53,6 +53,41 @@ defmodule BezgelorWorld.Quest.SylvanTestOfHeartTest do
       end)
 
     assert %{state: 2, objectives: [1, 1, 10, 5, 5]} = quest(player)
+  end
+
+  # GitHub #2396 (reports 2871, 2872): the anomalies carry Prerequisite 12357, IsObjectiveActive 7025 index 1
+  # ("Jump through Primal Life Energy", count 1). The first pass through one does that step, so every anomaly
+  # left the player's view while the ten deliveries (12891, index 2) were still to make, though they could
+  # still be passed through.
+  describe "the Primal Life Anomalies (33564, 51857) stay in view while energy is wanted" do
+    defp anomalies_hidden(log) do
+      zone = %{
+        creatures: %{
+          0 => %{entity: %{creature_id: @anomaly}},
+          1 => %{entity: %{creature_id: 51_857}}
+        }
+      }
+
+      VisibilityGates.hidden(zone, VisibilityGates.index(zone), log)
+    end
+
+    defp log(objectives, state \\ 1),
+      do: QuestLog.new([%{id: @quest, state: state, objectives: objectives}])
+
+    test "before the first energy is collected" do
+      assert anomalies_hidden(log([1, 0, 0, 0, 0])) == MapSet.new()
+    end
+
+    test "after it, while the deliveries are open" do
+      assert anomalies_hidden(log([1, 1, 0, 0, 0])) == MapSet.new()
+      assert anomalies_hidden(log([1, 1, 7, 3, 3])) == MapSet.new()
+    end
+
+    test "not before the talk with Yaenna, once the quest is achieved, or without the quest" do
+      assert anomalies_hidden(log([0, 0, 0, 0, 0])) == MapSet.new([0, 1])
+      assert anomalies_hidden(log([1, 1, 10, 5, 5], 2)) == MapSet.new([0, 1])
+      assert anomalies_hidden(QuestLog.new()) == MapSet.new([0, 1])
+    end
   end
 
   describe "an Exile by the Elder Wisdom Tree after the talk with Yaenna" do

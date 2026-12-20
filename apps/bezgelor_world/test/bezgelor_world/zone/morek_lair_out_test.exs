@@ -9,8 +9,9 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
   filed two minutes after the reporter's two passes at 3.6 m. The size the portal is drawn at (display 23695,
   Instance_Vortex_BLU.m3) is not in the client data.
 
-  These tests replay those steps as the log gives them. The way in (14032), whose players all got through on a
-  second try, keeps its 1.5 m.
+  These tests replay those steps as the log gives them. The way in (14032) kept its 1.5 m until report 2690
+  (1.2.3, "portal to Morek Throg's Lair", The Final Showdown 3930): that player stood 2.8 m from its centre, on
+  the portal as it is drawn, and it did nothing. It is the same model as the way out, and takes the same 4.0 m.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -88,13 +89,44 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
     refute_receive {:connection_message, {:use_portal, _}}, 500
   end
 
-  test "control: the way in keeps 1.5 m, and a pass 3.6 m from it does not use it", %{id: id} do
-    assert PortalPads.radius_of(@lair_in) == 1.5
+  # The portal shows only for a player of The Final Showdown (its visibility prerequisite 7976).
+  defp final_showdown(id),
+    do:
+      MemoryStore.save_quest(id, %{
+        id: 3930,
+        state: 1,
+        flags: 2,
+        objectives: [1, 1, 0, 0],
+        reset: nil
+      })
+
+  test "report 2690: a player who stands 2.8 m from the centre of the way in uses it", %{id: id} do
+    final_showdown(id)
     {x, y, z} = @lair_in_at
-    {zone, guid} = lair(id, {x - 8.0, y, z + 3.6})
+    {zone, guid} = lair(id, {x - 10.0, y, z})
+    portal = unit(zone, @lair_in, @lair_in_at)
+
+    for dx <- [10.0, 8.0, 6.5, 2.8],
+        do: Instance.player_moved(zone, guid, {x - dx, y, z}, nil)
+
+    assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
+  end
+
+  test "control: walking by the way in 6 m from its centre does not use it", %{id: id} do
+    final_showdown(id)
+    {x, y, z} = @lair_in_at
+    {zone, guid} = lair(id, {x - 8.0, y, z + 6.0})
     _portal = unit(zone, @lair_in, @lair_in_at)
 
-    replay(zone, guid, {{x - 1.0, y, z + 3.6}, {x + 1.0, y, z + 3.6}})
+    replay(zone, guid, {{x - 1.0, y, z + 6.0}, {x + 1.0, y, z + 6.0}})
     refute_receive {:connection_message, {:use_portal, _}}, 500
+  end
+
+  test "the way out lands clear of the way in's trigger, so it does not send the player back" do
+    {:ok, l} = BezgelorData.Store.get_world_location(13_038)
+    {x, _, z} = @lair_in_at
+
+    assert :math.sqrt((l.position0 - x) ** 2 + (l.position2 - z) ** 2) >
+             PortalPads.radius_of(@lair_in) + 6.0
   end
 end

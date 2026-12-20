@@ -1304,7 +1304,15 @@
       ],
       "hypotheses": [],
       "next_experiment": "Check it per target for every type in Caster.run_effect/6 (#235).",
-      "special_cases": []
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@unavailable_target_prerequisites",
+          "ids": [7900],
+          "issue": "#1236",
+          "reason": "One prerequisite is left unchecked: 7900, the Aurin Frost Melter's target cast condition (the target wears Deep Freeze 28262, which no spawn of Thawing Out the Wildlife's animals carries; docs/design/designed-values.md; 8db8573ef, after #942 made the server check a cast's target prerequisite and #2037 gave the player the melter). The list names that one condition, so replacing it means finding a source for the aura or a general rule for a condition nothing supplies."
+        }
+      ]
     },
     "prerequisiteIdCasterPersistence / prerequisiteIdTargetPersistence": {
       "name": "persistence prerequisites",
@@ -1952,7 +1960,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/forced_move_blink_test.exs"
       ],
-      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@pad_jumps", "ids": [82554, 82606, 82607, 82711, 82854, 88619], "issue": "bez-wb7", "reason": "The hoverboard jump pads' spells: cast on the rider, they list their kind 11 row for the rider's client to perform."}],
+      "special_cases": [],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
       "columns": {
         "dataBits00": {
@@ -2929,6 +2937,9 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
+         "ids": [29487], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
          "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
          "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
@@ -4214,10 +4225,7 @@
          "reason": "Atomic Spear and Feedback use their readiness prerequisite when innate passives and Glance procs are enabled."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(23_773)",
          "ids": [23773], "issue": "#708",
-         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."},
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(29_143)",
-         "ids": [29143], "issue": "#708",
-         "reason": "Flame Burst keeps its readiness requirement when Spellslinger On Start can grant the aura. Disabling the passive restores the previous cast admission."}
+         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."}
       ],
       "next_experiment": "The trigger enum (dataBits00) is designed (docs/research/2026-10-10-spell-effects.md); the client has no proc trigger enum. A retail combat log with proc timings would settle the common triggers.",
       "columns": {
@@ -6349,13 +6357,6 @@
           "reason": "Designed: the item that advances quest 4982 through spell 27724."
         },
         {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex",
-          "match": "@rage_drain_effect",
-          "ids": [210337],
-          "issue": "#618",
-          "reason": "Build 16042 tooltip 679906 specifies a 250 ms drain cadence. A new stack preserves the pending tick."
-        },
-        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@conditional_stack_proxy_rows",
           "ids": [137160, 210337],
@@ -6382,6 +6383,13 @@
           "ids": [210304],
           "issue": "#550",
           "reason": "A collected Augmented Blade stack tick cannot build Rage after the strict low-energy cutoff or after the Blade-on aura is gone."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "id == 34_573",
+          "ids": [34573],
+          "issue": "#949",
+          "reason": "Watcher's Warning's Horn of Heralding (6629, Spell4 34573) pulses ten times and its Buzzbing proxy (35485) credits challenge 480 once per Dazeroot per channel, which the row's own data (a periodic Proxy) cannot say: the units a channel already hit are spared on its later pulses, keyed to this spell's id."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -12689,7 +12697,17 @@
       "tests": [
         "apps/bezgelor_world/test/spell/aura_effects_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@drops_combat_spells",
+          "ids": [
+            52608
+          ],
+          "issue": "#2509",
+          "reason": "\"Gadget - Vanish\" (Spell4 52608, the item \"Aileron's Veil\") causes the Stalker to instantly enter Stealth and drop combat (tooltip texts 473260 and 566301); the client's table has no ThreatModification row for it, so the stealth rule that no longer drops combat on its own lists it by id."
+        }
+      ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 68 spells.",
       "columns": {
         "dataBits00": {
@@ -17257,8 +17275,8 @@
     },
     "134": {
       "name": "ModifyRestedXP",
-      "meaning": "Named ModifyRestedXP by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Changes the rest experience pool of the player it hits by dataBits00 levels' worth, within the pool's cap.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17276,19 +17294,28 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "3 rows in 3 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4 82271 and 71362 descriptions; en-US text 719977 (the Flask of R&R login reward)",
+          "note": "\"MTX Store - Restorative Flask - Fills Rest XP Bar\" has 5.0, \"Primal Elixir- Bonus Rest XP\" 1.5; the text says the flask \"instantly refill[s] your rested experience bar\"."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Zone.PlayerQuests.modify_rested_xp/2"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/experience_flask_zone_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 3 spells.",
+      "next_experiment": "A retail capture of one of its 3 spells, to settle the unit of dataBits00.",
       "columns": {
         "dataBits00": {
-          "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "levels",
+          "meaning": "A float: rest experience in levels' worth (the level's experience span), added to the pool. Both items reach or pass the pool's cap of 1.5 levels; the debug spell's -1.4999 empties it.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {

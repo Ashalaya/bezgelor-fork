@@ -42,7 +42,11 @@ defmodule BezgelorData.UnitFlags do
   # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
   # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
   # it is its own activation spell.
-  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 1, 0, 0x80], 17_195 => [0, 0, 0, 0x80]}
+  @designed %{
+    25_165 => [0, 1, 0, 0x80],
+    24_352 => [0, 1, 0, 0x80],
+    17_195 => [0, 0, 0, 0x80]
+  }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
   @spec get(non_neg_integer() | nil) :: {non_neg_integer(), non_neg_integer()} | nil
@@ -56,6 +60,28 @@ defmodule BezgelorData.UnitFlags do
   end
 
   def get(_creature_id), do: nil
+
+  # Creature2 uiFlags 0x20: the client shows no nameplate (`Unit:ShouldShowNamePlate`).
+  @no_nameplate 0x20
+
+  @doc """
+  `{flags, ui_flags}` the creature is shown with (`get/1`, else its own columns), or nil without
+  a table row. With `nameplate: false` the UI flags also hide its nameplate (0x20).
+  """
+  @spec shown(non_neg_integer() | nil, keyword()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def shown(creature_id, opts \\ []) do
+    flags =
+      get(creature_id) ||
+        case is_integer(creature_id) && Store.get_creature_full(creature_id) do
+          {:ok, row} -> {Map.get(row, :flags) || 0, Map.get(row, :uiFlags) || 0}
+          _ -> nil
+        end
+
+    case {flags, Keyword.get(opts, :nameplate, true)} do
+      {{f, ui}, false} -> {f, ui ||| @no_nameplate}
+      {flags, _} -> flags
+    end
+  end
 
   defp combine(column, add, remove), do: ((column || 0) ||| add) &&& bnot(remove) &&& 0xFFFFFFFF
 

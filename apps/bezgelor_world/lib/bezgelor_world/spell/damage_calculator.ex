@@ -234,12 +234,61 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   vulnerability, Multi-Hit, crit, glance or shield share. For a gathering
   tool's pulse on its node (`BezgelorWorld.Harvest.Tools`), whose timing is the
   client's share of health a pulse.
+
+  `opts[:target_max_health]` replaces the target's maximum health in a share of
+  it. With `opts[:rolls]` too, that share is rolled as a hit is: the usual spread
+  (95-103%), the attacker's critical hit (its severity, 1.5 at base) and its
+  Multi-Hit chance, whose extra hit is half the hit (`@tool_multi_hit_share`).
+  Armor, deflect, glance and the shield's share still do not apply. Retail
+  showed a gathering tool's pulses spread (383 to 410 on one node), crit (593,
+  about 1.5 times) and Multi-Hit (188 beside a hit of 397, about half), read
+  from a recording by a community tester.
   """
   @spec calculate(unit(), unit(), map(), keyword()) :: :deflect | {:hit, description()}
   def calculate(attacker, victim, effect, opts \\ []) do
-    if Keyword.get(opts, :exact, false),
-      do: {:hit, exact(attacker, victim, effect, Keyword.get(opts, :share, 1.0))},
-      else: rolled(attacker, victim, effect, opts)
+    cond do
+      not Keyword.get(opts, :exact, false) ->
+        rolled(attacker, victim, effect, opts)
+
+      Keyword.get(opts, :rolls, false) ->
+        victim = exact_victim(victim, opts)
+        {:hit, exact_rolled(attacker, victim, effect, Keyword.get(opts, :share, 1.0), opts)}
+
+      true ->
+        {:hit, exact(attacker, exact_victim(victim, opts), effect, Keyword.get(opts, :share, 1.0))}
+    end
+  end
+
+  # `opts[:target_max_health]`: the maximum health a share of the target's is taken of, in place of the
+  # target's own (a gathering tool's pulse: the node kind's base health, Harvest.Tools.base_health/1).
+  defp exact_victim(victim, opts) do
+    case Keyword.get(opts, :target_max_health) do
+      n when is_number(n) and n > 0 -> Map.put(victim, :max_health, n)
+      _ -> victim
+    end
+  end
+
+  # A gathering tool's Multi-Hit: half the hit (retail: 188 beside 397; designed from that reading).
+  @tool_multi_hit_share 0.5
+
+  defp exact_rolled(attacker, victim, effect, share, opts) do
+    random = Keyword.get(opts, :random, &next/2)
+    d = exact(attacker, victim, effect, share)
+    base = d.raw_damage
+    damage = trunc(base * (random.(95, 103) / 100))
+    chance = rating_percent(attacker, @rating_multi_hit_chance)
+
+    multi =
+      if chance > 0 and success?(chance, random) do
+        %{
+          raw_damage: round(base * @tool_multi_hit_share),
+          raw_scaled_damage: round(damage * @tool_multi_hit_share)
+        }
+      end
+
+    {damage, result} = crit(attacker, victim, damage, random)
+    d = %{d | adjusted_damage: damage, combat_result: result}
+    if multi, do: Map.put(d, :multi_hit, multi), else: d
   end
 
   # Rounded up, after trimming the float32 tail of the parameter (0.15 reads as 0.1500000059):

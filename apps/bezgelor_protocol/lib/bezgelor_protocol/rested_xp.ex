@@ -15,6 +15,7 @@ defmodule BezgelorProtocol.RestedXp do
   @grace_seconds 15 * 60
   @per_hour 0.05
   @cap_levels 1.5
+  @max_level 50
 
   @doc "The character's rested pool after `offline_seconds` offline at `level`."
   @spec accrue(non_neg_integer(), pos_integer(), non_neg_integer()) :: non_neg_integer()
@@ -38,6 +39,21 @@ defmodule BezgelorProtocol.RestedXp do
   @doc "The largest rested pool at `level` (1.5 levels' worth)."
   @spec cap(pos_integer()) :: non_neg_integer()
   def cap(level), do: trunc(level_span(level) * @cap_levels)
+
+  @doc """
+  The rested pool after a ModifyRestedXP spell effect (Spell4Effects 134): `levels`, the float of
+  its dataBits00, is the rest experience it adds in levels' worth, up to the cap. The Flask of R&R
+  (5.0, "Fills your rest xp bar, up to your maximum amount") and the Primal Elixir (1.5) both fill
+  it; a negative amount (a debug spell's -1.5) takes from it. A pool already above the cap is not cut.
+  Nothing changes at the last level (XpPerLevel's row after it is no level to reach).
+  """
+  @spec modify(non_neg_integer(), pos_integer(), float()) :: non_neg_integer()
+  def modify(pool, level, _levels) when level >= @max_level, do: pool
+
+  def modify(pool, level, levels) do
+    wanted = pool + trunc(level_span(level) * levels)
+    wanted |> min(max(cap(level), pool)) |> max(0)
+  end
 
   @doc "Seconds since the character was last saved (its logout), or 0."
   @spec offline_seconds(map(), DateTime.t()) :: non_neg_integer()

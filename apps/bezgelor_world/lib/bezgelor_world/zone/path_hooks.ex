@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
+  alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, ScriptHooks}
 
@@ -71,7 +72,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # ---------------------------------------------------------------------------
   # Players
 
-  @doc "A player entered the zone (after its episodes were sent): settler spawns, build status."
+  @doc """
+  A player entered the zone (after its episodes were sent): settler spawns, build status, and the open
+  clues of the scavenger hunts an Explorer has started.
+  """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
            state.player_info[guid] do
@@ -79,6 +83,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
+      %{path: %{active: 3}} = info -> resume_hunts(state, guid, info)
       _ -> state
     end
   end
@@ -983,6 +988,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # Tell the scientist which nearby units its open scan missions count (scannable markers), and
   # the lore targets (`Path.LoreScans`: no mission names them); not a unit this visit has scanned.
+  # And the units an open quest step scans (`Quest.ScanSteps`), until the step has counted them.
   # The client keeps a unit's scan info only for a unit it has, and loses it with the unit (#1611:
   # handler case 0x1403edbae drops it when its unit lookup 0x3d90d0 fails). So at the summon
   # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
@@ -1050,7 +1056,23 @@ defmodule BezgelorWorld.Zone.PathHooks do
           not MapSet.member?(scanned, c.entity.guid),
           do: {c.entity.guid, info_id}
 
-    missions ++ lore
+    quests =
+      for c <- in_view,
+          info_id = quest_scan(info, c),
+          do: {c.entity.guid, info_id}
+
+    missions ++ lore ++ quests
+  end
+
+  # The scan info unit `creature` carries for an open quest step of the player that has not counted
+  # it, or nil (the quest log says what is scanned: a quest taken again scans its units again).
+  defp quest_scan(info, %{entity: %{creature_id: creature_id}} = creature) do
+    ScanSteps.unit?(creature_id) &&
+      ScanSteps.open_info(
+        Map.get(info, :quests),
+        creature_id,
+        Map.get(Map.get(creature, :spawn_def) || %{}, :quest_checklist_idx) || 0
+      )
   end
 
   # A scanbot's tick: start a scan of the target, or finish one.
@@ -1070,12 +1092,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp maybe_start_scan(state, guid, bot, now) do
     with %{target: target} = info when is_integer(target) <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
-         %{entity: %{creature_id: creature_id, position: tpos}} <-
+         %{entity: %{creature_id: creature_id, position: tpos}} = creature <-
            Creatures.get(state.zone_creatures, target, now),
-         false <- MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), target),
          true <- distance(pos, tpos) <= Scientist.seek_distance(bot.profile),
          true <-
-           scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id) do
+           is_integer(quest_scan(info, creature)) or first_scan?(state, guid, info, creature) do
       h = hooks(state)
 
       scan = %{
@@ -1089,6 +1110,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
     else
       _ -> state
     end
+  end
+
+  # A unit this visit has not scanned that an open scan mission counts, or a lore target.
+  defp first_scan?(state, guid, info, %{entity: %{guid: unit, creature_id: creature_id}}) do
+    not MapSet.member?(Map.get(hooks(state).scanned, guid, MapSet.new()), unit) and
+      (scan_missions(info, creature_id) != [] or LoreScans.target?(state.zone_id, creature_id))
   end
 
   defp scan_missions(info, creature_id) do
@@ -1116,11 +1143,15 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     cooldown = Scientist.cooldown_ms(bot.profile)
 
+    # Scanned, it is no longer scannable: a later step that scans it marks it again.
+    marked = if repeatable?, do: bot.marked, else: MapSet.delete(bot.marked, bot.scan.target)
+
     state =
       put(state, %{
         h
         | scanned: scanned,
-          scanbots: Map.put(h.scanbots, guid, %{bot | scan: nil, ready_at: now + cooldown})
+          scanbots:
+            Map.put(h.scanbots, guid, %{bot | scan: nil, ready_at: now + cooldown, marked: marked})
       })
 
     case state.player_info[guid] do
@@ -1151,10 +1182,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
                 state
 
               spell ->
+                target = Scientist.buff_target(spell, guid, bot.scan.target)
+
                 effect.(
                   state,
                   {:player_cast, guid,
-                   %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                   %{spell4_id: spell, target_id: target, user_initiated: false}}
                 )
             end
           end)
@@ -1163,9 +1196,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         state =
           case lore && Scientist.info_buff(lore.creature_info) do
             spell when is_integer(spell) ->
+              target = Scientist.buff_target(spell, guid, bot.scan.target)
+
               effect.(
                 state,
-                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+                {:player_cast, guid,
+                 %{spell4_id: spell, target_id: target, user_initiated: false}}
               )
 
             _ ->
@@ -1329,12 +1365,16 @@ defmodule BezgelorWorld.Zone.PathHooks do
     hunts = PlayerPaths.open_missions(info, [Explorer.hunt_type()])
 
     Enum.reduce(hunts, state, fn {row, progress}, state ->
-      started? = MapSet.member?(Map.get(hooks(state).hunts, guid, MapSet.new()), row.id)
+      started? = Missions.hunt_started?(progress)
       hunt = Explorer.hunt(row)
 
       cond do
         (not started? and how == :activate and hunt) && hunt.creature2IdStart == creature_id ->
-          start_hunt(state, guid, info, row, progress)
+          Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
+
+          state
+          |> effect.({:path_mission, guid, row.id, :start})
+          |> send_clues(guid, info, row, progress)
 
         started? ->
           case Enum.find(Explorer.clues(row), fn {i, clue} ->
@@ -1351,9 +1391,19 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
-  defp start_hunt(state, guid, info, row, progress) do
+  # The client keeps no clue between visits: the hunts started in an earlier one are sent again, once a visit.
+  defp resume_hunts(state, guid, info) do
+    sent = Map.get(hooks(state).hunts, guid, MapSet.new())
+
+    for {row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+        Missions.hunt_started?(progress),
+        not MapSet.member?(sent, row.id),
+        reduce: state,
+        do: (state -> send_clues(state, guid, info, row, progress))
+  end
+
+  defp send_clues(state, guid, info, row, progress) do
     h = hooks(state)
-    Logger.info("[Path] #{guid} started scavenger hunt #{row.id}")
 
     sent =
       for {index, clue} <- Explorer.clues(row), not Missions.bit?(progress, index), reduce: %{} do

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.WarmupTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.{Challenge, Faction, Warmup}
-  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
   alias BezgelorWorld.Zone.Pets
 
   @moduletag timeout: 300_000
@@ -18,6 +18,8 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.DesignedCalls,
+    ScanSteps,
+    TagAuras,
     Challenge,
     Faction,
     BezgelorWorld.Zone.CreatureCombat
@@ -75,7 +77,7 @@ defmodule BezgelorWorld.WarmupTest do
     end
   end
 
-  # What a zone does with them on the first enter, quest accept, creature swing and pet cast.
+  # What a zone does with them on the first enter, quest accept, use of a quest unit, creature swing and pet cast.
   defp first_uses do
     Abilities.wanted(QuestLog.new())
     Faction.kill_target?(1)
@@ -84,6 +86,8 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.inert_steps()
     ObjectiveRules.touch_collectables()
     ObjectiveRules.event_success_objectives()
+    ScanSteps.unit?(1)
+    TagAuras.for_activation(1, QuestLog.new())
     Challenge.creature_groups(1)
     Challenge.area_index()
     Pets.pet_attack(33_353)
@@ -104,6 +108,23 @@ defmodule BezgelorWorld.WarmupTest do
     assert Enum.map(timings, &elem(&1, 0)) == Enum.map(Warmup.steps(), &elem(&1, 0))
 
     assert scans(&first_uses/0) == []
+  end
+
+  # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and
+  # answered nobody for over a second (a Power Regulator, RegulatorFreezeTest).
+  test "after run/0 the first use of a unit reads no table" do
+    for first_use <- [
+          fn -> ScanSteps.unit?(24_999) end,
+          fn -> TagAuras.for_activation(24_999, QuestLog.new()) end
+        ] do
+      assert :creatures_full in scans(first_use)
+    end
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> ScanSteps.unit?(24_999) end) == []
+    assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

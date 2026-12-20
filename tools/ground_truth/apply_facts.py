@@ -98,7 +98,7 @@ def main():
     ours = scope.Ours()
     d = os.path.join(g.DATA, 'instances')
     total = changed_files = 0
-    for f in sorted(os.listdir(d)):
+    for f in g.instance_files():
         path = os.path.join(d, f)
         data = json.loads(open(path, encoding='utf8').read())
         n = [0]

@@ -133,7 +133,7 @@ The objective text names a creature that advances the objective, and that creatu
 
 | Quest | Objective | Severity | Evidence |
 |---|---:|---|---|
-| 4987 Spawned Out | 7111 | warning | text names creature 20996, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 21534 do (of the 2 the objective credits) |
+| 8833 Sim Core: Marvelous Mimicry | 15863 | warning | text names creature 47365, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 47368, 47371, 47374 do (of the 8 the objective credits) |
 | 9269 Steamed Gliders | 17730 | warning | text names creature 53621, which has no spawn in `creature_spawns.json` or `designed_spawns.json`; 32553 do (of the 2 the objective credits) |
 
 ## `zone-split`: Another zone lies inside the place the objective enters

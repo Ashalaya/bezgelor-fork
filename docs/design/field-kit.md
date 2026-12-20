@@ -353,7 +353,8 @@ parts, both read when the tab opens:
   merged with the portal's notices of kind `release_notes` (`BezgelorDb.Notices`), by date (`News.merge`).
   A card's heading is its date and title (`NoteHead`). A shipped entry then shows a **Server** sub-heading
   with its items and a **Field Kit x.y.z** sub-heading with its items (`FK.SetNoteBody`, the parts as AML
-  paragraphs, `- ` before each item); a part without items is left out. A card is sized to its words
+  paragraphs, `- ` before each item); a part without items is left out. A hotfix (`point_releases` in the file) lists its lines at the end of the Server part, each
+  starting "Hotfix x.y.z.n:"; `/c news` and an older add-on's body list them under a "Hotfix x.y.z.n (date):" line. A card is sized to its words
   (`SetHeightToContentHeight` through `FK.SetRowAML`, then `FK.LayoutRow`, as the fix rows), with the 6 px
   gap under its last line. A notice, or an entry the add-on gets without its parts (an older server), shows
   its body text as before: at most three lines of the body font, word-wrapped to the list's width

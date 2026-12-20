@@ -499,6 +499,12 @@ is the guild you belong to, or else your first circle.
 
 ## Debugging
 
+### Connection round trips
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c latency` | `server.view_metrics` | Every player connection that has reported network statistics, one line each: character name, sample count, and the p50, p95 and maximum round trip in milliseconds, worst p95 first (at most 40 lines, then how many are left). Records are kept per character session: a line is logged at logout and one row is written to `connection_latency` with the player's network prefix, never the address. Nothing in the game reads it |
+
 ### Scripts and creatures
 
 From NexusForever's script commands (`reload`), with testing aids added.

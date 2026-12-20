@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3164, WorldZone 2144, WorldLocation2 48301, 48302, 48303, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-whitevale",
+ "name": "Wurm Tunnel (Whitevale)",
+ "kind": "micro",
+ "world_id": 3164,
+ "zone_ids": [
+  2144
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3164,
+   "world_location_id": 48301,
+   "position": [
+    -67.614,
+    -1259.865,
+    64.16
+   ],
+   "yaw": 95.08,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48301, one of world 3164's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3164,
+   "world_location_id": 48302,
+   "position": [
+    19.714,
+    -1256.538,
+    -56.951
+   ],
+   "yaw": 173.1,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48302, one of world 3164's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3164,
+   "world_location_id": 48303,
+   "position": [
+    159.616,
+    -1295.496,
+    76.516
+   ],
+   "yaw": -60.57,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48303, one of world 3164's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Whitevale (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

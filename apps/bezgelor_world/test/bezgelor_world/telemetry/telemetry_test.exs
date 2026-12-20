@@ -10,6 +10,11 @@ defmodule BezgelorWorld.TelemetryTest do
   alias BezgelorWorld.Telemetry.{Alerts, Observe, Store}
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
 
+  # How long a new zone may take to finish its first tick. The first zone a run starts builds the
+  # shared tables while it loads and in its first tick, which takes seconds on a small machine. The
+  # wait ends with the event.
+  @first_tick_ms 30_000
+
   setup do
     Store.reset()
     :ok
@@ -127,7 +132,8 @@ defmodule BezgelorWorld.TelemetryTest do
       on_exit(fn -> InstanceSupervisor.stop_instance(zone_id, 1) end)
 
       # A zone's first ticks are its warm-up: they add no lateness sample (the zone is settling, not late).
-      assert_receive {:event, [:bezgelor, :zone, :tick, :stop], _, %{zone_id: ^zone_id, lateness_us: nil}}, 2_000
+      assert_receive {:event, [:bezgelor, :zone, :tick, :stop], _, %{zone_id: ^zone_id, lateness_us: nil}},
+                     @first_tick_ms
 
       # A tick that was due 80 ms ago is at least 80 ms late.
       send(pid, {:creature_tick, 1_000, System.monotonic_time(:microsecond) - 80_000})
@@ -163,7 +169,7 @@ defmodule BezgelorWorld.TelemetryTest do
 
       assert_receive {:event, [:bezgelor, :zone, :tick, :stop], %{duration: _},
                       %{zone_id: ^zone_id, instance_id: 1}},
-                     2_000
+                     @first_tick_ms
 
       assert_receive {:event, [:bezgelor, :zone, :creature_tick, :stop], _, %{zone_id: ^zone_id}}, 2_000
 

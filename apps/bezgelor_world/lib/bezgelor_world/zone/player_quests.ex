@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
+    ServerExperienceGained,
     ServerGenericError,
     ServerLootGrant,
     ServerQuestStateChange
@@ -40,6 +41,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     PrimalLifeEnergy,
     QuestLog,
     Relations,
+    ScanSteps,
     StarterItems,
     Store
   }
@@ -693,6 +695,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, drops} = give_drops(info, creature_id, owner)
     {info, defence} = credit_exo_lab_defence(info, creature_id)
     {info, out ++ ordered ++ drops ++ defence}
+  end
+
+  @doc """
+  The player's scanbot scanned a unit of `creature_id`: the steps done by scanning it count it
+  (`BezgelorWorld.Quest.ScanSteps`), once per unit, as `activated/5` does a used one.
+  """
+  @spec scanned(map(), non_neg_integer(), term(), non_neg_integer() | nil) :: {map(), outbound()}
+  def scanned(info, creature_id, unit_key, checklist_bit) do
+    match? = fn quest_id, o -> ScanSteps.counts?(quest_id, o.id, creature_id) end
+    credit_unit(info, :scan, creature_id, match?, unit_key, checklist_bit)
   end
 
   # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:
@@ -2057,6 +2069,30 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
+    end
+  end
+
+  @doc """
+  A ModifyRestedXP spell effect: `levels` levels' worth of rest experience for the player's pool, up
+  to its cap (`BezgelorProtocol.RestedXp.modify/3`), saved and told to the client.
+  """
+  @spec modify_rested_xp(map(), float()) :: {map(), outbound()}
+  def modify_rested_xp(%{character: character} = info, levels) do
+    level = Map.get(character, :level) || 1
+    pool = Map.get(character, :rest_bonus_xp) || 0
+
+    case BezgelorProtocol.RestedXp.modify(pool, level, levels) do
+      ^pool ->
+        {info, []}
+
+      new_pool ->
+        total = Map.get(character, :total_xp) || 0
+
+        if is_integer(Map.get(character, :id)),
+          do: Store.impl().save_experience(character.id, total, level, new_pool)
+
+        {%{info | character: Map.put(character, :rest_bonus_xp, new_pool)},
+         [player(ServerExperienceGained.rest_gained(new_pool - pool))]}
     end
   end
 

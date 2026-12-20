@@ -74,7 +74,9 @@ defmodule BezgelorWorld.Housing.ExteriorTest do
       assert {:ok, %{roof_decor_info_id: @scaled_roof} = attrs, [{2, 10_000}]} =
                Rules.remodel(r, %{roof: @scaled_roof, entryway: 0, door: 0, wallpaper: 0})
 
-      assert map_size(attrs) == 1
+      # One remodel column changes; the roof bought and the one it replaced are kept as unlocks.
+      assert Map.keys(attrs) |> Enum.sort() == [:roof_decor_info_id, :unlocked_decor]
+      assert @scaled_roof in attrs.unlocked_decor
 
       r = Residence.update(r, attrs)
       assert %{roof: @scaled_roof, entryway: 634, door: 633} = Exterior.parts(r)
