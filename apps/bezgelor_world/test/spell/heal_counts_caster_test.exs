@@ -30,6 +30,9 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
           into: %{},
           do: {c, 1_000.0}
 
+    # An Esper holds 5 Psi Points at most, and Mending Banner heals by the number spent.
+    vitals = if class == 3, do: Map.put(vitals, 6, 5.0), else: vitals
+
     %{
       guid: guid,
       type: :player,
@@ -56,7 +59,12 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   defp ahead(distance), do: Telegraph.point_for_telegraph(@pos, :math.pi() / 2, distance)
 
   # The units healed by one cast of `spell4_id` by the first of `units`, with the casts it proxies.
-  defp healed(spell4_id, [caster | _] = units) do
+  defp healed(spell4_id, units, moved_to \\ nil) do
+    for {:heal, guid, n} when n > 0 <- cast(spell4_id, units, moved_to), uniq: true, do: guid
+  end
+
+  # Every action of the cast and those it proxies; the caster walks to `moved_to` once the press has gone off.
+  defp cast(spell4_id, [caster | _] = units, moved_to) do
     world = %{
       units_near: fn _position, _radius -> units end,
       unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
@@ -67,9 +75,10 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     {state, actions} =
       Caster.cast(Caster.new(), %{spell4_id: spell4_id, user_initiated: false}, caster, 0)
 
-    for {:heal, guid, n} when n > 0 <- follow(state, actions, caster, world, 0, 40),
-        uniq: true,
-        do: guid
+    later = if moved_to, do: %{caster | position: moved_to}, else: caster
+    [{:schedule, ms, id}] = for {:schedule, _, _} = s <- actions, do: s
+    {state, more} = Caster.execute(state, id, caster, ms, world)
+    actions ++ more ++ follow(state, more, later, world, ms, 40)
   end
 
   defp follow(_state, [], _caster, _world, _now, _left), do: []
@@ -150,9 +159,22 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
     esper = player(@caster, 3, @pos, 50_000)
 
     assert Enum.sort(healed(@warden, [esper, player(@ally, 3, ahead(10.0), 60_000)])) == [@caster, @ally]
-    # 14 m away, out of the Warden's 12 m.
+    # 14.5 m away, out of the Warden's 12 m.
     assert healed(@warden, [esper, player(@ally, 3, ahead(14.5), 60_000)]) == [@ally]
+
+    at_ally = cast(@warden, [esper, player(@ally, 3, ahead(10.0), 60_000)], nil)
+    refute Enum.any?(at_ally, &match?({:spawn_field_unit, _}, &1))
+  end
+
+  # "It is now a line target and will attach a Warden to the end of the line or the ally with the most missing
+  # health" (patch notes, 2016-08-15).
+  test "with no ally in its line the Warden stands at the line's end, and heals an Esper who walks to it" do
+    esper = player(@caster, 3, @pos, 50_000)
+
+    assert [%{position: point}] = for({:spawn_field_unit, field} <- cast(@warden, [esper], nil), do: field)
+    assert_in_delta Telegraph.distance(point, ahead(15.0)), 0.0, 0.1
     assert healed(@warden, [esper]) == []
+    assert healed(@warden, [esper], ahead(10.0)) == [@caster]
   end
 
   test "which spells count their caster, and where it has to stand" do

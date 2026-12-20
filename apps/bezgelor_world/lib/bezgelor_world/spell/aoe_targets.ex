@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   Other heals count the caster among the units they choose from, marked by Spell4TargetMechanics `flags`
   0x20 (`counts_caster/2`): Triage 29888, "to yourself or an ally based on who has the lowest health" (row 735,
-  `targetCount` 1), has no row for its caster, only rows for telegraph targets.
+  `targetCount` 1), has no row for its caster, only rows for telegraph targets. Mending Banner 33345, with the same
+  row, "now heals the lowest health ally (or self) within 35m" (patch notes, 2016-03-30).
 
   A player's cast aimed at no unit whose effects are all threat rows aimed at its telegraph targets
   and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its

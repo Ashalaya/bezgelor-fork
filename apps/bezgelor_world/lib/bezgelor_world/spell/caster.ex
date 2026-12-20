@@ -6142,7 +6142,10 @@ defmodule BezgelorWorld.Spell.Caster do
     # Unstable Anomaly
     20_639,
     # Unsteady Miasma
-    25_680
+    25_680,
+    # Warden, for allies: "a line target [that] will attach a Warden to the end of the line or the ally with the
+    # most missing health" (patch notes, 2016-08-15; GitHub #1126)
+    19_379
   ]
   # Focus Point Add (Pyrokinetic Flame's Focus per foe hit)
   @not_at_empty_point [30_900]
