@@ -23,6 +23,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorWorld.Scripts.Winterfest.FerrisSlanks
