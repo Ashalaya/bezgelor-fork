@@ -18,15 +18,19 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  import BezgelorDb.DataCase, only: [account_with_character: 1]
+  import BezgelorDb.DataCase, only: [account_with_character: 0]
 
   alias BezgelorDb.{AccountCurrencies, Inventory}
-  alias BezgelorWorld.PublicEvent.{Definitions, Rewards}
+  alias BezgelorWorld.Loot.Seed
+  alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.PublicEventZonePayTest.Spawner
 
   @ultrabot 12_526
   @credits 1
   @event 154
+  # The loot seed fixes the event's gear draw (key {:event_reward, 154, class}), so the reward is the same in every run.
+  @seed 1
+  @class 1
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)
@@ -41,6 +45,9 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
         :error -> Application.delete_env(:bezgelor_world, :quest_store)
       end
     end)
+
+    Seed.put!(@seed)
+    on_exit(fn -> Seed.clear() end)
 
     {account, character} = account_with_character()
     {:ok, account: account, character: character}
@@ -72,9 +79,6 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
     (creatures_of(zone, creature_id, position, 60.0) |> Enum.map(& &1.entity.guid)) -- before
   end
 
-  defp credits_of(actions),
-    do: for({:currency, @credits, n} <- actions, reduce: 0, do: (sum -> sum + n))
-
   test "a public event other than the SuperMall's pays its designed credits to the wallet, with no item, OmniBit or ledger row",
        %{account: account, character: character} do
     id = character.id
@@ -85,7 +89,7 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
       enter(zone, connection(),
         id: id,
         position: {3.0, 0.0, 3.0},
-        character: [level: 20, account_id: account.id]
+        character: [level: 20, class: @class, account_id: account.id]
       )
 
     await_packet(:server_public_event_start, 3_000)
@@ -93,20 +97,15 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
     await_packet(:server_public_event_end)
     await_packet(:server_experience_gained)
 
-    credits = Map.get(Inventory.money(id), @credits, 0)
-
-    # The tier the member reached, from the finished event's summary (its medals by character id), and the
-    # reward of exactly that tier at level 20.
+    # The member's reward, read from the wallet, the bags, the OmniBit balance and the ledger. The member
+    # reached medal tier 0 (no medal): the reward of Rewards.for_event(0, 20), 810 credits (difficulty 2 at
+    # level 20: 20 ^ 1.93 x 2.5), and no gear (tier 0 has none).
     list = activity(zone, :public_events)
     finished = Enum.find(list.finished, &(&1.id == @event))
     assert finished, "the event did not finish: #{inspect(list.finished)}"
-    tier = Map.fetch!(finished.medals, id)
 
-    assert credits == credits_of(Rewards.for_event(tier, 20)),
-           "the wallet has #{credits} credits; tier #{tier} pays #{credits_of(Rewards.for_event(tier, 20))}"
-
-    assert credits > 0
-
+    assert Map.fetch!(finished.medals, id) == 0
+    assert Map.get(Inventory.money(id), @credits, 0) == 810
     assert Inventory.get_items(id, :bag) == []
     assert AccountCurrencies.balance(account.id, 6) == 0
     assert AccountCurrencies.transactions(account.id) == []
