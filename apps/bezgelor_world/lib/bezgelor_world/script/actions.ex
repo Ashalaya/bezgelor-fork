@@ -118,7 +118,8 @@ defmodule BezgelorWorld.Script.Actions do
       viewers; kept on the creature for the interrupt effects (F2)
     * `{:fixate, who, target, ms}` - attack `target` regardless of threat
     * `{:engage, who, players}` - those of `who` that are idle attack the nearest of `players` (unit ids): one who is
-      alive, past the loading screen and not stealthed; nothing for a unit that fights or runs home
+      alive, past the loading screen, not stealthed and not immune to aggro (an AggroImmune aura, as for the zone's own
+      aggro); nothing for a unit that fights or runs home
     * `{:threat_reset, who}` - every threat value back to 0 (it stays in combat)
     * `{:evade, who}` - drop all threat: it resets
     * `{:set_health, who, value | {:pct, p}}`, `{:kill, who}` (the kill path:

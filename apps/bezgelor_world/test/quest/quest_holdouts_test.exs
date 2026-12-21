@@ -564,6 +564,45 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid]
     end
 
+    # The zone's own aggro starts no fight with a player under an AggroImmune aura (GitHub #1989);
+    # the attackers are not sent at one either, and are once it has ended.
+    test "a player no creature may start a fight with is sent the attackers once that ends", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @kit,
+          character: [level: 14],
+          health: 5_000_000
+        )
+
+      # "Q4508 - Aggro Immune - Cinematic": one AggroImmune row of 10 s.
+      Instance.cast_spell(zone, guid, %{spell4_id: 28_899, target_id: guid, user_initiated: false})
+
+      assert eventually(fn -> aggro_immune?(zone, guid) end, @patience)
+      accept(zone, guid, @gate)
+      stop_clock(zone, 3_000)
+      _ = wave_units(zone, [@soldier, @cadet], 4)
+
+      # From one look at the zone, as soon as it has the wave (and not after the packets the client's parser checks):
+      # the attackers' targets while the aura still lasts.
+      assert {true, [nil]} = immune_and_targets(zone, guid),
+             "the aura ended before the wave was counted, or an attacker was sent at the player"
+
+      assert next_wave() == {85, 0}
+
+      marker = QuestHoldouts.get(@gate_step).position
+
+      assert eventually(
+               fn -> targets(alive(zone, [@soldier, @cadet], marker)) == [guid] end,
+               @patience
+             )
+    end
+
     test "a player who drops the quest is out of it", %{id: id, zone: zone} do
       scale_time(0.2)
 
@@ -715,6 +754,28 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   defp targets(units), do: for(c <- units, uniq: true, do: c.ai.target_guid)
+
+  defp aggro_immune?({world, instance}, guid) do
+    state = GenServer.call(Instance.via_tuple(world, instance), :get_state)
+    BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid])
+  end
+
+  # Whether the player is immune to aggro, and the targets of the Gate's living attackers, from one
+  # look at the zone.
+  defp immune_and_targets({world, instance}, guid) do
+    state = GenServer.call(Instance.via_tuple(world, instance), :get_state)
+    marker = QuestHoldouts.get(@gate_step).position
+
+    targets =
+      for c <- Map.values(state.zone_creatures.creatures),
+          c.entity.creature_id in [@soldier, @cadet],
+          c.entity.health > 0,
+          distance(c.entity.position, marker) < 70.0,
+          uniq: true,
+          do: c.ai.target_guid
+
+    {BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid]), targets}
+  end
 
   defp zone(_context) do
     id = 83_000 + 10 * System.unique_integer([:positive])

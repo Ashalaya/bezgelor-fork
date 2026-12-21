@@ -1596,7 +1596,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     players =
       Enum.reject(players, fn guid ->
         info = state.player_info[guid]
-        info == nil or BezgelorWorld.Zone.PlayerAuras.stealthed?(info)
+
+        info == nil or BezgelorWorld.Zone.PlayerAuras.stealthed?(info) or
+          BezgelorWorld.Zone.PlayerAuras.aggro_immune?(info)
       end)
 
     for guid <- units(state, key, who),
