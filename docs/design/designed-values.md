@@ -18918,6 +18918,8 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   carry, the slower you go. And the heavier the item, the more it is worth!"; one unit is one of the 80 (worked out, the
   bar is not read). The bank is capped at what the count still needs to reach 80, so the count never passes 80; the rest of
   the load is dropped. Provenance: reference for the weight, guess for the cap and the drop.
+- **The load ends with the station** (2026-12-21, review): when the count is met or fails, and at the unload, every shopper
+  who still carries gifts loses its slow and its meter (0). Death and leaving drop the load as below. Provenance: guess.
 - **A shopper who leaves or dies drops the load** (2026-12-19): the carried gifts are lost (they stay off the floor until
   they regrow) and the slow is taken off. Basis: "put them in the drop-off chest" is the only way the load counts; a
   shopper who leaves cannot bank it. Provenance: guess.
@@ -18932,6 +18934,15 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   height. The gather marker stands at [530.16, -908.09, 273.74] (its objective's gather point). Basis: the objectives'
   area is that location and no table records where the retail gifts stood; the ring keeps them off each other and off the
   chest, the shopper and the boost units. Provenance: guess (gifts), derived (marker).
+- **A full shopper's press is refused before the cast** (2026-12-21, review): a press of a gift the load has no room for
+  (`carry/2` says full) is refused with a cast result, so no cast starts and nothing is picked up. The client tables give no
+  rule: the gifts' activate spells have no prerequisite, the creature rows' activate prerequisites are 0, and hazard 249 is a
+  meter, not a condition. What retail did at 100% is not recorded. Provenance: guess (the refusal itself; the cast result
+  is the engine's generic refusal, its text is the client's).
+- **The hazard thresholds 77908-77910** (2026-12-21, review): Hazard 249's thresholds 20, 40 and 60 name the spells 77908
+  "Average Load", 77909 "Heavy Burden" and 77910 "Near Capacity". Their Spell4 rows have no effect rows, so they change nothing
+  the server can see. They are not the slows: the slows are 77924, 77926 and 77927 (applied by script). Not applied: a label
+  with no effect, and the client's own meter already shows the load. Provenance: reference (no effect rows, so no effect).
 - **The Carrying Weight meter** (2026-12-20): the client's meter is Hazard 249 (text 638999, 0 to 101, `hazardTypeEnum` 2;
   the table's thresholds 20, 40 and 60 are not used). The server sends its ServerHazardList and ServerHazardAction to the
   shopper: enabled by the first gift, updated as the load changes, 4 a unit (so the 25-unit shopper reads 100), and 0 at the
@@ -18940,9 +18951,14 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   spells (77908-77910) are not applied. What a full shopper sees at 100%: the meter stops at 100 and a further gift is refused.
 - **The collecting cast** (2026-12-20): a gift is used as a cast of its creature row's `activateSpellCastTime`, which
   the client's cast bar shows, and the pickup happens at its end (the engine's `ClientSideInteractions` path, not new code).
-  The rows give 500, 2000 and 5000 ms for 68832, 68833 and 68834. Provenance: reference (the rows); the recording's
-  "about 1.5 to 2.5 s" is not used and is not confirmed.
-- **The speed pads** (2026-12-21): the three units 68923 put Speed Boost Aura 80273 on a shopper who stands within 7 m of
+  The rows give 500, 2000 and 5000 ms for 68832, 68833 and 68834 (reach 1, 2 and 3 m). Provenance: reference (the
+  rows). The review of 2026-12-21 settled these as the station's cast times; the recordings' note "about 1.5 to 2.5 s"
+  (`winterfest-stations-recordings.md`) is an older estimate from video and has not been corrected there.
+- **The speed pads' reach** (2026-12-21, review): the pad's reach is the boost's own row, Spell4 78054 (`max_range` 1 m),
+  not the 7 m of the aura 80273 (aura and visual rows only). The pad gives the boost and the aura to a shopper who comes within
+  1 m while the station is open, and the aura goes when the shopper steps out. Provenance: reference (the 1 m of 78054),
+  guess (that the pad's reach is that row and not its hit radius, about 0.6 m, or the aura's 7 m).
+- **The speed pads (earlier, superseded)**: the pads put Speed Boost Aura 80273 on a shopper who stands within 7 m of
   a pad while the station is open (the row's `max_range` 7 m), and take it off when the shopper steps out of that reach.
   The aura has no speed row (an aura and a visual), so the speed is the boost Spell4 78054 "Speed Boost - KLW" (a
   UnitPropertyModifier of property 100, the move-speed multiplier, 1.5 for its 5 s, range 1 m), which the pad puts on a
@@ -18976,9 +18992,8 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the floating gift box over a shopper who carries: no client row found that shows it (the shop's spells 77907-77911
     are the hazard levels, which have no effect rows; 77924/77926/77927 have no visual; the gifts and the chest have no
     attached visual group). Not built; to be looked at in a client;
-  - the gift's cast is the row's, not the recording's: 500 ms for a Tiny Trinket, 2000 ms for a Natural Novelty and
-    5000 ms for a Heavy Hardware (creature rows 68832-68834, `activateSpellCastTime`). The recording's "about 1.5 to 2.5 s,
-    heavy longest" does not match the heavy gift's 5 s, and it is not confirmed which rows it was timed on;
+  - the gift's cast is the row's: 500 ms for a Tiny Trinket, 2000 ms for a Natural Novelty and 5000 ms for a Heavy
+    Hardware (creature rows 68832-68834, `activateSpellCastTime`), settled in review;
 
 ## Default way back of the one-way ships (2026-12-05)
 

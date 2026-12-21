@@ -12,17 +12,19 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   Chest - PO4587 Shop/Drop", whose own spell 80171 heals the shopper); the speed-boost unit is 68923 and
   the gather marker 68604. The slow is the client's own: spells 77924 "Tiny Trinket - Light Slow/Snare",
   77926 "Natural Novelty - Normal Slow/Snare" and 77927 "Heavy Hardware - Heavy Slow/Snare". The load's
-  hazard levels 77907 to 77911 ("Light Load" to "Over Burdened") carry effect type 80 (ForceRemove) and
-  are never applied here. Spell4 80273 "Speed Boost Aura" is the boost unit's and is not applied (see
-  designed-values.md).
+  hazard levels 77907 to 77911 ("Light Load" to "Over Burdened") have no effect rows of their own; the chest's
+  spell 80171 removes them (effect type 80, ForceRemove), and this script never applies them. Spell4 80273 "Speed Boost Aura" is given with the boost 78054 by the speed pads
+  (`ShopSpeedPad`, see designed-values.md). The hazard thresholds' spells 77908 to 77910 have no effect rows and are
+  not applied; they are not the slows.
 
   What the client does not say, and what is designed here (`docs/design/designed-values.md`, "The Shop
   Till You Drop station"):
 
     * a gift weighs by its kind: a Tiny Trinket 1, a Natural Novelty 2 and a Heavy Hardware 3 units (retail's
       Carrying Weight meter steps by 4%, 8% and 12%, so a unit is 4% and the meter is 25 units);
-    * a shopper carries up to 25 units (`capacity/0`); a gift that would go over is refused and stays on the
-      floor (a guess: the recordings do not show a full shopper);
+    * a shopper carries up to 25 units (`capacity/0`); a press of a gift that would go over is refused before its
+      cast starts (`refuses_use?/3`, asked by the zone), and the gift stays on the floor (a guess: the recordings
+      do not show a full shopper, and the client tables give no rule);
     * the shopper's slow is the client's own load spell for the heaviest gift carried; the chest takes it off;
     * a gift picked up leaves the floor and comes back in #{10}s (`regrow_ms/0`, scaled in a test build
       by `BezgelorCore.TimeScale` as a respawn is), where it was placed;
