@@ -126,7 +126,8 @@ jobs:
       - run:
           # Without the client tables: the output names the part this leaves out.
           # The generated pages are redone once per merge batch, so a pull request does not carry them:
-          # the check runs on main, on a batch branch and on a tag, not on every pull request.
+          # the page comparison runs on main, on a batch branch and on a tag, not on every pull request.
+          # The entries and the special cases are checked on every branch (`--no-page`).
           name: Check the semantic registry
           when: always
           command: |
@@ -135,7 +136,8 @@ jobs:
                 python3 -B -I tools/semantics/report.py --check
                 ;;
               *)
-                echo "Skipped on this branch: the generated pages are checked on main and on batch/* branches."
+                echo "The generated page is compared on main, on batch/* branches and on tags; checking the entries and special cases only."
+                python3 -B -I tools/semantics/report.py --check --no-page
                 ;;
             esac
 

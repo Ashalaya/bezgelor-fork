@@ -178,13 +178,13 @@ so, or skip.
   to a fix for one.
 * **Generated documents.** Pages under `docs/community` are partly generated. Change the generator in `tools/`,
   not the page; each generator has a `--check` mode that fails when its output is stale. There is no need to
-  regenerate or commit the pages that list everything (`docs/community/wildstar-delta.md`,
-  `semantic-registry.md`, the provenance page) in a pull request: they are regenerated once a day, when the day's
+  regenerate or commit the pages that list everything (`docs/community/wildstar-delta.md` and
+  `semantic-registry.md`) in a pull request: they are regenerated once a day, when the day's
   pull requests are merged, so two pull requests never conflict in them. The two tests that compare those pages
   with their generators (`provenance_test.exs`, "the committed delta document states the same totals", and
   `semantics_test.exs`, "the page is current") run on `main`, on `batch/*` branches and on tags, and with
   `BEZGELOR_CHECK_PAGES=1`; elsewhere they are reported as skipped. The checks of entries and special cases run
-  everywhere. For the other generated pages, run the generator's `--check` before you commit, as before.
+  everywhere. For the other generated pages, run the generator's `--check` before you commit.
 * **Test reports are published** under `docs/community/test-reports` as JSON plus Markdown with the command that
   reproduces them. They come from synthetic runs (test characters on a test server).
 * **Code.** `mix format`; no new compiler warnings. Pure logic goes in `bezgelor_core`; processes in

@@ -224,7 +224,8 @@ request does not carry it. The `docs` job runs `report.py --check` on `main`, on
 it on other branches. The data-app test "the page is current" follows the same rule (`BezgelorData.PageChecks`: the
 CircleCI branch and tag, or `BEZGELOR_CHECK_PAGES=1`) and is reported as skipped elsewhere, so also on a person's own
 machine. `report.py --check --no-page` is the rest of the check without the page comparison: it runs everywhere, in the
-test "entries well formed, special cases registered".
+test "entries well formed, special cases registered" (with the client tables) and in the CircleCI `docs` step on
+branches other than `main`, `batch/*` and tags (without them).
 
 ## The client differential
 
