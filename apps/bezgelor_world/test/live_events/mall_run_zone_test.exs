@@ -189,9 +189,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    {:ok,
-     id: id,
-     pay: Stations.pay(Stations.definition(), Stations.stations_in_run(Stations.definition()))}
+    {:ok, id: id, pay: Stations.pay(Stations.definition(), :silver)}
   end
 
   test "one player alone plays the run from the greeter to the exit and is paid once", %{
@@ -297,7 +295,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
   test "a late arrival is paid for the Main Event only, and someone who left earlier is paid nothing",
        %{id: id, pay: pay} do
-    main_only = Stations.main_event_pay(Stations.definition())
+    main_only = Stations.pay(Stations.definition(), :silver)
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     {id_leaver, leaver} = another_player(zone, 1)

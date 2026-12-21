@@ -438,25 +438,25 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     end)
   end
 
-  defp pays(out), do: for({:run_pay, _guid, 1, {:currency, @cold_cash, n}} <- out, do: n)
+  defp pays(out), do: for({:run_pay, _guid, 1, actions} <- out, {:run_currency, @cold_cash, n} <- actions, do: n)
 
-  test "the three finished stations' medal thresholds are 460, 780 and 1100" do
+  test "the three finished stations' medal thresholds are 460, 780 and 940" do
     assert 4526 in Definitions.get(@event).run.finished
     e = full_run(5)
     assert length(Run.draw(three_stations(), 5).stations) == 3
-    assert e.thresholds == [460, 780, 1100]
+    assert e.thresholds == [460, 780, 940]
   end
 
-  test "a run with AutoMania won in time scores 800 (silver) and pays 55" do
+  test "a run with AutoMania won in time scores 800 (silver) and pays 20" do
     {e, out} = full_run(5) |> play_stations(false) |> finale()
 
     assert e.status == :success
     assert PublicEvent.medal_points(e) == 800
     assert PublicEvent.tier(e, PublicEvent.medal_points(e)) == 2
-    assert pays(out) == [55]
+    assert pays(out) == [20]
   end
 
-  test "a run whose AutoMania gate ran out scores 700 (bronze), the gate's 100 lost, and pays 55" do
+  test "a run whose AutoMania gate ran out scores 700 (bronze), the gate's 100 lost, and pays 10" do
     {e, out} = full_run(5) |> play_stations(true) |> finale()
 
     assert e.status == :success
@@ -466,7 +466,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     # The clock costs only the bonus: the station is won and paid, and its gate's 100 points are not scored.
     assert PublicEvent.medal_points(e) == 700
     assert PublicEvent.tier(e, PublicEvent.medal_points(e)) == 1
-    assert pays(out) == [55], "a late AutoMania was not paid in full: #{inspect(pays(out))}"
+    assert pays(out) == [10], "a late AutoMania was not paid its medal: #{inspect(pays(out))}"
   end
 
   defp transitions(out), do: for({:transition, t} <- out, do: t)
@@ -1112,7 +1112,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   # Lost (the 210 s gate runs out), left (a member goes), died, joined late, and a second run in the
   # same zone after the last player's real leave. Each ends with what the station leaves behind: the
   # bots stood down on the mall's faction with no circuit, and a run that goes on and pays what the
-  # rule says (25 for the Main Event and 10 for each station won while a member).
+  # rule says (the run's medal: silver, 20 ColdCash).
 
   @cold_cash 9
   @showroom_gather 4578
@@ -1267,7 +1267,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   end
 
   # The stations the drawn run plays from AutoMania's on (what a member present at AutoMania's start
-  # is paid ten for each of, when they are won).
+  # is paid the run's medal, silver 20).
   defp drawn_stations(zone), do: length(running(zone).run.stations)
 
   defp stations_from_automania(zone) do
@@ -1310,8 +1310,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
                flunk("the bots did not stand down at the end of the count")
 
-      # The run goes on to its end and pays in full: 25 and ten for each station drawn.
-      owed = 25 + 10 * drawn_stations(zone)
+      # The run goes on to its end and pays its medal: 700 points is bronze (580 to 1,139), 10.
+      owed = 10
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
@@ -1322,7 +1322,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   end
 
   describe "WON, in time" do
-    test "a station won in time pays 25 and ten for each station drawn" do
+    test "a station won in time pays silver, 20" do
       zone = zone()
       player = at_the_station(zone)
 
@@ -1331,7 +1331,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
       examine_units(zone, player, display_units(zone))
       await_status(zone, @displays, :succeeded)
-      owed = 25 + 10 * drawn_stations(zone)
+      owed = 20
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||
@@ -1362,8 +1362,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) ||
                flunk("the bots did not stand down")
 
-      # The one who stayed joined at AutoMania: ten for each station from it, and the Main Event's 25.
-      owed = 25 + 10 * stations_from_automania(zone)
+      # The one who stayed joined at AutoMania: the run's medal: silver, 20.
+      owed = 20
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(id_b) == owed end, 5_000) ||
@@ -1425,9 +1425,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       await_status(zone, @displays, :succeeded)
       assert status(zone, @gate) == :succeeded
 
-      # Present from AutoMania on: ten for each station from it, and the Main Event's 25.
-      owed = 25 + 10 * stations_from_automania(zone)
-      owed_a = 25 + 10 * drawn_stations(zone)
+      # Present from AutoMania on: the run's medal: silver, 20.
+      owed = 20
+      owed_a = 20
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(id_b) == owed end, 5_000) ||
@@ -1505,7 +1505,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       examine_units(zone, player, display_units(zone))
       await_status(zone, @displays, :succeeded)
       assert eventually(fn -> bots_stood_down?(zone) end, 10_000) || flunk("the bots stayed out")
-      owed = 25 + 10 * drawn_stations(zone)
+      owed = 20
       finish_run(zone)
 
       assert eventually(fn -> cold_cash(7_701) == owed end, 5_000) ||

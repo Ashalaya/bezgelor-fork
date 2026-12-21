@@ -23,6 +23,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
@@ -132,8 +133,58 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   defp drawn(zone), do: Stations.drawn_in_zone(zone)
 
-  defp pay(stations_won), do: Stations.pay(Stations.definition(), stations_won)
-  defp full_pay, do: pay(Stations.stations_in_run(Stations.definition()))
+  # The Ferris Wheel's two bonus goals (4488 nests, 4489 Mall Slank) are opened by its script when the gather
+  # succeeds (scripts/winterfest/ferris_wheel.ex), and count toward the medal when they succeed.
+  @ferris 4567
+  @ferris_nests 4488
+  @ferris_slank 4489
+
+  test "the Ferris Wheel's nests and Mall Slank open at its gather and count when they succeed", %{id: id} do
+    zone = zone()
+    a = arrive(zone, id)
+    before = Enum.take_while(drawn(zone), &(&1 != @ferris))
+    for s <- before, do: Stations.win(zone, s, a, [])
+    Stations.win(zone, @ferris, a, [])
+
+    assert status(zone, @ferris_nests) == :active, "the nests did not open with the gather"
+    assert status(zone, @ferris_slank) == :active, "the Mall Slank did not open with the gather"
+
+    points = fn -> medal_points(zone) end
+    before_points = points.()
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_nests}])
+    await_status(zone, @ferris_nests, :succeeded)
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_slank}])
+    await_status(zone, @ferris_slank, :succeeded)
+
+    assert points.() == before_points + 200, "the two goals scored #{points.() - before_points}, not 200"
+  end
+
+  defp medal_points(zone), do: run_medal(zone).points
+
+  # The run's medal as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`): the running event, or
+  # the finished one, which the zone keeps as its last summary (taken when the run ended, before it leaves).
+  defp run_medal(zone) do
+    list = activity(zone, :public_events)
+
+    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
+      %{run_medal: %{} = medal} -> medal
+      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+    end
+  end
+
+  # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
+  defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
+
+  # The medal the zone's event has now, computed from its points against its thresholds
+  # (the summary's `run_medal`, from `PublicEvent.medal_tier/2`), and the amount that medal pays. A run with no medal fails here.
+  defp medal_pay(zone) do
+    %{tier: tier, points: points, thresholds: thresholds} = run_medal(zone)
+
+    assert tier >= 1, "the run has no medal: #{points} points, thresholds #{inspect(thresholds)}"
+    {tier, Stations.pay(Stations.definition(), Enum.at([:bronze, :silver, :gold], tier - 1))}
+  end
+  defp full_pay, do: pay(nil)
 
   # The showroom's gather and the stage kills, as in the run test, up to the stage `until` (the run ends
   # when the probe dies, which `play_main_event/3` waits for).
@@ -413,13 +464,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       stages_two_three(zone, a)
 
       paid(id, full_pay(), "the player who was there from the start")
-
-      paid(
-        id_b,
-        Stations.main_event_pay(Stations.definition()),
-        "the player who joined in the Main Event"
-      )
-
+      paid(id_b, pay(nil), "the player who joined in the Main Event")
       assert script_errors(zone) == []
     end
   end
@@ -478,7 +523,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         for s <- after_it, do: Stations.win(zone, s, a, [])
 
         play_main_event(zone, a)
-        paid(id, full_pay(), "a run with a late #{unquote(name)}")
+        {medal, amount} = medal_pay(zone)
+        paid(id, amount, "a run with a late #{unquote(name)} (medal #{medal})")
         assert script_errors(zone) == []
       end
     end

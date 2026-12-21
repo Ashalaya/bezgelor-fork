@@ -361,14 +361,19 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     }
   end
 
-  # The amounts a run pays when it is completed, as data (`ColdCash` is CurrencyType 9).
+  # The amounts a run pays when it is completed, by its medal, as data (`ColdCash` is CurrencyType 9):
+  # `bronze`, `silver` and `gold` (`Run.payout/2`).
   defp reward(nil), do: nil
 
   defp reward(reward) do
     %{
       "currency" => reward["currency"],
-      "station" => reward["station"],
-      "main_event" => reward["main_event"]
+      "bronze" => reward["bronze"],
+      "silver" => reward["silver"],
+      "gold" => reward["gold"],
+      "omnibits" => reward["omnibits"],
+      "renown" => reward["renown"],
+      "items" => reward["items"]
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()

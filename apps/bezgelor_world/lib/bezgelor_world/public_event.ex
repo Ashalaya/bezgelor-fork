@@ -1421,16 +1421,10 @@ defmodule BezgelorWorld.PublicEvent do
   def run_thresholds(%__MODULE__{definition: definition, objectives: objectives} = e) do
     case Map.get(definition, :threshold_shares) do
       [_, _, _] = shares ->
-        steps = definition |> Map.get(:sequence, []) |> List.flatten()
-        alongside = Map.get(definition, :alongside, %{})
-
-        offers = Map.get(definition, :offers, %{})
-
-        ids =
-          steps ++
-            Enum.flat_map(steps, &Map.get(alongside, &1, [])) ++ Map.get(definition, :bonus, [])
-
-        ids = ids ++ Enum.flat_map(ids, &Map.get(offers, &1, []))
+        # What the run can score: its opening, its finished drawn stations and its Main Event, and the
+        # objectives that open beside those steps or are offered by them (not the static sequence, and
+        # not the event's top-level bonus list, which this event does not use).
+        ids = Run.scoring_ids(definition)
 
         main = get_in(definition, [:run, :main_event_objective])
 
@@ -1798,9 +1792,9 @@ defmodule BezgelorWorld.PublicEvent do
   # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that succeeded. The last step of
   # a station is a station won: it is counted for every character that is a member of the event now
   # (`run_wins`, by character id, so a short disconnect does not lose it). The step that completes the Main
-  # Event completes the run, and the run pays then, once (`run_paid`): `{:run_pay, guid, character_id,
-  # {:currency, type, amount}}` for each member, the Main Event's amount plus the station's for each station
-  # won while they were a member (`Run.payout/2`). A step in the middle of a station, a station's optional
+  # Event completes the run, and the run pays then, once (`run_paid`): `{:run_pay, guid, character_id, actions}`
+  # for each member present, where `actions` is the medal's pay (`Run.payout/2`: ColdCash, an OmniBit and, when
+  # the definition names one, Renown or an item). A step in the middle of a station, a station's optional
   # objective and a failed step pay nothing, and neither does a run that is lost or abandoned. What the zone
   # does with the pay is its business: this module stays pure. An event without a `run` reports nothing.
   defp run_step_won({e, out}, id) do
@@ -1810,8 +1804,10 @@ defmodule BezgelorWorld.PublicEvent do
       run == nil or Map.get(run, :reward) == nil ->
         {e, out}
 
+      # (the Main Event's objective ends the event: the pay is taken when the event finishes, after the
+      # goals held to the end have settled, in `finish_out/3`)
       id == Run.main_objective(run) ->
-        run_completed({e, out})
+        {e, out}
 
       true ->
         case Run.station_won(e.definition, id) do
@@ -1850,12 +1846,15 @@ defmodule BezgelorWorld.PublicEvent do
   defp run_completed({%{run_paid: true} = e, out}), do: {e, out}
 
   defp run_completed({e, out}) do
+    # (the run's medal is the group's: every member is paid the amount of the same medal)
+    medal = medal_tier(e, 0)
+
+    actions = Run.payout(e.definition, medal)
+
     pays =
-      for {guid, cid} <- e.members,
-          is_integer(cid),
-          won = e.run_wins |> Map.get(cid, MapSet.new()) |> MapSet.size(),
-          pay = Run.payout(e.definition, won),
-          do: {:run_pay, guid, cid, pay}
+      if actions == [],
+        do: [],
+        else: for({guid, cid} <- e.members, is_integer(cid), do: {:run_pay, guid, cid, actions})
 
     {%{e | run_paid: true}, out ++ pays}
   end
@@ -1992,6 +1991,10 @@ defmodule BezgelorWorld.PublicEvent do
       end
 
     e = %{e | status: result, finished_at: now}
+
+    # A run pays once, when it finishes with success: after the held goals above have succeeded, so the medal
+    # is the one the run ends with (`run_completed/1`, once per event by `run_paid`).
+    {e, out} = if result == :success, do: run_completed({e, out}), else: {e, out}
     reason = if result == :success, do: @reason_success, else: @reason_failure
     team_stats = team_stats(e)
     participants = participant_stats(e)
@@ -2409,12 +2412,20 @@ defmodule BezgelorWorld.PublicEvent do
         |> Map.values()
         |> Enum.filter(&(&1.def.category in [:optional, :challenge]))
         |> Map.new(&{&1.id, &1.status}),
+      run_medal: run_medal(e),
       vote: e.vote && %{id: e.vote.id, votes: map_size(e.vote.choices)}
     }
   end
 
   # The run the event plays (`BezgelorWorld.PublicEvent.Run.draw/2`): its seed, the stations it drew
   # (each a list of steps) and the sequence they make. Nil for an event without a run.
+  # A run's medal as the summary shows it: its points, its thresholds and its tier (nil for an event with no run).
+  defp run_medal(%__MODULE__{definition: d} = e) do
+    if Map.get(d, :run) && Map.get(d, :threshold_shares) do
+      %{points: medal_points(e), thresholds: e.thresholds, tier: medal_tier(e, 0)}
+    end
+  end
+
   defp run_view(e) do
     case Map.get(e.definition, :seed) do
       seed when is_integer(seed) ->
