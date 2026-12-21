@@ -1,37 +1,47 @@
 defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @moduledoc """
-  The Shop Till You Drop station of the SuperMall (world 3094, public event 679): "Gather as many heavy
-  to light gifts as you can carry and put them in the drop-off chest when you can't carry anymore"
-  (4601, 80 banked), with "Shop till you drop as fast as you can" (4602, 250 s, four minutes ten
-  seconds, beside it and done with it). The station opens with its gather objective (4603, "in front
-  of the Shop 'Til You Drop store").
+  The Shop Till You Drop station of the SuperMall (world 3094, public event 679): "Gather as many
+  heavy to light gifts as you can carry and put them in the drop-off chest when you can't carry
+  anymore" (4601, 80 banked), with "Shop till you drop as fast as you can" (4602, 250 s, four
+  minutes ten seconds, beside it and done with it). The station opens with its gather objective
+  (4603, "in front of the Shop 'Til You Drop store").
 
   The client's rows give the station's units and its spells: the gifts are Creature2 68832 "Tiny
-  Trinket" (light), 68833 "Natural Novelty" (normal) and 68834 "Heavy Hardware" (heavy), the rows the
-  objectives are filed under ("PE679 W3094 - Shop/Drop PO4587"); the drop-off chest is 68855 ("Drop-Off
-  Chest - PO4587 Shop/Drop", whose own spell 80171 heals the shopper); the speed-boost unit is 68923 and
-  the gather marker 68604. The slow is the client's own: spells 77924 "Tiny Trinket - Light Slow/Snare",
-  77926 "Natural Novelty - Normal Slow/Snare" and 77927 "Heavy Hardware - Heavy Slow/Snare". The load's
-  hazard levels 77907 to 77911 ("Light Load" to "Over Burdened") have no effect rows of their own; the chest's
-  spell 80171 removes them (effect type 80, ForceRemove), and this script never applies them. Spell4 80273 "Speed Boost Aura" is given with the boost 78054 by the speed pads
-  (`ShopSpeedPad`, see designed-values.md). The hazard thresholds' spells 77908 to 77910 have no effect rows and are
-  not applied; they are not the slows.
+  Trinket" (light), 68833 "Natural Novelty" (normal) and 68834 "Heavy Hardware" (heavy), the rows
+  the objectives are filed under ("PE679 W3094 - Shop/Drop PO4587"); the drop-off chest is 68855
+  ("Drop-Off Chest - PO4587 Shop/Drop", whose own spell 80171 heals the shopper); the speed pad is
+  68923, and the gather marker 68604. The slow is the client's own: spells 77924 "Tiny Trinket -
+  Light Slow/Snare", 77926 "Natural Novelty - Normal Slow/Snare" and 77927 "Heavy Hardware - Heavy
+  Slow/Snare". The load's hazard levels 77907 to 77911 ("Light Load" to "Over Burdened") have no
+  effect rows of their own; the chest's spell 80171 removes them (effect type 80, ForceRemove), and
+  this script never applies them. The hazard thresholds' spells 77908 to 77910 have no effect rows
+  and are not applied; they are not the slows.
 
-  What the client does not say, and what is designed here (`docs/design/designed-values.md`, "The Shop
-  Till You Drop station"):
+  The speed pads: the pad carries Spell4 80273 "Speed Boost Aura" while the station is open (lit by
+  this script when the count opens, so a late joiner sees it too). The boost, Spell4 78054, is given
+  to a shopper by `Zone.SpeedPads` when the shopper touches the pad (a record in `speed_pads.json`,
+  derived from the rows).
 
-    * a gift weighs by its kind: a Tiny Trinket 1, a Natural Novelty 2 and a Heavy Hardware 3 units (retail's
-      Carrying Weight meter steps by 4%, 8% and 12%, so a unit is 4% and the meter is 25 units);
-    * a shopper carries up to 25 units (`capacity/0`); a press of a gift that would go over is refused before its
-      cast starts (`refuses_use?/3`, asked by the zone), and the gift stays on the floor (a guess: the recordings
-      do not show a full shopper, and the client tables give no rule);
-    * the shopper's slow is the client's own load spell for the heaviest gift carried; the chest takes it off;
-    * a gift picked up leaves the floor and comes back in #{10}s (`regrow_ms/0`, scaled in a test build
-      by `BezgelorCore.TimeScale` as a respawn is), where it was placed;
-    * banking credits 4601 by the load's weight (retail pays by weight), and no more than the 80 the count still
-      needs (the rest of the load is dropped);
-    * a shopper who leaves the zone or dies drops the load (the gifts are not returned to the floor);
-    * the 250 s goal is a bonus (retail): when it runs out it fails and the station goes on until the count is 80.
+  What the client does not say, and what is designed here (`docs/design/designed-values.md`, "The
+  Shop Till You Drop station"):
+
+    * a gift weighs by its kind: a Tiny Trinket 1, a Natural Novelty 2 and a Heavy Hardware 3 units
+      (retail's Carrying Weight meter steps by 4%, 8% and 12%, so a unit is 4% and the meter is 25
+      units);
+    * a shopper carries up to 25 units (`capacity/0`); a press of a gift that would go over is
+      refused before its cast starts (`refuses_use?/3`, asked by the zone), and the gift stays on
+      the floor (a guess: the recordings do not show a full shopper, and the client tables give no
+      rule);
+    * the shopper's slow is the client's own load spell for the heaviest gift carried; the chest
+      takes it off;
+    * a gift picked up leaves the floor and comes back in #{10}s (`regrow_ms/0`, scaled in a test
+      build by `BezgelorCore.TimeScale` as a respawn is), where it was placed;
+    * banking credits 4601 by the load's weight (retail pays by weight), and no more than the 80 the
+      count still needs (the rest of the load is dropped);
+    * a shopper who leaves the zone or dies drops the load (the gifts are not returned to the
+      floor);
+    * the 250 s goal is a bonus (retail): when it runs out it fails and the station goes on until
+      the count is 80.
   """
   use BezgelorWorld.Script, public_event: 679
 
@@ -49,7 +59,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @normal 68_833
   @heavy 68_834
   @chest 68_855
-  @speed_boost 68_923
+  @speed_pad 68_923
 
   # The weights of the client's three gifts: 1, 2 and 3 units, the Carrying Weight meter's steps of 4%, 8%
   # and 12% (recorded in retail).
@@ -79,8 +89,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @slow_spells [@slow_light, @slow_normal, @slow_heavy]
   @bank_spell 80_171
 
-  # The speed-boost unit's aura (Spell4 80273, applied by ShopSpeedPad while a shopper stands in its reach).
-  @speed_boost_spell 80_273
+  # The speed pads' aura (Spell4 80273, on the pad itself: its look, lit while the station is open).
+  @speed_aura 80_273
 
   # The Carrying Weight meter: Hazard 249 (text 638999, meter 0 to 101). A unit is 4% of it, so a full
   # shopper (25 units) reads 100%.
@@ -157,11 +167,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @doc "The client's heavy load slow (Spell4 77927, Heavy Hardware - Heavy Slow/Snare)."
   def slow_heavy, do: @slow_heavy
 
-  @doc "The speed-boost unit's aura (Spell4 80273)."
-  def speed_boost_spell, do: @speed_boost_spell
+  @doc "The speed pads' aura (Spell4 80273), on the pad."
+  def speed_aura, do: @speed_aura
 
-  @doc "The speed-boost unit (Creature2 68923)."
-  def speed_boost_unit, do: @speed_boost
+  @doc "The speed pad unit (Creature2 68923): the boost is given by `Zone.SpeedPads` on touch."
+  def speed_pad, do: @speed_pad
 
   @doc "The drop-off chest (Creature2 68855)."
   def chest, do: @chest
@@ -178,7 +188,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   # What each shopper carries, and the gifts that are off the floor (by their guid, with where they
   # stand and what they are), are kept in the script's state.
   @impl true
-  def on_load(_ctx), do: {[], %{carried: %{}, gone: %{}, said: MapSet.new()}}
+  def on_load(_ctx),
+    do: {[], %{carried: %{}, gone: %{}, said: MapSet.new(), lit: false}}
 
   # A gift picked up: room for it in hand, the load's slow on the shopper, and the gift off the floor
   # until it regrows. A shopper whose hands are full picks nothing up.
@@ -279,9 +290,19 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
         do: {loads_off(s.carried, ctx), %{}},
         else: {[], s.carried}
 
-    case {lines, ended} do
-      {[], []} -> :ok
-      _ -> {Enum.map(lines, &say/1) ++ ended, %{s | said: said, carried: carried}}
+    # The station opens: its speed pads carry their aura, once (every shopper sees it, a late joiner too).
+    {lit, lit?} =
+      if station_open?(ctx) and not s.lit,
+        do: {[{:apply_aura, {:creature_id, @speed_pad}, @speed_aura}], true},
+        else: {[], s.lit}
+
+    case {lines, ended, lit} do
+      {[], [], []} ->
+        :ok
+
+      _ ->
+        {Enum.map(lines, &say/1) ++ ended ++ lit,
+         %{s | said: said, carried: carried, lit: lit? || s.lit}}
     end
   end
 
@@ -324,13 +345,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
           action <- [{:cancel_timer, {:regrow, guid}}, {:spawn, cid, position, []}],
           do: action
 
-    # The station is over: the speed aura of the pads goes with it, whoever still stands in a pad's reach.
-    boosted =
-      for p <- boosted_players(ctx),
-          Context.has_aura?(ctx, p.guid, @speed_boost_spell),
-          do: {:remove_aura, p.guid, @speed_boost_spell}
-
-    regrown ++ loads_off(s.carried, ctx) ++ boosted
+    regrown ++ loads_off(s.carried, ctx)
   end
 
   # Every shopper still carrying gifts loses its load's slow and its meter (the meter goes to 0).
@@ -347,10 +362,6 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
       spell -> [{:visual, guid, spell}]
     end
   end
-
-  # The players of the zone, when the script has one (a script run without its zone has none to clear).
-  defp boosted_players(%Context{z: %{}} = ctx), do: Context.players(ctx)
-  defp boosted_players(_ctx), do: []
 
   # The Carrying Weight meter of a shopper: sent as the load changes (its first gift enables it, and
   # every change after that updates it), 4% a unit. Empty hands read 0.

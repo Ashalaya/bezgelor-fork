@@ -18954,17 +18954,17 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   The rows give 500, 2000 and 5000 ms for 68832, 68833 and 68834 (reach 1, 2 and 3 m). Provenance: reference (the
   rows). The review of 2026-12-21 settled these as the station's cast times; the recordings' note "about 1.5 to 2.5 s"
   (`winterfest-stations-recordings.md`) is an older estimate from video and has not been corrected there.
-- **The speed pads' reach** (2026-12-21, review): the pad's reach is the boost's own row, Spell4 78054 (`max_range` 1 m),
-  not the 7 m of the aura 80273 (aura and visual rows only). The pad gives the boost and the aura to a shopper who comes within
-  1 m while the station is open, and the aura goes when the shopper steps out. Provenance: reference (the 1 m of 78054),
-  guess (that the pad's reach is that row and not its hit radius, about 0.6 m, or the aura's 7 m).
-- **The speed pads (earlier, superseded)**: the pads put Speed Boost Aura 80273 on a shopper who stands within 7 m of
-  a pad while the station is open (the row's `max_range` 7 m), and take it off when the shopper steps out of that reach.
-  The aura has no speed row (an aura and a visual), so the speed is the boost Spell4 78054 "Speed Boost - KLW" (a
-  UnitPropertyModifier of property 100, the move-speed multiplier, 1.5 for its 5 s, range 1 m), which the pad puts on a
-  shopper on entry to its reach. Basis: the client's rows; the recording's "speed the player up" (seen). Provenance:
-  reference (the rows), guess (that the boost is given on entry to the 7 m reach and not on each touch within 1 m).
-  The aura is taken off every shopper when the station ends; the boost runs out by itself.
+- **The speed pads** (2026-12-21, review; record `kind` `shop_speed_pad` in `speed_pads.json`, pad creature 68923). The
+  rows say the pad carries Speed Boost Aura 80273 while the station is open: the aura's effect 212413 (type 17, fluff) is
+  flagged for the caster, which is the pad, and effect 212414 (type 81, RavelSignal) for everybody in the telegraph. The
+  telegraphs 15180 and 15181 are circles of radius 0.2 m, so a shopper who touches one sets off the pad's script, which gives
+  Spell4 78054 "Speed Boost - KLW" (a UnitPropertyModifier of property 100, the move-speed multiplier, 1.5 for 5 s). The
+  shopper never carries 80273. The reach is 0.7 m: the 0.2 m circle plus the player's 0.5 m hit radius. A running shopper is
+  tested as a segment crossing (`SpeedPads.crossed/3`), so a crossing in one movement step counts. The boost is given again
+  on a second crossing once the first has run out. Basis: the client's rows and the telegraph radii; the 0.5 m hit radius is
+  taken from the player's capsule, not from a client table. Provenance: derived (the rows). Guesses, marked where they stand
+  in the code: the pad is dark while the station is closed (its units are not spawned then), whether a non-shopper on foot is
+  boosted, and that the 0.7 m reach is the retail reach (not verified in a client).
 - **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915 Activate
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
