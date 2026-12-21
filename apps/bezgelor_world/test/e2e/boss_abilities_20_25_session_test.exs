@@ -327,6 +327,43 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     state
   end
 
+  # What the zone says about Kondovich once the watch is over: his state, the first player's health and distance, and the
+  # lines of the watch's debug log that tell a refused cast and a hit on a player.
+  defp kondovich_report(zone, boss, group, log) do
+    lines = String.split(log, "\n")
+    first = hd(group)
+
+    boss_state =
+      case Instance.get_creature(zone, boss) do
+        %{entity: entity, ai: ai} = c ->
+          "boss #{inspect(ai.state)} target #{inspect(ai.target_guid)} health #{entity.health}/#{entity.max_health} " <>
+            "at #{inspect(entity.position)} flags #{inspect(Map.get(c, :script_flags))} threat #{inspect(Map.get(ai, :threat_table))}"
+
+        other ->
+          "boss #{inspect(other)}"
+      end
+
+    player_state =
+      case Instance.get_entity(zone, first) do
+        {:ok, e} -> "first player health #{e.health}/#{e.max_health} at #{inspect(e.position)}"
+        other -> "first player #{inspect(other)}"
+      end
+
+    distance =
+      with %{entity: %{position: {bx, _, bz}}} <- Instance.get_creature(zone, boss),
+           {:ok, %{position: {px, _, pz}}} <- Instance.get_entity(zone, first) do
+        Float.round(:math.sqrt((bx - px) ** 2 + (bz - pz) ** 2), 1)
+      else
+        _ -> nil
+      end
+
+    refused = lines |> Enum.filter(&(&1 =~ "refused")) |> Enum.take(8) |> Enum.map(&String.slice(&1, 0, 240))
+    hits = Enum.count(lines, &(&1 =~ "creature #{boss} hit player"))
+
+    "Kondovich's report: #{boss_state}; #{player_state}; distance #{inspect(distance)} m; " <>
+      "hits on players in the debug log #{hits}; refused casts #{inspect(refused)}"
+  end
+
   # -- Evil from the Ether -------------------------------------------------------------------------------------------------------
 
   test "Evil from the Ether: Kondovich and Katja Zarkhov cast their kits at a group of five clients",
@@ -376,14 +413,28 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     [kon] = wait_alive(zone, [71_287])
     k = kon.entity.guid
 
-    {clients, seen} =
-      BossWire.pull_and_watch(clients, k, kon.entity.position, 20_000,
-        distance: 4.0,
-        for: [87_229]
-      )
+    # The watch is logged at debug level, so that a red says why nobody was hurt (seen once in a full run: sweeps cast, no hit).
+    previous_level = Logger.level()
+    Logger.configure(level: :debug)
+
+    {{clients, seen}, watch_log} =
+      ExUnit.CaptureLog.with_log([level: :debug], fn ->
+        BossWire.pull_and_watch(clients, k, kon.entity.position, 20_000,
+          distance: 4.0,
+          for: [87_229]
+        )
+      end)
+
+    Logger.configure(level: previous_level)
 
     BossWire.assert_cast(seen, k, [87_229], "Security Sweep")
-    BossWire.assert_hurt(seen, k, group, "Kondovich", BossWire.autos(71_287))
+
+    try do
+      BossWire.assert_hurt(seen, k, group, "Kondovich", BossWire.autos(71_287))
+    rescue
+      error in ExUnit.AssertionError ->
+        reraise %{error | message: error.message <> "\n" <> kondovich_report(zone, k, group, watch_log)}, __STACKTRACE__
+    end
 
     advance(zone, 4939)
     kill(zone, killer, [71_287])
@@ -399,12 +450,14 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     ether_status(zone, 4974, :succeeded)
     wait_count(zone, 71_621, 1)
     advance(zone, 4975)
+    # (retail's order: restore the teleporter, find it, the organisms that come out of it)
+    wait_count(zone, 71_631, 1)
+    advance(zone, 4978)
+    ether_status(zone, 4976, :active)
     clients = gather_at(clients, 50_623)
     ether_status(zone, 4976, :succeeded)
     wait_count(zone, 71_628, 2)
     advance(zone, 4977, 2)
-    wait_count(zone, 71_631, 1)
-    advance(zone, 4978)
     clients = gather_at(clients, 50_632)
     ether_status(zone, 4979, :succeeded)
 

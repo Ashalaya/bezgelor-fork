@@ -144,6 +144,10 @@ config :bezgelor_world,
   # the autonomous ones and those within aggro reach of a player. off (the default in 1.2.1) walks every creature, as
   # 1.2.0 did. The culled tick is dormant until its equality test is green (see the commit that set this). Read when the server starts (a restart applies a change): CREATURE_TICK_CULL=off is the rollback.
   creature_tick_cull: System.get_env("CREATURE_TICK_CULL", "off") == "on",
+  # Each open world's spawn definitions are built once per node and kept in :persistent_term
+  # (BezgelorWorld.Zone.SpawnDefs), shared by its zones, so the zones' garbage collections don't copy them.
+  # Only the tests turn it off (config/test.exs).
+  spawn_def_cache: true,
   # How far players see each other (BezgelorWorld.Zone.PlayerViews; docs/design/designed-values.md, "Zone lag"): a
   # player is created for another within `range` metres and destroyed for it beyond `forget` (range + 20 unless set),
   # and what is about a player goes to those who have it. On from 1.2.1 at the creature view's 200 m. range: 0.0 is
