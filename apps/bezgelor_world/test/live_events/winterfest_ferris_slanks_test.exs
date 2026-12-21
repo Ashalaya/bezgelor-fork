@@ -611,6 +611,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
       assert eventually(fn -> count(zone, @nest_slank) == k * FerrisSlanks.per_nest() end, 8_000) ||
                flunk("#{count(zone, @nest_slank)} Nest Slanks after #{k} nests were pressed")
+
+      # (and the pressed nest has left the world, so the next press is another nest)
+      assert eventually(fn -> length(nest_units(zone)) == 14 - k end, 8_000) ||
+               flunk("#{length(nest_units(zone))} nests stand after #{k} were pressed")
     end
 
     assert eventually(
