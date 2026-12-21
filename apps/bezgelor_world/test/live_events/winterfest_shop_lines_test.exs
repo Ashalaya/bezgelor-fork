@@ -52,7 +52,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest do
   @announcer 68_307
   @shop_lines [638_559, 638_560, 638_561, 638_744, 638_562, 638_563, 638_564]
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
   setup do
+    BezgelorWorld.SuperMallOpen.open()
     id = 975_970_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
