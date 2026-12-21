@@ -114,6 +114,14 @@
    "stand_in": true,
    "provenance": "guess",
    "basis": "Better, Faster, Stronger (level 9; issue 1056, reports 1216, 1461, 2374). \"Find the Webwood Queen\" is an ActivateEntity with no data and TargetGroup 6699 (the Webwood Queen, an elite). In retail the Spiderbot Controller turned the player into a Webwood Spiderbot (Spell4 36101) who sneaked up to her. No client table links the controller's spell (36063) to that disguise and the server does not change a player's model yet, so the step could only be done by defeating the elite. Reaching the queen's own marker, WorldLocation2 25100 (radius 7, read as 15 m), also does the step; the objective's other marker, 25101, is the controller and is not used. Defeating her still counts. Interim: it stays until the spiderbot disguise is built and checked in a client."
+  },
+  {
+   "objective_id": 12734,
+   "quest_id": 6880,
+   "world_locations": [25993],
+   "also": true,
+   "provenance": "derived",
+   "basis": "Fade from Black (level 11; issue 2746, report 3299): 'Find the Augmentation wing of the Recombination Complex' (EnterArea) has no marker, only QuestDirection 110, whose first two entries lie on the same floor (WorldZone 406): WorldLocation2 25459 (radius 25), the west wing, which the server takes as the place, and 25993 (radius 30), the east wing. Each wing holds four Holding Cell Monitors (32827) and one of each of the four Augmented creatures (32981 to 32984), the units of the quest's other steps. A player who entered the east wing found the same room and the step did not count until they crossed to the west one."
   }
  ]
 }

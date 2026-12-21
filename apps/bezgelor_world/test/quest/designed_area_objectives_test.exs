@@ -50,6 +50,26 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     end
   end
 
+  # "Find the Augmentation wing" (12734) is sequential with the three steps after it.
+  describe "report 3299: Fade from Black (6880), either wing is the Augmentation wing" do
+    # WorldLocation2 25459 and 25993, and where the reporter stood, between the two.
+    @west_wing {-3053.172, -851.718, -2372.754}
+    @east_wing {-2818.905, -851.605, -2372.738}
+    @between {-2925.3, -854.4, -2376.2}
+
+    test "entering either wing finds it" do
+      for wing <- [@west_wing, @east_wing] do
+        {info, _out} = PlayerQuests.moved(quest_info(6880, [0, 0, 0, 0]), 22, wing)
+        assert progress(info, 6880) == [1, 0, 0, 0], inspect(wing)
+      end
+    end
+
+    test "the corridor between them does not" do
+      {info, _out} = PlayerQuests.moved(quest_info(6880, [0, 0, 0, 0]), 22, @between)
+      assert progress(info, 6880) == [0, 0, 0, 0]
+    end
+  end
+
   describe "the designed places" do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
@@ -63,6 +83,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  8476,
                  10202,
                  12591,
+                 12734,
                  13147,
                  13714,
                  14979,
@@ -210,7 +231,10 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
   describe "in a zone instance" do
     setup do
       instance_id = 900 + rem(System.unique_integer([:positive]), 90_000)
-      {:ok, _} = InstanceSupervisor.start_instance(22, instance_id, %{id: 22, name: "Test"})
+      {:ok, pid} = InstanceSupervisor.start_instance(22, instance_id, %{id: 22, name: "Test"})
+      # The instance answers once it has loaded Olyssian's spawns; the first load of a run can take
+      # longer than the 10 s an `Instance` call waits.
+      GenServer.call(pid, :info, 50_000)
       MemoryStore.reset(@character_id)
 
       on_exit(fn ->
