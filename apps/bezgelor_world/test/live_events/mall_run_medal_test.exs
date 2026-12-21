@@ -247,7 +247,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   end
 
   test "a goal held to the finish counts in the medal the run ends with: 500 points is silver, 600 with the held nest is gold" do
-    # The Main Event's 300 and the capture's 100, and with the scripts the Mall Slank's 100 (the finale takes it):
+    # Thresholds [360, 480, 540] = 300 + 20, 60 and 80 percent of 300 (the Ferris Wheel's capture, nests and
+    # Mall Slank, 100 each, are the drawn pool's bonus points). The Main Event's 300 and the capture's 100, and
+    # with the scripts the Mall Slank's 100 (the finale takes it):
     # 500, silver. The nest 4488 held to the finish adds 100: 600, gold.
     {silver, out_silver} = ferris_alone([], true)
     assert PublicEvent.medal_points(silver) == 500
@@ -397,7 +399,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
   defp medal_of(points, [b, s, g]), do: Enum.count([b, s, g], &(points >= &1))
 
-  test "the 80% rule puts each recorded run in the medal its recording shows" do
+  # Arithmetic on a hypothetical pool of 1,500 points (the retail scale), not a run of the code: it checks
+  # the shares and the medal of each recorded run on that scale.
+  test "arithmetic only: on a hypothetical 1,500-point retail scale each recorded run is in its recorded medal" do
     retail = [300 + div(1500 * 20, 100), 300 + div(1500 * 60, 100), 300 + div(1500 * 80, 100)]
     assert retail == [600, 1200, 1500]
 
@@ -405,6 +409,24 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
       assert medal_of(points, retail) == medal,
              "recorded run #{run} (#{points} of 1,800) should be medal #{medal} on the retail scale"
     end
+  end
+
+  test "a run's thresholds count the stations it drew: six finished and five drawn count five, and an undrawn definition counts none" do
+    six = [4_609, 4_567, 4_603, 4_537, 4_526, 4_615]
+    finished6 = put_in(definition(), [:run, :finished], six)
+    drawn = Run.draw(finished6, 3)
+    assert length(drawn.run.stations) == 5
+
+    {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+
+    bonus =
+      for id <- Run.scoring_ids(drawn), id != @main, reduce: 0, do: (sum -> sum + e.objectives[id].def.medal_points)
+
+    assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), 300 + ceil_share(bonus, 80)]
+
+    # An undrawn definition scores what an undrawn one with no finished list scores: its opening and Main Event,
+    # and none of the six finished stations (no run has drawn them).
+    assert Run.scoring_ids(finished6) == Run.scoring_ids(put_in(definition(), [:run, :finished], []))
   end
 
   test "a run's thresholds are 20, 60 and 80 percent of its drawn stations' points over the Main Event's 300" do
