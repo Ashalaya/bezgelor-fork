@@ -25,7 +25,6 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})
-    BezgelorWorld.SuperMallOpen.open()
     Application.delete_env(:bezgelor_world, :live_event_calendar_on)
 
     {:ok, account} =
@@ -135,8 +134,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     state: state
   } do
     state = log_in(state, character)
-    # The previous test's teleporter is taken down by the zone a moment after its event closes.
-    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
+    assert unit({@thayd, 1}, 68_654) == nil
     assert updates(mailbox()) == []
 
     # Switched on with the player standing there: the teleporter and Papa Phineas appear, the
