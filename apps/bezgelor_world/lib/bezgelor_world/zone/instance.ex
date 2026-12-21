@@ -2748,27 +2748,27 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:spec_grant, guid, grant}, state),
     do: {:noreply, SpecHooks.grant(state, guid, grant)}
 
-  # Units taken by touch alone (`PassThrough.touch_only?/1`): the Golden Plushie.
-  @touch_only_units [68_341]
-
   # A world vehicle pressed with the activation (the right click sends ClientActivateUnit, F the
   # board) is boarded as F does: the board counts the objective and keeps the unit in view. Counting
   # it as a plain activation spent the unit for the player (`hide_spent_unit/4`), so the board
   # that followed was refused ("the unit is spent for this player").
   @impl true
   def handle_cast({:activate_unit, guid, unit_id, mode, client_cast_id}, state) do
-    case Creatures.get(state.zone_creatures, unit_id, now()) do
+    creature = Creatures.get(state.zone_creatures, unit_id, now())
+
+    cond do
       # A unit taken by touch alone (a Golden Plushie) has no key: a press counts for nothing.
-      %{entity: %{creature_id: creature_id}} = _creature
-      when is_integer(creature_id) and creature_id in @touch_only_units ->
+      touch_only_unit?(creature) ->
         {:noreply, state}
 
-      %{spawn_def: spawn_def} = creature ->
+      match?(%{spawn_def: _}, creature) ->
+        %{spawn_def: spawn_def} = creature
+
         if VehicleSeats.vehicle_spawn?(spawn_def) and not AI.dead?(creature.ai),
           do: {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)},
           else: handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
 
-      _ ->
+      true ->
         handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
     end
   end
@@ -10271,6 +10271,12 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     end)
   end
+
+  # A creature (`Creatures.get/3`, or nil) that is taken by touch alone: a press of it counts for nothing.
+  defp touch_only_unit?(%{entity: %{creature_id: creature_id}}) when is_integer(creature_id),
+    do: PassThrough.touch_only?(creature_id)
+
+  defp touch_only_unit?(_creature), do: false
 
   # The scripts hear a touch of a unit taken only by touch (`on_activate(player, unit, :touch, ctx)`): the
   # Golden Plushie renews the gravity device's effect on the player who takes it.

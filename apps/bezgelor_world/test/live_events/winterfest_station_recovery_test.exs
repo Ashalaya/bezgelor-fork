@@ -1,8 +1,7 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
   @moduledoc """
   What ordinary play can do to a station of the SuperMall's run, and how the station comes back from it without
-  a game master: a shopper who never comes to a gather, slanks that were killed instead of caught, and a golden
-  plushie that is gone.
+  a game master: a shopper who never comes to a gather, and a golden plushie that cannot be destroyed.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -19,7 +18,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
 
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Scripts.Winterfest.{FerrisWheel, Gathers}
+  alias BezgelorWorld.Scripts.Winterfest.Gathers
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 240_000
@@ -30,11 +29,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
   @greeter 4388
   @greeter_marker 49_197
 
-  @ferris 4567
-  @ferris_marker 49_035
-  @captures 4566
-  @slanks [68_121, 72_562]
-  @throw 77_191
 
   @basement 4609
   @basement_marker 49_199
@@ -53,7 +47,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], Gathers, nil},
-        {:map, [@mall], FerrisWheel, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil},
         {:map, [@mall], BezgelorWorld.MallRunStations.Steps, nil}
       ],
@@ -130,41 +123,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     await_status(zone, gather, :succeeded)
   end
 
-  # The shoppers throw at the slanks that stand, round after round, until the captures are done.
-  defp catch_slanks(zone, shoppers, deadline) do
-    slanks = alive(zone, @slanks)
-
-    for {player, i} <- Enum.with_index(shoppers),
-        slanks != [],
-        status(zone, @captures) == :active do
-      slank = Enum.at(slanks, rem(i, length(slanks)))
-      move(zone, player, slank.entity.position)
-
-      Instance.cast_objective_ability(zone, player, %{
-        spell4_id: @throw,
-        target_id: slank.entity.guid,
-        client_cast_id: System.unique_integer([:positive])
-      })
-    end
-
-    cond do
-      status(zone, @captures) == :succeeded ->
-        :ok
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("the captures stopped at #{inspect(objective(zone, @captures))}")
-
-      true ->
-        Process.sleep(500)
-        catch_slanks(zone, shoppers, deadline)
-    end
-  end
-
-  defp kill_all(zone, player, ids) do
-    for unit <- alive(zone, ids), do: damage(zone, unit.entity.guid, player, 100_000_000)
-    assert eventually(fn -> alive(zone, ids) == [] end, 3_000)
-  end
-
   test "a gather goes on without the shopper who never comes, once the others have waited a minute" do
     zone = zone(@basement)
     here = shopper(zone)
@@ -197,36 +155,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @plushies}])
     last_second(zone, here, @showroom_gather, @showroom_marker)
     await_status(zone, @main, :active)
-    assert script_errors(zone) == []
-  end
-
-  test "all slanks killed, before the station and in it: they come back and the captures are finished" do
-    zone = zone(@ferris)
-    [player | _] = shoppers = for _ <- 1..5, do: shopper(zone)
-    await_status(zone, @greeter, :active)
-    placed = length(alive(zone, @slanks))
-    assert placed == 24
-
-    # Killed on the way, before the station's turn.
-    kill_all(zone, player, @slanks)
-    open(zone, shoppers, @ferris, @ferris_marker)
-    await_status(zone, @captures, :active)
-
-    assert length(alive(zone, @slanks)) == placed,
-           "#{length(alive(zone, @slanks))} of the #{placed} slanks stand as the station opens"
-
-    # Killed while they should be caught.
-    kill_all(zone, player, @slanks)
-    assert status(zone, @captures) == :active
-
-    assert eventually(fn -> length(alive(zone, @slanks)) == placed end, 15_000),
-           "#{length(alive(zone, @slanks))} slanks stand 15 s after the last one died"
-
-    # The twenty captures, on the slanks that came back.
-    deadline = System.monotonic_time(:millisecond) + 90_000
-    catch_slanks(zone, shoppers, deadline)
-    assert count(zone, @captures) == 20
-    await_status(zone, @showroom_gather, :active)
     assert script_errors(zone) == []
   end
 

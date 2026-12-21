@@ -18710,10 +18710,6 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   run in its area, so one idle shopper held the run for all. Once somebody has stood at the marker for 60 s (our choice) without a
   break the gather is done (`Scripts.Winterfest.Gathers`): longer than the walk from one station to the next, short
   enough to wait out. How retail treated a missing member is not recorded. Provenance `guess`.
-- **Killed slanks come back** (2026-12-20, designed). The slanks of the Ferris Wheel Heights can be fought, and an
-  instance's units stay dead, so a group that killed all 24 could not finish the captures (4566). The station's slanks
-  and nests are restocked when its gather opens, and its slanks 10 s after the last one died
-  (`Scripts.Winterfest.FerrisWheel`), without loot, as the Doorbuster's presents are. Provenance `guess`.
 - **A station that is out of order** (2026-12-20, designed). A station taken off `run.finished` before a run is not
   drawn: the run plays the others, the Main Event opens, pays and the medal is measured against those stations
   (`test/live_events/mall_run_station_down_test.exs`).
