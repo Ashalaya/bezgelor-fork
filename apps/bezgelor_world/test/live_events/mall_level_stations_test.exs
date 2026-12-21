@@ -12,7 +12,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
   station and in the Main Event (health and level through `BezgelorWorld.LevelScaling.level/1`); the
   run ended with a medal and paid the definition's amount (`MallRunStations.pay/2`, no number of its
   own) once, in the database, also after leaving and after the connection waited; the character's
-  real level and experience are what they were in the database; and a character that enters a zone
+  real level is the database's and its experience is what it was plus the experience the client was told of (the run's rewards, no kill); and a character that enters a zone
   without the boost afterwards plays at its real level 15.
 
   Played as a player plays: the walks to every marker, every station's own play
@@ -179,13 +179,35 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
     Characters.get_character(id)
   end
 
+  # The experience the client was told of so far (ServerExperienceGained: amount and reason), read
+  # from the test process's mailbox without taking anything out of it.
+  defp xp_told do
+    {:messages, messages} = Process.info(self(), :messages)
+
+    for {:sent, :server_experience_gained, data, _} <- messages do
+      r = BezgelorProtocol.PacketReader.new(data)
+      {:ok, total, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+      {:ok, _rest, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+      {:ok, _signature, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+      {:ok, reason, _r} = BezgelorProtocol.PacketReader.read_uint32(r)
+      {total, reason}
+    end
+  end
+
+  # The real level is the database's, and its experience is what it was plus exactly what the client
+  # was told it earned (the run's own rewards, at the real level), and nothing for a kill (a boosted
+  # player earns no kill experience).
   defp assert_real_progress(id, where) do
     row = saved(id)
+    told = xp_told()
 
     assert row.level == @level, "#{where}: the database level is #{row.level}, not #{@level}"
 
-    assert row.total_xp == @start_xp,
-           "#{where}: the database experience is #{row.total_xp}, not #{@start_xp}"
+    assert row.total_xp == @start_xp + Enum.sum(Enum.map(told, &elem(&1, 0))),
+           "#{where}: the database experience is #{row.total_xp}, the run told the client #{inspect(told)} on #{@start_xp}"
+
+    kills = for {amount, 2} <- told, amount > 0, do: amount
+    assert kills == [], "#{where}: a boosted kill gave experience #{inspect(kills)}"
   end
 
   defp play_main_event(zone, player) do
