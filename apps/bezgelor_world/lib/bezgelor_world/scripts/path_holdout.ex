@@ -30,6 +30,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
+    * who its players protect (its plan's `defend`) stand at places of their own, turned to its place, can cast a spell
+      at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran off;
     * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
   use BezgelorWorld.Script, name: "PathHoldout"
@@ -78,14 +80,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     :telemetry.execute([:bezgelor, :path, :holdout, :started], %{count: 1}, telemetry(state))
 
-    defend =
-      if Holdout.defend?(plan),
-        do:
-          for(
-            c <- plan.defend,
-            do: {:spawn, c, offset(position, 4.0), own_level(%{tag: :defend}, c)}
-          ),
-        else: []
+    defend = if Holdout.defend?(plan), do: defenders(plan, position), else: []
 
     limit =
       case Holdout.max_time_ms(plan) do
@@ -100,6 +95,48 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true) ++ starter_look(plan, :running)
 
     {actions, state}
+  end
+
+  # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to its place, in the
+  # window, and at work on the unit it starts with where its plan says so.
+  defp defenders(%{defend_at: [_ | _] = places} = plan, position) do
+    spawns =
+      for {c, at} <- Enum.zip(plan.defend, places),
+          do: {:spawn, c, at, own_level(%{tag: :defend, yaw: facing(at, position)}, c)}
+
+    cast =
+      case plan.defend_cast do
+        %{after_ms: ms} -> [{:timer, :defenders_cast, Holdout.scale(ms)}]
+        nil -> []
+      end
+
+    # (the status sent as it starts is made before they are there: the window lists them from the next one)
+    spawns ++ [{:timer, :status, 1} | cast]
+  end
+
+  defp defenders(plan, position),
+    do:
+      for(c <- plan.defend, do: {:spawn, c, offset(position, 4.0), own_level(%{tag: :defend}, c)})
+
+  # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
+  defp facing({x, _, z}, {lx, _, lz}), do: :math.atan2(-(lx - x), -(lz - z))
+
+  # Each living defender casts the plan's spell at the unit that started it, and again as the cast ends.
+  defp defenders_cast(%{done: true}), do: :ok
+
+  defp defenders_cast(%{plan: %{defend_cast: %{spell: spell}}} = s) do
+    casts =
+      for unit <- Enum.take(s.starter, 1),
+          do: {:cast, {:alive, {:spawned, :defend}}, spell, unit}
+
+    [{:timer, :defenders_cast, cast_ms(spell)} | casts]
+  end
+
+  defp cast_ms(spell) do
+    case BezgelorData.get_spell(spell) do
+      {:ok, %{cast_time: ms}} when is_integer(ms) and ms > 0 -> ms
+      _ -> 1_000
+    end
   end
 
   # The units at its place a quest's holdout can be started with.
@@ -220,6 +257,19 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer(:wave, _data, ctx), do: release_wave(state(ctx), ctx)
 
+  def on_timer(:defenders_cast, _data, ctx), do: defenders_cast(state(ctx))
+
+  def on_timer(:status, _data, ctx) do
+    s = state(ctx)
+    if s.done, do: :ok, else: status(s, ctx)
+  end
+
+  def on_timer({:defender_off, unit}, to, ctx),
+    do: [{:move_to, unit, to, state(ctx).plan.defend_leave.speed}]
+
+  # The defenders who ran off at the end are there: they go, and the run with them.
+  def on_timer(:defenders_gone, _data, _ctx), do: [{:despawn, {:spawned, :defend}}, {:finish}]
+
   def on_timer(:attackers, spawns, ctx) do
     s = state(ctx)
     {spawns ++ leash(s.plan) ++ engage(s), %{s | coming: false}}
@@ -289,7 +339,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # The scripts were reloaded (`ScriptHooks.reloaded/2` unloads a run, which is no map binding): it ends here, or its
   # units would stay and a quest's next run would start beside them. Nothing for a run that is over.
   @impl true
-  def on_unload(ctx), do: finish(state(ctx), :script_cancel, ctx)
+  def on_unload(ctx) do
+    case state(ctx) do
+      # (its defenders were running off)
+      %{done: true} -> [{:despawn, {:spawned, :defend}}]
+      s -> finish(s, :script_cancel, ctx)
+    end
+  end
 
   # A Soldier who leaves the zone (released to a Holo-Crypt, teleported, logged out) leaves the holdout now,
   # while the zone can still reach their client: the area check would only find them gone, and say nothing,
@@ -489,7 +545,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp finish(%{done: true}, _reason, _ctx, _opts), do: :ok
 
-  defp finish(s, reason, _ctx, opts) do
+  defp finish(s, reason, ctx, opts) do
     Logger.info("[PathHoldout] #{label(s)} ended: #{reason} (wave #{s.wave})")
 
     :telemetry.execute(
@@ -505,7 +561,39 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     free = starter_in_use(s, notify, false) ++ starter_look(s.plan, :idle)
 
-    {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers}, {:finish}], %{s | done: true, mode: :inactive}}
+    {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
+     %{s | done: true, mode: :inactive}}
+  end
+
+  # A quest's defenders go with the end, or run off first where the plan says so; the run is over when they are gone.
+  defp defenders_go(%{plan: %{defend_leave: %{} = leave}} = s, ctx) do
+    runs =
+      for unit <- Context.spawned(ctx, :defend),
+          %{alive?: true, position: from} <- [Context.creature(ctx, unit)],
+          do: {unit, off_to(leave, from, s.position)}
+
+    ms = Enum.max(for({unit, to} <- runs, do: run_ms(ctx, unit, to, leave.speed)), fn -> 0 end)
+
+    moves = for {unit, to} <- runs, do: {:timer, {:defender_off, unit}, Holdout.scale(leave.after_ms), to}
+    moves ++ [{:timer, :defenders_gone, Holdout.scale(leave.after_ms) + ms}]
+  end
+
+  defp defenders_go(%{plan: %{objective_id: _}}, _ctx), do: [{:despawn, {:spawned, :defend}}, {:finish}]
+  defp defenders_go(_s, _ctx), do: [{:finish}]
+
+  # Where a defender runs to: the plan's point, or that far straight out from the place.
+  defp off_to(%{to: {_, _, _} = to}, _from, _place), do: to
+
+  defp off_to(%{distance: d}, {x, y, z}, {px, _, pz}) do
+    away = max(:math.sqrt((x - px) ** 2 + (z - pz) ** 2), 0.1)
+    {x + (x - px) / away * d, y, z + (z - pz) / away * d}
+  end
+
+  defp run_ms(ctx, unit, to, speed) do
+    case Context.creature(ctx, unit) do
+      %{position: from} -> max(round(1000 * Context.distance(from, to) / speed), 1)
+      _ -> 0
+    end
   end
 
   defp reward(%{plan: %{objective_id: objective}}, player), do: {:advance_objective, player, objective, 1}

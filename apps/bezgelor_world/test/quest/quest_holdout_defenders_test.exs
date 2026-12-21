@@ -1,0 +1,321 @@
+defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
+  @moduledoc """
+  Who the players of a quest's holdout protect (`BezgelorData.QuestHoldouts`, a record's `defenders`; run by
+  `BezgelorWorld.Scripts.PathHoldout`): in an event of the Defend kind they stand at places of their own round the
+  holdout, are the window's health rings, can work on the unit it started with, lose it by their death, and go when it
+  ends, at once or after they ran off. The record here is the test's own: a step of the client's tables whose event is
+  of the Defend kind, played in an empty zone.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.QuestHoldouts
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.PathHoldout
+
+  defmodule Starter do
+    @moduledoc false
+    use BezgelorWorld.Script, name: "DefendersTestStarter"
+
+    @impl true
+    def on_signal({:spawn, creature_id, position}, _data, _ctx),
+      do: [{:spawn, creature_id, position, %{tag: :test}}]
+
+    def on_signal({:run, plan, players}, _data, _ctx),
+      do: [
+        {:start_script, {:quest_holdout, plan.objective_id}, PathHoldout,
+         %{plan: plan, participants: players, position: plan.position, beacon: nil}}
+      ]
+
+    def on_signal(_name, _data, _ctx), do: :ok
+  end
+
+  # A step of the client's tables of a Defend event (PathSoldierEvent 489, type 1, two waves): "We Built This Sentry"
+  # (8574), its fourth step. The test's own record puts it at its own place, with its own people.
+  @quest 8574
+  @step 15_308
+  @event 489
+  @place {100.0, 0.0, 100.0}
+  # (any object to start it with, any creature to defend, any spell with a cast time, any attacker)
+  @unit 42_939
+  @defender 42_936
+  @other_defender 51_528
+  @spell 52_758
+  @attacker 51_527
+
+  @success 9
+  @fail_defence 2
+  @patience 30_000
+
+  describe "a record's defenders" do
+    test "one creature at every place, or one for each place; a cast and a run-off as given" do
+      plan = QuestHoldouts.from_record(record())
+      assert %{type: 1, defend: [@defender, @defender, @defender], defend_leave: nil} = plan
+      assert plan.defend_at == [{103.0, 0.0, 100.0}, {97.0, 0.0, 102.0}, {97.0, 0.0, 98.0}]
+      assert plan.defend_cast == %{spell: @spell, after_ms: 500}
+
+      plan =
+        QuestHoldouts.from_record(
+          record(%{
+            "creatures" => [@defender, @other_defender, @defender],
+            "cast" => nil,
+            "leave" => %{"after_ms" => 1_000, "speed" => 8, "distance" => 20}
+          })
+        )
+
+      assert %{defend: [@defender, @other_defender, @defender], defend_cast: nil} = plan
+      assert plan.defend_leave == %{after_ms: 1_000, speed: 8.0, to: nil, distance: 20.0}
+
+      plan = QuestHoldouts.from_record(record(%{"leave" => %{"speed" => 8, "to" => [0, 0, 0]}}))
+      assert plan.defend_leave == %{after_ms: 0, speed: 8.0, to: {0.0, 0.0, 0.0}, distance: nil}
+
+      assert_raise ArgumentError, fn ->
+        QuestHoldouts.from_record(record(%{"creatures" => [@defender]}))
+      end
+    end
+
+    test "a record without them has none" do
+      plan = QuestHoldouts.from_record(Map.delete(record(), "defenders"))
+      assert %{defend: [], defend_at: [], defend_cast: nil, defend_leave: nil} = plan
+    end
+  end
+
+  describe "a run" do
+    setup do
+      id = 98_000 + 10 * System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      world_id = 970_000 + System.unique_integer([:positive])
+      zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Starter, nil}])
+      {:ok, id: id, zone: zone}
+    end
+
+    test "they stand at their places turned to the place, are in the window, and work on the unit it started with",
+         %{
+           id: id,
+           zone: zone
+         } do
+      {guid, unit} = ready(zone, id)
+      run(zone, record(), guid)
+      units = await_defenders(zone, 3)
+      plan = QuestHoldouts.from_record(record())
+
+      for at <- plan.defend_at do
+        d = Enum.min_by(units, &distance(&1.entity.position, at))
+        assert distance(d.entity.position, at) < 0.5
+        {yaw, _, _} = d.entity.rotation
+        assert_in_delta angle(yaw - facing(at, @place)), 0.0, 0.05
+      end
+
+      assert Enum.sort(window_units()) == Enum.sort(for d <- units, do: d.entity.guid)
+
+      # (each of them at the unit, 0.5 s after the start, then again as the cast ends)
+      casts = for _ <- 1..3, do: spell_start(await_spell_start(@spell, 3_000))
+
+      assert Enum.sort(for {caster, _} <- casts, do: caster) ==
+               Enum.sort(for d <- units, do: d.entity.guid)
+
+      assert Enum.all?(casts, fn {_, target} -> target == unit end)
+      assert spell_start(await_spell_start(@spell, 4_000)) in casts
+    end
+
+    test "won, they go at once and the step is done", %{id: id, zone: zone} do
+      {guid, _unit} = ready(zone, id)
+      run(zone, record(), guid)
+      await_defenders(zone, 3)
+      win(zone, guid)
+      assert ending() == {@event, @success}
+      assert eventually(fn -> defenders(zone) == [] end, @patience)
+      assert eventually(fn -> objectives(id) == [0, 0, 0, 1, 0] end, @patience)
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+    end
+
+    test "their death loses it, and they go", %{id: id, zone: zone} do
+      {guid, _unit} = ready(zone, id)
+      run(zone, record(), guid)
+      for d <- await_defenders(zone, 3), do: damage(zone, d.entity.guid, guid, 100_000_000)
+      assert ending() == {@event, @fail_defence}
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+      assert objectives(id) == [0, 0, 0, 0, 0]
+    end
+
+    test "with a run-off they go away from the place and then go, and the run is over then", %{
+      id: id,
+      zone: zone
+    } do
+      {guid, _unit} = ready(zone, id)
+      leave = %{"after_ms" => 500, "speed" => 10, "distance" => 15}
+      run(zone, record(%{"leave" => leave}), guid)
+      units = await_defenders(zone, 3)
+      win(zone, guid)
+      assert ending() == {@event, @success}
+
+      # (still there just after the end, running off; then gone)
+      assert length(defenders(zone)) == 3
+      assert script(zone, "PathHoldout") != nil
+
+      assert eventually(
+               fn ->
+                 Enum.all?(units, fn d ->
+                   case Enum.find(defenders(zone, 40.0), &(&1.entity.guid == d.entity.guid)) do
+                     nil ->
+                       true
+
+                     now ->
+                       flat(now.entity.position, @place) > flat(d.entity.position, @place) + 5.0
+                   end
+                 end)
+               end,
+               @patience
+             )
+
+      assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+    end
+  end
+
+  defp record(defenders \\ %{}) do
+    {x, y, z} = @place
+
+    %{
+      "objective_id" => @step,
+      "quest_id" => @quest,
+      "name" => "test",
+      "place" => [x, y, z],
+      "start" => %{"on" => "use", "creature_id" => @unit},
+      "clear_pause_ms" => 1_000,
+      "waves" => [[[@attacker, 1]], [[@attacker, 1]]],
+      "defenders" =>
+        Map.merge(
+          %{
+            "creature_id" => @defender,
+            "at" => [[x + 3, y, z], [x - 3, y, z + 2], [x - 3, y, z - 2]],
+            "cast" => %{"spell" => @spell, "after_ms" => 500}
+          },
+          defenders
+        )
+    }
+  end
+
+  # The player at the place, on the step, and the unit that starts it.
+  defp ready(zone, id) do
+    MemoryStore.save_quest(id, %{
+      id: @quest,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0, 0, 0],
+      checklist: %{},
+      reset: nil
+    })
+
+    {x, y, z} = @place
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 6.0, y, z + 6.0},
+        character: [level: 47],
+        health: 5_000_000
+      )
+
+    :ok = BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    signal(zone, {:spawn, @unit, @place})
+
+    [point] =
+      eventually(
+        fn ->
+          match?([_], creatures_of(zone, @unit, @place, 2.0)) and
+            creatures_of(zone, @unit, @place, 2.0)
+        end,
+        @patience
+      )
+
+    {guid, point.entity.guid}
+  end
+
+  defp run(zone, record, guid) do
+    signal(zone, {:run, QuestHoldouts.from_record(record), [guid]})
+    assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
+  end
+
+  defp signal(zone, name) do
+    [%{id: starter}] = for s <- script_list(zone), s.name == "DefendersTestStarter", do: s
+    Instance.scripts(zone, {:trigger, starter, :on_signal, [name, nil]})
+  end
+
+  # Both waves come and die (the second 1 s after the first is dead, the record's pause).
+  defp win(zone, guid) do
+    for _wave <- [0, 1] do
+      attackers =
+        eventually(
+          fn ->
+            living =
+              for c <- creatures_of(zone, @attacker, @place, 30.0), c.entity.health > 0, do: c
+
+            living != [] and living
+          end,
+          @patience
+        )
+
+      assert attackers
+      for c <- attackers, do: damage(zone, c.entity.guid, guid, 100_000_000)
+    end
+  end
+
+  defp defenders(zone, range \\ 10.0),
+    do: for(c <- creatures_of(zone, @defender, @place, range), c.entity.health > 0, do: c)
+
+  defp await_defenders(zone, count) do
+    assert eventually(fn -> length(defenders(zone)) == count end, @patience),
+           inspect(defenders(zone))
+
+    defenders(zone)
+  end
+
+  defp objectives(id),
+    do: Enum.find_value(MemoryStore.load(id), &(&1.id == @quest && &1.objectives))
+
+  defp ending do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, @patience))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, reason, _} = PacketReader.read_bits(r, 32)
+    {event, reason}
+  end
+
+  # The units of the first status that names some (the one sent as the run starts comes before they are there).
+  defp window_units do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_status, @patience))
+    {:ok, @event, r} = PacketReader.read_bits(r, 14)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+
+    {units, _} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, unit, r} = PacketReader.read_bits(r, 32)
+        {:ok, _value, r} = PacketReader.read_bits(r, 32)
+        {unit, r}
+      end)
+
+    if units == [], do: window_units(), else: units
+  end
+
+  # {caster, primary target} of a ServerSpellStart
+  defp spell_start(data) do
+    r = PacketReader.new(data)
+    {:ok, _cast, r} = PacketReader.read_uint32(r)
+    {:ok, _spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, _root, r} = PacketReader.read_bits(r, 18)
+    {:ok, _parent, r} = PacketReader.read_bits(r, 18)
+    {:ok, caster, r} = PacketReader.read_uint32(r)
+    {:ok, _, r} = PacketReader.read_uint16(r)
+    {:ok, target, _} = PacketReader.read_uint32(r)
+    {caster, target}
+  end
+
+  defp facing({x, _, z}, {lx, _, lz}), do: :math.atan2(-(lx - x), -(lz - z))
+  defp angle(a), do: :math.atan2(:math.sin(a), :math.cos(a))
+  defp flat({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+end
