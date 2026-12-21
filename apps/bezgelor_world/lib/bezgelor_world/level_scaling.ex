@@ -19,6 +19,12 @@ defmodule BezgelorWorld.LevelScaling do
       the client: 10 on a level 50 player gives `GetBasicStats().nEffectiveLevel`
       10, `GetLevel()` 10 and `IsMentoring()` true; 0 clears it.
 
+  Boost: in a world whose flags have bit 8 (the SuperMall, Shade's Eve; `boost_level/2`) a
+  living player below 50 plays at level 50 for as long as it is in the world (`:boost` in its
+  info, set on entry and by the wake, cleared by death). Its base properties are those of level 50
+  and its items' power levels are scaled up by 50 / real level. A boost is not a scaling down: a
+  rallied run never boosts. Stat 11 says 50 while it lasts.
+
   Rally: a normal-difficulty instance created with the rally option (the
   portal dialog's "Rally to Group Level", and every normal dungeon and
   adventure the Group Finder makes, as retail is remembered to have done; no
@@ -53,26 +59,75 @@ defmodule BezgelorWorld.LevelScaling do
       items again.
   """
 
+  @boost_level 50
+  @boost_flag 8
+
   @doc """
-  The level a player plays at: its effective level when scaled, otherwise its
-  real level. `info` is the zone's player info (`:character`, `:effective_level`).
+  The level a player plays at: 50 while it is boosted (below the cap in a world whose flags have
+  bit 8, see `boost_level/2`), else its effective level when scaled, otherwise its real level.
+  `info` is the zone's player info (`:character`, `:boost`, `:effective_level`).
   """
   @spec level(map()) :: pos_integer()
   def level(info) do
     real = real_level(info)
 
-    case Map.get(info, :effective_level) do
-      level when is_integer(level) and level >= 1 and level < real -> level
-      _ -> real
+    cond do
+      Map.get(info, :boost) == true and real < @boost_level ->
+        @boost_level
+
+      is_integer(Map.get(info, :effective_level)) and Map.get(info, :effective_level) >= 1 and
+          Map.get(info, :effective_level) < real ->
+        Map.get(info, :effective_level)
+
+      true ->
+        real
     end
   end
 
-  @doc "The effective level when the player is scaled, otherwise nil."
+  @doc "The effective level when the player is scaled or boosted, otherwise nil."
   @spec effective_level(map()) :: pos_integer() | nil
   def effective_level(info) do
     level = level(info)
-    if level < real_level(info), do: level
+    if level != real_level(info), do: level
   end
+
+  @doc """
+  The level a player below the cap is boosted to in a world whose flags have bit 8 (the
+  SuperMall, 3094; Shade's Eve, 3044), else nil. DERIVED (our inference, see
+  docs/design/designed-values.md): World.json has flag 8 on those two worlds only, and the
+  2015 Shade's Eve guide says the instance is level 50 with anyone below the cap boosted up.
+  """
+  @spec boost_level(non_neg_integer(), pos_integer()) :: pos_integer() | nil
+  def boost_level(world_id, real) when is_integer(real) do
+    flags =
+      case BezgelorData.Store.get_world(world_id) do
+        {:ok, %{flags: flags}} when is_integer(flags) -> flags
+        _ -> 0
+      end
+
+    if Bitwise.band(flags, @boost_flag) != 0 and real < @boost_level, do: @boost_level
+  end
+
+  # The cap on a boosted player's maximum health (property 7) and assault / support ratings
+  # (35, 36). One real level 50 reference kit per class: `Kit.gear(class, 50, :quest)` through
+  # `PlayerProperties.for_character/3` at 50. Health for Warrior (31675) was measured in the matrix's
+  # real-50 runs; the other values are from the same pure stat computation (stats test, LV_RUN=1).
+  # Our guess of the kit (the quest-tier gear of the encounter simulator), not a retail number.
+  @boost_reference %{
+    1 => %{7 => 31675.0, 35 => 7830.309375, 36 => 7830.309375},
+    2 => %{7 => 31675.0, 35 => 4009.879575, 36 => 5162.477175},
+    3 => %{7 => 27820.0, 35 => 7687.1925, 36 => 7687.1925},
+    4 => %{7 => 27850.0, 35 => 3867.87645, 36 => 5020.47405},
+    5 => %{7 => 27850.0, 35 => 3867.87645, 36 => 5020.47405},
+    7 => %{7 => 27820.0, 35 => 7687.1925, 36 => 7687.1925}
+  }
+
+  @doc """
+  The reference cap for a property of a boosted player of a class (see `@boost_reference`), or nil
+  when the class or property has none.
+  """
+  @spec boost_cap(non_neg_integer() | nil, non_neg_integer()) :: float() | nil
+  def boost_cap(class, property), do: get_in(@boost_reference, [class, property])
 
   @doc """
   The effective level to keep for a request: nil (not scaled) for 0 or a

@@ -174,14 +174,18 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
-      a battleground's victory points), `{:public_event, :owner, event_id,
+      a battleground's victory points), `{:public_event, :drain, event_id,
+      {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
+      with an optional attacker credited for them: `{objective_id, amount, attacker}`),
+      `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
       `{:public_event, :complete, event_id, :success | :failure}` - the zone's
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at
       the end; the event's scripts hear the hooks and map scripts
-      `on_public_event_finish`.
+      `on_public_event_finish`. `{:public_event, :stop, event_id, :reset}` ends it quietly instead:
+      no result, no reward (the run's players are gone).
     * `{:set_phase, phase}` - the script's own encounter phase (its
       `on_signal(:phase, phase, ctx)`); world phasing (who sees what) comes
       later and is refused with a warning (`{:world_phase, ...}`)
