@@ -149,4 +149,45 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     assert [%{position: ^point}] = Caster.telegraphs(barrage, thrower, point)
     assert [%{position: @pos}] = Caster.telegraphs(barrage, thrower)
   end
+
+  # TelegraphDamage.telegraphDamageFlags 0x100: the ground reticle, drawn while the player aims. Its row
+  # (11101) has targetTypeFlags 1 (the caster), so the shape was placed under the thrower, 15 m from where the
+  # potion was thrown.
+  @reticle 0x100
+
+  defp rows(spell4_id), do: Store.get_spell4_telegraphs(spell4_id)
+
+  defp flags(row), do: Map.get(row, :targetTypeFlags) || 0
+  defp reticle?(row), do: Bitwise.band(Map.get(row, :telegraphDamageFlags) || 0, @reticle) != 0
+
+  test "a thrown potion's ground reticle (flag 0x100 on a caster row) is at the point it was thrown to" do
+    {:ok, potion} = Store.get(:spells, 35_169)
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(15.0)
+
+    assert Enum.any?(rows(35_169), &(reticle?(&1) and Bitwise.band(flags(&1), 0xA) == 0))
+    telegraphs = Caster.telegraphs(potion, thrower, point)
+    assert Enum.all?(telegraphs, &(&1.position == point)), inspect(telegraphs)
+    # Without a point it stays on the caster.
+    assert Enum.all?(Caster.telegraphs(potion, thrower), &(&1.position == @pos))
+  end
+
+  test "Voidspring and Tether Mine's rows lie where they did: the target or field rows at the point, the rest as before" do
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(15.0)
+
+    for id <- [39_134, 38_860, 35_169] do
+      {:ok, spell} = Store.get(:spells, id)
+
+      placed =
+        Enum.zip(rows(id), Caster.telegraphs(spell, thrower, point))
+        |> Enum.map(fn {row, t} -> {row, t.position} end)
+
+      for {row, position} <- placed do
+        at_point? = Bitwise.band(flags(row), 0xA) != 0 or flags(row) == 0 or reticle?(row)
+        expected = if at_point?, do: point, else: @pos
+        assert position == expected, "Spell4 #{id}, row #{Map.get(row, :ID)}: #{inspect(position)}"
+      end
+    end
+  end
 end
