@@ -12,6 +12,8 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Characters, Inventory}
+  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.Packets.World.ServerVendorItemsUpdated
   alias BezgelorWorld.{LiveEvents, Vendor}
   alias BezgelorWorld.Handler.VendorPurchaseHandler
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, LiveEventHooks}
@@ -357,6 +359,30 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       end
     end
 
+    for {item, price} <- @own_prices do
+      test "item #{item} bought three at a time takes three times #{price} ColdCash, as before its window showed the price",
+           ctx do
+        item = unquote(item)
+        price = unquote(price)
+        index = Enum.find(ctx.items, &(&1.item_id == item)).index
+        payload = <<index::little-32, 3::little-32>>
+        state = ctx.state
+
+        # One ColdCash short of three: refused, nothing taken.
+        assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, 3 * price - 1)
+        assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)
+        assert cold_cash(ctx.character.id) == 3 * price - 1
+
+        # Exactly three prices: bought, and nothing left.
+        assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, 1)
+
+        assert {:reply_multi_world_encrypted, _packets, ^state} =
+                 VendorPurchaseHandler.handle(payload, state)
+
+        assert cold_cash(ctx.character.id) == 0
+      end
+    end
+
     test "with too little ColdCash it is refused and takes nothing", ctx do
       item = 85_120
       price = Map.fetch!(@prices, item)
@@ -369,6 +395,147 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)
       assert cold_cash(ctx.character.id) == price - 1
       refute Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
+    end
+  end
+
+  # The vendor window draws a price from the client's own item row unless the packet gives the item an
+  # extra cost (`Vendor.open/2`, WildStar64 0x14047aba0), so our two own-priced goods, which have no client
+  # buy price, showed 1 copper. Their packet entries carry the designed price as a currency cost; nothing
+  # else of any vendor's packet does.
+  describe "the vendor window's price of the two goods of our own" do
+    defp packet(creature), do: elem(Vendor.open(creature, 1), 1)
+
+    # What `Vendor.open/2` makes the shop of: the published vendor of the creature, else its stock list.
+    defp source_items(creature) do
+      case BezgelorData.Store.get_entity_vendor(creature) do
+        {:ok, vendor} ->
+          vendor.items
+
+        :error ->
+          case Vendor.stock(creature) do
+            {:ok, shop} -> shop.items
+            :error -> []
+          end
+      end
+    end
+
+    defp encode(packet) do
+      assert {:ok, writer} = ServerVendorItemsUpdated.write(packet, PacketWriter.new())
+      PacketWriter.to_binary(writer)
+    end
+
+    test "each carries its designed price as a ColdCash extra cost, in the first slot only" do
+      items = packet(@vendor).items
+
+      for {item, price} <- @own_prices do
+        entry = Enum.find(items, &(&1.item_id == item))
+
+        assert Map.get(entry, :extra_cost1) == %{
+                 type: 2,
+                 quantity: price,
+                 item_or_currency_id: @cold_cash
+               },
+               "item #{item}: #{inspect(entry)}"
+
+        refute Map.has_key?(entry, :extra_cost2), "item #{item} has a second extra cost"
+      end
+    end
+
+    test "the 67 goods the client prices in ColdCash carry none" do
+      items = packet(@vendor).items
+      assert length(items) == length(@own_stock ++ @stock)
+
+      for item <- items, item.item_id in @stock do
+        refute Map.has_key?(item, :extra_cost1), "item #{item.item_id} carries an extra cost"
+        refute Map.has_key?(item, :extra_cost2), "item #{item.item_id} carries an extra cost"
+      end
+    end
+
+    test "the stock a purchase reads (the session's) carries no extra cost, which would be charged once, not per quantity" do
+      _ = packet(@vendor)
+      stock = Vendor.stock(@vendor) |> elem(1)
+
+      for item <- stock.items do
+        refute Map.has_key?(item, :extra_cost1), "item #{item.item_id}"
+      end
+    end
+
+    test "across every vendor, exactly these two entries differ from the stock the shop is made of" do
+      creatures =
+        for table <- [:vendor_inventories, :entity_vendors],
+            vendor <- BezgelorData.Store.list(table),
+            creature = Map.get(vendor, :creature_id),
+            creature != nil,
+            uniq: true,
+            do: creature
+
+      assert length(creatures) > 100
+
+      changed =
+        for creature <- creatures,
+            {:ok, opened} <- [Vendor.open(creature, 1)],
+            source = source_items(creature),
+            item <- opened.items,
+            Enum.find(source, &(&1.index == item.index)) != item,
+            do: {creature, item.item_id}
+
+      assert Enum.sort(changed) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
+             "window entries that differ from the shop's stock: #{inspect(changed)}"
+    end
+
+    test "another vendor's packet is byte for byte the one its stock gives" do
+      creature =
+        BezgelorData.Store.list(:vendor_inventories)
+        |> Enum.map(& &1.creature_id)
+        |> Enum.find(&(&1 != @vendor and match?({:ok, %{items: [_ | _]}}, Vendor.stock(&1))))
+
+      assert creature
+      assert {:ok, shop} = Vendor.stock(creature)
+
+      plain = %ServerVendorItemsUpdated{
+        guid: 1,
+        categories: shop.categories,
+        items: shop.items,
+        sell_price_multiplier: shop.sell_price_multiplier,
+        buy_price_multiplier: shop.buy_price_multiplier
+      }
+
+      assert encode(packet(creature)) == encode(plain)
+    end
+
+    test "the salesbot's packet differs from its plain stock only in the two entries' extra cost bits" do
+      assert {:ok, shop} = Vendor.stock(@vendor)
+
+      plain = %ServerVendorItemsUpdated{
+        guid: 1,
+        categories: shop.categories,
+        items: shop.items,
+        sell_price_multiplier: shop.sell_price_multiplier,
+        buy_price_multiplier: shop.buy_price_multiplier
+      }
+
+      with_costs = encode(packet(@vendor))
+      without = encode(plain)
+
+      assert byte_size(with_costs) == byte_size(without)
+      assert with_costs != without
+
+      # The same packet with the two costs written back into the plain items is the packet.
+      costs =
+        for {item, price} <- @own_prices,
+            into: %{},
+            do: {item, %{type: 2, quantity: price, item_or_currency_id: @cold_cash}}
+
+      rebuilt = %{
+        plain
+        | items:
+            Enum.map(
+              plain.items,
+              &if(c = costs[&1.item_id], do: Map.put(&1, :extra_cost1, c), else: &1)
+            )
+      }
+
+      assert encode(rebuilt) == with_costs
     end
   end
 
