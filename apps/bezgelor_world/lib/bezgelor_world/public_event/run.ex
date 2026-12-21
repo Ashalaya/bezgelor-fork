@@ -97,8 +97,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
   @doc """
   The steps a run can score points in, flattened to objective ids: its opening, the stations it drew
   that are finished (`run.finished`, so a station not on the list never counts, drawn or not), and its
-  Main Event. A definition that has not been drawn has no stations to score: only its opening and its
-  Main Event count. The medal thresholds of a run are the share of the points of these steps and of the
+  Main Event. The medal thresholds of a run are the share of the points of these steps and of the
   objectives that open beside them (`BezgelorWorld.PublicEvent.run_thresholds/1`). The definition's
   static `sequence` is not used: it is the undrawn list and has no finished station it leaves out.
   """
@@ -107,8 +106,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
     run = Map.get(definition, :run) || %{}
     finished = Map.get(run, :finished)
 
-    # The stations the run drew (`draw/2`); an undrawn definition draws none, so the finished pool never counts.
-    stations = Map.get(run, :stations) || []
+    stations = Map.get(run, :stations) || pool(definition)
 
     stations =
       case finished do

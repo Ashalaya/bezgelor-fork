@@ -411,7 +411,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "a run's thresholds count the stations it drew: six finished and five drawn count five, and an undrawn definition counts none" do
+  test "a run's thresholds count the stations it drew: six finished and five drawn give the thresholds of the five" do
     six = [4_609, 4_567, 4_603, 4_537, 4_526, 4_615]
     finished6 = put_in(definition(), [:run, :finished], six)
     drawn = Run.draw(finished6, 3)
@@ -423,10 +423,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
       for id <- Run.scoring_ids(drawn), id != @main, reduce: 0, do: (sum -> sum + e.objectives[id].def.medal_points)
 
     assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), 300 + ceil_share(bonus, 80)]
-
-    # An undrawn definition scores what an undrawn one with no finished list scores: its opening and Main Event,
-    # and none of the six finished stations (no run has drawn them).
-    assert Run.scoring_ids(finished6) == Run.scoring_ids(put_in(definition(), [:run, :finished], []))
   end
 
   test "a run's thresholds are 20, 60 and 80 percent of its drawn stations' points over the Main Event's 300" do
