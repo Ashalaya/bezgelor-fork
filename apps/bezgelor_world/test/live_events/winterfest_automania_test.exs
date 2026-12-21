@@ -337,7 +337,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
 
   # The 210 s gate is no time goal: a station whose gate ran out is still won when its displays are
   # examined after it (it costs only the bonus).
-  defp stations_won(e), do: e.run_wins |> Map.get(1, MapSet.new()) |> MapSet.size()
+  defp stations_won(e), do: length(BezgelorWorld.MallRunStations.won_stations(e))
 
   test "displays examined in time win the station" do
     e = at_the_station()
@@ -360,7 +360,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     assert e.objectives[@gate].status == :failed
 
     assert stations_won(e) == 1,
-           "the station was not won after its gate failed: #{inspect(e.run_wins)}"
+           "the station was not won after its gate failed: #{inspect(BezgelorWorld.MallRunStations.won_stations(e))}"
   end
 
   test "the Chua display alone is not the station: it is won only with the whole display step" do
@@ -368,7 +368,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
     e = examine(e, @player.guid, @chua_display)
     assert e.objectives[@chua].status == :succeeded
     assert e.objectives[@displays].status == :active
-    assert stations_won(e) == 0, "the Chua display alone won the station: #{inspect(e.run_wins)}"
+    assert stations_won(e) == 0, "the Chua display alone won the station"
 
     {e, _} = examine_all(e)
     assert e.objectives[@displays].status == :succeeded

@@ -18747,8 +18747,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`, `PublicEvent.run_completed`
   and `Zone.PublicEvents` (`{:run_pay, ...}` to the reward path). Status: designed, retail amounts seen where stated.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
-  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement),
-  4567 (Ferris Wheel Heights) and 4526 (AutoMania), so a run draws all three, in any order, then the Main Event. The
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4567 (Ferris Wheel Heights),
+  4603 (Shop Till You Drop) and 4537 (Doorbuster), so a run draws all three, in any order, then the Main Event. The
   Ferris Wheel Heights and AutoMania are stations like the others: their gathers (4567 and 4526) and their counting
   steps (4566 and 4568 with 5102) are steps of the pool, and each gather opens when the run comes to it, after the
   stations drawn before it (`Scripts.Winterfest.FerrisWheel`, `Scripts.Winterfest.AutoMania`). The client's rows say
@@ -18769,7 +18769,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   objectives a script opens with one of those (`offers`: the Ferris Wheel's two optional goals 4488 and 4489,
   100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
   the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the three
-  finished stations the run offers 800 points above the 300, so the thresholds are 460, 780 and 1100:
+  finished stations the run offers 800 points above the 300, so the thresholds were 460, 780 and 1100 (a five-station
+  list at shares 20, 60, 100; the current three-station thresholds, 480, 840 and 1,020 at shares 20, 60, 80, are in the
+  pay section above):
   * the Bargain Basement offers 200 (its goal 4608, which succeeds with the plushies, and the bobbleheads 4572);
   * the Ferris Wheel offers 300 (its capture step 4566, the nests 4488 and the Mall Slank 4489);
   * AutoMania offers 300 (its display step 4568, its 210 s gate 4527 and "don't die" 4525).

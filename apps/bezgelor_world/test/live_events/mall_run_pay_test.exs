@@ -148,15 +148,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = step({e, out}, gather)
 
     # The gather is not the station: nothing is won yet, nor in the middle of it.
-    assert e.run_wins == %{}
+    assert Stations.won_stations(e) == []
     assert pays(out) == []
 
     {e, out} = Enum.reduce(middle, {e, out}, &step(&2, &1))
-    assert e.run_wins == %{}, "a step in the middle of a station was counted as a win"
+    assert Stations.won_stations(e) == [], "a step in the middle of a station was counted as a win"
     assert pays(out) == []
 
     {e, _out} = Enum.reduce(last, {e, out}, &step(&2, &1))
-    assert e.run_wins == %{@a.character_id => MapSet.new([Run.station_id(run, first)])}
+    assert Stations.won_stations(e) == [Run.station_id(run, first)]
 
     # A kill is progress, never a win: the Main Event's units dying pay nothing until 4577 succeeds.
     {e, out} = start(3, [@a]) |> stations_only() |> clear_stage(5060, @a.guid)
@@ -290,8 +290,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.status == :active
     assert pays(out) == []
 
-    assert e.run_wins[@a.character_id] |> Enum.sort() ==
-             Stations.drawn_ids(definition, drawn) |> Enum.sort()
+    assert Enum.sort(Stations.won_stations(e)) == Stations.drawn_ids(definition, drawn) |> Enum.sort()
 
     {e, out} = finale({e, out}, @a.guid)
 
@@ -310,7 +309,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert e.status == :active
     assert pays(out) == []
-    assert e.run_wins[@a.character_id] |> Enum.sort() == Enum.sort([@bargain, @ferris])
+    assert Enum.sort(Stations.won_stations(e)) == Enum.sort([@bargain, @ferris])
 
     {e, out} = finale({e, out}, @a.guid)
 

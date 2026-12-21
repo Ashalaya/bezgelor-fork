@@ -149,6 +149,28 @@ defmodule BezgelorWorld.MallRunStations do
     end
   end
 
+  @doc """
+  The stations of the drawn run `e` (a `PublicEvent` with a run) that are won: every objective of the station's last
+  step has succeeded, and its time goal (`run.time_goals`) has not failed. A station whose clock ran out is won
+  when its steps are (the clock costs only its bonus). Returns station ids in the drawn order.
+  """
+  def won_stations(e) do
+    statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+
+    for group <- e.definition.run.stations,
+        station = Run.station_id(e.definition, group),
+        Run.station_done?(e.definition, station, statuses),
+        not timed_out?(e, station, statuses),
+        do: station
+  end
+
+  defp timed_out?(e, station, statuses) do
+    case Run.time_goal(e.definition, station) do
+      nil -> false
+      goal -> Map.get(statuses, goal) == :failed
+    end
+  end
+
   @doc "The station ids a run of `definition` may draw."
   def finished(definition), do: definition.run.finished
 

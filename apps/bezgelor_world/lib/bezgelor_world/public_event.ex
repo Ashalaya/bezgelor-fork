@@ -88,7 +88,6 @@ defmodule BezgelorWorld.PublicEvent do
             objectives: %{},
             members: %{},
             participants: %{},
-            run_wins: %{},
             run_paid: false,
             units: %{},
             virtual_items: %{},
@@ -1765,7 +1764,6 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp after_status({e, out}, o, :succeeded, now) do
-    {e, out} = run_step_won({e, out}, o.id)
     {e, out} = event_phases(e, out, {:succeeded, o.id})
 
     cond do
@@ -1789,59 +1787,11 @@ defmodule BezgelorWorld.PublicEvent do
        else: {e, out}
   end
 
-  # The definition's `run` (`BezgelorWorld.PublicEvent.Run`): a step of the run that succeeded. The last step of
-  # a station is a station won: it is counted for every character that is a member of the event now
-  # (`run_wins`, by character id, so a short disconnect does not lose it). The step that completes the Main
-  # Event completes the run, and the run pays then, once (`run_paid`): `{:run_pay, guid, character_id, actions}`
-  # for each member present, where `actions` is the medal's pay (`Run.payout/2`: ColdCash, an OmniBit and
-  # the medal's bag). A step in the middle of a station, a station's optional
-  # objective and a failed step pay nothing, and neither does a run that is lost or abandoned. What the zone
-  # does with the pay is its business: this module stays pure. An event without a `run` reports nothing.
-  defp run_step_won({e, out}, id) do
-    run = Map.get(e.definition, :run)
-
-    cond do
-      run == nil or Map.get(run, :reward) == nil ->
-        {e, out}
-
-      # (the Main Event's objective ends the event: the pay is taken when the event finishes, after the
-      # goals held to the end have settled, in `finish_out/3`)
-      id == Run.main_objective(run) ->
-        {e, out}
-
-      true ->
-        case Run.station_won(e.definition, id) do
-          nil ->
-            {e, out}
-
-          station ->
-            statuses = Map.new(e.objectives, fn {objective_id, o} -> {objective_id, o.status} end)
-
-            if station_timed_out?(e, station) or
-                 not Run.station_done?(e.definition, station, statuses),
-               do: {e, out},
-               else: {record_station_won(e, station), out}
-        end
-    end
-  end
-
-  # A station whose time goal failed moved the run on without being won (the Bargain Basement's
-  # script succeeds its count when the four minutes run out): it pays nothing.
-  defp station_timed_out?(e, station) do
-    case Run.time_goal(e.definition, station) do
-      nil -> false
-      goal -> match?(%{status: :failed}, e.objectives[goal])
-    end
-  end
-
-  defp record_station_won(e, station) do
-    wins =
-      for {_guid, cid} <- e.members, is_integer(cid), reduce: e.run_wins do
-        acc -> Map.update(acc, cid, MapSet.new([station]), &MapSet.put(&1, station))
-      end
-
-    %{e | run_wins: wins}
-  end
+  # The definition's `run` (`BezgelorWorld.PublicEvent.Run`) pays once, when the event finishes with success (see
+  # `finish_out/3`): `{:run_pay, guid, character_id, actions}` for each member, where `actions` is the medal's pay
+  # (`Run.payout/2`: ColdCash, an OmniBit and the medal's bag). Nothing is recorded per station or per step; a
+  # station's win is read from its objectives (`Run.station_done?/3`). What the zone does with the pay is its
+  # business: this module stays pure.
 
   defp run_completed({%{run_paid: true} = e, out}), do: {e, out}
 
