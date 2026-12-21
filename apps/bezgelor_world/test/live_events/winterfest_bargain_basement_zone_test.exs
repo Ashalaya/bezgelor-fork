@@ -384,13 +384,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
              flunk("no renewal: #{inspect(auras(zone, player))}")
 
     assert aura(zone, player, @device_spell) == nil, "the device's aura stands beside its twin"
+    # (one aura for each of the spell's two modifiers)
+    held = Enum.count(auras(zone, player), &(&1 == @renewal_spell))
+    assert held == 2
     assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
 
     # The factor is the device's, applied once, whatever the number of renewals.
     Process.sleep(2_000)
     take(zone, player, second)
     Process.sleep(300)
-    assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == 1
+    assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == held, "the twin stands twice"
     assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
 
     jumps = for {129, base, v} <- properties(collect_packets(300)), do: v / base
