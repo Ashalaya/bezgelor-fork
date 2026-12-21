@@ -3615,14 +3615,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Quest2 rows whose `periodicQuestGroupId` is the group, all of them category 69 (Holiday) and of one side's
   `questPlayerFactionEnum` (0 Exile, 1 Dominion). `designed_holiday_dailies.json` holds the sets; the day is the quest
   day of the other dailies (the 10:00 UTC reset, `Quest.QuestLog.next_reset/2` `CalculateResetTimes`).
-  The choice of **which quests** of a group a day offers is ours (no client table states it): the group's quests in
-  **id order**, turned by **one quest a day** — the day's number of days since the Gregorian epoch (`Date.to_gregorian_days/1`)
-  modulo the group's size — and the first `offer` of them. So every player of a faction gets the same quests on a day, a
-  restart changes nothing, every day is another draw, and every quest of a group comes up within as many days as the
-  group has. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
-  `BezgelorWorld.Quest.HolidayDailies` (`@designed`), `QuestLog.accept/3` (refusal `:not_offered_today`),
+  The choice of **which quests** of a group a day offers is the client's, not ours: it draws them with its Mersenne
+  Twister from the group's id and the DailyRandomSeed of ServerQuestInit (`BezgelorCore.PeriodicDraw`, read from the
+  client). The server sends the seed the player's login gave (`Quest.QuestLog.seed/2`; the day's number, `daily_seed/1`,
+  for a login of a new day), and draws the same quests from it, so a daily a giver shows is one the accept takes. Over the
+  days every quest of a group comes up. A daily completed today is left out until its reset (`QuestLog.next_reset/2`, 10:00 UTC). Where:
+  `BezgelorWorld.Quest.HolidayDailies`, `BezgelorCore.PeriodicDraw`, `QuestLog.accept/3` (refusal `:not_offered_today`),
   `apps/bezgelor_data/priv/data/designed_holiday_dailies.json` (derived). Status: derived for the sets, groups, counts and
-  quests; guess for the selection order and the one-a-day turn (ours, not from the data). The sets are offered only
+  quests; derived for the draw, with the client's weights (periodicQuestWeight 1 for all 231 periodic quests of the client's
+  table, PeriodicQuestGroup weight 1 for groups 88 to 91; the group weight only chooses between groups, and both Winterfest
+  groups of a set are offered) (the client's own rule, read from its code at 0x14048a578 and checked against the six contracts players were seen to ask for with seed 0). The sets are offered only
   while Winterfest is on (`BezgelorWorld.LiveEvents.active?/1`). "Commercial Caroling" (10459, 10460) is Quest2 category
   52 and no group, and "To the Lofty Outlet" (9829, 9830) has no group either: neither is in the rotation.
 
@@ -3631,8 +3633,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   10432, Skinflint Savings 10447 / 10448).
   * *QuestObjective flag 0x4 means the step counts a unit again, and only these objectives read it.* The four dailies'
     eight steps (QuestObjective 21083, 21094, 21095, 21096, 21097, 21115, 21135, 21136) ask for more uses (8 or 6)
-    than the world places units of the step (6 plushies, 3 proselytizers in Illium and 1 watcher in Thayd, 1 Failed
-    Delivery, 3 customers), and each carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
+    than the world places units of the step. The placed rows of `designed_live_event_spawns.json` (the city decoration
+    captures of PR #408 included; counted per capital, all rows of the event) are: plushies 61 in Illium (72197 x7,
+    72198 x10, 72231 x14, 72232 x15, 72233 x8, 72234 x7) and 46 in Thayd (72197 x7, 72198 x10, 72231 x8, 72232 x6,
+    72233 x6, 72234 x9); Dominion's proselytizers 26 in Illium (72248), Exile's watchers 23 in Thayd (72257); Failed
+    Deliveries 27 in Illium (72269) and 35 in Thayd (72283); Hesitant Customers 38 in each (Illium 72379 x13, 72388 x11,
+    72389 x14; Thayd 72519 x11, 72520 x12, 72521 x15). Of the event's rows, the city decoration captures of PR #408
+    (731517926) replaced 46 of ours and added 432 (Illium 246, Thayd 186). The play test (`winterfest_dailies_b_play_test.exs`) takes these
+    counts from the rows at run time and asserts that the units in reach are exactly the rows in reach. Each step
+    still carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
     $m(creature=24251)", quest 5593, the mine 24251) carries the same flag and the recorded behaviour of that quest is
     one count per mine ("ActivateEntity counts a unit once per player", above), so reading it for every quest with the
     flag regressed quest 5593 and its tests. The reading is scoped to the objective ids in
@@ -3645,10 +3654,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the conversion's proxied spell (83227 Illium / 83245 Thayd) carries a DespawnUnit row on the unit it converted
     (Spell4Effects 219771 / 219837, delayTime 12000); and the package spell 83263 takes its delivery out after 500 ms
     (219891). None of them makes the unit come back, and a step that needs more uses of fewer units than the world
-    places could never be finished. The spawns of the 6 plushies in each capital, of the 3 proselytizers, and of the
-    Concerned Wood Watcher therefore carry `respawn_time_ms` 3000 (`designed_live_event_spawns.json`), a value of ours:
-    long enough for the DespawnUnit to have taken the unit and short enough for a player to wait it out, and matched to
-    the conversion spell's own 5 s cooldown. No client row states a respawn; a replacement unit and a unit that stays
+    places could never be finished. The placed rows of these ids carry `respawn_time_ms` 30000 in
+    `designed_live_event_spawns.json`, copied from the captures' source (PR #408), not the 3000 ms this entry first
+    chose: a value of ours that the file does not carry. The conversion's DespawnUnit takes the unit out 12 s after the cast, and at 30 s it
+    comes back once it has gone. The 30000 ms of the captures stays (decided 2026-12-20): each capital places far more units than a step counts, so the wait never holds a player up. No client row states a respawn; a replacement unit and a unit that stays
     converted are both possible in retail, and the data names neither. Status: designed.
   * *The conversion and package abilities reach 20 m.* No table grants the player the conversion spell (Spell4 83225 /
     83244 "Call Educational Hologram") or the package spell (83263 "Package Collection"); they are put on the quest
@@ -3938,6 +3947,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   nothing is offered. Basis: rotations, durations and amounts reported by a contributor from retail captures, not
   published or checked. Where: `Rewards.Rotations`. Status: reference (on the contributor's account) and designed;
   not tried in a client.
+
+- **The rotating quests of the day are drawn from a hash of the quest day** (`ServerQuestInit` DailyRandomSeed,
+  `:erlang.phash2` of the day number over 32 bits; a day turns at 10:00 UTC). The client draws by itself which quests
+  of a PeriodicQuestGroup are on offer, seeding its generator with the group's id plus this number (client
+  0x14048a676), so a fixed number offers the same quests every day. That it changes daily and is the same for
+  everyone: the field's name and the once-a-day offers the 2015 and 2017 guides describe. Retail's own numbers are not
+  known; the hash is ours. A player who stays online past 10:00 UTC sees the new offers after the next login
+  (ServerQuestPeriodicReset is not sent): the session keeps the number its client got, and `seed/2` gives it to what
+  has to know the player's offers. Where: `quest/quest_log.ex` `daily_seed/1`, `seed/2`. Status: designed.
+
+- **81 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
+  see them through: 25 have a step it does not count (a battleground, a veteran adventure, two Prime expeditions,
+  Prime Sanctuary of the Swordmaiden), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
+  have nobody to hand them in to. The player is told so; a quest already in the log stays. Where:
+  `quest/unserved_dailies.ex`. A test fails for a quest
+  whose reason no longer holds. Status: designed, each to be taken out then.
 
 - **A rotation essence quest reward (Quest2Reward type 10, the 86 level 50 dailies and weeklies: `objectId` 0,
   `objectAmount` 24, 40 or 240) pays the amount in the essence of the day, chosen by `rem(quest day, essences)` over
@@ -12636,6 +12661,50 @@ Nexus Survival Kit, had been salvaged into materials).
   dump's `item_containers` or `item_salvages`. Recorded retail openings would
   help establish the actual pools, quantities and odds.
 
+- **Winterfest Promotional Pack (85133, silver), Winterfest Bonus Bag
+  (85134, gold) and Proto-Bow Collection (85108) give one item per
+  opening.** One roll per bag, one kind of item, no currency: no opening
+  seen in the recordings (7 packs, 4 bags) paid ColdCash, gold or any
+  other currency. `Crafting.LootBags.roll_pick/3` picks a group by weight,
+  then one alternative of the group with equal chance. Bronze has no bag:
+  none was seen.
+
+  | Bag | Group | Weight | Mark |
+  |---|---|---|---|
+  | Pack | 2 x Proto-Bow Collection (85108) | 4 | seen 4 of 7 |
+  | Pack | 5 x Winterfest Cider (85114), a consumable | 1 | seen 1 of 7 |
+  | Pack | Winterfest Festive Emblem (50448), decor | 1 | seen 1 of 7 |
+  | Pack | Winterfest Sno-Blo-Matic (50436), decor | 1 | seen 1 of 7 |
+  | Bag | a Superb Winterfest hat of the opener's armour class (assault or support, equal chance) | 3 | seen 3 of 4 |
+  | Bag | Papa Phineas's Jacket (84811), costume | 1 | seen 1 of 4 |
+  | Collection | one of the six Proto-Bows (85102 to 85107), equal chance | 1 each | six exist; orange and purple seen |
+
+  **Provenance: guess** for every weight (the counts seen, not the retail
+  chances), **our choice**. Basis: the recordings listed in the Winterfest
+  bag evidence note (7 pack and 4 bag openings). The Sno-Blo-Matic is
+  50436, the twin of the Festive Emblem 50448 that was seen (it has no
+  binding, `bind_flags` 0, like 50448); 85318 has the same name and binds
+  on pickup (`bind_flags` 8, the bind-on-pickup bit, as the blue Emblem
+  85306 does), and the recording does not tell the two apart. Both map to
+  a housing decor (Item2HousingDecor), and the opening sends the decor
+  straight to the crate (the recording says "sent to your Crate"); only
+  the pack's own two decor items go there, decor from any other bag stays
+  in the bags. Side effect, kept as `add_item_to_crate` already works for
+  any decor item: the crate step makes the opener's residence when the
+  character has none. When the crate refuses (the owned-decor limit is
+  reached) the item stays in the bags. Hats: seen only at level 50 and for
+  light and medium armour (Merrymaker's Cover, Reveler's Cap, Reveler's
+  Cover). Inferred from the item rows (provenance guess, basis Item2 85494
+  to 85528): heavy armour has the Carouser's Cap and Hat (no Cover exists
+  for it; the Hat is taken as its second hat); a character below level 50
+  gets the highest level step it has reached (Exceptional 40, Fine 30,
+  Polished 20, plain 10), below level 10 the plain step; medium armour's
+  third hat (Reveler's Hat) is left out. The Bonus Bag's other five
+  costume pieces (84810, 84812 to 84815) and other decor are not in the
+  bag: only what was seen. Not known: the real chances; whether a
+  heavy-armour player is shown a Hat or a Cover; the item a Bonus Bag's
+  "snow globe" and "poster" came from.
+
 - **Challenger's Gear Bags (85149–85236) and Gear Crates (85237–85244)
   each give one item for the opener's class.** The tooltips specify the
   slot for named bags and the quality for both kinds. A named bag has a
@@ -18367,14 +18436,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
-- **The Sky Remodel (85125) is sold for 75 ColdCash, and it unlocks the sky** (2026-12-19). Using the item completes
+- **The Sky Remodel (85125) is not sold, and it unlocks the sky** (decided 2026-12-19: held off sale until the remodel is shown to change the plot's sky end to end; the unit tests cover the lock, not the client's view of the sky or a relog). Before that decision it was priced at 75 ColdCash, our choice between the 30 of the consumables and the 100 of the Orbitron mount, provenance guess; that price is gone from `designed_vendor_stock.json`. Using the item completes
   achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
   is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
   wallpaper or decor row with `prerequisiteIdUnlock`) that is not yet bought while the player's facts do not meet it
   (`{:error, :locked}`), and the hooks refuse it with the invalid-option code. The price 75 is our choice between the
   30 of the consumables and the 100 of the Orbitron mount; the client gives the item no buy price. Where:
-  `designed_vendor_stock.json` (`prices`, 85125, provenance guess), `Housing.Rules.remodel/3`. Status: guess (the
-  price); derived (the lock). The second Orbitron (92114) stays off sale.
+  `Housing.Rules.remodel/3`. Status: derived (the lock). The second Orbitron (92114) stays off sale.
 - **The Winterfest city dailies are not in `designed_spawns.json`** (2026-12-19): the generator leaves repeatable
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).

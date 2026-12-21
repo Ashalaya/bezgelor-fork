@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
   @completed 3
 
   # Quests that start without a previous quest, with at least one objective,
-  # and have a quest giver and a receiver we know.
+  # have a quest giver and a receiver we know, and are not on the list of dailies that are not served.
   defp candidate_quests do
     :persistent_term.get({__MODULE__, :quests}, nil) ||
       (
@@ -34,6 +34,8 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               {:ok, info} <- [Info.get(q.id)],
               info.objectives != [],
               info.prerequisite_quests == [],
+              # a rotating daily that cannot be finished here is not handed out (`:daily_not_served`)
+              not BezgelorWorld.Quest.UnservedDailies.unserved?(q.id),
               Relations.givers(q.id) != [],
               Relations.receivers(q.id) != [],
               # work orders whose item we do not know are refused (Tradeskills.WorkOrders)

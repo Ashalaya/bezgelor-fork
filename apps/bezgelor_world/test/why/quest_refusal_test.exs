@@ -65,6 +65,13 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "The quest giver is not nearby. Move closer to them and try again."
     end
 
+    test "a daily that cannot be finished here" do
+      for op <- [:accept, :complete] do
+        assert QuestRefusal.text(op, :daily_not_served, 9855, snap()) ==
+                 "This daily quest cannot be completed on this server yet. Please choose another one."
+      end
+    end
+
     @tag skip: @needs_client_data
     test "a prerequisite the player does not meet, in the words of /c why" do
       # Quest 3148 needs level 10; the player is level 4.
@@ -154,6 +161,7 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
         {:accept, :already_in_progress},
         {:accept, :already_completed},
         {:accept, :not_reset},
+        {:accept, :daily_not_served},
         {:accept, :invalid_item},
         {:accept, :no_quest_giver},
         {:accept, :prerequisites},
