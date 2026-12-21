@@ -191,13 +191,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   end
 
   defp leave_only(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert running(zone) != nil, "the run ended with a player still in the mall"
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -240,7 +240,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
                    "the Mall Exit Portal did not send the player through"
 
     assert unit == exit_unit.entity.guid
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
   end
 

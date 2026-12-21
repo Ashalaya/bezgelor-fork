@@ -177,7 +177,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
