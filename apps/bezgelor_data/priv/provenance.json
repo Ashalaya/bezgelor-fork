@@ -140,6 +140,12 @@
     "holdouts"
    ]
   },
+  "designed_quest_companions.json": {
+   "area": "Quests: Quest companions",
+   "sections": [
+    "companions"
+   ]
+  },
   "designed_calls.json": {
    "area": "Quests: Designed calls",
    "sections": [

@@ -97,10 +97,18 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       defend ++
         scene(plan, position) ++
         [{:timer, :wave, Holdout.initial_delay_ms(plan)}, {:timer, :area, @area_check_ms}] ++
-        limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true) ++ starter_look(plan, :running)
+        limit ++
+        status(state, ctx) ++
+        starter_in_use(state, state.participants, true) ++ starter_look(plan, :running) ++ started(plan, participants)
 
     {actions, state}
   end
+
+  # Told to the zone's scripts: the quest's companion cries out (`BezgelorWorld.Scripts.QuestCompanions`).
+  defp started(%{objective_id: objective}, participants),
+    do: [{:signal, :map, {:quest_holdout_started, objective}, participants}]
+
+  defp started(_plan, _participants), do: []
 
   # The units at its place a quest's holdout can be started with.
   defp starter(%{start: {_how, creature_id}}, position, ctx) do

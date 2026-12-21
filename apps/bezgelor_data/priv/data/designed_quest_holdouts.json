@@ -421,6 +421,81 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 16622,
+   "quest_id": 9182,
+   "name": "Adventures in Archaeology, the first stop",
+   "start": {
+    "on": "use",
+    "creature_id": 62678
+   },
+   "ring": null,
+   "first_wave_ms": 100,
+   "clear_pause_ms": 0,
+   "points": {
+    "console": [4060.0, -4879.0]
+   },
+   "waves": [
+    [[58289, 1, "console"]]
+   ],
+   "lines": [
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 58289,
+     "text_id": 541288,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "first_wave_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "ring": "reference",
+    "lines": "reference"
+   },
+   "provenance": "reference",
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=285 (4:45 to 5:04), read at 4 frames a second: using the console starts it, one Executioner Construct (58289, which the step's reward pane TargetGroup 10516 names beside the console) comes at once and says its line, and its death does the step. No ring of a holdout lies on the ground. Where it comes in is where Jabbithole saw an Executioner Construct between the console and the marker."
+  },
+  {
+   "objective_id": 18275,
+   "quest_id": 9182,
+   "name": "Adventures in Archaeology, the crystals",
+   "start": {
+    "on": "use",
+    "creature_id": 63441
+   },
+   "ring": null,
+   "first_wave_ms": 100,
+   "clear_pause_ms": 0,
+   "points": {
+    "assassin": [4077.8, -998.0, -4920.8]
+   },
+   "waves": [
+    [[57049, 1, "assassin"]]
+   ],
+   "lines": [
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 57049,
+     "text_id": 611427,
+     "at_ms": 2600,
+     "bubble": true
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "first_wave_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "ring": "reference",
+    "lines": "reference"
+   },
+   "provenance": "reference",
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=359 (5:59 to 6:11), read at 4 frames a second: using the crystal formation starts it, one Mysterious Assailant (57049, Novak, which the step's reward pane TargetGroup 11034 names) comes at once, speaks in a bubble that is not in the chat, and its death does the step. No ring of a holdout lies on the ground. It comes in at WorldLocation2 44139, a row no other table names, 14 m from the crystals, among the points where Jabbithole saw it."
   }
  ]
 }

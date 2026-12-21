@@ -1,0 +1,296 @@
+defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
+  @moduledoc """
+  "Adventures in Archaeology" (9182, The Defile, #1469): "Escort Professor Stephanus to his first stop", the second, the
+  third, and back to his research area. Walking up to the places did the steps, with neither the professor nor anybody
+  to fight. A recording of the released game shows him follow the player, cloaked, work at the stops and be attacked at
+  two of them (`BezgelorData.QuestCompanions`, `BezgelorData.QuestHoldouts`).
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.{QuestCompanions, QuestHoldouts, Store}
+  alias BezgelorWorld.Quest.{Info, MemoryStore}
+  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Scripts.QuestCompanions, as: Script
+
+  @patience 20_000
+  @far {3700.0, -960.0, -4500.0}
+
+  # The quest, its people and its places, per faction.
+  @dominion %{
+    quest: 9182,
+    faction: 166,
+    race: 5,
+    before: 9683,
+    giver: 54_686,
+    companion: 54_688,
+    steps: [16_622, 18_274, 18_275, 18_277],
+    consoles: [62_678, 62_679, 63_441],
+    attackers: [58_289, nil, 57_049],
+    approach: [623_253, 623_274],
+    begun: [623_258, nil, 623_286],
+    done: [623_260, 623_278, 623_289]
+  }
+
+  for side <- [@dominion] do
+    @side side
+    describe "quest #{side.quest}" do
+      setup do
+        {:ok, Map.put(zone(@side), :side, @side)}
+      end
+
+      for {step, progress} <- [{0, [0, 0, 0, 0]}, {1, [1, 0, 0, 0]}, {2, [1, 1, 0, 0]}] do
+        test "coming to the place of step #{step} does not do it", ctx do
+          guid = come(ctx, unquote(progress), @far)
+          Instance.player_moved(ctx.zone, guid, place(ctx.side, unquote(step)), nil)
+          Process.sleep(2_500)
+          assert objectives(ctx) == unquote(progress)
+        end
+      end
+
+      test "who takes the quest is joined where the giver stands, and followed", ctx do
+        [giver | _] = creatures_of(ctx.zone, ctx.side.giver, place(ctx.side, 0), 400.0)
+        guid = come(ctx, nil, giver.entity.position)
+        assert {:ok, _} = Instance.quest_command(ctx.zone, guid, {:add, ctx.side.quest})
+        assert unit = companion(ctx)
+        assert distance(unit.entity.position, giver.entity.position) < 3.0
+
+        {x, y, z} = giver.entity.position
+        to = {x + 25.0, y, z}
+        Instance.player_moved(ctx.zone, guid, to, nil)
+        assert eventually(fn -> distance(companion(ctx).entity.position, to) < 6.0 end, @patience)
+      end
+
+      test "the first stop: it speaks, goes to work, is attacked when the console is used, and follows again",
+           ctx do
+        guid = come(ctx, [0, 0, 0, 0], @far)
+
+        refute eventually(fn -> units(ctx) != [] end, 1_500),
+               "it is not there #{Script.reach()} m away"
+
+        Instance.player_moved(ctx.zone, guid, place(ctx.side, 0), nil)
+        assert said?(ctx, Enum.at(ctx.side.approach, 0))
+        {_, spot, _} = go(ctx.side, 0)
+
+        assert eventually(
+                 fn -> distance(companion(ctx).entity.position, spot) < 1.0 end,
+                 @patience
+               )
+
+        use_console(ctx, guid, 0)
+        win(ctx, guid, 0)
+        assert eventually(fn -> objectives(ctx) == [1, 0, 0, 0] end, @patience)
+        assert said?(ctx, Enum.at(ctx.side.done, 0))
+
+        assert eventually(
+                 fn -> distance(companion(ctx).entity.position, place(ctx.side, 0)) < 6.0 end,
+                 @patience
+               )
+      end
+
+      test "the second stop is done by its console", ctx do
+        guid = come(ctx, [1, 0, 0, 0], place(ctx.side, 1))
+        assert said?(ctx, Enum.at(ctx.side.approach, 1))
+        assert objectives(ctx) == [1, 0, 0, 0]
+        use_console(ctx, guid, 1)
+        assert eventually(fn -> objectives(ctx) == [1, 1, 0, 0] end, @patience)
+        assert said?(ctx, Enum.at(ctx.side.done, 1))
+      end
+
+      test "the crystals: the assassin comes when they are used, and his death does the step",
+           ctx do
+        guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+        assert companion(ctx)
+        use_console(ctx, guid, 2)
+        assert said?(ctx, Enum.at(ctx.side.begun, 2))
+        win(ctx, guid, 2)
+        assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
+        assert text = Enum.at(ctx.side.done, 2)
+        assert said?(ctx, text)
+      end
+
+      test "at the camp the quest is achieved and the companion goes", ctx do
+        guid = come(ctx, [1, 1, 1, 0], place(ctx.side, 2))
+        assert companion(ctx)
+        Instance.player_moved(ctx.zone, guid, place(ctx.side, 3), nil)
+        assert eventually(fn -> objectives(ctx) == [1, 1, 1, 1] end, @patience)
+        assert eventually(fn -> units(ctx) == [] end, @patience)
+      end
+
+      test "abandoning the quest sends it away", ctx do
+        guid = come(ctx, [1, 0, 0, 0], place(ctx.side, 0))
+        assert companion(ctx)
+        Instance.quest_abandon(ctx.zone, guid, ctx.side.quest)
+        assert eventually(fn -> units(ctx) == [] end, @patience)
+      end
+
+      test "each of two players has a companion of their own, seen by nobody else", ctx do
+        guid = come(ctx, [1, 0, 0, 0], place(ctx.side, 0))
+        other = come(%{ctx | id: ctx.id + 1}, [1, 0, 0, 0], place(ctx.side, 0))
+        assert eventually(fn -> length(units(ctx)) == 2 end, @patience)
+        assert MapSet.new(units(ctx), & &1.spawn_def[:only_for]) == MapSet.new([guid, other])
+      end
+
+      test "a player who walks off while it works is called back, and followed when far", ctx do
+        guid = come(ctx, [0, 0, 0, 0], place(ctx.side, 0))
+        {_, spot, _} = go(ctx.side, 0)
+
+        assert eventually(
+                 fn ->
+                   units(ctx) != [] and distance(companion(ctx).entity.position, spot) < 1.0
+                 end,
+                 @patience
+               )
+
+        {x, y, z} = place(ctx.side, 0)
+        Instance.player_moved(ctx.zone, guid, {x - 50.0, y, z}, nil)
+
+        assert said?(
+                 ctx,
+                 for(%{on: :away, act: {:say, text, _}} <- stop(ctx.side, 0).does, do: text)
+                 |> hd()
+               )
+
+        far = {x - 70.0, y, z}
+        Instance.player_moved(ctx.zone, guid, far, nil)
+
+        assert eventually(
+                 fn -> distance(companion(ctx).entity.position, far) < 6.0 end,
+                 @patience
+               )
+      end
+
+      test "the lines are the client's, and the units its rows", ctx do
+        c = record(ctx.side)
+        assert Enum.map(c.stops, & &1.objective_id) == ctx.side.steps
+        {:ok, info} = Info.get(ctx.side.quest)
+        assert Enum.map(info.objectives, & &1.id) == ctx.side.steps
+
+        for id <- [c.creature_id, c.giver, c.marker],
+            do: assert({:ok, _} = Store.get_creature_full(id))
+
+        for step <- c.joined ++ Enum.flat_map(c.stops, & &1.does),
+            {:say, text, _} <- [step.act] do
+          assert {:ok, line} = BezgelorData.get_text(text)
+          assert is_binary(line) and line != ""
+        end
+
+        assert c.provenance in ["reference", "derived", "guess"] and c.basis != ""
+      end
+    end
+  end
+
+  test "every world with a companion runs the script" do
+    for world <- QuestCompanions.all() |> Enum.map(& &1.world) |> Enum.uniq(),
+        do:
+          assert(
+            Enum.any?(Registry.lookup(:map, world), &match?({Script, _}, &1)),
+            "world #{world}"
+          )
+  end
+
+  # -- helpers ------------------------------------------------------------------------------------
+
+  defp zone(_side) do
+    id = 91_000 + 10 * System.unique_integer([:positive])
+    for i <- [id, id + 1], do: MemoryStore.reset(i)
+    on_exit(fn -> for i <- [id, id + 1], do: MemoryStore.reset(i) end)
+    scripts = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
+
+    zone =
+      start_zone(
+        world_id: 1061,
+        instance_id: 880_000 + System.unique_integer([:positive]),
+        scripts: scripts
+      )
+
+    %{id: id, zone: zone}
+  end
+
+  # A player at `position` with the quest at `progress` (nil: not taken yet).
+  defp come(ctx, progress, position) do
+    if progress, do: save(ctx, progress)
+
+    if ctx.side.before,
+      do:
+        MemoryStore.save_quest(ctx.id, %{
+          id: ctx.side.before,
+          state: 3,
+          flags: 0,
+          objectives: [],
+          reset: nil
+        })
+
+    guid =
+      enter(ctx.zone, connection(),
+        id: ctx.id,
+        position: position,
+        character: [level: 50, faction_id: ctx.side.faction, race: ctx.side.race]
+      )
+
+    BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    guid
+  end
+
+  defp save(ctx, progress),
+    do:
+      MemoryStore.save_quest(ctx.id, %{
+        id: ctx.side.quest,
+        state: 1,
+        flags: 2,
+        objectives: progress,
+        checklist: %{},
+        reset: nil
+      })
+
+  defp objectives(ctx) do
+    with %{objectives: objectives} <-
+           Enum.find(MemoryStore.load(ctx.id), &(&1.id == ctx.side.quest)),
+         do: objectives
+  end
+
+  defp record(side), do: Enum.find(QuestCompanions.all(), &(&1.quest_id == side.quest))
+  defp stop(side, i), do: Enum.at(record(side).stops, i)
+  defp place(side, i), do: stop(side, i).position
+
+  defp go(side, i),
+    do: Enum.find_value(stop(side, i).does, &(match?({:go, _, _}, &1.act) && &1.act))
+
+  defp units(ctx), do: creatures_of(ctx.zone, ctx.side.companion, place(ctx.side, 0), 600.0)
+
+  defp companion(ctx) do
+    eventually(fn -> List.first(units(ctx)) end, @patience)
+  end
+
+  defp use_console(ctx, guid, i) do
+    [console | _] =
+      creatures_of(ctx.zone, Enum.at(ctx.side.consoles, i), place(ctx.side, i), 40.0)
+
+    Instance.player_moved(ctx.zone, guid, console.entity.position, nil)
+    Instance.activate_unit(ctx.zone, guid, console.entity.guid)
+  end
+
+  defp win(ctx, guid, i) do
+    attacker = Enum.at(ctx.side.attackers, i)
+    assert QuestHoldouts.holdout?(Enum.at(ctx.side.steps, i))
+
+    find = fn ->
+      ctx.zone
+      |> creatures_of(attacker, place(ctx.side, i), 60.0)
+      |> Enum.find(&(&1.entity.health > 0))
+    end
+
+    assert unit = eventually(find, @patience)
+    assert said?(ctx, Enum.at(ctx.side.begun, i))
+    damage(ctx.zone, unit.entity.guid, guid, 100_000_000)
+  end
+
+  defp said?(ctx, text_id) do
+    eventually(
+      fn -> Enum.any?(actions(ctx.zone), &match?({_, {:say, _, {_, ^text_id}}}, &1)) end,
+      @patience
+    )
+  end
+
+  defp distance({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
+end
