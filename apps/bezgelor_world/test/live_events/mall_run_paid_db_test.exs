@@ -1289,6 +1289,35 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  test "a member who walks out at the showroom resets the run, and the next arrival starts a fresh one",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+
+    a =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_until_showroom(zone, a)
+    # A real leave (the portal, not a reload or a re-entry): the last player out stops the run (`:reset`).
+    leave(zone, a)
+
+    enter(zone, connection(),
+      id: id,
+      position: wl(@entry),
+      character: [level: 20, account_id: character.account_id]
+    )
+
+    # A fresh run: its greeter is open and its showroom gather has not come yet.
+    assert eventually(fn -> status(zone, @greeter) == :active end, 5_000) ||
+             flunk("the next arrival did not start a fresh run: #{inspect(running(zone))}")
+
+    assert status(zone, @showroom_gather) == :inactive
+  end
+
   test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
        %{character: character} do
     id = character.id
