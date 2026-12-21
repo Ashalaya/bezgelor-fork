@@ -113,7 +113,8 @@ defmodule BezgelorData.SemanticsTest do
 
   test "report.py --check without the client tables passes and says what it left out" do
     # A table in priv/data is found whatever the environment says, so such a checkout can't show this.
-    unless File.exists?(Path.expand("../priv/data/public_event_objectives.json", __DIR__)) or is_nil(python()) do
+    unless File.exists?(Path.expand("../priv/data/public_event_objectives.json", __DIR__)) or
+             is_nil(python()) do
       nowhere = Path.join(System.tmp_dir!(), "bezgelor-no-client-tables")
 
       {out, status} =
