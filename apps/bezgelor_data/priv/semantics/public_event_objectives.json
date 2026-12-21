@@ -3427,6 +3427,15 @@
      "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4608 (type 5, count 1, 240 s) is the station's gating goal; the script reads and closes it by id. The data gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@gather 4609",
+     "ids": [
+      4609
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4609 is the station's gather step; the script plays the announcer's line when it opens. The data gives no way to know that this id is the one the script means."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
      "match": "@gather 4567",
      "ids": [
