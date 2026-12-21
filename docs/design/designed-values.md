@@ -18712,11 +18712,16 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   recordings show the catcher's cooldown as about 2 to 3 s; the row says 4 s and stays. "Disable" is the state's
   caption, not an activate text. The neutral slanks (faction 988) are not foes, so the proxy's row does not land on one
   and `Scripts.Winterfest.FerrisNet` casts 77192 on each slank the throw reached. The creatures' patrol stands still
-  under a crowd control that stops it acting (`Zone.Creatures`, as a creature in a fight does). **Ours:** a netted
-  slank stays in its net until the station ends (retail's duration is not shown), and counts once
-  (`once_per_unit` on 4566 and 4489 in event 679's `abilities`): the 24 Festive Slanks carry the 20 and the 28 Nest
-  Slanks are spare. Before, a slank counted again on every throw, so one slank thrown at 20 times finished the
-  step. Provenance `guess` for the duration and the once; `reference` for the net and its state. Status: designed.
+  under a crowd control that stops it acting (`Zone.Creatures`, as a creature in a fight does); the cast also lands the
+  SetBusy row (the slank is marked busy while it lies there; a zone test reads it). Recording B shows the net for 5 to 6 s
+  (3:24 to about 3:30) and then the slank gone. **Ours:** the slank is despawned 5.5 s after the catch (that reading, plus
+  or minus 0.5 s), does not come back in this run (20 of the 24 Festive Slanks and the 28 Nest Slanks are enough), and is
+  put back with the others at the next run's gather; it counts once (`once_per_unit` on 4566 and 4489 in event 679's
+  `abilities`). The catcher is cast at a ground point with no unit, as the client sends it: a throw takes the 3 nearest
+  slanks within 5 m of its point (the AoE constraints 277) and is pulled back to 25 m (20 m and 5 m of margin) from the
+  thrower. Before, a slank counted again on every throw, so one slank thrown at 20 times finished the step. Provenance
+  `guess` for the once; `derived` for the 5.5 s (recording B, plus or minus 0.5 s); `reference` for the net and its
+  state. Status: designed.
 - **The slanks never attack.** Festive, Mall and Nest Slanks are faction 988, whose rows towards the players' factions
   are 5 (neutral); a test reads it. Nothing else of them is aggressive (no spells in their rows).
 - **A second run restocks the station.** The gather of a run puts back each nest an earlier run destroyed (at the

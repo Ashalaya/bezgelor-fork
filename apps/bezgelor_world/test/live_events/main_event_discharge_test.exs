@@ -94,25 +94,6 @@ defmodule BezgelorWorld.LiveEvents.MainEventDischargeTest do
     end
   end
 
-  # The units an aimed cast of `spell4_id` lands an effect on, its proxies' executions included.
-  defp hit_unused(spell4_id, caster, units, point) do
-    {state, actions} = run(spell4_id, caster, units, point)
-
-    later =
-      for {:schedule, ms, id} <- actions,
-          do: elem(Caster.execute(state, id, caster, 1_000 + ms, world([caster | units])), 1)
-
-    (actions ++ List.flatten(later))
-    |> Enum.flat_map(fn
-      {:impact, _ms, guid, _effects, _} -> [guid]
-      {:damage, guid, _, _} -> [guid]
-      {:cc, guid, _} -> [guid]
-      {:spell_success, _, guids} -> guids
-      _ -> []
-    end)
-    |> Enum.uniq()
-  end
-
   defp actions_for(spell4_id, caster, units, point) do
     {state, actions} = run(spell4_id, caster, units, point)
 

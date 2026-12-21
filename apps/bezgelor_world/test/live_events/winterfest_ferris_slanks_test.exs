@@ -220,10 +220,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
   # follows another is pressed again, as a player waits the cooldowns out.
   defp capture(zone, player, unit, spell4_id, id, tries \\ 20) do
+    unit = current(zone, unit)
     lone(zone, unit)
     move(zone, player, unit.entity.position)
     _ = Instance.info(zone)
     press(zone, player, unit, spell4_id, id, on(zone, id), tries)
+  end
+
+  # The unit as it stands now (a slank walks on after the test took its snapshot).
+  defp current(zone, unit) do
+    zone
+    |> Instance.creatures_in_range(unit.entity.position, 80.0, true)
+    |> Enum.find(unit, &(&1.entity.guid == unit.entity.guid))
   end
 
   # The catcher takes the 3 nearest slanks within 5 m of its point (constraints 277), and a client's throw at a

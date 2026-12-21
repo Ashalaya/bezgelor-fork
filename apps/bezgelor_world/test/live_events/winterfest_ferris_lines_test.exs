@@ -38,7 +38,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisLinesTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.LiveEvents.WinterfestFerrisLinesTest.Steps
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
 
