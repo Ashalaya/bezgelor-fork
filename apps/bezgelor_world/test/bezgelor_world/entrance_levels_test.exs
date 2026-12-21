@@ -24,8 +24,17 @@ defmodule BezgelorWorld.EntranceLevelsTest do
     refute Rules.level_ok?(portal.levels, 24)
   end
 
-  # {unit, lowest level}: the Steady Traveler (portal 12, unit 10), the Gauntlet (40, 39).
-  for {unit, level} <- [{23_765, 10}, {36_642, 10}, {51_752, 10}, {51_805, 10}, {49_827, 39}] do
+  # {unit, lowest level}: the Steady Traveler (portal 12, unit 10), the Gauntlet (40, 39), Space
+  # Madness (30, 29).
+  for {unit, level} <- [
+        {23_765, 10},
+        {36_642, 10},
+        {51_752, 10},
+        {51_805, 10},
+        {49_827, 39},
+        {46_003, 29},
+        {51_705, 29}
+      ] do
     test "entrance #{unit} takes a player from level #{level}, as its unit says" do
       assert minimum(unquote(unit)) == unquote(level)
     end

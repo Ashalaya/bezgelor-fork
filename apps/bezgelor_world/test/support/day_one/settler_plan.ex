@@ -245,7 +245,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
 
   def describe_gap(mission, {:no_resource_nodes, items}) do
     "path mission #{mission}: server gap, every first-tier improvement costs resource item(s) " <>
-      "#{inspect(items)} that no node in the zone gives (the server places nodes for the hub's first resource item only)"
+      "#{inspect(items)} that no node in the zone gives (no resource node is known for the item)"
   end
 
   def describe_gap(mission, :no_resources) do
@@ -260,7 +260,7 @@ defmodule BezgelorWorld.DayOne.SettlerPlan do
 
   def describe_gap(mission, {:uncovered, bits}) do
     "path mission #{mission}: server gap, civil service task(s) #{inspect(bits)} have no depot whose improvement " <>
-      "the zone's resource nodes can pay for (nodes are placed for the first resource item of the episode's hubs only)"
+      "the zone's resource nodes can pay for (nodes are placed for the episode's hubs, for each item with a known node)"
   end
 
   defp visit_order([], _from, acc), do: Enum.reverse(acc)

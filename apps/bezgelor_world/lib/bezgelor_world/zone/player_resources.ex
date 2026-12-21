@@ -403,8 +403,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   # from its shield item, `BezgelorWorld.ItemProperties`), full on entry.
   # Damage takes ShieldMitigationMax (175) of each hit from it first
   # (`DamageCalculator`); once ShieldRebootTime (178, 2500 ms by default) has
-  # passed since the last hit it refills ShieldRegenPct (176, 0.25) of the
-  # maximum every ShieldTickTime (177, 500 ms). All UnitProperty2 values.
+  # passed since the last hit (one on the health alone too, `damaged/2`) it
+  # refills ShieldRegenPct (176, 0.25) of the maximum every ShieldTickTime
+  # (177, 500 ms). All UnitProperty2 values.
 
   @stat_shield 20
   @shield_capacity_max 41
@@ -486,6 +487,13 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     info = info |> Map.put(:shield, value) |> Map.put(:shield_hit_at, now)
     {info, [shield_stat(guid, value)]}
   end
+
+  @doc """
+  Damage landed on the player at `now`: the shield's reboot time counts from it, also when the shield is empty and
+  took no part of it (GitHub #2861).
+  """
+  @spec damaged(map(), integer()) :: map()
+  def damaged(info, now), do: Map.put(info, :shield_hit_at, now)
 
   @doc "A HealShields effect: the shield goes up by `amount`, to its maximum."
   @spec heal_shield(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}

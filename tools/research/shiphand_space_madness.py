@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
-from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals, cname
+from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, cname
 import shiphand_kits as K  # noqa: E402
 
 # veteran twins: the descriptions mark them "(Veteran)" after the wave name, which the generic pairing does not normalise
@@ -39,7 +39,26 @@ b.sources = [
     'https://web.archive.org/web/20250815110929/https://wildstaronline-archive.fandom.com/wiki/Shiphand_Missions (shiphands: 1 to 5 players, scale with the group)',
     'https://web.archive.org/web/20211021025431/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/2015-05-05 (the Foaming Roandoe and Maddened Roanstag pursue players further) and https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded (security cameras cannot be damaged)',
 ]
-b.portals = open_world_portals({46003}, 'the door "Transport to Space Station Venture" of the Farside and Coralus quests')
+TRANSPORT_PAGE = 'https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28'
+EXIT_PAGE = 'https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121'
+TERO_PAGE = 'https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28'
+b.sources.append('%s and %s (where the transports and the way out stood) and %s (where the captain who sends the players there stood)'
+                 % (TRANSPORT_PAGE, EXIT_PAGE, TERO_PAGE))
+# The transports in Farside, one per faction: no capture has them, so tools/designed_spawns/generate.py stands them where this says.
+for cid, quest, loc, side in ((46003, 8794, 37726, 'Exile, Touchdown Site Bravo'), (51705, 8793, 41069, "Dominion, Sovereign's Landing")):
+    b.portals.append({
+        'kind': 'open_world_portal', 'label': 'Transport to Space Station Venture (%s)' % side, 'world_id': 1421, 'world_location_id': loc, 'creature_id': cid,
+        'instance_portal_id': 60, 'faction': 167 if quest == 8794 else 166, 'quest_id': quest, 'position': wl(loc), 'yaw': 0.0, 'provenance': 'reference',
+        'basis': ("Creature2 %d (its description names this world and event 390; CreationTypeEnum 14, InstancePortal 60) (derived); the archived Jabbithole page of the Transport to "
+                  "Space Station Venture (%s) has its users' sightings at (4424, -5587) and (3968, -5125), each on the map marker of one of the two quests' step \"Use the transport ship\" "
+                  '(quest %d: WorldLocation2 %d), which gives the place (reference); its facing is a guess' % (cid, TRANSPORT_PAGE, quest, loc))})
+# The way back: the client's own exit of this world, aboard the shuttle.
+EXIT = [-10.0, 5.1, 352.0]
+EXIT_BASIS = ('Creature2 46014 "Leave Space Station Venture" (Exit Instance; CreationTypeEnum 14, InstancePortal 62 of type 3 = exit, activate spell 44931 with an effect of type 17) '
+              "(derived); the archived Jabbithole page of that name (" + EXIT_PAGE + ") has its users' sighting at (-10, 352), aboard the shuttle 21 m from where players arrive (its Captain Tero, "
+              '(-15, 337), is on WorldLocation2 37670 to the metre); the height is that of the shuttle floor at the locations round it (5.1 to 5.2) and the facing is a guess')
+b.entrances_extra.append({'kind': 'exit_portal', 'label': 'Leave Space Station Venture (the shuttle)', 'world_id': 2149, 'creature_id': 46014, 'instance_portal_id': 62,
+                          'position': EXIT, 'yaw': 180.0, 'provenance': 'reference', 'basis': EXIT_BASIS})
 
 LAB = wl(37993)          # the research lab (the stages of madness), r25
 OBS = wl(37705)          # the observation deck (r112)
@@ -64,6 +83,8 @@ b.add(0, 45973, wl(37714), 0.0, basis='Objective 1603 "Use the Engineering Compu
 b.add(0, 46437, wl(37657), 0.0, basis='Objective 1595 "Activate Air Scrubber Controls" (TargetGroup 6371 = Creature2 45861 Main Vent Lever / 46437 Air Scrubber Controls "Waves Starter Object") at WorldLocation2 37657 (derived)', prov='derived')
 for k, p in enumerate(ring(OBS, 40.0, 6, 15.0)):
     b.add(0, 45993, p, 0.0, basis='Objective 1596 "Access log files contained on crew Datapads" (6, TargetGroup 6384 = Creature2 45993 "Datapad") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess')
+# The way out, last, so that the ids of the units above stay as they are.
+b.add(0, 46014, EXIT, 180.0, basis=EXIT_BASIS, prov='reference', entity_type=14)
 
 # Phase 1 (active:1590): the panicked workers and the nightmares that attack them.
 for k, p in enumerate(ring(OBS, 14.0, 8)):

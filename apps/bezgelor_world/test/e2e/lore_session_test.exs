@@ -89,10 +89,13 @@ defmodule BezgelorWorld.E2E.LoreSessionTest do
   end
 
   test "a journal, the welcome tutorial, the archive and the map, and what a relog restores", %{port: port} do
-    # Stored in the zone it stands in (648, the map's zone there), so entering the world is
-    # no zone change and the welcome tutorial waits for the zone change below.
+    # Stored in the zone it stands in (648, the map's zone there; its parent is 35, the Northern Wilds).
     who = new_character(426, @position, 648)
     client = port |> log_in(who) |> enter_world(who.character)
+
+    # -- the zone welcome tutorial: entering the world enters the zone (WorldZone.entry_complete/1) --
+    {client, tutorial} = TestClient.expect(client, :server_tutorial)
+    assert [332] = bits(tutorial, [32])
     {client, _} = TestClient.collect(client, 500)
     client = TestClient.clear(client)
 
@@ -107,11 +110,8 @@ defmodule BezgelorWorld.E2E.LoreSessionTest do
     {client, update} = TestClient.expect(client, :server_datacube_volume_update)
     assert [39, 1] = bits(update, [14, 32])
 
-    # -- the zone welcome tutorial: ClientZoneChange (previous 0, new 35, the Northern Wilds) --
+    # ClientZoneChange (previous 0, new 35, the Northern Wilds), for the relog below
     zone_change = PacketWriter.new() |> PacketWriter.write_bits(0, 15) |> PacketWriter.write_bits(35, 15) |> PacketWriter.to_binary()
-    client = TestClient.send_packet(client, :client_zone_change, zone_change)
-    {client, tutorial} = TestClient.expect(client, :server_tutorial)
-    assert [332] = bits(tutorial, [32])
 
     # -- the Galactic Archive: a quest opens entries, the client reads the article --
     BezgelorWorld.Progress.publish(who.character.id, {:quest_complete, 3780})
