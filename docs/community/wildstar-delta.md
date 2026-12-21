@@ -13,7 +13,7 @@ Of the **29,027** pieces of generated data on this page, **5,514** (19.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,800 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,713 | 33.5% |
 
-Besides the data, 2,763 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
+Besides the data, 2,764 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 683 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -128,10 +128,10 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 448 | 39 | 1,582 | 76.5% | 25 / 205 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
-| [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 54 |
+| [Housing](#housing) | 3 | 444 | 6 | 1.3% | 13 / 55 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,010 |
-| **All** | 5,514 | 13,800 | 9,713 | 33.5% | 682 / 2,763 |
+| **All** | 5,514 | 13,800 | 9,713 | 33.5% | 683 / 2,764 |
 
 ## Combat and classes
 
@@ -7640,11 +7640,11 @@ Housing sockets, plugs and props. 453 records in 4 files: reference 3, derived 4
 
 ### Housing: chosen in code
 
-54 entries in the [designed-values register](../design/designed-values.md): 12 guess or to tune, 32 designed with a stated basis, 3 deviations from NexusForever, 7 taken from the client.
+55 entries in the [designed-values register](../design/designed-values.md): 13 guess or to tune, 32 designed with a stated basis, 3 deviations from NexusForever, 7 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Housing | 54 | 12 | 32 | 3 | 7 |
+| Housing | 55 | 13 | 32 | 3 | 7 |
 
 The guesses and the values still to tune:
 
@@ -7654,6 +7654,7 @@ The guesses and the values still to tune:
 | Housing | Decor positions are checked against a box of ±1024 horizontally and -4096..4096 vertically around the property origin | designed; to tune |
 | Housing | Garden plugs: plantable ground, sown seeds that grow | guess; client check (the ground's model packet, entity types 34 and 35, is not yet checked by the oracle) |
 | Housing | The pad's unit is invisible | guess; the F prompt and the return work in the client (user test, 2026-10-14) |
+| Housing | The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of three things | guess (the chances, the amounts but the 75 copper, the daily limit, the timings, the display); client check |
 | Housing | Leaving housing with no stored place | guess |
 | Housing | A plug's challenge units stand where the plug's scenery puts them. | derived (the cell, the ground), guess (the offsets); checked in the client (2026-12-19): both challenges complete |
 | Housing | Rider on the Storm (631, Whirlwind). | derived (the launch, the touch's centre); guess (the places, the foot's range, the crystal rules, the taken... |

@@ -168,6 +168,10 @@ defmodule BezgelorWorld.Script.Actions do
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
+    * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
+    * `{:mail, player, opts}` - a system mail to the player's character, with the options of
+      `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
+      `message_text_id:`, `credits:`, ...)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
@@ -290,7 +294,8 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state award touch settle
+            pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs
