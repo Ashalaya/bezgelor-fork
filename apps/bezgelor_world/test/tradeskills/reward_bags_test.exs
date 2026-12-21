@@ -22,7 +22,9 @@ defmodule BezgelorWorld.Crafting.RewardBagsTest do
   # Esper, level 10 (report 508)
   @esper 7
 
-  setup do
+  setup do: esper()
+
+  defp esper do
     {account, character} = account_with_character(class: @esper, level: 10)
     ctx = %{account_id: account.id, character_id: character.id, character: character}
     %{ctx: ctx, c: %{id: character.id, name: character.name, level: 10}, cid: character.id}
@@ -36,40 +38,47 @@ defmodule BezgelorWorld.Crafting.RewardBagsTest do
   defp use_loot_bag(c, %{location: location, index: index, id: guid}),
     do: Salvage.use_item(c, %{location: location, bag_index: index, item_guid: guid})
 
-  # A Challenge track row this character is offered whose choices hold a reported bag
-  defp offered_bag(cid) do
+  # A character who is offered `bag`, and the Challenge track row that offers it. Which of its equal rows a
+  # track offers goes by the character's id, so one character in two or three is not offered a given bag.
+  defp offered(bag) do
+    1..100
+    |> Stream.map(fn _ -> esper() end)
+    |> Enum.find_value(fn who -> if(offer = offered_row(who.cid, bag), do: {who, offer}) end) ||
+      flunk("none of 100 characters is offered bag #{bag}")
+  end
+
+  defp offered_row(cid, bag) do
     for track <- Map.values(TrackRules.tracks()),
         track.type == 3,
         row <- TrackRules.select_rows(track, cid),
         {%{type: 0, id: id}, choice} <- Enum.with_index(row.choices),
-        id in @reported_bags,
+        id == bag,
         reduce: nil do
-      nil -> {track, row, choice, id}
+      nil -> {track, row, choice}
       found -> found
     end
   end
 
-  test "a Challenger's Gear Bag chosen in the Challenge Log opens into gear for the character", %{
-    ctx: ctx,
-    c: c,
-    cid: cid
-  } do
-    assert {track, row, choice, bag} = offered_bag(cid)
+  for bag <- @reported_bags do
+    test "a Challenger's Gear Bag (#{bag}) chosen in the Challenge Log opens into gear for the character" do
+      bag = unquote(bag)
+      {%{ctx: ctx, c: c, cid: cid}, {track, row, choice}} = offered(bag)
 
-    {:ok, _} = Tracks.add_points(ctx, track.id, 1_200, :challenge)
-    {_packets, effects} = Tracks.claim(ctx, row.id, choice)
-    assert :items_changed in effects
-    assert count(cid, bag) == 1
+      {:ok, _} = Tracks.add_points(ctx, track.id, 1_200, :challenge)
+      {_packets, effects} = Tracks.claim(ctx, row.id, choice)
+      assert :items_changed in effects
+      assert count(cid, bag) == 1
 
-    before = cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id)
+      before = cid |> Inventory.load() |> Inventory.items() |> Enum.map(& &1.item_id)
 
-    assert {:ok, _packets, [{gear, 1}]} = use_loot_bag(c, item(cid, bag))
-    assert count(cid, bag) == 0
-    assert count(cid, gear) == 1
-    refute gear in before
-    assert {:ok, %{type_id: type}} = BezgelorData.Store.get(:items, gear)
-    refute LootBags.container_type?(type)
-    assert SupplySatchel.load(cid) == %{}
+      assert {:ok, _packets, [{gear, 1}]} = use_loot_bag(c, item(cid, bag))
+      assert count(cid, bag) == 0
+      assert count(cid, gear) == 1
+      refute gear in before
+      assert {:ok, %{type_id: type}} = BezgelorData.Store.get(:items, gear)
+      refute LootBags.container_type?(type)
+      assert SupplySatchel.load(cid) == %{}
+    end
   end
 
   test "the 1,200-point Lesser Rune Cache opens into a rune and can only be used once", %{
