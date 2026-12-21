@@ -78,7 +78,11 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
   defp until(fun, what, tries \\ 100), do: GroupRun.until(fun, what, tries)
 
   defp running(zone),
-    do: zone |> Instance.activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
+    do:
+      zone
+      |> Instance.activity(:public_events)
+      |> Map.get(:running)
+      |> Enum.find(&(&1.id == @event))
 
   defp status(zone, id) do
     case running(zone) do
@@ -88,12 +92,19 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
   end
 
   defp await_status(zone, id, wanted),
-    do: until(fn -> status(zone, id) == wanted end, "objective #{id} #{wanted}: #{inspect(running(zone))}", 150)
+    do:
+      until(
+        fn -> status(zone, id) == wanted end,
+        "objective #{id} #{wanted}: #{inspect(running(zone))}",
+        150
+      )
 
   defp alive(zone, creature) do
     zone
     |> Instance.creatures_in_range({0.0, 0.0, 0.0}, 100_000.0, true)
-    |> Enum.filter(&(&1.entity.creature_id == creature and &1.ai.state != :dead and (&1.entity.health || 0) > 0))
+    |> Enum.filter(
+      &(&1.entity.creature_id == creature and &1.ai.state != :dead and (&1.entity.health || 0) > 0)
+    )
   end
 
   # -- what the zone sends (traced) -----------------------------------------------------------------
@@ -171,7 +182,8 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
 
   # The spell starts of the bots in the inbox: %{{creature id, spell4} => count}.
   defp bot_casts(client, ids) do
-    for({c, sp} <- cast_starts(client), Map.has_key?(ids, c), do: {ids[c], sp}) |> Enum.frequencies()
+    for({c, sp} <- cast_starts(client), Map.has_key?(ids, c), do: {ids[c], sp})
+    |> Enum.frequencies()
   end
 
   # Reads the session for `ms` more.
@@ -252,7 +264,10 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     starts = cast_starts(client)
     by = Enum.frequencies(for {c, s} <- starts, do: {c, s})
 
-    IO.puts("CONN #{label} session got #{length(creates)} creates and #{length(starts)} spell starts")
+    IO.puts(
+      "CONN #{label} session got #{length(creates)} creates and #{length(starts)} spell starts"
+    )
+
     IO.puts("CONN #{label} session spell starts (caster, spell4): #{inspect(by)}")
 
     sent = Enum.frequencies(for {_to, op, _id} <- zone_msgs, do: op)
@@ -260,7 +275,8 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     {creates, starts}
   end
 
-  test "the bots and the probe reach the session when the stage opens, with the player in the showroom", ctx do
+  test "the bots and the probe reach the session when the stage opens, with the player in the showroom",
+       ctx do
     {client, zone, guid} = to_main_event(ctx.port, ctx)
     start_trace()
     client = GroupRun.move(client, wl(@showroom))
@@ -271,7 +287,9 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
 
     kill_turrets(zone, guid)
 
-    bots = until(fn -> length(l = Enum.flat_map(@bots, &alive(zone, &1))) == 2 and l end, "the bots")
+    bots =
+      until(fn -> length(l = Enum.flat_map(@bots, &alive(zone, &1))) == 2 and l end, "the bots")
+
     bot_guids = for b <- bots, do: b.entity.guid
     {client, ok?} = wait_creates(client, bot_guids, 10_000)
     sent = zone_sent([])
@@ -309,10 +327,18 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     for b <- bots, do: Instance.damage_creature(zone, b.entity.guid, guid, 100_000_000)
     await_status(zone, 5061, :succeeded)
 
-    probes = until(fn -> length(l = alive(zone, @probe) ++ alive(zone, @enforcer)) >= 1 and l end, "the last stage's unit")
+    probes =
+      until(
+        fn -> length(l = alive(zone, @probe) ++ alive(zone, @enforcer)) >= 1 and l end,
+        "the last stage's unit"
+      )
+
     probe_guids = for u <- probes, do: u.entity.guid
     {client, ok?} = wait_creates(client, probe_guids, 10_000)
-    assert ok?, "the last stage's units #{inspect(probe_guids)} stand in the zone; the session did not get their creates"
+
+    assert ok?,
+           "the last stage's units #{inspect(probe_guids)} stand in the zone; the session did not get their creates"
+
     client = listen(client, 15_000)
     {creates, starts} = report("probe", client, zone_sent(sent))
     stop_trace()
@@ -321,11 +347,14 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
       casters = for {c, _} <- starts, uniq: true, do: c
       all = for u <- probes, do: u.entity.guid
       missing = all -- casters
-      assert missing == [], "no spell start reached the session from #{inspect(missing)} (creates seen: #{length(creates)})"
+
+      assert missing == [],
+             "no spell start reached the session from #{inspect(missing)} (creates seen: #{length(creates)})"
     end
   end
 
-  test "the bots reach a player who was 242 m away when the stage opened, once it walks closer (view sync)", ctx do
+  test "the bots reach a player who was 242 m away when the stage opened, once it walks closer (view sync)",
+       ctx do
     {client, zone, guid} = to_main_event(ctx.port, ctx)
     start_trace()
     client = GroupRun.move(client, wl(@showroom))
@@ -337,7 +366,9 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     client = TestClient.clear(client)
     kill_turrets(zone, guid)
 
-    bots = until(fn -> length(l = Enum.flat_map(@bots, &alive(zone, &1))) == 2 and l end, "the bots")
+    bots =
+      until(fn -> length(l = Enum.flat_map(@bots, &alive(zone, &1))) == 2 and l end, "the bots")
+
     bot_guids = for b <- bots, do: b.entity.guid
     client = listen(client, 3_000)
     far = Enum.filter(created(client), &(&1 in bot_guids))

@@ -32,10 +32,14 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
   end
 
   defp data_file(name) do
-    [:code.priv_dir(:bezgelor_data), "data", name] |> Path.join() |> File.read!() |> Jason.decode!()
+    [:code.priv_dir(:bezgelor_data), "data", name]
+    |> Path.join()
+    |> File.read!()
+    |> Jason.decode!()
   end
 
-  defp event(id), do: Enum.find(data_file("designed_live_events.json")["events"], &(&1["id"] == id))
+  defp event(id),
+    do: Enum.find(data_file("designed_live_events.json")["events"], &(&1["id"] == id))
 
   defp spawn_creatures(event_id, world) do
     data_file("designed_live_event_spawns.json")["events"][event_id]["spawns"]
@@ -47,6 +51,7 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
     test "the mall's world belongs to supermall alone; the mall sends no UI trigger of its own" do
       assert event("winterfest")["world_ids"] == []
       assert event("supermall")["world_ids"] == [@mall]
+
       # 679 was never a client trigger (its row has no liveEventIdLifetime): no public event trigger.
       assert event("supermall")["public_event_ids"] == []
     end

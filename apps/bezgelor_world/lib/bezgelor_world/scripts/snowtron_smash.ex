@@ -181,7 +181,8 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   def on_timer(:leave, _data, ctx) do
     case Context.state(ctx) do
       %{event: event} when is_integer(event) ->
-        {[{:public_event, :complete, event, :failure}], %{event: nil, pilot: nil, max: 0, hits: 0}}
+        {[{:public_event, :complete, event, :failure}],
+         %{event: nil, pilot: nil, max: 0, hits: 0}}
 
       _ ->
         :ok

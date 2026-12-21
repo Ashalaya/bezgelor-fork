@@ -98,7 +98,8 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   end
 
   # A cast made a little later (the one at a field unit placed at the line's end).
-  defp follow(state, [{:delayed_cast, ms, request} | rest], caster, world, now, left) when left > 0 do
+  defp follow(state, [{:delayed_cast, ms, request} | rest], caster, world, now, left)
+       when left > 0 do
     {state, more} = Caster.cast(state, request, caster, now + ms)
     more ++ follow(state, more ++ rest, caster, world, now + ms, left - 1)
   end
@@ -164,7 +165,11 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   test "Warden is placed at an ally, and heals the Esper inside its circle" do
     esper = player(@caster, 3, @pos, 50_000)
 
-    assert Enum.sort(healed(@warden, [esper, player(@ally, 3, ahead(10.0), 60_000)])) == [@caster, @ally]
+    assert Enum.sort(healed(@warden, [esper, player(@ally, 3, ahead(10.0), 60_000)])) == [
+             @caster,
+             @ally
+           ]
+
     # 14.5 m away, out of the Warden's 12 m.
     assert healed(@warden, [esper, player(@ally, 3, ahead(14.5), 60_000)]) == [@ally]
 
@@ -177,7 +182,9 @@ defmodule BezgelorWorld.Spell.HealCountsCasterTest do
   test "with no ally in its line the Warden stands at the line's end, and heals an Esper who walks to it" do
     esper = player(@caster, 3, @pos, 50_000)
 
-    assert [%{position: point}] = for({:spawn_field_unit, field} <- cast(@warden, [esper], nil), do: field)
+    assert [%{position: point}] =
+             for({:spawn_field_unit, field} <- cast(@warden, [esper], nil), do: field)
+
     assert_in_delta Telegraph.distance(point, ahead(15.0)), 0.0, 0.1
     assert healed(@warden, [esper]) == []
     assert healed(@warden, [esper], ahead(10.0)) == [@caster]

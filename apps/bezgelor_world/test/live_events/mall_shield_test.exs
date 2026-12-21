@@ -62,24 +62,38 @@ defmodule BezgelorWorld.LiveEvents.MallShieldTest do
     character = character!()
     player = enter_shielded(zone, character)
 
-    outside = PlayerProperties.for_character(%{level: 15, class: @class, equipped: gear()}, gear(), nil)
-    boosted = PlayerProperties.for_character(%{level: 15, class: @class, equipped: gear()}, gear(), 50)
+    outside =
+      PlayerProperties.for_character(%{level: 15, class: @class, equipped: gear()}, gear(), nil)
+
+    boosted =
+      PlayerProperties.for_character(%{level: 15, class: @class, equipped: gear()}, gear(), 50)
+
     i = info(zone, player)
 
     assert PlayerResources.shield_max(i) == trunc(boosted[41])
-    assert PlayerResources.shield(i) == PlayerResources.shield_max(i), "the shield did not enter full"
-    assert PlayerResources.shield_max(i) > trunc(outside[41]), "the boost did not raise the shield"
-    assert PlayerResources.shield_max(i) < 14_850, "the boosted shield is not below the real 50's 52810 (14,850)"
-    assert Map.get(i.properties, 175) == Map.get(outside, 175), "the absorb share changed in the mall"
+
+    assert PlayerResources.shield(i) == PlayerResources.shield_max(i),
+           "the shield did not enter full"
+
+    assert PlayerResources.shield_max(i) > trunc(outside[41]),
+           "the boost did not raise the shield"
+
+    assert PlayerResources.shield_max(i) < 14_850,
+           "the boosted shield is not below the real 50's 52810 (14,850)"
+
+    assert Map.get(i.properties, 175) == Map.get(outside, 175),
+           "the absorb share changed in the mall"
   end
 
-  test "the shield keeps its percentage when the player dies in the mall, and is full again after the wake", %{} do
+  test "the shield keeps its percentage when the player dies in the mall, and is full again after the wake",
+       %{} do
     zone = zone(4_662)
     character = character!()
     player = enter_shielded(zone, character)
     max = PlayerResources.shield_max(info(zone, player))
 
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+
     assert PlayerResources.shield_max(info(zone, player)) < max,
            "the dead player's shield maximum is still the boosted one"
 

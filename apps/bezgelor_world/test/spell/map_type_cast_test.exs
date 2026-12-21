@@ -144,7 +144,8 @@ defmodule BezgelorWorld.Spell.MapTypeCastTest do
   # stays 0 outside every named area. The client's walk up the zones finds nothing there, as ours does.
   test "a player in no sub-zone can start each of them where the map allows it" do
     for {_id, name, spells, maps} <- @casts, spell <- spells do
-      assert {name, spell, refused_in(spell, %{world_zone_id: 0})} == {name, spell, Enum.sort(maps)}
+      assert {name, spell, refused_in(spell, %{world_zone_id: 0})} ==
+               {name, spell, Enum.sort(maps)}
     end
 
     for spell <- @back_into_the_fray,

@@ -196,10 +196,11 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
 
   # A player inside the mall when supermall switches off is given back to where they came from, and the
   # mall refuses the way in afterwards. (The calendar drives Winterfest only; supermall has no rule.)
-  test "a player inside when supermall switches off is sent home, and the mall refuses entry afterwards", %{
-    character: character,
-    state: state
-  } do
+  test "a player inside when supermall switches off is sent home, and the mall refuses entry afterwards",
+       %{
+         character: character,
+         state: state
+       } do
     state = log_in(state, character)
     :ok = LiveEvents.override("supermall", :on)
     mailbox()

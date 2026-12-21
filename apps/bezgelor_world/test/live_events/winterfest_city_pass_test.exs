@@ -385,7 +385,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
         end
       end
 
-      missing = for r <- rows, r.placed != r.wanted, do: "world #{r.world}: #{r.id} #{r.name} placed #{r.placed} of #{r.wanted}"
+      missing =
+        for r <- rows,
+            r.placed != r.wanted,
+            do: "world #{r.world}: #{r.id} #{r.name} placed #{r.placed} of #{r.wanted}"
+
       assert missing == [], Enum.join(missing, "\n")
       assert Enum.all?(rows, &(&1.kind != nil))
     end
@@ -405,10 +409,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   # What a click can reach, from the client's own rows (not from what the server does with it).
   defp clickable(id, row) do
     cond do
-      id in @quest_givers or id in @vendors or id in @portals or id in @gossipers -> "talk"
-      row.spell4IdActivate00 not in [0, nil] -> "activate spell #{row.spell4IdActivate00}"
-      Relations.target_groups(id) != [] -> "quest target (group #{inspect(Relations.target_groups(id))})"
-      true -> "no"
+      id in @quest_givers or id in @vendors or id in @portals or id in @gossipers ->
+        "talk"
+
+      row.spell4IdActivate00 not in [0, nil] ->
+        "activate spell #{row.spell4IdActivate00}"
+
+      Relations.target_groups(id) != [] ->
+        "quest target (group #{inspect(Relations.target_groups(id))})"
+
+      true ->
+        "no"
     end
   end
 
@@ -416,10 +427,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     do: "yes (each person answers)"
 
   defp answers("decoration", _row), do: "n/a (not clickable)"
+
   defp answers("object", row) do
     if row.spell4IdActivate00 in [0, nil], do: "n/a (no click)", else: "unproven"
   end
-
 
   # -- 5. the persons answer -----------------------------------------------------------------
 
@@ -493,6 +504,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       test "#{giver} gives #{quest}, #{what}" do
         giver = unquote(giver)
         quest = unquote(quest)
+
         # 9829 is the SuperMall's quest (supermall, off in 1.2.7): the mall's quest is offered with it on.
         LiveEvents.override("supermall", :on)
 
@@ -527,8 +539,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   # `winterfest_snowblower_test.exs` for the two suits, `winterfest_dailies_b_play_test.exs` for the
   # plushies, both sides): this is what a click does for everybody else.
   @clickables %{
-    @illium => [{67_866, 76_588}, {70_902, 80_397}] ++ for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219}),
-    @thayd => [{67_652, 76_240}, {72_523, 83_529}] ++ for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219})
+    @illium =>
+      [{67_866, 76_588}, {70_902, 80_397}] ++
+        for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219}),
+    @thayd =>
+      [{67_652, 76_240}, {72_523, 83_529}] ++
+        for(id <- 72_197..72_198, do: {id, 83_219}) ++ for(id <- 72_231..72_234, do: {id, 83_219})
   }
 
   describe "a player without the quest presses every clickable object" do
@@ -550,7 +566,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
             character: [level: 50, faction_id: @faction[world]]
           )
 
-        :ok = Instance.update_entity(key, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
+        :ok =
+          Instance.update_entity(key, player, &%{&1 | health: 5_000_000, max_health: 5_000_000})
 
         problems =
           for {id, spell} <- @clickables[world], reduce: [] do
@@ -562,7 +579,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
                   acc ++ ["world #{world}: #{id} #{name(id)} is not in the zone"]
 
                 creature(id).spell4IdActivate00 != spell ->
-                  acc ++ ["world #{world}: #{id} #{name(id)} activates #{creature(id).spell4IdActivate00}, not #{spell}"]
+                  acc ++
+                    [
+                      "world #{world}: #{id} #{name(id)} activates #{creature(id).spell4IdActivate00}, not #{spell}"
+                    ]
 
                 true ->
                   acc ++ press_problems(key, player, unit, id, world)
@@ -613,13 +633,19 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     back = eventually(fn -> standing_again.() != nil end, 20_000)
 
     seen =
-      for c <- unit_list(key), c.entity.creature_id == id, distance(c.entity.position, at) < 2.0,
+      for c <- unit_list(key),
+          c.entity.creature_id == id,
+          distance(c.entity.position, at) < 2.0,
           do: {c.entity.guid, c.ai.state, Map.get(c, :busy), Map.get(c, :despawned)}
 
     Enum.reject(
       [
-        if(answered != :ok, do: "#{label}: the press was not answered with a cast (#{inspect(answered)})"),
-        if(not back, do: "#{label}: the unit is not standing and free 20 s after the press: #{inspect(seen)}")
+        if(answered != :ok,
+          do: "#{label}: the press was not answered with a cast (#{inspect(answered)})"
+        ),
+        if(not back,
+          do: "#{label}: the unit is not standing and free 20 s after the press: #{inspect(seen)}"
+        )
       ],
       &is_nil/1
     )

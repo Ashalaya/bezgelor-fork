@@ -276,7 +276,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert script_errors(zone) == []
     end
 
-    test "in the Main Event: after the wake the player goes on and the run ends and pays", %{id: id} do
+    test "in the Main Event: after the wake the player goes on and the run ends and pays", %{
+      id: id
+    } do
       zone = zone()
       player = arrive(zone, id)
       Stations.play_drawn(zone, player)
@@ -397,16 +399,27 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       # player who arrives seconds before the last kill is not one yet, which is a race of this test, not
       # of the run), at the showroom too.
       assert eventually(fn -> running(zone).members == 2 end, 8_000) ||
-               flunk("the player who joined in the Main Event is not a member: #{running(zone).members} of 2")
+               flunk(
+                 "the player who joined in the Main Event is not a member: #{running(zone).members} of 2"
+               )
 
       move(zone, b, wl(@showroom))
+
       assert eventually(fn -> running(zone).members == 2 end, 3_000) ||
-               flunk("the late player left the run at the showroom: #{running(zone).members} of 2")
+               flunk(
+                 "the late player left the run at the showroom: #{running(zone).members} of 2"
+               )
 
       stages_two_three(zone, a)
 
       paid(id, full_pay(), "the player who was there from the start")
-      paid(id_b, Stations.main_event_pay(Stations.definition()), "the player who joined in the Main Event")
+
+      paid(
+        id_b,
+        Stations.main_event_pay(Stations.definition()),
+        "the player who joined in the Main Event"
+      )
+
       assert script_errors(zone) == []
     end
   end
@@ -497,7 +510,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       use_exit_portal(zone, a)
 
       assert eventually(fn -> running(zone) == nil end, 5_000) ||
-               flunk("the run outlived the player who left by the portal: #{inspect(running(zone))}")
+               flunk(
+                 "the run outlived the player who left by the portal: #{inspect(running(zone))}"
+               )
 
       assert cold_cash(id) == 0
       player = fresh_run?(zone, id)

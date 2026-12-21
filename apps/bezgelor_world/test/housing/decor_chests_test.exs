@@ -88,12 +88,18 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     end
   end
 
-  test "a furniture set gives its five decor pieces to the bags, none to the crate", %{c: c, cid: cid} do
+  test "a furniture set gives its five decor pieces to the bags, none to the crate", %{
+    c: c,
+    cid: cid
+  } do
     assert {:ok, _packets, yield} = open(c, give(cid, @quaint))
 
     assert count(cid, @quaint) == 0
     assert bag_decor(cid) == @quaint_decor
-    assert yield |> Enum.map(fn {id, 1} -> HousingData.item_decor(id) end) |> Enum.sort() == @quaint_decor
+
+    assert yield |> Enum.map(fn {id, 1} -> HousingData.item_decor(id) end) |> Enum.sort() ==
+             @quaint_decor
+
     assert crated(cid) == []
   end
 
@@ -102,7 +108,10 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     assert bag_decor(cid) == @exile_train_decor
   end
 
-  test "the Feretory gives one piece by its weight, a FABkit or decor, to the bags", %{c: c, cid: cid} do
+  test "the Feretory gives one piece by its weight, a FABkit or decor, to the bags", %{
+    c: c,
+    cid: cid
+  } do
     %{open: :one, contents: contents} = BezgelorData.Store.decor_chest(@feretory)
     total = contents |> Enum.map(&elem(&1, 1)) |> Enum.sum()
 

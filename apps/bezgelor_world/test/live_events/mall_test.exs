@@ -45,7 +45,9 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
   describe "the switch" do
     test "Winterfest is off unless scheduled or forced on, and a GM override wins" do
       # The mall is its own event since the 1.2.7 split: Winterfest keeps the cities, supermall the mall.
-      assert %{live_event_id: 14, public_event_ids: [671], world_ids: []} = LiveEvents.get("winterfest")
+      assert %{live_event_id: 14, public_event_ids: [671], world_ids: []} =
+               LiveEvents.get("winterfest")
+
       assert %{public_event_ids: [], world_ids: [@mall]} = LiveEvents.get("supermall")
       refute LiveEvents.active?("supermall")
 

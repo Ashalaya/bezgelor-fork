@@ -63,7 +63,10 @@ defmodule BezgelorWorld.LiveEvents.MallDailyBoostedTest do
     on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)
     on_exit(fn -> LiveEvents.override("supermall", :auto) end)
     ctx = %{visible_creatures: [@phineas]}
-    {info, _} = PlayerQuests.accept(info(character, boosted?), @quest, PlayerQuests.no_item(), ctx)
+
+    {info, _} =
+      PlayerQuests.accept(info(character, boosted?), @quest, PlayerQuests.no_item(), ctx)
+
     {info, _} = PlayerQuests.zone_entered(info, @mall, @grand_entrance)
     {info, _} = PlayerQuests.moved(info, @mall, @hologram)
     assert QuestLog.quest_state(info.quests, @quest) == QuestLog.state(:achieved)

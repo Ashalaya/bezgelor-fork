@@ -70,7 +70,11 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   # A quest an event names (`quest_ids` in designed_live_events.json) belongs to it even when its giver
   # is a unit of another event: the SuperMall's quests are given by Papa Phineas, a Winterfest unit.
   defp build do
-    named = for %{id: event, quest_ids: ids} <- LiveEvents.definitions(), id <- ids, into: %{}, do: {id, event}
+    named =
+      for %{id: event, quest_ids: ids} <- LiveEvents.definitions(),
+          id <- ids,
+          into: %{},
+          do: {id, event}
 
     for %{id: event} <- LiveEvents.definitions(), reduce: named do
       acc ->

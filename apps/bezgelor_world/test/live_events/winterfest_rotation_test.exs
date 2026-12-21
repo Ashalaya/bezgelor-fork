@@ -8,6 +8,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.LiveEvents
+
   alias BezgelorWorld.Quest.{
     ClientActivation,
     HolidayDailies,

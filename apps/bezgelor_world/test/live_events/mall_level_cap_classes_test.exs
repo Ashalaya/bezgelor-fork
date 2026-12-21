@@ -59,6 +59,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelCapClassesTest do
     player = enter_class(zone, character, class, gear)
 
     {:ok, entity} = Instance.get_entity(zone, player)
+
     # 29,200 is the boosted Warrior's measured health with this kit (stat run); under its reference.
     assert entity.max_health == 29_200
     assert entity.health == entity.max_health

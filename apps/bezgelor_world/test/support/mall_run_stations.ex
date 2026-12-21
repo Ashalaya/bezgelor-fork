@@ -506,7 +506,8 @@ defmodule BezgelorWorld.MallRunStations do
     end
 
     if late?,
-      do: assert(status(zone, @doorbuster_clock) == :failed, "the late clock did not stay failed"),
+      do:
+        assert(status(zone, @doorbuster_clock) == :failed, "the late clock did not stay failed"),
       else: refute(status(zone, @doorbuster_clock) == :failed)
 
     :ok

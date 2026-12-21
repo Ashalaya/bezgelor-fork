@@ -69,7 +69,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunWireViewTest do
 
   defp await_status(zone, id, status, ms \\ 8_000) do
     eventually(fn -> status(zone, id) == status end, ms) ||
-      flunk("objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}")
+      flunk(
+        "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
   end
 
   defp alive(zone, creature) do
@@ -166,7 +168,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunWireViewTest do
   for {name, spot} <- [marker: nil, bot_spot: @bot_spot, ferris_spot: @ferris_spot] do
     @spot spot
     @name name
-    test "the Main Event's bots and probe are created for the session (player at #{name})", %{id: id} do
+    test "the Main Event's bots and probe are created for the session (player at #{name})", %{
+      id: id
+    } do
       zone = zone()
       conn = stamped_connection()
       player = enter(zone, conn, id: id, position: wl(@entry), character: [level: 20])
@@ -197,13 +201,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunWireViewTest do
       {[probe], pg, acc} = units_reach_session(zone, [@probe], 1, %{}, 5062)
       assert probe.entity.creature_id == @probe
 
-
       assert Enum.all?(pg, &Map.has_key?(acc, &1)),
              "the probe #{inspect(pg)} stands in the zone but its create was not sent within 12 s"
     end
   end
 
-  test "a player beyond the 200 m view range is sent no create when the stage opens (control)", %{id: id} do
+  test "a player beyond the 200 m view range is sent no create when the stage opens (control)", %{
+    id: id
+  } do
     zone = zone()
     conn = stamped_connection()
     player = enter(zone, conn, id: id, position: wl(@entry), character: [level: 20])

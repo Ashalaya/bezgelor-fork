@@ -315,7 +315,8 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         assert Enum.any?(Inventory.get_items(ctx.character.id), &(&1.item_id == item))
       end
 
-      test "item #{item} is refused for one ColdCash less than #{price}, and takes nothing", ctx do
+      test "item #{item} is refused for one ColdCash less than #{price}, and takes nothing",
+           ctx do
         item = unquote(item)
         price = unquote(price)
         assert {:ok, _} = Characters.add_currency(ctx.character.id, :cold_cash, price - 1)

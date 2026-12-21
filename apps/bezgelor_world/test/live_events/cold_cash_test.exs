@@ -82,6 +82,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashTest do
       previous = LiveEvents.active?("winterfest")
       LiveEvents.override("winterfest", :on)
       on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)
+
       # "To the Lofty Outlet" belongs to the SuperMall, which is off in 1.2.7 unless a test opens it.
       BezgelorWorld.SuperMallOpen.open()
 

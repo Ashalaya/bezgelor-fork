@@ -45,7 +45,15 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
 
     :ok =
       Instance.update_creature(zone, guid, fn c ->
-        entity = %{c.entity | creature_id: @snowstalker, health: 30, max_health: 30, level: 10, faction: 1208}
+        entity = %{
+          c.entity
+          | creature_id: @snowstalker,
+            health: 30,
+            max_health: 30,
+            level: 10,
+            faction: 1208
+        }
+
         entity = Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0, 58 => 0.0, 164 => 0.0})
 
         c
@@ -65,7 +73,10 @@ defmodule BezgelorWorld.LiveEvents.MallLootTest do
   # A player at `level` in the mall kills a snowstalker; returns the drops that kill left.
   defp kill_snowstalker(zone, level) do
     character = character!(level)
-    player = enter(zone, connection(), id: character.id, position: wl(@entry), character: [level: level])
+
+    player =
+      enter(zone, connection(), id: character.id, position: wl(@entry), character: [level: level])
+
     before = length(drops(zone))
     guid = spawn_snowstalker(zone)
     damage(zone, guid, player, 100_000_000)

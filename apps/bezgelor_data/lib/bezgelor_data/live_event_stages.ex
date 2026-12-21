@@ -111,7 +111,11 @@ defmodule BezgelorData.LiveEventStages do
   # A stage spawn as the public event spawns it: its place measured from the anchor.
   defp spec(spawn, anchor) do
     {x, y, z} = spawn.position
-    offset = if anchor, do: {x - elem(anchor, 0), y - elem(anchor, 1), z - elem(anchor, 2)}, else: {0.0, 0.0, 0.0}
+
+    offset =
+      if anchor,
+        do: {x - elem(anchor, 0), y - elem(anchor, 1), z - elem(anchor, 2)},
+        else: {0.0, 0.0, 0.0}
 
     %{
       creature_id: spawn.creature_id,

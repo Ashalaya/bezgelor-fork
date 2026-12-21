@@ -3,7 +3,9 @@ defmodule BezgelorWorld.Zone.SpellStateTest.Bleeder do
   use BezgelorWorld.Script
 
   @impl true
-  def on_signal(:spawn, position, _ctx), do: [{:spawn, 5_468, position, tag: :bleeder, level: 5, faction: 691}]
+  def on_signal(:spawn, position, _ctx),
+    do: [{:spawn, 5_468, position, tag: :bleeder, level: 5, faction: 691}]
+
   def on_signal(:bleed, {creature, spell, player}, _ctx), do: [{:cast, creature, spell, player}]
   def on_signal(_name, _data, _ctx), do: :ok
 end
@@ -28,11 +30,19 @@ defmodule BezgelorWorld.Zone.SpellStateTest do
     player = enter(zone, connection(), position: @at, id: 9_118)
 
     Instance.scripts(zone, {:signal_maps, :spawn, {x + 2.0, y, z}})
-    creature = eventually(fn -> with [c | _] <- creatures_of(zone, 5_468, @at, 10.0), do: c.entity.guid end, 3_000)
+
+    creature =
+      eventually(
+        fn -> with [c | _] <- creatures_of(zone, 5_468, @at, 10.0), do: c.entity.guid end,
+        3_000
+      )
+
     assert creature
 
     Instance.scripts(zone, {:signal_maps, :bleed, {creature, @bleed, player}})
-    assert eventually(fn -> bleeding?(zone, player) end, 5_000), "the damage over time did not land"
+
+    assert eventually(fn -> bleeding?(zone, player) end, 5_000),
+           "the damage over time did not land"
 
     assert %{auras: auras} = Instance.spell_state(zone, player)
     assert %{periodic: :damage} = Enum.find(auras, &(&1.spell4_id == @bleed))
@@ -46,5 +56,6 @@ defmodule BezgelorWorld.Zone.SpellStateTest do
     Enum.any?(Map.values(auras), &(&1.spell4_id == @bleed))
   end
 
-  defp zone_pid({world_id, instance_id}), do: GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+  defp zone_pid({world_id, instance_id}),
+    do: GenServer.whereis(Instance.via_tuple(world_id, instance_id))
 end
