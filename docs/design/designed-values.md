@@ -8931,7 +8931,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     prerequisite 12104, objective 2 of 6882 done), and walking onto that pad, on the marker of "Leave the
     Recombination Chamber", moves the player (`lit_door` in the generator; a hand entry for anyone, which
     `Zone.PortalPads` fires only while the pad is lit). It leads to WorldLocation2 25084 on Level Two, the spot of the
-    pad into the chamber (62934, "Active Prop Q6882"); no table names the destination. The panel stays in view once
+    pad into the chamber (62934, "Active Prop Q6882"); no table names the destination. The pad is a captured Platform object, which the
+    server spawns for this use alone (`Zone.Creatures`, `@exit_pads`). The panel stays in view once
     used (`PortalPads.switch?/2`), as in the recording. Status: reference (what the panel does), derived (the pad and
     when it works), guess (where it leads).
   * "The Sunken Temple" 6794 / 11518 ("Enter the Transporter in the Water Temple"): was unknown (the direction points
