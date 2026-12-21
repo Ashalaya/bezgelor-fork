@@ -37,7 +37,10 @@ defmodule BezgelorWorld.Zone.PatrolGroundTest do
 
   alias BezgelorWorld.Zone.PatrolGroundTest.Driver
 
-  @tmp Path.join(System.tmp_dir!(), "bezgelor_patrol_ground_#{System.unique_integer([:positive])}")
+  @tmp Path.join(
+         System.tmp_dir!(),
+         "bezgelor_patrol_ground_#{System.unique_integer([:positive])}"
+       )
   @world 3_094
   @slank 68_121
   @net 77_192
@@ -60,8 +63,10 @@ defmodule BezgelorWorld.Zone.PatrolGroundTest do
 
     cells =
       for _cz <- 0..15, cx <- 0..15, into: <<>> do
-        for _vz <- 0..16, vx <- 0..16, into: <<>>,
-          do: <<round((ground(cx * 32 + vx * 2) + 2048) * 8)::little-16>>
+        for _vz <- 0..16,
+            vx <- 0..16,
+            into: <<>>,
+            do: <<round((ground(cx * 32 + vx * 2) + 2048) * 8)::little-16>>
       end
 
     File.write!(Path.join(@tmp, "ProtostarWinterfest.bzt"), [
@@ -120,14 +125,19 @@ defmodule BezgelorWorld.Zone.PatrolGroundTest do
     |> Enum.any?(fn {_, a} -> a.spell4_id == @net end)
   end
 
-  test "a patrol with ground: true walks over the hill, one without walks through it", %{zone: zone} do
+  test "a patrol with ground: true walks over the hill, one without walks through it", %{
+    zone: zone
+  } do
     walk(zone, speed: 4.0, pause_ms: 0, ground: true)
     path = walker(zone).ai.movement_path
 
     assert length(path) > 5
     # Every point of the leg is on the ground (the map keeps heights in eighths of a metre).
     for {x, y, _z} <- path do
-      assert_in_delta y, ground(x), 0.3, "the leg is at #{y} at x = #{x}, the ground is #{ground(x)}"
+      assert_in_delta y,
+                      ground(x),
+                      0.3,
+                      "the leg is at #{y} at x = #{x}, the ground is #{ground(x)}"
     end
 
     assert Enum.any?(path, fn {_x, y, _z} -> y > -95.0 end), "the leg does not climb the hill"
@@ -138,7 +148,8 @@ defmodule BezgelorWorld.Zone.PatrolGroundTest do
     assert Enum.all?(walker(zone).ai.movement_path, fn {_x, y, _z} -> abs(y + 100.0) < 0.01 end)
   end
 
-  test "a creature in a net stands where it is while it patrols, and walks on when it is freed", %{zone: zone} do
+  test "a creature in a net stands where it is while it patrols, and walks on when it is freed",
+       %{zone: zone} do
     # A short circuit at 4 m/s: a leg of 40 m takes 10 s, and the walker is netted on its way.
     walk(zone, speed: 4.0, pause_ms: 0)
     guid = walker(zone).entity.guid

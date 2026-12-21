@@ -219,7 +219,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
     legs = Enum.zip(points, tl(points) ++ [hd(points)])
 
     Enum.all?(props, fn prop ->
-      Enum.all?(legs, fn {{ax, _, az}, {bx, _, bz}} -> segment_distance(prop, {ax, az}, {bx, bz}) > @clearance end)
+      Enum.all?(legs, fn {{ax, _, az}, {bx, _, bz}} ->
+        segment_distance(prop, {ax, az}, {bx, bz}) > @clearance
+      end)
     end)
   end
 

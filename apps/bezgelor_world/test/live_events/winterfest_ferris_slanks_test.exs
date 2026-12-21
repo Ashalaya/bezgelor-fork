@@ -408,7 +408,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
   defp position_of(zone, guid) do
     [%{entity: %{position: at}}] =
-      zone |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0) |> Enum.filter(&(&1.entity.guid == guid))
+      zone
+      |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0)
+      |> Enum.filter(&(&1.entity.guid == guid))
 
     at
   end
@@ -427,7 +429,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
       client_cast_id: 900
     })
 
-    Enum.any?(collect_packets_for(2_000), fn {op, _} -> op in [:server_spell_start, :server_spell_go] end)
+    Enum.any?(collect_packets_for(2_000), fn {op, _} ->
+      op in [:server_spell_start, :server_spell_go]
+    end)
   end
 
   test "a caught slank lies in the client's net where it was caught, and counts once" do
@@ -469,7 +473,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
   # -- the ground ------------------------------------------------------------------------
 
-  @tmp Path.join(System.tmp_dir!(), "bezgelor_ferris_ground_#{System.unique_integer([:positive])}")
+  @tmp Path.join(
+         System.tmp_dir!(),
+         "bezgelor_ferris_ground_#{System.unique_integer([:positive])}"
+       )
 
   # A slope the circuits climb: the ground rises 5 cm for each metre of x (the instance document puts every slank
   # at y = -863.589, which is no ground there but at x = 100).
@@ -489,8 +496,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
     cells =
       for _cz <- 0..15, cx <- 0..15, into: <<>> do
-        for _vz <- 0..16, vx <- 0..16, into: <<>>,
-          do: <<round((slope(cx * 32 + vx * 2) + 2048) * 8)::little-16>>
+        for _vz <- 0..16,
+            vx <- 0..16,
+            into: <<>>,
+            do: <<round((slope(cx * 32 + vx * 2) + 2048) * 8)::little-16>>
       end
 
     File.write!(Path.join(@tmp, "ProtostarWinterfest.bzt"), [
