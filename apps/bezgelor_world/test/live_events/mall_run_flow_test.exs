@@ -386,4 +386,48 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert script_errors(zone) == []
   end
+
+  # The Holo-Crypt wake is a world change into the same instance (`Zone.DeathHooks`): the zone sees the shopper
+  # leave (`Instance.transfer_out/3`, the same instance) and come in again.
+  test "a shopper alone in the mall who wakes at the Holo-Crypt still has the run" do
+    zone = zone()
+    player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
+    assert {:ok, _entity} = Instance.transfer_out(zone, player, true)
+    # The client loads for a moment: nobody is in the mall.
+    Process.sleep(1_000)
+    assert running(zone), "the run ended while its only shopper was loading"
+
+    assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    _ = Instance.info(zone)
+    assert running(zone).members == 1
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who does not come back from the loading screen leaves no run behind" do
+    zone = zone()
+    player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    move(zone, player, wl(@greeter_marker))
+    assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+
+    assert {:ok, _entity} = Instance.transfer_out(zone, player, true)
+    assert running(zone)
+
+    # The mall looks again a minute later; the look is made by hand here.
+    trigger(zone, "ProtostarWinterfestMapScript", :on_timer, [:returned, nil])
+
+    assert eventually(fn -> running(zone) == nil end, 5_000),
+           "the run outlived its shopper: #{inspect(running(zone))}"
+
+    enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+  end
 end
