@@ -133,7 +133,6 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     test "using it brings three constructs to their places, turned to the point, who mend it and are in the window",
          %{id: id, zone: zone} do
       guid = at_point(zone, id)
-      used = System.monotonic_time(:millisecond)
       unit = use_point(zone, guid)
       h = QuestHoldouts.get(@heat_step)
 
@@ -150,8 +149,9 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       end
 
       # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
-      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF} = window()
-      assert System.monotonic_time(:millisecond) - used < 3_000
+      # (its clock, the time the run has run, says when the server sent it: 1 ms after the start)
+      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF, clock: clock} = window()
+      assert clock < 1_000, "sent #{clock} ms after the start"
       assert Enum.sort(in_window) == Enum.sort(for c <- units, do: c.entity.guid)
 
       # (each of the three, at the point: the first 2 s after the start, then as each cast ends)
@@ -356,9 +356,9 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     {:ok, _beacon, r} = PacketReader.read_bits(r, 32)
     {:ok, _boss, r} = PacketReader.read_bits(r, 1)
     {:ok, mode, r} = PacketReader.read_bits(r, 32)
-    {:ok, _clock, r} = PacketReader.read_bits(r, 32)
+    {:ok, clock, r} = PacketReader.read_bits(r, 32)
     {:ok, wave, _} = PacketReader.read_bits(r, 32)
-    %{event: event, units: units, mode: mode, wave: wave}
+    %{event: event, units: units, mode: mode, wave: wave, clock: clock}
   end
 
   # {caster, primary target} of a ServerSpellStart
