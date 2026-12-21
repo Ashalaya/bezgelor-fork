@@ -93,4 +93,24 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
              "creature #{id} is counted, activated or credited by event #{@event} but the mall places it nowhere"
     end)
   end
+
+  # Units moved on 21 Dec 2026 out of the client's collision geometry, found with the geometry scripts
+  # (designed-values.md, "placed mall units stand outside the client's collision geometry"): each
+  # stands where the check put it, and its basis says it was moved.
+  @moved %{
+    "u1358" => [297.171, -860.718, 272.466],
+    "u1428" => [343.621, -906.62, 229.14]
+  }
+
+  test "the units moved out of the client's geometry stand where the geometry check put them" do
+    for {id, position} <- @moved do
+      spawn = Enum.find(doc()["spawns"], &(&1["id"] == id))
+
+      assert spawn["position"] == position,
+             "#{id} stands at #{inspect(spawn["position"])}, not at #{inspect(position)}"
+
+      assert spawn["basis"] =~ "moved out of the client's geometry on 21 Dec 2026",
+             "#{id}'s basis does not say it was moved out of the client's geometry"
+    end
+  end
 end

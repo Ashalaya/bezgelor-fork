@@ -18588,7 +18588,7 @@
    "creature_id": 72512,
    "position": [
     297.171,
-    -861.264,
+    -860.718,
     272.466
    ],
    "yaw": -90.89,
@@ -18598,8 +18598,8 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "provenance": "reference",
-   "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
+   "provenance": "derived",
+   "basis": "Derived: the contributed position (Quantica, #408, from client data or retail packet captures; accepted on the contributor's account, values not checked by us) was 297.171, -861.264, 272.466, inside the island's water terrain (prp_skymapisland_water_terrain_000). It was moved out of the client's geometry on 21 Dec 2026 to the free spot 0.55 m above that terrain's surface, at 297.171, -860.718, 272.466."
   },
   {
    "id": "u1361",
@@ -19763,9 +19763,9 @@
    "id": "u1428",
    "creature_id": 68415,
    "position": [
-    344.122,
-    -907.3,
-    226.641
+    343.621,
+    -906.62,
+    229.14
    ],
    "yaw": 0.0,
    "level": 1,
@@ -19773,7 +19773,7 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+   "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads. It was moved out of the client's geometry on 21 Dec 2026: the Bargain Basement floor has no surface under its first spot, so it now stands on the floor beside it."
   },
   {
    "id": "u1429",
