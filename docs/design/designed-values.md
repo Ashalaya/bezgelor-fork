@@ -5791,7 +5791,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Designed: that Holt greets when a player on the step comes within 20 m of the coffin (looked for every 2 s, at most
     once in 10 s whoever comes, not while the holdout runs); that the mourners take their poses with the first wave and
     stand up after a defeat as after a victory; that the mourners' lines go by the clock of the wave they were heard in;
-    that a lost holdout waits for Holt to be talked to again.
+    that a lost holdout waits for Holt to be talked to again; that its attackers turn back 119 m from where their fight
+    began (the 80 m of the holdouts above and the 39.2 m from the marker to its farthest point), not at 80 m.
   - Designed, for every quest holdout: that the unit it is started with is shown as in use to its players while it runs
     (ServerUnitInUse; the charge of "Ravenous Dusk" too, for those who still have it in view).
   Where: as above. Status: designed (the last two points and when 17752 stands

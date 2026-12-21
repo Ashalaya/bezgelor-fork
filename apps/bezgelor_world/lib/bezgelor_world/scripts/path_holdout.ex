@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names take their poses (they cower, weep) at the first wave;
     * the unit that started it is shown as in use to its players: the client offers it no more while it runs;
-    * its attackers chase up to 80 m from where their fight began, not the default 40 m;
+    * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
+      from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
     * the map's scripts are told of the end and its reason (`{:quest_holdout_ended, objective_id}`).
@@ -141,9 +142,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp lines(_plan, _on), do: []
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
-  # there, not the default 40 m.
+  # there, not the default 40 m, and farther by the distance from the place to the farthest point they come from
+  # ("Gallow's Departed": 39 m), so that they reach a player at the run's edge on the far side.
   defp leash(plan),
-    do: if(Holdout.quest?(plan), do: [{:set_leash, {:spawned, :wave}, Holdout.leave_range()}], else: [])
+    do:
+      if(Holdout.quest?(plan),
+        do: [{:set_leash, {:spawned, :wave}, Holdout.leave_range() + farthest_point(plan)}],
+        else: []
+      )
+
+  # How far the farthest point a quest's attackers come from lies from its place, on the ground (0 when they all come
+  # in at the place).
+  defp farthest_point(%{position: {px, _, pz}, waves: waves}) do
+    for(
+      %{from: from} <- waves,
+      point <- from,
+      point != nil,
+      {x, z} <- on_ground(point),
+      do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
+    )
+    |> Enum.max(fn -> 0.0 end)
+  end
+
+  # Where on the ground a wave's point (`QuestHoldouts`, a wave's `from`) is.
+  defp on_ground({x, z}), do: [{x, z}]
 
   # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in (the town's
   # bank is nearer to the north point of "Gallow's Departed" than the coffin). One with nobody left to fight (dead,

@@ -762,14 +762,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.05)
+      scale_time(0.2)
       guid = mourner(zone, id)
       Process.sleep(3_000)
       assert objectives(id, @memorial) == [0]
       refute_received {:sent, :server_path_soldier_holdout_status, _, _}
 
       talk_to_holt(zone, guid)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
 
       assert %{event: 92, mode: 2, wave: 0xFFFFFFFF} =
                status(await_packet(:server_path_soldier_holdout_status, @patience))
@@ -796,10 +796,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       guid = mourner(zone, id)
       talk_to_holt(zone, guid)
-      stop_clock(zone)
+
+      # (and the area check every 2 s: the attackers are sent when they come in, the third wave's too)
+      stop_clock(zone, 1_500)
       {mx, _, mz} = QuestHoldouts.get(@memorial_step).position
 
       for expected <- [
@@ -809,6 +811,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           ] do
         _ = next_wave()
         units = throgs(zone, 3)
+        assert targets(units) == [guid]
 
         from =
           for u <- units, {x, _, z} = u.spawn_position do
@@ -828,6 +831,42 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert Enum.sort(from) == Enum.sort(expected)
         kill(zone, units, guid)
       end
+    end
+
+    # A player on the step can stand up to 80 m from the coffin, and the points are up to 39 m from it: the south
+    # attacker of the first wave reaches a player 55 m north of the coffin and does not turn back on the way.
+    test "an attacker from a far point reaches a player on the far side of the coffin", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = mourner(zone, id)
+      talk_to_holt(zone, guid)
+      stop_clock(zone, 3_000)
+      {cx, cy, cz} = coffin()
+      far = {cx, BezgelorData.Terrain.height_at(51, cx, cz - 55.0) || cy, cz - 55.0}
+      Instance.player_moved(zone, guid, far, nil)
+      assert next_wave() == {92, 1}
+      [south] = for c <- throgs(zone, 3), elem(c.spawn_position, 2) > cz + 25.0, do: c
+
+      reached =
+        eventually(
+          fn ->
+            [c] =
+              for c <- creatures_of(zone, @carver, far, 200.0),
+                  c.entity.guid == south.entity.guid,
+                  do: c
+
+            send(self(), {:carver, c.ai.state})
+            now = System.monotonic_time(:millisecond)
+            distance(CreatureCombat.current_position(c, now), far) <= 8.0
+          end,
+          @patience
+        )
+
+      states = Enum.dedup(collect_states([]))
+      assert reached, inspect(states)
+      refute :evade in states, inspect(states)
     end
 
     test "the last wave's attackers come 5 s after it is announced, and it is not won before they are dead",
@@ -857,8 +896,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         )
 
       came = Enum.find(log, &match?({:spawn, @breaker, _, _}, &1.action))
-      # (1 s here; a busy zone can be late with it)
-      assert (came.at - announced.at) in 950..4_000
+      # (1 s here: the zone was told to wait that long, and a busy one can be later with it)
+      assert_action(zone, {:timer, :attackers, 1_000, _})
+      assert came.at - announced.at >= 950
       kill(zone, units, guid)
       assert ending() == {92, @success}
     end
@@ -868,14 +908,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.05)
+      scale_time(0.2)
       guid = mourner(zone, id)
       assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 184_251}}, @patience)
       assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 194_356}}, @patience)
       refute said?(zone, 174_737)
 
       talk_to_holt(zone, guid)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
       # (a bubble only: the recording's chat does not have them)
       assert eventually(fn -> cried?(zone, 174_760) end, @patience)
       assert eventually(fn -> cried?(zone, 174_761) end, @patience)
@@ -899,7 +939,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.05)
       save(id, @memorial, 2, [1])
 
-      enter(zone, connection(),
+      hardy(zone, connection(),
         id: id,
         position: coffin(),
         character: [level: 10],
@@ -976,7 +1016,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       other = id + 1
       on_exit(fn -> MemoryStore.reset(other) end)
 
-      enter(zone, connection(),
+      hardy(zone, connection(),
         id: other,
         position: {4068.3, -1051.8, -3949.5},
         character: [level: 10],
@@ -1132,13 +1172,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
   defp coffin, do: QuestHoldouts.get(@memorial_step).position
 
+  defp collect_states(acc) do
+    receive do
+      {:carver, state} -> collect_states([state | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
+  end
+
   # Who `QuestHoldouts` saw at the memorial at its last check.
   defp noticed(zone), do: Map.get(script_state(zone, "QuestHoldouts").near, @memorial_step, [])
 
   defp mourner(zone, id, position \\ nil, conn \\ connection()) do
     save(id, @memorial, 1, [0])
 
-    enter(zone, conn,
+    hardy(zone, conn,
       id: id,
       position: position || coffin(),
       character: [level: 10],
