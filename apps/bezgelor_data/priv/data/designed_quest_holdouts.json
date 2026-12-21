@@ -526,6 +526,111 @@
    },
    "provenance": "derived",
    "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49), read at 2 to 4 frames a second: the same as at the fourth pillar, with the Gamma Squad scientists; the first wave 4 s after the start, the next 8.75 to 9.0 s after the last of the wave before died; two Black Hoods Agents, an Agent and an Assassin, two Assassins (their plates: Agent 18.7k, Assassin 23.3k health), running in from off the pillar's square; the scientists' lines and their times, and Stephanus' Datachron call 2 to 2.5 s after the victory (CommunicatorMessages 7188, delay 2000 ms) (to 0.5 s; who says which is our choice). The scientists are the members of TargetGroup 8718, at WorldLocation2 44171, 44172 and 44173, where Jabbithole's users saw them (Datacube creature 26987); the attackers, of TargetGroup 12383 (Black Hoods Agent 63755 and 63756, Black Hoods Assassin 63754 and 63759), come from WorldLocation2 44174, 44175 and 44176, 17 to 22 m from the marker, where Jabbithole's users saw Black Hoods (Datacube creatures 26532, 26533). Which Agent and Assassin row (two of each in the group) is our choice. The scientists run off 4.5 s after the victory, after their last line (the recording shows one going 5 to 7 s after it), 25 m, our choice."
+  },
+  {
+   "objective_id": 16615,
+   "quest_id": 9177,
+   "name": "Brawn and Brains (Exile), the second pillar",
+   "start": {
+    "on": "use",
+    "creature_id": 56099
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "north 1": [4137.38, -4925.83],
+    "north 2": [4139.57, -4922.16],
+    "west": [4121.72, -4933.17]
+   },
+   "defenders": {
+    "creatures": [57191, 57192, 57194],
+    "at": [[4133.64, -995.48, -4938.3], [4139.07, -995.48, -4935.24], [4136.12, -995.71, -4935.25]],
+    "leave": {"after_ms": 3500, "speed": 7, "distance": 25}
+   },
+   "waves": [
+    {"delay_ms": 1000, "spawns": [[56382, 1, "north 1"], [62742, 1, "north 2"]]},
+    {"delay_ms": 1000, "spawns": [[62742, 1, "west"], [62741, 1, "north 1"], [62741, 1, "north 2"]]},
+    {"delay_ms": 1000, "spawns": [[56382, 1, "north 2"], [62741, 1, "west"], [62741, 1, "north 1"]]}
+   ],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 57191, "text_id": 586734, "at_ms": 4250},
+    {"on": "wave", "wave": 1, "creature_id": 57192, "text_id": 586737, "at_ms": 5250},
+    {"on": "wave", "wave": 1, "creature_id": 57194, "text_id": 586743, "at_ms": 6250},
+    {"on": "wave", "wave": 2, "creature_id": 57191, "text_id": 586739, "at_ms": 3500},
+    {"on": "wave", "wave": 2, "creature_id": 57192, "text_id": 586737, "at_ms": 4500},
+    {"on": "wave", "wave": 2, "creature_id": 57194, "text_id": 586734, "at_ms": 4500},
+    {"on": "wave", "wave": 3, "creature_id": 57191, "text_id": 586744, "at_ms": 2500},
+    {"on": "wave", "wave": 3, "creature_id": 57192, "text_id": 586739, "at_ms": 3500},
+    {"on": "won", "message": 7177, "at_ms": 0},
+    {"on": "won", "creature_id": 57194, "text_id": 595716, "at_ms": 1500},
+    {"on": "won", "creature_id": 57191, "text_id": 595712, "at_ms": 2500},
+    {"on": "won", "creature_id": 57192, "text_id": 595713, "at_ms": 3000}
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "defenders": "derived",
+    "waves": "guess",
+    "points": "guess",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 9183's fourth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fourth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31): the same kind of generator (56099, the same activate spell 73089), the same Defend event kind (574) and the same attackers. The Alpha Team members are TargetGroup 8715 (the step's reward pane, 12381, less the generator), at WorldLocation2 43350, 43351 and 43352, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26693). The attackers are TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742), in the waves of the fourth pillar (our guess for this one). No row comes in a run with the squad's as at the Dominion pillars; of the rows 11 to 26 m round the marker that no table names, they come from 43690 and 43759, 12 and 16 m north, where Jabbithole's users saw Executioner, Ballistic and Repair Constructs within 2 to 4 m, and 43535, 16 m west, the one turned to the ground as the Dominion attackers' rows are: our choice among the candidates (43497, 45751 and 45764 lie 25 to 26 m off). The 9 s pause, the times of the lines, the run-off and which member says which are the Dominion pillar's, mirrored: guess. The lines are the client's Alpha Team texts (586734 to 586744, 595712 to 595716) and Specialist Trinette's Datachron call (CommunicatorMessages 7177, its own delay 2000 ms), which says what 7189 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
+  },
+  {
+   "objective_id": 16616,
+   "quest_id": 9177,
+   "name": "Brawn and Brains (Exile), the third pillar",
+   "start": {
+    "on": "use",
+    "creature_id": 56100
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "west": [4234.65, -4852.55],
+    "southwest": [4247.17, -4860.68],
+    "northwest": [4236.48, -4837.73]
+   },
+   "defenders": {
+    "creatures": [57190, 57193, 57196],
+    "at": [[4254.55, -995.48, -4851.14], [4252.41, -995.36, -4849.57], [4252.66, -995.87, -4846.78]],
+    "leave": {"after_ms": 4500, "speed": 7, "distance": 25}
+   },
+   "waves": [
+    {"delay_ms": 1000, "spawns": [[62744, 1, "west"], [62743, 1, "southwest"]]},
+    {"delay_ms": 1000, "spawns": [[62743, 1, "northwest"], [65130, 1, "west"]]},
+    {"delay_ms": 1000, "spawns": [[63724, 1, "southwest"], [65130, 1, "northwest"]]}
+   ],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 57190, "text_id": 586768, "at_ms": 3500},
+    {"on": "wave", "wave": 1, "creature_id": 57193, "text_id": 586748, "at_ms": 4500},
+    {"on": "wave", "wave": 1, "creature_id": 57196, "text_id": 586749, "at_ms": 6500},
+    {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586769, "at_ms": 1500},
+    {"on": "wave", "wave": 2, "creature_id": 57193, "text_id": 586747, "at_ms": 1500},
+    {"on": "wave", "wave": 2, "creature_id": 57196, "text_id": 586750, "at_ms": 4500},
+    {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586770, "at_ms": 5000},
+    {"on": "wave", "wave": 3, "creature_id": 57193, "text_id": 586751, "at_ms": 1000},
+    {"on": "wave", "wave": 3, "creature_id": 57196, "text_id": 586748, "at_ms": 1500},
+    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586771, "at_ms": 3000},
+    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586772, "at_ms": 5000},
+    {"on": "won", "message": 7175, "at_ms": 0},
+    {"on": "won", "creature_id": 57190, "text_id": 595743, "at_ms": 3000},
+    {"on": "won", "creature_id": 57193, "text_id": 595745, "at_ms": 3500},
+    {"on": "won", "creature_id": 57196, "text_id": 595746, "at_ms": 4000}
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "defenders": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 9183's fifth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fifth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49): the same kind of generator (56100), the same Defend event kind (575). The Beta Team members are TargetGroup 8716 (the step's reward pane, 12382, less the generator), at WorldLocation2 43378, 43379 and 43380, rows no other table names, 3 m from the marker. The attackers are TargetGroup 12386, the ICI Field Agents (62744, 62743) and ICI Assassins (65130, 63724), in the waves of the fifth pillar mirrored (two Field Agents, a Field Agent and an Assassin, two Assassins: our guess for this one); they come from WorldLocation2 43359, 43360 and 43361, 15 to 21 m off, the run of three rows that no table names next to the squad's, as at the Dominion pillars. The 9 s pause, the times of the lines, the run-off and which member says which are the Dominion pillar's, mirrored: guess. The lines are the client's Beta Team texts: a leader's (586768 to 586772), the others' cries (586747 to 586751) and their thanks (595743 to 595746), and Specialist Trinette's Datachron call (CommunicatorMessages 7175, its own delay 2000 ms), which says what 7188 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
   }
  ]
 }

@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   of the retail quest (Mirta, Let's Play Wildstar - Dominion - Part 36, 2018) shows a holdout at each pillar
   (`BezgelorData.QuestHoldouts`): using the generator starts it, the squad's three scientists beam in round it and are
   the window's health rings, three waves come, the scientists cry out as they come and cheer at the victory, then run
-  off.
+  off. The Exile version (9177: the Alpha Team at the second pillar, 16615, and the Beta Team at the third, 16616) is
+  the same, mirrored from it.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -17,31 +18,47 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Zone.PlayerQuests
 
-  @quest 9183
   @world 1061
 
-  # {step, event, generator, its marker, the squad, the attackers' rows, the waves}
-  @fourth {17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [44_167, 44_165, 44_166],
+  # {quest, step, event, generator, its marker, the squad, the attackers' rows, the waves}
+  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [44_167, 44_165, 44_166],
            [
              %{56_382 => 1, 62_742 => 1},
              %{62_742 => 1, 62_741 => 2},
              %{56_382 => 1, 62_741 => 2}
            ]}
-  @fifth {17_860, 582, 56_102, 44_194, [57_216, 57_219, 57_221], [44_174, 44_175, 44_176],
+  @fifth {9183, 17_860, 582, 56_102, 44_194, [57_216, 57_219, 57_221], [44_174, 44_175, 44_176],
           [
             %{63_755 => 1, 63_756 => 1},
             %{63_755 => 1, 63_759 => 1},
             %{63_754 => 1, 63_759 => 1}
           ]}
+  @second {9177, 16_615, 574, 56_099, 43_349, [57_191, 57_192, 57_194], [43_690, 43_759, 43_535],
+           [
+             %{56_382 => 1, 62_742 => 1},
+             %{62_742 => 1, 62_741 => 2},
+             %{56_382 => 1, 62_741 => 2}
+           ]}
+  @third {9177, 16_616, 575, 56_100, 49_907, [57_190, 57_193, 57_196], [43_359, 43_360, 43_361],
+          [
+            %{62_744 => 1, 62_743 => 1},
+            %{62_743 => 1, 65_130 => 1},
+            %{63_724 => 1, 65_130 => 1}
+          ]}
+  @steps [@fourth, @fifth, @second, @third]
+
+  # Who calls on the Datachron, the prerequisite that shows the generators, and the player's faction, per quest
+  @caller %{9183 => 55_078, 9177 => 54_823}
+  @shown %{9183 => 26_699, 9177 => 25_966}
+  @faction %{9183 => 166, 9177 => 167}
 
   @success 9
   @patience 30_000
 
   describe "the data" do
     test "each step is a holdout started at its pillar's generator, not its marker" do
-      {:ok, info} = Info.get(@quest)
-
-      for {step, event, generator, marker, _, _, _} <- [@fourth, @fifth] do
+      for {quest, step, event, generator, marker, _, _, _} <- @steps do
+        {:ok, info} = Info.get(quest)
         objective = Enum.find(info.objectives, &(&1.id == step))
         assert %{type: 25, data: ^event} = objective
         refute ObjectiveRules.event_stand_in?(objective)
@@ -54,33 +71,38 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
     end
 
     test "walking to the pillars does not do the steps" do
-      player = %{
-        character: %{id: nil, level: 50, race: 1, class: 1, faction_id: 166},
-        quests: QuestLog.new([%{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil}])
-      }
+      for {quest, markers} <- [{9183, [44_195, 44_194]}, {9177, [43_349, 49_907]}] do
+        player = %{
+          character: %{id: nil, level: 50, race: 1, class: 1, faction_id: @faction[quest]},
+          quests: QuestLog.new([%{id: quest, state: 1, flags: 2, objectives: [0, 0], reset: nil}])
+        }
 
-      {player, _} = PlayerQuests.moved(player, @world, marker(44_195))
-      {player, _} = PlayerQuests.moved(player, @world, marker(44_194))
+        player =
+          Enum.reduce(markers, player, fn m, p ->
+            elem(PlayerQuests.moved(p, @world, marker(m)), 0)
+          end)
 
-      assert player.quests
-             |> QuestLog.active()
-             |> Enum.find(&(&1.id == @quest))
-             |> Map.fetch!(:objectives) == [0, 0]
+        assert player.quests
+               |> QuestLog.active()
+               |> Enum.find(&(&1.id == quest))
+               |> Map.fetch!(:objectives) == [0, 0]
+      end
     end
 
     test "the generators stand at the markers, shown to who is on the quest and has not done it" do
-      for {_, _, generator, marker, _, _, _} <- [@fourth, @fifth] do
+      for {quest, _, _, generator, marker, _, _, _} <- @steps do
         assert [%{position: [x, y, z]}] =
                  for(s <- DesignedSpawns.for_world(@world), s.creature_id == generator, do: s)
 
         assert distance({x, y, z}, marker(marker)) < 0.5
-        # (prerequisite 26699: quest 9183 accepted, and not achieved)
-        assert {:ok, %{prerequisiteIdVisibility: 26_699}} = Store.get_creature_full(generator)
+        # (prerequisite 26699 or 25966: the quest accepted, and not achieved)
+        shown = @shown[quest]
+        assert {:ok, %{prerequisiteIdVisibility: ^shown}} = Store.get_creature_full(generator)
       end
     end
 
     test "the squad is the step's reward pane group less its generator, at the rows round it" do
-      for {step, _, generator, marker, squad, _, _} <- [@fourth, @fifth] do
+      for {_, step, _, generator, marker, squad, _, _} <- @steps do
         h = QuestHoldouts.get(step)
         {:ok, objective} = Store.get(:quest_objectives, step)
         {:ok, pane} = Store.get_target_group(objective.targetGroupIdRewardPane)
@@ -94,8 +116,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
-    test "the attackers are the step's reward pane group of foes, from the rows 13 to 22 m off" do
-      for {step, _, _, _, _, rows, waves} <- [@fourth, @fifth] do
+    test "the attackers are the step's reward pane group of foes, from the rows 11 to 22 m off" do
+      for {_, step, _, _, _, _, rows, waves} <- @steps do
         h = QuestHoldouts.get(step)
         {:ok, objective} = Store.get(:quest_objectives, step)
         {:ok, pane} = Store.get_target_group(objective.targetGroupIdRewardPane)
@@ -112,13 +134,13 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
                  "#{step}: #{inspect({x, z})}"
 
           d = flat_distance({x, 0.0, z}, h.position)
-          assert d > 13.0 and d < 22.5, "#{step}: #{d} m"
+          assert d > 11.0 and d < 22.5, "#{step}: #{d} m"
         end
       end
     end
 
-    test "each line is a scientist's of the squad, or Professor Stephanus' Datachron call as the step is won" do
-      for {step, _, _, _, squad, _, _} <- [@fourth, @fifth] do
+    test "each line is one of the squad's, or the quest giver's Datachron call as the step is won" do
+      for {quest, step, _, _, _, squad, _, _} <- @steps do
         h = QuestHoldouts.get(step)
 
         for line <- h.lines do
@@ -126,7 +148,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
             %{message: id} when is_integer(id) ->
               assert line.on == :won
               {:ok, row} = Store.get(:communicator_messages, id)
-              assert row.creatureId == 55_078 and row.delay == 2_000
+              assert row.creatureId == @caller[quest] and row.delay == 2_000
 
             %{creature_id: c, text_id: t} ->
               assert c in squad
@@ -136,9 +158,11 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
-    test "the times: the first wave 5 s (fourth) and 4 s (fifth) after the start, each next one 9 s after the last died" do
+    test "the times: the first wave 5 s (fourth), 4 s (fifth), 4.5 s (Exile) after the start, each next one 9 s after the last died" do
       assert %{initial_spawn_time: 5_000, clear_pause_ms: 9_000} = QuestHoldouts.get(17_859)
       assert %{initial_spawn_time: 4_000, clear_pause_ms: 9_000} = QuestHoldouts.get(17_860)
+      assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_615)
+      assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_616)
     end
   end
 
@@ -167,11 +191,17 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
            zone: zone
          } do
       scale_time(0.05)
-      guid = on_the_quest(zone, id, 17_859)
 
-      for {{step, event, generator, _, squad, _, waves}, done} <- [
-            {@fourth, [1, 0]},
-            {@fifth, [1, 1]}
+      # (a Dominion and an Exile character, each on their quest)
+      MemoryStore.reset(id + 1)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+
+      for {first, second, character} <- [{@fourth, @fifth, id}, {@second, @third, id + 1}],
+          quest = elem(first, 0),
+          guid = on_the_quest(zone, character, quest, elem(first, 1)),
+          {{_, step, event, generator, _, squad, _, waves}, done} <- [
+            {first, [1, 0]},
+            {second, [1, 1]}
           ] do
         h = QuestHoldouts.get(step)
         Instance.player_moved(zone, guid, near(h), nil)
@@ -195,7 +225,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
         end
 
         assert ending() == {event, @success}
-        assert eventually(fn -> objectives(id) == done end, @patience)
+        assert eventually(fn -> objectives(character, quest) == done end, @patience)
       end
 
       assert script_errors(zone) == []
@@ -207,8 +237,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
            zone: zone
          } do
       scale_time(0.05)
-      guid = on_the_quest(zone, id, 17_859)
-      {step, event, generator, _, squad, _, waves} = @fourth
+      guid = on_the_quest(zone, id, 9183, 17_859)
+      {_, step, event, generator, _, squad, _, waves} = @fourth
       h = QuestHoldouts.get(step)
       Instance.player_moved(zone, guid, near(h), nil)
       use_generator(zone, guid, generator, h)
@@ -261,10 +291,10 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
     end
   end
 
-  # A level 50 Dominion player on the quest, at the first pillar.
-  defp on_the_quest(zone, id, step) do
+  # A level 50 player of the quest's faction on it, at the first pillar.
+  defp on_the_quest(zone, id, quest, step) do
     MemoryStore.save_quest(id, %{
-      id: @quest,
+      id: quest,
       state: 1,
       flags: 2,
       objectives: [0, 0],
@@ -276,7 +306,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       enter(zone, connection(),
         id: id,
         position: near(QuestHoldouts.get(step)),
-        character: [level: 50, faction_id: 166],
+        character: [level: 50, faction_id: @faction[quest]],
         health: 5_000_000
       )
 
@@ -342,8 +372,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
     row == id or await_call(id)
   end
 
-  defp objectives(id),
-    do: Enum.find_value(MemoryStore.load(id), &(&1.id == @quest && &1.objectives))
+  defp objectives(id, quest),
+    do: Enum.find_value(MemoryStore.load(id), &(&1.id == quest && &1.objectives))
 
   defp marker(id) do
     {:ok, m} = Store.get_world_location(id)

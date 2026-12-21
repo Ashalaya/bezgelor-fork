@@ -54516,6 +54516,56 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 56099,
+   "entity_type": 10,
+   "position": [
+    4137.477,
+    -995.35,
+    -4937.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9177,
+   "role": "activate",
+   "basis": "quest 9177 objective 16615 holdout starter (use) at its marker WorldLocation2 43349",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56100,
+   "entity_type": 10,
+   "position": [
+    4255.378,
+    -995.409,
+    -4847.844
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9177,
+   "role": "activate",
+   "basis": "quest 9177 objective 16616 holdout starter (use) at its marker WorldLocation2 49907",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 55049,
    "entity_type": 8,
    "position": [

@@ -5906,6 +5906,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - The attackers hit the scientists in the recording too (their plates at 16k of 18.7k in the third wave at the fourth
     pillar, and the "Assistance! I require assistance!" lines): not done, as for every quest holdout's defenders (the
     entry "Who a quest holdout's players protect" above).
+  - The Exile version, 9177 (the Alpha Team at the second pillar, 16615, event 574; the Beta Team at the third, 16616,
+    event 575), has no recording. From the client: its generators (56099, 56100), squads (TargetGroup 8715 and 8716),
+    attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586772, 595712 to 595746) and
+    Specialist Trinette's Datachron calls (CommunicatorMessages 7177 and 7175), and its first wave 4.5 s after the
+    start: reference. Where its squads stand (WorldLocation2 43350 to 43352, 43378 to 43380) and where the Beta Team's
+    attackers come in (43359 to 43361, the run of rows next to the squad's, as at the Dominion pillars): derived.
+    Designed (guess): that the waves, the 9 s pause, the times of the lines and the run-off are the Dominion pillars',
+    mirrored; which member says which line; and where the Alpha Team's attackers come in, 43690 and 43759 (12 and 16 m
+    north of the marker, where Jabbithole's users saw the constructs within 2 to 4 m) and 43535 (16 m west, turned to
+    the ground as the Dominion attackers' rows are), of the rows round the marker that no table names.
   Where: `designed_quest_holdouts.json`, the generators in `designed_spawns.json` (the holdout starter rule of
   `tools/designed_spawns/generate.py`). Status: designed (the choices above), the rest from the client and the recording.
 - **A quest holdout's lines (2026-12-21):** every line of a record is a timer of its own, so two lines of one text due
