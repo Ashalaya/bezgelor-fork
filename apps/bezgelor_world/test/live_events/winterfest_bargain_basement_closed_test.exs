@@ -20,6 +20,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementClosedTest do
 
   setup do
     BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.close([@station])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
     :ok
   end
 

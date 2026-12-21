@@ -29,7 +29,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
   @greeter 4388
   @greeter_marker 49_197
 
-
   @basement 4609
   @basement_marker 49_199
   @plushies 4485

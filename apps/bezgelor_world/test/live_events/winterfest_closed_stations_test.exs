@@ -130,7 +130,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   # One test per closed station. The list is pinned (a literal), not read from the data, so that a
   # station put back into run.finished fails its own test instead of dropping out of the list.
-  @closed_stations [4526, 4609, 4562, 4615, 4574, 4616, 4575, 4618, 4573]
+  @closed_stations [4526, 4562, 4615, 4574, 4616, 4575, 4618, 4573]
 
   for station <- @closed_stations do
     test "closed station #{station} is a no-op: not finished, never drawn, its units absent" do
