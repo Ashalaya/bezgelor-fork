@@ -14,7 +14,7 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.{Instances, TestClient}
+  alias BezgelorWorld.{GroupRun, Instances, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -199,7 +199,9 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
     [zekoza] = creatures(key, 67_577, overlook, 30.0)
     zg = zekoza.entity.guid
     {zx, zy, zz} = zekoza.entity.position
-    Instance.player_moved(key, guid, {zx + 8.0, zy, zz}, {0.0, 0.0, 0.0})
+    # (the client walks there itself: a connection's view of the creatures follows what its client reports, so a
+    # move made on the zone alone leaves the boss out of view and none of his packets reach the client)
+    client = GroupRun.move(client, {zx + 8.0, zy, zz})
     client = TestClient.send_packet(client, :client_entity_select, <<zg::little-32>>)
     client = chat(client, "!script damage 5")
     assert eventually(fn -> encounter_state(key, zg, "Zekoza").phase == 1 end), "no phase 1"

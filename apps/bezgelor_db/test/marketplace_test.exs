@@ -544,6 +544,19 @@ defmodule BezgelorDb.MarketplaceTest do
       assert {:error, :not_found} = Marketplace.cancel_auction(auction.id, seller.id, opts())
     end
 
+    test "an auction that ends in the next month can be cancelled until it ends, not after" do
+      seller = MarketLedger.player(2_000)
+      listed = ~U[2026-10-28 12:00:00.000000Z]
+      {:ok, %{auction: kept}} = post(seller, 500, 0, now: listed)
+      {:ok, %{auction: over}} = post(seller, 500, 0, now: listed)
+      assert kept.expires_at.month == 11
+
+      assert {:ok, _} = Marketplace.cancel_auction(kept.id, seller.id, opts(now: DateTime.add(listed, 60, :second)))
+
+      past_end = DateTime.add(over.expires_at, 1, :second)
+      assert {:error, :not_found} = Marketplace.cancel_auction(over.id, seller.id, opts(now: past_end))
+    end
+
     test "with a bid the seller cannot; an admin can and the leader is refunded" do
       seller = MarketLedger.player(1_000)
       a = MarketLedger.player(10_000)

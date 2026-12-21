@@ -241,13 +241,26 @@ defmodule BezgelorWorld.Zone.CreaturesViewDiffIndexTest do
       {known, hidden} = known_and_hidden(cs, position, now)
       CreatureIndex.put_settings(true, 0)
 
-      time = fn fun -> elem(:timer.tc(fn -> for _ <- 1..20, do: fun.() end), 0) end
-      indexed = time.(fn -> Creatures.view_diff(cs, position, @view, @forget, known, hidden, now) end)
-      walked = time.(fn -> Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now) end)
+      # Count the creatures each answer tests (`position_now/2` is read once for each, standing or moving), not the
+      # time it takes: a wall-clock ratio depends on the machine's load (measured 1.9 to 2.8 on a busy one against the
+      # factor 3 asked for), while the number of creatures looked at is the claim itself.
+      visits = fn fun ->
+        :erlang.trace_pattern({Creatures, :position_now, 2}, true, [:local, :call_count])
+        :erlang.trace_pattern({Creatures, :position_now, 2}, :restart, [:local, :call_count])
+        for _ <- 1..20, do: fun.()
+        {:call_count, count} = :erlang.trace_info({Creatures, :position_now, 2}, :call_count)
+        :erlang.trace_pattern({Creatures, :position_now, 2}, false, [:local, :call_count])
+        count
+      end
 
-      # 5,000 creatures of which about 3 % are near: the index looks at those only. (A coarse
-      # bound; the zone-51 numbers are in the bench.)
-      assert indexed * 3 < walked, "indexed #{indexed} us, walked #{walked} us"
+      indexed = visits.(fn -> Creatures.view_diff(cs, position, @view, @forget, known, hidden, now) end)
+      walked = visits.(fn -> Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now) end)
+
+      # The walk tests every one of the 5,000 creatures each time (this also shows that the count counts). The index
+      # tests only those filed in the cells the forget range touches: about 3 % of the creatures are near, so it must
+      # test less than a third of what the walk does (the bound the clock was to show).
+      assert walked == 20 * map_size(cs.creatures), "the walk visited #{walked} creatures"
+      assert indexed * 3 < walked, "indexed #{indexed} visits, walked #{walked} visits"
     end
   end
 end

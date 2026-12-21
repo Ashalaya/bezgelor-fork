@@ -69,6 +69,10 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
     Application.put_env(:bezgelor_world, :innate_passives, true)
     on_exit(fn -> Application.put_env(:bezgelor_world, :innate_passives, old) end)
 
+    # The stance chosen below is saved with the player: the next test's player 10 starts without it.
+    BezgelorWorld.Ability.Persistence.reset(10)
+    on_exit(fn -> BezgelorWorld.Ability.Persistence.reset(10) end)
+
     {zone, world} = start_zone()
     player = enter_player(zone, 10, class: 5, level: 10, position: @pos, health: 1_000_000)
 
