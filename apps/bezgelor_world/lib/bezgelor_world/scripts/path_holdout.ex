@@ -199,6 +199,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Where on the ground a wave's point (`QuestHoldouts`, a wave's `from`) is.
+  defp on_ground({:any, points}), do: Enum.flat_map(points, &on_ground/1)
   defp on_ground({x, z}), do: [{x, z}]
   defp on_ground({x, _y, z}), do: [{x, z}]
 
