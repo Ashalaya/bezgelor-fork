@@ -424,17 +424,19 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
     assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), 300 + ceil_share(bonus, 80)]
 
-    # The sixth finished station was not drawn, so none of its steps is scored. (Independent of scoring_ids'
-    # own pool: the undrawn groups come from the finished pool minus the drawn stations.)
-    undrawn =
-      finished6
-      |> Run.pool()
-      |> Enum.reject(&(&1 in drawn.run.stations))
-      |> List.flatten()
-      |> List.flatten()
+    # The sixth finished station was not drawn, so none of its steps is scored. Its group comes from the definition's
+    # stations by its first id (Run.station_id/2), not from scoring_ids' own pool.
+    drawn_ids = for group <- drawn.run.stations, do: Run.station_id(drawn, group)
 
-    assert length(undrawn) > 0
-    assert Enum.all?(undrawn, &(&1 not in Run.scoring_ids(drawn))), "an undrawn station scores: #{inspect(undrawn)}"
+    undrawn =
+      for group <- definition().run.stations,
+          id = Run.station_id(definition(), group),
+          id in six and id not in drawn_ids,
+          do: group
+
+    assert length(undrawn) == 1, "the sixth finished station is not in the definition's stations: #{inspect(undrawn)}"
+    undrawn_steps = undrawn |> List.flatten()
+    assert Enum.all?(undrawn_steps, &(&1 not in Run.scoring_ids(drawn))), "an undrawn station scores: #{inspect(undrawn_steps)}"
   end
 
   test "a run's thresholds are 20, 60 and 80 percent of its drawn stations' points over the Main Event's 300" do
