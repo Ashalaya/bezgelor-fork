@@ -160,6 +160,7 @@ defmodule BezgelorWorld.Spell.GrapplePullTest do
 
     assert moves(timed, target.guid) == []
   end
+
   # Issue 2577 (report 3113): Grapple on a Whimlarch Tree (Creature2 29503, CreationTypeEnum 5,
   # "Galeras Tree - Harvesting - Woodcutting - Tier 2") pulled the tree to the Warrior. Hitting a
   # gathering node is how it is gathered (`Zone.Harvest`), but a HarvestUnit is a fixed object
