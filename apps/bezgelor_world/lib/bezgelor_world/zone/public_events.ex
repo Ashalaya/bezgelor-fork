@@ -1048,9 +1048,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member,
   # the pay of the run's medal (`PublicEvent.Run.payout/2`), through the ordinary reward path, so the player
   # sees the usual gain. The event pays it once, when it completes.
-  defp apply_item(state, _id, {:run_pay, guid, _character_id, actions}, ts, effect)
-       when is_list(actions) and actions != [],
-       do: {effect.(state, {:reward, guid, actions}), ts}
+  # A run's pay is owed to the characters that were members at its finish. One still in the zone is paid
+  # through the player; one that has left before this tick is paid by its character id, so the pay is not lost.
+  defp apply_item(state, _id, {:run_pay, guid, character_id, actions}, ts, effect)
+       when is_list(actions) and actions != [] do
+    if Map.has_key?(state.player_info, guid) and Map.has_key?(state.entities, guid) do
+      {effect.(state, {:reward, guid, actions}), ts}
+    else
+      BezgelorWorld.Zone.PlayerQuests.reward_offline(character_id, actions)
+      {state, ts}
+    end
+  end
 
   defp apply_item(state, _id, {:vote_finished, vote_id, winner}, ts, _effect),
     do: {state, [{:vote, vote_id, winner} | ts]}
@@ -1111,7 +1119,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # The end of an expedition, a dungeon or an adventure does the steps that ask for any of its kind
   # (`Quest.ContentSteps`).
   defp content_steps(state, id, guid, medal, effect) do
-    for objective_id <- ContentSteps.completed_by(id, get_in(state, [:zone_data, :instance]), state.zone_id, medal),
+    for objective_id <-
+          ContentSteps.completed_by(
+            id,
+            get_in(state, [:zone_data, :instance]),
+            state.zone_id,
+            medal
+          ),
         reduce: state,
         do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
   end

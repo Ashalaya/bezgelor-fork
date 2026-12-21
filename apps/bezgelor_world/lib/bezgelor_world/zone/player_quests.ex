@@ -448,7 +448,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   def objective(info, 25 = type, data, progress) do
     events = ObjectiveRules.event_success_objectives()
-    match? = fn _quest_id, o -> (o.type == type and o.data == data) or Map.get(events, o.id) == data end
+
+    match? = fn _quest_id, o ->
+      (o.type == type and o.data == data) or Map.get(events, o.id) == data
+    end
+
     run(info, :objective, type, QuestLog.objective_update_matching(log(info), match?, progress))
   end
 
@@ -481,7 +485,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def imbuements_changed(info) do
     # With nothing worn that has an imbuement quest there is nothing to give or to finish, and
     # the equipment is not read: this runs in the zone for every looted item.
-    if Enum.any?(worn_item_ids(info), &Imbuements.offered?/1), do: give_and_complete(info), else: {info, []}
+    if Enum.any?(worn_item_ids(info), &Imbuements.offered?/1),
+      do: give_and_complete(info),
+      else: {info, []}
   end
 
   defp give_and_complete(info) do
@@ -579,7 +585,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   rescue
     error ->
-      Logger.debug("No equipment for character #{character_id(info)}: #{Exception.message(error)}")
+      Logger.debug(
+        "No equipment for character #{character_id(info)}: #{Exception.message(error)}"
+      )
+
       []
   catch
     :exit, reason ->
@@ -981,14 +990,26 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
 
     # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
-    result = QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
+    result =
+      QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
+
     {info, out} = run(info, :kill, creature_id, result)
 
     # A step the defeat itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
     # defeating her, `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
     if ObjectiveRules.follow_on_unit?(creature_id) do
-      follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
-      {info, more} = run(info, :kill, creature_id, QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id}))
+      follow_on? = fn quest_id, o ->
+        ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o)
+      end
+
+      {info, more} =
+        run(
+          info,
+          :kill,
+          creature_id,
+          QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id})
+        )
+
       {info, out ++ more}
     else
       {info, out}
@@ -1003,7 +1024,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     result =
       if unit_key == nil,
         do: QuestLog.objective_update_matching(log(info), match?, progress),
-        else: QuestLog.objective_update_by_unit(log(info), match?, progress, unit_key, checklist_bit)
+        else:
+          QuestLog.objective_update_by_unit(log(info), match?, progress, unit_key, checklist_bit)
 
     run(info, kind, creature_id, result)
   end
@@ -1179,6 +1201,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     with [_ | _] <- wanted,
          id when is_integer(id) <- character_id(info) do
       model = Inventory.load(id)
+
       held =
         for item_id <- wanted,
             Inventory.item_count(model, item_id) > 0,
@@ -1191,6 +1214,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           "[Quest] Character #{id} still holds starter items its quests use up: " <>
             inspect(wanted)
         )
+
         run(info, :resupply, id, {:ok, log(info), held})
       end
     else
@@ -1275,7 +1299,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         model = Inventory.load(id)
 
         satchel =
-          if Enum.any?(wanted, &SupplySatchel.material_id/1), do: SupplySatchel.load(id), else: %{}
+          if Enum.any?(wanted, &SupplySatchel.material_id/1),
+            do: SupplySatchel.load(id),
+            else: %{}
 
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
           count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
@@ -2041,6 +2067,88 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {Map.delete(info, :reward_source), out}
   end
 
+  # An account currency's grant names its source in the ledger: a run's (`{:public_event, id}`) or a quest's.
+  defp account_currency_details({:public_event, event_id}),
+    do: %{reason: "public_event", public_event_id: event_id}
+
+  defp account_currency_details(quest_id), do: %{reason: "quest", quest_id: quest_id}
+
+  defp source_label({:public_event, event_id}), do: "public event #{event_id}"
+  defp source_label(quest_id), do: "quest #{quest_id}"
+
+  @doc """
+  Pays a run's actions to a character who is no longer in the zone: the stores are written as `reward/2`
+  writes them, with no client to tell. The pay of a run goes to the members at its finish, so a member
+  who left before the tick that applies it is paid here, by character id.
+  """
+  @spec reward_offline(integer(), [tuple()]) :: :ok
+  def reward_offline(character_id, actions) do
+    account_id =
+      case BezgelorDb.Characters.get_character(character_id) do
+        %{account_id: account_id} -> account_id
+        _ -> nil
+      end
+
+    Enum.each(actions, &offline_reward(character_id, account_id, &1))
+  end
+
+  defp offline_reward(character_id, account_id, {:run_currency, currency_type, amount}),
+    do:
+      offline_reward(
+        character_id,
+        account_id,
+        {:currency, currency_type, run_amount(account_id, amount)}
+      )
+
+  defp offline_reward(character_id, _account_id, {:currency, currency_type, amount}) do
+    case Store.impl().add_currency(character_id, currency_type, amount) do
+      {:ok, _total} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.error(
+          "[Quest] Offline currency #{currency_type} x#{amount} for #{character_id} not added: #{inspect(reason)}"
+        )
+    end
+  end
+
+  defp offline_reward(character_id, account_id, {:account_currency, currency_id, amount, source})
+       when is_integer(account_id) do
+    case Store.impl().add_account_currency(
+           account_id,
+           currency_id,
+           amount,
+           account_currency_details(source)
+         ) do
+      {:ok, _balance, _packets} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.error(
+          "[Quest] Offline account currency #{currency_id} x#{amount} for #{character_id} not added: #{inspect(reason)}"
+        )
+    end
+  end
+
+  defp offline_reward(character_id, _account_id, {kind, item_id, count})
+       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item, :return_item] do
+    _ = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id, item_id, count)
+    :ok
+  end
+
+  defp offline_reward(character_id, _account_id, action),
+    do: Logger.error("[Quest] Offline reward #{inspect(action)} for #{character_id} is not paid")
+
+  # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
+  # as the recordings show); every other account gets the amount.
+  defp run_amount(account_id, amount) when is_integer(account_id) do
+    if BezgelorWorld.Account.Tier.of(account_id) == 1,
+      do: BezgelorWorld.PublicEvent.Run.signature(amount),
+      else: amount
+  end
+
+  defp run_amount(_account_id, amount), do: amount
+
   # RewardProperty 1 (experience).
   @reward_property_xp 1
 
@@ -2071,7 +2179,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, out} = grant_experience(info, amount, reason)
 
     if out != [] and reason == @xp_reason_kill_creature do
-      earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
+      earned =
+        BezgelorWorld.Account.OmniBits.earn(
+          Map.get(info.character, :account_id),
+          Map.get(info, :guid)
+        )
+
       {info, out ++ Enum.map(earned, &player/1)}
     else
       {info, out}
@@ -2491,15 +2604,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
   # as the recordings show); every other account gets the amount. Quest and store ColdCash are not raised.
   defp perform(info, {:run_currency, currency_type, amount}) do
-    amount =
-      case Map.get(info.character, :account_id) do
-        account_id when is_integer(account_id) ->
-          if BezgelorWorld.Account.Tier.of(account_id) == 1, do: BezgelorWorld.PublicEvent.Run.signature(amount), else: amount
-
-        _ ->
-          amount
-      end
-
+    amount = run_amount(Map.get(info.character, :account_id), amount)
     perform(info, {:currency, currency_type, amount})
   end
 
@@ -2566,22 +2671,25 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # Account currency reward (Quest2Reward type 7: OmniBits, the Primal Matrix essences).
   # The balance belongs to the account; the client learns of it by ServerAccountCurrencyGrant.
-  defp perform(info, {:account_currency, currency_id, amount, quest_id}) do
+  defp perform(info, {:account_currency, currency_id, amount, source}) do
     case Map.get(info.character, :account_id) do
       account_id when is_integer(account_id) ->
-        case Store.impl().add_account_currency(account_id, currency_id, amount, %{
-               quest_id: quest_id
-             }) do
+        case Store.impl().add_account_currency(
+               account_id,
+               currency_id,
+               amount,
+               account_currency_details(source)
+             ) do
           {:ok, balance, packets} ->
             Logger.info(
-              "[Quest] Character #{Map.get(info.character, :id)} received #{amount} of account currency #{currency_id} for quest #{quest_id}, balance #{balance}"
+              "[Quest] Character #{Map.get(info.character, :id)} received #{amount} of account currency #{currency_id} for #{source_label(source)}, balance #{balance}"
             )
 
             :telemetry.execute(
               [:bezgelor, :quest, :account_currency_reward],
               %{amount: amount},
               %{
-                quest_id: quest_id,
+                source: source_label(source),
                 currency_id: currency_id
               }
             )
@@ -2590,7 +2698,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
           {:error, reason} ->
             Logger.warning(
-              "[Quest] Account currency #{currency_id} x#{amount} (quest #{quest_id}) not added: #{inspect(reason)}"
+              "[Quest] Account currency #{currency_id} x#{amount} (#{source_label(source)}) not added: #{inspect(reason)}"
             )
 
             # Inside a turn-in the whole turn-in is undone (`atomically/3`).
@@ -2603,7 +2711,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
       _ ->
         Logger.warning(
-          "[Quest] Character #{Map.get(info.character, :id)} has no account; account currency #{currency_id} x#{amount} (quest #{quest_id}) not added"
+          "[Quest] Character #{Map.get(info.character, :id)} has no account; account currency #{currency_id} x#{amount} (#{source_label(source)}) not added"
         )
 
         {info, []}
@@ -2768,7 +2876,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc "Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`)?"
   @spec unit_recorded?(map(), term()) :: boolean()
   def unit_recorded?(info, unit_key),
-    do: Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
+    do:
+      Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
 
   @doc """
   The virtual items using `creature_id` drops for the player: those of the active steps of their
@@ -2828,7 +2937,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()
-      |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
+      |> Enum.any?(fn {o, index} ->
+        Enum.at(quest.objectives, index, 0) < Info.max_progress(o)
+      end)
   end
 
   defp vehicle_unit?(creature_id) do
