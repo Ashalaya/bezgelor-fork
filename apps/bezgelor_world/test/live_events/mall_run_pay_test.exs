@@ -451,6 +451,33 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert {800, 3} = medal_after(in_time.(), [4572, 4488, 4489])
     end
 
+    # A Basement whose four minutes (4608) ran out before its plushies were gathered: its goal does not score.
+    defp late_basement(run) do
+      run
+      |> elem(0)
+      |> steps_before_main()
+      |> Enum.reduce(run, fn id, acc ->
+        {e, out} = step(acc, id)
+
+        if id == @bargain do
+          {e, o} = PublicEvent.fail(e, 4608, 15)
+          {e, out ++ o}
+        else
+          {e, out}
+        end
+      end)
+    end
+
+    test "a late Basement scores nothing, and with every other goal it is not gold" do
+      late = fn -> start(424_242, [@a], two_stations()) |> late_basement() end
+
+      # The Main Event's 300 and the Ferris Wheel's capture step: the Basement's 100 is not there.
+      assert {400, 1} = medal_after(late.(), [])
+
+      {points, tier} = medal_after(late.(), [4572, 4488, 4489])
+      assert tier < 3, "a late Basement with every other goal is gold at #{points} points"
+    end
+
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
       one = two_stations()
       five = put_in(one, [:run, :finished], nil)

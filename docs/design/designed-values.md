@@ -18739,19 +18739,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
     1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
     does not add.
-  - **Thresholds: our choice inside the recorded bracket, for the stations that are open now.** `threshold_shares` is
-    bronze 20, silver 60, gold 80 (percent of the run's bonus points, on top of the Main Event's 300, rounded up). Gold at
-    80 is the choice. The recordings bracket gold for the five-station runs they show (above 1,400 and at or below 1,700
-    of a 1,800 maximum; run A got gold with 1,700 and missed 100); that bracket is not checked against the three stations
-    open now. Silver 60 and bronze 20 are not from the rows.
-    The pool is the run's own: its opening, the stations it drew that are on `run.finished`, and its Main Event, with the
-    objectives that open beside them or are offered by them (`Run.scoring_ids/1`). The three finished stations (the
-    Ferris Wheel Heights 4567, Shop Till You Drop 4603, Doorbuster 4537) score 900 bonus points: the steps 4566 100,
-    4601 100, 4502 to 4505 25 each; the goals 4488 100, 4489 100 (the Ferris Wheel's offers), 4602 200 (beside the Shop's
-    4601) and 4559 200 (offered by the Doorbuster's 4502). The Main Event is 300, so the maximum is 1,200 and the
-    thresholds are 480 (bronze), 840 (silver) and 1,020 (gold). The client's medalPointValue rows are the points. The
-    definition's top-level `bonus` list is not used (679 has none). Stations not finished (Batteries 4562, AutoMania
-    4526, the Basement 4609, Chain Store 4615) are never in the pool, and their goals are not scored.
+  - **Thresholds: our choice, as shares of the run's own bonus pool.** `threshold_shares` is bronze 20, silver 60,
+    gold 80 (percent of the run's bonus points, on top of the Main Event's 300, rounded up). The pool is the run's own:
+    the objectives its drawn finished stations open and offer, with their medal points from the client, and the Main
+    Event's 300 is not in it (`Run.scoring_ids/1`). Stations not finished are never in the pool, and their goals are
+    not scored. Gold at 80 is our choice. The recordings bracket gold for the five-station runs they show (above 1,400
+    and at or below 1,700 of a 1,800 maximum); that bracket is not checked against the current pool. Silver 60 and
+    bronze 20 are not from the rows. A run that finishes every drawn station and the Main Event with no bonus goal is at
+    least bronze on every draw (`mall_run_medal_test.exs`).
   A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
   of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
   is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left
@@ -18763,8 +18758,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`, `PublicEvent.run_completed`
   and `Zone.PublicEvents` (`{:run_pay, ...}` to the reward path). Status: designed, retail amounts seen where stated.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
-  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4567 (Ferris Wheel Heights),
-  4603 (Shop Till You Drop) and 4537 (Doorbuster), so a run draws all three, in any order, then the Main Event. The
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw (the entry is the list; this page does
+  not repeat it), and a run draws its stations in any order, then the Main Event. The
   Ferris Wheel Heights and AutoMania are stations like the others: their gathers (4567 and 4526) and their counting
   steps (4566 and 4568 with 5102) are steps of the pool, and each gather opens when the run comes to it, after the
   stations drawn before it (`Scripts.Winterfest.FerrisWheel`, `Scripts.Winterfest.AutoMania`). The client's rows say
@@ -18776,31 +18771,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   which stations a retail run drew; the order and the draw are ours. Status: designed.
 - **The medal of a run: points, with thresholds worked out for each run** (2026-12-19): the 679 entry names
   `"medal": "points"`, as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue`
-  of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
-  player's contribution, which gave gold for a single click. The number of stations a run has changes (as many as
-  are finished, up to five), so fixed thresholds do not fit it. The 679 entry gives `threshold_shares`
-  `[20, 60, 80]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
-  Event's own 300 points, which finishing earns, plus that percentage (rounded up) of the bonus points the drawn
-  run offers on top of them: its steps, the objectives that open beside them (`alongside`), its bonuses, and the
-  objectives a script opens with one of those (`offers`: the Ferris Wheel's two optional goals 4488 and 4489,
-  100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
-  the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the three
-  finished stations the run offers 800 points above the 300, so the thresholds are 480, 840 and 1,020 of 1,200 (the pay section above has them):
-  * the Bargain Basement offers 200 (its goal 4608, which succeeds with the plushies, and the bobbleheads 4572);
-  * the Ferris Wheel offers 300 (its capture step 4566, the nests 4488 and the Mall Slank 4489);
-  * AutoMania offers 300 (its display step 4568, its 210 s gate 4527 and "don't die" 4525).
-  The client marks 4527, 4525, 4608, 4572, 4488 and 4489 `Optional`, but 4608, 4527 and 4525 succeed by themselves
-  with the step they go with (`succeed_with`), so a station won in time scores them without anything optional
-  being played. The three stations won in time score 500 (4608, 4566, and AutoMania's 4568, 4527 and 4525) and
-  the Main Event's 300 makes 800: silver. The bobbleheads, the nests and the Mall Slank (100 each, found or
-  captured on top) make 900, 1000 or 1100; only all three make gold. A station whose clock ran out scores less by
-  its gate: a Bargain Basement whose four minutes ran out scores nothing for its goal (4608 stays failed; its count
-  4485 has no points), and an AutoMania whose 210 s ran out loses its gate's 100 (4527 stays failed; the count 4568
-  and "don't die" 4525 are scored when the count is done), so the run has 700 points, bronze (and with every
-  optional goal found 900, silver). Each station that joins `run.finished` raises the thresholds with its own
-  points. Our design (shares 20, 60 and 80; the client has no thresholds for the mall). Also our design: the run
-  starts when a player enters the mall, so a player who stays after a finished run has no next one until they
-  leave and enter again (the retail behaviour is not known). Status: designed.
+  of each objective that succeeded) and not one player's contribution. The thresholds are shares of the run's own
+  bonus pool (see the pay section above): the number of finished stations a run draws changes the pool, so the
+  thresholds are worked out when the run starts (`PublicEvent.run_thresholds/1`). Finishing alone is no medal at any
+  length (it still pays the event's participation reward, Quest2Difficulty 2). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,

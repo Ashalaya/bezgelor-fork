@@ -186,6 +186,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
+  # Every draw of the open stations: the run's steps and the Main Event with no bonus goal. Such a run has no
+  # medal below bronze (the thresholds are 20, 60 and 80 percent of the bonus points, and the Main Event's 300 is
+  # over the bronze threshold); a draw that ends below bronze would be reported here by its seed.
+  test "a run that finishes every station and the Main Event, and no bonus goal, is at least bronze, on every draw" do
+    below =
+      Enum.flat_map(1..300, fn seed ->
+        {e, _out} = start(seed, [@a]) |> stations_only() |> finale(@a.guid)
+        tier = PublicEvent.medal_tier(e, 0)
+        if tier < 1, do: [{seed, tier, medal_info(e)}], else: []
+      end)
+
+    assert below == [], "draws below bronze: #{inspect(Enum.take(below, 5))}"
+  end
+
   test "gold pays the Bonus Bag, and silver and bronze the Promotional Pack, one each" do
     bags = fn tier ->
       for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count}

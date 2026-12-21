@@ -1052,11 +1052,32 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # through the player; one that has left before this tick is paid by its character id, so the pay is not lost.
   defp apply_item(state, _id, {:run_pay, guid, character_id, actions}, ts, effect)
        when is_list(actions) and actions != [] do
-    if Map.has_key?(state.player_info, guid) and Map.has_key?(state.entities, guid) do
-      {effect.(state, {:reward, guid, actions}), ts}
-    else
-      BezgelorWorld.Zone.PlayerQuests.reward_offline(character_id, actions)
-      {state, ts}
+    cond do
+      Map.has_key?(state.player_info, guid) and Map.has_key?(state.entities, guid) ->
+        {effect.(state, {:reward, guid, actions}), ts}
+
+      # Left this zone with a live session (a portal or `/c leave`): the zone the session is in pays it
+      # through its player, so the screen and the player's own copy of the stores see the pay.
+      live_zone = live_zone(character_id, state) ->
+        BezgelorWorld.Zone.Instance.grant_reward(live_zone, character_id, actions)
+        {state, ts}
+
+      true ->
+        BezgelorWorld.Zone.PlayerQuests.reward_offline(character_id, actions)
+        {state, ts}
+    end
+  end
+
+  # The zone instance a character's live session is in, when that is not this zone.
+  defp live_zone(character_id, state) do
+    case BezgelorWorld.WorldManager.get_session_by_character(character_id) do
+      %{zone_id: zone_id, instance_id: instance_id}
+      when is_integer(zone_id) and is_integer(instance_id) ->
+        if {zone_id, instance_id} != {state.zone_id, state.instance_id},
+          do: {zone_id, instance_id}
+
+      _ ->
+        nil
     end
   end
 
