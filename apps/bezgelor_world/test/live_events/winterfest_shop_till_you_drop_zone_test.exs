@@ -571,6 +571,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert pick_up_some(zone, player, @normal, 2) == 2
     assert pick_up_some(zone, player, @light, 3) == 3
     before = length(floor(zone, @light))
+    # The packets of the pickups above are not the press's: drain them before the press.
+    collect_packets(500)
 
     # A light gift pressed as the client's cast (ClientActivateUnitCast), not as a plain use.
     [light | _] = floor(zone, @light)
@@ -609,7 +611,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     ) ||
       flunk("the gift stayed on the floor after both casts")
 
-    Process.sleep(1_000)
+    eventually(
+      fn -> Enum.any?([first, second], &(load_slows(zone, &1) != [])) end,
+      3_000
+    )
 
     holders = Enum.filter([first, second], &(load_slows(zone, &1) != []))
     assert length(holders) == 1,
