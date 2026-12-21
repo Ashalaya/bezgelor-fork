@@ -9801,6 +9801,13 @@ stated.
   Pryzraka and Lyratha Pricklethorn were, #1058). Where: `designed_live_event_spawns.json`,
   `designed_spawn_moves.json`. Status: derived (the terrain's height), guess that the markers' height
   is wrong for a unit's feet.
+- **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
+  Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
+  -pi..pi (Mundus -2.846428 to 0.295165, Pryzraka 1.174914 to -1.966679, Pricklethorn 1.553278 to
+  -1.588315). The capture faced the festival deck's props, which the client's world lacks. A move in
+  `designed_spawn_moves.json` may carry an optional `rotation` (`[yaw, pitch, roll]`) that replaces the
+  capture's; a move without one leaves the facing as captured. Mundus's place is the capture's. Where:
+  `designed_spawn_moves.json`. Status: guess that the plaza is the side the group should face.
 - **Vendors never sell a retired item** (#1264): an item whose Item2 `flags` has
   the 0x4000 bit (the client's `Item:IsDeprecated()`) is dropped from every
   vendor's stock when it is served, whatever `vendor_stock.json` lists (the
