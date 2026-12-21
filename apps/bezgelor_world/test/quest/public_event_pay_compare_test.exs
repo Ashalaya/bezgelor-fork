@@ -111,15 +111,12 @@ defmodule BezgelorWorld.Quest.PublicEventPayCompareTest do
 
   test "a non-mall public event's gold reward pays its credits and nothing to OmniBits, items or the ledger",
        %{account: account, character: character} do
+    # The gold reward of a non-mall event at level 20, as the table gives it: difficulty 5 (xp x2.0, cash x25),
+    # xp 2.0 x 3283 (XpPerLevel 20) = 6566 with ExpReason 17 (PublicEvent), and credits 20 ^ 1.93 x 25 = 8108.
     actions = Rewards.for_event(3, 20)
-
-    assert Enum.all?(actions, fn action ->
-             match?({:xp, _, _}, action) or match?({:currency, @credits, _}, action)
-           end),
-           "the reward holds more than experience and credits: #{inspect(actions)}"
+    assert actions == [{:xp, 6_566, 17}, {:currency, @credits, 8_108}]
 
     credits = for {:currency, @credits, n} <- actions, reduce: 0, do: (sum -> sum + n)
-    assert credits > 0
 
     {_info, _out} = PlayerQuests.reward(info(character, account), actions)
 
