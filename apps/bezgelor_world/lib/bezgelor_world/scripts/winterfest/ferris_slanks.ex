@@ -10,8 +10,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   * **The station opens** (the gather step 4567 becomes active): each Festive Slank (68121) and the unique
     Mall Slank (68123) starts walking a small circuit round the place it stands, every one its own
     (`Actions` `{:patrol, ..., ground: true}`, the creatures' own patrol, on the terrain under each point). A
-    nest a previous run destroyed is put back where the instance placed it, and the Nest Slanks left over from
-    the last run are removed, so a second run starts as the first did.
+    nest a previous run destroyed is put back where the instance placed it, so is a slank a net took out of the
+    world, and the Nest Slanks left over from the last run are removed, so a second run starts as the first did.
   * **A nest is destroyed** (`on_activate`, the press of a nest, creature 68124, 68140 or 68141, whose own
     activate spell 83573 despawns it): `@per_nest` Nest Slanks (72562) appear at the nest and run out along
     a circuit of their own, which they keep walking. No Nest Slank stands in the instance before that. The
@@ -19,14 +19,15 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
     the count is ours (docs/design/designed-values.md).
   * **A slank is caught** (`BezgelorWorld.Scripts.Winterfest.FerrisNet`): the client's net, Spell4 77192, lands
     on it. Its Disable (CCState 12, until removed) holds it where it was caught, as retail's "lies in a yellow
-    net, shows Disable" (the creatures' patrol stands still under such a crowd control).
+    net, shows Disable" (the creatures' patrol stands still under such a crowd control). 5.5 s after the catch
+    the slank is gone (retail, recording B), and does not come back in this run.
   * **The station ends** (the capture step succeeds, or the run finishes): the nets come off, every slank
     stands where it is again, and the Nest Slanks are removed.
 
   A slank counts once for the capture step (`once_per_unit` in event 679's `abilities`: ours, retail shows
-  only that a netted slank counts, 5% of the bar), and a netted one stays in its net, so the step needs 20
-  different slanks: the 24 Festive Slanks placed from the start carry it alone, and the Nest Slanks (two for
-  each of the 14 nests) are the spare. A nest whose slanks wander off or are never caught costs nothing.
+  only that a netted slank counts, 5% of the bar), and a caught one is gone for the rest of the run, so the
+  step needs 20 different slanks: the 24 Festive Slanks placed from the start carry it alone, and the Nest
+  Slanks (two for each of the 14 nests) are the spare. A nest whose slanks wander off or are never caught costs nothing.
 
   The circuits keep clear of the units the instance document places (shoppers, clerks, nests, markers: 2.5 m
   from every leg after the first), and walk on the terrain. What they cannot know: the client map's own props
@@ -130,28 +131,48 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
     |> List.flatten()
   end
 
-  # The nests the instance places and a destroyed one took out of the world come back, and the Nest Slanks
-  # of the run before are gone.
+  # The nests the instance places and a destroyed one took out of the world come back, the Festive and Mall
+  # Slanks a net took out come back too (each walks its circuit), and the Nest Slanks of the run before are gone.
   defp restock(ctx) do
+    props = props()
+    ids = @nests ++ [@festive, @mall_slank]
+
     standing =
-      for id <- @nests, c <- Context.creatures(ctx, id), do: {id, c.spawn_position || c.position}
+      for id <- ids, c <- Context.creatures(ctx, id), do: {id, c.spawn_position || c.position}
 
     missing =
       for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
-          spawn.creature_id in @nests,
+          spawn.creature_id in ids,
           not Enum.any?(standing, fn {id, at} ->
             id == spawn.creature_id and Context.distance(at, spawn.position) < 0.5
           end),
-          do:
-            {:spawn, spawn.creature_id, spawn.position,
-             yaw: spawn.yaw,
-             level: spawn.level,
-             faction: spawn.faction1,
-             entity_type: spawn.entity_type,
-             display_info: spawn.display_info,
-             outfit_info: spawn.outfit_info}
+          do: spawn
 
-    [{:despawn, {:creature_id, @nest_slank}} | missing]
+    [{:despawn, {:creature_id, @nest_slank}} | Enum.flat_map(missing, &put_back(&1, props))]
+  end
+
+  defp put_back(%{creature_id: id, position: at} = spawn, props) do
+    tag = {:restocked, id, at}
+
+    placed =
+      {:spawn, id, at,
+       tag: tag,
+       yaw: spawn.yaw,
+       level: spawn.level,
+       faction: spawn.faction1,
+       entity_type: spawn.entity_type,
+       display_info: spawn.display_info,
+       outfit_info: spawn.outfit_info}
+
+    if id in @nests do
+      [placed]
+    else
+      [
+        placed,
+        {:patrol, {:spawned, tag}, circuit(at, home_seed(at), @wander_radius, props),
+         speed: @wander_speed, pause_ms: @pause_ms, ground: true}
+      ]
+    end
   end
 
   # -- the wandering --------------------------------------------------------------------

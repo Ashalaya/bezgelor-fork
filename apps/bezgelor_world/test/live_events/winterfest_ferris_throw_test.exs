@@ -397,6 +397,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
     # Held at the end of 4 s: still there, in its net.
     Process.sleep(4_000)
     assert aura?(zone, guid), "the net is off after 4 s"
+
+    assert Map.get(Instance.get_creature(zone, guid), :busy) == true,
+           "the net's SetBusy did not land"
+
     refute gone?(zone, guid), "the slank is gone after 4 s"
 
     assert eventually(fn -> gone?(zone, guid) end, 3_000) ||

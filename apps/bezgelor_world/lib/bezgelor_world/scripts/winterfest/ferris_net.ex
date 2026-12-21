@@ -14,14 +14,20 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisNet do
   lands its own rows (the net's visual, SetBusy, the Disable until removed) on it; the creatures' patrol stands
   still under it. `BezgelorWorld.Scripts.Winterfest.FerrisSlanks` takes the nets off when the station ends.
 
-  Ours (retail shows only that a netted slank lies and counts): a netted slank stays netted until the
-  station ends (`docs/design/designed-values.md`).
+  The net lasts 5 to 6 s in the recording (3:24 to about 3:30, recording B), and then the slank is gone: the
+  slank is despawned @net_ms after the catch (ours: 5.5 s, the recording's reading, plus or minus 0.5 s). It
+  does not come back in this run (20 of the 52 are enough); the next run's gather puts them all back
+  (`BezgelorWorld.Scripts.Winterfest.FerrisSlanks`), which also takes the nets off at the station's end.
+  The slank casts the spell on itself, so its SetBusy row lands too: the slank is busy for as long as it is in
+  the net (a zone test reads it) (`docs/design/designed-values.md`).
   """
   use BezgelorWorld.Script, spell: 77_191
 
   alias BezgelorWorld.Script.Context
 
   @net 77_192
+  # How long a caught slank lies in the net before it is gone (ms; recording B, 3:24 to about 3:30).
+  @net_ms 5_500
   # Festive Slank, Mall Slank, Nest Slank.
   @slanks [68_121, 68_123, 72_562]
 
@@ -33,6 +39,20 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisNet do
     for guid <- targets,
         %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
         id in @slanks and unit.alive?,
-        do: {:apply_aura, guid, @net}
+        action <- [{:apply_aura, guid, @net}, {:timer, {:gone, guid}, @net_ms, guid}],
+        do: action
   end
+
+  @impl true
+  def on_timer({:gone, _guid}, guid, ctx) do
+    case Context.creature(ctx, guid) do
+      %{creature_id: id} when id in @slanks -> [{:despawn, guid}]
+      _ -> []
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  @doc "How long a caught slank lies in its net, in milliseconds."
+  def net_ms, do: @net_ms
 end
