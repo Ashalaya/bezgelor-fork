@@ -101,8 +101,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to the unit it starts with
-  # (they work on it, and a cast turns them to it) or to its place, in the window, and at work on that unit where its
-  # plan says so.
+  # (where its plan has a cast, the cast turns them to it) or to its place, in the window, and at work on that unit
+  # where its plan says so.
   defp defenders(%{defend_at: [_ | _] = places} = plan, _position, look) do
     spawns =
       for {c, at} <- Enum.zip(plan.defend, places),

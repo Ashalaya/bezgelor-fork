@@ -171,12 +171,12 @@ defmodule BezgelorWorld.Faction do
 
   # The units a holdout asks the player to protect, a Soldier's or a quest's (the `defenders` of
   # `BezgelorData.QuestHoldouts`): a player can't hurt them and they never turn on a player. A
-  # Soldier's faction ("Generic Soldier Faction - Friendly" 1086) reads neutral, so an area hit
-  # used to damage one, it attacked the Soldier back and the holdout was lost (reports 83, 716,
-  # 1195, 1270). The wave's attackers still fight them. Whatever `kill_target?/1` says: Northern
-  # Wilds' Injured Survivors are named by a kill-or-use quest objective, and a quest holdout's
-  # defenders can be the targets of another quest's step. No defend unit has a captured world
-  # spawn. Designed.
+  # Soldier's faction ("Generic Soldier Faction - Friendly" 1086) reads neutral, so an area hit used
+  # to damage one, it attacked the Soldier back and the holdout was lost (reports 83, 716, 1195,
+  # 1270). The protection is against players and their pets only: the wave's attackers can still fight
+  # them. Whatever `kill_target?/1` says: Northern Wilds' Injured Survivors are named by a kill-or-use
+  # quest objective, and a quest holdout's defenders can be the targets of another quest's step. No
+  # defend unit has a captured world spawn. Designed.
   @doc false
   def protected_defender?(creature) do
     creature_id = Map.get(creature, :creature_id)

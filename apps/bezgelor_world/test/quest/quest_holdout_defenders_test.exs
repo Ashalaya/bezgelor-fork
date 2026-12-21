@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
   @step 15_308
   @event 489
   @place {100.0, 0.0, 100.0}
+  # (the unit that starts it, 1.5 m south of the place: turned to it, a defender does not face the place)
+  @unit_at {100.0, 0.0, 101.5}
   # (any object to start it with, any creature to defend, any spell with a cast time, any attacker)
   @unit 42_939
   @defender 42_936
@@ -144,12 +146,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       for at <- plan.defend_at do
         d = Enum.min_by(units, &distance(&1.entity.position, at))
         assert distance(d.entity.position, at) < 0.5
-        {yaw, _, _} = d.entity.rotation
-        assert_in_delta angle(yaw - facing(at, @place)), 0.0, 0.05
       end
 
-      # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
-      # (its clock, the time the run has run, says when the server sent it: 1 ms after the start)
+      # (as they were spawned: their cast turns them to the unit too, so their facing later says nothing)
+      spawned =
+        for {"PathHoldout", {:spawn, @defender, at, %{yaw: yaw}}} <- actions(zone), do: {at, yaw}
+
+      assert Enum.sort(for {at, _} <- spawned, do: at) == Enum.sort(plan.defend_at)
+
+      for {at, yaw} <- spawned do
+        assert_in_delta angle(yaw - facing(at, @unit_at)), 0.0, 0.05
+        assert abs(angle(facing(at, @unit_at) - facing(at, @place))) > 0.2
+      end
+
+      # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody; its
+      # clock, the time the run has run, says when the server sent it: 1 ms after the start)
       assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF, clock: clock} = window()
       assert clock < 1_000, "sent #{clock} ms after the start"
       assert Enum.sort(in_window) == Enum.sort(for d <- units, do: d.entity.guid)
@@ -303,13 +314,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
 
     :ok = BezgelorWorld.GodMode.set(guid, true)
     on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
-    signal(zone, {:spawn, @unit, @place})
+    signal(zone, {:spawn, @unit, @unit_at})
 
     [point] =
       eventually(
         fn ->
-          match?([_], creatures_of(zone, @unit, @place, 2.0)) and
-            creatures_of(zone, @unit, @place, 2.0)
+          match?([_], creatures_of(zone, @unit, @unit_at, 1.0)) and
+            creatures_of(zone, @unit, @unit_at, 1.0)
         end,
         @patience
       )
