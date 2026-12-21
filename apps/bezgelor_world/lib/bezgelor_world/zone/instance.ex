@@ -10203,6 +10203,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
+        touch_credited?(state, guid, creature_id) and
         crossed_inert_unit?(
           state,
           unit_id,
@@ -10240,9 +10241,10 @@ defmodule BezgelorWorld.Zone.Instance do
         |> pass_through_activity(guid, unit_id)
 
       cond do
-        # The crystal grants its boost before this step. Consume the spawn after quest and
+        # A unit taken by touch (`PassThrough.taken_by_touch?/1`) is taken for everybody. The
+        # crystal grants its boost before this step. Consume the spawn after quest and
         # challenge credit so another movement packet cannot collect the same fragment.
-        creature_id == @algoroc_loftite_crystal ->
+        PassThrough.taken_by_touch?(creature_id) ->
           apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
 
         unit_done?(state, guid, unit_id, creature_id) ->
@@ -10256,6 +10258,14 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective
+  # or a challenge credits it for the player (the Golden Plushies of the Bargain Basement, while
+  # their count is open); every other unit is not asked.
+  defp touch_credited?(state, guid, creature_id) do
+    not PassThrough.gated?(creature_id) or
+      ActivityHooks.crediting(state, guid, :activate, creature_id) != []
   end
 
   # A unit with nothing left to credit for the player (`unit_done?/4`: its quest, path and public
@@ -11269,6 +11279,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp inert_unit_trigger(creature_id) do
     cond do
+      trigger = PassThrough.touch_trigger(creature_id) ->
+        trigger
+
       ObjectiveRules.stand_in_pickup?(creature_id) ->
         # The supply rows' 1 m activation reach past the unit and a ground-level height.
         {PassThrough.hit_radius(creature_id) + 1.0, 1.5}

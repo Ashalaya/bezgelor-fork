@@ -2355,6 +2355,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
 
           Logger.debug("[Script] Spawned #{creature_id} (#{guid}) at #{inspect(position)}")
+          state = BezgelorWorld.Zone.PassThrough.index_spawned(state, guid, creature_id, {x, y, z})
           state = effect.(state, {:introduce_creature, guid})
           state = inherit_offense(state, key, guid, creature_id, opts)
           state = inherit_difficulty(state, key, guid)
