@@ -41,6 +41,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   @entry 47_085
   @showroom 49_113
   @showroom_gather 4578
+  @ferris 4_567
   @main 4577
   @turret 72_396
   @bots [68_469, 68_472]
@@ -139,6 +140,35 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     for unit <- units, do: kill(zone, player, unit)
 
     if stage != 5062, do: await_status(zone, stage, :succeeded)
+  end
+
+  # A run of the Ferris Wheel Heights alone: its steps are the only goals it offers, and the bronze medal is
+  # its points against its own thresholds (designed-values.md). The DB test plays it with the capture step
+  # only, the nests (4488, 4489) and the rest left unwon.
+  defp zone_ferris_only do
+    definition = Stations.with_finished(Stations.definition(), [@ferris])
+
+    start_zone(
+      world_id: @mall,
+      instance_id: 4_303,
+      public_events: [definition],
+      scripts: Stations.zone_scripts(),
+      instance: %{kind: :expedition, difficulty: 0, defeated: []}
+    )
+  end
+
+  defp play_ferris_only(zone, player) do
+    move(zone, player, wl(@entry))
+    await_status(zone, @greeter, :active)
+    move(zone, player, wl(@greeter_marker))
+    await_status(zone, @greeter, :succeeded)
+
+    assert Stations.drawn_in_zone(zone) == [@ferris],
+           "the run drew #{inspect(Stations.drawn_in_zone(zone))}"
+
+    :ok = Stations.win(zone, @ferris, player)
+    await_status(zone, @showroom_gather, :active)
+    play_main_event(zone, player)
   end
 
   defp play_run(zone, player) do
@@ -746,6 +776,40 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     leave(zone, player)
     assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}"
+    assert script_errors(zone) == []
+  end
+
+  test "a bronze run pays 10 ColdCash, one Promotional Pack (85133), no Bonus Bag, and 1 OmniBit",
+       %{character: character} do
+    id = character.id
+    zone = zone_ferris_only()
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_ferris_only(zone, player)
+
+    # The zone reports bronze first: 400 points (the Main Event's 300 and the capture's 100) against
+    # thresholds 360, 480 and 540 for a run whose only bonus points are the nests'.
+    assert %{tier: 1} = medal = Stations.run_medal(zone)
+    assert medal.points == 400, "the run has #{medal.points} points, not 400"
+    assert {:bronze, 10} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == 10 end, 5_000) ||
+             flunk("the bronze run paid #{cold_cash(id)} ColdCash, not 10")
+
+    assert eventually(fn -> pack_count(id) == 1 end, 5_000) ||
+             flunk("the bronze run left #{pack_count(id)} Promotional Packs, not 1")
+
+    assert eventually(fn -> omnibits(character.account_id) == 1 end, 5_000) ||
+             flunk("the bronze run paid #{omnibits(character.account_id)} OmniBits, not 1")
+
+    assert bag_count(id) == 0, "the bronze run gave a Bonus Bag"
+    leave(zone, player)
     assert script_errors(zone) == []
   end
 
