@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-20: 1.2.7: Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles
+## 2026-12-21: 1.2.7: Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles
 
 ### ✨ New Features
 
@@ -46,6 +46,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Rotating daily quests change each day.
 - An ability no longer throws you off the tutorial hoverboard.
 - Unhiding a quest puts it back in the state it had before you hid it.
+- Evil from the Ether: the teleporter to the upper deck now takes you when you stand on its pad. (Reported by players)
 
 **Settler**
 

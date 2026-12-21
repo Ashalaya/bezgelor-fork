@@ -1,7 +1,7 @@
 [
   {
     "version": "1.2.7",
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "title": "Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles",
     "new": [
       {
@@ -99,6 +99,11 @@
       {
         "text": "Unhiding a quest puts it back in the state it had before you hid it.",
         "group": "Quests and instances"
+      },
+      {
+        "text": "Evil from the Ether: the teleporter to the upper deck now takes you when you stand on its pad.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
       },
       {
         "text": "Station buffs last their full time, and improvement effects end when you leave the station's area.",
