@@ -487,7 +487,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **128155 of 131010** (98%);
 * rows of established or probable values: **116194 of 117664** (99%);
-* special cases: **58** registered; the lint finds 54 per-id code paths in the implementation (1 unlisted).
+* special cases: **59** registered; the lint finds 54 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -766,7 +766,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:199` | id list attribute `@full_armor_pierce_effects` | 228_151 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:57` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:63` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:77` | id list attribute `@self_links` | 60_002, 70_662 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:77` | id list attribute `@self_links` | 60_002, 70_662 | #2588 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:102` | id list attribute `@marker_returns` | 23_592 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:103` | id list attribute `@markers` | 35_444 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:146` | id list attribute `@unaimed` | 26_865, 26_867 | #238 |
