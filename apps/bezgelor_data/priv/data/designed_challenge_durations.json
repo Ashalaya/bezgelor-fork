@@ -1464,6 +1464,13 @@
    "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q&t=8. Timer at the start: 1:29; HUD fades in at 0:08.5 with 01:29 (1/15), ticks to 01:28 at ~0:09.25; housing challenge."
   },
   {
+   "id": 747,
+   "name": "Ice Anomalies",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 'WildStar Ice Anomalies Challenge from Ice Pond FABkit', 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y&t=4. Timer at the start: 0:59; housing challenge; the tracker fades in at 0:04.25 and reads 00:59 (0/10) at 0:04.5, 00:58 at 0:05.25; 2014 client, read as 1:00."
+  },
+  {
    "id": 753,
    "name": "Top of the World",
    "duration_ms": 80000,

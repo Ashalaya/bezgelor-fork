@@ -127,6 +127,58 @@ from the floor to 58.9 m: it is the model of the Electrostatic Container (42307,
 * 743 is time-tiered with a first tier of 0 and no count. Of the 61 such challenges it is the only one to survive;
   the others are races that complete at their indicator.
 
+### When Cubigs Fly (990) and Ice Anomalies (747): the client tables
+
+**Cubig Feeder (plug 141, world 605 at every facing).** The cell holds one prop, the feeder
+(PRP_Feeder_ProtostarCubig_000), 1.0 m east of its centre. The Cubig Feeder unit (45419,
+PRP_Feeder_ProtostarCubig_001, "Feeding Cubigs") is used with Spell4 44459, ClientSideInteraction 806 (type 3:
+timed presses over 4.5 s), the "Click the key at the precise times" prompt of the recording. Its own model,
+PRP_Feeder_ProtostarCubig_001 (Creature2DisplayInfo 22281), is the feeder's body and legs without the arms: it shares
+1155 of its 1167 collision points with the cell's prop at the same origin. The prop (1101344) is not turned in the
+cell, and its tank, legs and plate keep a standing player 2.0 to 2.1 m from its centre on most sides (3.0 to 3.4 m
+where the arms reach down). A unit there, drawn with its own model over the prop's, could not be used in the
+client: every press of F, from every side, was refused with "Your target must be within line of sight", and no
+request reached the server. The unit stands beside the feeder instead, drawn as the invisible man (21780), as the
+house's exit pad is. The other units have no place in the client:
+
+* the Bigpig (45439, the Cubig model at modelScale 2.0, cast text "Bouncing", no spell) and the invisible Bigpig
+  Spawnpoint (47863);
+* the Flying Cubig (47901) and the Golden Cubig (50295), both the Cubig model with the cast text "Bouncing"; the
+  Golden Cubig has an attached visual group of its own (10425).
+* Cubig Bounce (44465, "Bounce off a cubig!") and Flying Cubig Bounce (46285) have the same rows: a kind 11
+  ForcedMove with a 33 m arc, GravityMultiplier 0.8, MoveSpeedMultiplier 2.0 and SlowFallMultiplier 0.2 for 3 s,
+  and Safe Fall (41888, FallingDamageMultiplier 0 for 32 s) by proxy. Under GravityMultiplier 0.8 the launch rises
+  41.25 m. Their visual group (9037) is a column of wind on the target with the sound of a landing jump.
+* Flying Cubig Death (46286) damages its caster and despawns it 100 ms after its cast. Bigpig Knockback (44551) is
+  an 8 m ForcedMove on up to 40 targets in a 6 m circle. No table says when either was cast.
+* By the Cubig model's header bounds its body is drawn 1.1 m above its origin; the Bigpig, at scale 2.0, is 4.4 m
+  wide, 8.3 m long and about 4.8 m tall.
+
+**Ice Pond (plug 366, 1x2).** Facing 2 draws the pond (world 1966); facings 0, 1 and 3 name worlds 1877 and 1700,
+whose cells hold a build animation or an under-construction sign. The cell's terrain has an ice layer (WorldLayer
+1234, HousingPlug_NorthernWilds_Ice_Aerated) along an S-shaped stream of about 551 m2, with a matching depression
+of 0.1 to 0.4 m in its heights. The units:
+
+* the Anomaly Scanner (42370, PRP_ControlPanel_ShipHand_MonitorOcular_000, "Scanning"), used with Activate Ice
+  Anomaly Detector (42773, 2 s, 5 m); prerequisite 20625 (challenge 747 neither on cooldown nor running) chooses
+  its animation;
+* the Ice Anomaly (42327), whose model is the effect Snow_Magic_BLU, drawn at its unit at modelScale 1.2. Its
+  visibility prerequisite (16623) is challenge 747 running: only a player who runs the challenge sees it.
+* Slippery Ice (42748, "1966 - 1x2 Housing Plug - Ice Pond - Slippery Ice Effect", "The ice is slippery!") sets
+  FrictionMax 0.1. No table says where or when it applies.
+* No row of the pond gives the anomaly a spell. The client's "Ice Anomaly Blast" (41451, a Halon Ring mission's,
+  for its Nitrofen Ice Deposits) plays a burst of snow (Burrow_Dig_SNW) on its target for 2.5 s.
+
+**The recordings.** In the Cubig Feeder's (https://www.youtube.com/watch?v=dU24UPi9FA0) a large dark body lies
+beside the feeder after the prompt (0:30.3), the player shoots straight up from the feeder (0:30.8) and stays in
+the air above the plot for a minute, bouncing; the count rises by one at most touches and by three three times; at
+the first step of three (0:43.3) the player touches a Cubig with gold sparkles right above the feeder. In the Ice
+Pond's (https://www.youtube.com/watch?v=5H5yGgSwv_Y) the scanner stands on the grass of the west bank between a
+snow boulder and the ice. A player a few metres off the ice, on the grass of the plot, has the tracker turn into
+a red 10 s countdown (0:08.5; the challenge's area text is "Return to the Ice Pond to complete the challenge.").
+The lights stay still, low over the ice, one at a time, and a white burst of snow plays around the player at each
+one taken (0:16.6, 0:22).
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -190,6 +242,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Grounding the Storm: the container's use starts it; lightning strikes the platform every 4 s; a discharge resets
   the container's count, the sixth strike in a row fails the challenge and throws the player off, and surviving
   completes it. A player on the plot has the Weatherman Utility Boost to climb the station.
+* When Cubigs Fly: the feeder's prompt, passed, starts the challenge, and the Bigpig comes to its spawn point 7 m
+  west of the feeder. A player who touches the Bigpig is cast Cubig Bounce, and the client's own launch throws the
+  player about 41 m up, past four tiers of four Flying Cubigs over the Bigpig (9 to 33 m up), toward the Golden
+  Cubig above them (45 m), which only a Cubig's bounce reaches. A Cubig touched counts one (the Golden Cubig
+  three), bounces the player on with Flying Cubig Bounce and leaves that player's sight for 10 s. The Bigpig goes
+  when no player on the plot runs the challenge.
+* Ice Anomalies: the scanner's use starts it. An anomaly appears 1.2 m over the ice for the player who runs it, and
+  only that player sees it. Running into it counts one and plays a burst of snow on the player, and the next one
+  appears elsewhere on the ice, at least 8 m away. The ice is slippery (Slippery Ice) for any player on it. The
+  challenge's area is the ice and the ground about the scanner, so a player who leaves the ice for the grass is
+  warned and fails after 10 s, as in the recording.
 
 ## Tested in the client (2026-12-19)
 
@@ -243,6 +306,15 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   red wedges of its floor. The "You cannot do that yet" seen at a second discharge (a cooldown, inference) is not
   built. Whether a strike can hit the player, and what the recording's 9640 over the thrown player was, are not
   known; here the strikes hurt players in their circles, as their spell does, and the throw does no damage.
+* The Bigpig's spawn point, the Cubigs' places and number, and the time a taken Cubig stays away are guesses.
+  Whether the Bigpig moved (a player wrote of "a large bouncing Bigpig"), whether it knocked players back (Bigpig
+  Knockback, 44551), and whether a taken Cubig died for every player (Flying Cubig Death, 46286) are not known. Here
+  the Bigpig lies still, knocks nobody back and bounces any player who touches it, and a taken Cubig stays for the
+  other players.
+* The ice is described by 22 discs that cover 96% of its terrain layer and 40 m2 of the bank beside it. Where the
+  anomalies appeared is not known beyond "over the ice"; here they appear at the discs' centres, at random, at
+  least 8 m from the last. The snow burst is borrowed from the Halon Ring's Ice Anomaly Blast. Slippery Ice applies
+  to any player on the ice, running the challenge or not; no table says when retail applied it.
 
 ## Sources
 
@@ -253,8 +325,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Aggronaut, "Super Grape Stomper", 2014-06-11: cooldown and the Moonshiner rewards.
 * The recordings named above.
 * The client tables: Challenge, HousingPlugItem, World (`chunkBounds`, `plugAverageHeight`), WorldSocket,
-  Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
-  TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints, Prerequisite, UnitProperty2,
-  ClientSideInteraction and the localized texts; the plug cells' props in the area files of
-  `Map\HousingPlugs00` and their collision meshes (`tools/research/npe/prop_bindings.py`,
-  `tools/traversal/world_geometry.py`).
+  WorldLayer, Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
+  Spell4Visual, Spell4VisualGroup, VisualEffect, TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints,
+  Prerequisite, UnitProperty2, ClientSideInteraction and the localized texts; the plug cells' props, terrain layers
+  and heights in the area files of `Map\HousingPlugs00` and their collision meshes
+  (`tools/research/npe/prop_bindings.py`, `tools/traversal/world_geometry.py`); the models' header bounds.

@@ -295,12 +295,11 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
           ids = PlugChallenges.challenges(plug),
           ids != [],
           not decayed?(plot, now),
-          area = PlugChallenges.area(Plugs.plot_socket_id(r.property_info_id, index)),
+          world =
+            PlugChallenges.plug_world(Data.plug(plug), Rules.facing(Map.get(plot, :plug_facing))),
+          area = PlugChallenges.area(Plugs.plot_socket_id(r.property_info_id, index), world),
           area != nil,
           into: %{} do
-        world =
-          PlugChallenges.plug_world(Data.plug(plug), Rules.facing(Map.get(plot, :plug_facing)))
-
         {index, %{plug: plug, world: world, area: area, challenges: ids}}
       end
 
@@ -376,7 +375,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
           {st, guids} =
             Enum.reduce(PlugChallenges.layout(world), {st, []}, fn unit, {st, guids} ->
               position = PlugChallenges.place(unit.offset, area)
-              opts = %{yaw: unit.yaw, keep_height: true, script_data: data}
+              opts =
+                Map.merge(unit.opts, %{yaw: unit.yaw, keep_height: true, script_data: data})
 
               case ScriptHooks.spawn_unit(st, unit.creature_id, position, opts, effect) do
                 {st, guid} when is_integer(guid) -> {st, [guid | guids]}

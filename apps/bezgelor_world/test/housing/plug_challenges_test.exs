@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
 
   alias BezgelorWorld.Challenge
   alias BezgelorWorld.Housing.PlugChallenges
-  alias BezgelorWorld.Scripts.Housing.{GoldGrab, RiderOnTheStorm}
+  alias BezgelorWorld.Scripts.Housing.{GoldGrab, RiderOnTheStorm, WhenCubigsFly}
 
   @gold_grab 963
   @hooch 649
@@ -141,6 +141,37 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
     end
   end
 
+  describe "the Cubig Feeder's bounces and the Ice Pond's ice" do
+    test "the Bigpig's bounce and a Cubig's are one launch: a 33 m arc under GravityMultiplier 0.8, with Safe Fall" do
+      apexes =
+        for spell <- [WhenCubigsFly.bounce(), WhenCubigsFly.cubig_bounce()] do
+          rows = BezgelorData.Store.get_spell4_effects(spell)
+
+          assert %{dataBits06: arc} =
+                   Enum.find(rows, &(&1.effectType == 3 and &1.dataBits00 == 11))
+
+          assert %{dataBits02: gravity} =
+                   Enum.find(rows, &(&1.effectType == 11 and &1.dataBits00 == 130))
+
+          # Safe Fall (41888) by proxy: no falling damage from the height it throws to.
+          assert Enum.any?(rows, &(&1.effectType == 26 and &1.dataBits00 == 41_888))
+          float(arc) / float(gravity)
+        end
+
+      # (0.8 as the table's 32-bit float is 0.800000012: 41.2499994)
+      for apex <- apexes, do: assert_in_delta(apex, WhenCubigsFly.bounce_apex(), 1.0e-4)
+    end
+
+    test "the Ice Pond's Slippery Ice is FrictionMax 0.1" do
+      assert [%{effectType: 11, dataBits00: 110, dataBits02: bits}] =
+               BezgelorData.Store.get_spell4_effects(
+                 BezgelorWorld.Scripts.Housing.IceAnomalies.slippery()
+               )
+
+      assert_in_delta float(bits), 0.1, 1.0e-6
+    end
+  end
+
   defp float(bits) do
     <<value::float-32>> = <<bits::32>>
     value
@@ -153,7 +184,17 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
   @moduletag :no_client_data
 
   alias BezgelorWorld.Housing.PlugChallenges
-  alias BezgelorWorld.Scripts.Housing.{BathtubHooch, GroundingTheStorm, RiderOnTheStorm}
+
+  alias BezgelorWorld.Scripts.Housing.{
+    BathtubHooch,
+    Bigpig,
+    FlyingCubig,
+    GroundingTheStorm,
+    IceAnomalies,
+    IceAnomaly,
+    RiderOnTheStorm,
+    WhenCubigsFly
+  }
 
   @plot_six_socket 1852
   @spigot 39_144
@@ -388,6 +429,148 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
         assert (x - cx) * dx + (z - cz) * dz >= 0.0
         assert :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)) >= 8.0
       end
+    end
+  end
+
+  describe "the Cubig Feeder and the Ice Pond" do
+    test "the feeder's units stand on a 1x1 plot, the Ice Pond's scanner in its area on a 1x2 plot" do
+      area = PlugChallenges.area(@one_by_one_socket)
+
+      for unit <- PlugChallenges.layout(605) do
+        assert PlugChallenges.inside?(area, PlugChallenges.place(unit.offset, area)),
+               inspect(unit)
+      end
+
+      pond = PlugChallenges.area(@plot_six_socket, 1966)
+
+      assert [%{creature_id: 42_370, offset: offset}] = PlugChallenges.layout(1966)
+      assert offset == PlugChallenges.ice_pond_scanner()
+      assert PlugChallenges.inside?(pond, PlugChallenges.place(offset, pond))
+    end
+
+    test "the feeder unit is the invisible man, on the ground beside the feeder's body, not in it" do
+      assert [%{creature_id: 45_419, offset: {x, y, z}, opts: opts} | others] =
+               PlugChallenges.layout(605)
+
+      # The cell's prop (1.0 m east of the cell's centre) draws the feeder; the unit is not drawn.
+      assert opts == %{display_info: 21_780}
+      assert PlugChallenges.invisible_display() == 21_780
+      assert Enum.all?(others, &(&1.opts == %{}))
+
+      # Out of the body (a player stands 2.0 to 2.1 m from the feeder's centre) and within 2 m
+      # of a player beside it, on the ground.
+      assert {x, y, z} == PlugChallenges.feeder_spot()
+      assert y == 0.0
+      d = :math.sqrt((x - 1.0) ** 2 + z ** 2)
+      assert d >= 2.0 and d <= 2.5, "#{d} m from the feeder's centre"
+    end
+
+    test "four tiers of Flying Cubigs over the Bigpig under its bounce; the Golden Cubig above, in reach of a Cubig's" do
+      units = for u <- PlugChallenges.layout(605), do: {u.creature_id, u.offset}
+      assert [{45_419, _feeder}, {47_863, {bx, by, bz}} | _] = units
+      assert by == 0.0
+
+      cubigs = for {47_901, offset} <- units, do: offset
+      assert [{gx, gy, gz}] = for({50_295, offset} <- units, do: offset)
+      tiers = cubigs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> Enum.sort()
+      assert length(cubigs) == 16 and length(tiers) == 4
+
+      apex = WhenCubigsFly.bounce_apex()
+      h = WhenCubigsFly.cubig_height()
+      reach = WhenCubigsFly.cubig_range()
+
+      # Each in reach of a player the Bigpig throws up from the ground beside it: above the
+      # Bigpig's own body, below the bounce's top, within the Bigpig's reach of its axis.
+      for {x, y, z} <- cubigs do
+        assert y + h - reach > 2 * WhenCubigsFly.bigpig_height()
+        assert y + h + reach < apex
+        assert :math.sqrt((x - bx) ** 2 + (z - bz) ** 2) <= WhenCubigsFly.bigpig_range() + 0.5
+      end
+
+      # The Golden Cubig: on the axis, out of the Bigpig's bounce, in reach of one from the top tier.
+      assert {gx, gz} == {bx, bz}
+      assert gy + h - reach > apex
+      assert gy + h < List.last(tiers) + h + apex
+    end
+
+    test "a Cubig counts 1, the Golden Cubig 3" do
+      assert WhenCubigsFly.points(WhenCubigsFly.flying_cubig()) == 1
+      assert WhenCubigsFly.points(WhenCubigsFly.golden_cubig()) == 3
+    end
+
+    test "the Ice Pond's area is its ice and the ground about its scanner, not the whole plot" do
+      plot = PlugChallenges.area(@plot_six_socket)
+      pond = PlugChallenges.area(@plot_six_socket, 1966)
+      assert Map.delete(pond, :discs) == plot
+      assert PlugChallenges.area(@plot_six_socket, 605) == plot
+
+      at = fn dx, dz -> PlugChallenges.place({dx, 0.0, dz}, plot) end
+
+      for {dx, dz, r} <- PlugChallenges.ice() do
+        assert PlugChallenges.on_ice?(pond, at.(dx, dz))
+        assert PlugChallenges.inside?(pond, at.(dx, dz))
+        # Each disc lies on the plot.
+        assert PlugChallenges.inside?(plot, at.(dx - r, dz - r))
+        assert PlugChallenges.inside?(plot, at.(dx + r, dz + r))
+      end
+
+      # The scanner stands on the grass by the ice; the area reaches as far from it as its 5 m use.
+      {sx, _, sz} = PlugChallenges.ice_pond_scanner()
+      refute PlugChallenges.on_ice?(pond, at.(sx, sz))
+      assert PlugChallenges.inside?(pond, at.(sx - 4.9, sz))
+      refute PlugChallenges.inside?(pond, at.(sx - 5.5, sz))
+
+      # A corner of the plot, far from the ice: on the plot, out of the pond's area.
+      corner = {plot.x_min + 1.0, plot.y, plot.z_min + 1.0}
+      assert PlugChallenges.inside?(plot, corner)
+      refute PlugChallenges.inside?(pond, corner)
+      refute PlugChallenges.on_ice?(pond, corner)
+    end
+
+    test "the anomalies appear over the ice, low enough to run into, each at least 8 m from the last" do
+      pond = PlugChallenges.area(@plot_six_socket, 1966)
+      spots = IceAnomalies.spots(pond)
+      assert length(spots) == length(PlugChallenges.ice())
+
+      for {_x, y, _z} = spot <- spots do
+        assert PlugChallenges.on_ice?(pond, spot)
+        assert y == pond.y + IceAnomalies.light_height()
+      end
+
+      # A player on the ice under one reaches it.
+      assert IceAnomalies.light_height() < IceAnomalies.anomaly_range()
+
+      all = Enum.to_list(0..(length(spots) - 1))
+      assert IceAnomalies.next_spot(spots, nil, & &1) == all
+
+      for last <- all do
+        far = IceAnomalies.next_spot(spots, last, & &1)
+        assert far != [] and last not in far
+        {lx, _, lz} = Enum.at(spots, last)
+
+        for i <- far do
+          {x, _, z} = Enum.at(spots, i)
+          assert :math.sqrt((x - lx) ** 2 + (z - lz) ** 2) >= IceAnomalies.hop_m()
+        end
+      end
+    end
+
+    test "a Cubig, the Bigpig and an anomaly are touched at their bodies, and on the way through" do
+      cubig = FlyingCubig.__script__()
+      assert cubig.ids == [WhenCubigsFly.flying_cubig(), WhenCubigsFly.golden_cubig()]
+      assert cubig.range == WhenCubigsFly.cubig_range()
+      assert cubig.range_height == WhenCubigsFly.cubig_height()
+      assert cubig.sweep
+
+      bigpig = Bigpig.__script__()
+      assert bigpig.range == WhenCubigsFly.bigpig_range()
+      assert bigpig.range_height == WhenCubigsFly.bigpig_height()
+      assert bigpig.sweep
+
+      anomaly = IceAnomaly.__script__()
+      assert anomaly.range == IceAnomalies.anomaly_range()
+      assert anomaly.range_height == 0.0
+      assert anomaly.sweep
     end
   end
 end
