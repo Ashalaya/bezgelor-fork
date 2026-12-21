@@ -27,8 +27,13 @@ defmodule BezgelorWorld.Zone.SpeedPadsScriptGateTest do
   end
 
   test "a running station opens its pad only while its state says the station is open" do
-    open = %{scripts: %Scripts{instances: %{{:public_event, 679, @shop} => %{state: %{lit: true}}}}}
-    shut = %{scripts: %Scripts{instances: %{{:public_event, 679, @shop} => %{state: %{lit: false}}}}}
+    open = %{
+      scripts: %Scripts{instances: %{{:public_event, 679, @shop} => %{state: %{lit: true}}}}
+    }
+
+    shut = %{
+      scripts: %Scripts{instances: %{{:public_event, 679, @shop} => %{state: %{lit: false}}}}
+    }
 
     assert ScriptHooks.pad_open?(open, @shop_pad)
     refute ScriptHooks.pad_open?(shut, @shop_pad)

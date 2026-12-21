@@ -472,7 +472,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     # its one new gift banks as one, not as three.
     back = enter_player(zone, id)
     sleep_until(now_ms() + 1_000)
-    assert load_slows(zone, back) == [], "the leaver's slow came back with it: #{inspect(auras(zone, back))}"
+
+    assert load_slows(zone, back) == [],
+           "the leaver's slow came back with it: #{inspect(auras(zone, back))}"
+
     assert pick_up_some(zone, back, @light, 1) == 1
     bank_and_wait(zone, back, 1)
     assert count(zone, @shop_count) == before + 1
@@ -536,7 +539,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     await_aura(zone, player, @heavy_slow)
     seen = now_ms()
     sleep_until(seen + 1_000)
-    assert @heavy_slow in auras(zone, player), "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
+
+    assert @heavy_slow in auras(zone, player),
+           "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
 
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
 
@@ -565,7 +570,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     await_aura(zone, player, @heavy_slow)
     seen = now_ms()
     sleep_until(seen + 1_000)
-    assert @heavy_slow in auras(zone, player), "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
+
+    assert @heavy_slow in auras(zone, player),
+           "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
 
     trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, @target}])
     await_status(zone, @shop_count, :succeeded)
@@ -915,6 +922,25 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     is_nil(until) or until <= System.monotonic_time(:millisecond)
   end
 
+  # The speed pads report each crossing that fires (`Zone.SpeedPads`, telemetry :crossed) for the mall's
+  # world: a pad the gate keeps shut is never reported, although the boost's own prerequisite would stop
+  # its aura anyway.
+  defp watch_pad_crossings do
+    me = self()
+    handler = "shop-pad-watch-#{System.unique_integer([:positive])}"
+
+    :telemetry.attach(
+      handler,
+      [:bezgelor, :speed_pad, :crossed],
+      fn _event, _measurements, meta, _config ->
+        if meta.world_id == @mall, do: send(me, {:pad_crossed, meta})
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
   defp pad_aura?(zone, guid, spell) do
     {world, instance} = zone
     pid = GenServer.whereis(Instance.via_tuple(world, instance))
@@ -1042,11 +1068,16 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     zone = zone(4_335)
     player = enter_player(zone, id)
     greet(zone, player)
+    watch_pad_crossings()
 
     # The pad is on the floor from the start, but its station is closed until the gather is made.
     {pad, _from, to} = run_past(zone, player, 0.0, 5.0)
     move(zone, player, to)
     Process.sleep(800)
+
+    # The 4587 prerequisite would stop the boost from landing anyway, so the pad's own gate is seen
+    # where it fires: no crossing is counted.
+    refute_received {:pad_crossed, _}
 
     refute boost_of(zone, player),
            "a closed station's pad boosted: #{inspect(auras(zone, player))}"
@@ -1058,21 +1089,28 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   end
 
   # An effect that should last is checked after time has passed, not right after it starts.
-  test "the boost holds for its 5 s: on at 1 s and at 4 s, and gone once the 5 s have run", %{id: id} do
+  test "the boost holds for its 5 s: on at 1 s and at 4 s, and gone once the 5 s have run", %{
+    id: id
+  } do
     zone = zone(4_336)
     player = enter_player(zone, id)
     open_shop(zone, player)
 
     {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
     move(zone, player, to)
-    eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no boost on the crossing")
+
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) ||
+      flunk("no boost on the crossing")
+
     seen = now_ms()
 
     sleep_until(seen + 1_000)
+
     assert boost_of(zone, player) != nil,
            "the boost was gone 1 s after the touch: #{inspect(auras(zone, player))}"
 
     sleep_until(seen + 4_000)
+
     assert boost_of(zone, player) != nil,
            "the boost was gone 4 s after the touch: #{inspect(auras(zone, player))}"
 
@@ -1097,14 +1135,17 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     seen = now_ms()
 
     sleep_until(seen + 1_000)
+
     assert @light_slow in auras(zone, player),
            "the slow was gone 1 s after the pickup: #{inspect(auras(zone, player))}"
 
     sleep_until(seen + 5_000)
+
     assert @light_slow in auras(zone, player),
            "the slow was gone 5 s after the pickup: #{inspect(auras(zone, player))}"
 
     bank_and_wait(zone, player, 1)
+
     assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
            "the chest left a slow on the shopper: #{inspect(auras(zone, player))}"
 
@@ -1130,9 +1171,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
            "the chest's cast took #{took} ms; its activateSpellCastTime row says 2000 ms"
   end
 
-  test "after the run's end the pads are dark: a run across one gives no boost, and the aura is gone", %{
-    id: id
-  } do
+  test "after the run's end the pads are dark: a run across one gives no boost, and the aura is gone",
+       %{
+         id: id
+       } do
     zone = zone(4_339)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -1149,7 +1191,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     move(zone, player, to)
     Process.sleep(800)
 
-    refute boost_of(zone, player), "a pad after the run's end boosted: #{inspect(auras(zone, player))}"
+    refute boost_of(zone, player),
+           "a pad after the run's end boosted: #{inspect(auras(zone, player))}"
+
     assert script_errors(zone) == []
   end
 
@@ -1165,7 +1209,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
            "a late joiner found the pad unlit"
 
     sleep_until(now_ms() + 1_000)
-    assert pad_aura?(zone, pad.entity.guid, @speed_aura), "the pad's aura went out after a late join"
+
+    assert pad_aura?(zone, pad.entity.guid, @speed_aura),
+           "the pad's aura went out after a late join"
+
     assert script_errors(zone) == []
   end
 end
