@@ -319,8 +319,9 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       [stinger] = creatures_of(zone, @stinger, @stinger_at, 5.0)
 
       for {key, ms} <- [taxi_landing_ms: 100, taxi_vanish_ms: 100, taxi_takeoff_ms: 100] do
+        before = Application.fetch_env!(:bezgelor_world, key)
         Application.put_env(:bezgelor_world, key, ms)
-        on_exit(fn -> Application.delete_env(:bezgelor_world, key) end)
+        on_exit(fn -> Application.put_env(:bezgelor_world, key, before) end)
       end
 
       {:ok, id: id, zone: zone, stinger: stinger}

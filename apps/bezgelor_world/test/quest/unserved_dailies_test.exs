@@ -1,0 +1,144 @@
+defmodule BezgelorWorld.Quest.UnservedDailiesTest do
+  @moduledoc """
+  A rotating daily that cannot be finished here is not handed out; one already in the log is left alone
+  (`BezgelorWorld.Quest.UnservedDailies`).
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorData.{Paths, Store}
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations, UnservedDailies}
+  alias BezgelorWorld.Zone.Creatures
+
+  # "Adventure: Veteran War of the Wilds" (Exile), and "Dungeon: Prime Stormtalon's Lair", which can be finished.
+  @unserved 9865
+  @served 9843
+
+  defp ctx(quest_id) do
+    %{
+      visible_creatures: MapSet.new(Relations.givers(quest_id)),
+      level: 50,
+      race: 1,
+      class: 1,
+      faction: 167,
+      meets_prerequisite: fn _ -> true end,
+      item: nil,
+      now: ~U[2026-12-20 12:00:00Z]
+    }
+  end
+
+  test "a new one is refused, a daily that can be finished is taken" do
+    assert {:error, :daily_not_served} =
+             QuestLog.accept(QuestLog.new(), @unserved, ctx(@unserved))
+
+    assert {:ok, log, _} = QuestLog.accept(QuestLog.new(), @served, ctx(@served))
+    assert QuestLog.quest_state(log, @served) == QuestLog.state(:accepted)
+  end
+
+  test "one the player already has stays in the log, as it is" do
+    held = %{id: @unserved, state: 1, flags: 2, objectives: [0], reset: nil}
+    log = QuestLog.new([held])
+
+    assert %{state: 1, objectives: [0]} = log.quests[@unserved]
+    assert {:error, :already_in_progress} = QuestLog.accept(log, @unserved, ctx(@unserved))
+    assert %{active: [%{quest_id: @unserved}]} = QuestLog.init_packet(log)
+  end
+
+  test "each is a quest of a rotating group, with a step of its own" do
+    assert map_size(UnservedDailies.all()) > 0
+
+    for {id, {_reason, step}} <- UnservedDailies.all() do
+      {:ok, quest} = Store.get(:quests, id)
+      assert quest.periodicQuestGroupId > 0, "quest #{id}"
+      {:ok, info} = Info.get(id)
+      assert step == nil or Enum.any?(info.objectives, &(&1.id == step)), "quest #{id}"
+    end
+  end
+
+  # These fail when a quest can be finished after all: take it out of the list.
+  describe "each is still on the list for a reason" do
+    test "the step is counted by nothing: no event, no place, no emote, no code that names it" do
+      counted =
+        Map.merge(
+          ObjectiveRules.event_success_objectives(),
+          ObjectiveRules.prime_event_success_objectives()
+        )
+
+      code = code_without_the_list()
+
+      for {id, {:uncounted, step}} <- UnservedDailies.all() do
+        {:ok, info} = Info.get(id)
+        objective = Enum.find(info.objectives, &(&1.id == step))
+
+        refute Map.has_key?(counted, step), served(id)
+        refute ObjectiveRules.location_objective?(objective), served(id)
+        assert Enum.empty?(ObjectiveRules.emote_ids(objective)), served(id)
+        refute code =~ ~r/(?<![\d_])(#{step}|#{underscored(step)})(?![\d_])/, served(id)
+      end
+    end
+
+    test "the units of the step stand in no world and no instance" do
+      standing = standing_creatures()
+      assert MapSet.size(standing) > 1000
+
+      for {id, {:no_units, step}} <- UnservedDailies.all() do
+        {:ok, info} = Info.get(id)
+        units = info.objectives |> Enum.find(&(&1.id == step)) |> units()
+        assert Enum.filter(units, &(&1 in standing)) == [], served(id)
+      end
+    end
+
+    test "no receiver stands, and there is no hand-in by communicator" do
+      standing = standing_creatures()
+
+      for {id, {:no_receiver, nil}} <- UnservedDailies.all() do
+        {:ok, info} = Info.get(id)
+        assert Enum.filter(Relations.receivers(id), &(&1 in standing)) == [], served(id)
+        refute Info.communicator_received?(info) or Info.call_turn_in?(info), served(id)
+      end
+    end
+  end
+
+  defp served(id), do: "quest #{id} can be finished now: take it out of Quest.UnservedDailies"
+
+  # Steps of types 2, 5 and 12 name a creature, those of 8, 14 and 18 a TargetGroup; any may have a TargetGroup too.
+  defp units(%{type: type, data: data, target_group: group}) do
+    named = if type in [2, 5, 12], do: [data], else: []
+    grouped = if type in [8, 14, 18], do: Paths.target_group_creatures(data), else: []
+    named ++ grouped ++ Paths.target_group_creatures(group)
+  end
+
+  # Every creature the server puts somewhere: the open worlds, and the instances' definitions.
+  defp standing_creatures do
+    worlds =
+      Enum.map(Store.get_all_spawn_zones(), & &1.world_id) ++ Map.keys(DesignedSpawns.all())
+
+    open =
+      for world <- Enum.uniq(worlds),
+          {:ok, defs, _} <- [Creatures.world_spawn_defs(world)],
+          spawn <- defs,
+          do: spawn.creature_id
+
+    instances =
+      for file <- Path.wildcard(Application.app_dir(:bezgelor_data, "priv/data/instances/*.json")),
+          spawn <- file |> File.read!() |> Jason.decode!() |> Map.get("spawns") |> List.wrap(),
+          id <- creature_ids(spawn["creature_id"]),
+          do: id
+
+    MapSet.new(open ++ instances)
+  end
+
+  defp creature_ids(%{} = by_side), do: Map.values(by_side)
+  defp creature_ids(id), do: List.wrap(id)
+
+  defp code_without_the_list do
+    [__DIR__, "../../lib/**/*.ex"]
+    |> Path.join()
+    |> Path.expand()
+    |> Path.wildcard()
+    |> Enum.reject(&String.ends_with?(&1, "/unserved_dailies.ex"))
+    |> Enum.map_join("\n", &File.read!/1)
+  end
+
+  defp underscored(n), do: "#{div(n, 1000)}_#{String.pad_leading("#{rem(n, 1000)}", 3, "0")}"
+end

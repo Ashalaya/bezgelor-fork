@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Housing.ExteriorTest do
       r = residence(@cozy_cassian)
 
       assert {:ok, %{roof_decor_info_id: @scaled_roof} = attrs, [{2, 10_000}]} =
-               Rules.remodel(r, %{roof: @scaled_roof, entryway: 0, door: 0, wallpaper: 0})
+               Rules.remodel(r, %{roof: @scaled_roof, entryway: 0, door: 0, wallpaper: 0}, nil)
 
       # One remodel column changes; the roof bought and the one it replaced are kept as unlocks.
       assert Map.keys(attrs) |> Enum.sort() == [:roof_decor_info_id, :unlocked_decor]
@@ -84,12 +84,12 @@ defmodule BezgelorWorld.Housing.ExteriorTest do
 
     test "a roof of another house's hook type is refused" do
       assert {:error, :invalid_option} =
-               Rules.remodel(residence(@cozy_cassian), %{roof: @western_roof})
+               Rules.remodel(residence(@cozy_cassian), %{roof: @western_roof}, nil)
     end
 
     test "the part the house shows now (the default included) changes nothing and costs nothing" do
       assert {:ok, attrs, []} =
-               Rules.remodel(residence(@cozy_cassian), %{roof: 636, door: 633, wallpaper: 68})
+               Rules.remodel(residence(@cozy_cassian), %{roof: 636, door: 633, wallpaper: 68}, nil)
 
       assert attrs == %{}
     end
