@@ -262,8 +262,27 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
     _ = Instance.info(zone)
   end
 
+  defp dist({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt(:math.pow(ax - bx, 2) + :math.pow(ay - by, 2) + :math.pow(az - bz, 2))
+
+  # The slanks within reach of the catcher's 5 m round the slank are stood away: a throw at one takes up to 3
+  # (the throw tests that want several place them themselves).
+  defp lone(zone, guid) do
+    at = where(zone, guid)
+
+    others =
+      for u <- slanks(zone),
+          u.entity.guid != guid,
+          dist(u.entity.position, at) <= 8.0,
+          do: u.entity.guid
+
+    {x, y, z} = at
+    for {other, i} <- Enum.with_index(others), do: stand(zone, other, {x + 400.0 + i * 3.0, y, z})
+  end
+
   defp client_throw(zone, player, slank, stand) do
     guid = slank.entity.guid
+    lone(zone, guid)
     {x, y, z} = where(zone, guid)
     move(zone, player, {x + stand, y, z})
     _ = Instance.info(zone)
