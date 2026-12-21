@@ -7802,7 +7802,9 @@ defmodule BezgelorWorld.Spell.Caster do
   For a ground-targeted spell (target type 4) placed at a point, the rows the client draws at the
   field position (0x8) are at that point too, and so are the rows it draws nowhere (no flag; designed:
   a ground cast's shape is where it was aimed) and the rows of the ground reticle (telegraphDamageFlags
-  0x100, whatever their target flag: the reticle is where the player aims; designed). The Mark IX Rocket Bike's Rocket Barrage (36177, row
+  0x100, whatever their target flag: the reticle is where the player aims; designed), except a reticle
+  circle at least as wide as the spell's range, which stays on the caster (the Eldan Beacon's 40 m circle
+  for 40 m range, possibly a range ring). The Mark IX Rocket Bike's Rocket Barrage (36177, row
   9327: no flag, a 5 m circle) landed under the pilot instead of where it was aimed.
   """
   @spec telegraphs(map(), map()) :: [BezgelorCore.Telegraph.t()]
@@ -7821,14 +7823,24 @@ defmodule BezgelorWorld.Spell.Caster do
            (Bitwise.band(flags, @telegraph_at_target) != 0 or
               (at_point? and
                  (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
-                    ground_reticle?(td)))),
+                    ground_reticle?(td, spell4)))),
          do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
 
-  defp ground_reticle?(td),
-    do: Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_ground_reticle) != 0
+  # A ground reticle row is at the point, unless it is a circle at least as wide as the spell's range: that
+  # is a range ring round the caster (the Eldan Beacon's 40 m circle for its 40 m range), not the area aimed.
+  defp ground_reticle?(td, spell4) do
+    Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_ground_reticle) != 0 and
+      not range_ring?(td, spell4)
+  end
+
+  defp range_ring?(td, spell4) do
+    range = Map.get(spell4, :max_range) || 0.0
+
+    Map.get(td, :damageShapeEnum, 0) == 0 and range > 0 and (Map.get(td, :param00) || 0.0) >= range
+  end
 
   # A proxy a creature or a player casts at a unit its spell hit: where that unit stands
   # (for telegraphs placed on the target).

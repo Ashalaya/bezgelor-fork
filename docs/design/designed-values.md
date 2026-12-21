@@ -9858,10 +9858,26 @@ stated.
   28220), and rows with no flag there too (112 spells have only such rows: the Rocket Barrage, the
   Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
   point the cast was aimed at), and so do the ground reticle's rows (telegraphDamageFlags 0x100, with the
-  caster's targetTypeFlags 1, the circle drawn while the player aims: row 11101, a 5 m circle; 117 spells,
+  caster's targetTypeFlags 1, the circle drawn while the player aims: row 11101, a 5 m circle; 108 spells,
   among them the thrown potions 35169 to 35182, the soldier grenades 60793 and 60832, Rotten Egg Toss 72383
   and 72636, Voidspring 39134 and Tether Mine 38860). Where: `Spell.Caster.telegraphs/3`. Status: client
   (the grouping), designed (where a row the client does not place hits; the reticle's rows at the point).
+  The evidence for the reticle rule beyond the potions: the warplot Orbital Laser strikes (40557, 40615,
+  44121 and their tiers, range 100 m) have three circles of the same 39 m, rows 2568 (flags 0x120, target
+  flag 1), 2569 (hidden, 0x40, target flag 2) and 2570 (target flag 2); only the reticle row lay at the
+  caster, the other two are at the target, so the reticle is the strike's own circle. "Q6265 throw red
+  ember grenade" 32640 has the same pairing, 11022 (0x100, flag 1) and 11136 (hidden, flag 8), both 10 m.
+  In both a hidden row is the only hit area, so the move changes the shape sent to the client and no hit.
+  Where the reticle row is the only hit area (the potions, the grenades, Rotten Egg Toss) it changes
+  who is hit: the units round the point, not those round the thrower. 242 of the 281 spells with a row of
+  this kind are ground spells (target type 4), and 117 of those had it at the caster.
+  Exception, from the data: a reticle circle at least as wide as the spell's range stays at the caster
+  (`range_ring?/2` in `Spell.Caster`). The Eldan Beacon (56441, 56456, 56457, 56460 to 56465) has one row,
+  a 40 m circle (8322, 0x120), and a 40 m range: it may be a ring showing the range round the caster, not
+  the area aimed, and nothing in the tables says which, so it stays as it was. These nine are the only
+  spells this picks among the 117; the other 108 change place. Not settled: Loftite Launch 88667 (a
+  20 m reticle circle, a 2 m row at the field position, range 30 m) is a dev spell no player has; its
+  reticle circle moves with the rule, and what retail hit with is not known.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras

@@ -186,8 +186,108 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
       for {row, position} <- placed do
         at_point? = Bitwise.band(flags(row), 0xA) != 0 or flags(row) == 0 or reticle?(row)
         expected = if at_point?, do: point, else: @pos
-        assert position == expected, "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
+
+        assert position == expected,
+               "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
       end
     end
+  end
+
+  test "the Eldan Beacon's 40 m reticle circle, as wide as its 40 m range, stays at the caster" do
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(30.0)
+
+    # 56441, 56456, 56457 and 56460 to 56465: one row (8322, a 40 m circle, 0x120, the caster's flag), range 40 m.
+    for id <- [56_441, 56_456, 56_457] ++ Enum.to_list(56_460..56_465) do
+      {:ok, beacon} = Store.get(:spells, id)
+      assert [row] = rows(id)
+      assert {Map.get(row, :param00), beacon.max_range} == {40.0, 40.0}
+
+      assert Enum.map(Caster.telegraphs(beacon, thrower, point), & &1.position) == [@pos],
+             "Spell4 #{id}: the range ring moved to the point"
+    end
+  end
+
+  test "a reticle circle narrower than the range moves: Orbital Laser (39 m of 100) and Loftite Launch (20 m of 30)" do
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(25.0)
+
+    for id <- [40_557, 88_667] do
+      {:ok, spell} = Store.get(:spells, id)
+      assert [_ | _] = Enum.filter(rows(id), &reticle?/1)
+
+      for {row, t} <- Enum.zip(rows(id), Caster.telegraphs(spell, thrower, point)),
+          reticle?(row) do
+        assert t.position == point,
+               "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(t.position)}"
+      end
+    end
+  end
+
+  test "the warplot Orbital Laser's three circles are at the point, none at the caster" do
+    {:ok, laser} = Store.get(:spells, 40_557)
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(60.0)
+
+    telegraphs = Caster.telegraphs(laser, thrower, point)
+    assert length(telegraphs) == 3
+
+    assert Enum.all?(telegraphs, &(&1.position == point)),
+           inspect(Enum.map(telegraphs, & &1.position))
+  end
+
+  # What a client is shown of a cast: the entries of its ServerSpellGo that name `guid` with an effect on it
+  # (a damage result, a Fluff or a signal row).
+  defp go_entries(actions, guid) do
+    for {:to_all, :server_spell_go, bin} <- actions,
+        entry <- Decode.go(bin).targets,
+        entry.unit_id == guid,
+        entry.effects != [],
+        do: entry
+  end
+
+  # The same, as a short text for a failure: every Go's unit and effect ids, and the kinds of the other actions.
+  defp go_summary(actions) do
+    gos =
+      for {:to_all, :server_spell_go, bin} <- actions,
+          do:
+            for(
+              t <- Decode.go(bin).targets,
+              do: {t.unit_id, Enum.map(t.effects, & &1.spell4_effect_id)}
+            )
+
+    inspect(%{
+      gos: gos,
+      others: for(a <- actions, is_tuple(a), do: elem(a, 0)) |> Enum.frequencies()
+    })
+  end
+
+  test "a unit inside two of a ground cast's circles at the point is hit exactly once" do
+    caster = player(0x2000_0001, 1, @pos)
+    target = creature(0x4000_0021, at(15.0), @hostile, 22_373)
+
+    # Tether Mine (38860: rows 1962, flag 2, and 1961, the reticle, both 5 m at the point) and Eldan EMP (31906:
+    # 2766 and 2767, 4 m). Before the reticle row moved, only one of them held a unit at the point.
+    for id <- [38_860, 31_906] do
+      {:ok, spell} = Store.get(:spells, id)
+      {_state, actions} = run(id, caster, [target], at(15.0))
+
+      at_point =
+        Enum.filter(Caster.telegraphs(spell, caster, at(15.0)), &(&1.position == at(15.0)))
+
+      assert length(at_point) >= 2, "Spell4 #{id}: fewer than two circles at the point"
+
+      assert length(go_entries(actions, target.guid)) == 1, "Spell4 #{id}: #{go_summary(actions)}"
+    end
+  end
+
+  test "a potion thrown 15 m away hits the unit at the point once and not the unit beside the thrower" do
+    caster = player(0x2000_0001, 1, @pos)
+    at_point = creature(0x4000_0021, at(15.0), @hostile, 22_373)
+    beside = creature(0x4000_0022, at(2.0), @hostile, 22_374)
+
+    {_state, actions} = run(35_169, caster, [at_point, beside], at(15.0))
+    assert length(go_entries(actions, at_point.guid)) == 1, go_summary(actions)
+    assert go_entries(actions, beside.guid) == [], go_summary(actions)
   end
 end
