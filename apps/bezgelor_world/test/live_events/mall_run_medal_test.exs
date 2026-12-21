@@ -186,14 +186,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "gold pays the Bonus Bag and silver the Promotional Pack, one each, and bronze no bag" do
+  test "gold pays the Bonus Bag, and silver and bronze the Promotional Pack, one each" do
     bags = fn tier ->
       for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count}
     end
 
     assert bags.(3) == [{85_134, 1}]
     assert bags.(2) == [{85_133, 1}]
-    assert bags.(1) == []
+    assert bags.(1) == [{85_133, 1}]
   end
 
   test "each medal pays exactly the recorded amounts" do
@@ -212,7 +212,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
              ]
 
     assert Run.payout(definition(), 1) ==
-             [{:run_currency, 9, 10}, {:account_currency, 6, 1, {:public_event, @event}}]
+             [
+               {:run_currency, 9, 10},
+               {:account_currency, 6, 1, {:public_event, @event}},
+               {:item, 85_133, 1}
+             ]
 
     assert Run.payout(definition(), 0) == []
   end

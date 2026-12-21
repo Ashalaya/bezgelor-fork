@@ -614,6 +614,35 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  test "a bronze run pays 10 ColdCash and the Promotional Pack (85133), and no Bonus Bag",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_run(zone, player)
+    assert {:bronze, 10} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == 10 end, 5_000) ||
+             flunk("the bronze run paid #{cold_cash(id)} ColdCash, not 10")
+
+    assert eventually(fn -> pack_count(id) == 1 end, 5_000) ||
+             flunk("the bronze run left #{pack_count(id)} Promotional Packs, not 1")
+
+    assert bag_count(id) == 0, "the bronze run gave a Bonus Bag"
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  @pack 85_133
+  defp pack_count(id), do: Enum.count(bags(id), &(&1.item_id == @pack))
+
   # The zone is stopped and started again as a server restart does: its run, its objectives and its
   # stations are the zone's own memory, and the instance comes back with nothing running.
   defp restart(_zone) do
