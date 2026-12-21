@@ -65,6 +65,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     end)
 
     {account, character} = account_with_character(%{})
+    make_free(account)
     {:ok, account: account, character: character}
   end
 
@@ -186,7 +187,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert cold_cash(id) == 0
 
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     play_run(zone, player)
     {medal, pay} = Stations.medal_pay(zone)
@@ -197,7 +204,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     leave(zone, player)
     assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}"
 
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     play_run(zone, player)
     {_medal, second} = Stations.medal_pay(zone)
 
@@ -268,7 +281,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   } do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     gold_run(zone, player)
 
@@ -291,7 +310,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   } do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     # Full bags: the run's pay is the same, but the bag cannot be given, so it is mailed (`ItemRewards`).
     fill_bags(id)
@@ -366,7 +391,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     await_status(zone, @main, :active)
     clear_stage(zone, player, [@turret], 5060, 4)
     clear_stage(zone, player, @bots, 5061, 2)
-    assert {:gold, 30} = Stations.medal_pay(zone)
 
     eventually(fn -> alive(zone, @probe) != [] end, 8_000) ||
       flunk("the probe never stood: #{inspect(running(zone))}")
@@ -378,7 +402,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
        %{account: account, character: character} do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     probe = gold_until_probe(zone, player)
 
@@ -399,7 +429,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              )
 
     # The character comes back after the pay: the run is paid once, so nothing is paid again.
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     _ = Instance.info(zone)
     # (two ticks, for a second pay to be applied if it were there)
     Process.sleep(2_100)
@@ -416,7 +452,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
        %{account: account, character: character} do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     gold_run(zone, player)
 
@@ -440,6 +482,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
   # A Signature account holds the Player role, whose `account.signature` makes it Signature
   # (`BezgelorWorld.Account.Tier`); the run's ColdCash is a quarter more for it (30 gives 37).
+  # A plain account: the Player role is taken away, so the account is Basic (`account.signature` is not held).
+  defp make_free(account) do
+    if role = BezgelorDb.Authorization.get_role_by_name("Player"),
+      do: BezgelorDb.Authorization.remove_role(account, role)
+
+    refute BezgelorDb.Authorization.has_permission?(account.id, "account.signature")
+  end
+
   defp make_signature(account) do
     unless BezgelorDb.Authorization.has_permission?(account.id, "account.signature") do
       {:ok, _} =
@@ -459,7 +509,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     make_signature(account)
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     gold_run(zone, player)
 
@@ -475,7 +531,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     make_signature(account)
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
 
     probe = gold_until_probe(zone, player)
     kill(zone, player, probe)
@@ -498,7 +560,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
        %{character: character} do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     play_run(zone, player)
     {_medal, pay} = Stations.medal_pay(zone)
 
@@ -509,7 +578,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert cold_cash(id) == pay, "the restart changed ColdCash to #{cold_cash(id)}"
 
     # The next login: nothing is running, and nothing pays for the finished run.
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     await_status(zone, @greeter, :active)
     assert status(zone, @showroom_gather) != :succeeded, "the finished run is still running"
     assert cold_cash(id) == pay, "the next login paid #{cold_cash(id)}, not #{pay}"
@@ -522,14 +597,27 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
        %{character: character} do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     [first_played] = play_stations(zone, player, 1)
     assert cold_cash(id) == 0
 
     zone = restart(zone)
     assert cold_cash(id) == 0, "a restart mid-run paid #{cold_cash(id)}"
 
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     await_status(zone, @greeter, :active)
 
     assert status(zone, first_played) != :succeeded,
@@ -551,14 +639,27 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   } do
     id = character.id
     zone = zone()
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     [first_played] = play_stations(zone, player, 1)
     assert cold_cash(id) == 0
 
     leave(zone, player)
     assert cold_cash(id) == 0, "leaving after a station paid #{cold_cash(id)}"
 
-    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
     await_status(zone, @greeter, :active)
     assert status(zone, first_played) != :succeeded, "the left run's station carried over"
 
