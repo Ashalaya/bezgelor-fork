@@ -10,9 +10,12 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
   import BezgelorDb.DataCase, only: [account_with_character: 1]
 
+  alias BezgelorData.Paths
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Inventory
-  alias BezgelorWorld.Path.MemoryStore
+  alias BezgelorWorld.Path.{MemoryStore, Settler}
+  alias BezgelorWorld.Zone.Creatures
 
   @moduletag :database
 
@@ -147,6 +150,61 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
     assert %{improvements: improvements} = Instance.path_summary(zone)
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
+  end
+
+  # Build the first tier of `group_id` at its own depot, the resources given. The depot and the place the
+  # improvement's structure goes to (the group's display point).
+  defp build(zone, guid, character, group_id) do
+    group = Paths.row(:improvement_group, group_id)
+    hub = Paths.row(:settler_hub, group.pathSettlerHubId)
+
+    for {item, count} <- Settler.costs(hub, Settler.tier(group, 0)) do
+      {:ok, model} = Inventory.create(Inventory.load(character.id), item, count, :path_reward)
+      {:ok, _} = Inventory.commit(model)
+    end
+
+    depot = spawn_at(zone, group.creature2IdDepot, @resource_place)
+    Instance.activate_unit(zone, guid, depot)
+    _ = await_packet(:server_path_settler_build_invoke, 60_000)
+    Instance.path_mission(zone, guid, {:build_tier, group_id, 0})
+    assert build_result() == {0, group_id}
+
+    {:ok, at} = BezgelorData.Store.get_world_location(group.worldLocation2IdDisplayPoint)
+    {depot, {at.position0, at.position1, at.position2}}
+  end
+
+  defp end_improvement({world_id, instance_id}, group_id) do
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      put_in(
+        state.path_hooks.settler.improvements[group_id].expires_at,
+        System.monotonic_time(:millisecond) - 1
+      )
+    end)
+  end
+
+  defp session_at({world_id, instance_id}, position),
+    do: %{world_id: world_id, instance_id: instance_id, entity: %{position: position}}
+
+  # 2618: Northern Wilds, Exile. 1136: Dominion, hub 12.
+  for group_id <- [2618, 1136] do
+    test "a built bank box (group #{group_id}) opens the bank within reach, and goes when the improvement ends" do
+      {zone, guid, character} = start(1)
+      {depot, place} = build(zone, guid, character, unquote(group_id))
+
+      assert [box] = eventually(fn -> creatures_of(zone, 18_838, place, 10.0) end, 3_000)
+      # It only stands there: no tick looks at it while nobody is near.
+      refute Creatures.autonomous?(box)
+      {x, y, z} = box.entity.position
+
+      assert {:ok, opened} = Access.open(session_at(zone, {x + 2.0, y, z}), box.entity.guid)
+      assert Access.open?(opened)
+      assert {:error, :too_far} = Access.open(session_at(zone, {x + 60.0, y, z}), box.entity.guid)
+      assert {:error, :not_a_banker} = Access.open(session_at(zone, @resource_place), depot)
+
+      end_improvement(zone, unquote(group_id))
+      assert eventually(fn -> creatures_of(zone, 18_838, place, 10.0) == [] end, 10_000)
+      refute Access.open?(opened)
+    end
   end
 
   # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier
