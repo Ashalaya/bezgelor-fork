@@ -14,6 +14,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
   import BezgelorDb.DataCase, only: [account_with_character: 1]
 
   alias BezgelorWorld.Zone.InstanceSupervisor
