@@ -585,7 +585,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     break_door(zone, first, door)
     take(zone, first, present, 4)
 
-    assert {:ok, _} = Instance.leave(zone, first)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, first)
     _ = Instance.info(zone)
     assert status(zone, step) == :active
     assert count(zone, step) == 4
@@ -609,7 +609,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     empty(zone, player, @first_store)
     break_door(zone, player, elem(Enum.at(@stores, 1), 1))
 
-    assert {:ok, _} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
              flunk("the run outlived its player")
@@ -643,7 +643,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
                flunk("run #{run} paid up to #{cold_cash(id)}, not #{run * won}")
 
       if run == 1 do
-        assert {:ok, _} = Instance.leave(zone, player)
+        assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
         _ = Instance.info(zone)
         enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
       end

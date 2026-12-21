@@ -430,7 +430,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     move(zone, stayer, @shop_marker)
 
     assert pick_up_some(zone, leaver, @light, 2) == 2
-    assert {:ok, _entity} = Instance.leave(zone, leaver)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, leaver)
     _ = Instance.info(zone)
 
     pick_up_some(zone, stayer, @light, 1)
@@ -538,7 +538,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     assert pick_up_some(zone, first, @light, 3) == 3
     assert length(floor(zone, @light)) == 9
-    assert {:ok, _entity} = Instance.leave(zone, first)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, first)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||

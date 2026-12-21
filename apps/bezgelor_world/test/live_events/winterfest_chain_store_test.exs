@@ -330,7 +330,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     zone = zone()
     leaver = enter(zone, connection(), position: anchor(zone).entity.position, health: 10_000_000)
     open(zone)
-    assert {:ok, _} = Instance.leave(zone, leaver)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, leaver)
 
     assert :ok = trigger(zone, "ChainStore", :on_timer, [:chain_sweep, nil])
     collect_packets_for(500)

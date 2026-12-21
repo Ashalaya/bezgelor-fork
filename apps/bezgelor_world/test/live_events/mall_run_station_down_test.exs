@@ -180,7 +180,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
     collect_packets(200)
     Instance.activate_unit(zone, player, portal.entity.guid, :cast, 7)
     assert through?(zone, player, portal.entity.guid, 10), "the portal let nobody out"
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
   end
 
   # Answers the casts the shopper is shown (the mall's own units cast as well) until the portal's is done.
