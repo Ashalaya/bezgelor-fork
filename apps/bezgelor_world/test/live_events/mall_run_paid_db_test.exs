@@ -283,8 +283,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
-    assert eventually(fn -> running(zone) == nil end, 5_000) ||
-             flunk("the run outlived its player")
+    # A run in progress keeps its place with no member in it while the instance lives (probe3: the run is
+    # still active, its members 0, 1.5 s after the last member left). Only a finished run is not running.
+    assert eventually(
+             fn ->
+               case running(zone) do
+                 nil -> true
+                 run -> run.members == 0
+               end
+             end,
+             5_000
+           ) || flunk("the run kept #{inspect(running(zone))} after its last member left")
   end
 
   test "a complete run pays in the database, and a second run after leaving pays as much again",
@@ -1115,22 +1124,49 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a bag full at the finish whose item cannot be mailed logs the character, the item and the count",
-       %{character: character} do
+  # The reward's pack is mailed when the bags are full (`ItemRewards`). A mail carries ten attachments, one
+  # per stack, so a count of more than ten stacks is the smallest way the mail step fails: it is refused
+  # with :too_many_attachments, and the log names the character, the item and the count.
+  test "a full bag whose mail fails logs the character, the item and the count", %{
+    character: character
+  } do
     id = character.id
     fill_bags(id)
 
-    # An item the catalogue does not hold cannot go in a mail either: the mail fails, and the log names it.
-    unknown = 99_999_999
+    {:ok, item} = BezgelorData.Store.get(:items, @pack)
+    max = max(item.max_stack_count || 1, 1)
+    count = 11 * max + 1
 
     log =
       capture_log(fn ->
-        _ = BezgelorWorld.Quest.ItemRewards.handle(:item, id, unknown, 2)
+        _ = BezgelorWorld.Quest.ItemRewards.handle(:item, id, @pack, count)
       end)
 
     assert log =~ "[error]", "no error logged: #{log}"
     assert log =~ "for character #{id}", "the log does not name the character: #{log}"
-    assert log =~ "reward item #{unknown} x2", "the log does not name the item and count: #{log}"
+
+    assert log =~ "reward item #{@pack} x#{count}",
+           "the log does not name the item and count: #{log}"
+
+    assert log =~ "too_many_attachments", "the mail failed for another reason: #{log}"
+    assert pack_count(id) == 0
+  end
+
+  test "a full bag whose reward is mailed: the pack arrives in the mailbox once", %{
+    character: character
+  } do
+    id = character.id
+    fill_bags(id)
+
+    _ = BezgelorWorld.Quest.ItemRewards.handle(:item, id, @pack, 1)
+
+    packs =
+      for mail <- BezgelorDb.Mail.list_all(id),
+          attachment <- mail.attachments,
+          attachment.item_id == @pack,
+          do: attachment.quantity
+
+    assert packs == [1], "the mailbox holds the pack #{inspect(packs)} times, not once"
   end
 
   test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
@@ -1211,9 +1247,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "leaving after the first station pays nothing, and re-entering starts a fresh run", %{
-    character: character
-  } do
+  test "leaving after the first station pays nothing, and re-entering finds the run where it was",
+       %{
+         character: character
+       } do
     id = character.id
     zone = zone()
 
@@ -1225,29 +1262,23 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     [first_played] = play_stations(zone, player, 1)
+    assert status(zone, first_played) == :succeeded
     assert cold_cash(id) == 0
 
     leave(zone, player)
     assert cold_cash(id) == 0, "leaving after a station paid #{cold_cash(id)}"
 
-    player =
+    _ =
       enter(zone, connection(),
         id: id,
         position: wl(@entry),
         character: [level: 20, account_id: character.account_id]
       )
 
-    await_status(zone, @greeter, :active)
-    assert status(zone, first_played) != :succeeded, "the left run's station carried over"
-
-    play_run(zone, player)
-    {_medal, pay} = Stations.medal_pay(zone)
-
-    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
-             flunk("the fresh run paid #{cold_cash(id)}, not #{pay}")
-
-    leave(zone, player)
-    assert cold_cash(id) == pay
+    # The run keeps the station it played (the instance lives, so the run waits for its member).
+    assert running(zone) != nil, "the run ended when its only member left"
+    assert status(zone, first_played) == :succeeded, "the run lost the station it played"
+    assert cold_cash(id) == 0, "re-entering paid #{cold_cash(id)} before the run finished"
     assert script_errors(zone) == []
   end
 end
