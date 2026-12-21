@@ -26,7 +26,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   # creatures do not stand. A literal, so the test does not depend on the code it checks (the
   # closed-stations test checks it against the definition).
   @station_creatures %{
-    4609 => [68_341, 68_415],
+    4609 => [68_341, 68_415, 68_491],
     4526 => [
       68_266, 68_286, 72_461, 72_464, 72_468, 68_270, 68_507, 68_508, 68_509, 68_510, 68_511, 68_513
     ],
