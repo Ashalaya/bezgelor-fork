@@ -9705,6 +9705,15 @@ stated.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
+- **No vendor sells Hoverboard (Flux) 19183.** The archived vendor pages list two items called Hoverboard (Flux),
+  19183 and 49468, at 23g 21s 36c each at Velocitus (Illium) and Shopkeeper Vic (Thayd). The client names no
+  price for 19183 (Item2VendorPrice has no buy currency for it), so the server priced it from its value, about 20s
+  98c, while the client sells 49468 for 10g. Both items activate the same spell (53790, ItemSpecial 5244 and 8693),
+  so they give the same mount and nothing becomes unobtainable: both vendors still sell 49468. Basis: the owner's
+  decision to remove the cheap board (issue #1432); retail listed both, so this is a design choice, not retail
+  data. A character that already bought or learned 19183 keeps it and can sell it back. Where:
+  `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`, applied to every record when `vendor_stock.json` is
+  generated; the basis of each record that lost the item says so. Status: designed.
 - **The U-Craft vendbots also sell the reagents of tiers 1 to 5** (wiring,
   framework, composite and thread of every tier, items 81866-81885, and the
   catalysts 84010-84014), all twenty-five at every U-Craft vendbot (Creature2

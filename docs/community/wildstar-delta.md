@@ -13,7 +13,7 @@ Of the **28,938** pieces of generated data on this page, **5,341** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,815 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.8% |
 
-Besides the data, 2,713 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
+Besides the data, 2,714 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -126,12 +126,12 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
 | [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 45 / 239 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 203 |
+| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 204 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
-| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 671 / 2,713 |
+| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 671 / 2,714 |
 
 ## Combat and classes
 
@@ -7543,14 +7543,14 @@ Vendor types, prices and stock. 966 records in 4 files: reference 414, derived 2
 
 ### Economy and items: chosen in code
 
-203 entries in the [designed-values register](../design/designed-values.md): 25 guess or to tune, 137 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
+204 entries in the [designed-values register](../design/designed-values.md): 25 guess or to tune, 138 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Account layer, costumes, dyes and pets | 27 | 3 | 17 | 6 | 1 |
 | Bank, durability, repair, bind points and recall | 28 | 1 | 19 | 1 | 7 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
-| Inventory and vendors | 32 | 6 | 14 | 10 | 2 |
+| Inventory and vendors | 33 | 6 | 15 | 10 | 2 |
 | Loot | 31 | 6 | 19 | 0 | 6 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 39 | 5 | 30 | 0 | 4 |
