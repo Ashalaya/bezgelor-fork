@@ -7,6 +7,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it;
+  # the Bargain Basement (4609) is closed in the run unless it is among the stations the run finished.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.open([4609])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorWorld.MallRunStations, as: Stations
@@ -64,11 +73,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
     enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
   end
 
-  defp open_the_count(zone, player) do
+  # Every shopper stands in the greeter's marker, then in the gather's.
+  defp open_the_count(zone, players) do
+    players = List.wrap(players)
     await_status(zone, @greeter, :active)
-    move(zone, player, wl(@greeter_marker))
+    for player <- players, do: move(zone, player, wl(@greeter_marker))
     await_status(zone, @gather, :active)
-    move(zone, player, wl(@gather_marker))
+    for player <- players, do: move(zone, player, wl(@gather_marker))
     await_status(zone, @plushies, :active)
   end
 
@@ -84,7 +95,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
     zone = zone()
     one = shopper(zone)
     two = shopper(zone)
-    open_the_count(zone, one)
+    open_the_count(zone, [one, two])
     assert standing(zone) == 40
 
     at = first_plushie(zone)
