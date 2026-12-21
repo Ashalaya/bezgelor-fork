@@ -2500,8 +2500,38 @@ defmodule BezgelorWorld.Zone.Creatures do
       (ai.state == :idle and AI.can_wander?(ai, now))
   end
 
-  # Patrols and wandering (combat and evade are CreatureCombat's).
-  defp process_creature_ai(%{ai: ai, template: template, entity: entity} = creature_state, now) do
+  # Patrols and wandering (combat and evade are CreatureCombat's). A creature under crowd control that stops it
+  # acting (Stun, Sleep, Hold, Knockdown, Disable, ...: `CreatureCombat.incapacitated?/2`) does not walk, as it
+  # does not in a fight: the leg it is on ends where it has got to, and the next one starts when the crowd
+  # control is over (a creature that is held lies where it was caught). A creature on a table spline is the client's
+  # to move and is left to it.
+  defp process_creature_ai(%{ai: %{patrol_spline: nil, state: state}} = creature_state, now)
+       when state in [:idle, :patrol, :wandering] do
+    if CreatureCombat.incapacitated?(creature_state, now),
+      do: stand_where_it_is(creature_state, now),
+      else: walk_creature_ai(creature_state, now)
+  end
+
+  defp process_creature_ai(creature_state, now), do: walk_creature_ai(creature_state, now)
+
+  defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
+    if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
+      position = CreatureCombat.current_position(creature_state, now)
+      broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position))
+
+      # A patrol stays a patrol with no leg under way (its next leg starts from here); a wander is over.
+      ai =
+        if ai.state == :patrol,
+          do: %{ai | movement_path: [], movement_start_time: nil, patrol_pause_until: nil},
+          else: %{ai | state: :idle, movement_path: [], movement_start_time: nil}
+
+      {:updated, %{creature_state | ai: ai, entity: %{entity | position: position}}}
+    else
+      {:no_change, creature_state}
+    end
+  end
+
+  defp walk_creature_ai(%{ai: ai, template: template, entity: entity} = creature_state, now) do
     context = %{attack_speed: template.attack_speed, position: entity.position}
 
     case AI.tick(ai, context) do
