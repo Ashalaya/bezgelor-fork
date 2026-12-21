@@ -316,16 +316,23 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     # A Festive Slank and a Nest Slank, captured with the throw: the station's capture step,
     # twice.
+    first = unit(zone, 68_121)
+
     for creature_id <- @slanks do
-      capture(zone, player, unit(zone, creature_id), @throw, @captures)
+      target = if creature_id == 68_121, do: first, else: unit(zone, creature_id)
+      capture(zone, player, target, @throw, @captures)
     end
 
     assert on(zone, @captures) == 2
 
-    # The throw leaves the slank where it stands (the client's spell carries no DespawnUnit row),
-    # so a slank counts again on the next throw: designed, recorded in
-    # docs/design/designed-values.md.
-    capture(zone, player, unit(zone, 68_121), @throw, @captures)
+    # A slank counts once (`once_per_unit`, tested in winterfest_ferris_slanks_test.exs): another
+    # Festive Slank counts as the third.
+    other =
+      zone
+      |> creatures_of(68_121, {0.0, 0.0, 0.0}, 100_000.0)
+      |> Enum.find(&(&1.entity.guid != first.entity.guid))
+
+    capture(zone, player, other, @throw, @captures)
     assert on(zone, @captures) == 3
 
     # A nest, destroyed by pressing it (its own activate spell 83573): the nests' objective

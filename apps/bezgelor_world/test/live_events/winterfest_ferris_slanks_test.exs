@@ -19,7 +19,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   stands in the world (`BezgelorWorld.Scripts.Winterfest.FerrisSlanks`).
 
   The nest's slank count is the script's own choice (the client's rows give none), so the tests read it from
-  the script.
+  the script. A caught slank lies in the client's net (Spell4 77192, a Disable) and counts once
+  (`BezgelorWorld.Scripts.Winterfest.FerrisNet`); the circuits walk on the terrain (a written heightmap of
+  the map "ProtostarWinterfest").
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -29,6 +31,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
+  alias BezgelorWorld.Faction
   alias BezgelorWorld.Scripts.Winterfest.FerrisSlanks
   alias BezgelorWorld.Zone.Instance
 
@@ -95,6 +98,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil},
+        {:spell, [77_191], BezgelorWorld.Scripts.Winterfest.FerrisNet, nil},
         {:map, [@mall], BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
@@ -136,11 +140,23 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   # (`play_steps_before_gather/1`); then it is the step open on the tracker, and walking to its
   # marker completes it.
   defp at_the_ferris_wheel do
+    {zone, player, nil} = at_the_ferris_wheel(false)
+    {zone, player}
+  end
+
+  # With `two?`, a second player (character 7702) is in the zone from the start and walks to the same markers.
+  defp at_the_ferris_wheel(two?) do
     zone = zone()
     player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+
+    second =
+      if two?,
+        do: enter(zone, connection(), id: 7_702, position: wl(47_085), character: [level: 20])
+
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
 
     move(zone, player, wl(@greeter_marker))
+    if second, do: move(zone, second, wl(@greeter_marker))
     _ = Instance.info(zone)
 
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000) ||
@@ -175,6 +191,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
              flunk("the Ferris Wheel gather step is #{inspect(objective(zone, @gather))}")
 
     move(zone, player, wl(@gather_marker))
+    if second, do: move(zone, second, wl(@gather_marker))
     _ = Instance.info(zone)
 
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @gather)) end, 5_000) ||
@@ -185,7 +202,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
                flunk("objective #{id} is #{inspect(objective(zone, id))}, not active")
     end
 
-    {zone, player}
+    {zone, player, second}
   end
 
   # Use the station's ability on `unit` until objective `id` counts one more. The throw carries a
@@ -374,6 +391,301 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
     _ = Instance.info(zone)
     assert length(nest_units(zone)) == 14
+    assert script_errors(zone) == []
+  end
+
+  # -- the net: a caught slank lies still, and counts once -------------------------------
+
+  @net 77_192
+
+  defp aura?(zone, guid) do
+    zone
+    |> Instance.get_creature(guid)
+    |> Map.get(:auras)
+    |> Kernel.||(%{})
+    |> Enum.any?(fn {_, a} -> a.spell4_id == @net end)
+  end
+
+  defp position_of(zone, guid) do
+    [%{entity: %{position: at}}] =
+      zone |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0) |> Enum.filter(&(&1.entity.guid == guid))
+
+    at
+  end
+
+  # Throws the catcher at `unit` (waits out the cooldown first) and says whether the cast ran: the client's own
+  # cast of the throw, or the net the script puts on a slank the throw reached.
+  defp throw_at(zone, player, unit) do
+    Process.sleep(4_200)
+    _ = collect_packets(50)
+    move(zone, player, unit.entity.position)
+    _ = Instance.info(zone)
+
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: @throw,
+      target_id: unit.entity.guid,
+      client_cast_id: 900
+    })
+
+    Enum.any?(collect_packets_for(2_000), fn {op, _} -> op in [:server_spell_start, :server_spell_go] end)
+  end
+
+  test "a caught slank lies in the client's net where it was caught, and counts once" do
+    {zone, player} = at_the_ferris_wheel()
+    [a, b | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+
+    capture(zone, player, a, @throw, @captures)
+    assert on(zone, @captures) == 1
+
+    # The net is on it (Disable, until removed), and it does not walk on: a few seconds later it is where it was.
+    assert eventually(fn -> aura?(zone, a.entity.guid) end, 3_000) ||
+             flunk("the caught slank is not in a net (Spell4 #{@net})")
+
+    caught_at = position_of(zone, a.entity.guid)
+
+    # A second slank counts as the second (the throw is cast again, so the cooldown is over)...
+    capture(zone, player, b, @throw, @captures)
+    assert on(zone, @captures) == 2
+
+    # ...and a throw at the first one again is cast and counts nothing: a slank counts once.
+    assert throw_at(zone, player, a), "the second throw at the netted slank was not cast"
+    assert on(zone, @captures) == 2, "a netted slank counted again"
+
+    assert position_of(zone, a.entity.guid) == caught_at, "the netted slank walked on"
+    assert script_errors(zone) == []
+  end
+
+  test "the nets come off when the station is over" do
+    {zone, player} = at_the_ferris_wheel()
+    a = unit(zone, @festive)
+    capture(zone, player, a, @throw, @captures)
+    assert eventually(fn -> aura?(zone, a.entity.guid) end, 3_000)
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @captures}])
+
+    assert eventually(fn -> not aura?(zone, a.entity.guid) end, 5_000) ||
+             flunk("the slank is still in its net after the station")
+  end
+
+  # -- the ground ------------------------------------------------------------------------
+
+  @tmp Path.join(System.tmp_dir!(), "bezgelor_ferris_ground_#{System.unique_integer([:positive])}")
+
+  # A slope the circuits climb: the ground rises 5 cm for each metre of x (the instance document puts every slank
+  # at y = -863.589, which is no ground there but at x = 100).
+  defp slope(x), do: -863.62 + 0.05 * (x - 100)
+
+  defp write_slope do
+    File.mkdir_p!(@tmp)
+    grid_at = 8 + 128 * 128 * 4
+    cells_at = grid_at + 256 * 4
+
+    grid_index =
+      for i <- 0..(128 * 128 - 1),
+          into: <<>>,
+          do: <<if(i == 64 * 128 + 64, do: grid_at, else: 0)::little-32>>
+
+    cell_index = for i <- 0..255, into: <<>>, do: <<cells_at + i * 578::little-32>>
+
+    cells =
+      for _cz <- 0..15, cx <- 0..15, into: <<>> do
+        for _vz <- 0..16, vx <- 0..16, into: <<>>,
+          do: <<round((slope(cx * 32 + vx * 2) + 2048) * 8)::little-16>>
+      end
+
+    File.write!(Path.join(@tmp, "ProtostarWinterfest.bzt"), [
+      "BZTR",
+      <<1::little-32>>,
+      grid_index,
+      cell_index,
+      cells
+    ])
+
+    dir = Application.get_env(:bezgelor_data, :terrain_dir)
+    Application.put_env(:bezgelor_data, :terrain_dir, @tmp)
+
+    on_exit(fn ->
+      if dir,
+        do: Application.put_env(:bezgelor_data, :terrain_dir, dir),
+        else: Application.delete_env(:bezgelor_data, :terrain_dir)
+
+      File.rm_rf!(@tmp)
+    end)
+  end
+
+  defp off_ground(zone, creature_id) do
+    for c <- creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0),
+        c.ai.state == :patrol,
+        {x, y, _z} <- c.ai.movement_path,
+        abs(y - slope(x)) > 0.3,
+        do: {c.entity.guid, x, y, slope(x)}
+  end
+
+  test "the slanks' circuits follow the ground: every point of a leg is on the terrain under it" do
+    write_slope()
+    {zone, player} = at_the_ferris_wheel()
+
+    assert eventually(
+             fn ->
+               zone
+               |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0)
+               |> Enum.count(&(&1.ai.state == :patrol)) >= 12
+             end,
+             15_000
+           ) || flunk("the Festive Slanks do not patrol")
+
+    assert off_ground(zone, @festive) == []
+
+    # The Nest Slanks that run out of a nest walk on it too.
+    nest = zone |> nest_units() |> hd()
+    press_nest(zone, player, nest)
+    assert eventually(fn -> count(zone, @nest_slank) == FerrisSlanks.per_nest() end, 5_000)
+
+    assert eventually(
+             fn ->
+               zone
+               |> creatures_of(@nest_slank, {0.0, 0.0, 0.0}, 100_000.0)
+               |> Enum.all?(&(&1.ai.state == :patrol))
+             end,
+             10_000
+           )
+
+    assert off_ground(zone, @nest_slank) == []
+  end
+
+  test "the circuits keep clear of the units the instance places (where a clear one exists)" do
+    {zone, _player} = at_the_ferris_wheel()
+
+    assert eventually(
+             fn ->
+               zone
+               |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0)
+               |> Enum.count(&(&1.ai.state == :patrol)) >= 12
+             end,
+             15_000
+           )
+
+    props =
+      for spawn <- BezgelorData.Instances.spawns(BezgelorData.Instances.for_world(@mall), :normal),
+          spawn.creature_id not in [@festive, 68_123, @nest_slank],
+          {x, _y, z} = spawn.position,
+          do: {x, z}
+
+    slanks = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+
+    # A leg of a circuit (the ring of its points) that runs within 2 m of a placed unit, the unit beside the
+    # slank's own home aside. A few homes stand among placed units, where no circuit is clear (the script keeps
+    # the first it drew there); the others must be.
+    blocked =
+      for c <- slanks,
+          {hx, _, hz} = c.spawn_position,
+          points = for(%{position: {x, _, z}} <- c.ai.patrol_waypoints, do: {x, z}),
+          legs = Enum.zip(points, tl(points) ++ [hd(points)]),
+          Enum.any?(props, fn {px, pz} = prop ->
+            :math.hypot(px - hx, pz - hz) > 2.0 and
+              Enum.any?(legs, fn {a, b} -> distance_to_leg(prop, a, b) <= 2.0 end)
+          end),
+          do: c.entity.guid
+
+    assert length(slanks) == 24
+
+    assert length(blocked) <= 5,
+           "#{length(blocked)} of 24 circuits run through a placed unit (a few homes stand among them)"
+  end
+
+  defp distance_to_leg({px, pz}, {ax, az}, {bx, bz}) do
+    dx = bx - ax
+    dz = bz - az
+    len2 = dx * dx + dz * dz
+    t = if len2 == 0, do: 0.0, else: max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / len2))
+    :math.sqrt(:math.pow(px - (ax + t * dx), 2) + :math.pow(pz - (az + t * dz), 2))
+  end
+
+  # -- never attack ----------------------------------------------------------------------
+
+  test "the slanks never attack: neutral to both player factions, with no hostile standing" do
+    for creature_id <- [@festive, 68_123, @nest_slank] do
+      assert {:ok, %{factionId: faction}} = BezgelorData.Store.get_creature_full(creature_id)
+      assert faction == 988, "creature #{creature_id} is of faction #{faction}, not 988"
+
+      for player_faction <- [166, 167] do
+        assert Faction.disposition(faction, player_faction) != :hostile,
+               "slank #{creature_id} is hostile to faction #{player_faction}"
+      end
+    end
+  end
+
+  # -- the nest's guard, a member who leaves, a member who dies ----------------------------
+
+  test "a nest pressed twice in a row, by two players, lets its slanks out once" do
+    {zone, a, b} = at_the_ferris_wheel(true)
+    nest = zone |> nest_units() |> hd()
+    move(zone, a, nest.entity.position)
+    move(zone, b, nest.entity.position)
+    _ = Instance.info(zone)
+
+    Instance.activate_unit(zone, a, nest.entity.guid)
+    Instance.activate_unit(zone, b, nest.entity.guid)
+    Instance.activate_unit(zone, a, nest.entity.guid)
+
+    assert eventually(fn -> count(zone, @nest_slank) >= FerrisSlanks.per_nest() end, 5_000)
+    Process.sleep(2_000)
+
+    assert count(zone, @nest_slank) == FerrisSlanks.per_nest(),
+           "#{count(zone, @nest_slank)} Nest Slanks came out of one nest"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a member who leaves does not stop the station for the one who stays" do
+    {zone, a, b} = at_the_ferris_wheel(true)
+    [one, two, three | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+
+    capture(zone, a, one, @throw, @captures)
+    assert on(zone, @captures) == 1
+
+    Instance.leave(zone, a)
+    _ = Instance.info(zone)
+
+    # What the one who left caught stays counted; the one who stays goes on.
+    assert on(zone, @captures) == 1
+    capture(zone, b, two, @throw, @captures)
+    assert on(zone, @captures) == 2
+
+    # The one who left can no longer count anything.
+    Process.sleep(4_200)
+
+    Instance.cast_objective_ability(zone, a, %{
+      spell4_id: @throw,
+      target_id: three.entity.guid,
+      client_cast_id: 901
+    })
+
+    Process.sleep(1_500)
+    assert on(zone, @captures) == 2, "a player who left caught a slank"
+    assert %{status: :active} = objective(zone, @captures)
+    assert script_errors(zone) == []
+  end
+
+  test "a member who dies does not stop the station for the one who lives, and a dead one catches nothing" do
+    {zone, a, b} = at_the_ferris_wheel(true)
+    [one, two | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+
+    Instance.death_admin(zone, a, :kill)
+    _ = Instance.info(zone)
+
+    capture(zone, b, one, @throw, @captures)
+    assert on(zone, @captures) == 1
+
+    Instance.cast_objective_ability(zone, a, %{
+      spell4_id: @throw,
+      target_id: two.entity.guid,
+      client_cast_id: 902
+    })
+
+    Process.sleep(2_000)
+    assert on(zone, @captures) == 1, "a dead player caught a slank"
+    assert %{status: :active} = objective(zone, @captures)
     assert script_errors(zone) == []
   end
 end

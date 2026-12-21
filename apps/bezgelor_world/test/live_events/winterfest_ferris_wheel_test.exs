@@ -63,8 +63,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelTest do
     assert nests == 14, "the mall places #{nests} nests for the 14 that objective 4488 destroys"
 
     # Objective 4566 captures 20 of the Festive Slanks and Nest Slanks together, and a slank counts
-    # again on the next throw (the throw leaves it standing): 24 Festive Slanks are placed, enough for the
-    # 20 without one nest destroyed. The Nest Slanks are not placed: a destroyed nest lets them out.
+    # once (`once_per_unit`, and its net holds it): 24 Festive Slanks are placed, enough for the 20 without
+    # one nest destroyed. The Nest Slanks are not placed: a destroyed nest lets them out.
     slanks = counts()[68_121]
 
     assert slanks == 24,

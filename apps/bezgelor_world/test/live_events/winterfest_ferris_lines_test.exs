@@ -250,6 +250,26 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisLinesTest do
     assert script_errors(zone) == []
   end
 
+  test "a line the script has said for this run is not said again when its hook runs twice", %{id: id} do
+    zone = zone(4_717)
+    player = enter_player(zone, id)
+    open_station(zone, player)
+    assert station_lines() == [636_229, 636_230, 636_231]
+
+    # The hook is called again with the same objective and status (the engine does not do this on its
+    # own, which is why the script keeps what it has said): the line comes once.
+    assert :ok = trigger(zone, "FerrisWheel", :on_public_event_objective, [@event, @mall_slank, :failed, 0])
+    assert station_lines() == [636_232]
+
+    assert :ok = trigger(zone, "FerrisWheel", :on_public_event_objective, [@event, @mall_slank, :failed, 0])
+    assert station_lines() == [], "a line said again"
+
+    # And the gather's own, when it opens again, starts the run's lines afresh.
+    assert :ok = trigger(zone, "FerrisWheel", :on_public_event_objective, [@event, @gather, :active, 0])
+    assert station_lines() == [636_229]
+    assert script_errors(zone) == []
+  end
+
   test "a late joiner after the start adds no line: the station's lines are the same, once each",
        %{
          id: id
