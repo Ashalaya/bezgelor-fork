@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     } do
       scale_time(0.2)
       conn = connection()
-      guid = enter(zone, conn, id: id, position: @kit, character: [level: 14], health: 5_000_000)
+      guid = hardy(zone, conn, id: id, position: @kit, character: [level: 14], health: 5_000_000)
       accept(zone, guid, @gate)
       stop_clock(zone, 3_000)
 
@@ -171,7 +171,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.5)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -197,7 +197,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.1)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -250,7 +250,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       save(id, @gate, 1, [0])
       before = System.monotonic_time(:millisecond)
 
-      enter(zone, connection(),
+      hardy(zone, connection(),
         id: id,
         position: QuestHoldouts.get(@gate_step).position,
         character: [level: 14, arriving: true],
@@ -270,7 +270,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       save(id, @gate, 1, [0])
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: marker,
           character: [level: 14],
@@ -296,7 +296,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.2)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -342,7 +342,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.2)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -364,7 +364,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       marker = QuestHoldouts.get(@dusk_step).position
       save(id, @dusk, 1, [1, 0, 0])
 
-      enter(zone, connection(),
+      hardy(zone, connection(),
         id: id,
         position: marker,
         character: [level: 14],
@@ -397,7 +397,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.2)
 
       first =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -416,7 +416,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       test = self()
       relay = spawn_link(fn -> relay(test) end)
 
-      enter(zone, connection(relay),
+      hardy(zone, connection(relay),
         id: other,
         position: marker,
         character: [level: 14],
@@ -443,7 +443,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.02)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -465,7 +465,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       marker = QuestHoldouts.get(@gate_step).position
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -513,7 +513,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       other = id + 1
       on_exit(fn -> MemoryStore.reset(other) end)
 
-      enter(zone, connection(),
+      hardy(zone, connection(),
         id: other,
         position: marker,
         character: [level: 14],
@@ -521,7 +521,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       )
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -573,7 +573,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.2)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -607,7 +607,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       scale_time(0.2)
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @kit,
           character: [level: 14],
@@ -626,7 +626,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       save(id, @gate, 1, [0])
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: marker,
           character: [level: 14],
@@ -647,7 +647,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       {x, y, z} = QuestHoldouts.get(@gate_step).position
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: {x + 22.0, y, z},
           character: [level: 14],
@@ -666,7 +666,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       place = QuestHoldouts.get(@dusk_step).position
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: place,
           character: [level: 14],
@@ -690,7 +690,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       save(id, @dusk, 1, [0, 0, 0])
 
       guid =
-        enter(zone, connection(),
+        hardy(zone, connection(),
           id: id,
           position: @at_charge,
           character: [level: 14],
@@ -744,13 +744,22 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     for i <- [id, other], do: save(i, @gate, 1, [0])
 
     guid =
-      enter(zone, connection(), id: id, position: @kit, character: [level: 14], health: 5_000_000)
+      hardy(zone, connection(), id: id, position: @kit, character: [level: 14], health: 5_000_000)
 
     marker = QuestHoldouts.get(@gate_step).position
     stalker = [level: 14, class: 5]
 
     {guid,
-     enter(zone, connection(), id: other, position: marker, character: stalker, health: 5_000_000)}
+     hardy(zone, connection(), id: other, position: marker, character: stalker, health: 5_000_000)}
+  end
+
+  # `ScriptCase.enter/3`'s `health:` gives way to the character's own on entry (2,800 at level 14), and a player who
+  # stands in a wave dies in about 16 s: the zone is given the health after the entry.
+  defp hardy(zone, conn, opts) do
+    guid = enter(zone, conn, opts)
+    health = Keyword.fetch!(opts, :health)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: health, max_health: health})
+    guid
   end
 
   defp targets(units), do: for(c <- units, uniq: true, do: c.ai.target_guid)
