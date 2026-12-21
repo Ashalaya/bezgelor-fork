@@ -42,6 +42,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   @showroom 49_113
   @showroom_gather 4578
   @ferris 4_567
+  @bargain 4_609
+  @bargain_marker 49_199
+  @plushies 4_485
+  @plushie 68_341
+  @four_minutes 4_608
+  @far_from_the_store {560.9, -908.1, 119.0}
   @main 4577
   @turret 72_396
   @bots [68_469, 68_472]
@@ -142,12 +148,20 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     if stage != 5062, do: await_status(zone, stage, :succeeded)
   end
 
-  # A run of the Ferris Wheel Heights alone: its steps are the only goals it offers, and the bronze medal is
-  # its points against its own thresholds (designed-values.md). The DB test plays it with the capture step
-  # only, the nests (4488, 4489) and the rest left unwon.
+  # A run of the Ferris Wheel Heights alone: its steps are the only goals it offers. Its capture step and the
+  # Mall Slank goal are won, so the run has 500 points: silver against thresholds 360, 480 and 540.
   defp zone_ferris_only do
-    definition = Stations.with_finished(Stations.definition(), [@ferris])
+    start_definition_zone(Stations.with_finished(Stations.definition(), [@ferris]))
+  end
 
+  # The Ferris Wheel Heights and the Bargain Basement: a pool of 500 bonus points. The Basement's clock
+  # runs out and its bobbleheads are not gathered, so the run has 300 + 200 = 500 points: bronze against
+  # thresholds 400, 600 and 700.
+  defp zone_ferris_and_basement do
+    start_definition_zone(Stations.with_finished(Stations.definition(), [@ferris, @bargain]))
+  end
+
+  defp start_definition_zone(definition) do
     start_zone(
       world_id: @mall,
       instance_id: 4_303,
@@ -155,6 +169,63 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       scripts: Stations.zone_scripts(),
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
+  end
+
+  # The run's stations in the drawn order, then the Main Event. The Basement is played late: its clock is
+  # failed once it runs, and its plushies are taken without the bobbleheads.
+  defp play_two_stations(zone, player) do
+    move(zone, player, wl(@entry))
+    await_status(zone, @greeter, :active)
+    move(zone, player, wl(@greeter_marker))
+    await_status(zone, @greeter, :succeeded)
+
+    assert Enum.sort(Stations.drawn_in_zone(zone)) == Enum.sort([@ferris, @bargain]),
+           "the run drew #{inspect(Stations.drawn_in_zone(zone))}"
+
+    for station <- Stations.drawn_in_zone(zone) do
+      if station == @ferris,
+        do: :ok = Stations.win(zone, @ferris, player),
+        else: play_bargain_late(zone, player)
+    end
+
+    await_status(zone, @showroom_gather, :active)
+    play_main_event(zone, player)
+  end
+
+  defp play_bargain_late(zone, player) do
+    move(zone, player, wl(@bargain_marker))
+    await_status(zone, 4_609, :succeeded)
+    await_status(zone, @plushies, :active)
+    await_status(zone, @four_minutes, :active)
+    run_out(zone, @four_minutes, 600_000)
+    await_status(zone, @four_minutes, :failed)
+
+    plushies = alive(zone, @plushie)
+    assert length(plushies) >= 40, "only #{length(plushies)} Golden Plushies stand in the store"
+
+    for unit <- Enum.take(plushies, 40) do
+      move(zone, player, @far_from_the_store)
+      move(zone, player, unit.entity.position)
+    end
+
+    await_status(zone, @plushies, :succeeded, 15_000)
+  end
+
+  # A time limit is over: its start is set back by that much (as the station-down test does it).
+  defp run_out({world_id, instance_id}, clock, ms) do
+    path = [
+      Access.key!(:public_events),
+      Access.key!(:events),
+      @event,
+      Access.key!(:objectives),
+      clock
+    ]
+
+    Instance.via_tuple(world_id, instance_id)
+    |> GenServer.whereis()
+    |> :sys.replace_state(fn state ->
+      update_in(state, path, &%{&1 | activated_at: &1.activated_at - ms})
+    end)
   end
 
   defp play_ferris_only(zone, player) do
@@ -779,7 +850,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a bronze run pays 10 ColdCash, one Promotional Pack (85133), no Bonus Bag, and 1 OmniBit",
+  test "a silver run pays 20 ColdCash, one Promotional Pack (85133), no Bonus Bag, and 1 OmniBit",
        %{character: character} do
     id = character.id
     zone = zone_ferris_only()
@@ -793,10 +864,42 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     play_ferris_only(zone, player)
 
-    # The zone reports bronze first: 400 points (the Main Event's 300 and the capture's 100) against
-    # thresholds 360, 480 and 540 for a run whose only bonus points are the nests'.
-    assert %{tier: 1} = medal = Stations.run_medal(zone)
-    assert medal.points == 400, "the run has #{medal.points} points, not 400"
+    # The zone reports silver first: 500 points (the Main Event's 300, the capture's 100 and the Mall Slank's
+    # 100) against thresholds 360, 480 and 540.
+    assert %{tier: 2, points: 500, thresholds: [360, 480, 540]} = Stations.run_medal(zone)
+    assert {:silver, 20} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == 20 end, 5_000) ||
+             flunk("the silver run paid #{cold_cash(id)} ColdCash, not 20")
+
+    assert eventually(fn -> pack_count(id) == 1 end, 5_000) ||
+             flunk("the silver run left #{pack_count(id)} Promotional Packs, not 1")
+
+    assert eventually(fn -> omnibits(character.account_id) == 1 end, 5_000) ||
+             flunk("the silver run paid #{omnibits(character.account_id)} OmniBits, not 1")
+
+    assert bag_count(id) == 0, "the silver run gave a Bonus Bag"
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  test "a bronze run pays 10 ColdCash, one Promotional Pack (85133), no Bonus Bag, and 1 OmniBit",
+       %{character: character} do
+    id = character.id
+    zone = zone_ferris_and_basement()
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_two_stations(zone, player)
+
+    # The zone reports bronze first: 500 points (the Main Event's 300, the capture's 100 and the Mall Slank's
+    # 100, and no bobbleheads) of a pool of 500 bonus points: thresholds 400, 600 and 700.
+    assert %{tier: 1, points: 500, thresholds: [400, 600, 700]} = Stations.run_medal(zone)
     assert {:bronze, 10} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == 10 end, 5_000) ||
