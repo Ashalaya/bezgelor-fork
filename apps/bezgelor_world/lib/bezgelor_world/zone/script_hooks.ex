@@ -1316,6 +1316,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :hold_facing,
           :target_visuals,
           :draw_telegraphs,
+          :visual_only,
           :keep_aura_open,
           :track,
           :around,

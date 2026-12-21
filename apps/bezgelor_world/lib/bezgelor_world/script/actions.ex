@@ -64,8 +64,10 @@ defmodule BezgelorWorld.Script.Actions do
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
-      a Bomb-O-Tron's Explosion) and `keep_aura_open: true` (an Aura-method spell it casts or proxies stays open for its
-      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
+      a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
+      the script applies the effect itself, the System Daemons' System Restore) and `keep_aura_open: true` (an
+      Aura-method spell it casts or proxies stays open for its duration, its telegraphs drawn,
+      even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
       Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
