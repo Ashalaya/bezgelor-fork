@@ -487,7 +487,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **128155 of 131010** (98%);
 * rows of established or probable values: **116194 of 117664** (99%);
-* special cases: **58** registered; the lint finds 54 per-id code paths in the implementation (1 unlisted).
+* special cases: **59** registered; the lint finds 54 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -776,7 +776,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:152` | id list attribute `@glance_start_spells` | 46_707, 58_450 | #708 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:153` | id list attribute `@glance_start_rows` | 119_202, 178_862, 204_049 | #708 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:160` | id list attribute `@multi_heal_rows` | 141_665, 141_551 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:163` | id list attribute `@cost_paid_rows` | 147_518, 148_208 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:163` | id list attribute `@cost_paid_rows` | 147_518, 148_208 | #2550 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:166` | id list attribute `@vital_changed_rows` | 210_339, 210_455, 210_642 | #550 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:171` | id list attribute `@proc_excluded_source_bases` | 210_797, 19_778, 37_163 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex:294` | function head with a literal id `defp event_allowed?(:actuators_spent, @spell_cast, %{spell4_id: 70_598, effect_id: 179_560})` | 70_598, 179_560 | #708 |
