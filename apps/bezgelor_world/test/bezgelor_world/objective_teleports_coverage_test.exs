@@ -95,8 +95,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   end
 
   # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
-  # any other portal row answers "instance not found" (the Truthbound Exo-Lab's 59861, the spaceport's
-  # transport terminals).
+  # any other portal row answers "instance not found" (the spaceport's transport terminals).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->

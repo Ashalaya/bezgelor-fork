@@ -244,8 +244,11 @@ defmodule BezgelorWorld.E2E.BattlegroundSessionTest do
     guid_b = BezgelorCore.EntityId.player(cid_b)
     {:ok, ea} = Instance.get_entity(key, guid_a)
     {:ok, eb} = Instance.get_entity(key, guid_b)
-    assert elem(ea.position, 2) < 0, "Red starts at the south base: #{inspect(ea.position)}"
-    assert elem(eb.position, 2) > 250, "Blue starts at the north base: #{inspect(eb.position)}"
+    # (each team at its own start of the map's data: Red in the south, Blue in the north)
+    map = BezgelorData.Instances.for_world(@walatiki)
+    assert ea.position == BezgelorData.Instances.team_start(map, 0).position, "Red's start: #{inspect(ea.position)}"
+    assert eb.position == BezgelorData.Instances.team_start(map, 1).position, "Blue's start: #{inspect(eb.position)}"
+    assert elem(ea.position, 2) < elem(eb.position, 2)
 
     # Public event 217 took both; the neutral mask is out.
     {a, _} = TestClient.expect(a, :server_public_event_start, 30_000)

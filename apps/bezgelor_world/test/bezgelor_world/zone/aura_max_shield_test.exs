@@ -96,6 +96,37 @@ defmodule BezgelorWorld.Zone.AuraMaxShieldTest do
     assert %{shield: 70, max_shield: 70} = Instance.spell_world(state).unit.(guid)
   end
 
+  test "a hit on an empty shield starts the reboot time again (#2861)" do
+    {zone, guid, via} = enter_medic(0)
+    hit_at = System.monotonic_time(:millisecond) - 59_000
+    :sys.replace_state(via, &put_in(&1, [:player_info, guid, :shield_hit_at], hit_at))
+
+    # The empty shield takes no part of the hit: it lands on the health alone, as a settled creature spell.
+    strike(zone, via, guid, 1)
+    struck = info(via, guid)
+    assert struck.shield == 0
+    assert struck.shield_hit_at >= hit_at + 59_000
+
+    # A minute after the hit that emptied it the shield stays down, a minute after this one it comes back.
+    assert {^struck, []} = PlayerResources.regen_shield(struck, guid, hit_at + 60_000, 500)
+    assert {%{shield: 25}, [_]} = PlayerResources.regen_shield(struck, guid, struck.shield_hit_at + 60_000, 500)
+  end
+
+  test "a hit that does no damage leaves the reboot time running" do
+    {zone, guid, via} = enter_medic(0)
+    hit_at = System.monotonic_time(:millisecond) - 1_000
+    :sys.replace_state(via, &put_in(&1, [:player_info, guid, :shield_hit_at], hit_at))
+
+    strike(zone, via, guid, 0)
+    assert info(via, guid).shield_hit_at == hit_at
+  end
+
+  # A settled creature spell, so that no roll or mitigation changes the amount. The creature is the passive training dummy.
+  defp strike(zone, via, guid, amount) do
+    {:ok, creature} = Instance.spawn_creature(zone, 1, {10.0, 0.0, 10.0})
+    send(GenServer.whereis(via), {:creature_spell_impact, creature, guid, [{:damage, guid, amount, nil}], nil})
+  end
+
   test "unequipping a shield clamps it before a re-equip can recover the old amount" do
     {world, instance} = zone = start_zone()
     guid = enter(zone, connection(), character: [class: 4, level: 50, equipped: []])

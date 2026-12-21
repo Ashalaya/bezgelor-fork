@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Travel.NoAreaTriggersTest do
   test "entering a zone puts no trigger volumes in the session" do
     state = %{session_data: %{world_id: nil, entity_guid: nil}}
 
-    assert WorldZone.entered(state, @zone) == state
+    # The only thing it notes is that this world entry entered a zone (WorldZone.entry_complete/1).
+    noted = put_in(state.session_data[:entered_at_entry], true)
+    assert WorldZone.entered(state, @zone) == noted
   end
 end

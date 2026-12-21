@@ -159,6 +159,12 @@ build.
 * **Caches.** Modules that compute a table on first use and keep it in `:persistent_term` under `{Module, ...}` have it
   cleared when they are loaded, so the new code computes it again. A module that reads its key without a default
   filled it at start; its cache is kept, and the classifier asks for a restart.
+* **Stored spawn lists.** `Zone.SpawnDefs` keeps each open world's spawn definitions in `:persistent_term`,
+  shared by the zones of that world. Its keys are not cleared on a load. A change to the data, to one of the modules
+  that build the list or to a setting it reads gives a new key; the old lists stay, and a zone that starts later builds
+  the new one. The extra memory is at most 89 MB per generation (all 17 worlds, measured), only for worlds whose zone
+  starts again, and is freed at the next restart. Never call `SpawnDefs.prune/0` on a live server with players on it:
+  every zone that holds the old list would get its own copy of it.
 * **The build.** `/health` (`build`), the test cases page and the retest queue (`BezgelorWorld.BugReport.Deploy`)
   report the new commit. In a release the build id is the commit of `releases/<vsn>/release_info.json`, read once
   (`BezgelorCore.Build`, the id is then kept in `:persistent_term`). That file must be readable by the service's

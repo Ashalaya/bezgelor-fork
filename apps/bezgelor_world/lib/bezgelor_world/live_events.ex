@@ -40,7 +40,8 @@ defmodule BezgelorWorld.LiveEvents do
           public_event_ids: [non_neg_integer()],
           world_ids: [non_neg_integer()],
           vendor_tags: [String.t()],
-          store_tags: [String.t()]
+          store_tags: [String.t()],
+          quest_ids: [non_neg_integer()]
         }
   @type override :: :on | :off | :auto
 
@@ -182,6 +183,18 @@ defmodule BezgelorWorld.LiveEvents do
         do: def
   end
 
+  @doc """
+  Every spawn definition of event `id`, whether the event is on or not, flattened over its worlds
+  (the units it puts up while it is on; `BezgelorWorld.Quest.LiveEventGivers`).
+  """
+  @spec event_spawn_defs(id()) :: [map()]
+  def event_spawn_defs(id) do
+    case Map.get(data().spawns, id) do
+      nil -> []
+      by_world -> for {_world_id, defs} <- by_world, definition <- defs, do: definition
+    end
+  end
+
   @doc "Say at boot what is on, and which scheduled ids no event has."
   @spec announce() :: :ok
   def announce do
@@ -219,7 +232,8 @@ defmodule BezgelorWorld.LiveEvents do
         public_event_ids: e["public_event_ids"] || [],
         world_ids: e["world_ids"] || [],
         vendor_tags: e["vendor_tags"] || [],
-        store_tags: e["store_tags"] || []
+        store_tags: e["store_tags"] || [],
+        quest_ids: e["quest_ids"] || []
       }
     end
   end
