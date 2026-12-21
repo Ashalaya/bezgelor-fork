@@ -772,6 +772,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
       |> Ecto.Changeset.change(location_x: 1000.0, location_y: 0.0, location_z: 1000.0)
       |> Repo.update!()
 
+    # The number the login hands the client for the day's rotating quests (QuestLog.init_packet/2).
+    daily_seed = BezgelorWorld.Quest.QuestLog.daily_seed()
+
     client = log_in(ctx)
     select = PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
     client = TestClient.send_packet(client, :client_character_select, select)
@@ -796,7 +799,12 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # The early action follows as a state change and is stored.
     {:ok, writer} =
       BezgelorProtocol.Packets.World.ServerQuestList.write(
-        %BezgelorProtocol.Packets.World.ServerQuestList{completed: [], inactive: [], active: []},
+        %BezgelorProtocol.Packets.World.ServerQuestList{
+          completed: [],
+          inactive: [],
+          active: [],
+          daily_random_seed: daily_seed
+        },
         PacketWriter.new()
       )
 
