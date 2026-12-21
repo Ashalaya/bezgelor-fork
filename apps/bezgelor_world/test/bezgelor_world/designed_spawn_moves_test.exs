@@ -104,4 +104,16 @@ defmodule BezgelorWorld.DesignedSpawnMovesTest do
 
     assert DesignedSpawns.apply_moves([named, elsewhere], 1, moves) == [elsewhere]
   end
+
+  # The Shade's Eve giver Sweet Tooth Sinsira (67865): the capture stands her 3.65 m over the terrain of
+  # Shindig Hollow, on the festival deck the client's world lacks; the owner's test saw her float.
+  test "Sweet Tooth Sinsira stands on the terrain of Shindig Hollow" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    assert [sinsira] = for(d <- defs, d.creature_id == 67_865, do: d)
+
+    [x, y, z] = sinsira.position
+    assert_in_delta x, 3745.176, 0.01
+    assert_in_delta z, -1640.167, 0.01
+    assert_in_delta y, -839.33, 0.01
+  end
 end

@@ -324,6 +324,22 @@
    "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
    "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence.",
    "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 67865,
+   "from": [
+    3745.176,
+    -835.6817,
+    -1640.167
+   ],
+   "to": [
+    3745.176,
+    -839.33,
+    -1640.167
+   ],
+   "label": "Sweet Tooth Sinsira - Shindig Hollow, Thayd (Shade's Eve quest 9772; owner's test 2026-12-20)",
+   "basis": "designed: the capture stands Sinsira 3.65 m over the terrain (-835.68; the heightmap reads -839.33 there), on the festival deck of the Shindig Hollow group, which is not in the client world (the same cause as Doctor Pryzraka and Lyratha Pricklethorn above, GitHub #1058). The owner's test of 1.2.7 saw her floating. Lowered onto the terrain, same x and z (derived from the heightmap)."
   }
  ]
 }

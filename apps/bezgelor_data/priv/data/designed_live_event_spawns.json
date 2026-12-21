@@ -87,7 +87,7 @@
      "entity_type": 0,
      "position": [
       3745.33,
-      -837.962,
+      -840.5,
       -1654.21
      ],
      "rotation": [
@@ -98,7 +98,7 @@
      "area_id": 4408,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 48356, quest 9758's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 48356, quest 9758's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 51,
@@ -281,7 +281,7 @@
      "entity_type": 0,
      "position": [
       3739.52,
-      -835.906,
+      -838.598,
       -1632.87
      ],
      "rotation": [
@@ -292,7 +292,7 @@
      "area_id": 4408,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 51195, quest 10035's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 51195, quest 10035's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 51,
@@ -300,7 +300,7 @@
      "entity_type": 0,
      "position": [
       3738.8,
-      -836.456,
+      -838.257,
       -1630.93
      ],
      "rotation": [
@@ -311,7 +311,7 @@
      "area_id": 4408,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21153 marker WorldLocation2 51196 (1 of 2). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21153 marker WorldLocation2 51196 (1 of 2). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 51,
@@ -319,7 +319,7 @@
      "entity_type": 0,
      "position": [
       3732.8,
-      -836.456,
+      -838.483,
       -1630.93
      ],
      "rotation": [
@@ -330,7 +330,7 @@
      "area_id": 4408,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21153 marker WorldLocation2 51196 (2 of 2). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 21153 marker WorldLocation2 51196 (2 of 2). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 51,
@@ -397,7 +397,7 @@
      "entity_type": 0,
      "position": [
       3727.24,
-      -835.623,
+      -838.267,
       -1631.52
      ],
      "rotation": [
@@ -408,7 +408,7 @@
      "area_id": 4408,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 51198, quest 10415's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 51198, quest 10415's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 22,
@@ -435,7 +435,7 @@
      "entity_type": 0,
      "position": [
       3710.53,
-      -834.616,
+      -837.448,
       -1637.32
      ],
      "rotation": [
@@ -446,7 +446,7 @@
      "area_id": 4408,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 51199, quest 10417's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 51199, quest 10417's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 22,
@@ -511,7 +511,7 @@
      "entity_type": 0,
      "position": [
       3700.11,
-      -834.357,
+      -837.929,
       -1643.55
      ],
      "rotation": [
@@ -522,7 +522,7 @@
      "area_id": 4408,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 51200, quest 10448's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 51200, quest 10448's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement Stands on the terrain, not at the marker's height (owner's test, Thayd, 2026-12-20)."
     },
     {
      "world_id": 22,
@@ -549,7 +549,7 @@
      "entity_type": 0,
      "position": [
       3744.45,
-      -837.42,
+      -840.656,
       -1661.4
      ],
      "rotation": [

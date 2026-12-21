@@ -9787,6 +9787,20 @@ stated.
   facing away from the room); their places did not change, so there the vendor
   stands on the other side of Papa Phineas than the formula gives. Status:
   designed (the place; the creature, its model and its level are the client's).
+- **Thayd's Winterfest units stand on the terrain, not at their markers' height** (2026-12-20,
+  the owner's test of 1.2.7). The file put eight derived units of the plaza at the height of the
+  client's WorldLocation2 marker (or, for the Cheer Coordinator, the contributor's), 1.8 to 3.6 m over
+  the heightmap, and the owner saw them float: the Home Delivery Clerk (67511), the Cheer Coordinator
+  (67507), the Plushie Department Manager (72417), the Potential Customer Acquisitor (72264), Retail
+  Worker Brox (72518), the Tradition Troubleshooter (70909) and the two Snowblower Power Suits (70902,
+  72523). Each stands at the terrain's height at its x and z now (`BezgelorData.Terrain`, Eastern),
+  the height of Papa Phineas and of the captured units around the plaza. Illium's derived units are
+  within 0.5 m of its terrain, but for one Snowblower Power Suit (70902, 1.55 m) that the owner has not
+  looked at; they are unchanged. Sweet Tooth Sinsira (67865), captured 3.65 m over the terrain on the
+  Shindig Hollow festival deck, is lowered the same way by `designed_spawn_moves.json` (as Doctor
+  Pryzraka and Lyratha Pricklethorn were, #1058). Where: `designed_live_event_spawns.json`,
+  `designed_spawn_moves.json`. Status: derived (the terrain's height), guess that the markers' height
+  is wrong for a unit's feet.
 - **Vendors never sell a retired item** (#1264): an item whose Item2 `flags` has
   the 0x4000 bit (the client's `Item:IsDeprecated()`) is dropped from every
   vendor's stock when it is served, whatever `vendor_stock.json` lists (the

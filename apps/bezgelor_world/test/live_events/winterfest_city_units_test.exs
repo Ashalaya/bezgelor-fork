@@ -13,8 +13,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
   client table or capture we have states.
 
   Both stand where a player walks: Illium's Parade Grounds at the height of WorldLocation2 51203
-  (quest 10459's receiver marker) and Thayd's Shindig Hollow at the height of WorldLocation2 48353
-  (quest 10460's), on the plaza's raised floor (see `docs/design/designed-values.md`).
+  (quest 10459's receiver marker) and Thayd's Shindig Hollow on the terrain under WorldLocation2
+  48353 (quest 10460's), where the owner's test saw the unit float at the marker's height (see
+  `docs/design/designed-values.md`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -37,7 +38,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
     },
     @thayd => %{
       creature_id: 67_507,
-      position: {3744.45, -837.42, -1661.4},
+      position: {3744.45, -840.656, -1661.4},
       rotation: {2.2813, 0.0, 0.0},
       area_id: 4408,
       world_location_id: 48_353
@@ -191,8 +192,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
 
         assert height = BezgelorData.Terrain.height_at(world, x, z)
 
-        # Thayd's Shindig Hollow stands on a raised floor the terrain files do not hold: the
-        # client's own marker rows of the plaza are up to 3.6 m over the bare ground.
+        # A client row's height counts too, but Thayd's marker rows of the plaza are up to 3.6 m
+        # over the ground, where units that stood at them floated (owner's test, 2026-12-20).
         rows =
           for row <- BezgelorData.Store.get_world_locations_for_world(world),
               hull_distance(row, unit.position) <= 30.0,
@@ -220,7 +221,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
         assert row.worldZoneId == unit.area_id
 
         # Under a metre from the marker in the x/z plane: the place is the client's own. Only the
-        # height of Thayd's differs, by the raised floor's (see the terrain test above).
+        # height of Thayd's differs, by the marker's over the ground (see the terrain test above).
         distance = hull_distance(row, unit.position)
 
         assert distance < 1.0,
@@ -370,4 +371,54 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
 
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
+  describe "Thayd's units stand on the ground" do
+    setup do
+      LiveEvents.override("winterfest", :on)
+      :ok
+    end
+
+    # The derived units of Thayd's plaza (givers and receivers at a WorldLocation2 marker, the step
+    # units of objective 21153, the contributor's coordinator) and the height of the terrain under
+    # each (the client's own heightmap, `BezgelorData.Terrain`). The file had them at the marker's
+    # height, 1.8 to 3.6 m over the ground, and the owner's test saw them float.
+    @ground %{
+      67_507 => -840.656,
+      67_511 => -840.5,
+      70_902 => -838.257,
+      70_909 => -838.598,
+      72_264 => -837.448,
+      72_417 => -838.267,
+      72_518 => -837.929,
+      72_523 => -838.483
+    }
+
+    test "each stands at the height of the terrain under it, not at its marker's" do
+      for {id, ground} <- @ground do
+        assert [entry] = Enum.filter(entries(@thayd), &(&1.creature_id == id))
+        [_x, y, _z] = entry.position
+
+        assert_in_delta y,
+                        ground,
+                        0.01,
+                        "creature #{id} stands at #{y}, the terrain is at #{ground}"
+      end
+    end
+  end
+
+  @tag :terrain
+  test "no derived unit of the file in Thayd or Illium stands more than a metre and a half off the ground" do
+    off =
+      for row <- rows(),
+          row["provenance"] == "derived",
+          row["world_id"] in [@illium, @thayd],
+          [x, y, z] = row["position"],
+          ground = BezgelorData.Terrain.height_at(row["world_id"], x, z),
+          abs(y - ground) > 1.5,
+          # Illium's Snowblower Power Suit (70902) stands 1.55 m over its ground, as its objective's marker does.
+          {row["world_id"], row["creature_id"]} != {@illium, 70_902},
+          do: {row["world_id"], row["creature_id"], Float.round(y - ground, 2)}
+
+    assert off == [], "units off the ground: #{inspect(off)}"
+  end
 end
