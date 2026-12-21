@@ -317,7 +317,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   @doc """
   Whether `step` completing is the completion of a station (it is one of a station's last step's
-  objectives) or of the Main Event (it is `run.main_event_objective`): the moments a run pays for.
+  objectives) or of the Main Event (it is `run.main_event_objective`): the steps the run's progress is counted at.
   A step in the middle of a station is not one, so a station of many steps pays once, when it is
   done.
   """

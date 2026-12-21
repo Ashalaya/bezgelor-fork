@@ -279,21 +279,24 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the Main Event's last kill did not end the run: #{inspect(running(zone))}")
   end
 
+  # A lost connection (the zone's :DOWN, or a logout that is not a portal): the player goes on the zone's `away`
+  # list, and the run stays until the empty instance unloads (no map script resets it).
+  defp disconnect(zone, player) do
+    before = Instance.player_count(zone)
+    assert {:ok, _entity} = Instance.leave(zone, player)
+
+    assert eventually(fn -> Instance.player_count(zone) == before - 1 end, 5_000) ||
+             flunk(
+               "the lost connection left #{Instance.player_count(zone)} players, not #{before - 1}"
+             )
+  end
+
   defp leave(zone, player) do
     assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
-    # A run in progress keeps its place with no member in it while the instance lives (probe3: the run is
-    # still active, its members 0, 1.5 s after the last member left). Only a finished run is not running.
-    assert eventually(
-             fn ->
-               case running(zone) do
-                 nil -> true
-                 run -> run.members == 0
-               end
-             end,
-             5_000
-           ) || flunk("the run kept #{inspect(running(zone))} after its last member left")
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived its player")
   end
 
   test "a complete run pays in the database, and a second run after leaving pays as much again",
@@ -1169,6 +1172,106 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert packs == [1], "the mailbox holds the pack #{inspect(packs)} times, not once"
   end
 
+  test "a lost connection leaves the run in place: re-entering finds the first station played", %{
+    character: character
+  } do
+    id = character.id
+    zone = zone()
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    [first_played] = play_stations(zone, player, 1)
+    assert status(zone, first_played) == :succeeded
+
+    disconnect(zone, player)
+
+    _ =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    assert running(zone) != nil, "the run ended with its only player's connection"
+    assert status(zone, first_played) == :succeeded, "the run lost the station it played"
+    assert cold_cash(id) == 0
+    assert script_errors(zone) == []
+  end
+
+  test "a player lying dead at the last kill is paid once, with the partner who finished the run",
+       %{character: character} do
+    {_acc, char_b} = account_with_character(%{})
+    zone = zone()
+
+    a =
+      enter(zone, connection(),
+        id: character.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    b =
+      enter(zone, connection(),
+        id: char_b.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: char_b.account_id]
+      )
+
+    play_until_showroom_with(zone, a, [b])
+
+    # B dies before the Main Event's last kill, and stays in the zone (lying dead, not dropped).
+    damage(zone, b, b, 10_000_000)
+
+    play_main_event(zone, a)
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(char_b.id) == pay end, 5_000) ||
+             flunk("the dead member was paid #{cold_cash(char_b.id)} ColdCash, not #{pay}")
+
+    Process.sleep(2_100)
+    assert cold_cash(char_b.id) == pay, "the dead member was paid twice: #{cold_cash(char_b.id)}"
+    assert cold_cash(character.id) == pay
+    assert script_errors(zone) == []
+  end
+
+  test "a member who reconnects while the old connection is still in the zone is paid once",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+
+    old =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_until_showroom(zone, old)
+
+    # The same character enters again on a new connection: the zone drops the old one (`:reenter`).
+    again =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_main_event(zone, again)
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the reconnected member was paid #{cold_cash(id)} ColdCash, not #{pay}")
+
+    Process.sleep(2_100)
+    assert cold_cash(id) == pay, "the reconnected member was paid twice: #{cold_cash(id)}"
+    assert script_errors(zone) == []
+  end
+
   test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
        %{character: character} do
     id = character.id
@@ -1247,10 +1350,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "leaving after the first station pays nothing, and re-entering finds the run where it was",
-       %{
-         character: character
-       } do
+  test "leaving after the first station pays nothing, and re-entering starts a fresh run", %{
+    character: character
+  } do
     id = character.id
     zone = zone()
 
@@ -1262,23 +1364,29 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     [first_played] = play_stations(zone, player, 1)
-    assert status(zone, first_played) == :succeeded
     assert cold_cash(id) == 0
 
     leave(zone, player)
     assert cold_cash(id) == 0, "leaving after a station paid #{cold_cash(id)}"
 
-    _ =
+    player =
       enter(zone, connection(),
         id: id,
         position: wl(@entry),
         character: [level: 20, account_id: character.account_id]
       )
 
-    # The run keeps the station it played (the instance lives, so the run waits for its member).
-    assert running(zone) != nil, "the run ended when its only member left"
-    assert status(zone, first_played) == :succeeded, "the run lost the station it played"
-    assert cold_cash(id) == 0, "re-entering paid #{cold_cash(id)} before the run finished"
+    await_status(zone, @greeter, :active)
+    assert status(zone, first_played) != :succeeded, "the left run's station carried over"
+
+    play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the fresh run paid #{cold_cash(id)}, not #{pay}")
+
+    leave(zone, player)
+    assert cold_cash(id) == pay
     assert script_errors(zone) == []
   end
 end

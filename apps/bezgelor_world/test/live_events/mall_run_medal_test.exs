@@ -200,6 +200,35 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     assert below == [], "draws below bronze: #{inspect(Enum.take(below, 5))}"
   end
 
+  # Every subset of `list` of `k` elements, in order.
+  defp combos(_list, 0), do: [[]]
+  defp combos([], _k), do: []
+  defp combos([h | t], k), do: for(c <- combos(t, k - 1), do: [h | c]) ++ combos(t, k)
+
+  test "every combination of up to five finished stations, played with no bonus goal, is at least bronze" do
+    finished = definition().run.finished
+    subsets = for k <- 1..min(5, length(finished)), c <- combos(finished, k), do: c
+
+    assert subsets != [], "the definition finishes no station"
+
+    below =
+      Enum.flat_map(subsets, fn combo ->
+        drawn = Run.draw(put_in(definition(), [:run, :finished], combo), 1)
+
+        assert length(drawn.stations) == length(combo),
+               "#{inspect(combo)} drew #{length(drawn.stations)}"
+
+        {e, out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+        {e, o} = PublicEvent.join(e, @a, 1)
+        {e, _out} = {e, out ++ o} |> stations_only() |> finale(@a.guid)
+        tier = PublicEvent.medal_tier(e, 0)
+
+        if tier < 1, do: [{combo, tier, medal_info(e)}], else: []
+      end)
+
+    assert below == [], "combinations below bronze: #{inspect(Enum.take(below, 3))}"
+  end
+
   test "gold pays the Bonus Bag, and silver and bronze the Promotional Pack, one each" do
     bags = fn tier ->
       for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count}

@@ -2367,8 +2367,6 @@ defmodule BezgelorWorld.PublicEvent do
     }
   end
 
-  # The run the event plays (`BezgelorWorld.PublicEvent.Run.draw/2`): its seed, the stations it drew
-  # (each a list of steps) and the sequence they make. Nil for an event without a run.
   # A run's medal as the summary shows it: its points, its thresholds and its tier (nil for an event with no run).
   defp run_medal(%__MODULE__{definition: d} = e) do
     if Map.get(d, :run) && Map.get(d, :threshold_shares) do
@@ -2376,6 +2374,8 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  # The run the event plays (`BezgelorWorld.PublicEvent.Run.draw/2`): its seed, the stations it drew
+  # (each a list of steps) and the sequence they make. Nil for an event without a run.
   defp run_view(e) do
     case Map.get(e.definition, :seed) do
       seed when is_integer(seed) ->

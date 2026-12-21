@@ -87,7 +87,9 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     end
   rescue
     error ->
-      Logger.warning("[Quest] #{kind} item #{item_id} x#{count} failed: #{Exception.message(error)}")
+      Logger.error(
+        "[Quest] #{kind} item #{item_id} x#{count} for character #{character_id} failed: #{Exception.message(error)}"
+      )
       # Inside a turn-in the whole turn-in is undone (Zone.PlayerQuests.complete/5).
       if Process.get(:quest_tx), do: reraise(error, __STACKTRACE__)
       []

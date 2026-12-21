@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
 
   @ultrabot 12_526
   @credits 1
+  @event 154
 
   setup do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)
@@ -94,13 +95,17 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
 
     credits = Map.get(Inventory.money(id), @credits, 0)
 
-    # The tier the member earned is one of the four: its reward is that tier's credits at level 20.
-    tiers = for t <- 0..3, do: {t, credits_of(Rewards.for_event(t, 20))}
+    # The tier the member reached, from the finished event's summary (its medals by character id), and the
+    # reward of exactly that tier at level 20.
+    list = activity(zone, :public_events)
+    finished = Enum.find(list.finished, &(&1.id == @event))
+    assert finished, "the event did not finish: #{inspect(list.finished)}"
+    tier = Map.fetch!(finished.medals, id)
 
-    assert credits > 0, "the finished event paid no credits"
+    assert credits == credits_of(Rewards.for_event(tier, 20)),
+           "the wallet has #{credits} credits; tier #{tier} pays #{credits_of(Rewards.for_event(tier, 20))}"
 
-    assert Enum.any?(tiers, fn {_t, c} -> c == credits end),
-           "the wallet has #{credits} credits, no tier's reward (#{inspect(tiers)})"
+    assert credits > 0
 
     assert Inventory.get_items(id, :bag) == []
     assert AccountCurrencies.balance(account.id, 6) == 0

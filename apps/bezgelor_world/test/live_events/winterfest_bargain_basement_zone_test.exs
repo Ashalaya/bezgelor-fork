@@ -148,10 +148,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     await_status(zone, @plushies, :active)
   end
 
-  # The stations each character has won in the running run.
+  # The Bargain Basement's station is done when its last step (the plushies) has succeeded.
   defp wins({world_id, instance_id}) do
     state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
-    state.public_events.events[@event].run_wins
+
+    for {id, o} <- state.public_events.events[@event].objectives,
+        id == @plushies and o.status == :succeeded,
+        into: MapSet.new(),
+        do: id
   end
 
   # The four minutes are over: their start is set back by that much.
@@ -195,13 +199,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
 
     assert objective(zone, @plushies).count == 10
     assert status(zone, @showroom_gather) == :inactive
-    assert wins(zone) == %{}, "a store nobody emptied is won: #{inspect(wins(zone))}"
+    assert wins(zone) == MapSet.new(), "a store nobody emptied is done: #{inspect(wins(zone))}"
 
     collect(zone, player, rest)
     await_status(zone, @plushies, :succeeded)
     assert objective(zone, @plushies).count == 40
     assert status(zone, @clock) == :failed, "the missed time limit was made good"
-    assert wins(zone) == %{id => MapSet.new([@gather])}
+    assert wins(zone) == MapSet.new([@plushies])
 
     succeed(zone, @showroom_gather)
     succeed(zone, @main)

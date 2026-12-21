@@ -1045,9 +1045,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
   end
 
-  # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member,
-  # the pay of the run's medal (`PublicEvent.Run.payout/2`), through the ordinary reward path, so the player
-  # sees the usual gain. The event pays it once, when it completes.
+  # A run was completed (`PublicEvent.run_completed/1`): what it pays each member, the pay of the run's medal
+  # (`PublicEvent.Run.payout/2`), through the reward path, so the player sees the usual gain. The event pays
+  # it once, when it completes.
   # A run's pay is owed to the members at its finish, and the finish pays them in the callback that removes a
   # leaving player (`PublicEvent.leave/3`, through `player_removed`): a member still in the event is in the zone.
   # A pay whose member is not here is not paid, and that is logged, never dropped silently.
