@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   @trogun 32_531
   @trogun_vet 32_533
   @sturdy 100_000_000
+  # (the data of a timer of Trogun's first pull: the map script's `pull_timer/3`)
+  @pull {:trogun_pull, 0}
 
   defp doc, do: Instances.for_world(1336)
   defp script_of(e), do: get_in(e, ["script", "encounter"])
@@ -1268,6 +1270,25 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:remove_aura, ^player, 39_274}, 2_000)
     end
 
+    # (upstream review: a reset despawns the Enslavement Units, which do not die, so nothing freed the player they held
+    # and the tether ran out its own 45 s)
+    test "Drokk's reset frees the players his Enslavement Units still hold" do
+      zone =
+        start_zone(
+          scripts: [{:map, :all, Spawner, nil}, {:map, :all, Dungeon, nil},
+                    {:creature, [35_418], BezgelorWorld.Scripts.RuinsOfKelVoreth.EnslavementUnit, nil}],
+          instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      player = join(zone, position: {595.6, -882.83, 914.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {35_418, {597.6, -882.83, 914.0}, 25}})
+      assert_action(zone, {:apply_aura, ^player, 39_274, {:spawned, {:enslaver, _}}, [origin: :self]}, 3_000)
+      Process.sleep(300)
+
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "drokk"}})
+      assert_action(zone, {:remove_aura, ^player, 39_274}, 2_000)
+    end
+
     # (a community tester, retail: the Augmentor and its Slaver are linked, about 38 m apart)
     test "an Enslaved Augmentor and its Mechano Slaver pull together" do
       zone = dungeon_zone()
@@ -1435,38 +1456,38 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       # the opening: the waves break open 3.0, 7.4 and 11.5 s in, each Fissure's Inferno 1.5 s long
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
-      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500}, 2_000)
-      assert_action(zone, {:timer, {:trogun_wave, 2}, 5_900})
-      assert_action(zone, {:timer, {:trogun_wave, 3}, 10_000})
-      assert_action(zone, {:timer, :trogun_weapon_done, 17_600})
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, _}, 2_000)
+      assert_action(zone, {:timer, {:trogun_wave, 2}, 5_900, _})
+      assert_action(zone, {:timer, {:trogun_wave, 3}, 10_000, _})
+      assert_action(zone, {:timer, :trogun_weapon_done, 17_600, _})
       # Rock Show (52521, the 32 m knockback every 0.5 s) from an unseen unit at the forge, 700 ms in
-      assert_action(zone, {:timer, :rock_show, 700})
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:rock_show, nil])
+      assert_action(zone, {:timer, :rock_show, 700, _})
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:rock_show, @pull])
       assert_action(zone, {:cast, {:spawned, :rock_show}, 52_521, :self}, 1_000)
       # the serpent heads breathe through it
       assert eventually(fn -> standing.(52_572) == 2 end, 2_000), "the serpent heads"
 
-      for w <- 1..3, do: trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, w}, nil])
+      for w <- 1..3, do: trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, w}, @pull])
 
       all = [{-1.0, 921.0}, {-13.0, 972.0}, {49.0, 973.0}, {4.0, 990.0}, {-22.0, 925.0}, {32.0, 1004.0}, {-6.0, 946.0},
              {28.0, 981.0}, {21.0, 953.0}, {33.0, 940.0}]
       inner = [{-6.0, 946.0}, {28.0, 981.0}, {21.0, 953.0}, {33.0, 940.0}]
       assert eventually(fn -> spots.() == Enum.sort(all) end, 2_000), inspect(spots.())
       assert eventually(fn -> standing.(51_431) == 10 end, 2_000), "ten Fissures"
-      assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 51_991, :self}, 1_000)
+      assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 51_991, :self, [skip_proxies: [52_014]]}, 1_000)
 
       # the opening is over: the inner four go, and so do the heads
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:trogun_weapon_done, nil])
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:trogun_weapon_done, @pull])
       outer = Enum.sort(all -- inner)
       assert eventually(fn -> spots.() == outer end, 2_000), inspect(spots.())
       assert eventually(fn -> standing.(51_431) == 6 and standing.(52_572) == 0 end, 2_000)
 
       # Volcanic Strike: its circle lies 7 m in front of him; it leaves a Fissure there
       Instance.scripts(zone, {:signal_maps, "trogun_volcanic", %{}})
-      assert_action(zone, {:timer, {:trogun_volcanic, ^trogun, _}, 2_000}, 2_000)
-      at = Enum.find_value(actions(zone), fn {_, {:timer, {:trogun_volcanic, ^trogun, at}, _}} -> at; _ -> nil end)
+      assert_action(zone, {:timer, {:trogun_volcanic, ^trogun, _}, 2_000, _}, 2_000)
+      at = Enum.find_value(actions(zone), fn {_, {:timer, {:trogun_volcanic, ^trogun, at}, _, _}} -> at; _ -> nil end)
       assert_in_delta flat(at, forge), 7.0, 0.01
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_volcanic, trogun, at}, nil])
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_volcanic, trogun, at}, @pull])
       assert eventually(fn -> map_size(fissures.()) == 7 end, 2_000)
       # (its Inferno channel lies as a field once the eruption's cast is done, some 1.7 s after it spawns)
       assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 52_014, :self, [field: true]}, 3_000)
@@ -1490,13 +1511,48 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       await_spell_start(38_802)
       assert eventually(fn -> fissures.() == %{} end, 2_000)
       assert eventually(fn -> standing.(51_431) == 0 end, 2_000)
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, nil])
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, @pull])
       assert eventually(fn -> spots.() == Enum.sort(Enum.take(all, 4)) end, 2_000), inspect(spots.())
 
       # a reset clears his floor
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "trogun"}})
       assert eventually(fn -> fissures.() == %{} and standing.(51_431) == 0 and standing.(53_854) == 0 end, 2_000)
       refute script_state(zone, "RuinsOfKelVoreth").trogun_on
+    end
+
+    # (upstream review: a wipe while he walked to the forge, and Exanite Weapon still came 2.5 s after the reset; a quick
+    # second pull took the old pull's waves too)
+    test "a reset ends Trogun's pull: the old pull's forge walk and waves do nothing in the next" do
+      zone = dungeon_zone()
+      away = {11.38, -741.46, 954.16}
+      _player = join(zone, position: {-60.0, -737.08, 1_040.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, away, 25}})
+      trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, away, 1.0), do: c.entity.guid end, 3_000)
+      fissures = fn -> Map.get(script_state(zone, "RuinsOfKelVoreth"), :fissures, %{}) end
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
+
+      # at 50 % he walks back to the forge; the group wipes on his way
+      Instance.scripts(zone, {:signal_maps, "trogun_forge", %{}})
+      assert_action(zone, {:timer, {:trogun_at_forge, ^trogun}, _, @pull}, 2_000)
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "trogun"}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] == false end, 2_000)
+      flush()
+
+      # his arrival timer of the old pull: no Exanite Weapon, no blades, no phase 4
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_at_forge, trogun}, @pull])
+      Process.sleep(300)
+      refute Enum.any?(actions(zone), &match?({_, {:cast, ^trogun, 38_802, :self}}, &1)), "Exanite Weapon after the reset"
+      refute Enum.any?(actions(zone), &match?({_, {:timer, {:shard_wave, _}, _, _}}, &1)), "blades after the reset"
+
+      # a fresh pull: the old pull's waves and its end of the opening do nothing, its own do
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, {:trogun_pull, 1}}, 2_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, @pull])
+      Process.sleep(300)
+      assert fissures.() == %{}, "an old wave broke open: #{inspect(fissures.())}"
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, {:trogun_pull, 1}])
+      assert eventually(fn -> map_size(fissures.()) == 4 end, 2_000), inspect(fissures.())
     end
 
     # (retail footage of a community tester: ten blades a wave, straight lanes from the forge, one wave every 0.45 s,
@@ -1509,7 +1565,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 1.0), do: c.entity.guid end, 3_000)
       # (the opening starts his fight: the waves come only while it goes on)
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
-      assert_action(zone, {:timer, :trogun_weapon_done, 17_600}, 2_000)
+      assert_action(zone, {:timer, :trogun_weapon_done, 17_600, _}, 2_000)
 
       blades = fn w ->
         for {_, {:spawn, 51_370, _, %{tag: {:shard, ^w, i}} = opts}} <- actions(zone), into: %{}, do: {i, opts}
@@ -1522,7 +1578,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # (the script log keeps only the last 100 actions and a wave is 50: each wave is read as soon as it is out)
       waves =
         for w <- [0, 1], into: %{} do
-          trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:shard_wave, w}, nil])
+          trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:shard_wave, w}, @pull])
           assert eventually(fn -> map_size(blades.(w)) == 10 and map_size(paths.(w)) == 10 end, 2_000), "wave #{w}: ten blades"
           {w, {blades.(w), paths.(w)}}
         end
@@ -1572,9 +1628,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       outside = join(zone, id: 7_802, position: {-60.0, -739.11, 1_045.0})
       # (the opening spawns the Rock Show's unseen unit and starts his fight)
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
-      assert_action(zone, {:timer, :rock_show, 700}, 2_000)
+      assert_action(zone, {:timer, :rock_show, 700, _}, 2_000)
 
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 0}, nil])
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 0}, @pull])
 
       assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:push, ^inside, _, _}}, &1)) end, 2_000),
              "no throw: the player at #{inspect(elem(Instance.get_entity(zone, inside), 1).position)}, state " <>
@@ -1588,8 +1644,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_in_delta flat(to, forge), flat(from, forge) + 20.0, 0.01
 
       # the next pulse, 0.5 s on: still safe; the one outside the 32.1 m circle is never thrown
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 1}, nil])
-      assert_action(zone, {:timer, {:rock_knock, 2}, 500}, 2_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 1}, @pull])
+      assert_action(zone, {:timer, {:rock_knock, 2}, 500, _}, 2_000)
       pushes = for {_, {:push, guid, _, _}} <- actions(zone), do: guid
       assert pushes == [inside], inspect(pushes)
       refute outside in pushes
@@ -1606,8 +1662,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       flush()
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
       assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
-      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, nil])
-      assert eventually(fn -> length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0)) == 1 end, 2_000),
+      # (wave 1 comes by its own timer, 1.5 s in: a second one by hand put a second Fissure on the same spot, and two
+      # Fissures' fireballs and ticks made the count below a matter of luck)
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, @pull}, 2_000)
+      assert eventually(fn -> length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0)) == 1 end, 4_000),
              "no Fissure at (49, 973): #{inspect(script_errors(zone), limit: 4)}"
 
       await_spell_start(51_991)
@@ -1615,8 +1673,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
              "no hit from the Fissure: #{inspect(script_errors(zone), limit: 4)}"
       # then it burns on (Inferno's channel 52014)
       await_spell_start(52_014, 3_000)
-      # and keeps striking who stands in it, every 0.5 s (a field: in game it struck twice and stopped); its fireballs
-      # land at most once a second, so more than 6 drops in 4 s are the Fissure's own ticks
+      # and keeps striking who stands in it, every 0.5 s (a field; cast plainly, as before, it struck twice on our server
+      # and stopped); its fireballs land at most once a second, so more than 6 drops in 4 s are the Fissure's own ticks
       drops =
         Enum.reduce(1..16, {player_health(zone, player), 0}, fn _, {last, n} ->
           Process.sleep(250)
@@ -1629,6 +1687,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
              "the Fissure stopped striking: #{drops} hits in 4 s; the player at " <>
                "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, Fissure casts " <>
                "#{inspect(for {_, {:cast, {:spawned, {:fissure, _}}, id, _, _} = a} <- actions(zone), id in [52_014, 51_991], do: a)}, " <>
+               "Fissures there #{length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0))}, " <>
                "errors #{inspect(script_errors(zone), limit: 6)}"
 
       # and its launcher throws a fireball every second, each one landing (Fireball - AE Proxy 53110); in game a throw

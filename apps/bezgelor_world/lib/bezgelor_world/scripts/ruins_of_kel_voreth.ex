@@ -303,6 +303,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     {627.0, -882.83, 927.0}
   ]
   @enslave_player_off 3.0
+  # (Enslave's tether, the Enslavement Units' 39274; freed on a reset within Drokk's 200 m leash and some)
+  @enslave_tether 39_274
+  @drokk_free_range 250.0
   @enslave_ids %{0 => 35_418, 1 => 35_419}
   @protector %{0 => 37_110, 1 => 37_111}
   @probe %{0 => 37_791, 1 => 37_792}
@@ -658,7 +661,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       for id <- @trogun, c <- Context.creatures(ctx, id), c.alive?,
           action <-
             [{:set_flags, c.guid, %{stationary: false}}, {:hold, c.guid, forge_ms(c) + 500}] ++
-              to_forge(c) ++ [{:timer, {:trogun_at_forge, c.guid}, forge_ms(c) + 200}],
+              to_forge(c) ++ [pull_timer({:trogun_at_forge, c.guid}, forge_ms(c) + 200, state)],
           do: action
 
     {walk, state}
@@ -672,7 +675,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     case trogun(ctx) do
       %{guid: guid, position: {x, y, z}, rotation: {yaw, _, _}} ->
         at = {x - @volcanic_ahead * :math.sin(yaw), y, z - @volcanic_ahead * :math.cos(yaw)}
-        {[{:timer, {:trogun_volcanic, guid, at}, @volcanic_ms}], state}
+        {[pull_timer({:trogun_volcanic, guid, at}, @volcanic_ms, state)], state}
 
       nil ->
         :ok
@@ -1155,10 +1158,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # -- Trogun's floor -------------------------------------------------------------------------------
 
   # A wave of Fissures breaks open: each erupts (Inferno), and from then throws fireballs.
-  def on_timer({:trogun_wave, w}, _data, ctx) do
+  def on_timer({:trogun_wave, w}, pull, ctx) do
     state = state(ctx)
 
-    if Map.get(state, :trogun_on, false) do
+    if this_pull?(state, pull) do
       level = trogun_level(state)
       d = difficulty(state)
 
@@ -1180,15 +1183,23 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
+  # (its channel 52014 is left to the script, `skip_proxies`: Inferno's Proxy row cast it plainly on whoever stood in
+  # the 5 m eruption, on top of the field the script lays 1.7 s on; that plain cast struck twice and stopped, and in an
+  # upstream run the player on the Fissure took no more ticks after 1.8 s)
   def on_timer({:fissure_erupt, key}, _data, ctx) do
     if Map.has_key?(Map.get(state(ctx), :fissures, %{}), key),
-      do: [{:cast, {:spawned, {:fissure, key}}, @inferno, :self}],
+      do: [{:cast, {:spawned, {:fissure, key}}, @inferno, :self, skip_proxies: [@inferno_channel]}],
       else: :ok
   end
 
   # The opening is over: the four inner Fissures go.
-  def on_timer(:trogun_weapon_done, _data, ctx) do
+  def on_timer(:trogun_weapon_done, pull, ctx) do
     state = state(ctx)
+
+    if this_pull?(state, pull), do: weapon_done(state), else: :ok
+  end
+
+  defp weapon_done(state) do
     inner = for {key, %{inner: true}} <- Map.get(state, :fissures, %{}), do: key
     {fissure_gone(inner) ++ heads_gone() ++ [{:despawn, {:spawned, :rock_show}}],
      Map.update(state, :fissures, %{}, &Map.drop(&1, inner))}
@@ -1249,10 +1260,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   def on_timer({:fireball_mark, mark}, _data, _ctx), do: [{:despawn, {:spawned, mark}}]
 
   # Volcanic Strike lands: a Fissure where its circle lay (fixed when the cast began), burning there.
-  def on_timer({:trogun_volcanic, guid, {x, y, z}}, _data, ctx) do
+  def on_timer({:trogun_volcanic, guid, {x, y, z}}, pull, ctx) do
     state = state(ctx)
 
-    case {Map.get(state, :trogun_on, false), Context.creature(ctx, guid)} do
+    case {this_pull?(state, pull), Context.creature(ctx, guid)} do
       {true, %{alive?: true}} ->
         {key, state} = fissure_key(state)
         {spawn, state} = fissure_spawn(state, key, {x, z}, difficulty(state), trogun_level(state), false, y)
@@ -1269,17 +1280,19 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       else: :ok
   end
 
-  def on_timer(:rock_show, _data, ctx) do
-    if Map.get(state(ctx), :trogun_on, false),
-      do: [{:cast, {:spawned, :rock_show}, @rock_show, :self}, {:timer, {:rock_knock, 0}, 0}],
+  def on_timer(:rock_show, pull, ctx) do
+    state = state(ctx)
+
+    if this_pull?(state, pull),
+      do: [{:cast, {:spawned, :rock_show}, @rock_show, :self}, pull_timer({:rock_knock, 0}, 0, state)],
       else: :ok
   end
 
   # A pulse of the Rock Show: the players in its circle not still safe from the last knockback are thrown 20 m away.
-  def on_timer({:rock_knock, n}, _data, ctx) do
+  def on_timer({:rock_knock, n}, pull, ctx) do
     state = state(ctx)
 
-    if Map.get(state, :trogun_on, false) and n < @rock_pulses do
+    if this_pull?(state, pull) and n < @rock_pulses do
       now = Context.now(ctx)
       knocked = Map.get(state, :rock_knocked, %{})
       {cx, cz} = @rock_circle
@@ -1298,7 +1311,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
             do: {:push, guid, to, flight: %{ms: @rock_knock_ms, height: @rock_knock_height}}
 
       knocked = Enum.reduce(thrown, knocked, fn {guid, _}, k -> Map.put(k, guid, now) end)
-      {pushes ++ [{:timer, {:rock_knock, n + 1}, @rock_pulse_ms}], Map.put(state, :rock_knocked, knocked)}
+      {pushes ++ [pull_timer({:rock_knock, n + 1}, @rock_pulse_ms, state)], Map.put(state, :rock_knocked, knocked)}
     else
       :ok
     end
@@ -1306,15 +1319,19 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   # At the forge: his second Exanite Weapon. Every Fissure goes, then only the first wave breaks open again, once the
   # weapon is over (the tester, retail).
-  def on_timer({:trogun_at_forge, guid}, _data, ctx) do
-    case Context.creature(ctx, guid) do
-      %{alive?: true, creature_id: id} ->
-        {actions, state} = trogun_weapon(state(ctx), 1, @exanite_weapon_ms)
+  # (only in the pull that sent him there: a wipe on his way ends it, `trogun_clear/2`, and he cast it 2.5 s after the
+  # reset, upstream review)
+  def on_timer({:trogun_at_forge, guid}, pull, ctx) do
+    state = state(ctx)
 
-        shards = for w <- 0..(@shard_waves - 1), do: {:timer, {:shard_wave, w}, 300 + w * @shard_every_ms}
+    case {this_pull?(state, pull), Context.creature(ctx, guid)} do
+      {true, %{alive?: true, creature_id: id}} ->
+        {actions, state} = trogun_weapon(state, 1, @exanite_weapon_ms)
+
+        shards = for w <- 0..(@shard_waves - 1), do: pull_timer({:shard_wave, w}, 300 + w * @shard_every_ms, state)
 
         {[{:set_flags, guid, %{stationary: true}}, {:cast, guid, @exanite_weapon, :self},
-          {:timer, {:trogun_forge_done, id}, @exanite_weapon_ms}] ++ shards ++ actions,
+          pull_timer({:trogun_forge_done, id}, @exanite_weapon_ms, state)] ++ shards ++ actions,
          state}
 
       _ ->
@@ -1323,10 +1340,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   end
 
   # A wave of Exanite Shards from the forge: each blade flies its lane out to the barriers, swaying (see @shard).
-  def on_timer({:shard_wave, w}, _data, ctx) do
+  def on_timer({:shard_wave, w}, pull, ctx) do
     state = state(ctx)
 
-    if Map.get(state, :trogun_on, false) do
+    if this_pull?(state, pull) do
       d = difficulty(state)
       {fx, _fy, fz} = @trogun_forge
       step = @shard_fan / @shard_lanes
@@ -1355,12 +1372,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   def on_timer({:shard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
 
-  def on_timer({:trogun_forge_done, id}, _data, ctx) do
-    if Map.get(state(ctx), :trogun_on, false), do: [{:signal, {:creature_id, id}, :phase, 4}], else: :ok
+  def on_timer({:trogun_forge_done, id}, pull, ctx) do
+    if this_pull?(state(ctx), pull), do: [{:signal, {:creature_id, id}, :phase, 4}], else: :ok
   end
 
-  def on_timer({:serpent_breath, n}, _data, ctx) do
-    if Map.get(state(ctx), :trogun_on, false),
+  def on_timer({:serpent_breath, n}, pull, ctx) do
+    if this_pull?(state(ctx), pull),
       do: [{:cast, {:spawned, {:serpent_head, n}}, @molten_breath, :self}],
       else: :ok
   end
@@ -1642,11 +1659,19 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # Drokk in view and in the fight again.
   defp back(guid), do: [{:show_to, :players, guid}, {:set_flags, guid, %{vanished: false}}, {:hold, guid, 0}]
 
-  # Drokk's stage things gone, and him in view again (a reset or his death).
+  # Drokk's stage things gone, and him in view again (a reset or his death). The Enslavement Units go, and so do their
+  # tethers: a despawned unit does not die, so its `on_death` never freed its player, who stayed held for the rest of
+  # the tether's own 45 s (upstream review).
   defp drokk_clear(ctx) do
     show = for d <- List.wrap(drokk(ctx)), a <- back(d.guid), do: a
     constructs = for n <- 0..(@constructs - 1), do: {:despawn, {:spawned, {:drokk_construct, n}}}
-    show ++ [{:despawn, {:spawned, :drokk_bombs}}, {:despawn, {:spawned, :enslave_units}} | constructs]
+
+    freed =
+      for p <- Context.players_in_range(ctx, @floor_middle, @drokk_free_range),
+          Context.has_aura?(ctx, p.guid, @enslave_tether),
+          do: {:remove_aura, p.guid, @enslave_tether}
+
+    show ++ freed ++ [{:despawn, {:spawned, :drokk_bombs}}, {:despawn, {:spawned, :enslave_units}} | constructs]
   end
 
   defp nearest(ctx, ids, at, range) do
@@ -1733,14 +1758,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
              %{tag: tag, faction: @hostile, level: trogun_level(state), keep_height: true, yaw: yaw * :math.pi() / 180}},
             {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true, untargetable: true, stationary: true, difficulty: d}},
             {:auto_attack, {:spawned, tag}, false},
-            {:timer, {:serpent_breath, n}, 300}
+            pull_timer({:serpent_breath, n}, 300, state)
           ],
           do: action
 
     waves =
       if after_ms > 0,
-        do: for(w <- 1..waves, do: {:timer, {:trogun_wave, w}, after_ms + 100 * (w - 1)}),
-        else: for(w <- 1..waves, do: {:timer, {:trogun_wave, w}, Enum.at(@fissure_wave_ms, w - 1) - @inferno_cast_ms})
+        do: for(w <- 1..waves, do: pull_timer({:trogun_wave, w}, after_ms + 100 * (w - 1), state)),
+        else: for(w <- 1..waves, do: pull_timer({:trogun_wave, w}, Enum.at(@fissure_wave_ms, w - 1) - @inferno_cast_ms, state))
     run = if started?, do: Map.get(state, :fire_run), else: Map.get(state, :fire_run, 0) + 1
     fire = if started?, do: [], else: [{:timer, {:fissure_fire, run}, @fireball_every_ms}]
 
@@ -1753,11 +1778,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
          yaw: @trogun_forge_yaw * :math.pi() / 180}},
       {:set_flags, {:spawned, :rock_show}, %{passive: true, invulnerable: true, untargetable: true, stationary: true, difficulty: d}},
       {:auto_attack, {:spawned, :rock_show}, false},
-      {:timer, :rock_show, @rock_show_ms}
+      pull_timer(:rock_show, @rock_show_ms, state)
     ]
 
     {fissure_gone(old) ++ heads_gone() ++ heads ++ rock ++ waves ++ fire ++
-       [{:timer, :trogun_weapon_done, @exanite_weapon_ms}],
+       [pull_timer(:trogun_weapon_done, @exanite_weapon_ms, state)],
      Map.merge(state, %{trogun_on: true, fissures: %{}, fire_run: run})}
   end
 
@@ -1849,12 +1874,22 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     end
   end
 
+  # A reset or his death ends the pull: every timer the pull started (`pull_timer/3`) does nothing when it comes, and
+  # a fresh pull starts its own. (Before, a wipe on his way to the forge still had him cast Exanite Weapon there 2.5 s
+  # after the reset, and a quick second pull took the old pull's waves, blades and phase 4: upstream review.)
   defp trogun_clear(state, _ctx) do
     keys = Map.keys(Map.get(state, :fissures, %{}))
 
     {fissure_gone(keys) ++ heads_gone() ++ [{:despawn, {:spawned, :spheres}}, {:despawn, {:spawned, :rock_show}}],
-     Map.merge(state, %{trogun_on: false, fissures: %{}})}
+     Map.merge(state, %{trogun_on: false, fissures: %{}, trogun_pull: trogun_pull(state) + 1})}
   end
+
+  defp trogun_pull(state), do: Map.get(state, :trogun_pull, 0)
+
+  # A timer of this pull of Trogun's fight: its data names the pull (`trogun_clear/2` starts the next).
+  defp pull_timer(name, ms, state), do: {:timer, name, ms, {:trogun_pull, trogun_pull(state)}}
+
+  defp this_pull?(state, pull), do: Map.get(state, :trogun_on, false) and pull == {:trogun_pull, trogun_pull(state)}
 
   defp forge_ms(c), do: round(Context.distance(c.position, @trogun_forge) / @trogun_walk * 1000)
 
