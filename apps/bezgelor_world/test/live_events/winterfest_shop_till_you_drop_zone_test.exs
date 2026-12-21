@@ -1126,7 +1126,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     await_count(zone, @shop_count, 1)
     took = now_ms() - started
 
-    assert took >= 1_500 and took <= 2_500,
+    assert took >= 1_900 and took <= 2_300,
            "the chest's cast took #{took} ms; its activateSpellCastTime row says 2000 ms"
   end
 
