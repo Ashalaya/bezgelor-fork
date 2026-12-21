@@ -412,7 +412,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   end
 
   test "a run's thresholds count the stations it drew: six finished and five drawn give the thresholds of the five" do
-    six = [4_609, 4_567, 4_603, 4_537, 4_526, 4_615]
+    six = [4_609, 4_567, 4_603, 4_537, 4_526, 4_616]
     finished6 = put_in(definition(), [:run, :finished], six)
     drawn = Run.draw(finished6, 3)
     assert length(drawn.run.stations) == 5
@@ -434,7 +434,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
           id not in drawn_ids,
           do: group
 
-    assert length(undrawn) == 1, "the sixth finished station is not in the definition's stations: #{inspect(undrawn)}"
+    assert length(undrawn) == 1, "the sixth finished station is not drawn: #{inspect(undrawn)}"
     undrawn_steps = undrawn |> List.flatten()
     assert Enum.all?(undrawn_steps, &(&1 not in Run.scoring_ids(drawn))), "an undrawn station scores: #{inspect(undrawn_steps)}"
   end
