@@ -5779,7 +5779,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - The Flamedancer ones appear in a burst of green light, sparks following them: each casts Spell4 29569 on itself as it
     comes ("Exo-Lab - Teleport In - Fluff Spell", the two visuals of the Probe's own Creature2ActionSet 979, "Teleport
     In"). It also draws a tall beam, which the recording (360 lines) does not show. The client draws the Eldan ones'
-    arrival by itself: derived.
+    arrival by itself, a burst of green light round each, as seen in the game client (2026-12-21): derived.
   - The Exile's quest goes by the Dominion's recording: its steps name the same unit, event and marker: derived.
   - Designed: that who comes from which place is the same each time (one recording); each quest has a run of its own, so an
     Exile and a Dominion player there at once each have their probes.
