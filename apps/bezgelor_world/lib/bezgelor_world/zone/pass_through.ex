@@ -83,7 +83,9 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @doc """
   The zone's pass-through units with the unit `unit_id` of `creature_id` standing at `position`
   added, when it is one with a touch trigger (`touch_trigger/1`): a unit a script spawns after the
-  zone has loaded (a restocked Golden Plushie) is touched like one placed at the start.
+  zone has loaded (a restocked Golden Plushie) is touched like one placed at the start. The entries
+  of units of that kind that are gone (despawned, or no longer in the zone) are dropped at the same
+  time, so a station restocked again and again does not make every movement step scan the dead.
   """
   @spec index_spawned(map(), non_neg_integer(), non_neg_integer(), tuple()) :: map()
   def index_spawned(state, unit_id, creature_id, position) do
@@ -93,8 +95,24 @@ defmodule BezgelorWorld.Zone.PassThrough do
 
       trigger ->
         entry = {position, {unit_id, creature_id, trigger}}
-        Map.put(state, :inert_units, [entry | Map.get(state, :inert_units) || []])
+        live = Enum.reject(Map.get(state, :inert_units) || [], &gone?(state, &1))
+        Map.put(state, :inert_units, [entry | live])
     end
+  end
+
+  # An entry of a unit with a touch trigger of its own whose unit has gone from the zone.
+  defp gone?(state, {_position, {unit_id, creature_id, _trigger}}) do
+    touch_trigger(creature_id) != nil and
+      case state do
+        %{zone_creatures: %{creatures: creatures}} ->
+          case Map.get(creatures, unit_id) do
+            nil -> true
+            creature -> Map.get(creature, :despawned, false)
+          end
+
+        _ ->
+          false
+      end
   end
 
   @doc "The radius of the column of pass-through creature `creature_id` (see the moduledoc)."

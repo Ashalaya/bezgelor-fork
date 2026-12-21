@@ -152,6 +152,33 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       assert PassThrough.index_spawned(state, 8, 47_687, {0.0, 0.0, 0.0}) == state
       assert PassThrough.index_spawned(%{}, 9, 68_341, {0.0, 0.0, 0.0}).inert_units != []
     end
+
+    test "restocking twice leaves one entry per standing unit, not one per unit ever spawned" do
+      at = {1.0, 2.0, 3.0}
+      alive = fn -> %{entity: %{}} end
+      gone = fn -> %{entity: %{}, despawned: true} end
+
+      # Unit 1 is taken (despawned), unit 2 stands: spawning unit 3 drops 1 and keeps 2.
+      state = %{zone_creatures: %{creatures: %{1 => gone.(), 2 => alive.()}}, inert_units: []}
+      state = PassThrough.index_spawned(state, 1, 68_341, at)
+      state = PassThrough.index_spawned(state, 2, 68_341, at)
+      assert length(state.inert_units) == 2
+
+      state = put_in(state.zone_creatures.creatures[3], alive.())
+      state = PassThrough.index_spawned(state, 3, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) |> Enum.sort() == [2, 3]
+
+      # Unit 2 leaves the zone altogether (nil), unit 3 is taken: only the new unit 4 remains.
+      state = update_in(state.zone_creatures.creatures, &(&1 |> Map.delete(2) |> Map.put(3, gone.()) |> Map.put(4, alive.())))
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) == [4]
+
+      # Entries of other units (a quest's pass-through unit) are never pruned.
+      other = {at, {99, 47_687, {2.0, 8.0}}}
+      state = %{state | inert_units: [other | state.inert_units]}
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert other in state.inert_units
+    end
   end
 
   describe "walking past" do
