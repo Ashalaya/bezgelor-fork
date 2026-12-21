@@ -212,6 +212,13 @@ established or probable without evidence, a special case without an issue) or
 the report is stale. It also checks the lint itself on a sample file and that
 every type the data uses has an entry.
 
+**Without the client tables.** `lint.objective_ids` names a table extracted from a
+client, which a plain clone and the CircleCI `docs` job don't have. `report.py` and
+`report.py --check` then find the event objective ids the committed page already
+lists, by script and id, and check everything else as usual. A new reference in a
+content script is not found that way, and the output says so (`NOT CHECKED`); the
+data-app test finds it on a machine with the tables.
+
 ## The client differential
 
 The client evaluates prerequisites itself (tooltips, `Unit:GetPrereqInfo`, the

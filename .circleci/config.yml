@@ -123,6 +123,11 @@ jobs:
           name: Check the roadmap
           when: always
           command: python3 -B -I tools/community/roadmap.py --check
+      - run:
+          # Without the client tables: the output names the part this leaves out.
+          name: Check the semantic registry
+          when: always
+          command: python3 -B -I tools/semantics/report.py --check
 
 workflows:
   checks:

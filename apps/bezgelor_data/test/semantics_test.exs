@@ -110,4 +110,21 @@ defmodule BezgelorData.SemanticsTest do
       IO.puts("python3 not found: skipping the semantic registry check")
     end
   end
+
+  test "report.py --check without the client tables passes and says what it left out" do
+    # A table in priv/data is found whatever the environment says, so such a checkout can't show this.
+    unless File.exists?(Path.expand("../priv/data/public_event_objectives.json", __DIR__)) or is_nil(python()) do
+      nowhere = Path.join(System.tmp_dir!(), "bezgelor-no-client-tables")
+
+      {out, status} =
+        System.cmd(python(), ["-I", @report, "--check"],
+          stderr_to_stdout: true,
+          cd: @root,
+          env: [{"BEZGELOR_DATA_DIR", nowhere}, {"XDG_DATA_HOME", nowhere}]
+        )
+
+      assert status == 0, out
+      assert out =~ "NOT CHECKED: new references to event objective ids"
+    end
+  end
 end
