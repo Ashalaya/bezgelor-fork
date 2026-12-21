@@ -7580,13 +7580,15 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # For an eligible attack start, stealth breaks unless the spell keeps it
-  # (Spell4.spellCastStealthChange 2; designed reading: 0 and 1 break it).
+  # (Spell4.spellCastStealthChange 2; designed reading: 0 and 1 break it, but see
+  # `tier_keeps_stealth?/2`).
   defp aura_action(state, guid, {:cast_started, caster, spell4_id, check_stealth}) do
     with true <- check_stealth and caster == guid,
          %{} = info <- state.player_info[caster],
          true <- PlayerAuras.stealthed?(info),
          stealth_change when stealth_change != 2 <-
-           Map.get(BezgelorData.Store.get_spell4_aura(spell4_id), :spellCastStealthChange, 0) do
+           Map.get(BezgelorData.Store.get_spell4_aura(spell4_id), :spellCastStealthChange, 0),
+         false <- tier_keeps_stealth?(spell4_id, stealth_change) do
       change_player_auras(state, caster, &PlayerAuras.remove(&1, caster, :stealth, :removed))
     else
       _ -> state
@@ -7594,6 +7596,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp aura_action(state, _guid, _action), do: state
+
+  # Abilities whose lower tiers keep stealth: Stalker Preparation 32921 (a channel that only
+  # gives Suit Power) carries spellCastStealthChange 1 at tiers 1-4 (in-game T0-T3) and 0 at
+  # tiers 5-9 (T4-T8), where its channel also heals (effect 180779) and its text says "Breaks
+  # Stealth" (515003). It is the one player ability whose tiers differ there. On these, 1 keeps
+  # stealth; 0 still breaks it.
+  @tiered_stealth_bases [32_921]
+
+  defp tier_keeps_stealth?(spell4_id, 1) do
+    case BezgelorData.Store.get(:spells, spell4_id) do
+      {:ok, %{base_spell_id: base}} -> base in @tiered_stealth_bases
+      _ -> false
+    end
+  end
+
+  defp tier_keeps_stealth?(_spell4_id, _stealth_change), do: false
 
   # GM / portal: clear a player's auras (every one, passives included; they
   # come back on the next zone entry).
