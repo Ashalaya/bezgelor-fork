@@ -3561,6 +3561,7 @@
    ],
    "yaw": -180.0,
    "phase": 18,
+   "keep_height": true,
    "entity_type": 0,
    "display_info": 37671,
    "outfit_info": 10588,

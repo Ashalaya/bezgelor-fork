@@ -13,7 +13,7 @@ Of the **28,938** pieces of generated data on this page, **5,341** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,815 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.8% |
 
-Besides the data, 2,713 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
+Besides the data, 2,714 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 672 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -124,14 +124,14 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 312 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
-| [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 45 / 239 |
+| [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 46 / 240 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 203 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
-| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 671 / 2,713 |
+| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 672 / 2,714 |
 
 ## Combat and classes
 
@@ -6238,7 +6238,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-239 entries in the [designed-values register](../design/designed-values.md): 45 guess or to tune, 154 designed with a stated basis, 13 deviations from NexusForever, 27 taken from the client.
+240 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 154 designed with a stated basis, 13 deviations from NexusForever, 27 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6246,7 +6246,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 30 | 2 | 16 | 4 | 8 |
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
-| Matching (group finder) and expeditions | 62 | 13 | 38 | 4 | 7 |
+| Matching (group finder) and expeditions | 63 | 14 | 38 | 4 | 7 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 22 | 1 | 19 | 0 | 2 |
 | Zone scripting (F3) and encounters | 44 | 7 | 31 | 5 | 1 |
 
@@ -6284,6 +6284,7 @@ The guesses and the values still to tune:
 | Matching (group finder) and expeditions | The random-queue bonus (MatchingRandomReward) is paid on every completed random run, with the table's `...LevelScale` values to characters below level 50. | to tune |
 | Matching (group finder) and expeditions | Evil from the Ether: phase 2 (the group has gathered at the Skyrunner's airlock, objective 4908) takes the group into the Shade's Medical Bay, to WorldLocati... | guess |
 | Matching (group finder) and expeditions | Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps. | guess |
+| Matching (group finder) and expeditions | Evil from the Ether: Katja over the bridge (Creature2 71832). | reference (the place, the beam, her leaving), guess (that the beam is 81640; the moment she leaves) |
 | Matching (group finder) and expeditions | Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m. | guess (the size) |
 | Matching (group finder) and expeditions | Evil from the Ether: "Teleport to the upper deck" (4979) is done within 9 m of (31.5, -840.1, 173.35), not within 6 m of WorldLocation2 50632. | derived (the two places), guess (the size) |
 | Matching (group finder) and expeditions | Evil from the Ether: where a dead player wakes, and the way back to the group. | guess |
