@@ -73,6 +73,9 @@ defmodule BezgelorWorld.Spell.Procs do
   | 130 / 131 | the holder's absorb took a hit and held / was destroyed (`Zone.Instance`, a player's absorb pool; the source is the hit's spell, the other unit the attacker) | the AMPs' tooltips on 131: "When your absorb is destroyed, gain a Defense for 8s" (Defense Protocol), "... gain a Beacon for 8s" (Helpin' Hand); the bosses' absorbs: Hut-Hut's "Absorb Shield" stuns its holder on 131 ("Going All The Way"), Morthun's Shieldbreaker Burst its "Stunned Visual", the miniboss Canimid's Terra Form throws Stone Shrapnel at the attacker on 130 and is removed on 131. Flame Armor's and Frost Armor's proc auras (78867, 79151) carry both, each naming group 333 (direct hits) and casting at the attacker (target 12). Only these four listen (`@absorb_amps`); creatures' absorbs, the rune sets and specials stay off |
   | 229 / 230 / 231 | the holder's direct hit dealt physical / technology / magic damage (`Zone.Instance`; the hit's damage type, `Spell.Caster` puts it on the source; ticks of damage over time do not count) | the internal names: "Deadly Chain - Phys Proc" on 229, "Deadly Chain - Magic Proc" on 231, Amorphous Barrier's buffs below; the AMPs' tooltips: "Landing a Hit with a physical attack grants an Empower" (Keep up the Pace, 229 only), "Dealing direct physical or technology damage grants an Empower based on damage type" (Exploit Weakness, 229 and 230), "Landing a physical or magical attack grants 1 stack of Empower based on damage type" (Deadly Chain, 229 and 231). Each row names group 333 (direct hits). Only these three AMPs listen (`@damage_type_amps`); Shock Pulse's tier 5 rows (69487, its own groups 491/492) and a deprecated Spellslinger row stay off |
   | 232 / 233 / 234 | the holder took physical / technology / magic damage (`Zone.Instance`, as above; ticks count) | Amorphous Barrier's three rows cast "Phys Buff" (60726) on 232, "Tech Buff" (60882) on 233, "Magic Buff" (60881) on 234; its tooltip: "Taking damage grants a Defense against that damage type for 5s"; Anti-Magic Armor (234 only, group 333, target 12: the attacker): "Taking magic damage grants a 30% chance to apply Snare to your attacker". They are the only rows on these triggers |
+  | 21 | the holder took a heal (a heal or a tick of one landed on it, `Zone.Instance`; the other unit is the healer) | the internal names: "OnHeal Proc" (critter 73106), "Received Healing Check" (Combat Training 80494); the AMP's tooltip: "On Taking a Heal grants a Defense for 5s" (Boosted Armor, its row names heals, group 248). Only it listens (`@took_heal_amps`); Affinity's and Field Probes' tier rows, Ripsaw's Wound and the adventure and creature rows stay off |
+  | 50 | the holder took a critical direct hit (fired with 146, `Zone.Instance`) | "Taking critical damage restores ? Dash Token" (Reflexive Actions, direct hits: group 333). Only it listens (`@took_critical_damage_amps`); a deprecated Spellslinger row and a Stalker milestone stay off |
+  | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback). Only it listens (`@shield_depleted_amps`) |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -163,6 +166,9 @@ defmodule BezgelorWorld.Spell.Procs do
   @took_physical 232
   @took_tech 233
   @took_magic 234
+  @took_heal 21
+  @took_critical_damage 50
+  @shield_depleted 115
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -467,6 +473,17 @@ defmodule BezgelorWorld.Spell.Procs do
     # (row 141814 on 234, direct hits: group 333, at the attacker)
     59_148
   ]
+  # Trigger 21 (the holder took a heal: a heal or a tick of one landed on it, `Zone.Instance`).
+  # Engineer, Boosted Armor: "On Taking a Heal grants a Defense for 5s" (row 136804, heals: group 248)
+  @took_heal_amps [57_332]
+  # Trigger 50 (the holder took a critical direct hit, fired with 146).
+  # Engineer, Reflexive Actions: "Taking critical damage restores ? Dash Token" (row 98740, direct hits:
+  # group 333)
+  @took_critical_damage_amps [43_207]
+  # Trigger 115 (a hit took the holder's last shield).
+  # Esper, Feedback: "When your shields become depleted, you apply a ... Snare to ? foes within ?m for 10s"
+  # (row 136376)
+  @shield_depleted_amps [57_191]
   @only_spells %{
     @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
@@ -495,6 +512,9 @@ defmodule BezgelorWorld.Spell.Procs do
     @took_physical => @damage_type_amps,
     @took_tech => @damage_type_amps,
     @took_magic => @damage_type_amps,
+    @took_heal => @took_heal_amps,
+    @took_critical_damage => @took_critical_damage_amps,
+    @shield_depleted => @shield_depleted_amps,
     @resource_gained => [57_786],
     @moved => [57_745],
     @stopped => [57_745]
@@ -610,6 +630,9 @@ defmodule BezgelorWorld.Spell.Procs do
       took_physical: @took_physical,
       took_tech: @took_tech,
       took_magic: @took_magic,
+      took_heal: @took_heal,
+      took_critical_damage: @took_critical_damage,
+      shield_depleted: @shield_depleted,
       heal_landed: @spell_landed
     }
 

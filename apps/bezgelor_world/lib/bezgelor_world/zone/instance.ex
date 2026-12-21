@@ -5229,9 +5229,15 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim, source}),
     do: attacker_procs(state, attacker, :dealt_crit, victim, source)
 
-  # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20).
-  defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}),
-    do: attacker_procs(state, healer, :dealt_heal, target, source)
+  # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20) and the healed unit's on taking
+  # one (trigger 21), unless one of the healer's procs cast it.
+  defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}) do
+    state = attacker_procs(state, healer, :dealt_heal, target, source)
+
+    if hit_from_proc?(state, healer, source),
+      do: state,
+      else: fire_unit_procs(state, target, :took_heal, healer, source: source)
+  end
 
   # A direct heal or shield heal landed: the healer's procs on its spell landing (Spell.Procs trigger 27).
   defp apply_state_action(state, _guid, {:heal_landed, healer, target, source}) do
@@ -7563,10 +7569,13 @@ defmodule BezgelorWorld.Zone.Instance do
     at = now()
     spent = pvp_pool_spent(state, target, amount, &PlayerResources.shield/1)
 
+    before = player_shield(state, target)
+
     state
     |> change_player_resources(target, &PlayerResources.consume_shield(&1, target, amount, at))
     |> absorbed_pvp_hit(target, guid, spent)
     |> shield_procs(target)
+    |> shield_depleted_procs(target, guid, before)
   end
 
   defp aura_action(state, _guid, {:heal_shield, target, amount}) do
@@ -7638,11 +7647,14 @@ defmodule BezgelorWorld.Zone.Instance do
       else: fire_unit_procs(state, victim, :glanced, attacker, source: source)
   end
 
-  # A critical direct hit: the victim's procs on taking a critical hit (trigger 146).
+  # A critical direct hit: the victim's procs on taking a critical hit (triggers 146 and 50).
   defp aura_action(state, _guid, {:took_crit, victim, attacker, source}) do
     if hit_from_proc?(state, attacker, source),
       do: state,
-      else: fire_unit_procs(state, victim, :took_crit, attacker, source: source)
+      else:
+        state
+        |> fire_unit_procs(victim, :took_crit, attacker, source: source)
+        |> fire_unit_procs(victim, :took_critical_damage, attacker, source: source)
   end
 
   # For an eligible attack start, stealth breaks unless the spell keeps it
@@ -8719,6 +8731,23 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A hit took the player's last shield: its procs on the shield breaking (proc trigger 115, `Spell.Procs`
+  # `@shield_depleted_amps`); the other unit is the attacker.
+  defp shield_depleted_procs(state, target, attacker, before) when before > 0 do
+    if player_shield(state, target) == 0,
+      do: fire_player_procs(state, target, :shield_depleted, attacker),
+      else: state
+  end
+
+  defp shield_depleted_procs(state, _target, _attacker, _before), do: state
+
+  defp player_shield(state, guid) do
+    case state.player_info[guid] do
+      %{} = info -> PlayerResources.shield(info)
+      _ -> 0
     end
   end
 
