@@ -13,12 +13,19 @@ defmodule BezgelorWorld.Warmup do
 
   `run/0` is called from `BezgelorWorld.Application`'s start-up task, after the tables it needs
   are loaded. A step that raises is logged and skipped (its table is then built lazily, as
-  before); it never stops the others.
+  before); it never stops the others. The objective rules and the faction table are built before
+  the zones start (`BezgelorWorld.StartUp`) and are steps here too, so a run without it builds
+  them; after it they are kept and a step costs nothing.
   """
 
   require Logger
 
+  # The two tables a first spell cast and a first zone entry wait for come first: the activate spells (every
+  # Creature2 row, about a second in a zone: the Spellslinger's Gate cast took 656 ms in production) and the
+  # quest step forms (every Spell4Effect row, 66 to 150 ms).
   @steps [
+    {:activate_spells, &BezgelorWorld.Spell.AuraEffects.activate_spells/0},
+    {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
     {:pets, &BezgelorWorld.Zone.Pets.warm/0},
     {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
     {:self_blocking_spells, &BezgelorWorld.Spell.SelfBlocking.spells/0},
@@ -26,10 +33,15 @@ defmodule BezgelorWorld.Warmup do
     {:checklist_index, &BezgelorWorld.Quest.ChecklistIndex.objective_keys/0},
     {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0},
     {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
+    {:starter_items, &BezgelorWorld.Quest.StarterItems.by_quest/0},
+    {:communicator, &BezgelorWorld.Quest.Communicator.warm/0},
+    {:faction_group_creatures, &BezgelorWorld.Quest.Relations.warm_faction_groups/0},
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     {:faction, &BezgelorWorld.Faction.warm/0},
+    {:bind_points, &BezgelorWorld.BindPoint.all/0},
     {:creature_combat, &BezgelorWorld.Zone.CreatureCombat.warm/0},
+    {:settler_structures, &BezgelorWorld.Path.SettlerStructures.warm/0},
     {:loot, &BezgelorData.Loot.families/0},
     {:creature_abilities, &BezgelorData.CreatureAbilities.index/0},
     {:creature_data, &__MODULE__.creature_data/0}

@@ -33,6 +33,17 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroUseTest do
     unit
   end
 
+  # Is the player under a Disable (crowd-control state 12)?
+  defp disabled?({world_id, instance} = _zone, player) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance), :get_state, 10_000)
+    info = state.player_info[player] || %{}
+
+    12 in BezgelorWorld.Spell.Auras.cc_states(
+      Map.get(info, :auras, %{}),
+      System.monotonic_time(:millisecond)
+    )
+  end
+
   defp use_unit(zone, player, unit) do
     move(zone, player, unit.entity.position)
     Process.sleep(200)
@@ -83,6 +94,11 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroUseTest do
     await_status(zone, @event, 4426, :succeeded)
     await_status(zone, @event, 4421, :succeeded, 5_000)
     await_status(zone, @event, 4424, :active)
+
+    # Entering the Incubation Complex springs the Skeech ambush: the group is stunned for 6 s (Spell4 76786 "Ambush Stun",
+    # a Disable), and a cast pressed meanwhile is refused (CastResult 0xD4). Use the corpse once the stun is over.
+    assert eventually(fn -> not disabled?(zone, player) end, 10_000),
+           "the ambush stun did not end"
 
     use_unit(zone, player, unit(zone, @jo))
     await_status(zone, @event, 4424, :succeeded, 6_000)

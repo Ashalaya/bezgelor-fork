@@ -101,6 +101,10 @@ config :bezgelor_world, gathering_tool_damage_multiplier: 1.0
 # zones start them explicitly.
 config :bezgelor_world, initialize_zones: false
 
+# Zones build their own spawn lists: a stored one outlives the test that built it, and tests change
+# data without a reload. The spawn list tests turn it on (Zone.SpawnDefs).
+config :bezgelor_world, spawn_def_cache: false
+
 # The arrival grace (BezgelorWorld.Zone.Arrival) is off: session tests fight and start events
 # right after entering. arrival_grace_test.exs turns it on.
 config :bezgelor_world, arrival_grace_ms: 0

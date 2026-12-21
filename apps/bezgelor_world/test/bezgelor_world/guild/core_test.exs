@@ -298,10 +298,38 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert map_size(guild_in(s).members) == 500
     end
 
+    test "a circle takes a 21st member and fills up to 500" do
+      for before <- [20, 499] do
+        s =
+          Core.new()
+          |> Core.put_chars(chars(50))
+          |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(before)))
+
+        {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+        assert :invite_sent in results(sent(e, 1))
+
+        {s, e} = Core.respond_invite(s, 45, true, now())
+        assert :you_joined in results(sent(e, 45))
+        assert map_size(guild_in(s).members) == before + 1
+
+        if before == 499 do
+          {s, e} = Core.invite(s, 1, 7, target(46), false, now())
+          assert refused?(e, 1, :cannot_invite_guild_full)
+          assert s.invites == %{}
+        end
+      end
+    end
+
     # The client silently drops a roster over about 89,700 bytes (in game: 89,680 bytes
     # showed, 89,754 did not). Encoded here as the server sends it.
-    test "a full guild's roster fits the client's limit with the longest names and notes" do
-      full = Types.max_members(1)
+    for {type, name} <- [{1, "guild"}, {2, "circle"}] do
+      test "a full #{name}'s roster fits the client's limit with the longest names and notes" do
+        roster_fits(unquote(type))
+      end
+    end
+
+    defp roster_fits(type) do
+      full = Types.max_members(type)
 
       name = fn id ->
         "Longestnamesix" <> for(k <- 9..0//-1, into: "", do: <<?a + rem(div(id, 26 ** k), 26)>>)
@@ -322,7 +350,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
            }}
         )
 
-      g = guild(7, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
+      g = guild(7, type: type, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
 
       g = %{
         g
@@ -341,13 +369,15 @@ defmodule BezgelorWorld.Guild.CoreTest do
     end
 
     test "other guild types keep their sizes" do
-      s =
-        Core.new()
-        |> Core.put_chars(chars(50))
-        |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(20)))
+      for {type, size} <- [{3, 30}, {7, 20}] do
+        s =
+          Core.new()
+          |> Core.put_chars(chars(50))
+          |> Core.add_guild(guild(7, type: type, name: "Social", members: members(size)))
 
-      {_, e} = Core.invite(s, 1, 7, target(45), false, now())
-      assert refused?(e, 1, :cannot_invite_guild_full)
+        {_, e} = Core.invite(s, 1, 7, target(45), false, now())
+        assert refused?(e, 1, :cannot_invite_guild_full)
+      end
     end
   end
 
@@ -892,10 +922,24 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert {^s, []} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
     end
 
-    test "login sends the guild's achievements to the member" do
-      s = setup_state(achievements: %{3972 => %{data0: 5, data1: 0, completed_at: nil}})
-      {_, e} = Core.login(s, 3, now())
-      assert Enum.any?(sent(e, 3), &match?(%BezgelorProtocol.Packets.World.ServerAchievementUpdate{}, &1))
+    # An update announces each completed achievement in it as just earned, so a guild's completed
+    # ones were granted again at every login (#2724). The list does not.
+    test "login sends the guild's achievements to the member as the list, not as news" do
+      alias BezgelorProtocol.Packets.World.{ServerAchievementList, ServerAchievementUpdate}
+
+      done = %{data0: 2500, data1: 0, completed_at: now()}
+      s = setup_state(achievements: %{3972 => done, 2970 => %{data0: 5, data1: 0, completed_at: nil}})
+
+      {s, first} = Core.login(s, 3, now())
+      {_, second} = Core.login(s, 3, now())
+
+      for e <- [first, second] do
+        assert [%ServerAchievementList{achievements: entries}] =
+                 Enum.filter(sent(e, 3), &is_struct(&1, ServerAchievementList))
+
+        assert [2970, 3972] == entries |> Enum.map(& &1.achievement_id) |> Enum.sort()
+        refute Enum.any?(sent(e, 3) ++ broadcast(e), &is_struct(&1, ServerAchievementUpdate))
+      end
     end
 
     test "joining counts as the personal achievement for that guild type" do

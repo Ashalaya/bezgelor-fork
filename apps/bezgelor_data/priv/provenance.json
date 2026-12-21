@@ -42,6 +42,12 @@
     "rules"
    ]
   },
+  "designed_holiday_dailies.json": {
+   "area": "Quests: Holiday dailies",
+   "sections": [
+    "dailies"
+   ]
+  },
   "designed_live_events.json": {
    "area": "Open world and spawns: Live events",
    "sections": [
@@ -64,6 +70,12 @@
    "area": "Housing",
    "sections": [
     "plugs"
+   ]
+  },
+  "decor_chests.json": {
+   "area": "Housing",
+   "sections": [
+    "chests"
    ]
   },
   "housing_plot_sockets.json": {
@@ -144,6 +156,12 @@
    "area": "Quests: Collect item drops",
    "sections": [
     "drops"
+   ]
+  },
+  "designed_counts_again.json": {
+   "area": "Quests: Objectives",
+   "sections": [
+    "objectives"
    ]
   },
   "quest_zone_abilities.json": {
@@ -276,6 +294,12 @@
    "sections": [
     "drops"
    ]
+  },
+  "designed_live_event_stages.json": {
+   "area": "Open world and spawns: Public events",
+   "sections": [
+    "events"
+   ]
   }
  },
  "files": {
@@ -292,7 +316,7 @@
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
-   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only."
+   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them, or at a designed position beside one of them (each entry says which). Ids and positions only."
   },
   "store_catalog.json": {
     "area": "Economy: Store catalog",
@@ -407,7 +431,7 @@
   "npc_vendors.json": {
    "area": "Economy: Vendors",
    "provenance": "guess",
-   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client."
+   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client. A creature the client's affiliation does not file as a vendor is one only where the design says so (tools/npc_vendors.py DESIGNED_VENDORS: the Winterfest ColdCash vendor)."
   },
   "dungeon_waypoints.json": {
    "area": "Instances and bosses: Dungeons",

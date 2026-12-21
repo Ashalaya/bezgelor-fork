@@ -69,11 +69,18 @@ defmodule BezgelorWorld.Travel.HotRodToHycrestTest do
     collect_packets(300)
     Instance.board_vehicle(zone, guid, hot_rod.entity.guid, 3, 0)
     assert_receive {:connection_message, {:vehicle_route, flight}}, 1_000
+    # The zone sends the flight before it counts the boarding: wait until it has handled both.
+    _ = Instance.info(zone)
     assert objectives(id) == [0]
 
     # The flight ends with the player moved to its destination (TaxiFlight's finish: the zone's
-    # player_moved); the step is done there (ObjectiveRules.destination_zone/1, WorldZone 38).
+    # player_moved), where the client reports Hycrest (ClientZoneChange); the step is done there
+    # (ObjectiveRules.destination_zone/1, WorldZone 38).
     Instance.player_moved(zone, guid, flight.destination.position, nil)
+    _ = Instance.info(zone)
+    assert objectives(id) == [0]
+
+    Instance.zone_entered(zone, guid, 38)
     _ = Instance.info(zone)
     assert objectives(id) == [1]
   end
