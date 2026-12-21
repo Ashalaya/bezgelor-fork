@@ -396,10 +396,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == held, "the twin stands twice"
     assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
 
+    # The aura it replaces goes first (the factor is 1.0 for an instant) and the twin brings 2.15 again:
+    # never 2.15 twice (4.6), and the last word is 2.15.
     jumps = for {129, base, v} <- properties(collect_packets(300)), do: v / base
 
-    assert jumps != [] and Enum.all?(jumps, &(abs(&1 - 2.15) < 0.01)),
-           "the JumpHeight was told #{inspect(jumps)} times its base, not 2.15"
+    assert jumps != [] and Enum.all?(jumps, &(abs(&1 - 1.0) < 0.01 or abs(&1 - 2.15) < 0.01)),
+           "the JumpHeight was told #{inspect(jumps)} times its base"
+
+    assert abs(List.last(jumps) - 2.15) < 0.01, "the last JumpHeight told is #{List.last(jumps)} times the base"
 
     assert script_errors(zone) == []
   end
