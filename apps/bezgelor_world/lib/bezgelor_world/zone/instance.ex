@@ -8714,10 +8714,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The Warrior's Kinetic Energy and the Medic's Actuators (In Flux) also change outside a spell
-  # (drain, regeneration): their range buffs follow them here.
+  # The Warrior's Kinetic Energy, the Engineer's Volatility and the Medic's Actuators (In Flux) also change
+  # outside a spell (drain, regeneration): their range buffs follow them here.
   defp check_builder_watchers(state, guid, %{character: %{class: class}, auras: auras} = info)
-       when class in [1, 4] and map_size(auras) > 0 do
+       when class in [1, 2, 4] and map_size(auras) > 0 do
     if Procs.watches_vital_changes?(auras) do
       # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive; the range buffs
       # check the resource and their own buff.

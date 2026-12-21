@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 206 / 156 | the holder interrupted a foe (its interrupt or crowd control stopped the foe's cast) / the holder's stun (CC state 0) landed on a foe (`Zone.Instance`) | Shock & Awe's tooltip: "Interrupting or Stunning a foe grants you an Empower for 5s", one row on each trigger (156 names the Spellslinger's spells, group 365). Only it listens (`@interrupted_foe_amps`, `@stunned_foe_amps`); "Incapacitate - Proc Blind", the Esper's On Start row on 206 and the old Medic row on 156 stay off |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
-  | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
+  | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility, the Engineer AMPs "While between ? and ? Volatility ..." (Cruisin' for a Bruisin', Extra Hurtin', Razor's Edge, Volatility Rising: 30 to 70 Volatility, `@volatility_rows`) |
   | 10 | the holder's cast executed (`Zone.Instance` `cast_procs/3`; the source is the spell cast) | Mental Overflow (41594); the class AMPs "Using a Spell Surged ability grants ..." (group 488), Clarity "Using an ability ...", Holy Roller "Using a Support Ability ...", Speed of the Void "Using Gate, Spatial Shift, Void Slip, or Phase Shift ...", Surgical "Every second cast of Gamma Rays and Triage ..." (`@cast_amps`) |
   | 124 | the holder dashed (a dash the zone accepted, `Zone.Instance`) | every one of the 61 rows' tooltips: "Dashing grants a Swiftness" (Speed Burst), "Dashing restores a Dash Token" (Can't Stop This), "whenever you Dash" (the Hustle, Moving Target and Dasher item specials). Tactician's row on it (227048) stays off: its tooltip is about standing still |
   | 1 | the holder killed a foe (its damage killed a creature, `Zone.Instance`; not a gathering node) | the internal names: "Momentum - On kill, regain energy", the "On Kill ... AoE" item specials (8749-8756); the AMPs' tooltips: "Killing a foe restores 100% health" (Killing Spree), "Killing a foe reduces active cooldowns ... and restores 6 Spell Power" (Killer), "Killing a foe restores 100% health every ?s" (Keep on Truckin'), "Killing a foe builds 1 Actuator" (Victory Spark). Only these four AMPs listen (`@kill_amps`); the item specials, path and soldier bonuses, old item talents and test rows on it stay off |
@@ -597,10 +597,22 @@ defmodule BezgelorWorld.Spell.Procs do
   # at 750, 147382 removes both below 500), Kinetic Buffer and Full Defense ("While above ? Kinetic
   # Energy gain a Defense", 148129/148130, 147855/147856), the Medic's In Flux ("While between ? and ?
   # Actuators gain an Empower", 147232/147235), and Radiate ("When you reach maximum Kinetic Energy
-  # ...", 141708 at 99% Kinetic Energy; its aura 60883 lasts its 6 s spell duration). The Engineer's
-  # Volatility AMPs stay off: their buffs have no removal row, duration or persistence, so they would
-  # never end.
-  @vital_changed_rows [
+  # ...", 141708 at 99% Kinetic Energy; its aura 60883 lasts its 6 s spell duration), and the Engineer's
+  # Volatility AMPs (`@volatility_rows`).
+  #
+  # The Engineer's "While between ? and ? Volatility" AMPs: each row's holder condition is 38897
+  # (Volatility above 29 and below 71, or an ExoSuit stance's Activate Bonus, group 503), and the buff's
+  # own effect rows keep the same 38897 as their persistence, so the buff goes when Volatility leaves the
+  # range. Patch notes: "While between 30 and 70 Volatility, gain Empower" (Cruisin' for a Bruisin',
+  # 2015-05-05), "While between 30 and 70 Volatility ..." (Razor's Edge, 2015-09-29); Volatility Rising
+  # "would get into a bad state and stop functioning until reapplied" (2016-08-31), a lasting buff.
+  # Cruisin' for a Bruisin' (98635 -> 43313), Extra Hurtin' (98755 -> 43217), Razor's Edge
+  # (136686 -> 57315), Volatility Rising (137100 -> 57404, its 1 s tick 70827 gives 5 Volatility in
+  # combat). Their rows (except Volatility Rising's, which checks 57404 is not on) do not check that the
+  # buff is already on, so a buff already on, or one its persistence would take off at once, is not cast
+  # again (`worth_casting?/6`).
+  @volatility_rows [98_635, 98_755, 136_686, 137_100]
+  @vital_changed_rows @volatility_rows ++ [
     210_339,
     210_455,
     210_642,
@@ -764,7 +776,7 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.reject(&source_excluded?(&1, source))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
     |> Enum.filter(
-      &(trigger not in [:health_changed, :focus_changed] or worth_casting?(&1, auras, holder, other, met?, now))
+      &(not recast_guarded?(trigger, &1) or worth_casting?(&1, auras, holder, other, met?, now))
     )
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
@@ -920,6 +932,10 @@ defmodule BezgelorWorld.Spell.Procs do
   @spec proc_target(map(), non_neg_integer(), non_neg_integer() | nil) :: non_neg_integer()
   def proc_target(%{proc: %{target: t}}, _holder, other) when t in @targets_other and is_integer(other), do: other
   def proc_target(_aura, holder, _other), do: holder
+
+  defp recast_guarded?(trigger, _aura) when trigger in [:health_changed, :focus_changed], do: true
+  defp recast_guarded?(:vital_changed, aura), do: Map.get(aura, :effect_id) in @volatility_rows
+  defp recast_guarded?(_trigger, _aura), do: false
 
   # A health or Focus proc casts its spell only when that changes something (designed; the client tables
   # say nothing about how often the server ran these checks). Fury's two buffs (57779, 87506) last until
