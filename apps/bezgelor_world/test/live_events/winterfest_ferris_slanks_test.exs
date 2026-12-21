@@ -8,6 +8,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest.Steps do
   def on_signal(:succeed, {event, objective}, _ctx),
     do: [{:public_event, :succeed, event, objective}]
 
+  # The run is over (a result) or a step fails, as the zone does when a group wins, loses or a game master ends it.
+  def on_signal(:complete, {event, result}, _ctx), do: [{:public_event, :complete, event, result}]
+
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -86,7 +92,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   defp definition do
     real = BezgelorWorld.PublicEvent.Definitions.get(@event)
     others = Enum.take(real.run.finished -- [@gather], real.run.draw - 1)
-    BezgelorWorld.MallRunStations.with_finished(real, [@gather | others])
+    run = BezgelorWorld.MallRunStations.with_finished(real, [@gather | others])
+    # (a test that wants an empty run reset in seconds, not in the 3 minutes it waits)
+    case Process.get(:idle_reset_ms) do
+      nil -> run
+      ms -> Map.put(run, :idle_reset_ms, ms)
+    end
   end
 
   defp zone do
@@ -771,5 +782,89 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     assert on(zone, @captures) == 1, "a dead player caught a slank"
     assert %{status: :active} = objective(zone, @captures)
     assert script_errors(zone) == []
+  end
+
+  # -- the station's end, however it comes -------------------------------------------------
+
+  # The station is running: a nest is destroyed (its Nest Slanks are out), a Festive Slank is caught (it lies in
+  # its net) and the others walk. Returns the netted slank and the Festive Slanks' positions as they walk.
+  defp running_station(zone, player) do
+    nest = zone |> nest_units() |> hd()
+    press_nest(zone, player, nest)
+
+    assert eventually(fn -> count(zone, @nest_slank) == FerrisSlanks.per_nest() end, 5_000) ||
+             flunk("the nest let no Nest Slanks out")
+
+    before = positions(zone, @festive)
+    Process.sleep(3_000)
+
+    assert moved(before, positions(zone, @festive)) > 0,
+           "the Festive Slanks do not walk while the station runs"
+
+    a = unit(zone, @festive)
+    capture(zone, player, a, @throw, @captures)
+
+    assert eventually(fn -> aura?(zone, a.entity.guid) end, 3_000) ||
+             flunk("the slank is not netted")
+
+    a
+  end
+
+  # What the end of the station does, whatever ended it: no Nest Slank is left, the net is off the slank that was
+  # caught (the slank itself is still there: its 5.5 s are not over), and the others stand where they are.
+  defp assert_station_over(zone, a) do
+    assert eventually(fn -> count(zone, @nest_slank) == 0 end, 5_000) ||
+             flunk("#{count(zone, @nest_slank)} Nest Slanks are left when the station is over")
+
+    assert eventually(
+             fn ->
+               Instance.get_creature(zone, a.entity.guid) != nil and
+                 not aura?(zone, a.entity.guid)
+             end,
+             3_000
+           ) || flunk("the slank is still in its net after the station")
+
+    stand = positions(zone, @festive)
+    Process.sleep(3_000)
+
+    assert moved(stand, positions(zone, @festive)) == 0,
+           "the Festive Slanks walk on after the station"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the run finishing ends the station: the Nest Slanks go, the nets come off, the slanks stand" do
+    {zone, player} = at_the_ferris_wheel()
+    a = running_station(zone, player)
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:complete, {@event, :success}])
+    assert_station_over(zone, a)
+  end
+
+  test "the run failing ends the station the same way" do
+    {zone, player} = at_the_ferris_wheel()
+    a = running_station(zone, player)
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:complete, {@event, :failure}])
+    assert_station_over(zone, a)
+  end
+
+  test "the capture step failing ends the station the same way" do
+    {zone, player} = at_the_ferris_wheel()
+    a = running_station(zone, player)
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:fail, {@event, @captures}])
+    assert_station_over(zone, a)
+  end
+
+  test "everybody leaving ends the station when the empty run is reset" do
+    Process.put(:idle_reset_ms, 2_000)
+    {zone, player} = at_the_ferris_wheel()
+    a = running_station(zone, player)
+
+    Instance.leave(zone, player)
+    _ = Instance.info(zone)
+
+    assert_station_over(zone, a)
   end
 end
