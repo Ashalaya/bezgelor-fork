@@ -169,7 +169,10 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         [%{id: 3930, state: 1, objectives: [0, 0, 0, 0]}] ++
         # And 6734 accepted: the Q6734 Outside Teleporter (59571) into the Tideborn tower is lit only then
         # (Creature2 prerequisiteIdPriority00 13048, 6734 not unknown).
-        [%{id: 6734, state: 1, objectives: [1, 0]}]
+        [%{id: 6734, state: 1, objectives: [1, 0]}] ++
+        # And 6882 with its panel used: the Exit Teleporter (33884) of the Recombination Chamber is lit only then
+        # (Creature2 prerequisiteIdPriority00 12104, objective 2 of 6882 done).
+        [%{id: 6882, state: 1, objectives: [1, 1, 1, 0]}]
 
     for quest <- seeds,
         do: MemoryStore.save_quest(@character_id, Map.merge(quest, %{flags: 2, reset: nil}))
