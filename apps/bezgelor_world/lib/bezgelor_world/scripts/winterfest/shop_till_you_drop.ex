@@ -353,7 +353,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
     for {guid, load} <- carried, load != [], action <- load_off(guid, load, ctx), do: action
   end
 
-  defp load_off(guid, load, ctx), do: slow_actions(guid, load, [], ctx) ++ meter_actions(guid, load, [])
+  defp load_off(guid, load, ctx),
+    do: slow_actions(guid, load, [], ctx) ++ meter_actions(guid, load, [])
 
   # The gift's own activate spell, played on the shopper who picked the gift up: its look and its sound.
   defp pickup_actions(guid, cid) do

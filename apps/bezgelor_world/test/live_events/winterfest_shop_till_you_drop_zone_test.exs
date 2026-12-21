@@ -616,9 +616,12 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     )
 
     holders = Enum.filter([first, second], &(load_slows(zone, &1) != []))
+
     assert length(holders) == 1,
            "the gift went to #{length(holders)} shoppers, not one: #{inspect(Enum.take(actions(zone), -12))}"
+
     [other] = [first, second] -- holders
+
     assert meter_values(zone, other) == [] or List.last(meter_values(zone, other)) == 0.0,
            "the shopper who lost the gift carries weight: #{inspect(meter_values(zone, other))}"
 
@@ -863,8 +866,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     # Spell4 77927 (Heavy Hardware - Heavy Slow): a percentage on property 100, the move-speed
     # multiplier.
     modifier = modifier_of(zone, player, @heavy_slow)
+
     assert modifier.property == 100,
            "the heavy slow does not modify the move speed: #{inspect(modifier)}"
+
     assert_in_delta modifier.percentage, 0.85, 0.001
 
     assert script_errors(zone) == []
@@ -898,9 +903,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     {pad, from, to}
   end
 
-  test "a shopper running across a pad in one movement step gets the boost: 78054 at 1.5 move speed", %{
-    id: id
-  } do
+  test "a shopper running across a pad in one movement step gets the boost: 78054 at 1.5 move speed",
+       %{
+         id: id
+       } do
     zone = zone(4_331)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -957,9 +963,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "an open station's pad carries the Speed Boost Aura (80273) itself; the shopper never has it", %{
-    id: id
-  } do
+  test "an open station's pad carries the Speed Boost Aura (80273) itself; the shopper never has it",
+       %{
+         id: id
+       } do
     zone = zone(4_334)
     player = enter_player(zone, id)
     open_shop(zone, player)
@@ -977,7 +984,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a pad gives nothing while its station is closed: a run across it gives no boost", %{id: id} do
+  test "a pad gives nothing while its station is closed: a run across it gives no boost", %{
+    id: id
+  } do
     zone = zone(4_335)
     player = enter_player(zone, id)
     greet(zone, player)

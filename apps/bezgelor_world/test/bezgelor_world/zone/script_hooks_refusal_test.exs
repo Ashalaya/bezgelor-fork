@@ -34,7 +34,10 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
     state = zone_with(@shop, %{carried: %{1 => full_load()}})
 
     assert ScriptHooks.use_refused?(state, 1, @light)
-    refute ScriptHooks.use_refused?(state, 2, @light), "another shopper's empty hands were refused"
+
+    refute ScriptHooks.use_refused?(state, 2, @light),
+           "another shopper's empty hands were refused"
+
     refute ScriptHooks.use_refused?(state, 1, @chest), "a unit that is not a gift was refused"
   end
 
