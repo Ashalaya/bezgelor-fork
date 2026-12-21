@@ -52,13 +52,17 @@ defmodule BezgelorCore.WallClockTest do
   end
 
   test "offset_to_day/2 measures from the reading the caller took, so one read sets the clock" do
-    from = ~U[2026-12-19 09:00:00Z]
+    # The reading and the dates named come from the system clock: the offset is applied to the real
+    # clock, so a fixed date would hold on one day only.
+    from = DateTime.utc_now()
+    ahead = %{DateTime.add(from, 4, :day) | hour: 12, minute: 0, second: 0, microsecond: {0, 0}}
+    behind = %{DateTime.add(from, -3, :day) | hour: 23, minute: 0, second: 0, microsecond: {0, 0}}
 
-    assert WallClock.offset_to_day(~U[2026-12-23 12:00:00Z], from) == 4 * @day, "forward"
-    assert WallClock.offset_to_day(~U[2026-12-16 23:00:00Z], from) == -3 * @day, "back"
+    assert WallClock.offset_to_day(ahead, from) == 4 * @day, "forward"
+    assert WallClock.offset_to_day(behind, from) == -3 * @day, "back"
 
-    WallClock.put_offset!(WallClock.offset_to_day(~U[2026-12-23 12:00:00Z], from))
-    assert DateTime.to_date(WallClock.now()) == ~D[2026-12-23]
+    WallClock.put_offset!(WallClock.offset_to_day(ahead, from))
+    assert DateTime.to_date(WallClock.now()) == DateTime.to_date(ahead)
   end
 
   test "a clock reading taken before the daily reset still sets the day it names" do
