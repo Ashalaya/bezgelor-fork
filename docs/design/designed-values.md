@@ -14955,6 +14955,12 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
   organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
   and 19), `Scripts.EvilFromTheEther`. Status: guess.
+- **Evil from the Ether: Katja over the bridge (Creature2 71832).** Reference: she is a captured unit (NexusForever's world
+  database, phase 18, y -830.0, no floor under her), and two retail recordings (YouTube 6EhTLSa2Va0, about 30:40, and
+  RrIAwoKSI70, about 17:30) show her hanging there, tied by a beam to the large portal behind her (71134), and only the Katja
+  who fights once the self-destruct is set. She is sent at her own height (`keep_height`), holds Spell4 81640 to that portal
+  every second as the organisms do, and is taken away as phase 22 brings the boss (71037). Where: `Scripts.EvilFromTheEther`.
+  Status: reference (the place, the beam, her leaving), guess (that the beam is 81640; the moment she leaves).
 - **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
   tracker of three retail recordings (YouTube 6EhTLSa2Va0, MoZML8Iff-I and RrIAwoKSI70) shows "Restore Teleporter
   functions", then "Find the Teleporter", then "Defeat the Etheric Organisms", then "Teleport to the upper deck"; a fourth
