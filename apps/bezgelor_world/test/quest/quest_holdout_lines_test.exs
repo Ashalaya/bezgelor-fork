@@ -1,0 +1,167 @@
+defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
+  @moduledoc """
+  The lines of a quest's holdout (`BezgelorData.QuestHoldouts`, a record's `lines`; said by
+  `BezgelorWorld.Scripts.PathHoldout`): each is said at its time, also when another line of the same text is due in the
+  same wave, and a line can be a Datachron call (a CommunicatorMessages row) to the players who take part. The record
+  here is the test's own: a step of the client's tables, played in an empty zone.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.QuestHoldouts
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.PathHoldout
+
+  defmodule Starter do
+    @moduledoc false
+    use BezgelorWorld.Script, name: "LinesTestStarter"
+
+    @impl true
+    def on_signal({:run, plan, players}, _data, _ctx),
+      do: [
+        {:start_script, {:quest_holdout, plan.objective_id}, PathHoldout,
+         %{plan: plan, participants: players, position: plan.position, beacon: nil}}
+      ]
+
+    def on_signal(_name, _data, _ctx), do: :ok
+  end
+
+  # A step of the client's tables of a Defend event with three waves (581): "Brawn and Brains" (9183), its first step.
+  @quest 9183
+  @step 17_859
+  @place {100.0, 0.0, 100.0}
+  @attacker 62_741
+  # Two Epsilon Squad scientists, a line of theirs, and Professor Stephanus' Datachron call (CommunicatorMessages)
+  @first 57_218
+  @second 57_220
+  @assistance 596_925
+  @call 7_189
+
+  @patience 30_000
+
+  setup do
+    id = 99_000 + 10 * System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    world_id = 975_000 + System.unique_integer([:positive])
+    zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Starter, nil}])
+    Application.put_env(:bezgelor_world, :holdout_time_scale, 0.05)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+    {:ok, id: id, zone: zone}
+  end
+
+  test "a line names a creature's text, or a CommunicatorMessages row" do
+    plan = QuestHoldouts.from_record(record())
+
+    assert [
+             %{on: :start, message: @call, creature_id: nil, text_id: nil},
+             %{on: {:wave, 0}, creature_id: @first, text_id: @assistance, message: nil},
+             %{on: {:wave, 0}, creature_id: @second, text_id: @assistance, message: nil}
+           ] = plan.lines
+  end
+
+  test "two lines of one text due in the same wave are both said, each by its speaker", %{
+    id: id,
+    zone: zone
+  } do
+    guid = ready(zone, id)
+    run(zone, record(), guid)
+
+    for speaker <- [@first, @second] do
+      assert eventually(fn -> said?(zone, speaker, @assistance) end, @patience), "#{speaker}"
+    end
+  end
+
+  test "a CommunicatorMessages row is the Datachron call to who takes part", %{id: id, zone: zone} do
+    guid = ready(zone, id)
+    run(zone, record(), guid)
+    assert await_call(@call)
+    assert Enum.any?(actions(zone), &match?({_, {:talking_head, [^guid], {:message, @call}}}, &1))
+  end
+
+  defp record do
+    {x, y, z} = @place
+
+    %{
+      "objective_id" => @step,
+      "quest_id" => @quest,
+      "name" => "test",
+      "place" => [x, y, z],
+      "start" => %{"on" => "use", "creature_id" => 56_101},
+      "clear_pause_ms" => 1_000,
+      "waves" => [[[@attacker, 1]], [[@attacker, 1]], [[@attacker, 1]]],
+      "lines" => [
+        %{"message" => @call, "at_ms" => 0},
+        %{
+          "on" => "wave",
+          "wave" => 1,
+          "creature_id" => @first,
+          "text_id" => @assistance,
+          "at_ms" => 1_000
+        },
+        %{
+          "on" => "wave",
+          "wave" => 1,
+          "creature_id" => @second,
+          "text_id" => @assistance,
+          "at_ms" => 2_000
+        }
+      ]
+    }
+  end
+
+  # A level 50 player at the place, on the step.
+  defp ready(zone, id) do
+    MemoryStore.save_quest(id, %{
+      id: @quest,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0],
+      checklist: %{},
+      reset: nil
+    })
+
+    {x, y, z} = @place
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 6.0, y, z + 6.0},
+        character: [level: 50, faction_id: 166],
+        health: 5_000_000
+      )
+
+    :ok = BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    guid
+  end
+
+  defp run(zone, record, guid) do
+    [%{id: starter}] = for s <- script_list(zone), s.name == "LinesTestStarter", do: s
+
+    Instance.scripts(
+      zone,
+      {:trigger, starter, :on_signal, [{:run, QuestHoldouts.from_record(record), [guid]}, nil]}
+    )
+
+    assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
+  end
+
+  defp said?(zone, creature_id, text_id),
+    do:
+      Enum.any?(
+        actions(zone),
+        &match?({_, {:say, {:creature_id, ^creature_id}, {_, ^text_id}}}, &1)
+      )
+
+  # A ServerCommunicatorMessage of the row (15 bits, then whether the client checks its conditions).
+  defp await_call(id) do
+    {:ok, row, _} =
+      PacketReader.read_bits(
+        PacketReader.new(await_packet(:server_communicator_message, @patience)),
+        15
+      )
+
+    row == id or await_call(id)
+  end
+end

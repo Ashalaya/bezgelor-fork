@@ -54,7 +54,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @spec on_step?(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: boolean()
   def on_step?(ctx, guid, holdout), do: active?(ctx, guid, holdout, step(holdout))
 
-  @doc "The action that says a line of a holdout: in the chat and over the head, or the bubble alone."
+  @doc """
+  The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, for a line that names
+  a CommunicatorMessages row (`message`), the Datachron call to the players in its `to`.
+  """
+  def say(%{message: message} = line) when is_integer(message),
+    do: {:talking_head, Map.get(line, :to, []), {:message, message}}
+
   def say(%{bubble: true} = line),
     do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}
 
@@ -119,7 +125,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           rested?(s.greeted[h.objective_id], now(ctx)),
           do: h
 
-    greetings = for h <- greeted, action <- lines(h, :approach), do: action
+    greetings = for {h, guids} <- here, h in greeted, action <- lines(h, :approach, guids), do: action
     near = for {h, [_ | _] = guids} <- here, into: %{}, do: {h.objective_id, guids}
     said = for h <- greeted, into: s.greeted, do: {h.objective_id, now(ctx)}
     {muttered, mutters} = mutter(ctx, s.mutters)
@@ -129,7 +135,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   # (a greeting stops when the holdout starts)
-  def on_timer({:line, objective_id, _text_id}, line, ctx) do
+  def on_timer({:line, objective_id, _index}, line, ctx) do
     if line.on == :approach and Context.running?(ctx, {:quest_holdout, objective_id}),
       do: :ok,
       else: [say(line)]
@@ -178,7 +184,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx) do
     state = state(ctx)
     h = QuestHoldouts.get(objective_id)
-    lines = if result == :success, do: lines(h, :won), else: []
+    lines = if result == :success, do: lines(h, :won, players), else: []
 
     rise =
       for pose <- h.poses,
@@ -221,9 +227,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # A point 10 m in front of a place, as a yaw faces (`CreatureCombat.script_face/4` takes it back to the yaw).
   defp front({x, y, z}, {yaw, _pitch, _roll}), do: {x - 10 * :math.sin(yaw), y, z - 10 * :math.cos(yaw)}
 
-  defp lines(h, on) do
-    for %{on: ^on} = line <- h.lines,
-        do: {:timer, {:line, h.objective_id, line.text_id}, Holdout.scale(line.at_ms), line}
+  # Each line on a timer of its own (two of one text are both said); `to` are the players a Datachron call goes to.
+  defp lines(h, on, to) do
+    for {%{on: ^on} = line, i} <- Enum.with_index(h.lines),
+        do: {:timer, {:line, h.objective_id, i}, Holdout.scale(line.at_ms), Map.put(line, :to, to)}
   end
 
   # One line at a time, at random, from each who mutters (`chatter`): `due` is when each speaks next, forgotten when
