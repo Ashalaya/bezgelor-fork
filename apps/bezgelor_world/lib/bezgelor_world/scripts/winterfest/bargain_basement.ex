@@ -108,15 +108,6 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
-  # A shopper who leaves the zone leaves the gravity effect behind.
-  @impl true
-  def on_remove_from_map(%{guid: guid}, ctx) do
-    for spell <- [@device_spell, @renewal_spell], Context.has_aura?(ctx, guid, spell),
-        do: {:remove_aura, guid, spell}
-  end
-
-  def on_remove_from_map(_entity, _ctx), do: :ok
-
   @impl true
   def on_public_event_finish(@event, _result, ctx),
     do: {[], %{Context.state(ctx) | open: nil}}
