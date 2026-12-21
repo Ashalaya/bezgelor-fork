@@ -51,7 +51,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   # How many stations a run draws, and what a member who won `won` of them and stayed to the end is
   # paid (the definition's `reward`).
   defp n(definition \\ definition()), do: Stations.stations_in_run(definition)
-  defp pay(medal, definition \\ definition()), do: Stations.actions(definition, medal)
+  # The pay of the medal the finished run has (its amounts are checked in `MallRunMedalTest`). A run without
+  # a medal is paid nothing, so a test that means to see a pay fails here by name.
+  defp run_pay(e) do
+    tier = PublicEvent.medal_tier(e, 0)
+    assert tier > 0, "the run has no medal: #{PublicEvent.medal_points(e)} of #{inspect(e.thresholds)}"
+    Stations.actions(definition(), medal_name(tier))
+  end
+
   defp paid(guid, cid, actions), do: {guid, cid, actions}
   defp medal_name(1), do: :bronze
   defp medal_name(2), do: :silver
@@ -101,7 +108,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
   defp pays(out), do: for({:run_pay, guid, cid, pay} <- out, do: {guid, cid, pay})
 
-  test "a solo run pays the Main Event and each station won, once, when the run is completed" do
+  test "a solo run pays its medal once, when the run is completed" do
     {e, out} = start(424_242, [@a]) |> stations_only()
 
     # The stations are won, and nothing is paid yet: the pay waits for the end of the run.
@@ -114,7 +121,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert stations == n()
 
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, run_pay(e))]
   end
 
   test "a group of three is paid each, once" do
@@ -123,7 +130,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert e.status == :success
 
     assert Enum.sort(pays(out)) ==
-             Enum.sort(for p <- [@a, @b, @c], do: paid(p.guid, p.character_id, pay(:silver)))
+             Enum.sort(for p <- [@a, @b, @c], do: paid(p.guid, p.character_id, run_pay(e)))
   end
 
   test "a win of a station is its last step, not a kill or a step in the middle of it" do
@@ -157,7 +164,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert pays(out) == []
   end
 
-  test "someone who arrives for the Main Event is paid 25, not the stations before them" do
+  test "someone who arrives for the Main Event is paid the run's medal, as everyone in it" do
     {e, out} = start(11, [@a]) |> stations_only()
 
     {e, o} = PublicEvent.join(e, @b, 20)
@@ -167,8 +174,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert Enum.sort(pays(out)) ==
              Enum.sort([
-               paid(@a.guid, @a.character_id, pay(:silver)),
-               paid(@b.guid, @b.character_id, pay(:silver))
+               paid(@a.guid, @a.character_id, run_pay(e)),
+               paid(@b.guid, @b.character_id, run_pay(e))
              ])
   end
 
@@ -188,7 +195,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, run_pay(e))]
   end
 
   test "a lost run pays nothing, and neither does one that is ended without finishing" do
@@ -222,12 +229,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     second = Run.draw_again(definition(), first)
 
     {e1, out1} = start(100, [@a]) |> stations_only() |> finale(@a.guid)
-    assert pays(out1) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out1) == [paid(@a.guid, @a.character_id, run_pay(e1))]
 
     {e2, out2} = start(second.seed, [@a]) |> stations_only() |> finale(@a.guid)
     assert length(second.stations) == n()
     assert e1.status == :success and e2.status == :success
-    assert pays(out2) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out2) == [paid(@a.guid, @a.character_id, run_pay(e2))]
   end
 
   # What a run draws from `definition`: its stations are the finished ones, `n` of them, each once,
@@ -289,7 +296,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     {e, out} = finale({e, out}, @a.guid)
 
     assert e.status == :success, "the run did not complete: #{e.status}"
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:silver))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, run_pay(e))]
   end
 
   test "a run with both the Basement and the Ferris Wheel finished draws both, in either order, and pays for each" do
@@ -309,7 +316,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
 
     assert e.status == :success, "the run did not complete: #{e.status}"
     # Two stations and no bonus goals score 500 points: bronze (400 to 599), as the thresholds test says.
-    assert pays(out) == [paid(@a.guid, @a.character_id, pay(:bronze, two))]
+    assert pays(out) == [paid(@a.guid, @a.character_id, Stations.actions(two, :bronze))]
   end
 
   # The run with its timed station `lost` lost on time as the game plays it (the registry plays the
