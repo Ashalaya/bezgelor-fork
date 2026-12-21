@@ -168,6 +168,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
         do: {id, station}
   end
 
+  # What a member of the medal `tier` (1 bronze, 2 silver, 3 gold) is paid by the definition.
+  defp pay_of(definition, tier),
+    do: Stations.pay(definition, Enum.at([:bronze, :silver, :gold], tier - 1))
+
   defp paid(id, amount) do
     eventually(fn -> cold_cash(id) == amount end, 5_000) ||
       flunk("shopper #{id} was paid #{cold_cash(id)} ColdCash, not #{amount}")
@@ -266,7 +270,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
       assert length(full.definition.run.stations) == 4
       refute out in List.flatten(full.definition.sequence)
 
-      assert full.run_wins == %{1 => MapSet.new(Stations.finished(definition))}
+      assert Enum.sort(BezgelorWorld.MallRunStations.won_stations(full)) ==
+               Enum.sort(Stations.finished(definition))
 
       # The thresholds are the definition's shares of what the four offer on top of the Main Event.
       main = full.objectives[@main].def.medal_points
@@ -309,16 +314,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
 
     play_main_event(zone, [player, friend])
 
-    for who <- [id, id_b], do: paid(who, Stations.pay(definition, 4))
-
-    # The medal of the same four stations played through without a zone.
-    medal = definition |> played(false) |> PublicEvent.medal_tier(0)
-    assert medal >= 1
+    # The medal of the same four stations played through without a zone, with every goal beside them won
+    # as the zone's wins above win them: the run has won all of its points, so it is gold.
+    medal = definition |> played(true) |> PublicEvent.medal_tier(0)
+    assert medal == 3, "the four stations won in full are #{medal}, not gold"
     assert medals(zone) == %{id => medal, id_b => medal}
+    for who <- [id, id_b], do: paid(who, pay_of(definition, medal))
 
     for who <- [player, friend], do: leave_by_portal(zone, who)
     assert eventually(fn -> Instance.player_count(zone) == 0 end, 5_000)
-    for who <- [id, id_b], do: paid(who, Stations.pay(definition, 4))
+    for who <- [id, id_b], do: paid(who, pay_of(definition, medal))
     assert script_errors(zone) == []
   end
 
@@ -345,8 +350,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
     end
 
     play_main_event(zone, [player])
-    paid(id, Stations.pay(definition, 5))
     assert %{^id => medal} = medals(zone)
+    paid(id, pay_of(definition, medal))
     assert medal >= 1, "a run with one station out of time has no medal"
 
     leave_by_portal(zone, player)
@@ -376,7 +381,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
     end
 
     play_main_event(zone, [player])
-    paid(id, Stations.pay(definition, 5))
+    %{^id => medal} = medals(zone)
+    paid(id, pay_of(definition, medal))
     leave_by_portal(zone, player)
     assert script_errors(zone) == []
   end

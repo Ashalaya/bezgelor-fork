@@ -3,7 +3,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   The Bargain Basement played in a real zone: the plushies float and are taken by touching them, for
   everybody, only while the count (4485) is open; the announcer speaks at the recorded moments; the four
   minutes (4608) end nothing: the count stays open until forty plushies are gathered, the station is then
-  won and paid like one done in time, and only the clock's own medal points are missing (in the recordings
+  won and counted in the run's medal (a station alone pays nothing: a run pays by its medal, once, at its
+  finish), and only the clock's own medal points are missing (in the recordings
   of the SuperMall a group gathered on for about 5:20 and the run went on); the gravity device lifts a
   shopper and stays; and the station played a second time in the same instance finds its plushies again,
   at their height.
@@ -148,10 +149,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     await_status(zone, @plushies, :active)
   end
 
-  # The stations each character has won in the running run.
+  # The Bargain Basement's station is done when its last step (the plushies) has succeeded.
   defp wins({world_id, instance_id}) do
     state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
-    state.public_events.events[@event].run_wins
+
+    for {id, o} <- state.public_events.events[@event].objectives,
+        id == @plushies and o.status == :succeeded,
+        into: MapSet.new(),
+        do: id
   end
 
   # The four minutes are over: their start is set back by that much.
@@ -171,7 +176,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     end)
   end
 
-  test "the four minutes run out: the plushies go on to forty, and it is a station won and paid as one" do
+  test "the four minutes run out: the plushies go on to forty, and a Basement alone pays nothing (a run pays by its medal at the finish)" do
     zone = zone()
     id = 976_900_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
@@ -195,13 +200,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
 
     assert objective(zone, @plushies).count == 10
     assert status(zone, @showroom_gather) == :inactive
-    assert wins(zone) == %{}, "a store nobody emptied is won: #{inspect(wins(zone))}"
+    assert wins(zone) == MapSet.new(), "a store nobody emptied is done: #{inspect(wins(zone))}"
 
     collect(zone, player, rest)
     await_status(zone, @plushies, :succeeded)
     assert objective(zone, @plushies).count == 40
     assert status(zone, @clock) == :failed, "the missed time limit was made good"
-    assert wins(zone) == %{id => MapSet.new([@gather])}
+    assert wins(zone) == MapSet.new([@plushies])
 
     succeed(zone, @showroom_gather)
     succeed(zone, @main)
@@ -213,10 +218,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert told -- [{638_728, @announcer}] ==
              for(line <- [638_724, 638_753, 638_751], do: {line, @announcer})
 
-    won = Stations.pay(Stations.definition(), 1)
-
-    assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
-             flunk("a late Basement was paid #{cold_cash(id)}, not the #{won} of a station won")
+    # A station won alone pays nothing: the run pays its medal once, at the finish.
+    assert Stations.pay(Stations.definition(), :bronze) == 10
+    assert cold_cash(id) == 0, "a Basement alone paid #{cold_cash(id)}"
 
     assert script_errors(zone) == []
   end
@@ -243,10 +247,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     |> Enum.sort()
   end
 
-  test "in time, twice in one instance: the announcer speaks, each plushie is taken once, and the second run finds all forty at their height" do
+  test "in time, twice in one instance: each run pays its bronze medal (10) at its finish, not per station, and the second run finds all forty at their height" do
     zone = zone()
     {id, player} = shopper(zone)
-    won = Stations.pay(Stations.definition(), 1)
 
     for run <- 1..2 do
       start(zone, player)
@@ -273,8 +276,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       assert told -- [{638_728, @announcer}] ==
                for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
 
-      assert eventually(fn -> cold_cash(id) == run * won end, 3_000) ||
-               flunk("run #{run} paid #{cold_cash(id)}, not #{run * won}")
+      # The run finished with success (finish_run) and so with a medal: bronze, 10 ColdCash, paid once at its
+      # finish, on top of the earlier runs. The Basement pays nothing of its own (the run's pay is the medal's).
+      bronze = Stations.pay(Stations.definition(), :bronze)
+      assert eventually(fn -> cold_cash(id) == run * bronze end, 3_000) ||
+               flunk("run #{run} paid #{cold_cash(id)}, not #{run * bronze} (bronze per finished run)")
 
       if run == 1 do
         assert {:ok, _} = Instance.leave(zone, player)

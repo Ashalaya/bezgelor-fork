@@ -81,14 +81,100 @@ defmodule BezgelorWorld.MallRunStations do
     min(run.draw || length(run.finished), length(run.finished))
   end
 
-  @doc "What a member who won `won` stations and was there for the Main Event is paid, from `run.reward`."
-  def pay(definition, won) do
-    reward = definition.run.reward
-    reward["station"] * won + reward["main_event"]
+  @doc """
+  What a member is paid for a completed run of `medal` (`:gold`, `:silver` or `:bronze`): the reward
+  actions `BezgelorWorld.PublicEvent.Run.payout/2` gives, read from `run.reward`. The medal is the run's
+  group medal, so a member who arrived late gets the same actions.
+  """
+  def actions(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: BezgelorWorld.PublicEvent.Run.payout(definition, tier(medal))
+
+  @doc "The ColdCash a run of `medal` pays (`run.reward`, by medal)."
+  def pay(definition, medal) when medal in [:gold, :silver, :bronze],
+    do: definition.run.reward[Atom.to_string(medal)]
+
+  defp tier(:bronze), do: 1
+  defp tier(:silver), do: 2
+  defp tier(:gold), do: 3
+
+  @doc """
+  The medal the run in `zone` has, as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`):
+  `%{tier, points, thresholds}`, tier 0 when the run has no medal. It is read from the running event or the
+  finished one, which the zone keeps as its last summary until it is restarted, so call it before a restart.
+  """
+  def run_medal(zone) do
+    list = activity(zone, :public_events)
+
+    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
+      %{run_medal: %{} = medal} -> medal
+      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+    end
   end
 
-  @doc "What a member who arrived for the Main Event is paid."
-  def main_event_pay(definition), do: definition.run.reward["main_event"]
+  @doc """
+  The medal the run in `zone` has and what a member is paid for it: `{medal, amount}`, `medal` `:bronze`,
+  `:silver` or `:gold`, `amount` the ColdCash of `run.reward` for that medal. Read this, not a number, so a
+  test follows the stations the run drew.
+  """
+  def medal_pay(zone) do
+    %{tier: tier} = medal = run_medal(zone)
+
+    if tier < 1,
+      do:
+        flunk(
+          "the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}"
+        )
+
+    medal_name = Enum.at([:bronze, :silver, :gold], tier - 1)
+    {medal_name, pay(definition(), medal_name)}
+  end
+
+  # The bonus goals of the drawn stations that a player wins in a zone: the Ferris Wheel Heights' nests and
+  # Mall Slank (opened by its gather), and the Shop's and the Doorbuster's time goals (settled by their wins).
+  @bonus_goals [4488, 4489, 4602, 4559]
+
+  @doc """
+  The bonus goals a player wins in a run, as the stations' own tests win them: each one that is open is
+  succeeded (a step played elsewhere, as `trigger/4` does for the Ferris Wheel's nests). Returns each goal's
+  status after, so a test asserts the goals were won, not only asked for.
+  """
+  def win_bonuses(zone) do
+    for goal <- @bonus_goals do
+      if objective_status(zone, goal) == :active,
+        do: assert(:ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, goal}]))
+
+      {goal, objective_status(zone, goal)}
+    end
+  end
+
+  defp objective_status(zone, id) do
+    case Enum.find(activity(zone, :public_events).running, &(&1.id == @event)) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:status]
+    end
+  end
+
+  @doc """
+  The stations of the drawn run `e` (a `PublicEvent` with a run) that are won: every objective of the station's last
+  step has succeeded, and its time goal (`run.time_goals`) has not failed. A station whose clock ran out is won
+  when its steps are (the clock costs only its bonus). Returns station ids in the drawn order.
+  """
+  def won_stations(e) do
+    statuses = Map.new(e.objectives, fn {id, o} -> {id, o.status} end)
+
+    for group <- e.definition.run.stations,
+        station = Run.station_id(e.definition, group),
+        Run.station_done?(e.definition, station, statuses),
+        not timed_out?(e, station, statuses),
+        do: station
+  end
+
+  defp timed_out?(e, station, statuses) do
+    case Run.time_goal(e.definition, station) do
+      nil -> false
+      goal -> Map.get(statuses, goal) == :failed
+    end
+  end
 
   @doc "The station ids a run of `definition` may draw."
   def finished(definition), do: definition.run.finished
@@ -349,6 +435,7 @@ defmodule BezgelorWorld.MallRunStations do
   @doorbuster_gather 4537
   @doorbuster_marker 48_965
   @doorbuster_clock 4559
+  @first_store 4502
   # Each store's step, its door and its presents, in the order they open.
   @doorbuster_stores [
     {4502, 68_250, 68_190},
@@ -487,6 +574,13 @@ defmodule BezgelorWorld.MallRunStations do
 
     for {step, door, present} <- @doorbuster_stores do
       await_status(zone, step, :active)
+
+      # The clock opens eight seconds after the first store does, while a store is open (the script's own
+      # timer, `Scripts.Winterfest.Doorbuster`): a player meets it there, so the run waits for it too. The late
+      # variant has its clock failed already, so it does not wait.
+      if step == @first_store and not late?,
+        do: await_status(zone, @doorbuster_clock, :active, 15_000)
+
       for unit <- alive(zone, door), do: break(zone, player, unit)
 
       presents = alive(zone, present)
@@ -597,13 +691,6 @@ defmodule BezgelorWorld.MallRunStations do
       flunk(
         "objective #{id} counts #{objective_count(zone, id)}, not #{n}: #{inspect(running(zone))}"
       )
-  end
-
-  defp count(zone, id) do
-    case running(zone) do
-      nil -> nil
-      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
-    end
   end
 
   defp alive(zone, creature) do

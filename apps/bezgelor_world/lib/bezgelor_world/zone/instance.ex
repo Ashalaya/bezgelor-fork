@@ -3021,7 +3021,7 @@ defmodule BezgelorWorld.Zone.Instance do
       ) do
     # Re-entering (e.g. back to character select and in again on the same
     # connection) replaces the previous registration.
-    state = drop_player(state, entity.guid, :reenter)
+    state = drop_player(state, entity.guid, :reenter, :reload)
     # Whatever changed its equipment while it was away is read again.
     BezgelorDb.WornCache.invalidate(Map.get(character, :id))
 

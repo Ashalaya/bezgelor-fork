@@ -276,7 +276,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
              )
 
     finish_run(zone)
-    won = Stations.pay(Stations.definition(), 1)
+    {_medal, won} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
              flunk("paid #{cold_cash(id)}, not #{won}")
@@ -308,10 +308,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     refute 635_731 in told
 
     finish_run(zone)
-    won = Stations.pay(Stations.definition(), 1)
+    {_medal, won} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
-             flunk("a late Doorbuster was paid #{cold_cash(id)}, not the #{won} of a station won")
+             flunk("a late Doorbuster was paid #{cold_cash(id)}, not the #{won} of its medal")
 
     assert script_errors(zone) == []
   end
@@ -353,10 +353,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
            "the clock's #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
              "#{PublicEvent.medal_points(late)} late"
 
-    assert in_time.run_wins == %{1 => MapSet.new([@gather])}
+    assert BezgelorWorld.MallRunStations.won_stations(in_time) == [@gather]
 
-    assert late.run_wins == in_time.run_wins,
-           "a late Doorbuster is not won: #{inspect(late.run_wins)}"
+    assert BezgelorWorld.MallRunStations.won_stations(late) == [@gather],
+           "a late Doorbuster is not won as the in-time one is: #{inspect(BezgelorWorld.MallRunStations.won_stations(late))}"
 
     assert Run.time_goal(Stations.definition(), @gather) == nil
   end
@@ -631,23 +631,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
   test "a second run in the same mall has its doors and presents again, and can be won" do
     zone = zone()
     {id, player} = shopper(zone)
-    won = Stations.pay(Stations.definition(), 1)
 
-    for run <- 1..2 do
+    Enum.reduce(1..2, 0, fn run, paid ->
       gather(zone, [player])
       assert_whole(zone, elem(@first_store, 0))
       for store <- @stores, do: empty(zone, player, store)
       finish_run(zone)
 
-      assert eventually(fn -> cold_cash(id) == run * won end, 3_000) ||
-               flunk("run #{run} paid up to #{cold_cash(id)}, not #{run * won}")
+      # Each run is paid the medal it has, so the expected total is the sum of the two runs' pays.
+      {_medal, won} = Stations.medal_pay(zone)
+      paid = paid + won
+
+      assert eventually(fn -> cold_cash(id) == paid end, 3_000) ||
+               flunk("run #{run} paid up to #{cold_cash(id)}, not #{paid}")
 
       if run == 1 do
         assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
         _ = Instance.info(zone)
         enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
       end
-    end
+
+      paid
+    end)
 
     assert script_errors(zone) == []
   end

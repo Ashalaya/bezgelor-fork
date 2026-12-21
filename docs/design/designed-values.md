@@ -11604,8 +11604,8 @@ four minutes (4608), with five optional Golden Protostar Bobbleheads (4572) besi
 
 - `The station's four-minute gate (4608) opens beside the count (4485) and is met with it; the optional bobbleheads (4572) open with the count too and stay open: they are optional, are not met with the station and are never closed by it` — the objectives' client rows: 4608 and 4572 both carry the area of 4485 (WorldLocation2 51215) and the optional category, and 4608's `failureTimeMs` is 240,000; the step order and the areas are the 679 definition's — definition 679 `alongside`, `succeed_with` — derived
 - `The gate may run out without failing the run and is not one of the steps the run waits for` — the other stations' timed bonuses (4543, 4559, 4647, 4570, 4509) are listed the same way: an optional goal that failed must not end the run, and a TimedWin must not hold up the sequence — definition 679 `may_fail`, `not_required` — derived
-- `When the four minutes have run out, the store stays open: the count goes on to its forty plushies, the station is then won and paid like one done in time, and only the 100 medal points of 4608 are lost` (2026-12-20; replaces the 2026-12-19 rule that closed the store when the clock ran out) — the recordings: a Basement went on past 4:00 until the forty were gathered, about 5:20, and ended with the ordinary line (LocalizedText 638751) rather than the bonus one (638755); no recorded station whose clock ran out closed or ended the run — definition 679 `run.time_goals` (no entry for 4609), `test/live_events/winterfest_bargain_basement_zone_test.exs` — derived
-- `A station's reward depends only on its gating objective (Last One in Stock 4481 with 4645); the optional objectives (4525, 4572, 5122), AutoMania's clock 4527 and the Bargain Basement's clock 4608 are credited for display and change no reward` — the client makes the optionals optional (category Optional, flag 0x04) and the gates required; that the reward follows the gate alone is our reading of the tracker retail showed — definitions of the stations' objectives — guess
+- `When the four minutes have run out, the store stays open: the count goes on to its forty plushies, the station's last step succeeds, and the run's points lack only the 100 medal points of 4608` (2026-12-20; replaces the 2026-12-19 rule that closed the store when the clock ran out) — the recordings: a Basement went on past 4:00 until the forty were gathered, about 5:20, and ended with the ordinary line (LocalizedText 638751) rather than the bonus one (638755); no recorded station whose clock ran out closed or ended the run — definition 679 `run.time_goals` (no entry for 4609), `test/live_events/winterfest_bargain_basement_zone_test.exs` — derived
+- `A station's gating objective (Last One in Stock 4481 with 4645) is its required step; the optional objectives (4525, 4572, 5122), AutoMania's clock 4527 and the Bargain Basement's clock 4608 add their medal points to the run's points and so can change the medal, but no station pays by itself (pay by medal, the pay section of the Winterfest run)` — the client makes the optionals optional (category Optional, flag 0x04) and the gates required; that the reward follows the gate alone is our reading of the tracker retail showed — definitions of the stations' objectives — guess
 - `The forty Golden Plushies (Creature2 68341) float from 0.6 to 5.8 m above the floor: twelve along the store's outer wall (40 m round WorldLocation2 51215), twenty-four over three shelf rows 18 m apart, four above the round carpet; twenty of them are within a jump alone and the 2.0 m touch sphere (2.5 m + 2.0 m = 4.5 m), twenty only with the gravity device (5.4 m + 2.0 m); the store's ceiling is taken as 6.0 m above the floor; the five Golden Protostar Bobbleheads (68415) stand in the store's corners and by its back wall` — retail: plushies float inside a ring from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows (recordings I 12:16-15:04, H 24:10, J 1:15:30); the client names no spot, no height and no ceiling (the instance has no terrain file; the floor is the y the mall places its other units at), so the places and heights are chosen so that every plushie can be reached (`test/live_events/winterfest_bargain_basement_test.exs` computes the reach from the client's jump values and the sphere) — `instances/protostar-supermall.json` — guess
 - `A plushie is taken by running or jumping through a sphere of 2.0 m round it (its ring, about 1.0 m +-0.4 m in the recordings, and the player's hit radius, 1.0 m), for every shopper, only while the count (4485) is open; it does not move, and a press of it counts for nothing (it has no key)` — retail: running or jumping through one takes it, no key and no cast, and the plushies do not flee (recordings, Bargain Basement); the ring was measured against a player's height, the player's radius is the one the zone gives a player; the sphere replaces the column of 8 m a quest unit passed through has, which would take every plushie above or below at once; this replaces the 2026-12-19 rule that made a shopper within 8 m startle a plushie, and the five-minute rule under which a taken plushie counted again — `Zone.PassThrough.touch_trigger/1`, `test/live_events/winterfest_touch_pickup_test.exs` — guess
 - `The Protostar Gravity Reduction Device (Creature2 68491) stands in the middle of the round carpet and at five more places in the store; using it (1.5 s, range 2 m, text 685209 "Becoming lighter...") gives the player Spell4 80318 for 7 s: JumpHeight x2.15 and GravityMultiplier x0.35, and the device stays for the next use` — the client's rows for the unit and the spell; retail shows one device in the middle and more in the store, used again every 10 to 20 s; the number and the places of the others are not shown — `instances/protostar-supermall.json`, `test/live_events/winterfest_bargain_basement_zone_test.exs` and the definition's `run.units` for 4609, which lists 68491 so that a closed Basement has no device in the mall — guess (places), derived (effect)
@@ -12728,13 +12728,12 @@ Nexus Survival Kit, had been salvaged into materials).
   dump's `item_containers` or `item_salvages`. Recorded retail openings would
   help establish the actual pools, quantities and odds.
 
-- **Winterfest Promotional Pack (85133, silver), Winterfest Bonus Bag
+- **Winterfest Promotional Pack (85133, silver and bronze), Winterfest Bonus Bag
   (85134, gold) and Proto-Bow Collection (85108) give one item per
   opening.** One roll per bag, one kind of item, no currency: no opening
   seen in the recordings (7 packs, 4 bags) paid ColdCash, gold or any
   other currency. `Crafting.LootBags.roll_pick/3` picks a group by weight,
-  then one alternative of the group with equal chance. Bronze has no bag:
-  none was seen.
+  then one alternative of the group with equal chance. The silver and bronze medals give the Promotional Pack (bronze is the owner's decision, not retail).
 
   | Bag | Group | Weight | Mark |
   |---|---|---|---|
@@ -18719,28 +18718,61 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   from the run that ended (`Run.draw_again/3`), so leaving the mall and coming back does not play the same five
   stations again. The zone keeps each event's seed and its play count across the reset, because a finish drops
   the event's meta. Status: designed; the resetting itself is the contributed script's.
-- **The pay: 10 ColdCash for each station won and 25 for the Main Event, paid when the run is completed, on every
-  completed run** (owner's decision, 2026-12-19: "Pay on every completed run, like retail"; the retail source is
-  the Winterfest guide at scififantasynetwork.com/wildstar-winterfest-event, archived 2016; the amounts are our
-  design). A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when
-  every objective of its last step succeeds and the station's time goal (`run.time_goals`: none for the
-  five stations of today) has not failed: a
-  station whose minutes ran out is closed so the run goes on, and is not won. The run pays when 4577 succeeds, to each member of the event at that moment: 25 plus 10 for
-  each station won while they were a member (counted in the event by character id, so a short disconnect does not
-  lose it); with the three finished stations a completed run pays 55. Someone who arrives for the Main Event is paid
-  25 and nothing for the stations before them; someone
-  who left before the end is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the
-  middle of a station, a station's optional objectives and a Main Event stage on their own pay nothing, and a kill
-  is progress, never a win. There is no daily limit and nothing is stored: a second completed run pays again, and
-  a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one quick station, leaving
-  and starting over for 10 each time. The amounts and the currency (ColdCash, CurrencyType 9, capped at 5,000)
-  are data in the 679 entry's `run.reward`. The event's own end-of-event reward (the medal tier's loot and the
-  achievement of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`,
-  `Run.station_won/2`, `PublicEvent.run_step_won/2` and `Zone.PublicEvents` (`{:run_pay, ...}` to the player's
-  ordinary reward path). Status: designed.
+- **The pay: by the run's medal, once at the end of every completed run, to each member present** (the retail pay,
+  "follow retail", owner's decision 20 Dec 2026; it replaces 10 ColdCash per station won and 25 for the Main Event on
+  this branch). The 679 entry's `run.reward` holds the amounts by medal; `PublicEvent.Run.payout/2` gives the reward
+  actions and the zone hands them to the ordinary reward path. No daily limit; nothing is stored.
+  - **ColdCash by medal, gold 30, silver 20, bronze 10, capped at 5,000 ColdCash** (CurrencyType 9). A run pays the medal it ends with (the group's points). Gold 30 and silver 20 are **seen**: the recorded runs show
+    "You've earned Gold rewards!" with 30 and "You've earned Silver rewards!" with 20, all at once when the last boss
+    dies, nothing per station. **Bronze 10 is the owner's decision** (no recording shows a bronze run), with the bronze pack below.
+  - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
+    a guess. Paid as account currency 6 with the source `{:public_event, 679}`: the ledger's reason is "public_event"
+    and its details name public event 679 (`public_event_id`), not a quest.
+  - **Bags: gold the Winterfest Bonus Bag (Item2 85134), silver and bronze the Winterfest Promotional Pack (85133), one each.**
+    Gold and silver are **seen** in the recordings with those medals. Bronze gives the Promotional Pack: the owner's
+    decision, not retail. Basis: the pack's client text, "For your participation in our fabulous holiday!", where the
+    Bonus Bag's is "for excelling". What a bag holds is ours ("Winterfest Promotional Pack" above).
+  - **Who is paid: the members present when the run finishes, and only them.** A member leaves the run's event in the
+    same callback that removes the player from the zone (a logout, a dropped connection, a portal), so the finish pays
+    everyone who is still there and no one else. A member who dropped out before the last kill and whose partner
+    finished the run while they were gone gets **no pay**, and the run pays the partner once. A member who comes back
+    before the run ends and finishes it is paid once. A member who finishes the run and then leaves is paid once, at the
+    finish. A member who joined less than one tick before the finish is not a member yet, and is not paid.
+    A portal leave (`Instance.transfer_out`) ends a run with nobody left in it; a lost connection (`Instance.leave`, or
+    the connection's `:DOWN`) does not: the member goes on the zone's `away` list and the run waits until the empty
+    instance unloads (the map script resets event 679 when the last player leaves for good, not when a connection drops).
+    The run pays on any successful finish, a GM's advance included. This is the rule every public event follows (its reward goes to the members at the finish), not a
+    Winterfest exception, and it is what `run.ex` states. Basis: the engine's rule, not a retail recording; no
+    recording shows a drop-out. Where: `PublicEvent.leave/3` (members) and `Zone.PublicEvents` (`{:run_pay, ...}`).
+  - **Renown: not paid by the run.** One recorded silver run (E, two players) shows 7 Renown and F (three players) some;
+    no run played alone shows any, so it is read as the group's own Renown and not as the run's pay.
+  - **Signature accounts: 25% more ColdCash, rounded down** (20 gives 25, 30 gives 37, both seen): `Run.signature/1`,
+    applied by the zone to the run's ColdCash only.
+  - **Elder Points: not paid.** Our server has no Elder Points anywhere (no storage, no award, no packet
+    other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
+    1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
+    does not add.
+  - **Thresholds: our choice, as shares of the run's own bonus pool.** `threshold_shares` is bronze 20, silver 60,
+    gold 80 (percent of the run's bonus points, on top of the Main Event's 300, rounded up). The pool is the run's own:
+    the objectives its drawn finished stations open and offer, with their medal points from the client, and the Main
+    Event's 300 is not in it (`Run.scoring_ids/1`). Stations not finished are never in the pool, and their goals are
+    not scored. Gold at 80 is our choice. The recordings bracket gold for the five-station runs they show (above 1,400
+    and at or below 1,700 of a 1,800 maximum); that bracket is not checked against the current pool. Silver 60 and
+    bronze 20 are not from the rows. A run that finishes every drawn station and the Main Event with no bonus goal is at
+    least bronze on every draw (`mall_run_medal_test.exs`).
+  A **station** is a group of steps, not a step (the 679 entry's `run.stations`). Its goals add their medal points to
+  the run's points when they succeed; a station whose minutes (`run.time_goals`) ran out is closed so the run goes on,
+  and its time goal scores nothing. The pay is for the run, not for a station: a station's points, or its absence, change
+  the medal and pay nothing by themselves. Someone who arrives for the Main Event is paid the run's medal; someone who left before the end
+  is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the middle of a station, a station's
+  optional objectives and a Main Event stage on their own pay nothing, and a kill is progress, never a win. A second
+  completed run pays again, and a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one
+  quick station, leaving and starting over. The event's own end-of-event reward (the medal tier's loot and the achievement
+  of a gold medal) is paid on top, as for any public event. Where: `PublicEvent.Run.payout/2`, `PublicEvent.run_completed`
+  and `Zone.PublicEvents` (`{:run_pay, ...}` to the reward path). Status: designed, retail amounts seen where stated.
 - **Only finished stations are drawn** (2026-12-19): the 679 entry's `run.stations` is the whole pool of the mall's
-  stations, and `run.finished` lists the ids (first steps) of those a run may draw: today 4609 (Bargain Basement),
-  4567 (Ferris Wheel Heights) and 4526 (AutoMania), so a run draws all three, in any order, then the Main Event. The
+  stations, and `run.finished` lists the ids (first steps) of those a run may draw (the entry is the list; this page does
+  not repeat it), and a run draws its stations in any order, then the Main Event. The
   Ferris Wheel Heights and AutoMania are stations like the others: their gathers (4567 and 4526) and their counting
   steps (4566 and 4568 with 5102) are steps of the pool, and each gather opens when the run comes to it, after the
   stations drawn before it (`Scripts.Winterfest.FerrisWheel`, `Scripts.Winterfest.AutoMania`). The client's rows say
@@ -18752,31 +18784,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   which stations a retail run drew; the order and the draw are ours. Status: designed.
 - **The medal of a run: points, with thresholds worked out for each run** (2026-12-19): the 679 entry names
   `"medal": "points"`, as the dungeons do, so the tier is the group's medal points (the client's `medalPointValue`
-  of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
-  player's contribution, which gave gold for a single click. The number of stations a run has changes (as many as
-  are finished, up to five), so fixed thresholds do not fit it. The 679 entry gives `threshold_shares`
-  `[20, 60, 100]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
-  Event's own 300 points, which finishing earns, plus that percentage (rounded up) of the bonus points the drawn
-  run offers on top of them: its steps, the objectives that open beside them (`alongside`), its bonuses, and the
-  objectives a script opens with one of those (`offers`: the Ferris Wheel's two optional goals 4488 and 4489,
-  100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
-  the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the three
-  finished stations the run offers 800 points above the 300, so the thresholds are 460, 780 and 1100:
-  * the Bargain Basement offers 200 (its goal 4608, which succeeds with the plushies, and the bobbleheads 4572);
-  * the Ferris Wheel offers 300 (its capture step 4566, the nests 4488 and the Mall Slank 4489);
-  * AutoMania offers 300 (its display step 4568, its 210 s gate 4527 and "don't die" 4525).
-  The client marks 4527, 4525, 4608, 4572, 4488 and 4489 `Optional`, but 4608, 4527 and 4525 succeed by themselves
-  with the step they go with (`succeed_with`), so a station won in time scores them without anything optional
-  being played. The three stations won in time score 500 (4608, 4566, and AutoMania's 4568, 4527 and 4525) and
-  the Main Event's 300 makes 800: silver. The bobbleheads, the nests and the Mall Slank (100 each, found or
-  captured on top) make 900, 1000 or 1100; only all three make gold. A station whose clock ran out scores less by
-  its gate: a Bargain Basement whose four minutes ran out scores nothing for its goal (4608 stays failed; its count
-  4485 has no points), and an AutoMania whose 210 s ran out loses its gate's 100 (4527 stays failed; the count 4568
-  and "don't die" 4525 are scored when the count is done), so the run has 700 points, bronze (and with every
-  optional goal found 900, silver). Each station that joins `run.finished` raises the thresholds with its own
-  points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall). Also our design: the run
-  starts when a player enters the mall, so a player who stays after a finished run has no next one until they
-  leave and enter again (the retail behaviour is not known). Status: designed.
+  of each objective that succeeded) and not one player's contribution. The thresholds are shares of the run's own
+  bonus pool (see the pay section above): the number of finished stations a run draws changes the pool, so the
+  thresholds are worked out when the run starts (`PublicEvent.run_thresholds/1`). Finishing alone is no medal at any
+  length (it still pays the event's participation reward, Quest2Difficulty 2). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own
   lines, sent as `ServerStoryTextUnit` to the event's members so the client plays their voice-over and their
   `$(self.visual=1351)` itself: the gather's announcement 637565 ("Attention SuperMall shoppers...") as 4578 opens,
@@ -18823,7 +18834,7 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   resets event 679) stands them down the same way, so no circuit outlives the script that gave it.
 - **A run lost at the last boss pays nothing; retail pays when the last boss dies** (`derived`, 2026-12-20). The
   recordings of the stations say everything is paid at once when the last boss dies and nothing per station, so the
-  run's pay (25 and 10 for each station won while a member) is made when the Main Event (4577) succeeds, and a run
+  run's pay (by medal, the pay below) is made when the Main Event (4577) succeeds, and a run
   whose Main Event fails (or that is left before it) pays no member and awards no medal: the run ends within its
   time, the players leave through the Mall Exit Portal and the next arrival starts a fresh run
   (`PublicEvent.run_completed/1`; tested in `mall_run_safety_test.exs`). Status: designed.
@@ -18839,7 +18850,8 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   a clock ran out the run went on and only the bonus was lost (`retail-diffs-late.md`). Before, a lost gate closed
   the station (the count made done by the script, "don't die" failed, the station not won, 10 ColdCash less). The
   optional objectives of a station (4525, 4572 "Find and retrieve the rare gold Protostar Bobbleheads", 5122 "Drive
-  off other the shoppers from the last one in stock") change no pay and are not a condition of it. Status:
+  off other the shoppers from the last one in stock") add their medal points to the run's points, so they can change the
+  medal, but they are not a condition of the station and pay nothing by themselves. Status:
   designed (retail difference named: retail's count is 18 on one display at a time, ours six).
 - **The gate and the count are the run's own lines** (`derived`, 2026-12-19). The gather 4526 is a step of the
   679 run and the display count with the Chua display ([4568, 5102]) the step after it; the 210 s gate 4527 and

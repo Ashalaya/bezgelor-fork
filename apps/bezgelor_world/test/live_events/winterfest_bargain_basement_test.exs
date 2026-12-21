@@ -230,10 +230,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
            "the four minutes' #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
              "#{PublicEvent.medal_points(late)} late"
 
-    assert in_time.run_wins == %{1 => MapSet.new([@gather])}
-
-    assert late.run_wins == in_time.run_wins,
-           "a late Bargain Basement is not won: #{inspect(late.run_wins)}"
+    # The station's last step (the plushies) succeeds in time and late alike; the four minutes only decide
+    # the bonus points above.
+    assert in_time.objectives[@plushies].status == :succeeded
+    assert late.objectives[@plushies].status == :succeeded
 
     assert Run.time_goal(Stations.definition(), @gather) == nil
   end
