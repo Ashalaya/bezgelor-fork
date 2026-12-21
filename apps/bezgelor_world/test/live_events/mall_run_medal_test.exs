@@ -429,7 +429,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     drawn_ids = for group <- drawn.run.stations, do: Run.station_id(drawn, group)
 
     undrawn =
-      for group <- definition().run.stations,
+      for group <- definition().run.pool,
           id = Run.station_id(definition(), group),
           id in six and id not in drawn_ids,
           do: group
