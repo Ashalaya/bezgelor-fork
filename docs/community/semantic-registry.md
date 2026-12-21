@@ -1010,7 +1010,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:65` | event objective id in a content script `@probes %{31_667 => 648, 61_818 => 649, 61_819 => 650}` | 648, 649, 650 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:94` | event objective id in a content script `@vortex_objective %{alpha: 395, beta: 396, delta: 397}` | 395, 396, 397 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:95` | event objective id in a content script `@datacore %{alpha: 386, beta: 2048, delta: 2049}` | 386, 2048, 2049 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:95` | event objective id in a content script `@memory_core 398` | 398 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:96` | event objective id in a content script `@memory_core 398` | 398 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:97` | event objective id in a content script `@immortal_guardian %{earth: 2584, water: 2585, fire: 2586, logic: 2587, air: 2651, life: 2652}` | 2584, 2585, 2586, 2587, 2651, 2652 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:100` | event objective id in a content script `{:earth, :air} => 2506,` | 2506 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex:101` | event objective id in a content script `{:earth, :fire} => 2507,` | 2507 | #242 |
