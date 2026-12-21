@@ -123,7 +123,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     # A press works: an activation prompt with its prerequisite, an activate spell.
     for id <- [45_987, 24_827, 24_834], do: refute(id in doors)
 
-    # Each has a way back: another exit unit for anyone stands near the place it leads to.
+    # Each has a way back: another exit unit for anyone, or an Eldan pad (Teleporters), stands near the place it leads to.
     for id <- doors do
       %{to: to} = ObjectiveTeleports.exit_unit(id, nil)
 
@@ -136,9 +136,17 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     zone =
       start_zone(world_id: to.world_id, instance_id: 830_000 + System.unique_integer([:positive]))
 
-    for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
-        id = creature.entity.creature_id,
-        ObjectiveTeleports.exit_unit(id, nil) != nil,
-        do: id
+    units =
+      for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
+          id = creature.entity.creature_id,
+          ObjectiveTeleports.exit_unit(id, nil) != nil,
+          do: id
+
+    pads =
+      for t <- BezgelorWorld.Teleporters.live(to.world_id),
+          distance(t.position, to.position) <= 25.0,
+          do: t.id
+
+    units ++ pads
   end
 end
