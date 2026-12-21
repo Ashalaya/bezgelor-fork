@@ -9,20 +9,29 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
   * **The station opens** (the gather step 4567 becomes active): each Festive Slank (68121) and the unique
     Mall Slank (68123) starts walking a small circuit round the place it stands, every one its own
-    (`Actions` `{:patrol, ...}`, the AI's own patrol, no engine change). A nest a previous run destroyed is
-    put back where the instance placed it, and the Nest Slanks left over from the last run are removed, so a
-    second run starts as the first did.
+    (`Actions` `{:patrol, ..., ground: true}`, the creatures' own patrol, on the terrain under each point). A
+    nest a previous run destroyed is put back where the instance placed it, and the Nest Slanks left over from
+    the last run are removed, so a second run starts as the first did.
   * **A nest is destroyed** (`on_activate`, the press of a nest, creature 68124, 68140 or 68141, whose own
     activate spell 83573 despawns it): `@per_nest` Nest Slanks (72562) appear at the nest and run out along
     a circuit of their own, which they keep walking. No Nest Slank stands in the instance before that. The
     client's rows name no count (the spell's effects are a use, SetBusy, DespawnUnit and a RavelSignal), so
     the count is ours (docs/design/designed-values.md).
-  * **The station ends** (the capture step succeeds, or the run finishes): every slank stands where it is
-    again, and the Nest Slanks are removed.
+  * **A slank is caught** (`BezgelorWorld.Scripts.Winterfest.FerrisNet`): the client's net, Spell4 77192, lands
+    on it. Its Disable (CCState 12, until removed) holds it where it was caught, as retail's "lies in a yellow
+    net, shows Disable" (the creatures' patrol stands still under such a crowd control).
+  * **The station ends** (the capture step succeeds, or the run finishes): the nets come off, every slank
+    stands where it is again, and the Nest Slanks are removed.
 
-  A slank is never needed to be anywhere: a slank counts again on every throw, so the 24 Festive Slanks
-  placed from the start alone carry the capture step's 20, and a nest whose slanks wander off or are never
-  caught costs nothing.
+  A slank counts once for the capture step (`once_per_unit` in event 679's `abilities`: ours, retail shows
+  only that a netted slank counts, 5% of the bar), and a netted one stays in its net, so the step needs 20
+  different slanks: the 24 Festive Slanks placed from the start carry it alone, and the Nest Slanks (two for
+  each of the 14 nests) are the spare. A nest whose slanks wander off or are never caught costs nothing.
+
+  The circuits keep clear of the units the instance document places (shoppers, clerks, nests, markers: 2.5 m
+  from every leg after the first), and walk on the terrain. What they cannot know: the client map's own props
+  (hedges, planters, the wheel's frame) are in no file we have, and the terrain has bumps up to 2.5 m high in
+  places (docs: `ag/out/mall-ground.md` of the writer, `docs/design/designed-values.md`).
   """
   use BezgelorWorld.Script, map: 3094
 
@@ -38,6 +47,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   @mall_slank 68_123
   @nest_slank 72_562
   @nests [68_124, 68_140, 68_141]
+  # The client's net (Spell4 77192 "Festive Slank PO4478 - Proxy": SetBusy, Disable until removed).
+  @net 77_192
 
   # Nest Slanks a nest lets out (our choice).
   @per_nest 2
@@ -47,6 +58,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   # How far a circuit's points lie from the slank's home, in metres (ours).
   @wander_radius 9.0
   @pause_ms 1_500
+  # A circuit keeps this far from every placed unit that is none of the slanks (metres; ours).
+  @clearance 2.0
+  # The sizes of the circuits tried, as shares of the radius, when one runs through a placed unit: each
+  # twice, with other angles, the smaller the later.
+  @scales [1.0, 1.0, 0.8, 0.8, 0.6, 0.6, 0.45, 0.45, 0.3, 0.3]
 
   @impl true
   def on_load(_ctx), do: {[], %{released: MapSet.new()}}
@@ -77,7 +93,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
     if MapSet.member?(s.released, guid) do
       :ok
     else
-      {release(guid, at), %{s | released: MapSet.put(s.released, guid)}}
+      {release(guid, at, props()), %{s | released: MapSet.put(s.released, guid)}}
     end
   end
 
@@ -94,7 +110,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
   # -- the nests ------------------------------------------------------------------------
 
-  defp release(nest_guid, at) do
+  defp release(nest_guid, at, props) do
     {x, y, z} = at
 
     for i <- 1..@per_nest//1 do
@@ -102,8 +118,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
       [
         {:spawn, @nest_slank, {x, y, z}, tag: tag, keep_height: true, yaw: yaw({nest_guid, i})},
-        {:patrol, {:spawned, tag}, circuit(at, {nest_guid, i}, 1.4 * @wander_radius),
-         speed: @run_speed, pause_ms: @pause_ms}
+        {:patrol, {:spawned, tag}, circuit(at, {nest_guid, i}, 1.4 * @wander_radius, props),
+         speed: @run_speed, pause_ms: @pause_ms, ground: true}
       ]
     end
     |> List.flatten()
@@ -136,12 +152,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   # -- the wandering --------------------------------------------------------------------
 
   defp wander(ctx) do
+    props = props()
+
     for id <- [@festive, @mall_slank],
         c <- Context.creatures(ctx, id),
         home = c.spawn_position || c.position,
         do:
-          {:patrol, c.guid, circuit(home, c.guid, @wander_radius),
-           speed: @wander_speed, pause_ms: @pause_ms}
+          {:patrol, c.guid, circuit(home, home_seed(home), @wander_radius, props),
+           speed: @wander_speed, pause_ms: @pause_ms, ground: true}
   end
 
   # The station is over: no slank walks on, and the Nest Slanks go.
@@ -152,12 +170,42 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
           # (a one-point patrol is no patrol: the slank stands where it halted)
           do: {:patrol, c.guid, [c.position], speed: @wander_speed}
 
-    [{:despawn, {:creature_id, @nest_slank}} | stops]
+    # (the nets come off first: a slank under Disable does not walk)
+    nets = for id <- [@festive, @mall_slank], do: {:remove_aura, {:creature_id, id}, @net, :any}
+    [{:despawn, {:creature_id, @nest_slank}} | nets ++ stops]
+  end
+
+  # The placed units that are no slank, as `{x, z}`: what a circuit keeps clear of.
+  defp props do
+    for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
+        spawn.creature_id not in [@festive, @mall_slank, @nest_slank],
+        {x, _y, z} = spawn.position,
+        do: {x, z}
   end
 
   # Four points round `home`, at a spread of angles and distances that is the same for the same `seed`
-  # and differs between slanks, so no two walk the same circuit.
-  defp circuit({x, y, z}, seed, radius) do
+  # and differs between slanks, so no two walk the same circuit. A circuit whose legs (the ring of its four
+  # points; the way in from `home` is not counted) pass within @clearance of a placed unit is drawn again, with
+  # other angles and then smaller (@scales); if none is clear the first stands (a few homes stand among
+  # placed units). A unit within @clearance of `home` itself is the slank's neighbour, not an obstacle.
+  defp circuit({hx, _, hz} = home, seed, radius, props) do
+    first = ring(home, seed, radius)
+    # (only the units a circuit can reach: it lies within 1.5 radii of home)
+    props =
+      for {x, z} = prop <- props,
+          distance = :math.sqrt(:math.pow(x - hx, 2) + :math.pow(z - hz, 2)),
+          distance > @clearance and distance < 2 * radius + @clearance,
+          do: prop
+
+    @scales
+    |> Enum.with_index()
+    |> Enum.find_value(fn {scale, attempt} ->
+      points = if attempt == 0, do: first, else: ring(home, {seed, attempt}, scale * radius)
+      if clear?(points, props), do: points
+    end) || first
+  end
+
+  defp ring({x, y, z}, seed, radius) do
     start = :erlang.phash2({seed, :start}, 628) / 100
 
     for k <- 0..3 do
@@ -166,6 +214,26 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
       {x + distance * :math.cos(angle), y, z + distance * :math.sin(angle)}
     end
   end
+
+  defp clear?(points, props) do
+    legs = Enum.zip(points, tl(points) ++ [hd(points)])
+
+    Enum.all?(props, fn prop ->
+      Enum.all?(legs, fn {{ax, _, az}, {bx, _, bz}} -> segment_distance(prop, {ax, az}, {bx, bz}) > @clearance end)
+    end)
+  end
+
+  # The distance from point `p` to the segment `a`-`b` (all `{x, z}`).
+  defp segment_distance({px, pz}, {ax, az}, {bx, bz}) do
+    dx = bx - ax
+    dz = bz - az
+    len2 = dx * dx + dz * dz
+    t = if len2 == 0, do: 0.0, else: max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / len2))
+    :math.sqrt(:math.pow(px - (ax + t * dx), 2) + :math.pow(pz - (az + t * dz), 2))
+  end
+
+  # (a slank's circuit is the place's, not the run's: the same each time the station opens)
+  defp home_seed({x, _, z}), do: {:home, round(x * 10), round(z * 10)}
 
   defp yaw(seed), do: :erlang.phash2({seed, :yaw}, 628) / 100 - 3.14
 end

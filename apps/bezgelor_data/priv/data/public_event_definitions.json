@@ -290,8 +290,8 @@
         "4480": {"spell4_id": 78051, "creatures": [68863]},
         "4647": {"spell4_id": 78051, "creatures": [68831]},
         "4581": {"spell4_id": 80344, "creatures": [68226]},
-        "4489": {"spell4_id": 77191, "creatures": [68123]},
-        "4566": {"spell4_id": 77191, "creatures": [68121, 72562]}
+        "4489": {"spell4_id": 77191, "creatures": [68123], "once_per_unit": true},
+        "4566": {"spell4_id": 77191, "creatures": [68121, 72562], "once_per_unit": true}
       },
       "run": {
         "draw": 5,

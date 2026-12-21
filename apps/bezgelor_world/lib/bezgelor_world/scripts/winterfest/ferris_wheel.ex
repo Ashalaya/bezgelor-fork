@@ -9,14 +9,16 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisWheel do
   Main objective of the client's own, like the Bargain Basement's gather. It opens when the run
   comes to it, after the stations drawn before it. When the group has gathered at its marker, the
   station opens its three objectives: the Festive Slank Nests (`4488`, optional, 140 s), the
-  unique Mall Slank (`4489`, optional, 60 s) and the Festive and Nest Slanks (`4566`, count 20, the
-  station's completing step). They are opened here, at the marker, rather than with the run, so the
+  unique Mall Slank (`4489`, optional, 60 s) and the slanks (`4566`, count 20, the station's completing
+  step): the Festive Slanks the instance places, and the Nest Slanks a destroyed nest lets out
+  (`BezgelorWorld.Scripts.Winterfest.FerrisSlanks`; no Nest Slank stands in the instance). They are opened here, at the marker, rather than with the run, so the
   group gets the whole of the station's window from the moment it arrives: the two timers are the
   client's own.
 
   The captures are the run's `abilities`: the Festive Catcher (Spell4 77191, the client's
   "Festive Slank PO4478 - Throw") credits the capture step on a Festive Slank or a Nest Slank, and
-  the Mall Slank's own objective on the unique Mall Slank. A nest is destroyed by pressing it: the
+  the Mall Slank's own objective on the unique Mall Slank, once for each slank (`once_per_unit`; the net
+  that holds it is `BezgelorWorld.Scripts.Winterfest.FerrisNet`). A nest is destroyed by pressing it: the
   nests carry their own activate spell (Spell4 83573, "Slank Nests - Activate"), so the zone casts
   it and the nests' objective, the client's ActivateTargetGroup row on TargetGroup 12343, counts
   the unit through the ordinary activation. Its DespawnUnit row takes the destroyed nest out of

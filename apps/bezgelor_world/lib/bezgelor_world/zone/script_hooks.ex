@@ -1389,6 +1389,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
+    # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,
+    # at the waypoint's own height where the map has no terrain there
+    ground = if Map.get(opts, :ground) == true, do: patrol_ground(state.zone_id)
+
+    points =
+      if ground,
+        do: Enum.map(points, fn {x, y, z} -> {x, ground.(x, z, y), z} end),
+        else: points
 
     update_creatures(state, units(state, key, who), fn c ->
       position = CreatureCombat.current_position(c, now())
@@ -1399,7 +1407,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           patrol_waypoints:
             Enum.map(points, &%{position: &1, pause_ms: Map.get(opts, :pause_ms, 0)}),
           patrol_speed: Map.get(opts, :speed, 3.0),
-          patrol_mode: Map.get(opts, :mode, :cyclic)
+          patrol_mode: Map.get(opts, :mode, :cyclic),
+          patrol_ground: ground && fn x, z -> ground.(x, z, elem(position, 1)) end
         )
 
       %{c | ai: ai} |> Map.put(:move, nil) |> then(&put_in(&1.entity.position, position))
@@ -2611,6 +2620,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     skip = if is_integer(opts[:hold_finish_ms]), do: Map.put(skip, :hold_finish_ms, opts[:hold_finish_ms]), else: skip
 
     parent |> Map.merge(origin) |> Map.merge(at) |> Map.merge(skip)
+  end
+
+  # `fn x, z, fallback_y -> y end`: the terrain height of the world's map under {x, z}, else `fallback_y`.
+  defp patrol_ground(world_id) do
+    case BezgelorData.Terrain.map_name(world_id) do
+      nil -> nil
+      map -> fn x, z, y -> BezgelorData.Terrain.height(map, x, z) || y end
+    end
   end
 
   defp creature_cast(state, guid, spell4_id, target_guid, effect, extra \\ %{}) do
