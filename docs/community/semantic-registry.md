@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 42 |
 | Prerequisites | 273 | 64 | 25 | 144 | 40 | 43039 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 231 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 236 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -859,7 +859,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1318 of 3703** (36%);
 * rows of established or probable values: **1265 of 3587** (35%);
-* special cases: **233** registered; the lint finds 231 per-id code paths in the implementation (0 unlisted).
+* special cases: **238** registered; the lint finds 236 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1233,11 +1233,16 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:42` | event objective id in a content script `4505 => %{door: 68_333, wall: 68_332, present: 68_375, line: 635_728}` | 4505 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:45` | event objective id in a content script `@first 4502` | 4502 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:46` | event objective id in a content script `@last 4505` | 4505 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:29` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:30` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:41` | event objective id in a content script `@count 4601` | 4601 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:42` | event objective id in a content script `@gather 4603` | 4603 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:43` | event objective id in a content script `@timer 4602` | 4602 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex:44` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex:45` | event objective id in a content script `@captures 4566` | 4566 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:33` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:34` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:36` | event objective id in a content script `@captures 4566` | 4566 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:37` | event objective id in a content script `@nests 4488` | 4488 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:38` | event objective id in a content script `@mall_slank 4489` | 4489 | bez-3hdq |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:54` | event objective id in a content script `@count 4601` | 4601 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:55` | event objective id in a content script `@gather 4603` | 4603 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:56` | event objective id in a content script `@timer 4602` | 4602 | #242 |
 
 ### Client differential
 
