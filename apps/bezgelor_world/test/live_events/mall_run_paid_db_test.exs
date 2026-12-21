@@ -64,8 +64,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       end
     end)
 
-    {_account, character} = account_with_character(%{})
-    {:ok, character: character}
+    {account, character} = account_with_character(%{})
+    {:ok, account: account, character: character}
   end
 
   defp zone do
@@ -336,6 +336,72 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the claimed bag is not in the bags")
 
     open_bag(id, character.name)
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  # The OmniBit (account currency) id of the run's reward, and what a gold run grants of it.
+  @omnibits 6
+  defp omnibits(account_id), do: BezgelorDb.AccountCurrencies.balance(account_id, @omnibits)
+
+  defp gold_omnibits do
+    for({:account_currency, @omnibits, n, _source} <- Stations.actions(Stations.definition(), :gold), do: n)
+    |> Enum.sum()
+  end
+
+  # A gold run up to the Main Event's last kill: the probe stands, and the run is still going.
+  defp gold_until_probe(zone, player) do
+    play_until_showroom(zone, player)
+
+    for {goal, goal_status} <- Stations.win_bonuses(zone) do
+      assert goal_status == :succeeded, "bonus #{goal} is #{inspect(goal_status)}, not won"
+    end
+
+    move(zone, player, wl(@showroom))
+    await_status(zone, @showroom_gather, :succeeded)
+    await_status(zone, @main, :active)
+    clear_stage(zone, player, [@turret], 5060, 4)
+    clear_stage(zone, player, @bots, 5061, 2)
+    assert {:gold, 30} = Stations.medal_pay(zone)
+
+    eventually(fn -> alive(zone, @probe) != [] end, 8_000) ||
+      flunk("the probe never stood: #{inspect(running(zone))}")
+
+    hd(alive(zone, @probe))
+  end
+
+  test "a player who leaves in the last second before the tick is paid the whole gold run, once",
+       %{account: account, character: character} do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    probe = gold_until_probe(zone, player)
+
+    # The last kill finishes the run; the player leaves before the tick that applies the pay. The pay is
+    # owed to the members at the finish, so the character is paid by id, bag and OmniBit as well.
+    kill(zone, player, probe)
+    assert {:ok, _entity} = Instance.leave(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the player who left was paid #{cold_cash(id)} ColdCash, not 30")
+
+    assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
+             flunk("the player who left has #{bag_count(id)} bonus bags, not 1")
+
+    assert eventually(fn -> omnibits(account.id) == gold_omnibits() end, 5_000) ||
+             flunk("the player who left has #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}")
+
+    # The character comes back after the pay: the run is paid once, so nothing is paid again.
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    _ = Instance.info(zone)
+    # (two ticks, for a second pay to be applied if it were there)
+    Process.sleep(2_100)
+
+    assert cold_cash(id) == 30, "coming back paid ColdCash again: #{cold_cash(id)}"
+    assert bag_count(id) == 1, "coming back gave a second bonus bag"
+    assert omnibits(account.id) == gold_omnibits(), "coming back paid OmniBits again"
+
     leave(zone, player)
     assert script_errors(zone) == []
   end
