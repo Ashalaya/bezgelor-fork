@@ -254,9 +254,16 @@ defmodule BezgelorWorld.Zone.Pets do
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
 
-              case pet_attack(spell4_id) do
+              c =
+                case pet_attack(spell4_id) do
+                  nil -> c
+                  attack -> Map.put(c, :pet_attack, attack)
+                end
+
+              # A copy of its owner wears the owner's look (`mimic/2`).
+              case mimic(creature_id, info) do
                 nil -> c
-                attack -> Map.put(c, :pet_attack, attack)
+                look -> Map.put(c, :mimic, look)
               end
             end)
 
@@ -295,6 +302,44 @@ defmodule BezgelorWorld.Zone.Pets do
       _ -> state
     end
   end
+
+  # The pets that are copies of their owner (GitHub #1258): the Stalker's Clone (Spell4Base 23337:
+  # Creature2 35141, tiers 54277-54283 and 54285), its Milestone Clone (39016) and the Esper's Fade
+  # Out decoy (52897). Each one's only model is Art\\NPC\\InvisibleMan (Creature2DisplayInfo 21780),
+  # so its look is its owner's. The client has the spells that copied it, MimicDisguise (effect 100)
+  # rows: "Stalker - Clone - Mimic" (38974) and "Esper - Fade Out - Decoy Mimic" (39043). No row
+  # casts them, and MimicDisguise has no handler here, so the copy is made at the summon (designed):
+  # the owner's race, sex, visuals and face bones, as a player's ServerEntityVisualUpdate and
+  # ServerEntityBoneUpdate carry them (`BezgelorProtocol.CreatureView`).
+  @mimic_creatures [
+    35_141,
+    54_277,
+    54_278,
+    54_279,
+    54_280,
+    54_281,
+    54_282,
+    54_283,
+    54_285,
+    39_016,
+    52_897
+  ]
+
+  @doc "The look a pet of Creature2 `creature_id` copies from its owner's player info, or nil."
+  @spec mimic(non_neg_integer(), map()) :: map() | nil
+  def mimic(creature_id, %{character: %{} = character}) when creature_id in @mimic_creatures do
+    %{
+      race: Map.get(character, :race) || 0,
+      sex: Map.get(character, :sex) || 0,
+      item_visuals: BezgelorProtocol.Packets.World.ServerEntityCreate.player_visuals(character),
+      bones: bones(Map.get(character, :appearance))
+    }
+  end
+
+  def mimic(_creature_id, _info), do: nil
+
+  defp bones(%{bones: [_ | _] = bones}), do: bones
+  defp bones(_appearance), do: []
 
   @doc "Forget what the lookups have kept (tests, after reloading static data)."
   @spec reset() :: :ok
