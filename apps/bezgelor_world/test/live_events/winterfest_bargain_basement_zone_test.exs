@@ -46,6 +46,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   @device 68_491
   @device_spell 80_318
   @renewal_spell 80_332
+  # Far from the store (a step over 20 m is a relocation: only where it ends counts).
+  @far {560.9, -908.1, 119.0}
 
   defp zone do
     start_zone(
@@ -345,8 +347,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert eventually(fn -> objective(zone, @plushies).count == taken + 1 end, 3_000)
   end
 
-  @far {560.9, -908.1, 119.0}
-
   test "the gravity device lifts the shopper for seven seconds, stays where it stands and can be used again" do
     zone = zone()
     {_id, player} = shopper(zone)
@@ -415,7 +415,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     {id, player} = shopper(zone)
     start(zone, player)
     use_device(zone, player)
-    health = Instance.get_entity(zone, player).health
+    {:ok, %{health: health}} = Instance.get_entity(zone, player)
 
     # Up with the jump, then the effect ends high above the floor and the shopper comes down.
     {x, y, z} = wl(@gather_marker)
@@ -423,7 +423,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert eventually(fn -> aura(zone, player, @device_spell) == nil end, 10_000)
     move(zone, player, {x, y, z})
     _ = Instance.info(zone)
-    assert Instance.get_entity(zone, player).health == health, "the landing cost health"
+    assert {:ok, %{health: ^health}} = Instance.get_entity(zone, player)
 
     use_device(zone, player)
     assert {:ok, _} = Instance.leave(zone, player)
