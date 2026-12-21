@@ -51,6 +51,23 @@ defmodule BezgelorWorld.TestHelpers do
   end
 
   @doc """
+  Stops the zone `instance_id` of `world_id` if one is running, and waits until it is gone. Starting a zone
+  that already runs returns the running one, with whatever an earlier test left in it: a test that plays in a
+  world under its usual instance id calls this first.
+  """
+  @spec stop_zone(non_neg_integer(), non_neg_integer()) :: :ok
+  def stop_zone(world_id, instance_id \\ 1) do
+    running? = fn ->
+      Enum.any?(InstanceSupervisor.list_instances(), fn {world, instance, _pid} ->
+        {world, instance} == {world_id, instance_id}
+      end)
+    end
+
+    if running?.(), do: InstanceSupervisor.stop_instance(world_id, instance_id)
+    wait_until(fn -> not running?.() end)
+  end
+
+  @doc """
   Polls `fun` until it returns true (default 2 s, every 10 ms); flunks otherwise.
   Use it for state that settles asynchronously instead of sleeping a fixed time.
   """
