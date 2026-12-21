@@ -1160,7 +1160,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0])
       hold_check(zone)
 
@@ -1170,7 +1170,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           ] do
         Instance.player_moved(zone, guid, beside(console), nil)
         use_console(zone, guid, console)
-        stop_clock(zone)
+        stop_clock(zone, 3_000)
 
         assert %{event: ^event, mode: 2, wave: 0xFFFFFFFF} =
                  status(await_packet(:server_path_soldier_holdout_status, @patience))
@@ -1204,7 +1204,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
 
       for {{step, _, _, {dx, dz}} = console, i, progress} <- [
             {@first_console, 0, [1, 0, 0, 0, 0]},
@@ -1213,7 +1213,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         on_exit(fn -> MemoryStore.reset(id + i) end)
         guid = in_exo_lab(zone, id + i, console, progress)
         use_console(zone, guid, console)
-        stop_clock(zone)
+        stop_clock(zone, 3_000)
         {px, floor, pz} = QuestHoldouts.get(step).position
 
         for count <- [3, 1] do
@@ -1289,7 +1289,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       conn = connection()
       guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0], conn)
       [console] = creatures_of(zone, 18_341, beside(@first_console), 5.0)
@@ -1297,7 +1297,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       on_exit(fn -> CreatureViewers.remove(console.entity.guid, conn) end)
       assert eventually(fn -> screen(zone, @first_console) == 4 end, @patience)
       use_console(zone, guid, @first_console)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
       assert stand_state() == {console.entity.guid, 3}
       assert next_wave() == {97, 0}
       assert screen(zone, @first_console) == 3
@@ -1348,7 +1348,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       guid = in_exo_lab(zone, id, @first_console, [1, 0, 0, 0, 0])
 
       for {{_, creature, _, _} = console, line, green} <- [
@@ -1358,7 +1358,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         Instance.player_moved(zone, guid, beside(console), nil)
         assert bubbles(zone, [creature, green]) == []
         use_console(zone, guid, console)
-        stop_clock(zone)
+        stop_clock(zone, 3_000)
         # (bubbles: the recording's chat has neither)
         assert eventually(fn -> bubbles(zone, [creature]) == [{creature, line}] end, @patience)
         kill(zone, security(zone, console, 3), guid)
@@ -1394,10 +1394,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # (the pause after this line is 6 to 9 s)
       Application.put_env(:bezgelor_world, :holdout_time_scale, 1.0)
       said = length(muttered(zone))
+      # The zone takes its now for the next line between these two readings of the test's clock.
+      before = System.monotonic_time(:millisecond)
       check(zone)
       assert length(muttered(zone)) == said + 1
       due = script_state(zone, "QuestHoldouts").mutters[23_583]
-      assert (due - System.monotonic_time(:millisecond)) in 5_000..9_000
+      later = System.monotonic_time(:millisecond)
+      assert due >= before + 6_000 and due <= later + 9_000, inspect({due - before, due - later})
       check(zone)
       assert length(muttered(zone)) == said + 1
     end
@@ -1491,7 +1494,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   defp in_exo_lab(zone, id, console, progress, conn \\ connection()) do
     save(id, @exo_lab, 1, progress)
 
-    enter(zone, conn,
+    hardy(zone, conn,
       id: id,
       position: beside(console),
       character: [level: 13],
