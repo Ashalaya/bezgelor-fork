@@ -605,12 +605,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   test "every Nest Slank's circuit keeps 4 m from its nest and its legs clear of placed units, at all 14 nests" do
     {zone, player} = at_the_ferris_wheel()
 
-    for nest <- nest_units(zone) do
-      press_nest(zone, player, nest)
-    end
+    # (one nest at a time: the next is pressed when the slanks of the last are out)
+    for k <- 1..14 do
+      zone |> nest_units() |> hd() |> then(&press_nest(zone, player, &1))
 
-    assert eventually(fn -> count(zone, @nest_slank) == 14 * FerrisSlanks.per_nest() end, 20_000) ||
-             flunk("#{count(zone, @nest_slank)} Nest Slanks came out of 14 nests")
+      assert eventually(fn -> count(zone, @nest_slank) == k * FerrisSlanks.per_nest() end, 8_000) ||
+               flunk("#{count(zone, @nest_slank)} Nest Slanks after #{k} nests were pressed")
+    end
 
     assert eventually(
              fn ->
