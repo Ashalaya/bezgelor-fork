@@ -14906,6 +14906,12 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   5 m circle: issue 2594's player stood 10.7 m from the marker, in the room, with nothing to fight and a pad that did
   nothing. 36 m takes in the pad itself (32.6 m away), so nobody in the room can miss it, and not the controls (65 m).
   Where: event 781, `radii`. Status: guess (the size).
+- **Evil from the Ether: "Teleport to the upper deck" (4979) is done within 9 m of (31.5, -840.1, 173.35), not within
+  6 m of WorldLocation2 50632.** The location lies at x 24.2, 13 m before the captured pad (71224, x 37.3), and nothing is
+  drawn there; the organisms of the step before stand on the pad, so a player who kills them there stood outside the
+  location, on a pad that did nothing. The one circle takes in the location (7.3 m from its centre) and the pad (5.8 m)
+  and leaves the rest of the room alone. Where: event 781, `centers` and `radii`. Status: derived (the two places), guess
+  (the size).
 - **Evil from the Ether: where a dead player wakes, and the way back to the group.** No walk leads from Captain Weir's ship
   to the Shade's Medical Bay or upper deck; the event moves the group there once. A dead player wakes at the nearest place
   the group has reached: the ship, the Medical Bay (after 4908), the Crew Quarters (4974), the teleporter's room (4976) or the
