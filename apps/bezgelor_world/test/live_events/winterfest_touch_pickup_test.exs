@@ -204,8 +204,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
              segment_distance(at, from, to) <= 2.0
            end)
 
-    assert Enum.all?([first | steps], fn position ->
-             segment_distance(at, position, position) > 2.0
+    assert Enum.all?([first | steps], fn {x, y, z} ->
+             {ax, ay, az} = at
+             :math.sqrt((x - ax) ** 2 + (y - ay) ** 2 + (z - az) ** 2) > 2.0
            end)
 
     for position <- [first | steps], do: move(zone, player, position)

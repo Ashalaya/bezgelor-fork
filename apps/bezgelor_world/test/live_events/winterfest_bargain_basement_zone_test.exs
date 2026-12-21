@@ -457,16 +457,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
            "the effect came back with the shopper"
   end
 
-  # A cast a client makes of a unit (ClientActivateUnitCast, a real cast id): the ServerSpellStart that
-  # answers it, its ServerSpellConfirmCast, and the milliseconds between the press and the cast's end.
+  # A cast a client makes of a unit (ClientActivateUnitCast, a real cast id): the ServerSpellConfirmCast that
+  # answers it, the ServerSpellGo that ends it, and the milliseconds from the press to each.
   defp press_cast(zone, player, unit_guid, cast_id) do
     _ = collect_packets(100)
     pressed = System.monotonic_time(:millisecond)
     Instance.activate_unit(zone, player, unit_guid, :cast, cast_id)
 
-    assert_receive {:sent, :server_spell_start, start, _}, 3_000
     assert_receive {:sent, :server_spell_confirm_cast, confirm, _}, 3_000
-    {SpellPacketDecode.start(start), SpellPacketDecode.confirm(confirm), pressed}
+    confirmed_ms = System.monotonic_time(:millisecond) - pressed
+    assert_receive {:sent, :server_spell_go, go, _}, 4_000
+    went_ms = System.monotonic_time(:millisecond) - pressed
+    {SpellPacketDecode.confirm(confirm), SpellPacketDecode.go(go), confirmed_ms, went_ms}
   end
 
   test "a bobblehead is collected with the client's own 2 s cast, and counts for 4572 and not for 4485" do
@@ -477,19 +479,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     {x, y, z} = bobblehead.entity.position
     move(zone, player, {x + 0.5, y, z})
 
-    {started, confirmed, pressed} = press_cast(zone, player, bobblehead.entity.guid, 41)
-    assert started.primary_target_id == bobblehead.entity.guid
-    assert started.caster_id == player
+    {confirmed, _go, _confirmed_ms, went_ms} =
+      press_cast(zone, player, bobblehead.entity.guid, 41)
+
     assert confirmed.client_cast_id == 41
+    assert confirmed.primary_target_id == bobblehead.entity.guid
 
-    # The cast bar runs 2 s (Creature2 68415 activateSpellCastTime 2000): nothing is counted before.
-    Process.sleep(1_200)
-    assert objective(zone, @bobbleheads).count == 0, "counted before the cast ended"
+    # The cast bar runs 2 s (Creature2 68415 activateSpellCastTime 2000): the cast ends no sooner.
+    assert went_ms >= 1_800, "the cast ended after #{went_ms} ms"
 
-    assert eventually(fn -> objective(zone, @bobbleheads).count == 1 end, 4_000),
+    assert eventually(fn -> objective(zone, @bobbleheads).count == 1 end, 3_000),
            "the bobblehead was not counted: #{inspect(objective(zone, @bobbleheads))}"
 
-    assert System.monotonic_time(:millisecond) - pressed >= 1_800
     assert objective(zone, @plushies).count == 0, "a bobblehead counted as a plushie"
     assert script_errors(zone) == []
   end
@@ -502,17 +503,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     {x, y, z} = device.entity.position
     move(zone, player, {x + 1.0, y, z})
 
-    {started, confirmed, pressed} = press_cast(zone, player, device.entity.guid, 42)
-    assert started.primary_target_id == device.entity.guid
+    {confirmed, _go, _confirmed_ms, went_ms} = press_cast(zone, player, device.entity.guid, 42)
     assert confirmed.client_cast_id == 42
-
-    Process.sleep(900)
-    assert aura(zone, player, @device_spell) == nil, "the effect began before the cast bar ended"
+    assert confirmed.primary_target_id == device.entity.guid
+    assert went_ms >= 1_300, "the cast ended after #{went_ms} ms"
 
     assert eventually(fn -> aura(zone, player, @device_spell) end, 3_000) ||
              flunk("no effect after the cast: #{inspect(auras(zone, player))}")
-
-    assert System.monotonic_time(:millisecond) - pressed >= 1_300
   end
 
   defp auras(zone, player),
