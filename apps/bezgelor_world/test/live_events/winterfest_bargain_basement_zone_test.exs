@@ -45,6 +45,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   @announcer 68_307
   @device 68_491
   @device_spell 80_318
+  @renewal_spell 80_332
 
   defp zone do
     start_zone(
@@ -286,9 +287,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert places(zone) |> Enum.sort() == Enum.sort(before), "a plushie moved"
     assert objective(zone, @plushies).count == 0, "standing beside a plushie took it"
 
+    # Harmless and unbreakable: the script's flags and no auto attack are set on every plushie.
     for unit <- plushies(zone) do
       assert unit.ai.state != :combat
       assert (unit.entity.health || 1) > 0
+
+      for flag <- [:invulnerable, :untargetable, :passive, :stationary, :no_loot] do
+        assert Map.get(unit, :script_flags, %{})[flag] == true, "a plushie has no #{flag} flag"
+      end
+
+      assert Map.get(unit, :auto_attack) == false, "a plushie can attack"
     end
   end
 
@@ -315,30 +323,115 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert script_errors(zone) == []
   end
 
+  defp aura(zone, player, spell),
+    do: Enum.find(Instance.spell_state(zone, player)[:auras] || [], &(&1.spell4_id == spell))
+
+  defp use_device(zone, player) do
+    [device | _] = creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = device.entity.position
+    move(zone, player, {x + 1.0, y, z})
+    Instance.activate_unit(zone, player, device.entity.guid)
+
+    assert eventually(fn -> aura(zone, player, @device_spell) end, 4_000) ||
+             flunk("no anti-gravity aura: #{inspect(auras(zone, player))}")
+
+    device
+  end
+
+  defp take(zone, player, {_guid, spot}) do
+    taken = objective(zone, @plushies).count
+    move(zone, player, @far)
+    move(zone, player, spot)
+    assert eventually(fn -> objective(zone, @plushies).count == taken + 1 end, 3_000)
+  end
+
+  @far {560.9, -908.1, 119.0}
+
   test "the gravity device lifts the shopper for seven seconds, stays where it stands and can be used again" do
     zone = zone()
     {_id, player} = shopper(zone)
     start(zone, player)
     _ = collect_packets(200)
 
-    [device | _] = creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)
-    {x, y, z} = device.entity.position
-    move(zone, player, {x + 1.0, y, z})
-
     for use <- 1..2 do
-      Instance.activate_unit(zone, player, device.entity.guid)
-
-      assert eventually(fn -> @device_spell in auras(zone, player) end, 4_000) ||
-               flunk("use #{use}: no anti-gravity aura: #{inspect(auras(zone, player))}")
+      use_device(zone, player)
 
       assert Enum.any?(properties(collect_packets(300)), &match?({129, base, v} when abs(v / base - 2.15) < 0.01, &1)),
-             "the client was not told the JumpHeight"
+             "use #{use}: the client was not told the JumpHeight"
 
       assert length(creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)) == 6
       assert eventually(fn -> @device_spell not in auras(zone, player) end, 9_000)
     end
 
     assert script_errors(zone) == []
+  end
+
+  test "taking a plushie under the gravity effect renews it to seven seconds, once, with no stacking" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    use_device(zone, player)
+    [first, second | _] = places(zone)
+    _ = collect_packets(300)
+
+    # The effect ticks down, then a plushie is taken: its countdown starts again.
+    Process.sleep(3_000)
+    before = aura(zone, player, @device_spell)
+    assert before.remaining_ms < 5_000, "the effect did not run down: #{before.remaining_ms} ms"
+    take(zone, player, first)
+
+    assert eventually(fn -> aura(zone, player, @renewal_spell) end, 3_000) ||
+             flunk("no renewal: #{inspect(auras(zone, player))}")
+
+    assert aura(zone, player, @device_spell) == nil, "the device's aura stands beside its twin"
+    assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
+
+    # The factor is the device's, applied once, whatever the number of renewals.
+    Process.sleep(2_000)
+    take(zone, player, second)
+    Process.sleep(300)
+    assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == 1
+    assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
+
+    jumps = for {129, base, v} <- properties(collect_packets(300)), do: v / base
+
+    assert jumps != [] and Enum.all?(jumps, &(abs(&1 - 2.15) < 0.01)),
+           "the JumpHeight was told #{inspect(jumps)} times its base, not 2.15"
+
+    assert script_errors(zone) == []
+  end
+
+  test "taking a plushie without the gravity effect gives none" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    take(zone, player, hd(places(zone)))
+    Process.sleep(300)
+    assert Enum.filter(auras(zone, player), &(&1 in [@device_spell, @renewal_spell])) == []
+  end
+
+  test "leaving the mall under the gravity effect leaves it behind, and its end in mid-air costs no health" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    start(zone, player)
+    use_device(zone, player)
+    health = Instance.get_entity(zone, player).health
+
+    # Up with the jump, then the effect ends high above the floor and the shopper comes down.
+    {x, y, z} = wl(@gather_marker)
+    move(zone, player, {x, y + 5.0, z})
+    assert eventually(fn -> aura(zone, player, @device_spell) == nil end, 10_000)
+    move(zone, player, {x, y, z})
+    _ = Instance.info(zone)
+    assert Instance.get_entity(zone, player).health == health, "the landing cost health"
+
+    use_device(zone, player)
+    assert {:ok, _} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+    enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+
+    assert Enum.filter(auras(zone, player), &(&1 in [@device_spell, @renewal_spell])) == [],
+           "the effect came back with the shopper"
   end
 
   defp auras(zone, player), do: for(a <- Instance.spell_state(zone, player)[:auras] || [], do: a.spell4_id)

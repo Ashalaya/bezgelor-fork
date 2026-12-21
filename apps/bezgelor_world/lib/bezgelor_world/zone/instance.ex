@@ -2748,6 +2748,9 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:spec_grant, guid, grant}, state),
     do: {:noreply, SpecHooks.grant(state, guid, grant)}
 
+  # Units taken by touch alone (`PassThrough.touch_only?/1`): the Golden Plushie.
+  @touch_only_units [68_341]
+
   # A world vehicle pressed with the activation (the right click sends ClientActivateUnit, F the
   # board) is boarded as F does: the board counts the objective and keeps the unit in view. Counting
   # it as a plain activation spent the unit for the player (`hide_spent_unit/4`), so the board
@@ -2755,6 +2758,11 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:activate_unit, guid, unit_id, mode, client_cast_id}, state) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
+      # A unit taken by touch alone (a Golden Plushie) has no key: a press counts for nothing.
+      %{entity: %{creature_id: creature_id}} = _creature
+      when is_integer(creature_id) and creature_id in @touch_only_units ->
+        {:noreply, state}
+
       %{spawn_def: spawn_def} = creature ->
         if VehicleSeats.vehicle_spawn?(spawn_def) and not AI.dead?(creature.ai),
           do: {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)},
@@ -10203,7 +10211,6 @@ defmodule BezgelorWorld.Zone.Instance do
         not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
-        touch_credited?(state, guid, creature_id) and
         crossed_inert_unit?(
           state,
           unit_id,
@@ -10212,6 +10219,8 @@ defmodule BezgelorWorld.Zone.Instance do
           from,
           to
         ) and
+        # After the crossing test, which is cheap and false for nearly every unit at every step.
+        touch_credited?(state, guid, creature_id) and
         # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
         # player's quest log and looks the creature up.
         not inert_unit_spent?(state, guid, unit_id, creature_id)
@@ -10238,6 +10247,7 @@ defmodule BezgelorWorld.Zone.Instance do
             checklist_bit(state, unit_id)
           )
         )
+        |> touched(guid, unit_id, creature_id)
         |> pass_through_activity(guid, unit_id)
 
       cond do
@@ -10245,7 +10255,9 @@ defmodule BezgelorWorld.Zone.Instance do
         # crystal grants its boost before this step. Consume the spawn after quest and
         # challenge credit so another movement packet cannot collect the same fragment.
         PassThrough.taken_by_touch?(creature_id) ->
-          apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
+          state = apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
+          # A plushie is taken for good (an instance's unit does not come back): no later step looks at it.
+          if PassThrough.gated?(creature_id), do: PassThrough.drop(state, unit_id), else: state
 
         unit_done?(state, guid, unit_id, creature_id) ->
           Logger.debug(
@@ -10258,6 +10270,14 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # The scripts hear a touch of a unit taken only by touch (`on_activate(player, unit, :touch, ctx)`): the
+  # Golden Plushie renews the gravity device's effect on the player who takes it.
+  defp touched(state, guid, unit_id, creature_id) do
+    if PassThrough.touch_only?(creature_id),
+      do: ScriptHooks.unit_used(state, guid, :touch, unit_id, &script_effect/2),
+      else: state
   end
 
   # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective

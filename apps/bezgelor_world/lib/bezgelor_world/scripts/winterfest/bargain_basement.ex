@@ -44,6 +44,13 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   @start_line 638_753
   @in_time_line 638_755
   @late_line 638_751
+  # The device's spell (the caster gets JumpHeight x2.15 and GravityMultiplier x0.35 for 7 s) and its
+  # twin "(applied)" with the same two modifiers and the same 7 s on the target, which no unit uses:
+  # a plushie taken under the effect renews it with the twin (recordings I about 14:02.5, J about
+  # 1:13:50 to 1:14:00: the countdown goes back to about 7 s, with no cast bar). The twin replaces
+  # the device's aura, so the two never stand together and the factor is applied once.
+  @device_spell 80_318
+  @renewal_spell 80_332
 
   @doc "The station's gating objective, the forty plushies."
   def count_objective, do: @plushies
@@ -86,6 +93,33 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   end
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  # A plushie taken (by touch, `Zone.PassThrough`) by a player under the gravity effect renews it. For a
+  # player without it nothing happens: what the recordings show for one is not known.
+  @impl true
+  def on_activate(%{guid: guid}, %{creature_id: @plushie}, :touch, ctx) do
+    cond do
+      Context.has_aura?(ctx, guid, @device_spell) ->
+        [{:remove_aura, guid, @device_spell}, {:apply_aura, guid, @renewal_spell}]
+
+      Context.has_aura?(ctx, guid, @renewal_spell) ->
+        [{:apply_aura, guid, @renewal_spell}]
+
+      true ->
+        :ok
+    end
+  end
+
+  def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  # A shopper who leaves the zone leaves the gravity effect behind.
+  @impl true
+  def on_remove_from_map(%{guid: guid}, ctx) do
+    for spell <- [@device_spell, @renewal_spell], Context.has_aura?(ctx, guid, spell),
+        do: {:remove_aura, guid, spell}
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_public_event_finish(@event, _result, ctx),

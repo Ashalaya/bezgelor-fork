@@ -139,9 +139,10 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       assert PassThrough.gated?(68_341)
     end
 
-    test "the plushie's trigger is a sphere of the hit radius and the player's own" do
-      assert {:sphere, radius} = PassThrough.touch_trigger(68_341)
-      assert radius == PassThrough.hit_radius(68_341) + 1.0
+    test "the plushie's trigger is a sphere of its ring (1.0 m) and the player's own hit radius (1.0 m)" do
+      assert {:sphere, 2.0} = PassThrough.touch_trigger(68_341)
+      assert PassThrough.touch_only?(68_341)
+      refute PassThrough.touch_only?(13_120), "the crystal is also used by its cast"
       assert PassThrough.touch_trigger(47_687) == nil
     end
 
@@ -151,6 +152,13 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
 
       assert PassThrough.index_spawned(state, 8, 47_687, {0.0, 0.0, 0.0}) == state
       assert PassThrough.index_spawned(%{}, 9, 68_341, {0.0, 0.0, 0.0}).inert_units != []
+    end
+
+    test "a unit taken is dropped from the index at once" do
+      at = {1.0, 2.0, 3.0}
+      state = %{inert_units: [{at, {1, 68_341, {:sphere, 2.0}}}, {at, {2, 68_341, {:sphere, 2.0}}}]}
+      assert [{_, {2, _, _}}] = PassThrough.drop(state, 1).inert_units
+      assert PassThrough.drop(%{}, 1).inert_units == []
     end
 
     test "restocking twice leaves one entry per standing unit, not one per unit ever spawned" do

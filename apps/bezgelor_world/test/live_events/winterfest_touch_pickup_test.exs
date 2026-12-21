@@ -139,4 +139,24 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
     move(zone, player, at)
     assert eventually(fn -> objective(zone, @plushies).count == 1 end, 3_000)
   end
+
+  test "a press of a plushie counts for nothing: it has no key, a touch is the only way" do
+    zone = zone()
+    one = shopper(zone)
+    two = shopper(zone)
+    open_the_count(zone, [one, two])
+    [first | _] = plushies(zone)
+
+    Instance.activate_unit(zone, one, first.entity.guid, :plain)
+    Instance.activate_unit(zone, two, first.entity.guid, :plain)
+    Instance.activate_unit(zone, two, first.entity.guid, :cast)
+    _ = Instance.info(zone)
+
+    assert objective(zone, @plushies).count == 0, "a press counted"
+    assert standing(zone) == 40, "a press took a plushie"
+
+    # And the touch still takes it, once.
+    move(zone, one, first.entity.position)
+    assert eventually(fn -> objective(zone, @plushies).count == 1 end, 3_000)
+  end
 end

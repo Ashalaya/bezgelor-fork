@@ -305,34 +305,64 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     end
   end
 
-  test "every plushie floats (keep_height) and can be reached: by a jump alone or with the device" do
+  # The touch sphere's radius: a plushie is taken by running or jumping through it (`Zone.PassThrough`).
+  defp sphere do
+    {:sphere, radius} = BezgelorWorld.Zone.PassThrough.touch_trigger(@plushie)
+    radius
+  end
+
+  test "every plushie floats (keep_height) and can be reached with the device; about half need it" do
     plushies = spawns_of(@plushie)
     assert length(plushies) == 40
     heights = for %{position: {_, y, _}} = s <- plushies, do: {s, y - @floor}
+
+    # A plushie is had when the player's jump brings them within the sphere of it: the jump's height
+    # and the sphere's radius, not the point.
+    alone = jump_alone() + sphere()
+    with_device = jump_with_device() + sphere()
 
     for {s, h} <- heights do
       assert s.keep_height == true, "#{s.id} stands on the floor: it is placed with no keep_height"
       assert h >= 0.4, "#{s.id} is #{h} m above the floor: below the knee"
       assert h < @ceiling, "#{s.id} is #{h} m above the floor, at the ceiling (#{@ceiling} m)"
 
-      assert h <= jump_with_device(),
-             "#{s.id} is #{h} m up: out of reach of the #{jump_with_device()} m jump with the device"
+      assert h <= with_device,
+             "#{s.id} is #{h} m up: out of reach of the jump with the device and the sphere (#{with_device} m)"
     end
 
-    alone = Enum.count(heights, fn {_, h} -> h <= jump_alone() end)
-    assert alone >= 10, "only #{alone} plushies can be had by a jump alone"
-    assert length(heights) - alone >= 10, "the device is not needed for any plushie"
+    needs_device = Enum.count(heights, fn {_, h} -> h > alone end)
 
-    # They stand 1 m or more apart: the touch sphere takes one at a time.
-    for {a, _} <- heights, {b, _} <- heights, a.id < b.id do
-      assert distance(a.position, b.position) >= 1.5, "#{a.id} and #{b.id} stand in one another"
-    end
+    assert needs_device in 16..24,
+           "#{needs_device} of 40 plushies need the device (a jump alone reaches #{alone} m)"
+  end
+
+  test "the plushies are spread over the whole store, along its walls and over the shelf rows" do
+    spots = for %{position: {x, _, z}} <- spawns_of(@plushie), do: {x - 344.122, z - 272.641}
+    reach = for {x, z} <- spots, do: :math.sqrt(x * x + z * z)
+
+    assert Enum.max(reach) <= 41.0, "a plushie stands #{Enum.max(reach)} m from the centre"
+    assert Enum.max(reach) >= 38.0, "no plushie stands out along the walls (the farthest is #{Enum.max(reach)} m)"
+    assert Enum.count(reach, &(&1 > 30.0)) >= 10, "fewer than ten plushies stand in the outer part of the store"
+
+    for {x, z} <- spots, do: assert(abs(x) <= 41.0 and abs(z) <= 41.0)
+
+    # More than a ring: the radii cover the store from the carpet to the wall.
+    assert length(Enum.uniq(Enum.map(reach, &round(&1 / 5)))) >= 5
   end
 
   test "the heights, the ceiling and the devices are marked a guess, with the recording as the basis" do
     for s <- Instances.for_world(@mall)["spawns"], s["creature_id"] in [@plushie, @device] do
       assert s["provenance"] == "guess", "#{s["id"]} is not marked a guess"
       assert s["basis"] =~ "recordings", "#{s["id"]} names no recording as its basis"
+    end
+  end
+
+  test "the plushies stand at least 5 m apart, so the touch sphere takes one at a time" do
+    plushies = spawns_of(@plushie)
+
+    for a <- plushies, b <- plushies, a.id < b.id do
+      assert distance(a.position, b.position) >= 5.0,
+             "#{a.id} and #{b.id} stand #{distance(a.position, b.position)} m apart"
     end
   end
 

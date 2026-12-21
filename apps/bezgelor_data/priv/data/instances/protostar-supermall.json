@@ -19019,9 +19019,9 @@
    "id": "u1384",
    "creature_id": 68341,
    "position": [
-    350.122,
-    -904.5,
-    272.641
+    382.759,
+    -906.7,
+    282.994
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19030,15 +19030,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 0.6 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1385",
    "creature_id": 68341,
    "position": [
-    347.122,
-    -903.1,
-    277.837
+    372.406,
+    -902.5,
+    300.925
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19047,15 +19047,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.8 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1386",
    "creature_id": 68341,
    "position": [
-    341.122,
-    -906.7,
-    277.837
+    354.475,
+    -906.1,
+    311.278
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19064,15 +19064,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.2 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1387",
    "creature_id": 68341,
    "position": [
-    338.122,
-    -904.1,
-    272.641
+    333.769,
+    -902.3,
+    311.278
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19081,15 +19081,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.0 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1388",
    "creature_id": 68341,
    "position": [
-    341.122,
-    -902.7,
-    267.445
+    315.838,
+    -905.5,
+    300.925
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19098,15 +19098,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.8 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1389",
    "creature_id": 68341,
    "position": [
-    347.122,
-    -906.3,
-    267.445
+    305.485,
+    -902.1,
+    282.994
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19115,15 +19115,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.2 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1390",
    "creature_id": 68341,
    "position": [
-    356.334,
-    -903.7,
-    277.099
+    305.485,
+    -904.9,
+    262.288
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19132,15 +19132,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 2.4 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1391",
    "creature_id": 68341,
    "position": [
-    351.381,
-    -902.3,
-    283.425
+    315.838,
+    -901.9,
+    244.357
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19149,15 +19149,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 5.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.4 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1392",
    "creature_id": 68341,
    "position": [
-    343.656,
-    -905.9,
-    285.633
+    333.769,
+    -904.3,
+    234.004
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19166,15 +19166,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.0 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1393",
    "creature_id": 68341,
    "position": [
-    336.109,
-    -903.3,
-    282.878
+    354.475,
+    -901.7,
+    234.004
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19183,15 +19183,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.6 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1394",
    "creature_id": 68341,
    "position": [
-    331.622,
-    -904.3,
-    276.213
+    372.406,
+    -903.7,
+    244.357
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19200,15 +19200,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.6 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1395",
    "creature_id": 68341,
    "position": [
-    331.91,
-    -905.5,
-    268.183
+    382.759,
+    -901.5,
+    262.288
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19217,15 +19217,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.8 m above the store's floor, along the store's outer wall. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1396",
    "creature_id": 68341,
    "position": [
-    336.863,
-    -902.9,
-    261.857
+    326.122,
+    -903.1,
+    246.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19234,15 +19234,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1397",
    "creature_id": 68341,
    "position": [
-    344.588,
-    -903.9,
-    259.649
+    326.122,
+    -902.5,
+    254.070
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19251,15 +19251,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1398",
    "creature_id": 68341,
    "position": [
-    352.135,
-    -905.1,
-    262.404
+    326.122,
+    -906.7,
+    261.498
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19268,15 +19268,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 0.6 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1399",
    "creature_id": 68341,
    "position": [
-    356.622,
-    -902.5,
-    269.069
+    326.122,
+    -902.3,
+    268.927
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19285,15 +19285,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.0 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1400",
    "creature_id": 68341,
    "position": [
-    363.897,
-    -903.5,
-    275.63
+    326.122,
+    -906.1,
+    276.355
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19302,15 +19302,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1401",
    "creature_id": 68341,
    "position": [
-    359.754,
-    -904.9,
-    285.117
+    326.122,
+    -902.1,
+    283.784
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19319,15 +19319,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1402",
    "creature_id": 68341,
    "position": [
-    351.421,
-    -904.5,
-    291.261
+    326.122,
+    -905.5,
+    291.212
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19336,15 +19336,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1403",
    "creature_id": 68341,
    "position": [
-    341.133,
-    -906.7,
-    292.416
+    326.122,
+    -901.9,
+    298.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19353,15 +19353,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.4 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1404",
    "creature_id": 68341,
    "position": [
-    331.646,
-    -903.1,
-    288.273
+    344.122,
+    -904.9,
+    246.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19370,15 +19370,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 2.4 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1405",
    "creature_id": 68341,
    "position": [
-    325.502,
-    -904.1,
-    279.94
+    344.122,
+    -901.7,
+    254.070
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19387,15 +19387,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.6 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1406",
    "creature_id": 68341,
    "position": [
-    324.347,
-    -906.3,
-    269.652
+    344.122,
+    -904.3,
+    261.498
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19404,15 +19404,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.0 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1407",
    "creature_id": 68341,
    "position": [
-    328.49,
-    -902.7,
-    260.165
+    344.122,
+    -901.5,
+    268.927
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19421,15 +19421,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1408",
    "creature_id": 68341,
    "position": [
-    336.823,
+    344.122,
     -903.7,
-    254.021
+    276.355
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19438,15 +19438,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.6 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1409",
    "creature_id": 68341,
    "position": [
-    347.111,
-    -905.9,
-    252.866
+    344.122,
+    -902.5,
+    283.784
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19455,15 +19455,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1410",
    "creature_id": 68341,
    "position": [
-    356.598,
-    -902.3,
-    257.009
+    344.122,
+    -903.1,
+    291.212
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19472,15 +19472,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 5.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1411",
    "creature_id": 68341,
    "position": [
-    362.742,
-    -903.3,
-    265.342
+    344.122,
+    -902.3,
+    298.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19489,15 +19489,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.0 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1412",
    "creature_id": 68341,
    "position": [
-    368.694,
-    -905.5,
-    286.065
+    362.122,
+    -906.7,
+    246.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19506,15 +19506,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 0.6 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1413",
    "creature_id": 68341,
    "position": [
-    358.69,
-    -904.3,
-    296.553
+    362.122,
+    -902.1,
+    254.070
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19523,15 +19523,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1414",
    "creature_id": 68341,
    "position": [
-    344.783,
-    -902.9,
-    300.633
+    362.122,
+    -906.1,
+    261.498
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19540,15 +19540,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.2 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1415",
    "creature_id": 68341,
    "position": [
-    330.698,
-    -905.1,
-    297.213
+    362.122,
+    -901.9,
+    268.927
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19557,15 +19557,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.4 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1416",
    "creature_id": 68341,
    "position": [
-    320.21,
-    -903.9,
-    287.209
+    362.122,
+    -905.5,
+    276.355
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19574,15 +19574,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 1.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1417",
    "creature_id": 68341,
    "position": [
-    316.13,
-    -902.5,
-    273.302
+    362.122,
+    -901.7,
+    283.784
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19591,15 +19591,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.6 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1418",
    "creature_id": 68341,
    "position": [
-    319.55,
+    362.122,
     -904.9,
-    259.217
+    291.212
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19608,15 +19608,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 2.4 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1419",
    "creature_id": 68341,
    "position": [
-    329.554,
-    -903.5,
-    248.729
+    362.122,
+    -901.5,
+    298.641
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19625,15 +19625,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.8 m above the store's floor, over a shelf row. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1420",
    "creature_id": 68341,
    "position": [
-    343.461,
-    -904.5,
-    244.649
+    351.193,
+    -904.3,
+    279.712
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19642,15 +19642,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.0 m above the store's floor, above the round carpet. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1421",
    "creature_id": 68341,
    "position": [
-    357.546,
-    -906.7,
-    248.069
+    337.051,
+    -902.5,
+    279.712
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19659,15 +19659,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 4.8 m above the store's floor, above the round carpet. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1422",
    "creature_id": 68341,
    "position": [
-    368.034,
-    -903.1,
-    258.073
+    337.051,
+    -903.7,
+    265.570
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19676,15 +19676,15 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 3.6 m above the store's floor, above the round carpet. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1423",
    "creature_id": 68341,
    "position": [
-    372.114,
-    -906.3,
-    271.98
+    351.193,
+    -902.3,
+    265.570
    ],
    "keep_height": true,
    "yaw": 0.0,
@@ -19693,7 +19693,7 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
+   "basis": "Designed placement, a guess: retail's golden plushies float from knee height to just under the ceiling, most of the visible ones in the upper half of the room, along the walls and over the shelf rows across the store (recordings, Bargain Basement: I 12:16-15:04, H 24:10, J 1:15:30). This one floats 5.0 m above the store's floor, above the round carpet. Heights are chosen so that about half need the gravity device: a jump alone (2.5 m, UnitProperty2 129) and the 2.0 m touch sphere reach 4.5 m, the device (x2.15, 5.4 m) and the sphere 7.4 m. The store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1424",
