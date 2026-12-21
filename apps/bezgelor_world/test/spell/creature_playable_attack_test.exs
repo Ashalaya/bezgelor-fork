@@ -107,6 +107,12 @@ defmodule BezgelorWorld.Spell.CreaturePlayableAttackTest do
 
       assert [@melee_staff | _] = CreatureCombat.auto_attacks(26_122, 22_436)
       assert [@melee_staff | _] = fight_attacks(44_735)
+
+      # Doomtide Storm-Striker: its list names both staff attacks, and it shoots
+      assert @melee_staff in CreatureAbilities.spell_ids(26_088) and
+               @staff in CreatureAbilities.spell_ids(26_088)
+
+      assert [@staff | _] = fight_attacks(26_088)
     end
 
     test "the Osun and the Triton Guards swing their hammers, with the attack made for them" do
