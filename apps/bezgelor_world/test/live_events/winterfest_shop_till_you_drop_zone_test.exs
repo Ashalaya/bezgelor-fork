@@ -951,11 +951,14 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert eventually(fn -> boost_of(zone, player) == nil end, 8_000),
            "the boost did not run out after its 5 s"
 
-    # Back across the pad: the second crossing gives it again.
+    # Back to the start side without touching the pad (a 3 m side-step, then a run 5 m from it), and
+    # across it again: the second crossing gives the boost again.
     [pad | _] = floor(zone, @speed_pad)
     {px, py, pz} = pad.entity.position
-    move(zone, player, {px + 5.0, py, pz})
+    move(zone, player, {px + 5.0, py, pz + 3.0})
+    move(zone, player, {px - 5.0, py, pz + 3.0})
     move(zone, player, {px - 5.0, py, pz})
+    move(zone, player, {px + 5.0, py, pz})
 
     eventually(fn -> boost_of(zone, player) != nil end, 3_000) ||
       flunk("the second crossing gave no boost: #{inspect(auras(zone, player))}")
@@ -991,8 +994,17 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     player = enter_player(zone, id)
     greet(zone, player)
 
-    # Before the gather opens the Shop's gifts and pads are not on the floor.
-    assert floor(zone, @speed_pad) == []
+    # The pad is on the floor from the start, but its station is closed until the gather is made.
+    {pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    Process.sleep(800)
+
+    refute boost_of(zone, player),
+           "a closed station's pad boosted: #{inspect(auras(zone, player))}"
+
+    refute pad_aura?(zone, pad.entity.guid, @speed_aura),
+           "a closed station's pad carries its aura"
+
     assert script_errors(zone) == []
   end
 end

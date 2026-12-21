@@ -18963,8 +18963,10 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   tested as a segment crossing (`SpeedPads.crossed/3`), so a crossing in one movement step counts. The boost is given again
   on a second crossing once the first has run out. Basis: the client's rows and the telegraph radii; the 0.5 m hit radius is
   taken from the player's capsule, not from a client table. Provenance: derived (the rows). Guesses, marked where they stand
-  in the code: the pad is dark while the station is closed (its units are not spawned then), whether a non-shopper on foot is
-  boosted, and that the 0.7 m reach is the retail reach (not verified in a client).
+  in the code: the pad is on the floor from the start (an instance spawn, `shop-speed-boost-1` to `-3`), but gives its boost
+  only while the station is open (`ShopTillYouDrop.pad_open?/2`, asked by `Zone.SpeedPads`); the aura is lit when the count
+  opens and is not taken off when it ends (a script cannot remove a creature's aura); whether a non-shopper on foot is
+  boosted; and that the 0.7 m reach is the retail reach (not verified in a client).
 - **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915 Activate
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for

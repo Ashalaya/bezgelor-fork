@@ -776,6 +776,29 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  Whether a speed pad (Creature2 `creature_id`) may fire now: `pad_open?/2` of every running public
+  event's script that exports it, with the script's state. A pad that no script gates is open. `Zone.SpeedPads`
+  asks this before a pad gives its boost, so a pad whose station is closed gives nothing.
+  """
+  def pad_open?(state, creature_id) do
+    s = scripts(state)
+
+    Enum.all?(
+      for(
+        {:public_event, _, module} = key <- Map.keys(s.instances),
+        Code.ensure_loaded?(module) and function_exported?(module, :pad_open?, 2),
+        do: {module, key}
+      ),
+      fn {module, key} ->
+        case Scripts.get(s, key) do
+          %{state: script_state} -> module.pad_open?(creature_id, script_state)
+          _ -> true
+        end
+      end
+    )
+  end
+
+  @doc """
   A creature's spell executed (`{:spell_success, spell4_id, hit}` from its
   caster, proxies included): telemetry `[:bezgelor, :script, :creature_spell]`
   (`%{hits: n}`; zone, caster, creature id, spell and the units hit: the

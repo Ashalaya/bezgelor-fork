@@ -290,23 +290,32 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
         do: {loads_off(s.carried, ctx), %{}},
         else: {[], s.carried}
 
-    # The station opens: its speed pads carry their aura, once (every shopper sees it, a late joiner too).
+    # The station opens: its speed pads carry their aura, once (every shopper sees it, a late joiner
+    # too). The pads give their boost only while the station is open (`pad_open?/2`).
+    open? = station_open?(ctx)
+
     {lit, lit?} =
-      if station_open?(ctx) and not s.lit,
+      if open? and not s.lit,
         do: {[{:apply_aura, {:creature_id, @speed_pad}, @speed_aura}], true},
-        else: {[], s.lit}
+        else: {[], open?}
 
     case {lines, ended, lit} do
-      {[], [], []} ->
+      {[], [], []} when lit? == s.lit ->
         :ok
 
       _ ->
-        {Enum.map(lines, &say/1) ++ ended ++ lit,
-         %{s | said: said, carried: carried, lit: lit? || s.lit}}
+        {Enum.map(lines, &say/1) ++ ended ++ lit, %{s | said: said, carried: carried, lit: lit?}}
     end
   end
 
   defp say(line), do: {:talking_head, :players, {:text, line, @announcer}}
+
+  @doc """
+  A speed pad gives its boost only while the station is open: the pad is on the floor from the start,
+  but its boost is not (the closed station's pad is a unit of no station). Other pads are open.
+  """
+  def pad_open?(creature_id, %{lit: lit}) when creature_id == @speed_pad, do: lit
+  def pad_open?(_creature_id, _state), do: true
 
   # A shopper who dies drops the load and its slow; the gifts stay as they were.
   @impl true

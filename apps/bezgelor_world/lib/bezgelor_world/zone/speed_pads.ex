@@ -386,6 +386,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   defp for_player(state, pads, info, now) do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
+        BezgelorWorld.Zone.ScriptHooks.pad_open?(state, pad.creature_id),
         path_matches?(Map.get(pad, :path), info),
         located = located(state, pad, now),
         located != nil,
