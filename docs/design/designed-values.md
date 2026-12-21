@@ -5802,10 +5802,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Vile Mineral, a Blitzer and two Skitters; the next wave 5 s after a wave is dead, three times: reference. The
     Rockshells are Creature2 34721 and 34720, whose health is the one on the recording's plates: derived. (The rows
     "... Spawns from Sandstone", 34962 and 34961, would look and fight the same: which of the two pairs it was is ours.)
-  - The first wave runs in from the west, WorldLocation2 27154, 34 m off; the others come up out of the ground 5 to 8 m
-    from the player by the Thumper: derived (one recording, the direction compared in the client). That the first three
-    stand 2.5 m apart is ours, and so is the ring (Creature2 16585): a green circle lies round the foot of the Thumper,
-    which the recording does not show to be the holdout's ring.
+  - The first wave runs in from the west, WorldLocation2 27154, 34 m off: derived (one recording, the direction compared
+    in the client). The others appear within 3 m of the step's marker (WorldLocation2 27398, 1.7 m from the Thumper), as
+    in the quest holdouts above; for this quest that is ours: on the recording they come up out of the ground 5 to 8 m
+    from the player by the Thumper. That the first three stand 2.5 m apart is ours, and so is the ring (Creature2
+    16585): a green circle lies round the foot of the Thumper, which the recording does not show to be the holdout's
+    ring.
   - Not the server's: the recording's whole screen turns red for half a second three times after "Holdout starting!", 2.5 s
     apart, and twice with every wave, as "Incoming!" appears and 2 s later. Those are the times of the holdout window's own messages (`PathSoldierMissions.lua`,
     `IncomingWarning`, which ends with the sound `PlayUISoldierHoldoutScreenFlashes`): the interface of 2015 flashed there,
