@@ -448,6 +448,29 @@ def retail_record(fact_rec, items_by_id):
     return items, unknown
 
 
+# Items no vendor sells, by our choice (design, not retail data): item id -> why. The archived pages list them, so
+# the `reference` records are cut here, after they are built, and each record that lost one says so in its basis.
+# A character that already has such an item keeps it (nothing here touches a character).
+REMOVED_ITEMS = {
+    19183: 'Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at '
+           'about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the '
+           'client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.',
+}
+
+
+def apply_removals(record):
+    """Drop `REMOVED_ITEMS` from a stock record and, when one was there, say so once in its basis."""
+    gone = [e['item_id'] for e in record.get('items', []) if e['item_id'] in REMOVED_ITEMS]
+    if not gone:
+        return record
+    record['items'] = [e for e in record['items'] if e['item_id'] not in REMOVED_ITEMS]
+    for item_id in gone:
+        note = REMOVED_ITEMS[item_id]
+        if note not in record['basis']:
+            record['basis'] = '%s %s' % (record['basis'], note)
+    return record
+
+
 def archived_basis(fact_rec, count):
     stock = fact_rec['stock']
     return ('Archived Jabbithole vendor page "%s" (%s, snapshot %s, %s): the %d items it lists, in its order, '
@@ -554,12 +577,12 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
         elif vendor['creature_id'] in archived:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = archived[vendor['creature_id']]
-            stock.append(record)
+            stock.append(apply_removals(record))
             continue
         elif vendor['creature_id'] in database:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = database[vendor['creature_id']]
-            stock.append(record)
+            stock.append(apply_removals(record))
             continue
         else:
             rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
@@ -573,7 +596,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
 
         record['items'] = [{'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
                            for item_id in offered]
-        stock.append(record)
+        stock.append(apply_removals(record))
 
     by_prov = defaultdict(int)
     for record in stock:
