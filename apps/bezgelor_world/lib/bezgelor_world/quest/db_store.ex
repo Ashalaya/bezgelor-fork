@@ -86,12 +86,19 @@ defmodule BezgelorWorld.Quest.DbStore do
   end
 
   # `{objective_id, unit_key}` of the quest log: a unit key is a Creature2 id with the
-  # spawn's position (`BezgelorWorld.Zone.Instance`, stable across sessions) or a plain
-  # unit id (tests).
+  # spawn's position (`BezgelorWorld.Zone.Instance`, stable across sessions), a plain unit id
+  # (tests), or the home a housing step was done at (`{:residence, id, :visited}`,
+  # `BezgelorWorld.Zone.PlayerQuests.residence_acted/3`). The home has a form of its own so
+  # that it means the same home after a relog as within a session: the same home must not
+  # count again, and its key must not read as a unit with a respawn period
+  # (`QuestLog.ref_key/1`).
   # "t" is when the record was made (wall-clock ms: it must mean the same after a
   # relog or a server restart); a record without it counts as long expired.
   defp encode_used({objective_id, {creature_id, [_ | _] = key}, at}),
     do: %{"o" => objective_id, "c" => creature_id, "p" => key, "t" => at}
+
+  defp encode_used({objective_id, {:residence, residence_id, _tag}, at}),
+    do: %{"o" => objective_id, "r" => residence_id, "t" => at}
 
   defp encode_used({objective_id, unit_id, at}), do: %{"o" => objective_id, "u" => unit_id, "t" => at}
 
@@ -102,6 +109,7 @@ defmodule BezgelorWorld.Quest.DbStore do
 
         case row do
           %{"c" => c, "p" => p} -> {o, {c, p}, at}
+          %{"r" => r} -> {o, {:residence, r, :visited}, at}
           %{"u" => u} -> {o, u, at}
         end
       end

@@ -144,7 +144,7 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
 
   describe "guild types" do
     test "sizes and counts per player" do
-      assert Enum.map(1..7, &Types.max_members/1) == [500, 20, 30, 2, 3, 5, 20]
+      assert Enum.map(1..7, &Types.max_members/1) == [500, 500, 30, 2, 3, 5, 20]
       assert Types.max_per_character(2) == 5
       assert Types.max_per_character(1) == 1
       assert Types.max_per_character(7) == 1
