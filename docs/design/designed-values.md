@@ -9662,8 +9662,11 @@ stated.
   the server places 0x8 rows at the point (57 such spells: Concussion Grenade 28562, Dynamite Toss
   28220), and rows with no flag there too (112 spells have only such rows: the Rocket Barrage, the
   Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
-  point the cast was aimed at). Where: `Spell.Caster.telegraphs/3`. Status: client (the grouping),
-  designed (where a row the client does not place hits).
+  point the cast was aimed at), and so do the ground reticle's rows (telegraphDamageFlags 0x100, with the
+  caster's targetTypeFlags 1, the circle drawn while the player aims: row 11101, a 5 m circle; 117 spells,
+  among them the thrown potions 35169 to 35182, the soldier grenades 60793 and 60832, Rotten Egg Toss 72383
+  and 72636, Voidspring 39134 and Tether Mine 38860). Where: `Spell.Caster.telegraphs/3`. Status: client
+  (the grouping), designed (where a row the client does not place hits; the reticle's rows at the point).
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
