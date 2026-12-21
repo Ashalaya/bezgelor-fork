@@ -9806,6 +9806,29 @@ stated.
   Pryzraka and Lyratha Pricklethorn were, #1058). Where: `designed_live_event_spawns.json`,
   `designed_spawn_moves.json`. Status: derived (the terrain's height), guess that the markers' height
   is wrong for a unit's feet.
+- **Winterfest trial decorations: our own placement of the trees, garlands, snowmen, presents and a snow emitter in both capitals**
+  (2026-12-20). Retail decorated the capitals (Parade Grounds in Illium, Shindig Hollow in Thayd); the positions are not known to
+  us, so the set is our own. Per capital: 3 Winterfest Trees (Creature2 68477, decorated), 2 Winterfest Garlands (68538, 68643),
+  2 Winterfest Snowmen (68623), 4 Winterfest Presents (72725 to 72728) and 1 Snow Particulate (16544), 12 units in all. None of
+  them has an activate spell, a quest or a vendor entry (`winterfest_trial_decoration_test.exs` checks that); the snow pile
+  (68681), the ground patches (68627, 68631) and the units that carry an activate spell (68543, 72473 to 72477, 72265) are left
+  out. Rule for the places: a ring of 8 to 25 m round Papa Phineas (68648 Illium, 68652 Thayd), each unit on the terrain at its
+  x and z (`BezgelorData.Terrain`, Western.bzt and Eastern.bzt; the files give heights only, so walls and props are not seen),
+  in the client's area 2196 (Illium) or 4408 (Thayd). Clearance: 3 m or more from every unit of the event, every captured and
+  designed unit of the capital, every WorldLocation2 marker within 60 m, and every walk line between Papa Phineas and the units
+  within 60 m, and between those givers. Trees and snowmen stand 6 m or more apart, each present 3 to 5 m from a tree. The
+  places are chosen by a deterministic search over the free ground (a 0.5 m grid, 2 degree steps); the sectors the obstacles
+  leave free are the 30 to 180 degree side in Thayd and the 300 to 30 degree side in Illium, so the set does not ring the
+  plaza. Rotations are a fixed golden-angle sequence. Level 1. Each row names its display_info (the one entry of the creature's
+  display group, Creature2DisplayGroupEntry), factions 219 on both fields (Friendly To All, as the Quantica rows of the same kind)
+  and respawn_time_ms 0, so no unit depends on a default. A 219 unit is not hostile to either player faction
+  (`Faction.units_hostile?/2`, tested in both directions), so a player cannot hurt it; respawn 0 means a killed unit is not put back, and none of
+  these is a kill target (`Faction.kill_target?/1`). Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`,
+  24 rows, so the set comes and goes with the event. Basis: our own placement; retail decorated the capitals, positions unknown.
+  Provenance guess. Risks, not tested: the Creature2 rows of 68477, 68538, 68623 and 68643 are described "[DEPRECATE]" in the
+  client; the four presents (72725 to 72728) are "Store Bundle Image" rows with model info 0; 16544 is named "Test". The server
+  reads no activationFlags bit of these units (0x80 on 68477, 68538, 68623 and 68643 is read by no service or chair check in
+  `bezgelor_world`). Status: guess, trial; the owner judges it in the next vm1 look; drop the commit if not wanted.
 - **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
   Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
   -pi..pi (Mundus -2.846428 to 0.295165, Pryzraka 1.174914 to -1.966679, Pricklethorn 1.553278 to

@@ -126,7 +126,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
 | [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 45 / 239 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 24 / 202 |
+| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 203 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
@@ -7543,14 +7543,14 @@ Vendor types, prices and stock. 966 records in 4 files: reference 414, derived 2
 
 ### Economy and items: chosen in code
 
-202 entries in the [designed-values register](../design/designed-values.md): 24 guess or to tune, 137 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
+203 entries in the [designed-values register](../design/designed-values.md): 25 guess or to tune, 137 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Account layer, costumes, dyes and pets | 27 | 3 | 17 | 6 | 1 |
 | Bank, durability, repair, bind points and recall | 28 | 1 | 19 | 1 | 7 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
-| Inventory and vendors | 31 | 5 | 14 | 10 | 2 |
+| Inventory and vendors | 32 | 6 | 14 | 10 | 2 |
 | Loot | 31 | 6 | 19 | 0 | 6 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 39 | 5 | 30 | 0 | 4 |
@@ -7567,6 +7567,7 @@ The guesses and the values still to tune:
 | Bank, durability, repair, bind points and recall | Price of the n-th bought bank bag slot: 5 gold x n | designed, to tune; replaced by the storefront |
 | Inventory and vendors | Two Winterfest goods are sold at prices of our own | designed (owner's decision, 2026-12-19; guess for the amounts). Using the mount: 85293 casts Spell4 83704, whose... |
 | Inventory and vendors | Thayd's Winterfest units stand on the terrain, not at their markers' height | derived (the terrain's height), guess that the markers' height is wrong for a unit's feet |
+| Inventory and vendors | Winterfest trial decorations: our own placement of the trees, garlands, snowmen, presents and a snow emitter in both capitals | guess, trial; the owner judges it in the next vm1 look; drop the commit if not wanted |
 | Inventory and vendors | The Shindig Hollow group faces the plaza | guess that the plaza is the side the group should face |
 | Inventory and vendors | A vendor with no archived page sells its filtered generated stock | guess (replaced vendor by vendor as pages are found) |
 | Inventory and vendors | Item use (ClientItemUse, `docs/research/2026-10-16-item-use.md`) | NF deviation (consume after the cast starts), guess (charge defaults) |

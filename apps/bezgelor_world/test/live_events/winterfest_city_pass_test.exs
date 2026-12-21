@@ -112,7 +112,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   @gossipers [72_248, 72_257]
   # Placed for the look only: the Snowtron Ice Field (70816) is the snow patch under the Snowtron 9000s
   # (70852/70853, which stand at its places); its Creature2 row has no quest, gossip, vendor or activate spell.
-  @decoration [70_816]
+  # The trial decoration of the capitals (`winterfest_trial_decoration_test.exs`): trees, garlands, snowmen,
+  # presents and a snow emitter, placed for the look only. Their Creature2 rows have no quest, vendor or
+  # activate spell (checked by that test).
+  @decoration [70_816, 68_477, 68_538, 68_643, 68_623, 16_544, 72_725, 72_726, 72_727, 72_728]
 
   setup do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]

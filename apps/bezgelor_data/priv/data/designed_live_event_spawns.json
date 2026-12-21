@@ -9404,6 +9404,558 @@
      "faction1": 171,
      "faction2": 171,
      "respawn_time_ms": 30000
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      3723.85,
+      -837.475,
+      -1627.965
+     ],
+     "rotation": [
+      -3.1416,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      3715.169,
+      -835.334,
+      -1625.003
+     ],
+     "rotation": [
+      -0.7416,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      3708.024,
+      -835.489,
+      -1630.755
+     ],
+     "rotation": [
+      1.6583,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72725,
+     "entity_type": 0,
+     "position": [
+      3725.6,
+      -837.158,
+      -1624.934
+     ],
+     "rotation": [
+      -2.2249,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36749,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72726,
+     "entity_type": 0,
+     "position": [
+      3714.561,
+      -833.806,
+      -1621.556
+     ],
+     "rotation": [
+      0.1751,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36750,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72727,
+     "entity_type": 0,
+     "position": [
+      3705.343,
+      -833.075,
+      -1628.505
+     ],
+     "rotation": [
+      2.575,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36751,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 72728,
+     "entity_type": 0,
+     "position": [
+      3711.702,
+      -834.661,
+      -1625.544
+     ],
+     "rotation": [
+      -1.3082,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36752,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68538,
+     "entity_type": 0,
+     "position": [
+      3721.446,
+      -834.403,
+      -1620.694
+     ],
+     "rotation": [
+      1.0918,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36963,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68643,
+     "entity_type": 0,
+     "position": [
+      3707.796,
+      -830.936,
+      -1623.101
+     ],
+     "rotation": [
+      -2.7914,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36977,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68623,
+     "entity_type": 0,
+     "position": [
+      3732.971,
+      -837.845,
+      -1627.622
+     ],
+     "rotation": [
+      -0.3915,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36946,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68623,
+     "entity_type": 0,
+     "position": [
+      3700.641,
+      -836.197,
+      -1637.604
+     ],
+     "rotation": [
+      2.0085,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 36946,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 16544,
+     "entity_type": 0,
+     "position": [
+      3712.85,
+      -836.282,
+      -1630.563
+     ],
+     "rotation": [
+      -1.8747,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 1,
+     "display_info": 23517,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      -3473.923,
+      -885.0,
+      -1001.789
+     ],
+     "rotation": [
+      0.5252,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      -3468.08,
+      -885.0,
+      -992.345
+     ],
+     "rotation": [
+      2.9252,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68477,
+     "entity_type": 0,
+     "position": [
+      -3464.694,
+      -885.0,
+      -986.672
+     ],
+     "rotation": [
+      -0.958,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 37003,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72725,
+     "entity_type": 0,
+     "position": [
+      -3471.322,
+      -885.0,
+      -1004.131
+     ],
+     "rotation": [
+      1.4419,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36749,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72726,
+     "entity_type": 0,
+     "position": [
+      -3464.582,
+      -885.0,
+      -992.467
+     ],
+     "rotation": [
+      -2.4413,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36750,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72727,
+     "entity_type": 0,
+     "position": [
+      -3461.298,
+      -885.044,
+      -985.825
+     ],
+     "rotation": [
+      -0.0413,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36751,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 72728,
+     "entity_type": 0,
+     "position": [
+      -3467.245,
+      -885.0,
+      -989.247
+     ],
+     "rotation": [
+      2.3586,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36752,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68538,
+     "entity_type": 0,
+     "position": [
+      -3465.429,
+      -885.0,
+      -1000.497
+     ],
+     "rotation": [
+      -1.5246,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36963,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68643,
+     "entity_type": 0,
+     "position": [
+      -3461.085,
+      -885.0,
+      -992.59
+     ],
+     "rotation": [
+      0.8754,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36977,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68623,
+     "entity_type": 0,
+     "position": [
+      -3492.936,
+      -885.0,
+      -1013.365
+     ],
+     "rotation": [
+      -3.0078,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36946,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68623,
+     "entity_type": 0,
+     "position": [
+      -3477.204,
+      -885.0,
+      -1013.365
+     ],
+     "rotation": [
+      -0.6079,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 36946,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 16544,
+     "entity_type": 0,
+     "position": [
+      -3468.489,
+      -885.0,
+      -1002.936
+     ],
+     "rotation": [
+      1.7921,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "display_info": 23517,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 0,
+     "provenance": "guess",
+     "basis": "our own placement; retail decorated the capitals, positions unknown"
     }
    ]
   },
