@@ -8,7 +8,24 @@ defmodule Bezgelor.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       listeners: [Phoenix.CodeReloader],
-      releases: releases()
+      releases: releases(),
+      aliases: aliases()
+    ]
+  end
+
+  # From the umbrella root Mix runs a child's alias steps in the root project, where
+  # `run priv/repo/seeds.exs` names no file and would start every app of the server first.
+  # These run the seeds inside bezgelor_db (its own `ecto.setup` stays for use in that folder),
+  # so `mix ecto.setup` here, and scripts/setup.sh and scripts/reset-db.sh with it, seed the
+  # database without starting the game servers.
+  defp aliases do
+    [
+      "ecto.setup": [
+        "ecto.create",
+        "ecto.migrate",
+        "cmd --app bezgelor_db mix run priv/repo/seeds.exs"
+      ],
+      "ecto.reset": ["ecto.drop", "ecto.setup"]
     ]
   end
 
