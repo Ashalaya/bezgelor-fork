@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
   @completed 3
 
   # Quests that start without a previous quest, with at least one objective,
-  # and have a quest giver and a receiver we know.
+  # have a quest giver and a receiver we know, and are not on the list of dailies that are not served.
   defp candidate_quests do
     :persistent_term.get({__MODULE__, :quests}, nil) ||
       (
@@ -34,10 +34,15 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               {:ok, info} <- [Info.get(q.id)],
               info.objectives != [],
               info.prerequisite_quests == [],
+              # a rotating daily that cannot be finished here is not handed out (`:daily_not_served`)
+              not BezgelorWorld.Quest.UnservedDailies.unserved?(q.id),
               Relations.givers(q.id) != [],
               Relations.receivers(q.id) != [],
               # work orders whose item we do not know are refused (Tradeskills.WorkOrders)
               BezgelorWorld.Tradeskills.WorkOrders.offered?(info),
+              # a holiday daily the day's rotation does not offer is refused before the log's
+              # own rules run (Quest.HolidayDailies): not what these properties are about.
+              not BezgelorWorld.Quest.HolidayDailies.rotation?(q.id),
               do: q.id
 
         :persistent_term.put({__MODULE__, :quests}, ids)
@@ -56,6 +61,11 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
         class: Info.field(info, :preq_class),
         faction: faction,
         meets_prerequisite: fn _ -> true end,
+        # A live event's quest (a Winterfest daily) is refused with :event_closed while its event is
+        # off, and the event is global state other tests switch (`LiveEvents.override/2`): these
+        # properties are about the quest log's rules, so every event counts as on here. The refusal
+        # itself is tested in live_events/winterfest_rotation_test.exs.
+        live_event_on: fn _event -> true end,
         item: nil,
         now: ~U[2026-10-12 12:00:00Z]
       },

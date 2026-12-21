@@ -380,6 +380,13 @@ defmodule BezgelorWorld.Spell.Unit do
         @entity_type_player
       ]
 
+  @doc """
+  The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
+  creature lookup. The zone gives an aura's caster a current lookup for each tick; a shield heal reads none.
+  """
+  @spec storable(map()) :: map()
+  def storable(unit), do: Map.delete(unit, :creature_near?)
+
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
