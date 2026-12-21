@@ -45,6 +45,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
 
   @success 9
   @fail_defence 2
+  @script_cancel 8
   @patience 30_000
 
   describe "a record's defenders" do
@@ -72,6 +73,30 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert_raise ArgumentError, fn ->
         QuestHoldouts.from_record(record(%{"creatures" => [@defender]}))
       end
+
+      # (a run-off without its way or its pace would fail at the end of the run)
+      for leave <- [%{"speed" => 8}, %{"speed" => 0, "distance" => 20}, %{"distance" => 20}] do
+        assert_raise ArgumentError, fn ->
+          QuestHoldouts.from_record(record(%{"leave" => leave}))
+        end
+      end
+
+      # (no new run starts while they run off: a pose or a walk would wait for it)
+      assert_raise ArgumentError, fn ->
+        record(%{"leave" => %{"speed" => 8, "distance" => 20}})
+        |> Map.put("poses", [[@other_defender, 38_184, 1_000]])
+        |> QuestHoldouts.from_record()
+      end
+    end
+
+    test "no record lists among its attackers one it defends, and no step has two records" do
+      ids = for h <- QuestHoldouts.all(), do: h.objective_id
+      assert ids == Enum.uniq(ids)
+
+      for h <- QuestHoldouts.all(),
+          %{spawns: spawns} <- h.waves,
+          {creature, _} <- spawns,
+          do: refute(creature in h.defend, "#{h.name}: #{creature}")
     end
 
     test "a record without them has none" do
@@ -96,6 +121,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
            zone: zone
          } do
       {guid, unit} = ready(zone, id)
+      started = System.monotonic_time(:millisecond)
       run(zone, record(), guid)
       units = await_defenders(zone, 3)
       plan = QuestHoldouts.from_record(record())
@@ -107,7 +133,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
         assert_in_delta angle(yaw - facing(at, @place)), 0.0, 0.05
       end
 
-      assert Enum.sort(window_units()) == Enum.sort(for d <- units, do: d.entity.guid)
+      # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
+      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF} = window()
+      assert System.monotonic_time(:millisecond) - started < 3_000
+      assert Enum.sort(in_window) == Enum.sort(for d <- units, do: d.entity.guid)
 
       # (each of them at the unit, 0.5 s after the start, then again as the cast ends)
       casts = for _ <- 1..3, do: spell_start(await_spell_start(@spell, 3_000))
@@ -139,38 +168,77 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert objectives(id) == [0, 0, 0, 0, 0]
     end
 
-    test "with a run-off they go away from the place and then go, and the run is over then", %{
-      id: id,
-      zone: zone
-    } do
+    test "with a run-off they run straight out from the place, then go, and the run is over then",
+         %{
+           id: id,
+           zone: zone
+         } do
       {guid, _unit} = ready(zone, id)
-      leave = %{"after_ms" => 500, "speed" => 10, "distance" => 15}
-      run(zone, record(%{"leave" => leave}), guid)
+
+      run(
+        zone,
+        record(%{"leave" => %{"after_ms" => 3_000, "speed" => 5, "distance" => 20}}),
+        guid
+      )
+
       units = await_defenders(zone, 3)
       win(zone, guid)
       assert ending() == {@event, @success}
 
-      # (still there just after the end, running off; then gone)
+      # (still there after the end, and the run with them)
       assert length(defenders(zone)) == 3
       assert script(zone, "PathHoldout") != nil
 
+      offs =
+        for {"PathHoldout", {:timer, {:defender_off, unit}, 3_000, to}} <- actions(zone),
+            do: {unit, to}
+
+      assert Enum.sort(for {unit, _} <- offs, do: unit) ==
+               Enum.sort(for d <- units, do: d.entity.guid)
+
+      for {unit, to} <- offs do
+        d = Enum.find(units, &(&1.entity.guid == unit))
+        assert_in_delta flat(to, @place), flat(d.entity.position, @place) + 20.0, 0.1
+      end
+
+      # (20 m at 5 m/s after 3 s)
+      assert {"PathHoldout", {:timer, :defenders_gone, 7_000}} in actions(zone)
+
       assert eventually(
                fn ->
-                 Enum.all?(units, fn d ->
-                   case Enum.find(defenders(zone, 40.0), &(&1.entity.guid == d.entity.guid)) do
-                     nil ->
-                       true
+                 moved =
+                   for {"PathHoldout", {:move_to, unit, _to, 5.0}} <- actions(zone), do: unit
 
-                     now ->
-                       flat(now.entity.position, @place) > flat(d.entity.position, @place) + 5.0
-                   end
-                 end)
+                 Enum.sort(Enum.uniq(moved)) == Enum.sort(for {unit, _} <- offs, do: unit)
                end,
                @patience
              )
 
       assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
       assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+    end
+
+    test "a script reload takes them away at once, while it runs and while they run off", %{
+      id: id,
+      zone: zone
+    } do
+      {guid, _unit} = ready(zone, id)
+      leave = %{"after_ms" => 3_000, "speed" => 5, "distance" => 20}
+      run(zone, record(%{"leave" => leave}), guid)
+      await_defenders(zone, 3)
+      reload(zone)
+      assert ending() == {@event, @script_cancel}
+      assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
+
+      run(zone, record(%{"leave" => leave}), guid)
+      await_defenders(zone, 3)
+      win(zone, guid)
+      assert ending() == {@event, @success}
+      reloaded = System.monotonic_time(:millisecond)
+      reload(zone)
+      # (well before they would go after their run-off, 7 s after the end)
+      assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
+      assert System.monotonic_time(:millisecond) - reloaded < 3_000
     end
   end
 
@@ -239,6 +307,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
     assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
   end
 
+  defp reload({world, instance}),
+    do: send(GenServer.whereis(Instance.via_tuple(world, instance)), :scripts_reloaded)
+
   defp signal(zone, name) do
     [%{id: starter}] = for s <- script_list(zone), s.name == "DefendersTestStarter", do: s
     Instance.scripts(zone, {:trigger, starter, :on_signal, [name, nil]})
@@ -283,20 +354,25 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
     {event, reason}
   end
 
-  # The units of the first status that names some (the one sent as the run starts comes before they are there).
-  defp window_units do
+  # The first status that names some of them (the one sent as the run starts comes before they are there).
+  defp window do
     r = PacketReader.new(await_packet(:server_path_soldier_holdout_status, @patience))
     {:ok, @event, r} = PacketReader.read_bits(r, 14)
     {:ok, count, r} = PacketReader.read_bits(r, 32)
 
-    {units, _} =
+    {units, r} =
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
         {:ok, unit, r} = PacketReader.read_bits(r, 32)
         {:ok, _value, r} = PacketReader.read_bits(r, 32)
         {unit, r}
       end)
 
-    if units == [], do: window_units(), else: units
+    {:ok, _beacon, r} = PacketReader.read_bits(r, 32)
+    {:ok, _boss, r} = PacketReader.read_bits(r, 1)
+    {:ok, mode, r} = PacketReader.read_bits(r, 32)
+    {:ok, _clock, r} = PacketReader.read_bits(r, 32)
+    {:ok, wave, _} = PacketReader.read_bits(r, 32)
+    if units == [], do: window(), else: %{units: units, mode: mode, wave: wave}
   end
 
   # {caster, primary target} of a ServerSpellStart

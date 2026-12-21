@@ -45,10 +45,11 @@ defmodule BezgelorData.QuestHoldouts do
       shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the
       holdout's place, of `creature_id` (the same at every place) or of `creatures` (one for each place, in order). They
       appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast that Spell4 at the unit it starts with
-      from `after_ms` on, and again as each cast ends. They go as it ends, won or lost: at once, or where `leave`
-      (`after_ms`, `speed`, and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out
-      from the place (`distance`), and go when they are there. A line of the record by one of them is said while they are
-      there.
+      from `after_ms` on, and again as each cast ends (every 1 s for a spell without a cast time). They go as it ends,
+      won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0, and `to` `[x, y, z]` or `distance`) is given,
+      they run there (`to`), or that far straight out from the place (`distance`), and go when they are there; meanwhile
+      no new run of it starts, so a record with `leave` has no `poses` or `walks` (they would wait for that run). A line of
+      the record by one of them is said while they are there.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -220,6 +221,13 @@ defmodule BezgelorData.QuestHoldouts do
       [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
       defenders = defenders(r["defenders"])
 
+      if defenders.leave && (r["poses"] || r["walks"]),
+        do:
+          raise(
+            ArgumentError,
+            "defenders who run off, with poses or walks: #{inspect(objective_id)}"
+          )
+
       %{
         objective_id: objective_id,
         quest_id: r["quest_id"],
@@ -321,14 +329,20 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp defenders(nil), do: %{creatures: [], at: [], cast: nil, leave: nil}
 
-  defp leave(l) do
-    %{
-      after_ms: l["after_ms"] || 0,
-      speed: l["speed"] / 1,
-      to: l["to"] && place(l["to"]),
-      distance: l["distance"] && l["distance"] / 1
-    }
+  defp leave(%{"speed" => speed} = l) when is_number(speed) and speed > 0 do
+    case l do
+      %{"to" => [x, y, z]} when is_number(x) and is_number(y) and is_number(z) ->
+        %{after_ms: l["after_ms"] || 0, speed: speed / 1, to: place([x, y, z]), distance: nil}
+
+      %{"distance" => d} when is_number(d) ->
+        %{after_ms: l["after_ms"] || 0, speed: speed / 1, to: nil, distance: d / 1}
+
+      _ ->
+        raise ArgumentError, "defenders' leave: a `to` [x, y, z] or a `distance`, #{inspect(l)}"
+    end
   end
+
+  defp leave(l), do: raise(ArgumentError, "defenders' leave: a speed above 0, #{inspect(l)}")
 
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}

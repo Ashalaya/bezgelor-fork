@@ -267,8 +267,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer({:defender_off, unit}, to, ctx),
     do: [{:move_to, unit, to, state(ctx).plan.defend_leave.speed}]
 
-  # The defenders who ran off at the end are there: they go, and the run with them.
-  def on_timer(:defenders_gone, _data, _ctx), do: [{:despawn, {:spawned, :defend}}, {:finish}]
+  # The defenders who ran off at the end are there: the run is over, and they go with it (`on_unload/1`).
+  def on_timer(:defenders_gone, _data, _ctx), do: [{:finish}]
 
   def on_timer(:attackers, spawns, ctx) do
     s = state(ctx)
@@ -338,12 +338,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # The scripts were reloaded (`ScriptHooks.reloaded/2` unloads a run, which is no map binding): it ends here, or its
   # units would stay and a quest's next run would start beside them. Nothing for a run that is over.
+  # Its defenders go with it: at its end, after their run-off, or at once on a reload whatever its plan says (the timers
+  # of a run-off go with the script).
   @impl true
   def on_unload(ctx) do
     case state(ctx) do
-      # (its defenders were running off)
-      %{done: true} -> [{:despawn, {:spawned, :defend}}]
-      s -> finish(s, :script_cancel, ctx)
+      %{done: true} ->
+        [{:despawn, {:spawned, :defend}}]
+
+      s ->
+        {actions, s} = finish(s, :script_cancel, ctx)
+        {actions ++ [{:despawn, {:spawned, :defend}}], s}
     end
   end
 
@@ -565,7 +570,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
      %{s | done: true, mode: :inactive}}
   end
 
-  # A quest's defenders go with the end, or run off first where the plan says so; the run is over when they are gone.
+  # A quest's defenders go with the end of the run (`on_unload/1`), or run off first where the plan says so: the run is
+  # over when they are there.
   defp defenders_go(%{plan: %{defend_leave: %{} = leave}} = s, ctx) do
     runs =
       for unit <- Context.spawned(ctx, :defend),
@@ -578,7 +584,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     moves ++ [{:timer, :defenders_gone, Holdout.scale(leave.after_ms) + ms}]
   end
 
-  defp defenders_go(%{plan: %{objective_id: _}}, _ctx), do: [{:despawn, {:spawned, :defend}}, {:finish}]
   defp defenders_go(_s, _ctx), do: [{:finish}]
 
   # Where a defender runs to: the plan's point, or that far straight out from the place.
