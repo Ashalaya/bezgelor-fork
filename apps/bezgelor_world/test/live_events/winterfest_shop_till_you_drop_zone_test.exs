@@ -969,6 +969,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   end
 
   # The pad's centre and the two ends of a straight run past it, along x (`side` metres off the pad along z).
+  defp speed_pads_of({world, instance}),
+    do: :sys.get_state(Instance.via_tuple(world, instance)).speed_pads
+
   defp run_past(zone, player, side, reach) do
     [pad | _] = floor(zone, @speed_pad)
     {px, py, pz} = pad.entity.position
@@ -1109,6 +1112,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     player = enter_player(zone, id)
     greet(zone, player)
     watch_pad_crossings()
+
+    # The zone has the pad indexed, so a crossing would be judged by the gate and not missed for lack of a pad.
+    assert Enum.any?(speed_pads_of(zone), &(&1.creature_id == @speed_pad)),
+           "the second zone has no speed pad 68923 indexed: the test would check nothing"
 
     {pad, _from, to} = run_past(zone, player, 0.0, 5.0)
     move(zone, player, to)
