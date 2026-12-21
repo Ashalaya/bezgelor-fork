@@ -210,6 +210,9 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       {:ok, id: id, zone: zone}
     end
 
+    # (four holdouts with two characters: about 21 s of it no time scale shortens, the 1.5 s casts and the run-offs, and
+    # 106 s on one loaded core)
+    @tag timeout: 180_000
     test "using a generator starts its holdout: the squad in the window, three waves, the last death does the step",
          %{
            id: id,

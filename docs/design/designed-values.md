@@ -5893,8 +5893,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     frames a second): using the generator starts it; the three scientists beam in round it and are the window's health
     rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the constructs of the fourth pillar
     beaming in among the scientists 1.25, 0.75 and 0.5 s after their wave is announced; the attackers of the fifth pillar
-    (two Black Hoods Agents, an Agent and an Assassin, two Assassins) running in; the lines in the chat and their times,
-    to 0.5 s; the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after
+    (two Black Hoods Agents, an Agent and an Assassin, two Assassins) running in; the lines in the chat and the bubbles and
+    their times (to 0.5 s at the fourth pillar, to 1 s from the chat at the fifth, each in the wave it falls in); the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after
     their last line: reference.
   - Where the scientists stand (WorldLocation2 44168 to 44173) and where the fifth pillar's attackers come in (44174 to
     44176, 17 to 22 m west and north of its marker, at once as their wave is announced: the recording shows them half way
@@ -5911,7 +5911,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586772, 595712 to 595746) and
     Specialist Trinette's Datachron calls (CommunicatorMessages 7177 and 7175), and its first wave 4.5 s after the
     start: reference. Where its squads stand (WorldLocation2 43350 to 43352, 43378 to 43380) and where the Beta Team's
-    attackers come in (43359 to 43361, 15 to 21 m west of the marker, the run of rows next to the squad's, as at the
+    attackers come in (43359 to 43361, 15 to 21 m off the marker on its west side, rows no other table names, as at the
     fifth pillar): derived. Guess: that the 9 s pause and the times of the lines are the Dominion pillars', and the
     waves' make-up, the constructs beaming in among the Alpha Team and the run-off are mirrored from them; which
     member says which line.
