@@ -1262,14 +1262,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     play_until_showroom(zone, old)
+    seed = running(zone).run.seed
 
-    # The same character enters again on a new connection: the zone drops the old one (`:reenter`).
+    # The same character enters again on a new connection: the zone drops the old one (`:reenter`). The client
+    # is in the same instance, so the run stays: a re-entry must not reset it (the map script's stop `:reset`).
     again =
       enter(zone, connection(),
         id: id,
         position: wl(@entry),
         character: [level: 20, account_id: character.account_id]
       )
+
+    case running(zone) do
+      nil -> flunk("the re-entry reset the run: the event stopped")
+      e -> assert e.run.seed == seed, "the re-entry reset the run: its seed changed from #{seed} to #{e.run.seed}"
+    end
 
     play_main_event(zone, again)
     {_medal, pay} = Stations.medal_pay(zone)
