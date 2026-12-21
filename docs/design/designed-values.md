@@ -18748,7 +18748,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     no run played alone shows any, so it is read as the group's own Renown and not as the run's pay.
   - **Signature accounts: 25% more ColdCash, rounded down** (20 gives 25, 30 gives 37, both seen): `Run.signature/1`,
     applied by the zone to the run's ColdCash only.
-  - **Elder Points: not paid. Gap #1063 (open).** Our server has no Elder Points anywhere (no storage, no award, no packet
+  - **Elder Points: not paid.** Our server has no Elder Points anywhere (no storage, no award, no packet
     other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
     1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
     does not add.
