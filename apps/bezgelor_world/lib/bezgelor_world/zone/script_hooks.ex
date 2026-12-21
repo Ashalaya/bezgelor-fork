@@ -761,9 +761,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     s = scripts(state)
 
     Enum.any?(
-      for({:public_event, _, module} = key <- Map.keys(s.instances),
-          Code.ensure_loaded?(module) and function_exported?(module, :refuses_use?, 3),
-          do: {module, key}),
+      for(
+        {:public_event, _, module} = key <- Map.keys(s.instances),
+        Code.ensure_loaded?(module) and function_exported?(module, :refuses_use?, 3),
+        do: {module, key}
+      ),
       fn {module, key} ->
         case Scripts.get(s, key) do
           %{state: script_state} -> module.refuses_use?(guid, creature_id, script_state)
