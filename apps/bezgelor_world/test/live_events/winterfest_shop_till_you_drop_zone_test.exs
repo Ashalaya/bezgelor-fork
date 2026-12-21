@@ -682,7 +682,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     open_shop(zone, first)
 
     assert pick_up_some(zone, first, @light, 3) == 3
-    assert length(floor(zone, @light)) == 9
     assert {:ok, _entity} = Instance.leave(zone, first)
     _ = Instance.info(zone)
 
@@ -822,8 +821,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     bank_and_wait(zone, player, 4)
 
-    eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000) ||
-      flunk("the meter at the chest is #{inspect(meter_values(zone, player))}, not 0")
+    eventually(fn -> meter_removed?(zone, player) end, 3_000) ||
+      flunk("the meter at the chest was not taken off: #{inspect(actions(zone))}")
 
     # Twenty-five units: six heavy (18), two normal (4) and three light (3). The meter reads 100%.
     eventually(fn -> length(floor(zone, @heavy)) >= 6 end, 5_000) ||

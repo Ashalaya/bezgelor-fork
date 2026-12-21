@@ -379,7 +379,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   end
 
   # The Carrying Weight meter of a shopper: sent as the load changes (its first gift enables it, and
-  # every change after that updates it), 4% a unit. Empty hands read 0.
+  # every change after that updates it), 4% a unit.
+  defp meter_actions(_guid, [], []), do: []
+
+  # The load is gone (the chest, a death, the end): the list is emptied and the hazard removed, as
+  # EverstarRadioactivePools ends its hazard, so no 0% bar stays on the screen.
+  defp meter_actions(guid, _was, []) do
+    [
+      {:packet, guid, %ServerHazardList{hazards: []}},
+      {:packet, guid, %ServerHazardAction{hazard_id: @meter, action: ServerHazardAction.remove()}}
+    ]
+  end
+
   defp meter_actions(guid, was, now) do
     hazard =
       ServerHazardList.hazard(
@@ -389,7 +400,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
         max: @meter_max * 1.0
       )
 
-    action = if was == [] and now != [], do: 0, else: 2
+    action = if was == [], do: ServerHazardAction.enable(), else: ServerHazardAction.updated()
 
     [
       {:packet, guid, %ServerHazardList{hazards: [hazard]}},
