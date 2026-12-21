@@ -1048,36 +1048,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member,
   # the pay of the run's medal (`PublicEvent.Run.payout/2`), through the ordinary reward path, so the player
   # sees the usual gain. The event pays it once, when it completes.
-  # A run's pay is owed to the characters that were members at its finish. One still in the zone is paid
-  # through the player; one that has left before this tick is paid by its character id, so the pay is not lost.
-  defp apply_item(state, _id, {:run_pay, guid, character_id, actions}, ts, effect)
+  # A run's pay is owed to the members at its finish, and the finish pays them in the callback that removes a
+  # leaving player (`PublicEvent.leave/3`, through `player_removed`): a member still in the event is in the zone.
+  # A pay whose member is not here is not paid, and that is logged, never dropped silently.
+  defp apply_item(state, id, {:run_pay, guid, character_id, actions}, ts, effect)
        when is_list(actions) and actions != [] do
-    cond do
-      Map.has_key?(state.player_info, guid) and Map.has_key?(state.entities, guid) ->
-        {effect.(state, {:reward, guid, actions}), ts}
+    if Map.has_key?(state.player_info, guid) and Map.has_key?(state.entities, guid) do
+      {effect.(state, {:reward, guid, actions}), ts}
+    else
+      Logger.error(
+        "[PublicEvent] run pay not made: event #{id}, character #{character_id}, not in the zone at the finish: #{inspect(actions)}"
+      )
 
-      # Left this zone with a live session (a portal or `/c leave`): the zone the session is in pays it
-      # through its player, so the screen and the player's own copy of the stores see the pay.
-      live_zone = live_zone(character_id, state) ->
-        BezgelorWorld.Zone.Instance.grant_reward(live_zone, character_id, actions)
-        {state, ts}
-
-      true ->
-        BezgelorWorld.Zone.PlayerQuests.reward_offline(character_id, actions)
-        {state, ts}
-    end
-  end
-
-  # The zone instance a character's live session is in, when that is not this zone.
-  defp live_zone(character_id, state) do
-    case BezgelorWorld.WorldManager.get_session_by_character(character_id) do
-      %{zone_id: zone_id, instance_id: instance_id}
-      when is_integer(zone_id) and is_integer(instance_id) ->
-        if {zone_id, instance_id} != {state.zone_id, state.instance_id},
-          do: {zone_id, instance_id}
-
-      _ ->
-        nil
+      {state, ts}
     end
   end
 

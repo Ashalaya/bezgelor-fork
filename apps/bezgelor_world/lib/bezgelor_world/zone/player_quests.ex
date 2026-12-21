@@ -2054,69 +2054,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp source_label({:public_event, event_id}), do: "public event #{event_id}"
   defp source_label(quest_id), do: "quest #{quest_id}"
 
-  @doc """
-  Pays a run's actions to a character who is no longer in the zone: the stores are written as `reward/2`
-  writes them, with no client to tell. The pay of a run goes to the members at its finish, so a member
-  who left before the tick that applies it is paid here, by character id.
-  """
-  @spec reward_offline(integer(), [tuple()]) :: :ok
-  def reward_offline(character_id, actions) do
-    account_id =
-      case BezgelorDb.Characters.get_character(character_id) do
-        %{account_id: account_id} -> account_id
-        _ -> nil
-      end
-
-    Enum.each(actions, &offline_reward(character_id, account_id, &1))
-  end
-
-  defp offline_reward(character_id, account_id, {:run_currency, currency_type, amount}),
-    do:
-      offline_reward(
-        character_id,
-        account_id,
-        {:currency, currency_type, run_amount(account_id, amount)}
-      )
-
-  defp offline_reward(character_id, _account_id, {:currency, currency_type, amount}) do
-    case Store.impl().add_currency(character_id, currency_type, amount) do
-      {:ok, _total} ->
-        :ok
-
-      {:error, reason} ->
-        Logger.error(
-          "[Quest] Offline currency #{currency_type} x#{amount} for #{character_id} not added: #{inspect(reason)}"
-        )
-    end
-  end
-
-  defp offline_reward(character_id, account_id, {:account_currency, currency_id, amount, source})
-       when is_integer(account_id) do
-    case Store.impl().add_account_currency(
-           account_id,
-           currency_id,
-           amount,
-           account_currency_details(source)
-         ) do
-      {:ok, _balance, _packets} ->
-        :ok
-
-      {:error, reason} ->
-        Logger.error(
-          "[Quest] Offline account currency #{currency_id} x#{amount} for #{character_id} not added: #{inspect(reason)}"
-        )
-    end
-  end
-
-  defp offline_reward(character_id, _account_id, {kind, item_id, count})
-       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item, :return_item] do
-    _ = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id, item_id, count)
-    :ok
-  end
-
-  defp offline_reward(character_id, _account_id, action),
-    do: Logger.error("[Quest] Offline reward #{inspect(action)} for #{character_id} is not paid")
-
   # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
   # as the recordings show); every other account gets the amount.
   defp run_amount(account_id, amount) when is_integer(account_id) do
