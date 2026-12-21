@@ -331,31 +331,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   # goal of its own).
   @basement_clock 4608
 
-  # The run with its timed station `lost` lost on time: its steps run except the station's, which fails.
-  defp lost_on_time({e, out}, lost) do
-    group =
-      Enum.find(e.definition.run.stations, &(Run.station_id(e.definition, &1) == lost)) ||
-        flunk("station #{lost} was not drawn")
-
-    own = List.flatten(group)
-
-    {acc, _lost?} =
-      (steps_before_main(e) -- [@main | @stages])
-      |> Enum.reduce({{e, out}, false}, fn id, {acc, done?} ->
-        cond do
-          id not in own -> {step(acc, id), done?}
-          done? -> {acc, true}
-          true -> {Stations.lose(acc, lost), true}
-        end
-      end)
-
-    acc
-  end
-
   test "a Basement whose clock ran out is not won: the run pays the medal the other steps reach" do
     timed = put_in(two_stations(), [:run, :time_goals], %{@bargain => @basement_clock})
 
-    {e, out} = start(424_242, [@a], timed) |> lost_on_time(@bargain) |> finale(@a.guid)
+    {e, out} = start(424_242, [@a], timed) |> late_basement() |> finale(@a.guid)
 
     assert Stations.won_stations(e) == [@ferris], "the Basement is won after its clock ran out"
     refute e.objectives[4572].status == :succeeded, "the bobbleheads succeeded with none found"

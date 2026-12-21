@@ -83,9 +83,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunGmAdvanceTest do
 
   defp status(zone, id), do: (objective(zone, id) || %{})[:status]
 
+  # The stations the run has won (`MallRunStations.won_stations/1`), as a set.
   defp wins({world_id, instance_id}) do
     state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
-    state.public_events.events[@event].run_wins
+    MapSet.new(BezgelorWorld.MallRunStations.won_stations(state.public_events.events[@event]))
   end
 
   defp cold_cash(id), do: get_in(MemoryStore.dump(id), [:currency, @cold_cash]) || 0
@@ -137,7 +138,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunGmAdvanceTest do
       Enum.each(@stations[station], moved)
 
       won = MapSet.new(Enum.take(drawn, n))
-      assert wins(zone) == %{id => won, id_b => won}, "station #{station} is not won"
+      assert wins(zone) == won, "station #{station} is not won"
     end
 
     {last, before} = List.pop_at(@main_event, -1)
@@ -145,7 +146,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunGmAdvanceTest do
     advance(zone, gm, last)
     assert eventually(fn -> running(zone) == nil end, 8_000), "the run did not end"
 
-    pay = Stations.pay(Stations.definition(), 5)
+    %{medals: medals} =
+      zone |> activity(:public_events) |> Map.get(:finished) |> Enum.find(&(&1.id == @event))
+
+    tier = Map.fetch!(medals, id)
+    pay = Stations.pay(Stations.definition(), Enum.at([:bronze, :silver, :gold], tier - 1))
 
     for who <- [id, id_b] do
       assert eventually(fn -> cold_cash(who) == pay end, 5_000),

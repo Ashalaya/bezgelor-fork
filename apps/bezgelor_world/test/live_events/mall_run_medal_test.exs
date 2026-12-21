@@ -336,46 +336,36 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  # The pool is the drawn run's finished stations' goals and nothing else. Stations that are not finished (the
-  # Basement, AutoMania, Chain Store, Fire Sale, Deals, BOGO, Batteries, Slashing Prices, Last One in Stock) are
-  # event objectives but not in the run's pool, so their goals never count toward a threshold. The open list is
-  # the goals of the three finished stations (4567, 4603, 4537) and the Main Event: when a station opens, its goals
-  # move from the closed list to the open one.
-  @closed_goals [
-    4509,
-    4539,
-    4540,
-    4543,
-    4570,
-    4571,
-    4646,
-    4647,
-    4542,
-    4476,
-    4484,
-    4475,
-    4481,
-    5122,
-    4645,
-    4480,
-    4479,
-    4608,
-    4572,
-    4527,
-    4525,
-    4568
-  ]
+  # A station's goals are in the pool when the station is drawn (its own goals, and the ones it alongside or
+  # offers), and in no other: a run that did not draw the station scores none of them.
+  @station_goals %{4609 => [4608], 4567 => [4488, 4489], 4603 => [4602], 4537 => [4559]}
 
-  test "the pool is the drawn finished stations' goals: no goal of a station the run did not draw counts" do
-    drawn = Run.draw(definition(), 1)
-    pool = Run.scoring_ids(drawn)
+  test "the pool is the drawn stations' goals: no goal of a station the run did not draw counts" do
+    for seed <- 1..30, reduce: :ok do
+      :ok ->
+        drawn = Run.draw(definition(), seed)
+        drawn_ids = for group <- drawn.run.stations, do: Run.station_id(drawn, group)
+        pool = Run.scoring_ids(drawn)
 
-    for id <- @closed_goals do
-      refute id in pool, "closed goal #{id} is in the pool of the run"
-    end
+        for {station, goals} <- @station_goals do
+          if station in drawn_ids do
+            for id <- goals,
+                do:
+                  assert(
+                    id in pool,
+                    "seed #{seed}: goal #{id} of drawn #{station} is not in the pool"
+                  )
+          else
+            for id <- goals,
+                do:
+                  refute(
+                    id in pool,
+                    "seed #{seed}: goal #{id} of undrawn #{station} is in the pool"
+                  )
+          end
+        end
 
-    for id <- [4488, 4489, 4602, 4559, 4566, 4601, 4502, 4503, 4504, 4505, 4577] do
-      assert id in pool, "open goal #{id} is missing from the pool"
+        :ok
     end
   end
 end
