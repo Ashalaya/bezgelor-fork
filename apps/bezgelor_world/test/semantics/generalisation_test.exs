@@ -433,6 +433,59 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
     if Enum.any?(Enum.uniq(named ++ candidates(event, d, :interact, ctx)), reacts?), do: :interact
   end
 
+  # CollectItem (2): a creature of the objective's TargetGroup looted (the group is `objectId`).
+  defp stimulus(:collect_item, d, event, ctx) do
+    reacts? = fn creature ->
+      credited?(event, {:loot, 0, creature, Relations.target_groups(creature), 1}, d.id)
+    end
+
+    if Enum.any?(
+         Enum.uniq(Map.get(ctx.members, d.object_id, []) ++ credit_ids(event, d.id, :collect)),
+         reacts?
+       ),
+       do: :loot
+  end
+
+  # VirtualCollect (22): a unit yields the objective's virtual item, and picking it up counts.
+  defp stimulus(:virtual_collect, d, event, ctx) do
+    react =
+      fn creature ->
+        yields = PublicEvent.virtual_yields(event, creature, Relations.target_groups(creature))
+        Enum.any?(yields, &credited?(event, {:virtual_item, &1, 1}, d.id))
+      end
+
+    candidates =
+      Enum.uniq(
+        Map.get(ctx.members, d.target_group, []) ++
+          credit_ids(event, d.id, :kill) ++ PublicEvent.virtual_source_units(d)
+      )
+
+    if Enum.any?(candidates, react), do: :virtual_item
+  end
+
+  # VirtualItemDeposit (28): a unit yields the depot's item, the player picks it up and deposits it.
+  defp stimulus(:virtual_item_deposit, d, event, ctx) do
+    react =
+      fn creature ->
+        for item <- PublicEvent.virtual_yields(event, creature, Relations.target_groups(creature)),
+            reduce: false do
+          acc ->
+            {held, _} =
+              PublicEvent.credit(event, @player.guid, {:virtual_item, item, 1}, @event_now)
+
+            acc or credited?(held, {:virtual_deposit, d.object_id}, d.id)
+        end
+      end
+
+    candidates =
+      Enum.uniq(
+        Map.get(ctx.members, d.target_group, []) ++
+          credit_ids(event, d.id, :kill) ++ PublicEvent.virtual_source_units(d)
+      )
+
+    if Enum.any?(candidates, react), do: :virtual_deposit
+  end
+
   defp stimulus(:interact_depot, d, event, ctx) do
     depot_creature = Map.get(ctx.depots, d.object_id)
 

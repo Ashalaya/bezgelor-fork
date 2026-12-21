@@ -205,7 +205,7 @@ defmodule BezgelorWorld.Housing.RulesTest do
       r = residence()
 
       assert {:ok, %{roof_decor_info_id: 13, door_decor_info_id: 26}, _} =
-               Rules.remodel(r, %{roof: 13, door: 26})
+               Rules.remodel(r, %{roof: 13, door: 26}, nil)
 
       sky =
         Enum.find(
@@ -213,7 +213,7 @@ defmodule BezgelorWorld.Housing.RulesTest do
           &(Bitwise.band(&1.flags, 0x40) != 0)
         )
 
-      assert {:ok, %{sky_wallpaper_id: id}, _} = Rules.remodel(r, %{sky: sky.id})
+      assert {:ok, %{sky_wallpaper_id: id}, _} = Rules.remodel(r, %{sky: sky.id}, nil)
       assert id == sky.id
 
       not_music =
@@ -222,11 +222,11 @@ defmodule BezgelorWorld.Housing.RulesTest do
           &(Bitwise.band(&1.flags, 0x100) == 0)
         )
 
-      assert {:error, :invalid_option} = Rules.remodel(r, %{music: not_music.id})
-      assert {:error, :invalid_option} = Rules.remodel(r, %{roof: 999_999})
+      assert {:error, :invalid_option} = Rules.remodel(r, %{music: not_music.id}, nil)
+      assert {:error, :invalid_option} = Rules.remodel(r, %{roof: 999_999}, nil)
       # Unchanged and zero fields change nothing.
       assert {:ok, attrs, []} =
-               Rules.remodel(%{r | roof_decor_info_id: 13}, %{roof: 13, wallpaper: 0})
+               Rules.remodel(%{r | roof_decor_info_id: 13}, %{roof: 13, wallpaper: 0}, nil)
 
       assert attrs == %{}
     end
@@ -239,25 +239,25 @@ defmodule BezgelorWorld.Housing.RulesTest do
             do: w
 
       r = residence()
-      assert {:ok, a1, [_]} = Rules.remodel(r, %{music: m1.id})
+      assert {:ok, a1, [_]} = Rules.remodel(r, %{music: m1.id}, nil)
       assert a1.unlocked_wallpapers == [m1.id]
 
       r = Map.merge(r, a1)
-      assert {:ok, a2, [_]} = Rules.remodel(r, %{music: m2.id})
+      assert {:ok, a2, [_]} = Rules.remodel(r, %{music: m2.id}, nil)
       assert Enum.sort(a2.unlocked_wallpapers) == Enum.sort([m1.id, m2.id])
 
       r = Map.merge(r, a2)
-      assert {:ok, %{music_id: id}, []} = Rules.remodel(r, %{music: m1.id})
+      assert {:ok, %{music_id: id}, []} = Rules.remodel(r, %{music: m1.id}, nil)
       assert id == m1.id
 
       # A residence that showed a bought option before unlocks were kept keeps it.
       old = %{residence() | music_id: m1.id}
-      assert {:ok, a3, [_]} = Rules.remodel(old, %{music: m2.id})
-      assert {:ok, _, []} = Rules.remodel(Map.merge(old, a3), %{music: m1.id})
+      assert {:ok, a3, [_]} = Rules.remodel(old, %{music: m2.id}, nil)
+      assert {:ok, _, []} = Rules.remodel(Map.merge(old, a3), %{music: m1.id}, nil)
 
       # Roof and door are HousingDecorInfo rows, kept apart from the wallpaper rows.
       decor = Map.put(residence(), :unlocked_decor, [13])
-      assert {:ok, a4, [{1, 50}]} = Rules.remodel(decor, %{roof: 13, door: 26})
+      assert {:ok, a4, [{1, 50}]} = Rules.remodel(decor, %{roof: 13, door: 26}, nil)
       assert Enum.sort(a4.unlocked_decor) == [13, 26]
       refute Map.has_key?(a4, :unlocked_wallpapers)
     end
@@ -315,7 +315,7 @@ defmodule BezgelorWorld.Housing.RulesTest do
 
       # After a 35-credit wall, the music is still charged.
       r = Map.put(residence(), :unlocked_wallpapers, [53])
-      assert {:ok, %{music_id: 189}, [{1, 250_000}]} = Rules.remodel(r, %{music: 189})
+      assert {:ok, %{music_id: 189}, [{1, 250_000}]} = Rules.remodel(r, %{music: 189}, nil)
     end
 
     test "plugs: houses on the house plot only, FABkits on a plot of their type" do

@@ -35,6 +35,10 @@ The third (Redmoon's Reekage, 5576) was a server and bot fault and is fixed on t
 
 **Decision: how a quest's event that is in another world is completed.**
 
+Option 1 is in place since 2026-12-20 for every event of another world, instanced (GitHub #2020) or not. The numbers are
+those of holdouts (PathSoldierEvent rows 100 and 163), so option 2 would look in the wrong table; the fights themselves
+are reconstructed quest by quest.
+
 1. **Marker stand-in for every such event.** Extend the existing `unserved?/1` rule to open-world
    events: an event whose world is not one of the quest's worlds is unserved, so the objective's marker
    stands in for it (as for the other designed stand-ins, `designed-values.md`, Quests). Fixes 5078,
