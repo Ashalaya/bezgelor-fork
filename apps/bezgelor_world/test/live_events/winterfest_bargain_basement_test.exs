@@ -17,8 +17,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
   alias BezgelorData.Instances
   alias BezgelorData.PublicEvents, as: Data
+  alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.PublicEvent
-  alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
   @mall 3094
   @event 679
@@ -26,6 +27,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
   @plushies 4485
   @bobbleheads 4572
   @timer 4608
+  @main 4577
 
   @plushie 68_341
   @bobblehead 68_415
@@ -178,7 +180,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     assert PublicEvent.contribution(e, @player.character_id) == 400
   end
 
-  test "out of time: the four-minute goal fails and the count stays open for the run to end" do
+  test "out of time: the four-minute goal fails and the count goes on to its forty" do
     e = at_the_station()
     activated_at = e.objectives[@timer].activated_at
     assert is_integer(activated_at)
@@ -186,27 +188,68 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     {e, out} = PublicEvent.tick(e, activated_at + 240_001, %{@gather => 1})
     assert e.objectives[@timer].status == :failed
     assert Enum.any?(transitions(out), &match?({:objective, @timer, :failed, _}, &1))
-    # A goal that may fail does not fail the event by itself: the station's script ends it.
+
+    # A goal that may fail does not fail the event, and it closes nothing: the plushies still count.
     assert e.status == :active
     assert e.objectives[@plushies].status == :active
+
+    {e, _} = gather(e, @plushie, 39)
+    assert e.objectives[@plushies].status == :active
+    {e, _} = gather(e, @plushie, 1)
+    assert e.objectives[@plushies].status == :succeeded
+    assert e.objectives[@timer].status == :failed, "the missed time limit was made good"
+  end
+
+  # The run's event up to the Main Event, with the Basement its only station: the gather, the four minutes run
+  # out when `late?`, then the plushies.
+  defp played(late?) do
+    definition = Stations.with_finished(Stations.definition(), [@gather])
+    {e, _} = PublicEvent.new(Data.template(@event), Run.draw(definition, 1), 0)
+    {e, _} = PublicEvent.join(e, @player, 1)
+
+    e.definition.sequence
+    |> List.flatten()
+    |> Enum.take_while(&(&1 != @main))
+    |> Enum.reduce(e, fn step, e ->
+      {e, _} = PublicEvent.succeed(e, step, 10)
+      if late? and step == @gather, do: elem(PublicEvent.fail(e, @timer, 12), 0), else: e
+    end)
+  end
+
+  test "the four minutes cost their bonus points and nothing else: the station is won either way" do
+    in_time = played(false)
+    late = played(true)
+
+    assert in_time.objectives[@timer].status == :succeeded
+    assert late.objectives[@timer].status == :failed
+
+    bonus = late.objectives[@timer].def.medal_points
+    assert bonus > 0
+
+    assert PublicEvent.medal_points(in_time) - PublicEvent.medal_points(late) == bonus,
+           "the four minutes' #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
+             "#{PublicEvent.medal_points(late)} late"
+
+    assert in_time.run_wins == %{1 => MapSet.new([@gather])}
+
+    assert late.run_wins == in_time.run_wins,
+           "a late Bargain Basement is not won: #{inspect(late.run_wins)}"
+
+    assert Run.time_goal(Stations.definition(), @gather) == nil
   end
 
   # -- the station's script ------------------------------------------------------------------
 
-  test "a gate that runs out closes the station: the count succeeds, so the run moves on" do
+  test "the plushies keep hopping until the forty are gathered, whatever the clock says" do
     script = BezgelorWorld.Scripts.Winterfest.BargainBasement
 
-    assert script.closing(%{@plushies => :active, @timer => :failed}) ==
-             [{:public_event, :succeed, @event, @plushies}]
-
-    # Nothing to do while the station runs, and nothing once its count is done in time.
-    assert script.closing(%{@plushies => :active, @timer => :active}) == []
-    assert script.closing(%{@plushies => :succeeded, @timer => :succeeded}) == []
-    assert script.closing(%{}) == []
-
-    assert script.station_over?(%{@plushies => :succeeded})
-    assert script.station_over?(%{@plushies => :active, @timer => :failed})
     refute script.station_over?(%{@plushies => :active, @timer => :active})
+
+    refute script.station_over?(%{@plushies => :active, @timer => :failed}),
+           "the station is over with its plushies still to gather"
+
+    assert script.station_over?(%{@plushies => :succeeded, @timer => :succeeded})
+    assert script.station_over?(%{@plushies => :succeeded, @timer => :failed})
   end
 
   test "a shopper startles a plushie, which hops away and stays in the store" do

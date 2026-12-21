@@ -13,9 +13,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   What the script adds (designed, `docs/design/designed-values.md`, "The Bargain Basement station"):
 
-    * a gate that runs out closes the station rather than stalling the run: the count is met for
-      the run's purposes, so the definition moves on to the next store, and the objectives the
-      station opened keep their counts for the summary the event ends with;
+    * the four minutes end nothing: when they run out their own medal points are lost, the
+      plushies go on hopping, and the station lasts until the forty are gathered. It is then won
+      like one done in time;
     * a shopper who comes within #{8.0} m of a plushie startles it, and it hops #{2.0} m away from
       them at a walk; no hop takes it further than #{45.0} m from the store's centre (WorldLocation2
       51215's 62 m area), so the forty plushies stay in the store however long the station runs;
@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   @doc "The station's gating objective, the forty plushies."
   def count_objective, do: @plushies
 
-  @doc "The station's goal, the four minutes the plushies must be gathered in."
+  @doc "The station's bonus goal, the four minutes to gather the plushies in."
   def gate_objective, do: @gate
 
   @doc "Creature2 id of a Golden Plushie."
@@ -71,17 +71,6 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   @impl true
   def on_load(_ctx), do: {[{:timer, :tick, @tick_ms}], %{closed: false}}
 
-  # The gate's own transitions (it fails when its four minutes run out) close the station.
-  @impl true
-  def on_objective_status(objective_id, _count, ctx) when objective_id in [@gate, @plushies] do
-    case closing(statuses(ctx)) do
-      [] -> :ok
-      ops -> ops
-    end
-  end
-
-  def on_objective_status(_objective_id, _count, _ctx), do: :ok
-
   # Every second while the station runs: the plushies shy away from the shoppers. A station that is
   # over stops ticking, and its units stay where they stand.
   @impl true
@@ -99,24 +88,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   # -- what the station does ----------------------------------------------------------------
 
-  @doc """
-  The actions that close the station from the objectives' statuses (`%{objective id => status}`):
-  when the four-minute gate has run out the count is met for the run's purposes, so the definition
-  moves on to the next store instead of waiting on a station whose window has closed.
-  """
-  @spec closing(map()) :: [tuple()]
-  def closing(statuses) do
-    case {Map.get(statuses, @plushies), Map.get(statuses, @gate)} do
-      {:active, :failed} -> [{:public_event, :succeed, @event, @plushies}]
-      _ -> []
-    end
-  end
-
-  @doc "Is the station over (its count done, or its gate run out)?"
+  @doc "Is the station over, from the objectives' statuses (`%{objective id => status}`): its count is done?"
   @spec station_over?(map()) :: boolean()
-  def station_over?(statuses) do
-    Map.get(statuses, @plushies) in [:succeeded, :failed] or Map.get(statuses, @gate) == :failed
-  end
+  def station_over?(statuses), do: Map.get(statuses, @plushies) in [:succeeded, :failed]
 
   @doc """
   Where a plushie at `position` hops to, with the shoppers at `shoppers` (`[{x, y, z}]`): two
