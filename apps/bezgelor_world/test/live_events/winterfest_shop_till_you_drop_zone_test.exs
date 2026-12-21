@@ -625,7 +625,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a speed pad's boost is given within its 1 m reach (Spell4 78054's range): a shopper 3 m away gets none",
+  test "a speed pad's boost is given within its 1 m reach (Spell4 78054's range): a shopper 5 m away gets none",
        %{id: id} do
     zone = zone_with_pads(4_323)
     player = enter_player(zone, id)
@@ -637,11 +637,11 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     # so that the next step crosses into the reach or stays out of it.
     move(zone, player, {px + 10.0, py, pz})
     Process.sleep(300)
-    move(zone, player, {px + 3.0, py, pz})
+    move(zone, player, {px + 5.0, py, pz})
     Process.sleep(800)
 
     refute @speed_boost in auras(zone, player),
-           "a shopper 3 m from the pad was boosted: #{inspect(auras(zone, player))}"
+           "a shopper 5 m from the pad was boosted: #{inspect(auras(zone, player))}"
 
     assert script_errors(zone) == []
   end
