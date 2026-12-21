@@ -9782,8 +9782,11 @@ stated.
   and it keeps the shop beside the quest giver of "To the Lofty Outlet". Where:
   `priv/data/designed_live_event_spawns.json`, under
   `events.winterfest.spawns`, so the shop comes and goes with the event
-  (`BezgelorWorld.LiveEvents.spawn_defs/1`). Status: designed (the place; the
-  creature, its model and its level are the client's).
+  (`BezgelorWorld.LiveEvents.spawn_defs/1`). In Thayd both stand turned half a turn
+  from the marker's facing (2.4673 became -0.6743, as the owner's test showed them
+  facing away from the room); their places did not change, so there the vendor
+  stands on the other side of Papa Phineas than the formula gives. Status:
+  designed (the place; the creature, its model and its level are the client's).
 - **Vendors never sell a retired item** (#1264): an item whose Item2 `flags` has
   the 0x4000 bit (the client's `Item:IsDeprecated()`) is dropped from every
   vendor's stock when it is served, whatever `vendor_stock.json` lists (the

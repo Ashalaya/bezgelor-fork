@@ -33,7 +33,7 @@
       -1638.79
      ],
      "rotation": [
-      2.4673,
+      -0.6743,
       0.0,
       0.0
      ],
@@ -41,7 +41,7 @@
      "level": 50,
      "world_location_id": 49202,
      "provenance": "derived",
-     "basis": "WorldLocation2 49202, quest 9830's receiver"
+     "basis": "WorldLocation2 49202, quest 9830's receiver; turned half a turn from the marker's facing (owner's test, 2026-12-20)"
     },
     {
      "world_id": 22,
@@ -72,7 +72,7 @@
       -1636.917
      ],
      "rotation": [
-      2.4673,
+      -0.6743,
       0.0,
       0.0
      ],

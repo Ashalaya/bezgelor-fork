@@ -22,9 +22,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   @thayd 51
 
   # Papa Phineas in each capital (world 22 and 51) and the salesbot's designed spot beside him.
+  # In Thayd both face the room: half a turn from the marker's facing (2.4673), after the owner's test.
   @phineas %{
     @illium => {68_648, {-3485.07, -884.964, -991.752}, -1.58},
-    @thayd => {68_652, {3717.6, -837.912, -1638.79}, 2.4673}
+    @thayd => {68_652, {3717.6, -837.912, -1638.79}, -0.6743}
   }
 
   # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
