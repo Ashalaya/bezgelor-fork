@@ -28,7 +28,6 @@ defmodule BezgelorWorld.Combat.AmpResourceKillProcsTest do
   @core_empower 60_803
   @antigen_isolation 747
   @antigen_empower 60_763
-  @headhunter 296
 
   # A Medic spell as the paying spell (Core Damage names none); Shred, any hit.
   @medic_spell 58_832
