@@ -22,7 +22,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
   @event 679
-  @cold_cash 9
   @main 4577
   @stages [5060, 5061, 5062]
 
