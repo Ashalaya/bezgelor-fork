@@ -11,9 +11,11 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
   marker unit, for that player too.
 
   It does no step of the quest itself: the holdouts (`BezgelorWorld.Scripts.QuestHoldouts`), a used console and a
-  reached place do. It goes when the quest is achieved, abandoned or lost, and when its player dies or leaves.
+  reached place do. The exception is a stop with `reach_m`, a place whose row in the client's table names units, so that
+  the general rules wait for one of them to be used: it is done here as the player comes within that range ("Escort
+  Specialist Trinette back", 18187, names the attacker and the crystals of the step before). It goes when the quest is achieved, abandoned or lost, and when its player dies or leaves.
   """
-  use BezgelorWorld.Script, map: [1061]
+  use BezgelorWorld.Script, map: [1061], objectives: [18_187]
 
   alias BezgelorData.QuestCompanions
   alias BezgelorWorld.Quest.{Info, QuestLog}
@@ -169,16 +171,24 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
           leave(s, key)
         else
           {actions, s} = near(s, run, away)
-          {actions ++ walk(s.runs[key], player, ctx), s}
+
+          # (its walk first: a step done here can send it away, and a unit put beside the player after that would stay)
+          {walk(s.runs[key], player, ctx) ++ actions, s}
         end
     end
   end
 
   # Has the player come to the stop, or left it?
   defp near(s, run, away) do
-    %{approach_m: approach_m} = stop(run)
+    %{approach_m: approach_m, reach_m: reach_m} = stop(run)
 
     cond do
+      reach_m != nil and away <= reach_m and not run.near? ->
+        {guid, _quest} = run.key
+
+        {[{:advance_objective, guid, stop(run).objective_id, 1}],
+         put_run(s, %{run | near?: true})}
+
       not run.near? and away <= approach_m ->
         run = %{run | near?: true}
         {does(run, :approach) ++ does(run, :idle), put_run(s, run)}

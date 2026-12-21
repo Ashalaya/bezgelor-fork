@@ -12,7 +12,8 @@ defmodule BezgelorData.QuestCompanions do
     * `marker` is the unit that marks the place of the step to do now, for that player, or nothing;
     * `joined` lists what it does when it joins its player at the giver, `[{"at_ms", "say"}]`;
     * a `stop` per step of the quest that has something to do: `objective_id`, `approach_m` (how near its place, the
-      step's first marker, the player has to come) and `does`.
+      step's first marker, the player has to come), `does`, and `reach_m` where coming that near does the step (one the
+      server's general rules do not do; the step is then one of `BezgelorWorld.Scripts.QuestCompanions`' objectives).
 
   An entry of `does` comes `at_ms` after what its `on` names:
 
@@ -124,6 +125,7 @@ defmodule BezgelorData.QuestCompanions do
         world: marker.worldId,
         position: place([marker.position0, marker.position1, marker.position2]),
         approach_m: (r["approach_m"] || 0) / 1,
+        reach_m: r["reach_m"] && r["reach_m"] / 1,
         does:
           for(s <- r["does"] || [], do: %{on: on(s["on"]), at_ms: s["at_ms"] || 0, act: act(s)})
       }

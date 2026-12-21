@@ -496,6 +496,69 @@
    },
    "provenance": "reference",
    "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=359 (5:59 to 6:11), read at 4 frames a second: using the crystal formation starts it, one Mysterious Assailant (57049, Novak, which the step's reward pane TargetGroup 11034 names) comes at once, speaks in a bubble that is not in the chat, and its death does the step. No ring of a holdout lies on the ground. It comes in at WorldLocation2 44139, a row no other table names, 14 m from the crystals, among the points where Jabbithole saw it."
+  },
+  {
+   "objective_id": 16595,
+   "quest_id": 9176,
+   "name": "Adventures in Archaeology (Exile), the first stop",
+   "start": {
+    "on": "use",
+    "creature_id": 60276
+   },
+   "ring": null,
+   "first_wave_ms": 100,
+   "clear_pause_ms": 0,
+   "points": {
+    "console": [4162.0, -4955.0]
+   },
+   "waves": [
+    [[58289, 1, "console"]]
+   ],
+   "lines": [
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 58289,
+     "text_id": 541288,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "first_wave_ms": "guess",
+    "waves": "derived",
+    "points": "derived",
+    "ring": "guess",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "No recording of the Exile quest was found: this is the first stop of the Dominion's (9182), mirrored. The console 60276 and the Executioner Construct 58289 are in the step's reward pane (TargetGroup 9089). It comes in where Jabbithole saw an Executioner Construct, 5 m from the console."
+  },
+  {
+   "objective_id": 18186,
+   "quest_id": 9176,
+   "name": "Adventures in Archaeology (Exile), the crystals",
+   "start": {
+    "on": "use",
+    "creature_id": 63403
+   },
+   "ring": null,
+   "clear_pause_ms": 0,
+   "points": {
+    "assassin": [4121.7, -995.9, -4933.2]
+   },
+   "waves": [
+    [[56309, 1, "assassin"]]
+   ],
+   "lines": [],
+   "field_provenance": {
+    "start": "derived",
+    "waves": "derived",
+    "points": "guess",
+    "ring": "guess"
+   },
+   "provenance": "guess",
+   "basis": "No recording of the Exile quest was found: this is the crystals' stop of the Dominion's (9182), mirrored. The crystal formation 63403 and the Mysterious Assailant 56309 (Rona) are in the step's reward pane (TargetGroup 9095). The 3 s to the wave are the client's (event 597). It comes in at WorldLocation2 43535, a row no other table names, 11 m from the crystals, as Novak does at his."
   }
  ]
 }

@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
   @moduledoc """
-  "Adventures in Archaeology" (9182, The Defile, #1469): "Escort Professor Stephanus to his first stop", the second, the
+  "Adventures in Archaeology" (9182, Dominion, and 9176, Exile; The Defile, #1469): "Escort Professor Stephanus to his first stop", the second, the
   third, and back to his research area. Walking up to the places did the steps, with neither the professor nor anybody
   to fight. A recording of the released game shows him follow the player, cloaked, work at the stops and be attacked at
   two of them (`BezgelorData.QuestCompanions`, `BezgelorData.QuestHoldouts`).
@@ -31,7 +31,23 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     done: [623_260, 623_278, 623_289]
   }
 
-  for side <- [@dominion] do
+  # The Exiles' quest of the same name, mirrored: no recording of it was found.
+  @exile %{
+    quest: 9176,
+    faction: 167,
+    race: 1,
+    before: nil,
+    giver: 54_689,
+    companion: 54_690,
+    steps: [16_595, 18_184, 18_186, 18_187],
+    consoles: [60_276, 60_277, 63_403],
+    attackers: [58_289, nil, 56_309],
+    approach: [623_039, 623_046],
+    begun: [623_041, nil, 623_078],
+    done: [623_042, 623_047, nil]
+  }
+
+  for side <- [@dominion, @exile] do
     @side side
     describe "quest #{side.quest}" do
       setup do
@@ -76,13 +92,13 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
                  @patience
                )
 
-        use_console(ctx, guid, 0)
+        at = use_console(ctx, guid, 0)
         win(ctx, guid, 0)
         assert eventually(fn -> objectives(ctx) == [1, 0, 0, 0] end, @patience)
         assert said?(ctx, Enum.at(ctx.side.done, 0))
 
         assert eventually(
-                 fn -> distance(companion(ctx).entity.position, place(ctx.side, 0)) < 6.0 end,
+                 fn -> distance(companion(ctx).entity.position, at) < 6.0 end,
                  @patience
                )
       end
@@ -104,8 +120,8 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
         assert said?(ctx, Enum.at(ctx.side.begun, 2))
         win(ctx, guid, 2)
         assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
-        assert text = Enum.at(ctx.side.done, 2)
-        assert said?(ctx, text)
+        # (no line of the Exiles' after the assassin was found)
+        if text = Enum.at(ctx.side.done, 2), do: assert(said?(ctx, text))
       end
 
       test "at the camp the quest is achieved and the companion goes", ctx do
@@ -176,6 +192,13 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
         assert c.provenance in ["reference", "derived", "guess"] and c.basis != ""
       end
+    end
+  end
+
+  test "a stop whose place does its step belongs to the script, and no other does" do
+    for c <- QuestCompanions.all(), stop <- c.stops do
+      owned = Registry.owned_objective?(stop.objective_id)
+      assert owned == (stop.reach_m != nil), "#{c.name}: #{stop.objective_id}"
     end
   end
 
@@ -268,6 +291,7 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
     Instance.player_moved(ctx.zone, guid, console.entity.position, nil)
     Instance.activate_unit(ctx.zone, guid, console.entity.guid)
+    console.entity.position
   end
 
   defp win(ctx, guid, i) do
@@ -285,11 +309,17 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     damage(ctx.zone, unit.entity.guid, guid, 100_000_000)
   end
 
+  # True once the line is said; what the scripts did instead otherwise.
   defp said?(ctx, text_id) do
     eventually(
       fn -> Enum.any?(actions(ctx.zone), &match?({_, {:say, _, {_, ^text_id}}}, &1)) end,
       @patience
-    )
+    ) || flunk("#{text_id} is not said: #{inspect(did(ctx), limit: :infinity)}")
+  end
+
+  defp did(ctx) do
+    done = Enum.reject(actions(ctx.zone), &match?({_, {:move_to, _, _, _}}, &1))
+    {done, script_state(ctx.zone, "QuestCompanions"), script_errors(ctx.zone)}
   end
 
   defp distance({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)

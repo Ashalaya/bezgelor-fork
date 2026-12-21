@@ -5881,6 +5881,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     after a lost holdout he cloaks and follows again unless he had gone to work.
   - He follows by the vanity pets' rule ("Vanity pet follow" below), but looks at his player every 0.5 s and takes 0.6 s
     for a leg, so that he stays as near as in the recording: designed.
+  - The Exiles' quest (9176, steps 16595 and 18186, events 596 and 597) is his mirrored: Specialist Trinette (54690), the
+    consoles 60276 and 60277, the crystals 63403, the Executioner Construct and Rona (56309), named in the steps'
+    reward panes, at the same times but for the 3 s event 597 has before its wave. No recording of it was found: guess.
+    Her two lines as she joins (623249, 623251) come 2.5 and 8.5 s after, and the places she works at (WorldLocation2
+    44428, 49705) and Rona comes in at (43535) are rows near the markers that no other table names: guess.
+    Its last step (18187) names Rona and the crystals, the units of the step before, where the Dominion's names none; it
+    is done within 15 m of its marker, the general rules' floor for one: designed.
   Where: `designed_quest_companions.json`, `BezgelorData.QuestCompanions`, `Scripts.QuestCompanions`,
   `designed_quest_holdouts.json` (`first_wave_ms`: these events have no first wave's delay of their own, and the
   recording shows none). Status: designed (the designed points), the rest from the client and the recording.

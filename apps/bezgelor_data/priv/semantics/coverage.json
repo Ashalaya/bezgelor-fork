@@ -4937,8 +4937,8 @@
       "handled": 151,
       "routes": {
         "event": 1,
-        "public_event": 135,
-        "quest_script": 13,
+        "public_event": 134,
+        "quest_script": 14,
         "spell_effect": 1,
         "undriven": 1
       },
@@ -5307,11 +5307,11 @@
     },
     "5": {
       "errors": [],
-      "handled": 1068,
+      "handled": 1067,
       "routes": {
         "equip": 12,
         "escort": 10,
-        "event": 520,
+        "event": 519,
         "follows_previous": 6,
         "location": 316,
         "purchase": 1,
@@ -5324,7 +5324,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 488,
+      "unhandled_count": 489,
       "unhandled_sample": [
         1962,
         1978,
