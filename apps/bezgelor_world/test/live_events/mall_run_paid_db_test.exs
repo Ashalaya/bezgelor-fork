@@ -1274,8 +1274,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     case running(zone) do
-      nil -> flunk("the re-entry reset the run: the event stopped")
-      e -> assert e.run.seed == seed, "the re-entry reset the run: its seed changed from #{seed} to #{e.run.seed}"
+      nil ->
+        flunk("the re-entry reset the run: the event stopped")
+
+      e ->
+        assert e.run.seed == seed,
+               "the re-entry reset the run: its seed changed from #{seed} to #{e.run.seed}"
     end
 
     play_main_event(zone, again)
@@ -1302,6 +1306,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     play_until_showroom(zone, a)
+
     # A real leave (the portal, not a reload or a re-entry): the last player out stops the run (`:reset`).
     leave(zone, a)
 

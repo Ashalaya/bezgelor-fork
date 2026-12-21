@@ -115,7 +115,11 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
 
     assert Map.fetch!(finished.medals, id) == 3
     assert Map.get(Inventory.money(id), @credits, 0) == 8108
-    assert id |> Inventory.get_items(:bag) |> Enum.map(&{&1.item_id, &1.quantity}) == [{57_170, 1}]
+
+    assert id |> Inventory.get_items(:bag) |> Enum.map(&{&1.item_id, &1.quantity}) == [
+             {57_170, 1}
+           ]
+
     assert AccountCurrencies.balance(account.id, 6) == 0
     assert AccountCurrencies.transactions(account.id) == []
     assert script_errors(zone) == []

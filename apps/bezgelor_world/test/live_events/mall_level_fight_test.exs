@@ -418,13 +418,21 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         case Map.get(Process.get(:lv_starts, %{}), g.server_unique_id) do
           {_spell4, ^me, _} ->
             dealt =
-              for t <- g.targets, t.unit_id != me, e <- t.effects, e.damage != nil, do: e.damage.adjusted
+              for t <- g.targets,
+                  t.unit_id != me,
+                  e <- t.effects,
+                  e.damage != nil,
+                  do: e.damage.adjusted
 
             tally(:lv_dealt, Enum.sum(dealt))
 
           {spell4, _caster, tele?} ->
             taken =
-              for t <- g.targets, t.unit_id == me, e <- t.effects, e.damage != nil, do: e.damage.adjusted
+              for t <- g.targets,
+                  t.unit_id == me,
+                  e <- t.effects,
+                  e.damage != nil,
+                  do: e.damage.adjusted
 
             key = if tele?, do: :lv_taken_circle, else: :lv_taken_plain
             tally(key, Enum.sum(taken))
@@ -432,7 +440,12 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
             if taken != [] do
               Process.put(
                 :lv_hurt_by,
-                Map.update(Process.get(:lv_hurt_by, %{}), {spell4, tele?}, Enum.sum(taken), &(&1 + Enum.sum(taken)))
+                Map.update(
+                  Process.get(:lv_hurt_by, %{}),
+                  {spell4, tele?},
+                  Enum.sum(taken),
+                  &(&1 + Enum.sum(taken))
+                )
               )
             end
 
@@ -697,8 +710,11 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         )
 
         # A kit that presses nothing, or whose presses do no damage, measures nothing.
-        assert casts > 0, "class #{@lclass} level #{@level} stage #{stage}: no cast of the kit started"
-        assert dealt > 0, "class #{@lclass} level #{@level} stage #{stage}: the kit's casts dealt no damage"
+        assert casts > 0,
+               "class #{@lclass} level #{@level} stage #{stage}: no cast of the kit started"
+
+        assert dealt > 0,
+               "class #{@lclass} level #{@level} stage #{stage}: the kit's casts dealt no damage"
 
         # the turret stage only costs time (the turrets never hurt the player), so a slow
         # player's turrets are finished by the harness and the later stages are still fought

@@ -279,8 +279,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       # The run finished with success (finish_run) and so with a medal: bronze, 10 ColdCash, paid once at its
       # finish, on top of the earlier runs. The Basement pays nothing of its own (the run's pay is the medal's).
       bronze = Stations.pay(Stations.definition(), :bronze)
+
       assert eventually(fn -> cold_cash(id) == run * bronze end, 3_000) ||
-               flunk("run #{run} paid #{cold_cash(id)}, not #{run * bronze} (bronze per finished run)")
+               flunk(
+                 "run #{run} paid #{cold_cash(id)}, not #{run * bronze} (bronze per finished run)"
+               )
 
       if run == 1 do
         assert {:ok, _} = Instance.leave(zone, player)
