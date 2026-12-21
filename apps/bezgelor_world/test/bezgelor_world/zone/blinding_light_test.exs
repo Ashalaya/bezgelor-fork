@@ -108,7 +108,8 @@ defmodule BezgelorWorld.Zone.BlindingLightTest do
       exit_unit = unit(zone, @exit, @exit_at)
       refute MapSet.member?(Instance.hidden_units(zone, guid), exit_unit)
 
-      walk(zone, guid, [@panel_at, @exit_at])
+      # A player first seen on a pad does not fire it (arrival and login arm nothing): step on, off and on again.
+      walk(zone, guid, [@exit_at, @panel_at, @exit_at])
       assert_receive {:connection_message, {:use_portal, ^exit_unit}}, 3_000
     end
 
