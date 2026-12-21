@@ -5880,6 +5880,39 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   are not hurt.
   Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
+- **Quest holdout "We Built This Sentry" (2026-12-21, #1424):** the four repair points of the Eldan sentry turret in
+  Western Grimvault, in 8574 (Dominion: steps 15272, 15273, 15307 and 15308, events 485, 487, 488 and 489) and in 8984
+  (Exile: steps 16176 to 16179, events 561 to 564), run as the quest holdouts above, of the Defend kind
+  (PathSoldierEventType 1): who takes part protects three Eldan Repair Constructs. Walking up to a point did its step
+  until then; no construct and no attacker came.
+  - From the client: the kind, the first wave's delay (7 s), the time between waves (30 s), the limit (190 s), the
+    number of waves (one at the Shielding and Targeting Module points, two at the Beam Modulation and Heat Compensators
+    points), the points (Creature2 42933, 42937, 42938, 42939; 59236 to 59240), the constructs (42936, "Holdout
+    Defender"), the spell they mend a point with (52758 "Q8574 Q8984 - Repairing Pod", 2 s) and the attackers' rows
+    ("Q8574 - Holdout": 51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard): reference.
+  - From a recording of 8574 ([BezScemy, 2017](https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832), 13:52 to 14:38,
+    read at 1 to 4 frames a second): using the Heat Compensators point starts it; the window with three construct
+    health rings; three constructs round the point who keep a beam on it to the end and are gone in the frame of the
+    victory; three Wired Canimids, then two attackers 9.0 s after the last canimid died: reference. The video is cut
+    before this point, so the other three of 8574 and all of 8984 are not on it.
+  - The constructs stand at three WorldLocation2 rows 7.5 m round each point that no table names (34627 to 34629 and on;
+    41001 to 41012), where Jabbithole saw them; the attackers come from rows 17 to 28 m round it of the same kind, five
+    a point; the kinds of attacker at each point are those Jabbithole saw there (Shielding: canimids in 8574, buzzards in
+    8984; Targeting Module: brancher buzzards; Beam Modulation: all three; Heat Compensators: canimids and buzzards):
+    derived.
+  - Designed: the number of attackers at the points the recording does not show (three a wave; a buzzard and two
+    brancher buzzards in the Beam Modulation points' second wave); which of the five rows a wave comes from (the first
+    wave from the lowest-numbered, the second from the next); the second wave of the Heat Compensators points being two
+    Wired Buzzards (the recording does not show their names; Jabbithole saw buzzards there); that the constructs begin
+    to mend 2 s after the start (the recording: the beams about 2 s after the window) and cast again as each cast ends;
+    that they face the step's marker, up to 1 m from the point; that the attackers go for the players, not for the
+    constructs; that a lost run waits for the point to be used again, as for Holt in "Gallow's Departed" (no step of the
+    quest counts the use); that several attackers of one row stand 2.5 m apart there, across their way
+    (`Holdout.abreast/2`, the rule of "Hazard Pay").
+  - The turret's cinematic after the Turret Control Board (Spell4 1817 "Teleporting Eldan Sentry Turret", 53984 "Giant
+    Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
+  Where: `designed_quest_holdouts.json` (`defenders`, its `cast` 2 s after the start), run as "Who a quest holdout's
+  players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

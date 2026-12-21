@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Path.Holdout do
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings, and its
   attackers come in close together, as recorded: their ring has a radius of 3 units, not 20. Where a recording
   shows them running in from far off, its record has the points they come from (`attackers/2`), and a wave can
-  come a while after it is announced (`wave_delay_ms/2`).
+  come a while after it is announced (`wave_delay_ms/2`). Several attackers of a wave from one point stand side by side
+  there, across their way (`abreast/2`).
   """
 
   @leave_range 80.0
@@ -141,6 +142,38 @@ defmodule BezgelorWorld.Path.Holdout do
   def attackers(plan, wave_index) do
     from = Map.get(Enum.at(plan.waves, wave_index) || %{}, :from, [])
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
+  end
+
+  @abreast_m 2.5
+
+  @doc """
+  A wave's attackers with those from one point side by side there, #{@abreast_m} m apart, across their way to the
+  holdout's place (the second argument): the canimid of "Hazard Pay" come as a pack. (Ours, as is the distance: at one
+  point they would stand in each other.)
+  """
+  @spec abreast([{pos_integer(), tuple() | nil}], {number(), number(), number()}) :: [
+          {pos_integer(), tuple() | nil}
+        ]
+  def abreast(attackers, {cx, _, cz}) do
+    count = attackers |> Enum.map(&elem(&1, 1)) |> Enum.frequencies()
+
+    {placed, _seen} =
+      Enum.map_reduce(attackers, %{}, fn {creature, point}, seen ->
+        nth = Map.get(seen, point, 0)
+        side = (nth - (count[point] - 1) / 2) * @abreast_m
+
+        {{creature, if(point && count[point] > 1, do: beside(point, side, cx, cz), else: point)},
+         Map.put(seen, point, nth + 1)}
+      end)
+
+    placed
+  end
+
+  defp beside(point, side, cx, cz) do
+    {x, z} = {elem(point, 0), elem(point, tuple_size(point) - 1)}
+    way = max(:math.sqrt((cx - x) ** 2 + (cz - z) ** 2), 0.1)
+    {x, z} = {x - (cz - z) / way * side, z + (cx - x) / way * side}
+    if tuple_size(point) == 2, do: {x, z}, else: {x, elem(point, 1), z}
   end
 
   @doc "How long after a wave is announced its attackers come (a quest's record), or 0."

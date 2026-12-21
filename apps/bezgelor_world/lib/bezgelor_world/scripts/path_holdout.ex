@@ -469,7 +469,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
       spawns =
-        for {{creature, point}, place} <- Enum.zip(attackers, ring),
+        for {{creature, point}, place} <- Enum.zip(Holdout.abreast(attackers, s.position), ring),
             do: spawn_attacker(s, creature, point, place)
 
       delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, s.wave)
