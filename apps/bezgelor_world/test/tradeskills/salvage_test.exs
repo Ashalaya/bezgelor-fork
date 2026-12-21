@@ -165,6 +165,29 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         assert yield |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(yield)
       end
     end
+
+    # The Nexus Survival Kit (83615, login day 1): a pre-launch PTR report ("Notes from Nexus", 2015-08-19)
+    # found 5 Salted Steaks, 5 VendiShot Mk. V and 5 Go Juice in one. The steak (81911) and Mk. V (81921) are
+    # the level-20 step of two Item2 ladders, VendiShot 81917-81926 (medishot type 328) and food 81907-81916
+    # (type 74); the kit gives the highest step of each the opener can use (Crafting.LootBags, the step by level
+    # a designed guess). Checked against the client's required levels at every level.
+    test "a Nexus Survival Kit gives the highest VendiShot and food step the opener can use, and Go Juice" do
+      highest? = fn id, ladder, level ->
+        row(id).required_level <= level and (id == ladder.last or row(id + 1).required_level > level)
+      end
+
+      for level <- 1..60 do
+        assert {[{shot, 5}, {food, 5}, {14_892, 5}], 0} = LootBags.for_level(:survival_kit, level)
+        assert shot in 81_917..81_926 and row(shot).type_id == 328, "level #{level}"
+        assert food in 81_907..81_916 and row(food).type_id == 74, "level #{level}"
+        assert highest?.(shot, 81_917..81_926, level), "level #{level}: VendiShot #{shot}"
+        assert highest?.(food, 81_907..81_916, level), "level #{level}: food #{food}"
+      end
+
+      # the report's items, the level-20 step
+      assert {[{81_921, 5}, {81_911, 5}, {14_892, 5}], 0} = LootBags.for_level(:survival_kit, 20)
+      assert %{type_id: 361, required_level: 5} = row(14_892)
+    end
   end
 
   describe "the order" do
@@ -285,6 +308,55 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       give(cid, 80_884)
       assert {:ok, _, []} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 80_884))
       assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 25 * 9 + 25 * 50 * 50
+    end
+
+    # Daily Rewards: the Plump Purse (84942, "A bag of money!", login day 17 and every 30 days) gives a hundred
+    # kills of credits at the opener's level, 125 x level^2 copper (Crafting.LootBags, a designed guess).
+    test "a Plump Purse gives 125 x level squared copper", %{c: c, cid: cid} do
+      gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      give(cid, 84_942, 2)
+      assert {:ok, _packets, []} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 84_942))
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 125 * 50 * 50
+
+      assert {:ok, _packets, []} = Salvage.salvage(Map.put(c, :level, 10), guid(cid, 84_942))
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold + 125 * 50 * 50 + 125 * 10 * 10
+      assert count(cid, 84_942) == 0
+    end
+
+    # Daily Rewards: the Nexus Survival Kit (83615, login day 1) gives five VendiShots and five food of the
+    # opener's step and five Go Juice: the items of a pre-launch PTR report, Salted Steak and VendiShot Mk. V
+    # at the level-20 step (Crafting.LootBags; the step by level a designed guess).
+    test "a Nexus Survival Kit gives VendiShots and food of the opener's step and Go Juice", %{
+      c: c,
+      cid: cid
+    } do
+      # VendiShot Mk. I and Unflavored Jerky, Mk. V and Salted Steak, Mk. X and Cold Pasta
+      for {level, shot, food} <- [{1, 81_917, 81_907}, {20, 81_921, 81_911}, {50, 81_926, 81_916}] do
+        give(cid, 83_615)
+
+        assert {:ok, _packets, yield} =
+                 Salvage.salvage(Map.put(c, :level, level), guid(cid, 83_615))
+
+        assert Enum.sort(yield) == Enum.sort([{shot, 5}, {food, 5}, {14_892, 5}]), "level #{level}"
+        assert count(cid, shot) == 5
+        assert count(cid, food) == 5
+      end
+
+      assert count(cid, 83_615) == 0
+      assert count(cid, 14_892) == 15
+    end
+
+    # The kit gives three stacks. Opening the last one frees its slot, which holds one of them: with the bags
+    # otherwise full the open is refused and the kit is kept, with nothing given.
+    test "a Nexus Survival Kit opened with full bags is kept", %{c: c, cid: cid} do
+      give(cid, 83_615)
+      for _ <- 1..15, do: give(cid, 1)
+
+      assert {:error, :item_inventory_full} = Salvage.salvage(Map.put(c, :level, 50), guid(cid, 83_615))
+      assert count(cid, 83_615) == 1
+
+      for id <- [81_926, 81_916, 14_892], do: assert(count(cid, id) == 0, "item #{id}")
     end
 
     # The log is the only record of how many requests opened how many rucksacks (vm1, 2026-11-30: five of
@@ -508,10 +580,11 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      # The Daily Rewards' bags with no designed contents: 83615 Nexus Survival Kit (day 1) and 84942 Plump Purse
-      # (from day 17). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits bags open
-      # into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer refused.
-      for id <- [84_942, 83_615] do
+      # Daily Rewards bags with no designed contents: 83618 Elder Gem Voucher and 84943 Renown Certificate (their
+      # tooltips name no amount). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
+      # bags open into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer
+      # refused. 84942 Plump Purse and 83615 Nexus Survival Kit stood here too: they open now (contents by level).
+      for id <- [83_618, 84_943] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 
@@ -535,8 +608,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
     # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
-    # (83632, the Common Dye Bag, opens now: it is a dye box)
-    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
+    # (83632, the Common Dye Bag, opens now: it is a dye box; 83616, the Housing Decor Bag, opens now: it is a decor
+    # chest, test/housing/decor_chests_test.exs; 83615 Nexus Survival Kit and 84942 Plump Purse open now too, into
+    # contents by the opener's level)
+    @daily_bags [83_618, 83_634, 83_667, 84_945, 84_943, 84_944, 75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do

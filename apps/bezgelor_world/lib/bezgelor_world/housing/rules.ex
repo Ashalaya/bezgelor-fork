@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Housing.Rules do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.Exterior
+  alias BezgelorWorld.Spell.Prerequisite
 
   # ResidencePrivacyLevel (NexusForever): the value stored and the value of
   # ClientHousingResidencePrivacyLevel.
@@ -428,10 +429,17 @@ defmodule BezgelorWorld.Housing.Rules do
   to the residence's unlocks (`attrs` then carries `:unlocked_wallpapers` or
   `:unlocked_decor`), so a residence keeps what it showed before unlocks were kept.
   `{:ok, attrs, prices}` or `{:error, :invalid_option}`.
+
+  `facts` (`Spell.Unit.player_facts/1` of the player who remodels) gives the
+  prerequisite an option is locked by, its row's `prerequisiteIdUnlock`: an option
+  not yet bought whose prerequisite the player does not meet is `{:error, :locked}`
+  (the Sky Remodel, 85125, completes achievement 6873, which unlocks sky 205). Without
+  `facts` no prerequisite is read.
   """
-  @spec remodel(map(), map()) ::
-          {:ok, map(), [{pos_integer(), pos_integer()}]} | {:error, :invalid_option}
-  def remodel(residence, request) do
+  @spec remodel(map(), map(), map() | nil) ::
+          {:ok, map(), [{pos_integer(), pos_integer()}]}
+          | {:error, :invalid_option | :locked}
+  def remodel(residence, request, facts) do
     Enum.reduce_while(@remodel_fields, {:ok, %{}, []}, fn {key, column, kind},
                                                           {:ok, attrs, prices} ->
       case Map.get(request, key, 0) do
@@ -449,9 +457,15 @@ defmodule BezgelorWorld.Housing.Rules do
             row = remodel_row(kind, id) ->
               key = unlock_key(kind)
               owned = Map.get(attrs, key) || unlocked(residence, key)
-              prices = if owned?(owned, kind, id), do: prices, else: price(row, prices)
-              owned = unlock(owned, [Exterior.current(residence, column), id])
-              {:cont, {:ok, attrs |> Map.put(column, id) |> Map.put(key, owned), prices}}
+              bought? = owned?(owned, kind, id)
+
+              if not bought? and not unlock_met?(row, facts) do
+                {:halt, {:error, :locked}}
+              else
+                prices = if bought?, do: prices, else: price(row, prices)
+                owned = unlock(owned, [Exterior.current(residence, column), id])
+                {:cont, {:ok, attrs |> Map.put(column, id) |> Map.put(key, owned), prices}}
+              end
 
             true ->
               {:halt, {:error, :invalid_option}}
@@ -521,7 +535,14 @@ defmodule BezgelorWorld.Housing.Rules do
   defp unlock_key(_kind), do: :unlocked_wallpapers
 
   defp remodel_row(:decor, id), do: Data.decor(id)
+
   defp remodel_row(kind, id), do: if(Data.wallpaper_kind?(id, kind), do: Data.wallpaper(id))
+
+  # A row's prerequisiteIdUnlock (0 or none: open) decided by the player's facts; no facts, no lock.
+  defp unlock_met?(_row, nil), do: true
+
+  defp unlock_met?(row, facts),
+    do: Prerequisite.decide(Map.get(row, :prerequisiteIdUnlock) || 0, facts) == true
 
   defp price(%{cost: cost, costCurrencyTypeId: currency}, prices) when cost > 0 and currency > 0,
     do: [{currency, cost} | prices]

@@ -25,12 +25,17 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
       character: %{id: nil, level: 7, race: 1, class: 3, faction_id: 167},
       quests:
         QuestLog.new([
-          %{id: 6628, state: QuestLog.state(:completed)},
-          %{id: @quest, state: QuestLog.state(:mentioned)}
+          %{id: 6628, state: QuestLog.state(:completed)}
         ])
     }
 
-    {info, out} = PlayerQuests.accept(info, @quest, PlayerQuests.no_item(), %{})
+    # Taken at its giver.
+    givers = BezgelorWorld.Quest.Relations.givers(@quest)
+    assert givers != []
+
+    {info, out} =
+      PlayerQuests.accept(info, @quest, PlayerQuests.no_item(), %{visible_creatures: givers})
+
     assert QuestLog.quest_state(info.quests, @quest) == QuestLog.state(:accepted)
     assert [{:server_quest_spell_shortcut, data}] = Abilities.entry_packets(info.quests)
     assert {:player, :server_quest_spell_shortcut, data} in out
