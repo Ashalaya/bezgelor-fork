@@ -377,9 +377,53 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
   # follows another is pressed again, as a player waits the cooldowns out.
   defp capture(zone, player, unit, spell4_id, id, tries \\ 20) do
+    unit = current(zone, unit)
+    lone(zone, unit)
     move(zone, player, unit.entity.position)
     _ = Instance.info(zone)
     press(zone, player, unit, spell4_id, id, on(zone, id), tries)
+  end
+
+  # The unit as it stands now (a slank walks on after the test took its snapshot).
+  defp current(zone, unit) do
+    zone
+    |> Instance.creatures_in_range(unit.entity.position, 80.0, true)
+    |> Enum.find(unit, &(&1.entity.guid == unit.entity.guid))
+  end
+
+  # The catcher takes the 3 nearest slanks within 5 m of its point (constraints 277), and a client's throw at a
+  # slank lands on every one beside it. A test of one catch stands the others away from the one it throws at
+  # (the throw tests place them as they want).
+  defp lone(zone, unit) do
+    {x, y, z} = here = unit.entity.position
+
+    others =
+      for id <- @slanks ++ [@mall_slank_unit],
+          c <- creatures_of(zone, id, here, 7.0),
+          c.entity.guid != unit.entity.guid,
+          do: c.entity.guid
+
+    for {guid, i} <- Enum.with_index(others) do
+      at = {x + 40.0 + i * 3.0, y, z}
+
+      Instance.update_creature(zone, guid, fn creature ->
+        ai = %{
+          creature.ai
+          | state: :idle,
+            wander_enabled: false,
+            patrol_enabled: false,
+            patrol_waypoints: [],
+            movement_path: [],
+            movement_start_time: nil,
+            patrol_pause_until: nil
+        }
+
+        %{creature | ai: ai, entity: %{creature.entity | position: at}}
+      end)
+    end
+
+    _ = Instance.info(zone)
+    :ok
   end
 
   defp press(zone, player, unit, spell4_id, id, before, tries) do

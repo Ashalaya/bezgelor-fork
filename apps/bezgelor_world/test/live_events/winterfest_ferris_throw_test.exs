@@ -466,17 +466,27 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
 
   test "a netted slank counts once: a throw at it within the net's time counts nothing more" do
     {zone, player} = at_the_ferris_wheel()
+    {x, y, z} = base = wl(@gather_marker)
+    clear_the_street(zone, base)
     [a | _] = slanks(zone)
-    client_throw(zone, player, a, 3.0)
+    stand(zone, a.entity.guid, {x + 3.0, y, z})
+    move(zone, player, base)
+    _ = Instance.info(zone)
+
+    throw_at(zone, player, {x + 3.0, y, z})
+    assert eventually(fn -> on(zone, @captures) == 1 end, 3_000)
+    assert eventually(fn -> aura?(zone, a.entity.guid) end, 3_000)
 
     # The catcher's cooldown is 4 s; the net lasts until 5.5 s.
     Process.sleep(4_100)
     _ = collect_packets(50)
-    throw_at(zone, player, where(zone, a.entity.guid))
+    throw_at(zone, player, {x + 3.0, y, z})
+    assert aura?(zone, a.entity.guid), "the net is gone before the second throw"
 
-    assert Enum.any?(collect_packets_for(700), fn {op, _} ->
-             op in [:server_spell_start, :server_spell_go]
-           end),
+    assert Enum.any?(
+             collect_packets_for(700),
+             fn {op, _} -> op in [:server_spell_start, :server_spell_go] end
+           ),
            "the second throw was not cast"
 
     assert on(zone, @captures) == 1
