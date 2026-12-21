@@ -57,6 +57,12 @@ defmodule BezgelorWorld.Spell.Auras do
   @default_group 2
   # Ranked Bolster's type-60 cast prerequisite limits only this caster's stacks.
   @bolster_stack_group 2_410
+  # Type-1 groups that retail kept per caster: Fatal Wounds (Stalker AMP 798, proxy 40935, group 707).
+  # WildStar Logs (Bonedoctor Muburu, four Stalkers): every Stalker's copy ticked on the boss at once.
+  @per_caster_groups [@bolster_stack_group, 707]
+  # Periodic auras whose first tick lands with them: Fatal Wounds' proxy. WildStar Logs (solo):
+  # every application dealt a tick at once (+0 to 0.03 s), then one a second.
+  @tick_on_landing [40_935]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -276,7 +282,7 @@ defmodule BezgelorWorld.Spell.Auras do
       type: type,
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
-      shared: type in [1, 3] and group != @bolster_stack_group
+      shared: type in [1, 3] and group not in @per_caster_groups
     }
   end
 
@@ -485,8 +491,12 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
-  @doc "Schedule a periodic aura's first tick (one tick after it lands)."
+  @doc "Schedule a periodic aura's first tick (one tick after it lands; as it lands for a few spells)."
   @spec first_tick(aura(), integer()) :: aura()
+  def first_tick(%{periodic: %{tick_ms: tick}, spell4_id: spell4_id} = aura, now)
+      when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
+      do: Map.put(aura, :next_tick_at, now)
+
   def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0,
     do: Map.put(aura, :next_tick_at, now + tick)
 

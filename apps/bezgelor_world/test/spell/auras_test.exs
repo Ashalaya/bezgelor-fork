@@ -84,6 +84,22 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert map_size(auras) == 2
     end
 
+    # Fatal Wounds (Stalker AMP 798): its proxy 40935 is in group 707 (cap 1, type 1). Retail logs
+    # (WildStar Logs, Bonedoctor Muburu, four Stalkers) show each Stalker's copy ticking at once.
+    test "Fatal Wounds is kept per caster: another Stalker's copy does not replace the first" do
+      {auras, _} = add(%{}, aura(40_935, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(40_935, id: 2, cast: 7, caster: @other, duration: 8_000))
+      assert map_size(auras) == 2
+      assert [{:added, _}] = events
+    end
+
+    test "Fatal Wounds from the same Stalker still refreshes (cap 1)" do
+      {auras, _} = add(%{}, aura(40_935, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(40_935, id: 2, cast: 2, duration: 8_000), 1_500)
+      assert Map.keys(auras) == [2]
+      assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
     test "effects of one cast are one application" do
       {auras, _} = add(%{}, aura(@power_charge, id: 1, cast: 1))
       {auras, events} = add(auras, aura(@power_charge, id: 2, cast: 1))
@@ -116,6 +132,23 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, [_]} = Auras.advance_ticks(auras, 2_000)
       {auras, [_]} = Auras.advance_ticks(auras, 4_000)
       assert {_, []} = Auras.advance_ticks(auras, 6_000)
+    end
+
+    # Retail log (solo, all events): every Fatal Wounds application dealt a tick at once, then one a second.
+    test "Fatal Wounds' proxy ticks as it lands, then every second" do
+      periodic = %{kind: :proxy, tick_ms: 1_000}
+
+      {auras, _} =
+        add(%{}, aura(40_935, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+
+      assert auras[1].next_tick_at == 500
+      {auras, [_]} = Auras.advance_ticks(auras, 500)
+      assert auras[1].next_tick_at == 1_500
+
+      # A refresh ticks at once as well.
+      refresh = aura(40_935, id: 2, cast: 2, duration: 8_000, extra: %{periodic: periodic})
+      {auras, _} = add(auras, refresh, 1_200)
+      assert auras[2].next_tick_at == 1_200
     end
 
     for {kind, spell_id, tick_row, faction} <- [

@@ -123,6 +123,35 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
     assert crits(actions) == []
   end
 
+  # Fatal Wounds (Stalker AMP 798, augment 40933): trigger 49, spell group 333, casts proxy 40935.
+  test "a forced critical Impale sets off Fatal Wounds" do
+    foe = enemy()
+    # Suit Power and the other resources Impale may cost (as in Combat.AmpProcsTest).
+    vitals = %{6 => 1_000, 8 => 100, 9 => 100, 15 => 1_000}
+    properties = PlayerProperties.base(5, 10) |> Map.put(34, 100_000.0)
+    me = Map.merge(warrior([]), %{class: 5, vitals: vitals, properties: properties})
+
+    {_c, passive} = cast_and_execute(me, %{spell4_id: 40_933, user_initiated: false}, foe, 1)
+
+    amp =
+      for {:apply_aura, guid, aura} <- passive, guid == me.guid, reduce: %{} do
+        acc -> elem(Auras.add(acc, aura, 0), 0)
+      end
+
+    # Roll 1: every crit roll succeeds, so Impale is a critical hit.
+    {_c, actions} = cast_and_execute(me, %{spell4_base_id: 23_161, target_id: foe.guid}, foe, 1)
+    assert [{:dealt_crit, _, _, source} | _] = crits(actions)
+
+    assert {_auras, _events, procs} =
+             Procs.fire(amp, :crit_landed, me.guid, foe.guid, 0,
+               source: source,
+               random: fn -> 0.0 end
+             )
+
+    assert Enum.any?(procs, &match?({_, %{spell4_id: 40_935}}, &1)),
+           "Fatal Wounds did not go off on a critical Impale: #{inspect(procs)}"
+  end
+
   test "Lethal's first stealth attack crits through Shred's damage proxy after stealth breaks" do
     foe = enemy()
 

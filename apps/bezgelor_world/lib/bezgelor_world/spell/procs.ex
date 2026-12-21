@@ -122,10 +122,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # Trigger 49 (a critical hit landed, fired for every player's hit) also takes the Stalker's
+  # Fatal Wounds (AMP 798, augment 40933): its row casts 40935, the proxy of 40937 "Fatal Wounds"
+  # (extra damage), on a critical hit of spell group 333, once a second.
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910],
     @spell_cast => [41_594],
-    @crit_landed => [41_579, 61_006],
+    @crit_landed => [41_579, 61_006, 40_933],
     @resource_gained => [57_786],
     @moved => [57_745],
     @stopped => [57_745]
