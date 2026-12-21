@@ -155,7 +155,10 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
         assert {:ok, %{direction: :enter, world_id: 1319, instance_portal_id: ^portal, levels: levels}} =
                  BezgelorWorld.Instances.portal(creature)
 
-        assert levels == {12, 16}
+        # InstancePortal 15 and 29 say 12 to 16; the Steady Traveler's own condition (Prerequisite 630, level 10 or
+        # more) is lower, and an entrance takes a player from there (`Rules.entrance_levels/2`).
+        assert BezgelorWorld.Instances.Rules.portal_levels(portal) == {12, 16}
+        assert levels == {10, 16}
         assert Enum.any?(Instances.for_world(1319)["entrances"], &(&1["creature_id"] == creature and &1["world_id"] == world))
 
         # ... and the unit stands in the static spawns of that world.

@@ -1,5 +1,151 @@
 [
   {
+    "version": "1.2.7",
+    "date": "2026-12-21",
+    "title": "Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles",
+    "new": [
+      {
+        "text": "Winterfest runs in Thayd and Illium from 16 December through 1 January (Pacific time). Both capitals are decorated, and Papa Phineas is in each.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "Each day brings three Winterfest dailies for each faction. Each pays 10 ColdCash, and the set changes at 02:00 Pacific. The daily Commercial Caroling pays 25.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "The Holiday Merchandise Salesbot beside Papa Phineas sells Winterfest goods for ColdCash, among them the Winterfest Cider, the Proto-Present Turret and the Orbitron ground mount.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "The Winterfest Promotional Pack and the Winterfest Bonus Bag now open.",
+        "group": "Protostar Winterfest"
+      }
+    ],
+    "improved": [
+      {
+        "text": "Circles can have up to 500 members.",
+        "credit": "Reported by players"
+      },
+      "Zones respond faster after a kill that counts for a quest, and pause less after a server restart.",
+      "Daily quests that can't be completed here yet are no longer handed out, and the game says so.",
+      {
+        "text": "The Contract Board now says that contracts aren't available yet.",
+        "credit": "Reported by players"
+      },
+      "Public event objectives that count collected items, deposits and drops now count.",
+      "The privacy page now says how long chat is kept."
+    ],
+    "fixed": [
+      {
+        "text": "Healing spells that should include you now do, alone or with allies: Triage, Mending Banner, Runic Healing, Regenerative Pulse, Dual Fire and others.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Warden now appears when no ally is in front of you.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Shields no longer recharge while you are still taking damage.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Buffs that replace an older copy of themselves no longer vanish at once, among them Life Mote, Hot Feet, Winning Streak and Triumph's Bounty.",
+        "group": "Classes and combat"
+      },
+      {
+        "text": "The sky changes while a Spellslinger is in the Void.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Evil from the Ether can be finished, and players who die or join late return to their group.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Ascendant Champion, Breaking and Entering, and Here They Come in Whitevale can be finished.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Starchaser's transport ships stand in Farside for both factions.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Quests that ask for any expedition, dungeon or veteran adventure count when you finish one.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Weekly Elder Gem Questing Bonus counts the level 50 quests you hand in.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Hot Rod to Hycrest counts on arrival, not on boarding.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Rotating daily quests change each day.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "An ability no longer throws you off the tutorial hoverboard.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Unhiding a quest puts it back in the state it had before you hid it.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Evil from the Ether: the teleporter to the upper deck now takes you when you stand on its pad.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Station buffs last their full time, and improvement effects end when you leave the station's area.",
+        "group": "Settler"
+      },
+      {
+        "text": "Savage Coast on Crimson Isle can be completed.",
+        "group": "Settler"
+      },
+      {
+        "text": "Vanity pets follow you.",
+        "group": "Everything else",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Housing decor chests, the Plump Purse and the Nexus Survival Kit open.",
+        "group": "Everything else",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Potion of the Adventurer and the Potion of the Dungeoner can be used.",
+        "group": "Everything else"
+      },
+      {
+        "text": "You can cancel an auction that ends in the next month.",
+        "group": "Everything else"
+      },
+      {
+        "text": "Your game no longer gets movement for things it can't see, which could cause short stalls.",
+        "group": "Everything else"
+      },
+      {
+        "text": "Your guild's finished achievements are no longer announced as new each time you log in.",
+        "group": "Everything else"
+      }
+    ],
+    "known_issues": [
+      "The SuperMall is not open yet: its teleporters and its quest To the Lofty Outlet are unavailable until it opens.",
+      "The Sky Remodel is not on sale yet."
+    ]
+  },
+  {
     "version": "1.2.6",
     "date": "2026-12-19",
     "title": "Ore wurms and Wurm Tunnels, housing remodels and plug nodes, doors and teleporters, and 20 combat, quest, world and housing fixes",

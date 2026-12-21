@@ -60,6 +60,10 @@ What an operator needs to know:
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
 | Standing cast | greeter, Papa Phineas' hologram, shoppers, two gather markers: designed positions |
+| The run | public event 679, started by entering the mall: sixteen steps from the greeter to the last station, with the stations' timed bonuses; the units of every step stand in the instance document |
+| Arrival | Phineas Rotostar's welcome (the ProtostarHolidayIntro cinematic, 39.1 s) plays when a player arrives |
+| Leaving | the Mall Exit Portal ends the run when the last player is out; the next arrival starts a fresh one |
+| The vendor | the Holiday Merchandise Salesbot (72585) beside Papa Phineas in both capitals, selling 69 holiday goods for ColdCash |
 
 Terrain: `tools/terrain/extract_terrain.py` includes the maps of the events' own worlds. A server needs
 `ProtostarWinterfest.bzt` and `.bzz` beside its other terrain files. Upper floors of the mall are partly props, which
@@ -73,7 +77,123 @@ Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is gi
 the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
 Phineas' hologram in the mall (designed). It pays 50 ColdCash.
 
-Not built: the mall's events, its vendor, holiday dailies in the cities, city decoration.
+Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies three a day for each faction
+(`Quest.HolidayDailies`, the day changes at the daily reset, 10:00 UTC; the draw is a function of the date).
+
+The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
+Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
+`designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
+while the event is on. A step that counts more than the client's TargetGroup holds is topped up to its count on its
+own markers (`tools/designed_spawns/live_event_top_ups.py`; docs/design/designed-values.md, "A live event's
+activation step is topped up to its `count`"). Dicey Deliveries is done that way: its two eight-delivery steps have
+eight package recipients standing, two on each of their markers. The other dailies' steps are topped up by the same
+command once their own work lands: the event's document names the quests it has been topped up for
+(`top_up_quests`), which is the command's default. Each pair is Dominion/Exile:
+
+| Quest | | What the player does |
+|---|---|---|
+| Dicey Deliveries | 9759 / 9758 | Outfits in the Delivery Worker's Uniform, then delivers packages to the package recipients |
+| Snowblower Stoppage | 10034 / 10035 | Equips the Snowblower Power Suit and jumpstarts the stalled Snowblowers |
+| Plushie Panic | 10414 / 10415 | Catches the Runaway Plushies |
+| Consumerism Converts | 10416 / 10417 | Converts the Vigilant Proselytizer / the Concerned Wood Watcher |
+| Rising Returns | 10418 / 10432 | Gathers the Failed Deliveries |
+| Skinflint Savings | 10447 / 10448 | Performs `/makeitrain` on the Hesitant Customers |
+
+### The vendor
+
+The Holiday Merchandise Salesbot (Creature2 72585) is Winterfest's shop for ColdCash. It stands 3 metres to the side
+of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height and facing the same way, and it is in
+`designed_live_event_spawns.json` under `events.winterfest.spawns`, so it comes and goes with the event like the
+quest givers and the mall teleporters. The place is designed: no source records where the retail vendor stood.
+
+It sells the 67 holiday goods whose Item2VendorPrice names ColdCash (CurrencyType 9) as their buy currency, at the
+client's prices: 1 ColdCash for the Winterfest Cider (85114), 5 to 100 for the rest, in steps of 5, 10, 20, 25, 30,
+50, 75 and 100. The stock and the prices are in the vendor's `designed_vendor_stock.json` addition, and the prices
+are the client's, so a purchase charges ColdCash through the ordinary vendor path and a character without enough is
+refused. Two more Winterfest goods carry no client buy price and are sold at our own prices, ahead of the 67: the
+Proto-Present Turret (85109) for 5 ColdCash and the Orbitron (Snow-Sphere) ground mount (85293) for 100 (`prices` in
+the same file). The Sky Remodel (85125) is not sold: it is held off sale until using it is shown to change the plot's sky end to end
+(its only effect is the achievement 6873 that using it completes, which unlocks sky 205; see the Sky Remodel note in
+designed-values). The second Orbitron (92114) is not sold either. The shop has no source for its contents either: what retail put on it is not in any table, so the list is
+the priced goods of the holiday and those, 69 goods in all.
+
+The run: entering the mall starts public event 679, whose first step gathers the group at the greeter's
+marker (WorldLocation2 49197). Each run draws its stations from the finished ones (`run.finished` in the 679
+entry: the Bargain Basement today), up to five, and then plays the Main Event in the showroom (a gather and
+three stages: the Proto-Turrets, the Hyper-Bots and the Proto-Probe). Each station has the units it counts and
+the optional bonus it opens (`public_event_definitions.json`); the instance document
+(`instances/protostar-supermall.json`) places the units the run relies on, and the Main Event's stage data
+(`designed_live_event_stages.json`) places the turrets again for every run and spawns the bots and the probe as
+their stages open. A completed run pays ColdCash at its end, on every run: 25 for the Main Event and 10 for each
+station won (a station whose time goal failed is not won), and its medal follows the points of the objectives
+won, against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
+finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
+what the events already hold are not built for the stations that are not yet finished.
+
+City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
+from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,
+provenance derived, source unconfirmed). Its two units are the whole of that data our file did not already place:
+the contributor's other 41 creature ids are the 12 dailies' givers, receivers and targets, which stand here from
+the client's own rows, and they are not copied.
+
+"Commercial Caroling" (10459 Dominion, 10460 Exile; level 15, daily) is given and received by the Protostar Cheer
+Coordinator (67507), who stands in both capitals while the event is on (see City flavour above). Its one step sends the player to sing at the Protostar Caroling Microphone (item 85112,
+HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
+[designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
+
+A quest given or received by a unit of an event is offered only while the event is on
+(`BezgelorWorld.Quest.LiveEventGivers`).
+Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
+have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
+places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
+Client-side decoration (props, effects and emote loops the client draws without a unit) is still unknown to us, except where a
+unit's own idle emote is in the client rows. Performance: while Winterfest is on, the capitals hold 249 units in Illium (39
+before) and 193 in Thayd (36 before); the zone's creature tick walks every creature unless `CREATURE_TICK_CULL` is set (off by
+default), and we have not measured the tick cost of the added units.
+
+## Virtual item objectives (types 22, 28 and 2)
+
+A public event objective can count items that are not in a player's bags. The client table names
+three such types and, until now, nothing on the server counted any of them:
+
+| Type | Engine name | `objectId` is | What counts |
+|---|---|---|---|
+| 22 | `:virtual_collect` | a VirtualItem id (`virtual_items.json`; the objective texts print it as `$(vitem=N)`) | a pickup of that item |
+| 28 | `:virtual_item_deposit` | a PublicEventVirtualItemDepot id (`public_event_virtual_item_depots.json`) | a deposit at that depot, of the depot's items the player held |
+| 2 | `:collect_item` | a TargetGroup id (all three non-zero rows of the client table; none is an Item2 id) | an item looted off a creature of that group |
+
+**Where an item comes from.** No client table links a creature to a VirtualItem: the objective's
+`targetGroupIdRewardPane` (expanded to the creatures of the group) is the only place the designers
+recorded it, and where the group names none the creatures the objective's text names
+(`$m(creature=N)`, `$(creature=N)`) are taken. A deposit's depot creature does not yield its own
+items; it takes them. `BezgelorData.PublicEvents.virtual_source_units/1` and
+`BezgelorWorld.PublicEvent.relied_units/1` are that reading, and a test holds every unit they rely
+on to the spawn and instance data (a unit the world places nowhere makes the objective
+unfinishable; the ones no document here places are listed in the test with the document that will).
+
+**How the pickup reaches the client.** There is no packet of its own: the client's message table has
+no virtual item message beside the loot ones, and the item arrives as a loot pinata
+(LootItemType VirtualItem, the default pinata creature) which the corpse "explodes"; looting it
+(`ClientLootItem`/`ClientLootVacuum`) is the progress and the only message that carries the item's
+id. The pinata's flight and burst are the client's own loot animation; the tables give the virtual
+item a name, an icon and a quality, and no sound, animation or effect of its own was found for
+either a pickup or a deposit — nothing to send beyond the loot grant that is already sent.
+
+**The flow.** `Zone.Loot.killed/4` and `Zone.Instance.virtual_item_drops/3` ask the running events
+what a unit yields (`Zone.PublicEvents.virtual_yields/3`), drop it as the player's own pinata, and
+`Zone.Loot`'s `deliver/4` on the pickup credits `{:virtual_item, item, count}` for every running
+event (`Zone.PublicEvents.virtual_picked_up/5`). A depot creature, used either way —
+`ClientActivateUnit` or `ClientEntityInteraction` — credits `{:virtual_deposit, depot}`
+(`Zone.PublicEvents.virtual_deposited/4`). `PublicEvent.credit/6` holds the pickup in the event's
+`virtual_items` (per player, per item) and takes a deposit out of it; the objective's status carries
+the depot's items and what the event has been given (client data type 3, VirtualItemDepot). The hold
+belongs to the event: it is cleared when the event finishes or resets.
+
+**What is chosen, not derived.** Which unit yields a deposit's items, that a deposit takes the whole
+held amount (a surplus past the objective's count is lost), that the hold is not kept across a
+logout, and that a pickup sends the members nothing (it moves no count) are our readings; they,
+with their bases, are in `docs/design/designed-values.md` under Public events. The
+registry's rows are `public_event_objectives.json` `values[2]`, `values[22]` and `values[28]`.
 
 ## Not Winterfest
 
