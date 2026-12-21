@@ -112,8 +112,11 @@ python3 -I tools/extract/extract_all.py --client-dir "/path/to/WildStar/Patch" -
 Then create an account at http://localhost:4000/register and verify it with the link that waits at
 http://localhost:4000/dev/mailbox (signing in needs a verified email). If clients connect from another machine, set
 `WORLD_PUBLIC_ADDRESS` to this machine's IPv4 address before `setup.sh`; the realm list is seeded with it. The server
-reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. The output is the game's
-own data, so keep it as you keep the client. The extractor's options are in [tools/extract](tools/extract/README.md).
+reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. Add `--terrain` to the
+extraction to write the terrain heights and zone maps as well (read from `~/.local/share/bezgelor/terrain`, or from
+`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The output is
+the game's own data, so keep it as you keep the client. The extractor's options are in
+[tools/extract](tools/extract/README.md).
 
 | Service | Port |
 |---|---|
@@ -179,10 +182,11 @@ cd apps/bezgelor_world && mix test     # one app
 ```
 
 Tests run in `MIX_ENV=test` against their own database and never touch the development one. Database tests run
-when PostgreSQL answers. Tests that need client data are skipped, with a notice, when it is absent: the client-data
-tests need the tables you extracted, and the client-oracle tests need your own client and a reverse-engineering
-workspace that is not part of this repository. Every app except `bezgelor_world` finishes in about a minute; the
-world suite takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
+when PostgreSQL answers. Tests that need data this repository does not hold (the tables extracted from your client,
+the terrain files, the archived third-party pages, the client oracle) are skipped, with a notice, when it is absent.
+[CONTRIBUTING.md](CONTRIBUTING.md#tests-that-need-data-from-outside-the-repository) lists each group, the data it
+needs and the command that makes it. Every app except `bezgelor_world` finishes in about a minute; the world suite
+takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
 
 ## Contributing and reporting bugs
 

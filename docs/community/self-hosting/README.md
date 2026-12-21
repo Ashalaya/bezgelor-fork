@@ -39,9 +39,12 @@ python3 -I tools/extract/extract_all.py --client-dir "/path/to/WildStar/Patch" -
 ```
 
 The server reads that folder by default; set `BEZGELOR_DATA_DIR` to use another. The result is the game's own
-data, so keep it to yourself as you keep the client. Terrain heights are optional and extracted separately
-(`--terrain`, read from `BEZGELOR_TERRAIN_DIR`); without them the server still runs, with no ground heights to
-check positions against. [tools/extract](../../../tools/extract/README.md) explains every option.
+data, so keep it to yourself as you keep the client.
+
+Terrain heights and zone maps are optional. Add `--terrain` to the command above to write them as well (about two more
+minutes; the server reads them from `BEZGELOR_TERRAIN_DIR`, default `~/.local/share/bezgelor/terrain`). Without them
+the server still runs, with no ground heights to check positions against, and takes a player's zone from the
+client's report. [tools/extract](../../../tools/extract/README.md) explains every option.
 
 ## 3. Configure
 

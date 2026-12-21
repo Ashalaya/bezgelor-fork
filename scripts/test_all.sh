@@ -98,7 +98,7 @@ fi
 
 # --- client oracle ----------------------------------------------------------------
 # Same files BezgelorProtocol.ClientOracle.available?/0 looks for.
-oracle_exe="${WILDSTAR_CLIENT_EXE:-$HOME/Work/NCSOFT/WildStar/Client64/WildStar64.exe}"
+oracle_exe="${WILDSTAR_CLIENT_EXE:-${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/client/Client64/WildStar64.exe}"
 oracle_dir="${WILDSTAR_ORACLE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/re/ghidra}"
 oracle_status="NO - client or oracle workspace not found; :client_oracle tests are skipped"
 if [ "$use_oracle" = "no" ]; then
