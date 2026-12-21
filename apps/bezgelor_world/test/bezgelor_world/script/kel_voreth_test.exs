@@ -400,7 +400,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   describe "Darkwitch Gurka" do
     test "Deadly Defilement puts a circle under every player, five times; the circle hurts whoever stays" do
       spec = spec(@gurka, abilities: ["Deadly Defilement"], first: 150, every: 60_000)
-      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@gurka], Encounter, spec}])
+      # (in an instance: the circle's damage rows are one for each difficulty, Prerequisite type 143)
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@gurka], Encounter, spec}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
       a = join(zone, id: 7_701, position: {10.0, 0.0, 0.0})
       _b = join(zone, id: 7_702, position: {-10.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@gurka, {0.0, 0.0, 0.0}, 25}})
@@ -446,7 +447,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       spec = spec(@drokk, abilities: ["Homing Barrage"], first: 150, every: 60_000)
       # The stage lasts 26 s (the test above); here 3 s, so the test does not wait it out.
       spec = %{spec | phases: for(p <- spec.phases, do: %{p | on_enter: for(a <- p.on_enter, do: with({:timer, {:enter_phase, _} = t, 26_000} <- a, do: {:timer, t, 3_000}))})}
-      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}, {:creature, [35_538], BezgelorWorld.Scripts.RuinsOfKelVoreth.BombshellConstruct, nil}])
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}, {:creature, [35_538], BezgelorWorld.Scripts.RuinsOfKelVoreth.BombshellConstruct, nil}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
       player = join(zone, position: {4.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@drokk, {0.0, 0.0, 0.0}, 25}})
       guid = eventually(fn -> with [c | _] <- creatures_of(zone, @drokk, {0.0, 0.0, 0.0}, 5.0), do: c.entity.guid end, 3_000)

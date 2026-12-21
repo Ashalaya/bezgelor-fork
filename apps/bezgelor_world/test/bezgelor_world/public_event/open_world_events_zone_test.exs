@@ -74,10 +74,13 @@ defmodule BezgelorWorld.OpenWorldEventsZoneTest do
     assert length(cores) == 10
 
     # One at a time: a core takes its Creature2 activateSpellCastTime (2 s), and a new
-    # activation replaces the one in flight.
-    for c <- cores do
+    # activation replaces the one in flight. So each waits for the one before to count, however
+    # long the zone takes over it (GitHub #937).
+    for {c, n} <- Enum.with_index(cores, 1) do
       Instance.activate_unit(zone, player, c.entity.guid, :cast)
-      Process.sleep(2_200)
+
+      assert eventually(fn -> match?(%{201 => %{objectives: %{681 => ^n}}}, public_events(zone)) end, 10_000),
+             "activation #{n} did not count: #{inspect(public_events(zone)[201][:objectives])}"
     end
 
     await_packet(:server_public_event_end, 4_000)

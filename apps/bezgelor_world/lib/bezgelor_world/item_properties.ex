@@ -52,7 +52,8 @@ defmodule BezgelorWorld.ItemProperties do
   the power level of the core it was made with count).
 
   `max_power_level` caps every item's power level (a player scaled down to a
-  lower level, `BezgelorWorld.LevelScaling`); nil leaves them as they are.
+  lower level, `BezgelorWorld.LevelScaling`); `{:scale, factor}` multiplies them (a boosted
+  player, `BezgelorWorld.LevelScaling.boost_level/2`); nil leaves them as they are.
   """
   @spec sum([non_neg_integer() | map()], pos_integer() | nil) :: %{non_neg_integer() => float()}
   def sum(items, max_power_level \\ nil) do
@@ -302,6 +303,7 @@ defmodule BezgelorWorld.ItemProperties do
   end
 
   defp capped(power_level, nil), do: power_level
+  defp capped(power_level, {:scale, factor}), do: round(power_level * factor)
   defp capped(power_level, max_power_level), do: min(power_level, max_power_level)
 
   defp circuit_level({_info, %{"level" => level}}) when is_integer(level) and level > 0, do: level

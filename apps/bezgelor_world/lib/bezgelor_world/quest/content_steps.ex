@@ -1,0 +1,118 @@
+defmodule BezgelorWorld.Quest.ContentSteps do
+  @moduledoc """
+  The quest steps that ask for a kind of group content instead of one named place: "Complete Expeditions anywhere
+  across Nexus", "Use the Content Finder to complete a Prime Expedition", "Complete a Veteran Adventure".
+
+  The client's rows give the server nothing to use: an ActivateEntity objective with no TargetGroup and no marker,
+  whose `data` is 0 or a small number (3 in the expedition rows and 2 in the dungeon rows, but 5 in both a veteran
+  adventure's and a Prime dungeon's). What completes each step is in its text alone, so the steps are listed here by
+  what their text asks for. A step is done by the success of the content's own public event, for every member the
+  event pays (`Zone.PublicEvents`). Prime and veteran are the same instance difficulty (`Matching.Data.difficulty/1`).
+
+  The content's own event is told by PublicEvent's type: 19 an expedition, 1 a dungeon (the raids' events are of type 1
+  too, so the instance must be a dungeon), 7, 8, 12, 13, 14, 15 and 18 one adventure each. The two holiday
+  expeditions' events are of type 0 and are named: the client's matching table lists their worlds (3044, 3094) with
+  the expeditions. They have no Prime form there (match types 11 and 15 do not list them), so they do the steps for any
+  expedition and never a Prime one, whatever difficulty the instance has. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
+
+  Designed (docs/design/designed-values.md, Quests). Not here: PvP matches (21217, 21369 and the contracts), World
+  Stories and housing expeditions, which have no public event of the server's that says they were completed.
+  """
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.Instances.Rules, as: InstanceRules
+
+  @typedoc "The content a public event completes: its kind, difficulty, world and the medal earned (0 none, 1 bronze)."
+  @type finish :: %{
+          kind: :expedition | :holiday_expedition | :dungeon | :adventure,
+          veteran?: boolean(),
+          world_id: non_neg_integer(),
+          medal: non_neg_integer()
+        }
+
+  @expedition_type 19
+  @dungeon_type 1
+  @adventure_types [7, 8, 12, 13, 14, 15, 18]
+
+  # "Shade's Eve" (Holiday Expedition: Quiet Downs) and "Protostar Winterfest!" (SuperMall-in-the-Sky).
+  @holiday_expeditions [597, 679]
+  # "Expedition: Rage Logic" 213, the Positron: 214, the asteroid, follows it.
+  @first_halves [213]
+
+  # Lend a Hand 10504 and 10537, Architectural Data 10632 and 10633.
+  @expeditions [21_216, 21_368, 21_521, 21_522]
+  # Experience Expeditions 10493 and 10494, Architectural Data 10642 and 10643, Troubleshooter 9894.
+  @prime_expeditions [21_220, 21_219, 21_535, 21_536, 18_890]
+  # Dungeon Master 10506 and 10539.
+  @dungeons [21_218, 21_370]
+  # Attuning the Key 10500 and 10501: "complete Stormtalon's Lair, Ruins of Kel Voreth, Skullcano, or Sanctuary of the
+  # Swordmaiden on Prime Difficulty".
+  @key_dungeons [21_228, 21_227]
+  @key_dungeon_worlds [382, 1336, 1263, 1271]
+  # Dungeon Delver 9929: "a Prime Dungeon with at least a Bronze Medal".
+  @medal_dungeons [18_948]
+  # A Thirst for Adventure 10495 and 10497, Going On an Adventure! 9910.
+  @veteran_adventures [21_202, 21_203, 18_923]
+
+  @doc """
+  The QuestObjective ids that the success of public event `event_id` does, in world `world_id`, for a member who
+  earned `medal`. `instance` is the zone's instance (`:kind`, `:difficulty`), nil outside one.
+  """
+  @spec completed_by(non_neg_integer(), map() | nil, non_neg_integer(), non_neg_integer()) :: [
+          non_neg_integer()
+        ]
+  def completed_by(event_id, instance, world_id, medal) do
+    case content_kind(event_id, instance) do
+      nil ->
+        []
+
+      kind ->
+        veteran? =
+          InstanceRules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
+
+        steps(%{kind: kind, veteran?: veteran?, world_id: world_id, medal: medal})
+    end
+  end
+
+  @doc "The kind of content whose end public event `event_id` is, or nil (a side event, a raid, the open world)."
+  @spec content_kind(non_neg_integer(), map() | nil) ::
+          :expedition | :holiday_expedition | :dungeon | :adventure | nil
+  def content_kind(event_id, _instance) when event_id in @first_halves, do: nil
+
+  def content_kind(event_id, _instance) when event_id in @holiday_expeditions,
+    do: :holiday_expedition
+
+  def content_kind(event_id, instance) do
+    case Store.get(:public_events, event_id) do
+      {:ok, %{publicEventTypeEnum: @expedition_type}} ->
+        :expedition
+
+      {:ok, %{publicEventTypeEnum: type}} when type in @adventure_types ->
+        :adventure
+
+      {:ok, %{publicEventTypeEnum: @dungeon_type}} ->
+        if Map.get(instance || %{}, :kind) == :dungeon, do: :dungeon
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc "The QuestObjective ids that finishing this content does."
+  @spec steps(finish()) :: [non_neg_integer()]
+  def steps(%{kind: :expedition, veteran?: veteran?}),
+    do: @expeditions ++ if(veteran?, do: @prime_expeditions, else: [])
+
+  def steps(%{kind: :holiday_expedition}), do: @expeditions
+
+  def steps(%{kind: :dungeon, veteran?: false}), do: @dungeons
+
+  def steps(%{kind: :dungeon, world_id: world_id, medal: medal}) do
+    @dungeons ++
+      if(world_id in @key_dungeon_worlds, do: @key_dungeons, else: []) ++
+      if(medal >= 1, do: @medal_dungeons, else: [])
+  end
+
+  def steps(%{kind: :adventure, veteran?: veteran?}),
+    do: if(veteran?, do: @veteran_adventures, else: [])
+end
