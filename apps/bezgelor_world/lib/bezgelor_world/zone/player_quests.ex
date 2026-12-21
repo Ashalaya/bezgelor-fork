@@ -2047,6 +2047,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp account_currency_details(quest_id), do: %{reason: "quest", quest_id: quest_id}
 
+  # The telemetry's metadata: a quest's grant keeps its quest_id; a run's names the event.
+  defp account_currency_meta({:public_event, event_id}), do: %{public_event_id: event_id}
+  defp account_currency_meta(quest_id), do: %{quest_id: quest_id}
+
   defp source_label({:public_event, event_id}), do: "public event #{event_id}"
   defp source_label(quest_id), do: "quest #{quest_id}"
 
@@ -2657,10 +2661,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             :telemetry.execute(
               [:bezgelor, :quest, :account_currency_reward],
               %{amount: amount},
-              %{
-                source: source_label(source),
-                currency_id: currency_id
-              }
+              Map.put(account_currency_meta(source), :currency_id, currency_id)
             )
 
             {info, Enum.map(packets, &player/1)}
