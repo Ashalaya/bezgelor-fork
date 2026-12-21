@@ -61,12 +61,12 @@ defmodule BezgelorWorld.Ability.AmpCoverageTest do
   # Build 16042. A fix that makes one fire takes it off this list; a change that silences one fails.
   @dead_procs %{
     0 => [173, 174, 181, 207, 261, 446, 513, 514, 530, 535, 913, 914, 915],
-    1 => [19, 169],
-    2 => [399, 404, 408, 433, 505, 515, 553, 563, 603, 617],
+    1 => [19],
+    2 => [408, 433, 505, 515, 553, 563, 603, 617],
     3 => [382],
-    4 => [625, 654, 696, 747],
+    4 => [625, 654, 747],
     5 => [800, 880],
-    7 => [281, 296, 312, 316, 459]
+    7 => [281, 296, 312, 459]
   }
 
   defp dead_procs do

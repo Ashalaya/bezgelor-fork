@@ -6652,6 +6652,13 @@ defmodule BezgelorWorld.Spell.Caster do
          do: Map.put(source, :defense_only?, true),
          else: source
 
+    # The hit's damage type (1 physical, 2 technology, 3 magic) and whether it is a tick: the procs on
+    # dealing and taking damage of a type read them (triggers 229-234, `Spell.Procs`).
+    damage_source =
+      if is_map(damage_source) and d.damage_type in 1..3,
+        do: Map.merge(damage_source, %{damage_type: d.damage_type, periodic: periodic?}),
+        else: damage_source
+
     {d, dealt,
      packets ++
        consumed ++

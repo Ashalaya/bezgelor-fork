@@ -5380,6 +5380,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
         state = attacker_procs(state, guid, :dealt_damage, target_guid, source)
 
+        state =
+          if hit_from_proc?(state, guid, source),
+            do: state,
+            else: dealt_damage_type_procs(state, guid, target_guid, source)
+
         # "Killing a foe ..." (proc trigger 1): a broken gathering node is no foe.
         if node?, do: state, else: fire_unit_procs(state, guid, :killed_foe, target_guid, source: source)
 
@@ -7023,8 +7028,40 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
         |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+        |> damage_type_procs(attacker, victim, source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)
   end
+
+  # The hit's damage type (`Spell.Caster` puts it on the source): the attacker's procs on dealing damage of
+  # that type (triggers 229-231, direct hits only) and the victim's on taking it (232-234, ticks too).
+  @damage_type_events %{
+    1 => {:dealt_physical, :took_physical},
+    2 => {:dealt_tech, :took_tech},
+    3 => {:dealt_magic, :took_magic}
+  }
+
+  defp damage_type_procs(state, attacker, victim, %{damage_type: type} = source) when type in 1..3 do
+    {dealt, took} = Map.fetch!(@damage_type_events, type)
+
+    state
+    |> dealt_damage_type_procs(attacker, dealt, victim, source)
+    |> fire_unit_procs(victim, took, attacker, source: source)
+  end
+
+  defp damage_type_procs(state, _attacker, _victim, _source), do: state
+
+  # The attacker's half alone: a killing blow sets off no procs of the dead victim.
+  defp dealt_damage_type_procs(state, attacker, victim, %{damage_type: type} = source) when type in 1..3 do
+    {dealt, _took} = Map.fetch!(@damage_type_events, type)
+    dealt_damage_type_procs(state, attacker, dealt, victim, source)
+  end
+
+  defp dealt_damage_type_procs(state, _attacker, _victim, _source), do: state
+
+  defp dealt_damage_type_procs(state, _attacker, _event, _victim, %{periodic: true}), do: state
+
+  defp dealt_damage_type_procs(state, attacker, event, victim, source),
+    do: fire_unit_procs(state, attacker, event, victim, source: source)
 
   # A player's hit also sets off the Esper AMPs on their own triggers (Spell.EsperProcs).
   defp esper_hit_procs(state, attacker, hit, victim, source) do

@@ -71,6 +71,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 40 | the holder's health changed (a hit on it, a heal, its regeneration; `Zone.Instance`) | every one of the 11 class AMP rows on it reads the holder's health in its conditions (Prerequisite type 40, health percent; Energy Pulse's type 71 on vital 1), and the AMPs' tooltips name a health threshold: "While above ? Health, gain Empower" (Superiority, 28628: at least 70%), "When dropping below ? health you gain a Defense" (Stand Strong, 2287: at most 35%), "While below ? health gain an Empower" (Stay With Me, 30942 and 30943 put the buff on at 30% and take it off above), "Grants a Swiftness for 8s when below ? health" (Danger Danger, 9307), "While below ? health gain a Defense and Stalwart" (Hardened Resolve), "When dropping below ? health deal ... damage every ?s" (Energy Pulse), "While above ? health gain ..." (Brutality Mastery, That's All You Got?). Only these nine AMPs listen (`@health_amps`); the class resurrections' rows (target 2, Spell4 39329), old tier and milestone rows, item specials and rune specials stay off. A proc on it casts no buff its own persistence would take off at once (`persists?/4`) |
   | 23 | the holder put a lasting effect on a unit (its cast's aura landed on a player, itself included; `Zone.Instance`; the source is the aura's spell) | the item special "On Buff Other Decrease Threat" (8986); Flame Armor's and Frost Armor's rows name the Spellslinger's absorbs (groups 592 Runes of Protection, 593 Astral Infusion, 594 Healing Torrent's absorb, 598 Hyper Shield) and put a proc aura on the unit they landed on (target 12), which lasts while that unit has one of those absorbs from the Spellslinger (persistence 36838: Prerequisite 130 on the four groups). The AMPs' tooltips: "When you or your allies under your absorb take direct damage ..." (Flame Armor, Frost Armor). Only these two AMPs listen (`@buff_amps`); the item special and the Prevention and Clean Coat rune sets stay off |
   | 130 / 131 | the holder's absorb took a hit and held / was destroyed (`Zone.Instance`, a player's absorb pool; the source is the hit's spell, the other unit the attacker) | the AMPs' tooltips on 131: "When your absorb is destroyed, gain a Defense for 8s" (Defense Protocol), "... gain a Beacon for 8s" (Helpin' Hand); the bosses' absorbs: Hut-Hut's "Absorb Shield" stuns its holder on 131 ("Going All The Way"), Morthun's Shieldbreaker Burst its "Stunned Visual", the miniboss Canimid's Terra Form throws Stone Shrapnel at the attacker on 130 and is removed on 131. Flame Armor's and Frost Armor's proc auras (78867, 79151) carry both, each naming group 333 (direct hits) and casting at the attacker (target 12). Only these four listen (`@absorb_amps`); creatures' absorbs, the rune sets and specials stay off |
+  | 229 / 230 / 231 | the holder's direct hit dealt physical / technology / magic damage (`Zone.Instance`; the hit's damage type, `Spell.Caster` puts it on the source; ticks of damage over time do not count) | the internal names: "Deadly Chain - Phys Proc" on 229, "Deadly Chain - Magic Proc" on 231, Amorphous Barrier's buffs below; the AMPs' tooltips: "Landing a Hit with a physical attack grants an Empower" (Keep up the Pace, 229 only), "Dealing direct physical or technology damage grants an Empower based on damage type" (Exploit Weakness, 229 and 230), "Landing a physical or magical attack grants 1 stack of Empower based on damage type" (Deadly Chain, 229 and 231). Each row names group 333 (direct hits). Only these three AMPs listen (`@damage_type_amps`); Shock Pulse's tier 5 rows (69487, its own groups 491/492) and a deprecated Spellslinger row stay off |
+  | 232 / 233 / 234 | the holder took physical / technology / magic damage (`Zone.Instance`, as above; ticks count) | Amorphous Barrier's three rows cast "Phys Buff" (60726) on 232, "Tech Buff" (60882) on 233, "Magic Buff" (60881) on 234; its tooltip: "Taking damage grants a Defense against that damage type for 5s"; Anti-Magic Armor (234 only, group 333, target 12: the attacker): "Taking magic damage grants a 30% chance to apply Snare to your attacker". They are the only rows on these triggers |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -155,6 +157,12 @@ defmodule BezgelorWorld.Spell.Procs do
   @cast_interrupted 236
   @interrupted_foe 206
   @stunned_foe 156
+  @dealt_physical 229
+  @dealt_tech 230
+  @dealt_magic 231
+  @took_physical 232
+  @took_tech 233
+  @took_magic 234
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -439,6 +447,26 @@ defmodule BezgelorWorld.Spell.Procs do
     # 100% shield" (row 146763, the target's shield below 30%: prerequisite 35678)
     60_677
   ]
+  # Triggers 229-231 (the holder's direct hit dealt physical, technology or magic damage) and 232-234
+  # (the holder took damage of that type), by the hit's damage type (`Zone.Instance`).
+  @damage_type_amps [
+    # Engineer, Keep up the Pace: "Landing a Hit with a physical attack grants an Empower for 2s" (row
+    # 136353 on 229, direct hits: group 333)
+    57_178,
+    # Engineer, Exploit Weakness: "Dealing direct physical or technology damage grants an Empower based on
+    # damage type for 5s" (rows 98744 on 229 and 220783 on 230)
+    43_211,
+    # Spellslinger, Deadly Chain: "Landing a physical or magical attack grants 1 stack of Empower based on
+    # damage type" (rows 180820 on 229 and 180868 on 231)
+    56_609,
+    # Medic, Amorphous Barrier: "Taking damage grants a Defense against that damage type for 5s. Can only
+    # occur every 5s" (rows 147691, 218779 and 218780 on 232-234; holder condition 38959: none of the three
+    # Barriers yet)
+    58_962,
+    # Warrior, Anti-Magic Armor: "Taking magic damage grants a 30% chance to apply Snare to your attacker"
+    # (row 141814 on 234, direct hits: group 333, at the attacker)
+    59_148
+  ]
   @only_spells %{
     @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
@@ -461,6 +489,12 @@ defmodule BezgelorWorld.Spell.Procs do
     @cast_interrupted => @cast_interrupted_amps,
     @interrupted_foe => @interrupted_foe_amps,
     @stunned_foe => @stunned_foe_amps,
+    @dealt_physical => @damage_type_amps,
+    @dealt_tech => @damage_type_amps,
+    @dealt_magic => @damage_type_amps,
+    @took_physical => @damage_type_amps,
+    @took_tech => @damage_type_amps,
+    @took_magic => @damage_type_amps,
     @resource_gained => [57_786],
     @moved => [57_745],
     @stopped => [57_745]
@@ -570,6 +604,12 @@ defmodule BezgelorWorld.Spell.Procs do
       entered_combat: @entered_combat,
       took_crit: @took_crit,
       attack_deflected: @attack_deflected,
+      dealt_physical: @dealt_physical,
+      dealt_tech: @dealt_tech,
+      dealt_magic: @dealt_magic,
+      took_physical: @took_physical,
+      took_tech: @took_tech,
+      took_magic: @took_magic,
       heal_landed: @spell_landed
     }
 
