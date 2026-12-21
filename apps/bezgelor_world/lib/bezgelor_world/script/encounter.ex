@@ -169,6 +169,7 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(Map.get(spec, :cc_immune), do: Map.put(&1, :cc_immune, true), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
+    |> then(&if(range = EncounterSpec.standoff_range(spec), do: Map.put(&1, :standoff_range, range), else: &1))
   end
 
   # Its passives: spells it casts on itself (an immunity it is meant to carry).

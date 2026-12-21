@@ -85,7 +85,8 @@ defmodule BezgelorWorld.Spell.CreaturePlayableAttackTest do
 
     test "the Osun men and the Triton Guards thrust their polearms, up close" do
       # Voreth Gladiator and Vishal-Dagh Beastmaster, Osun men; Silverscale Cetacean, a Triton Guard, whose list names it.
-      # Polearms and staves are one kind of item (Item2Type 50), and staff bearers shoot from 25 m.
+      # Polearms and staves are one kind of item (Item2Type 50); on another model a staff can take the ranged staff attack
+      # (25 m), as Darkwitch Hevika's does below.
       for {id, display} <- [{51_453, 23_274}, {35_690, 23_274}, {61_979, 28_946}] do
         assert {50, 3} = Store.held_weapon(id)
         assert CreatureCombat.auto_attacks(id, display) == [@polearm, 35_386], "creature #{id}"

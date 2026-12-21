@@ -2033,7 +2033,7 @@ Within each area the most gameplay-relevant entries come first.
   Its shared humanoid attack goes by the weapon's Item2Type now: one-handed weapons 5960 (59, and 47 by choice: no
   list names a shared attack for a holder of 47); greatswords and hammers 32867; the hammers of the Osun and the
   Triton Guards 28998; staves, polearms and scythes 34062, except that the staves and polearms (Item2Type 50) of the
-  Osun men and the Triton Guards give 35385 (by choice also for the Ulgar Overlord 62019, whose row says staff), and a
+  Osun men and the Triton Guards give 35385 (by choice also for the Ulgar Overlord 62019, whose row says staff, and the Battlesworn Overseer 30558, whose row says two-handed sword), and a
   holder of one whose own list names the melee staff attack 30756 and not 34062 takes that one; rifles and heavy guns
   2764; pistols 27545; claws 2605; resonators 33432.
   - Basis: the archived ability lists (`creature_abilities.json`: retail captures and Jabbithole's pages). 414 creatures
@@ -2042,7 +2042,7 @@ Within each area the most gameplay-relevant entries come first.
     another kind. Derived.
   - The shared pistol attack reaches 15 m, the rifle's and the ranged staff's 25 m, as their Spell4 rows say: a creature
     that strikes with one of them no longer walks up to punch. One that holds a gun or a staff can still fight up close:
-    its family has its own attack, its model cannot play the weapon's, its staff attack is a melee one, its
+    its family has its own attack, its model cannot play its staff's attack or either gun's, its staff attack is a melee one, its
     script names a melee attack, or its shortest-ranged ability needs it.
   - A model can play an attack when it has the animation (`plays` in ModelEvents.json), not when that has a Hit later than
     0 ms: a rifle's shot hits as it starts. One that cannot play its weapon's attack takes the first it can of: for a gun,
@@ -2052,8 +2052,8 @@ Within each area the most gameplay-relevant entries come first.
   - Needs a ModelEvents.json extracted since (`tools/extract/extract_all.py --client-dir`): with an older one a creature
     holds nothing, as before.
   Where: `Zone.CreatureCombat` `playable_attack/3`, `Store.held_weapon/1`, `Store.model_plays?/2`,
-  `tools/tbl_extractor/model_events.py` (`itemweapons`, `plays`). Status: derived, designed (Item2Type 47, and what
-  stands in for an attack a model cannot play).
+  `tools/tbl_extractor/model_events.py` (`itemweapons`, `plays`). Status: derived, designed (Item2Type 47, the polearm attack for 62019 and 30558,
+  and what stands in for an attack a model cannot play).
 - **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
   shared humanoid one-handed sword auto-attack (5960) from the extraction, but many models have no
   animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
@@ -2240,8 +2240,14 @@ Within each area the most gameplay-relevant entries come first.
   76263, range 200) was fired only from the model's 5 m, so he ran at the
   player; Gromka, who is stationary, attacked no one beyond it. An unscripted
   creature whose attack reaches farther than 8 m comes as close as its
-  shortest-ranged ability needs, so that it still casts it, unless a root, a
-  tether or its post holds it. Where: `fight/3`, `standoff/5`,
+  shortest-ranged ability needs, so that it still casts it, and a scripted one
+  that swings its model's attack comes as close as the shortest-ranged ability
+  its encounter casts at its target needs (a script flag), so that the ability
+  lands. Neither comes nearer while a root, a tether or its post holds it. One
+  whose script names its own attacks does not come nearer for its abilities, and
+  an ability cast round the creature itself does not draw it in. Basis
+  (scripted): with its rifle the Darkspur Commando (49213) stood 22 m from the
+  player, and its Shell Storm (51828, 15 m) missed. Where: `fight/3`, `standoff/5`,
   `attack_range/2`. Status: designed (the ranges are the client's).
 - **A creature whose swings are off engages at its abilities' range:** with
   `auto_attack: false` a scripted creature comes as close as the shortest

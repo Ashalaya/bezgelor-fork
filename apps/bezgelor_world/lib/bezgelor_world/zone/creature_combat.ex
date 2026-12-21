@@ -60,7 +60,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   telegraph hit test counts, `bodies/2`), the spell being the
   one it attacks with now (a script's own attacks in place of its model's, `attack_range/2`):
   a creature with a ranged attack stands off (an unscripted one no farther than its shortest-ranged
-  ability reaches, unless it is held in place) and one with a swing closes in. A swing (an
+  ability reaches, and a scripted one that swings its model's attack no farther than the
+  shortest-ranged ability its encounter casts at its target, unless it is held in place) and one
+  with a swing closes in. A swing (an
   attack of #{8.0} m or less) also needs the attacker level with its target, within
   #{3.0} m up or down (`level?/3`), and a flying creature closing in for one comes down to
   the target's height beside it instead of stopping on the 3-D line to it
@@ -1099,19 +1101,30 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp stand_facing(c, _ability, _target, _now), do: c
 
-  # How far from its target an unscripted creature fights: its attack's range, but one that shoots comes as near as its
-  # shortest-ranged ability needs, or it would never cast it (`CreatureAbilityRotation.pick/5`). Not one that is held in
-  # place, which would neither come nearer nor shoot. (`level?/3` and the flyers go by the attack's own range.)
+  # How far from its target a creature fights: its attack's range, but one that shoots comes as near as its
+  # shortest-ranged ability needs, or it would never cast it (`CreatureAbilityRotation.pick/5`): an unscripted one by its
+  # abilities, a scripted one that swings its model's attack by those its encounter casts at its target (the script flag
+  # `standoff_range`, `EncounterSpec.standoff_range/1`), whose casts miss beyond their range (`Spell.Caster`). Not one
+  # that is held in place: a root or its post keeps it where it is, and a tether lets it go only so far. (`level?/3` and
+  # the flyers go by the attack's own range.)
   # Designed (docs/design/designed-values.md, Combat: creatures).
   defp standoff(_c, %{range: range}, _cc, _flags, _now) when range <= @melee_range, do: range
 
   defp standoff(c, %{range: range} = profile, cc, flags, now) do
     held? = under?(cc, @cc_root) or Map.get(flags, :stationary, false) or Tether.active(Map.get(c, :auras), now) != nil
 
-    if unscripted?(c) and not held? do
-      for(%{range: r} when r > 0 <- Map.get(profile, :abilities, []), do: r) |> Enum.min(fn -> range end) |> min(range)
-    else
-      range
+    cond do
+      held? ->
+        range
+
+      unscripted?(c) ->
+        for(%{range: r} when r > 0 <- Map.get(profile, :abilities, []), do: r) |> Enum.min(fn -> range end) |> min(range)
+
+      is_number(scripted = Map.get(flags, :standoff_range)) ->
+        min(range, scripted)
+
+      true ->
+        range
     end
   end
 
@@ -2453,7 +2466,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @melee_staff 30_756
   @shock_paddles 33_432
   # "Osun Male/Ikthian Triton Guard 2H Polearm", and the models it is made for. A polearm and a staff are one kind of item
-  # (50); the other models' holders of one shoot.
+  # (50): on other models `held_attack/3` gives a holder of one the ranged staff attack, or the melee one when its own list
+  # names that and not the ranged one; a model that cannot play it takes a swing (`ways/1`).
   @polearm 35_385
   @polearm_models ["osun_m.m3", "ikthian_tritonguard.m3"]
   # The attack of each kind of weapon (Item2Type) a creature can hold: the one the archived ability lists of the
