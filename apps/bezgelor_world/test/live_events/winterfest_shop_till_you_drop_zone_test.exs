@@ -508,20 +508,132 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "the station cleans up: the gifts are back on the floor and no slow is left on the shopper",
+  test "the station cleans up: the gifts are back on the floor and no slow or meter is left on a shopper who still carries",
        %{id: id} do
     zone = zone(4_312)
     player = enter_player(zone, id)
     open_shop(zone, player)
 
-    win(zone, player)
+    # The shopper holds a heavy and a light gift when the station ends (its count fails: the goal's
+    # clock is not the station's end, the count is).
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    await_aura(zone, player, @heavy_slow)
+
+    trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
 
     assert eventually(fn -> length(floor(zone, @light)) == 12 end, 8_000) ||
              flunk(
                "the gifts did not come back to the floor: #{length(floor(zone, @light))} of 12"
              )
 
-    assert eventually(fn -> load_slows(zone, player) == [] end, 3_000)
+    assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
+           "the station ended with a load slow on the shopper: #{inspect(auras(zone, player))}"
+
+    assert eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000),
+           "the meter was not reset at the end: #{inspect(meter_values(zone, player))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the count met while a shopper carries (an advance to eighty): the load's slow and meter are taken off",
+       %{id: id} do
+    zone = zone(4_320)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_aura(zone, player, @heavy_slow)
+
+    trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, @target}])
+    await_status(zone, @shop_count, :succeeded)
+
+    assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
+           "the met count left a load slow on a shopper: #{inspect(auras(zone, player))}"
+
+    assert eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000),
+           "the meter stayed up after the count: #{inspect(meter_values(zone, player))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a press of a gift the shopper cannot carry is refused before its cast: no cast starts, the gift stays",
+       %{id: id} do
+    zone = zone(4_321)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    # Six heavy (18), two normal (4) and three light (3): 25 units, the meter's 100%.
+    assert pick_up_some(zone, player, @heavy, 6) == 6
+    assert pick_up_some(zone, player, @normal, 2) == 2
+    assert pick_up_some(zone, player, @light, 3) == 3
+    before = length(floor(zone, @light))
+
+    # A light gift pressed as the client's cast (ClientActivateUnitCast), not as a plain use.
+    [light | _] = floor(zone, @light)
+    move(zone, player, light.entity.position)
+    Instance.activate_unit(zone, player, light.entity.guid, :cast)
+
+    packets = collect_packets(1_000)
+
+    refute Enum.any?(packets, fn {op, _} -> op == :server_spell_start end),
+           "a cast of the full shopper's gift started: its cast bar runs and then nothing is picked up"
+
+    assert length(floor(zone, @light)) == before
+    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid))
+    assert meter_values(zone, player) == [] or List.last(meter_values(zone, player)) == 100.0
+    assert script_errors(zone) == []
+  end
+
+  test "two shoppers casting on one gift: one gets it, the other gets nothing and no weight", %{
+    id: id
+  } do
+    zone = zone(4_322)
+    first = enter_player(zone, id)
+    open_shop(zone, first)
+    {_id, second} = another_player(zone, 3)
+    move(zone, second, @shop_marker)
+
+    [gift | _] = floor(zone, @light)
+    move(zone, first, gift.entity.position)
+    move(zone, second, gift.entity.position)
+    Instance.activate_unit(zone, first, gift.entity.guid, :cast)
+    Instance.activate_unit(zone, second, gift.entity.guid, :cast)
+
+    eventually(
+      fn -> not Enum.any?(floor(zone, @light), &(&1.entity.guid == gift.entity.guid)) end,
+      5_000
+    ) ||
+      flunk("the gift stayed on the floor after both casts")
+
+    Process.sleep(1_000)
+
+    holders = Enum.filter([first, second], &(load_slows(zone, &1) != []))
+    assert length(holders) == 1, "the gift went to #{length(holders)} shoppers, not one"
+    [other] = [first, second] -- holders
+    assert meter_values(zone, other) == [] or List.last(meter_values(zone, other)) == 0.0,
+           "the shopper who lost the gift carries weight: #{inspect(meter_values(zone, other))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a speed pad's boost is given within its 1 m reach (Spell4 78054's range): a shopper 3 m away gets none",
+       %{id: id} do
+    zone = zone_with_pads(4_323)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [pad | _] = floor(zone, @speed_pad)
+    {px, py, pz} = pad.entity.position
+    move(zone, player, {px + 3.0, py, pz})
+    Process.sleep(800)
+
+    refute @speed_boost in auras(zone, player),
+           "a shopper 3 m from the pad was boosted: #{inspect(auras(zone, player))}"
+
     assert script_errors(zone) == []
   end
 
