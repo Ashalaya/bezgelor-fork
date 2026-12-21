@@ -8114,7 +8114,10 @@ messages; everything below is ours.
   24925) and the Aurin War Council; by display spell the bank box
   (2026-12-19: Spell4 40755 "Bank Box - Settler Improvement" is the display
   spell of every bank improvement, so each puts up Creature2 18838, "Settler
-  Template - Improvement - Digital Bank Box", a banker). It stands at the group's
+  Template - Improvement - Digital Bank Box", a banker) and the mailbox (Spell4
+  40752 "Mailbox - Settler Improvemnt" and Creature2 18829, "Settler Template -
+  Improvement - Settler Mailbox", put up as a mailbox by its CreationTypeEnum
+  12). It stands at the group's
   display point when that is more than 3 units from the depot, else on a
   7-unit ring round the depot, each group at its own angle, on the terrain;
   each unit faces the depot. Status: designed. `Path.SettlerStructures`.

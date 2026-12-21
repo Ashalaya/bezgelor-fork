@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   Where the client names none (a display spell with no effect, or a structure of several units),
   `priv/data/settler_structures.json` does, each entry with its basis and provenance: by display
-  spell the bank box of every hub (40755), by group the Exile Mortar Strike Team, the Militia
-  Outpost, the Aurin War Council. A group's entry goes first, then the rule above, then the spell's.
+  spell the bank box (40755) and the mailbox (40752) of every hub, by group the Exile Mortar Strike
+  Team, the Militia Outpost, the Aurin War Council. A group's entry goes first, then the rule above,
+  then the spell's.
 
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the

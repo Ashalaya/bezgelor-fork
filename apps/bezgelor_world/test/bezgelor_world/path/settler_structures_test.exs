@@ -66,6 +66,21 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     refute SettlerStructures.cast_by_use?(group(732), 3)
   end
 
+  test "every mailbox improvement puts up the mailbox, for both factions" do
+    # Spell4 40752 "Mailbox - Settler Improvemnt".
+    mailboxes =
+      for g <- BezgelorData.Store.list(:path_settler_improvement_groups),
+          i = Paths.row(:improvement, g.pathSettlerImprovementIdTier00),
+          i != nil and i.spell4IdDisplay == 40_752,
+          do: g
+
+    assert length(mailboxes) > 35
+
+    for g <- mailboxes, faction <- [167, 166, nil] do
+      assert SettlerStructures.units(g, 0, faction) == [{18_829, 0, 0}], "group #{g.id}"
+    end
+  end
+
   test "on a ring round the depot, each group of the depot at its own angle" do
     g = group(11)
     groups = Paths.improvement_groups_for_depot(g.creature2IdDepot)

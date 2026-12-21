@@ -13,6 +13,19 @@
      0
     ]
    ]
+  },
+  {
+   "spell4_id": 40752,
+   "name": "Mailbox (every hub)",
+   "provenance": "derived",
+   "basis": "Spell4 40752 'Mailbox - Settler Improvemnt' is the display spell of the mailbox improvements, and has no effect; Creature2 18829 'Settler Template - Improvement - Settler Mailbox' is the template's mailbox (CreationTypeEnum 12, faction 219). The template's Aurin, Granok, Draken and Chua mailboxes (59636 to 59639) are not used: nothing says which hub had which",
+   "units": [
+    [
+     18829,
+     0,
+     0
+    ]
+   ]
   }
  ],
  "groups": [
