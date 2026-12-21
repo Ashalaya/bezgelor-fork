@@ -98,15 +98,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   # player without it nothing happens: what the recordings show for one is not known.
   @impl true
   def on_activate(%{guid: guid}, %{creature_id: @plushie}, :touch, ctx) do
-    cond do
-      Context.has_aura?(ctx, guid, @device_spell) ->
-        [{:remove_aura, guid, @device_spell}, {:apply_aura, guid, @renewal_spell}]
-
-      Context.has_aura?(ctx, guid, @renewal_spell) ->
-        [{:apply_aura, guid, @renewal_spell}]
-
-      true ->
-        :ok
+    # The old aura goes first, whichever of the two it is: applying a spell that stands again would
+    # add a second aura beside it, and its factor would be applied twice.
+    case for(spell <- [@device_spell, @renewal_spell], Context.has_aura?(ctx, guid, spell), do: spell) do
+      [] -> :ok
+      held -> for(spell <- held, do: {:remove_aura, guid, spell}) ++ [{:apply_aura, guid, @renewal_spell}]
     end
   end
 
