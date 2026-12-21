@@ -60,7 +60,10 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
       "anchor" => [0.0, 0.0, 0.0],
       "radius" => 40,
       "units" => [%{"objective" => 371, "creature_ids" => [@ultrabot]}],
-      "cooldown_ms" => 600_000
+      "cooldown_ms" => 600_000,
+      # The thresholds are the test's, not the event's: the contribution of the kill and the objective (20)
+      # reaches gold here, so the medal pays a gold reward (the zone's own units carry no max health to score hits).
+      "thresholds" => [5, 10, 20]
     }
   end
 
@@ -97,16 +100,16 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
     await_packet(:server_public_event_end)
     await_packet(:server_experience_gained)
 
-    # The member's reward, read from the wallet, the bags, the OmniBit balance and the ledger. The member
-    # reached medal tier 0 (no medal): the reward of Rewards.for_event(0, 20), 810 credits (difficulty 2 at
-    # level 20: 20 ^ 1.93 x 2.5), and no gear (tier 0 has none).
+    # The member's reward, read from the zone's finished event and the database: gold (the test's thresholds,
+    # see ultrabot_def), 8108 credits (Rewards.for_event(3, 20): difficulty 5 at level 20), one gear item
+    # (the loot seed fixes the draw, so it is the same in every run), no OmniBit and no ledger row.
     list = activity(zone, :public_events)
     finished = Enum.find(list.finished, &(&1.id == @event))
     assert finished, "the event did not finish: #{inspect(list.finished)}"
 
-    assert Map.fetch!(finished.medals, id) == 0
-    assert Map.get(Inventory.money(id), @credits, 0) == 810
-    assert Inventory.get_items(id, :bag) == []
+    assert Map.fetch!(finished.medals, id) == 3
+    assert Map.get(Inventory.money(id), @credits, 0) == 8108
+    assert id |> Inventory.get_items(:bag) |> Enum.map(&{&1.item_id, &1.quantity}) == [{57_170, 1}]
     assert AccountCurrencies.balance(account.id, 6) == 0
     assert AccountCurrencies.transactions(account.id) == []
     assert script_errors(zone) == []
