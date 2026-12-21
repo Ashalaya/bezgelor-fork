@@ -119,6 +119,30 @@ def P(wl, dx=0, dz=0):
     return p
 
 
+# Terrain heights at the points `ring/5` uses, by "x,z" (derived: the client's Map/AdventureHycrest area files, tools/terrain/extract_terrain.py).
+GROUND = {
+    '-2273.8,-1359.7': -926.5, '-2277.8,-1355.7': -926.0, '-2281.8,-1359.7': -925.5, '-2277.8,-1363.7': -926.1, '-2358.8,-1294.7': -923.4, '-2362.8,-1290.7': -923.6,
+    '-2366.8,-1294.7': -923.1, '-2362.8,-1298.7': -922.9, '-2323.8,-1389.7': -921.0, '-2327.8,-1385.7': -920.6, '-2331.8,-1389.7': -920.4, '-2327.8,-1393.7': -920.8,
+    '-2354.9,-1547.5': -929.5, '-2358.9,-1543.5': -929.9, '-2362.9,-1547.5': -929.8, '-2358.9,-1551.5': -929.0, '-2246.9,-1393.0': -928.6, '-2258.9,-1386.1': -926.6,
+    '-2258.9,-1399.9': -927.5, '-2457.3,-1451.8': -928.6, '-2469.3,-1444.9': -928.6, '-2469.3,-1458.8': -930.0, '-2267.9,-1280.4': -927.9, '-2279.9,-1273.5': -925.9,
+    '-2279.9,-1287.3': -927.6, '-2579.9,-1793.6': -885.6, '-2585.9,-1787.6': -880.9, '-2591.9,-1793.6': -879.6, '-2585.9,-1799.6': -883.4, '-2467.6,-1838.1': -878.9,
+    '-2471.3,-1827.8': -881.0, '-2480.8,-1822.3': -881.8, '-2491.6,-1824.2': -881.9, '-2498.6,-1832.6': -882.2, '-2498.6,-1843.6': -880.4, '-2491.6,-1852.0': -878.2,
+    '-2480.8,-1853.9': -878.2, '-2471.3,-1848.4': -878.8, '-2281.6,-1916.2': -872.2, '-2286.1,-1908.4': -872.2, '-2295.1,-1908.4': -872.2, '-2299.6,-1916.2': -872.4,
+    '-2295.1,-1924.0': -872.4, '-2286.1,-1924.0': -872.2,
+}
+
+
+def ring(wl, n, r=0, dx=0, dz=0):
+    """`n` points on a ring of `r` m round an anchor plus offset (as `Stage.positions/1` puts them), each on the terrain under it.
+
+    An anchor's height is the floor of its house or the ground at that one point; 10 to 60 m away the fields lie up to 5 m
+    higher or lower, so a ring at the anchor's height buries some of its units and leaves others in the air.
+    """
+    x0, _, z0 = A(wl)
+    pts = [(x0 + dx + r * math.cos(2 * math.pi * i / n), z0 + dz + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    return [[round(x, 2), GROUND['%.1f,%.1f' % (x, z)], round(z, 2)] for x, z in pts]
+
+
 PROP = {'passive': True, 'stationary': True, 'invulnerable': True}   # an NPC or a prop that only stands there
 
 
@@ -185,25 +209,31 @@ BASIS[421] = ('Objectives 202 (kill three Dominion Scientists "until one of them
 
 # 422 Leveling the Field ----------------------------------------------------------------------------------------------------------------
 PILE = 48056
+# The thirteen places the archived Jabbithole database saw "Shield Parts" at (x, z: reference), on the terrain (derived).
+SHIELD_PARTS = [
+    [-2317, -925.6, -1312], [-2382, -922.6, -1302], [-2299, -925.1, -1327], [-2376, -924.2, -1279], [-2330, -922.9, -1338],
+    [-2430, -922.2, -1402], [-2441, -922.9, -1403], [-2436, -922.1, -1388], [-2374, -923.4, -1293], [-2362, -923.8, -1290],
+    [-2435, -922.9, -1405], [-2299, -923.5, -1345], [-2305, -923.0, -1357],
+]
 STAGES[422] = {
     'name': 'Leveling the Field', 'rally': 1774,
     'triggers': [
         tr('parts', 'start', [
-            sp(PILE, 's422_parts', wl=13115, dx=0, dz=0, n=12, ring=55, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(PILE, 's422_parts', spots=SHIELD_PARTS, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp(50713, 's422_rebels', wl=13111, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp(50713, 's422_rebels', wl=13130, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp(50713, 's422_rebels', wl=38895, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp([17857, 17858], 's422_patrol_a', wl=13115, dx=40, dz=-30, n=2, ring=4),
-            sp([17857, 17859], 's422_patrol_b', wl=13115, dx=-45, dz=35, n=2, ring=4),
-            sp([17858, 17857], 's422_patrol_c', wl=13115, dx=-10, dz=-60, n=2, ring=4),
+            sp([17857, 17858], 's422_patrol_a', spots=ring(13115, 4, 4, 40, -30)),
+            sp([17857, 17859], 's422_patrol_b', spots=ring(13115, 4, 4, -45, 35)),
+            sp([17858, 17857], 's422_patrol_c', spots=ring(13115, 4, 4, -10, -60)),
         ]),
-        tr('steal', 'activated:%d' % PILE, [adv(191), {'aura': 'actor', 'spell': 57748}], repeat=True, needs='not_carrying', sets='carrying', despawn=True),
+        tr('steal', 'activated:%d' % PILE, [adv(191), {'aura': 'actor', 'spell': 57748}], repeat=True, needs='not_carrying', sets='carrying', despawn=True, returns_ms=30000),
         tr('give', 'activated:50713', [adv(1732), {'unaura': 'actor', 'spell': 57748}], repeat=True, needs='carrying', clears='carrying'),
     ],
 }
 DEFS[422] = {'sequence': [], 'counts': {}, 'credit': {}}
 BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion\'s men in the granaries; both initial, 1732 completes) (derived). '
-              '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Twelve parts (ten are needed) lie on a ring of 55 m round WL13115 (the event\'s anchor, 40 m radius); the three granaries are the silos and farmhouse of the Sunripe Fields '
+              '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the silos and farmhouse of the Sunripe Fields '
               '(WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess).')
 
 # 423 The Great Escape ---------------------------------------------------------------------------------------------------------------------
@@ -318,11 +348,13 @@ STAGES[427] = {
     'name': 'The Thresher Initiative', 'rally': 1776,
     'triggers': [
         tr('daggers', 'start', [
-            sp(48397, 's427_daggers', wl=13109, dx=-26, dz=34, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48397, 's427_daggers', wl=38797, dx=-26, dz=0, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            npc(48397, 's427_daggers', 38788),
+            npc(48397, 's427_daggers', 38784),
+            npc(48397, 's427_daggers', 38787),
         ]),
-        tr('door', 'done:1771', [npc(48383, 's427_door', 38797, dx=22, dz=-14)]),
-        tr('descend', 'activated:48383', [{'push': 'players', 'wl': 38797, 'dx': -3, 'dz': 3}]),
+        tr('door', 'done:1771', [npc(48383, 's427_door', 38789), npc(51080, 's427_exit', 38793)]),
+        tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
+        tr('ascend', 'activated:51080', [{'push': 'actor', 'wl': 38789}], repeat=True),
         tr('farmer', 'done:1962', [npc(48399, 's427_farmer', 38797, dx=0, dz=0)]),
         tr('perpetrators', 'done:2173', [
             sp(27148, 's427_ici', wl=38797, dx=-6, dz=-6, n=3, ring=8, aggro=True),
@@ -334,16 +366,23 @@ STAGES[427] = {
 DEFS[427] = {'sequence': [[1771], [1962], [2173], [563]], 'counts': {'563': 1}, 'credit': {}, 'locations': {'1962': 38797}}
 BASIS[427] = ('Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; '
               'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand at (-2508, -1799) and (-2492, -1799), the basement\'s anchor (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
-              'The second dagger sits by the basement, the first on the road (guess); the entrance door is outside the basement (guess: where the interior of "Hycrest City Hall Basement" lies is unknown).')
+              'The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, '
+              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at WL38793 (reference). Any two of the three daggers count; the entrance is the one right above the exit, WL38789 (guess: which of the four it is may have varied). '
+              'Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess).')
 
 # 428 Midnight Counterstrike --------------------------------------------------------------------------------------------------------------------
+# The nine places the archived Jabbithole database saw a "Pile of Parts" at (x, z: reference), on the terrain (derived).
+WEAPON_PARTS = [
+    [-2451, -921.9, -1367], [-2421, -921.2, -1405], [-2474, -925.6, -1302], [-2482, -924.6, -1335], [-2434, -924.9, -1435],
+    [-2462, -928.0, -1269], [-2406, -923.5, -1447], [-2460, -923.1, -1391], [-2495, -925.8, -1370],
+]
 STAGES[428] = {
     'name': 'Midnight Counterstrike', 'rally': 1772,
     'triggers': [
         tr('parts', 'start', [
-            sp(17955, 's428_parts', wl=13186, dx=0, dz=0, n=7, ring=45, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(17955, 's428_parts', spots=WEAPON_PARTS, passive=True, stationary=True, invulnerable=True, no_attack=True),
             npc(21647, 's428_lysion', 40202),
-            sp([17857, 17858], 's428_patrol', wl=13186, dx=30, dz=-30, n=2, ring=4),
+            sp([17857, 17858], 's428_patrol', spots=ring(13186, 4, 4, 30, -30)),
         ]),
         tr('ammo', 'done:1950', [
             npc(49285, 's428_turrets', 40202, dx=8, dz=-8),
@@ -362,7 +401,7 @@ STAGES[428] = {
 DEFS[428] = {'sequence': [[192], [1946], [1950], [1956], [193]], 'counts': {}, 'credit': {}}
 BASIS[428] = ('Objectives 192 (get to Sinnatus\'s barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; flag 0x10) and 1956 (return to the Exile safehouse "as fast as you can. And don\'t look back!", WL13091) (derived). '
               '"Gather scattered Weapon Parts ... take out the Warblimps / give Lysion Sinnatus the ammo (interact with her; she should now take care of the Warblimps)" (' + ML + '). The order 1956 before 193 follows the flags (193 completes the event); the Anti-Air Turret 49285 and the Mine Bomb 50596 are '
-              '"T3 Escape" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the Warblimps fire until Lysion\'s flak takes them down after 45 s or the group is home (guess).')
+              '"T3 Escape" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the nine piles lie where the archived Jabbithole database saw them (reference); the Warblimps fire until Lysion\'s flak takes them down after 45 s or the group is home (guess).')
 
 # 429 Clearance ------------------------------------------------------------------------------------------------------------------------------
 STAGES[429] = {
@@ -392,7 +431,7 @@ s430 = [tr('vesna', 'start', [npc(17778, 's430_vesna', 38898, dx=3, dz=3), npc(4
 for disarm, attack, skiff, wl, wait in SKIFFS:
     s430 += [
         tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0)]),
-        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, wl=wl, dx=14, dz=-14, n=1, ring=8, aggro=True)]),
+        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, spots=ring(wl, 3, 8, 14, -14), aggro=True)]),
         tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}]),
     ]
 STAGES[430] = {'name': 'Raid Warning', 'rally': 1776, 'triggers': s430}
@@ -404,34 +443,35 @@ BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to 
               'The memory game is the client\'s (Disarming (CSI) 48637). The order puts each wait after its skiff (guess: nothing says where the four waits come); three attackers come for each skiff (guess).')
 
 # 431 The Underground ---------------------------------------------------------------------------------------------------------------------------
-TUNNEL_IN, TUNNEL_END, TUNNEL_OUT = 13112, 38835, 40635
+BUNKER, DISK = 40635, 13112   # the two ends of the tunnel: the Bunker Door and the Datadisk
 STAGES[431] = {
     'name': 'The Underground', 'rally': 1776,
-    'hazards': {'rocks': {'spell': 46833, 'wl': TUNNEL_IN, 'radius': 160.0, 'count': 2, 'every_ms': 6000, 'first_ms': 5000, 'jitter_ms': 1500, 'linger_ms': 2800}},
+    'hazards': {'rocks': {'spell': 46833, 'wl': DISK, 'radius': 200.0, 'count': 2, 'every_ms': 6000, 'first_ms': 5000, 'jitter_ms': 1500, 'linger_ms': 2800}},
     'triggers': [
-        tr('cellar', 'start', [npc(48462, 's431_cellar', 38816, dx=5, dz=0), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
+        tr('cellar', 'start', [npc(48462, 's431_cellar', 40634), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
         tr('down', 'activated:48462', [
-            {'push': 'players', 'wl': TUNNEL_IN},
             {'hazard': 'rocks', 'on': True},
-            sp(49464, 's431_mines', at=mid(TUNNEL_IN, TUNNEL_END, 0.3), n=1, ring=6, passive=True, stationary=True),
-            sp(49464, 's431_mines', at=mid(TUNNEL_IN, TUNNEL_END, 0.7), n=1, ring=6, passive=True, stationary=True),
-            npc(50577, 's431_bunker', TUNNEL_IN, dx=6, dz=0),
-            npc(48457, 's431_disk', TUNNEL_END, dx=-3, dz=3),
-        ], repeat=False),
+            sp(49464, 's431_mines', at=[-1821.9, -1048.9, -2106.9], passive=True, stationary=True),
+            sp(49464, 's431_mines', at=[-1870.0, -1049.2, -2077.0], passive=True, stationary=True),
+            npc(50577, 's431_bunker', BUNKER),
+            npc(48457, 's431_disk', DISK),
+        ]),
+        tr('enter', 'activated:48462', [{'push': 'actor', 'wl': 38835}], repeat=True),
         tr('agents', 'done:204', [
-            sp([27148, 27148, 27150], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.6), n=1, ring=6, aggro=True),
-            sp([27148, 27148], 's431_ici', at=mid(TUNNEL_IN, TUNNEL_END, 0.25), n=1, ring=5, aggro=True),
+            sp([27148, 27148, 27150], 's431_ici', spots=[[-1881.8, -1050.3, -2046.1], [-1878.5, -1050.3, -2040.3], [-1885.2, -1050.3, -2036.9]], aggro=True),
+            sp([27148, 27148], 's431_ici', spots=[[-1835.0, -1049.8, -2105.6], [-1828.6, -1048.8, -2102.3]], aggro=True),
         ]),
         tr('out', 'cleared:s431_ici', [adv(1960)]),
-        tr('safe', 'done:1960', [{'hazard': 'rocks', 'on': False}, sp(50577, 's431_exit', at=A(TUNNEL_END), passive=True, stationary=True, invulnerable=True, no_attack=True)]),
-        tr('up', 'activated:50577', [{'push': 'players', 'wl': 38816, 'dx': 6, 'dz': 5}, {'hazard': 'rocks', 'on': False}], repeat=True),
+        tr('safe', 'done:1960', [{'hazard': 'rocks', 'on': False}]),
+        tr('up', 'activated:50577', [{'push': 'actor', 'wl': 40634, 'dx': 3, 'dz': 3}], repeat=True),
     ],
 }
 DEFS[431] = {'sequence': [[204], [1960], [2168]], 'counts': {'1960': 1}, 'credit': {}}
 BASIS[431] = ('Objectives 204 (recover the Datadisk 48457, TG6799, "from the tunnels beneath the rubble of Sinnatus\'s Barn", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; flag 0x10) (derived). '
               '"Find the cellar and enter Sinnatus\'s Armory underground tunnel. Avoid fights and head towards its end. Inside one of the containers you\'ll find a datapad. Run back" (' + ML + '); "you have to dodge explosions and fire on the way there and back; on the way back you fight a group of enemies" (' + GS + '). '
-              'Sinnatus\'s Armory is the tunnel region of WorldLocation2 13112 (entrance), 38835 (end) and 40635 (exit) in zones 1374 and 1326 (derived, WorldZone2605-2607 exits); the Cellar Door 48462 and the Bunker Door 50577 are teleports (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) '
-              'fall on two players every 6 s while the group is down, Collapsing Mines (49464) lie on the way (guess: cadence, count, placement).')
+              'Sinnatus\'s Armory is the tunnel between WorldLocation2 38835 / 40635 and 13112, with WL38848-38892 strung along it from the one to the other (zones 1374 and 1326, derived). The archived Jabbithole database saw the Cellar Door at WL40634 (the barn), the Bunker Door at WL40635 and the Datadisk at WL13112 (reference): '
+              'the group comes in by the Bunker Door, the disk is at the far end and they run back. The doors are teleports of the player who uses them, as often as they are used, so that one who died and woke at the start can come back (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) '
+              'fall on two players every 6 s from the first way down until the agents are dead, Collapsing Mines (49464) and the agents stand on positions of WL38848-38892 (guess: cadence, count, which of them).')
 
 # 432 All Aboard ----------------------------------------------------------------------------------------------------------------------------------
 CHECK = 13143
@@ -461,17 +501,14 @@ BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 
 
 # 433 Priority Target -------------------------------------------------------------------------------------------------------------------------------
 CHURCH, RALLY433 = 45046, 45894
+SYSTEMS = (40077, 40078, 40079)
 STAGES[433] = {
     'name': 'Priority Target', 'rally': None,
     'triggers': [
         tr('systems', 'start', [
-            sp(49485, 's433_systems', wl=RALLY433, dx=-46, dz=30, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(49485, 's433_systems', wl=RALLY433, dx=38, dz=44, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(49485, 's433_systems', wl=RALLY433, dx=-10, dz=-56, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp([17932, 52719], 's433_watch', wl=RALLY433, dx=-46, dz=30, n=1, ring=4),
-            sp([17932, 52719], 's433_watch', wl=RALLY433, dx=38, dz=44, n=1, ring=4),
-            sp([17932, 52719], 's433_watch', wl=RALLY433, dx=-10, dz=-56, n=1, ring=4),
-            sp([17733, 17734, 17735, 17736, 17737, 17738], 's433_crowd', wl=RALLY433, dx=-20, dz=20, n=1, ring=9, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            *[npc(49485, 's433_systems', wl) for wl in SYSTEMS],
+            *[sp([17932, 52719], 's433_watch', wl=wl, n=1, ring=4) for wl in SYSTEMS],
+            sp([17733, 17734, 17735, 17736, 17737, 17738], 's433_crowd', spots=ring(RALLY433, 6, 9, -20, 20), passive=True, stationary=True, invulnerable=True, no_attack=True),
         ]),
         tr('arsenax', 'done:780', [
             sp(17928, 's433_boss', wl=CHURCH, dx=0, dz=0, faction=219, passive=True, stationary=True, invulnerable=True),
@@ -487,7 +524,7 @@ STAGES[433] = {
 DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 1}, 'credit': {'196': {'kill': [17928]}}}
 BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assassinate"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: "Listen to Arsenax Severus") and 196 (assassinate him; flag 0x10) (derived). '
               '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). The Shatterforce Vanguards ("Hide in Crowds - PE433") have 15,880 health and stand at (-2304, -1873) '
-              '(reference, ' + JH + 'shatterforce-vanguard-33). The three systems lie round the rally point (guess); Arsenax stands in the church friendly until he has spoken (his table faction is 219) and then turns on the group (guess).')
+              '(reference, ' + JH + 'shatterforce-vanguard-33). The three systems stand at WL40077, WL40078 and WL40079, where the archived Jabbithole database saw the Security Controls (reference), each with two Vanguards (guess); Arsenax stands in the church friendly until he has spoken (his table faction is 219) and then turns on the group (guess).')
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
 CONTROLS, SQUARE, FIND, FERAAKH = 38945, 38946, 38947, 39437
@@ -499,7 +536,7 @@ STAGES[434] = {
             {'walk': 's434_lysion', 'id': 's434_lysion', 'path': [P(49629, -30, -10), P(CONTROLS, 4, 4)], 'speed': 3.6, 'wait': 30},
             {'flags': 's434_lysion', 'set': {'stationary': False}},
             sp([17857, 17858, 17859], 's434_road1', wl=49629, dx=-40, dz=-30, n=2, ring=6, aggro=True),
-            sp([17858, 17857], 's434_road2', wl=CONTROLS, dx=14, dz=-10, n=2, ring=6, aggro=True),
+            sp([17858, 17857], 's434_road2', spots=ring(CONTROLS, 4, 6, 14, -10), aggro=True),
         ]),
         tr('panels', 'walked:s434_lysion', [npc(48597, 's434_panels', CONTROLS, dx=0, dz=0)]),
         tr('hack', 'active:1824', [
@@ -510,7 +547,7 @@ STAGES[434] = {
         tr('square', 'killed:48778', [adv(1824), {'despawn': 's434_panels'}]),
         tr('rhadman', 'done:1824', [
             sp(48613, 's434_rhadman', wl=SQUARE, dx=0, dz=0, aggro=False),
-            sp([17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133], 's434_citizens', wl=SQUARE, dx=0, dz=0, n=1, ring=16, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp([17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133], 's434_citizens', spots=ring(SQUARE, 9, 16), passive=True, stationary=True, invulnerable=True, no_attack=True),
         ]),
         tr('incite', 'activated:17733', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
         tr('incite2', 'activated:17734', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
@@ -906,8 +943,16 @@ def main():
             'provenance': 'guess',
             'basis': 'Gold under 25 minutes without a wipe, silver under 30 (' + EL + '); the clocks start when the intro is over (guess); the carriers are the three hidden Main objectives of event 419 (guess)',
         },
-        'exit': {'creature_id': 36869, 'entity_type': 14, 'display_info': 22237, 'wl': 24811, 'dx': 6, 'dz': 4, 'provenance': 'guess',
-                 'basis': 'Creature2 36869 (the shared adventure exit); after the finale one stands at Arcwulff Farm (WL24811, guess); display of the entrance portal of the Ruins of Kel Voreth (guess)'},
+        'exit': {'creature_id': 36869, 'entity_type': 14, 'display_info': 22237, 'provenance': 'guess',
+                 'by_finale': {'432': {'wl': CHECK, 'dx': 6, 'dz': 4}, '433': [-2263.0, -865.0, -1862.0], '434': {'wl': FERAAKH, 'dx': 5, 'dz': 0}},
+                 'basis': 'Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), at the checkpoint after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)'},
+        'achievements': {
+            'medals': {'1': 3347, '2': 3348, '3': 3349}, 'finales': {'432': 3350, '433': 3351, '434': 3352},
+            'speedster': 4684, 'survivalist': 4685, 'master': 4686, 'provenance': 'derived',
+            'basis': ('Achievement rows of category 95, type 12 (awarded by the script; the client says what for): Rebel, Guerilla and Freedom Fighter (a bronze, silver, gold medal; the last gives title 132), Humanitarian Effort, Cunning Stroke and Martial Glory '
+                      '(All Aboard, Priority Target and Coup de Grace completed), Hycrest Speedster (under 25 minutes), Hycrest Survivalist (no team deaths) and Insurrection Master (both). Revolutionary 3353 (type 7, title 133) follows from the three finales by itself. '
+                      'A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)'),
+        },
         'crowd': {'guards': [17929, 17932, 52719, 17745, 18465], 'provenance': 'guess',
                   'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says "Standing near this crowd of citizens will hide you from guards"; the guards tagged the same way are the Watchman 17929, '
                             'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). "In the northern part of the map, when you approach a group of NPCs, they will transform your character into one of them ... you can pass by enemies without being noticed" (' + ML + '). '

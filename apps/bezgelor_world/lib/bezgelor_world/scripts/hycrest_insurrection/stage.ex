@@ -19,7 +19,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `"killed:23503"` - a creature of that Creature2 id died (with `"times": 3`: the third)
     * `"activated:48056"` - a player activated a creature of that id (`"needs": "carrying"` only while that player
       carries something, `"sets": "carrying"` / `"clears": "carrying"` change it, `"despawn": true` removes the unit,
-      `"window": {"need": 4, "ms": 11000}` fires only when `need` different units were activated within `ms`)
+      `"returns_ms": 30000` puts a unit like it back at its place after that time, `"window": {"need": 4, "ms": 11000}`
+      fires only when `need` different units were activated within `ms`)
     * `"timer:name"` - a timer the stage set
     * `"walked:id"` - a walker reached the end of its path
     * `"signal:name"` - the director or a boss reported something
@@ -28,7 +29,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
 
     * `{"spawn": id | [ids], "wl": 13106, "dx": 0, "dz": 0, "ring": 6, "n": 2, "at": [x, y, z], "group": "guards",
        "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 0.08, "passive": true, "stationary": true,
-       "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position
+       "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position;
+      `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
@@ -83,6 +85,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
   def position(wl) when is_integer(wl), do: anchor(wl) || raise(ArgumentError, "no anchor #{wl}")
 
   @doc "Where a spawn verb puts its creatures: a list of positions (one per creature)."
+  def positions(%{"spots" => spots}), do: Enum.map(spots, &position/1)
+
   def positions(%{} = v) do
     ids = v |> ids() |> length()
     n = Map.get(v, "n", 1) * ids
@@ -109,6 +113,17 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
   @doc "The Creature2 ids of a spawn verb."
   def ids(%{"spawn" => ids}) when is_list(ids), do: ids
   def ids(%{"spawn" => id}), do: [id]
+
+  @doc "The spawn verb of a stage that puts a creature of `creature_id` out, for one more of it at `position`; or nil."
+  def respawn(event, creature_id, {x, y, z}) do
+    verbs = for t <- (stage(event) || %{})["triggers"] || [], v <- t["do"] || [], v["spawn"] != nil, do: v
+
+    with %{} = v <- Enum.find(verbs, &(creature_id in ids(&1))) do
+      v
+      |> Map.drop(["spots", "wl", "dx", "dy", "dz", "ring", "n"])
+      |> Map.merge(%{"spawn" => creature_id, "at" => [x, y, z]})
+    end
+  end
 
   @doc "The triggers of a stage that a condition fires (`cond` is the condition as a string)."
   def matching(event, cond) do

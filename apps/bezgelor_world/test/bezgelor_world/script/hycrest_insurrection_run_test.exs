@@ -36,8 +36,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     zone
   end
 
-  defp join(zone, position \\ @barn) do
-    guid = enter(zone, connection(), position: position, character: %{level: 15})
+  defp join(zone, position \\ @barn, opts \\ []) do
+    guid = enter(zone, connection(), [position: position, character: %{level: 15}] ++ opts)
     :ok = Instance.update_entity(zone, guid, &%{&1 | health: @sturdy, max_health: @sturdy})
     guid
   end
@@ -74,8 +74,17 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp adv(zone, ev, objective, n \\ 1), do: activity(zone, {:advance, ev, objective, n})
   defp timer(zone, name), do: trigger(zone, "HycrestInsurrection", :on_timer, [name, nil])
 
-  defp activated(zone, player, creature_id, guid \\ 1),
-    do: trigger(zone, "HycrestInsurrection", :on_activate, [%{name: "Scripted", guid: player}, %{creature_id: creature_id, guid: guid}, :activate])
+  # (the unit as the zone hands it to a script: with its position, when it is a live creature)
+  defp activated(zone, player, creature_id, guid \\ 1) do
+    unit = Enum.find_value(live(zone, creature_id), %{}, &if(&1.entity.guid == guid, do: %{position: &1.entity.position}))
+    unit = Map.merge(%{creature_id: creature_id, guid: guid}, unit)
+    trigger(zone, "HycrestInsurrection", :on_activate, [%{name: "Scripted", guid: player}, unit, :activate])
+  end
+
+  # Where the script sent players, oldest first: `{who, position}`.
+  defp pushes(zone), do: for({_, {:push, who, position}} <- actions(zone), do: {who, position})
+
+  defp positions_of(zone, creature_id), do: zone |> live(creature_id) |> Enum.map(& &1.entity.position) |> Enum.sort()
 
   describe "the run" do
     test "the intro: Dawson and Vesna stand by the barn, the briefing runs, and the end of the intro starts the adventure and its first vote" do
@@ -144,7 +153,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       zone = adventure_zone()
       player = join(zone)
       stage(zone, 422)
-      assert eventually(fn -> length(live(zone, 48_056)) == 12 end, 3_000)
+      assert eventually(fn -> length(live(zone, 48_056)) == 13 end, 3_000)
       assert length(live(zone, 50_713)) == 3
 
       [a, b | _] = Enum.map(live(zone, 48_056), & &1.entity.guid)
@@ -152,10 +161,10 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 422, 191) == :succeeded end, 3_000)
       assert MapSet.member?(state_of(zone).carrying, player)
       assert_action(zone, {:apply_aura, ^player, 57_748})
-      assert length(live(zone, 48_056)) == 11
+      assert length(live(zone, 48_056)) == 12
 
       activated(zone, player, 48_056, b)
-      assert length(live(zone, 48_056)) == 11, "a second part cannot be taken while one is carried"
+      assert length(live(zone, 48_056)) == 12, "a second part cannot be taken while one is carried"
 
       # no part, nothing to hand over
       activated(zone, 99, 50_713)
@@ -178,12 +187,12 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       zone = adventure_zone()
       player = join(zone)
       stage(zone, 422)
-      assert eventually(fn -> length(live(zone, 48_056)) == 12 end, 3_000)
+      assert eventually(fn -> length(live(zone, 48_056)) == 13 end, 3_000)
 
       [a, b | _] = Enum.map(live(zone, 48_056), & &1.entity.guid)
       activated(zone, player, 48_056, a)
       assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "no carrying buff"
-      assert length(live(zone, 48_056)) == 11
+      assert length(live(zone, 48_056)) == 12
 
       Instance.cancel_effect(zone, player, carrying_buff(zone, player).cast_id)
       assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000), "the buff stayed"
@@ -191,12 +200,103 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       Process.sleep(1_100)
 
       activated(zone, player, 48_056, b)
-      assert eventually(fn -> length(live(zone, 48_056)) == 10 end, 3_000), "the next part was refused"
+      assert eventually(fn -> length(live(zone, 48_056)) == 11 end, 3_000), "the next part was refused"
       assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "no carrying buff for the second part"
 
       # handing in works as before, with the new buff
       activated(zone, player, 50_713)
       assert count_of(zone, 422, 1732) == 1
+    end
+
+    test "Leveling the Field: a part that was taken is back at its place after a while, so lost parts cannot end the run" do
+      zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 422)
+      assert eventually(fn -> length(live(zone, 48_056)) == 13 end, 3_000)
+      places = positions_of(zone, 48_056)
+
+      # Four parts are lost: taken, and the buff cancelled each time. Nine are left, ten are needed.
+      for _ <- 1..4 do
+        part = hd(live(zone, 48_056)).entity
+        activated(zone, player, 48_056, part.guid)
+        assert eventually(fn -> carrying_buff(zone, player) end, 3_000)
+        Instance.cancel_effect(zone, player, carrying_buff(zone, player).cast_id)
+        assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000)
+        Process.sleep(1_100)
+      end
+
+      assert length(live(zone, 48_056)) == 9
+      for place <- places -- positions_of(zone, 48_056), do: timer(zone, {:returned, 422, 48_056, place})
+      assert eventually(fn -> positions_of(zone, 48_056) == places end, 3_000), "the parts did not come back"
+      assert script_errors(zone) == []
+    end
+
+    test "Leveling the Field: no part comes back once the stage is over" do
+      zone = adventure_zone()
+      join(zone)
+      stage(zone, 422)
+      assert eventually(fn -> length(live(zone, 48_056)) == 13 end, 3_000)
+      part = hd(live(zone, 48_056)).entity
+
+      activity(zone, {:stop, 422, :success})
+      assert eventually(fn -> live(zone, 48_056) == [] end, 3_000)
+      timer(zone, {:returned, 422, 48_056, part.position})
+      assert live(zone, 48_056) == []
+    end
+
+    # The basement lies 44 m under the town; the entrance used to stand down there, out of reach.
+    test "The Thresher Initiative: two daggers open the entrance in the town, and it leads each player down as often as they need" do
+      zone = adventure_zone()
+      player = join(zone)
+      other = join(zone, @barn, id: 2)
+      stage(zone, 427)
+      assert eventually(fn -> length(live(zone, 48_397)) == 3 end, 3_000)
+      {_, basement_y, _} = Stage.anchor(38_797)
+      for {_, y, _} <- positions_of(zone, 48_397), do: assert(y - basement_y > 15, "a dagger lies in the basement")
+
+      adv(zone, 427, 1771, 2)
+      assert eventually(fn -> live(zone, 48_383) != [] end, 3_000)
+      [{_, door_y, _}] = positions_of(zone, 48_383)
+      assert door_y - basement_y > 30, "the entrance stands in the basement it leads to"
+
+      activated(zone, player, 48_383)
+      activated(zone, other, 48_383)
+      # (they died below, woke at the start and use the door again)
+      activated(zone, player, 48_383)
+      assert [{^player, down}, {^other, down}, {^player, down}] = pushes(zone)
+      assert_in_delta elem(down, 1), basement_y, 3.0
+
+      activated(zone, player, 51_080)
+      assert {^player, {_, up_y, _}} = List.last(pushes(zone))
+      assert_in_delta up_y, door_y, 1.0
+    end
+
+    test "The Underground: the doors take the player who uses them, both ways and again; the disk lies at the far end of the tunnel" do
+      zone = adventure_zone()
+      player = join(zone)
+      other = join(zone, @barn, id: 2)
+      stage(zone, 431)
+      assert eventually(fn -> live(zone, 48_462) != [] end, 3_000)
+
+      activated(zone, player, 48_462)
+      assert [{^player, entry}] = pushes(zone)
+      assert eventually(fn -> live(zone, 48_457) != [] and live(zone, 50_577) != [] end, 3_000)
+      [disk] = positions_of(zone, 48_457)
+      [bunker] = positions_of(zone, 50_577)
+      assert BezgelorWorld.Script.Context.distance(entry, bunker) < 15, "one comes in by the bunker door"
+      assert BezgelorWorld.Script.Context.distance(entry, disk) > 150, "the disk is at the far end"
+
+      # the bunker door takes out the one who uses it, not the group
+      activated(zone, other, 48_462)
+      activated(zone, other, 50_577)
+      assert [{^player, ^entry}, {^other, ^entry}, {^other, {_, surface, _}}] = pushes(zone)
+      assert surface > -940
+
+      # (`player` died below, woke at the start and goes down again; nothing down there comes twice)
+      activated(zone, player, 48_462)
+      assert {^player, ^entry} = List.last(pushes(zone))
+      assert length(live(zone, 48_457)) == 1 and length(live(zone, 49_464)) == 2
+      assert MapSet.size(state_of(zone).hazards) == 1
     end
 
     test "The Great Escape: a family leaves with the player near, an ambush waits at the barn, and a kept family is one escaped" do
@@ -412,6 +512,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
         last = event(zone, 419)
         assert last.status == :success
         assert Map.values(last.medals) == [tier], inspect(last.medals)
+
+        # the group finder hears of the end, the achievements come, and the exit stands where the finale was
+        assert_action(zone, {:match, :finish, :success})
+        awarded = for {_, {:award, :players, id}} <- actions(zone), do: id
+        medals = Enum.take([3347, 3348, 3349], tier)
+        assert Enum.sort(awarded) == Enum.sort(medals ++ [3351, 4684, 4685, 4686])
+        assert_action(zone, {:spawn, 36_869, {-2263.0, -865.0, -1862.0}, _})
       end
     end
 

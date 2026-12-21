@@ -16,13 +16,14 @@ generator is `tools/research/hycrest_insurrection.py` (it patches `hycrest-insur
 | The run: votes 45-49, the branch table, regroups (event 445), stage restart, medal clocks, deaths and wipes | 2 | stage 3 for two pairs follows the missions' Merciful/Tactical/Militant tags (guess, #272) |
 | The Farmer's Daughter, The Science of Revenge (Groo), Leveling the Field | 2 | positions; the Shield Malfunction payoff (#271) |
 | The Great Escape, The Keymaster (Field Intelligence Agent and two waves), Jailbreak | 2 | the CSI minigame of the stabilizers, the jetpack is a push (#271) |
-| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | the basement is an area at WL38797; no buff to dispel |
+| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | which of the four retail basement entrances is open; no buff to dispel |
 | Clearance, Raid Warning, The Underground | 2 | piloting the Securitybot, the memory minigame, the tunnel region (#271) |
 | All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | the lever's real use, the Dome Forcefield (#271) |
 | Hide in Crowds | 2 (stand-in) | the Disguise effect (#271) |
 | Medal (event 419: bronze 5000, silver 7500, gold 10000 points) | 2 | the times are the guides'; the points and carriers are ours (#272) |
 | Loot (group-boss tier) | 1 | no tables (#233, #269) |
-| Achievements (Rebel ... Insurrection Master), the rookie challenge 5183 | 0 | #270 |
+| Achievements (Rebel ... Insurrection Master) | 2 | the guild and Realm First rows (4160, 5094) are the engine's |
+| The rookie challenge 5183 | 0 | #270 |
 
 ## Sources used
 
@@ -93,7 +94,7 @@ See the client-test issue #268 (steps for every stage).
 
 ## Issues
 
-Client test: #268. Leftovers (enhancement): #269 Level 3, #270 achievements and the rookie, #271 stand-in mechanics, #272 open questions. Related: #242 (hard-coded
+Client test: #268. Leftovers (enhancement): #269 Level 3, #270 the rookie challenge, #271 stand-in mechanics, #272 open questions. Related: #242 (hard-coded
 objective ids: this adventure keeps its ids in data), #169 (damage scale), #233 (loot).
 
 Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 13390 (-2532.2, -825.9,

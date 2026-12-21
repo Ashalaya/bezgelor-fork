@@ -172,6 +172,41 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     end
   end
 
+  describe "the achievements" do
+    test "each is the client's row for it: a scripted one of the Hycrest category" do
+      a = Stage.routes()["achievements"]
+      ids = Map.values(a["medals"]) ++ Map.values(a["finales"]) ++ [a["speedster"], a["survivalist"], a["master"]]
+      assert length(Enum.uniq(ids)) == 9
+
+      for id <- ids do
+        assert {:ok, row} = BezgelorData.Store.get(:achievements, id)
+        assert row[:achievementTypeId] == 12 and row[:achievementCategoryId] == 95, inspect(row)
+      end
+    end
+
+    test "the medal and those below it, the finale, the time and the deaths" do
+      run = %{path: [432, 429, 426, 424, 420], deaths: 0}
+      assert Adventure.achievements(run, 3, 1499) == [3347, 3348, 3349, 3350, 4684, 4685, 4686]
+      assert Adventure.achievements(%{run | deaths: 1}, 3, 1499) == [3347, 3348, 3349, 3350, 4684]
+      assert Adventure.achievements(run, 2, 1500) == [3347, 3348, 3350, 4685]
+      assert Adventure.achievements(%{run | path: [434 | run.path], deaths: 2}, 1, 2400) == [3347, 3352]
+    end
+  end
+
+  describe "the stage data" do
+    test "`spots` puts the ids out in equal shares, and one more of a unit stands where it stood" do
+      assert length(Stage.positions(%{"spawn" => 1, "spots" => [[1, 2, 3], [4, 5, 6]]})) == 2
+      verb = Stage.respawn(422, 48_056, {1.0, 2.0, 3.0})
+      assert Stage.positions(verb) == [{1.0, 2.0, 3.0}]
+      assert verb["group"] == "s422_parts" and verb["passive"] and verb["invulnerable"]
+      assert Stage.respawn(422, 1, {1.0, 2.0, 3.0}) == nil
+    end
+
+    test "every finale has its exit" do
+      for finale <- [432, 433, 434], do: assert({_, _, _} = Stage.position(Stage.routes()["exit"]["by_finale"][to_string(finale)]))
+    end
+  end
+
   # -- the branches (pure) ---------------------------------------------------------------------------------------------------
 
   describe "the branches" do

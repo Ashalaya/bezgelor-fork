@@ -16514,17 +16514,30 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Positions: an anchor of the client (WorldLocation2) plus an offset or ring, or the middle of two anchors.** Basis: derived anchors, guess offsets.
   Where: `routes.stages[].triggers[].do[]`. The captured positions of the archived Jabbithole pages (a single map point each) agree with the
   anchors they sit by (the Field Intelligence Agent at WL13106, the ICI agents at the basement, the Vanguards by the church).
-- **Counts and sizes: twelve Shield Parts on a ring of 55 m round WL13115 (ten are needed, one carried at a time); six fleeing farmers scanned;
+- **Counts and sizes: one Shield Part carried at a time; six fleeing farmers scanned;
   three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; three ambushers per family
-  on the road and at the barn; seven weapon parts for five; three land mines along the run home.** Basis: guess. Where: stage data.
+  on the road and at the barn; three land mines along the run home.** Basis: guess. Where: stage data.
+- **Thirteen Shield Parts and nine Piles of Parts, and the Security Controls at WL40077-40079.** Basis: reference: every place the archived Jabbithole
+  database saw one, at the terrain's height there (derived). Where: `SHIELD_PARTS`, `WEAPON_PARTS`, `SYSTEMS` in the generator.
+- **Groups placed 8 to 60 m from an anchor out of doors stand on the terrain under their own point, not at the anchor's height.** Basis: derived (the
+  client's area files). Where: `ring/5` and `GROUND` in the generator; the position itself stays guess.
 - **Walkers: the families 3.4 m/s, the freed farmers 3.2 m/s, Lysion 3.6 m/s; each waits while no player is within 30-40 m.** Basis: guess (a
   running player is about 7 m/s). Where: `walk` verbs.
 - **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
   not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. The jetpack puts the player 24 m above the
   platform's anchor (a push). Status: guess.
-- **The Underground: the cellar door sends the group to the tunnel anchor WL13112, the datadisk lies at the end (WL38835), the bunker door brings them back; two
-  Falling Rocks (46833) fall on random players every 6 s (+0-1.5 s) within 160 m while they are below; two collapsing mines.** Basis: derived
-  anchors (WorldZone 2605-2607 "Sinnatus's Armory"); the rest guess.
+- **The Underground: the Cellar Door sends the player who uses it to the tunnel's near end (WL38835, beside the Bunker Door at WL40635), the Datadisk
+  lies at the far end (WL13112), the Bunker Door brings them back; both doors work as often as they are used; two Falling Rocks (46833) fall on random
+  players every 6 s (+0-1.5 s) within 200 m while the group is below; two collapsing mines.** Basis: reference for the doors and the disk (where the
+  archived Jabbithole database saw them), derived for the tunnel (WL38848-38892 are strung along it from the Bunker Door to the disk); the rest guess.
+- **The Thresher Initiative: three Bloodstained Daggers (two count), the Basement Entrance in the town at WL38789, right above the Basement Exit (WL38793);
+  each player uses the doors for themselves, as often as they like.** Basis: reference (the daggers and four entrances are where the archived Jabbithole
+  database saw them); which of the four entrances leads down is guess.
+- **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
+  carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
+- **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the
+  texts of 3347-3352 and 4684-4686); that a better medal gives the lower ones too is guess, after the public event achievements (type 57), which count
+  a medal of at least their tier. The 25 minutes run from the end of the intro, as the gold medal's do. Where: `routes.achievements`.
 - **Leveling the Field's granaries are the silos and the farmhouse of the Raid Warning skiffs.** Basis: the objective text "in the nearby granaries"
   and the zone names; guess.
 - **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
@@ -16536,8 +16549,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Hide in Crowds: within 10 m of a Hycrest Citizen a player has "Hide Players - Hycrest Citizen"; while every living player does, the Watchman, Vanguards,
   Trooper and Enforcer do not notice the group.** Basis: derived (the tooltip, the "Hide in Crowds" tags) and reference (Wildstar Life's tip); the rule
   is guess. Where: `Scripts.HycrestInsurrection.Crowd`.
-- **The exit: Creature2 36869 "Exit Simulation" (entity type 14, the Kel Voreth portal display 22237) beside the start and, after the finale, 6 m east of Arcwulff Farm.**
-  Basis: derived creature, guess positions and display (as the other dungeons).
+- **The exit: Creature2 36869 "Exit Simulation" (entity type 14, the Kel Voreth portal display 22237) beside the start and, after the finale, where
+  the finale ended: by the church (Priority Target), the checkpoint (All Aboard), Feraakh's yard (Coup de Grace).** Basis: derived creature, reference for
+  the church (the archived Jabbithole database saw it there), guess for the other positions and the display.
 - **The medal clocks, deaths and wipes: a wipe is the last living player dying; a death fails the deathless carrier (5239), a wipe the gold carrier (5238).**
   Basis: guess. Where: `on_unit_death/3`.
 - **Public event definitions may give an objective a WorldLocation2 (`locations`).** Basis: objective 1962 ("Go into the Basement") has no anchor in the table

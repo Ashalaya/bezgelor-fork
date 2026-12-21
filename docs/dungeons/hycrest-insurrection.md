@@ -736,5 +736,5 @@ Built from this research by `tools/research/hycrest_insurrection.py`; the note w
 * **Level 2**: the intro and its bypass vote, the five stages with all fifteen missions, the five votes, the branch table, the regroups, the medal, the
   failure and restart of a stage, every documented mechanic (escorts, families, the carried shield parts, the stabilizer window, the jetpacks, the land
   mines, the falling rocks of the tunnel, the seals, the Razordisks, the Hide in Crowds stand-in).
-* Not built or stand-ins: #269 (Level 3), #270 (achievements, the rookie), #271 (mechanics that need the client), #272 (open questions).
+* Not built or stand-ins: #269 (Level 3), #270 (the rookie challenge), #271 (mechanics that need the client), #272 (open questions).
 

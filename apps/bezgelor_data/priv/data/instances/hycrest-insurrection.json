@@ -7358,11 +7358,25 @@
    "creature_id": 36869,
    "entity_type": 14,
    "display_info": 22237,
-   "wl": 24811,
-   "dx": 6,
-   "dz": 4,
    "provenance": "guess",
-   "basis": "Creature2 36869 (the shared adventure exit); after the finale one stands at Arcwulff Farm (WL24811, guess); display of the entrance portal of the Ruins of Kel Voreth (guess)"
+   "by_finale": {
+    "432": {
+     "wl": 13143,
+     "dx": 6,
+     "dz": 4
+    },
+    "433": [
+     -2263.0,
+     -865.0,
+     -1862.0
+    ],
+    "434": {
+     "wl": 39437,
+     "dx": 5,
+     "dz": 0
+    }
+   },
+   "basis": "Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), at the checkpoint after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)"
   },
   "crowd": {
    "guards": [
@@ -7588,11 +7602,73 @@
        {
         "spawn": 48056,
         "group": "s422_parts",
-        "wl": 13115,
-        "dx": 0,
-        "dz": 0,
-        "n": 12,
-        "ring": 55,
+        "spots": [
+         [
+          -2317,
+          -925.6,
+          -1312
+         ],
+         [
+          -2382,
+          -922.6,
+          -1302
+         ],
+         [
+          -2299,
+          -925.1,
+          -1327
+         ],
+         [
+          -2376,
+          -924.2,
+          -1279
+         ],
+         [
+          -2330,
+          -922.9,
+          -1338
+         ],
+         [
+          -2430,
+          -922.2,
+          -1402
+         ],
+         [
+          -2441,
+          -922.9,
+          -1403
+         ],
+         [
+          -2436,
+          -922.1,
+          -1388
+         ],
+         [
+          -2374,
+          -923.4,
+          -1293
+         ],
+         [
+          -2362,
+          -923.8,
+          -1290
+         ],
+         [
+          -2435,
+          -922.9,
+          -1405
+         ],
+         [
+          -2299,
+          -923.5,
+          -1345
+         ],
+         [
+          -2305,
+          -923.0,
+          -1357
+         ]
+        ],
         "passive": true,
         "stationary": true,
         "invulnerable": true,
@@ -7637,11 +7713,28 @@
          17858
         ],
         "group": "s422_patrol_a",
-        "wl": 13115,
-        "dx": 40,
-        "dz": -30,
-        "n": 2,
-        "ring": 4
+        "spots": [
+         [
+          -2273.84,
+          -926.5,
+          -1359.67
+         ],
+         [
+          -2277.84,
+          -926.0,
+          -1355.67
+         ],
+         [
+          -2281.84,
+          -925.5,
+          -1359.67
+         ],
+         [
+          -2277.84,
+          -926.1,
+          -1363.67
+         ]
+        ]
        },
        {
         "spawn": [
@@ -7649,11 +7742,28 @@
          17859
         ],
         "group": "s422_patrol_b",
-        "wl": 13115,
-        "dx": -45,
-        "dz": 35,
-        "n": 2,
-        "ring": 4
+        "spots": [
+         [
+          -2358.84,
+          -923.4,
+          -1294.67
+         ],
+         [
+          -2362.84,
+          -923.6,
+          -1290.67
+         ],
+         [
+          -2366.84,
+          -923.1,
+          -1294.67
+         ],
+         [
+          -2362.84,
+          -922.9,
+          -1298.67
+         ]
+        ]
        },
        {
         "spawn": [
@@ -7661,11 +7771,28 @@
          17857
         ],
         "group": "s422_patrol_c",
-        "wl": 13115,
-        "dx": -10,
-        "dz": -60,
-        "n": 2,
-        "ring": 4
+        "spots": [
+         [
+          -2323.84,
+          -921.0,
+          -1389.67
+         ],
+         [
+          -2327.84,
+          -920.6,
+          -1385.67
+         ],
+         [
+          -2331.84,
+          -920.4,
+          -1389.67
+         ],
+         [
+          -2327.84,
+          -920.8,
+          -1393.67
+         ]
+        ]
        }
       ]
      },
@@ -7684,7 +7811,8 @@
       "repeat": true,
       "needs": "not_carrying",
       "sets": "carrying",
-      "despawn": true
+      "despawn": true,
+      "returns_ms": 30000
      },
      {
       "id": "give",
@@ -8462,24 +8590,29 @@
        {
         "spawn": 48397,
         "group": "s427_daggers",
-        "wl": 13109,
-        "dx": -26,
-        "dz": 34,
+        "wl": 38788,
+        "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "invulnerable": true
        },
        {
         "spawn": 48397,
         "group": "s427_daggers",
-        "wl": 38797,
-        "dx": -26,
-        "dz": 0,
+        "wl": 38784,
+        "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "invulnerable": true
+       },
+       {
+        "spawn": 48397,
+        "group": "s427_daggers",
+        "wl": 38787,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
        }
       ]
      },
@@ -8490,13 +8623,20 @@
        {
         "spawn": 48383,
         "group": "s427_door",
-        "wl": 38797,
+        "wl": 38789,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "dx": 22,
-        "dz": -14
+        "invulnerable": true
+       },
+       {
+        "spawn": 51080,
+        "group": "s427_exit",
+        "wl": 38793,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
        }
       ]
      },
@@ -8505,12 +8645,22 @@
       "on": "activated:48383",
       "do": [
        {
-        "push": "players",
-        "wl": 38797,
-        "dx": -3,
-        "dz": 3
+        "push": "actor",
+        "wl": 38793
        }
-      ]
+      ],
+      "repeat": true
+     },
+     {
+      "id": "ascend",
+      "on": "activated:51080",
+      "do": [
+       {
+        "push": "actor",
+        "wl": 38789
+       }
+      ],
+      "repeat": true
      },
      {
       "id": "farmer",
@@ -8575,11 +8725,53 @@
        {
         "spawn": 17955,
         "group": "s428_parts",
-        "wl": 13186,
-        "dx": 0,
-        "dz": 0,
-        "n": 7,
-        "ring": 45,
+        "spots": [
+         [
+          -2451,
+          -921.9,
+          -1367
+         ],
+         [
+          -2421,
+          -921.2,
+          -1405
+         ],
+         [
+          -2474,
+          -925.6,
+          -1302
+         ],
+         [
+          -2482,
+          -924.6,
+          -1335
+         ],
+         [
+          -2434,
+          -924.9,
+          -1435
+         ],
+         [
+          -2462,
+          -928.0,
+          -1269
+         ],
+         [
+          -2406,
+          -923.5,
+          -1447
+         ],
+         [
+          -2460,
+          -923.1,
+          -1391
+         ],
+         [
+          -2495,
+          -925.8,
+          -1370
+         ]
+        ],
         "passive": true,
         "stationary": true,
         "invulnerable": true,
@@ -8600,11 +8792,28 @@
          17858
         ],
         "group": "s428_patrol",
-        "wl": 13186,
-        "dx": 30,
-        "dz": -30,
-        "n": 2,
-        "ring": 4
+        "spots": [
+         [
+          -2354.87,
+          -929.5,
+          -1547.54
+         ],
+         [
+          -2358.87,
+          -929.9,
+          -1543.54
+         ],
+         [
+          -2362.87,
+          -929.8,
+          -1547.54
+         ],
+         [
+          -2358.87,
+          -929.0,
+          -1551.54
+         ]
+        ]
        }
       ]
      },
@@ -8876,11 +9085,23 @@
          50378
         ],
         "group": "s430_attack_2161",
-        "wl": 13130,
-        "dx": 14,
-        "dz": -14,
-        "n": 1,
-        "ring": 8,
+        "spots": [
+         [
+          -2246.89,
+          -928.6,
+          -1393.01
+         ],
+         [
+          -2258.89,
+          -926.6,
+          -1386.08
+         ],
+         [
+          -2258.89,
+          -927.5,
+          -1399.94
+         ]
+        ],
         "aggro": true
        }
       ]
@@ -8922,11 +9143,23 @@
          50378
         ],
         "group": "s430_attack_2162",
-        "wl": 13111,
-        "dx": 14,
-        "dz": -14,
-        "n": 1,
-        "ring": 8,
+        "spots": [
+         [
+          -2457.32,
+          -928.6,
+          -1451.85
+         ],
+         [
+          -2469.32,
+          -928.6,
+          -1444.92
+         ],
+         [
+          -2469.32,
+          -930.0,
+          -1458.78
+         ]
+        ],
         "aggro": true
        }
       ]
@@ -8968,11 +9201,23 @@
          50378
         ],
         "group": "s430_attack_2163",
-        "wl": 38895,
-        "dx": 14,
-        "dz": -14,
-        "n": 1,
-        "ring": 8,
+        "spots": [
+         [
+          -2267.88,
+          -927.9,
+          -1280.41
+         ],
+         [
+          -2279.88,
+          -925.9,
+          -1273.48
+         ],
+         [
+          -2279.88,
+          -927.6,
+          -1287.34
+         ]
+        ],
         "aggro": true
        }
       ]
@@ -8995,7 +9240,7 @@
      "rocks": {
       "spell": 46833,
       "wl": 13112,
-      "radius": 160.0,
+      "radius": 200.0,
       "count": 2,
       "every_ms": 6000,
       "first_ms": 5000,
@@ -9011,13 +9256,11 @@
        {
         "spawn": 48462,
         "group": "s431_cellar",
-        "wl": 38816,
+        "wl": 40634,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "dx": 5,
-        "dz": 0
+        "invulnerable": true
        },
        {
         "spawn": 21647,
@@ -9037,10 +9280,6 @@
       "on": "activated:48462",
       "do": [
        {
-        "push": "players",
-        "wl": 13112
-       },
-       {
         "hazard": "rocks",
         "on": true
        },
@@ -9048,12 +9287,10 @@
         "spawn": 49464,
         "group": "s431_mines",
         "at": [
-         -1828.79,
-         -1052.37,
-         -2010.58
+         -1821.9,
+         -1048.9,
+         -2106.9
         ],
-        "n": 1,
-        "ring": 6,
         "passive": true,
         "stationary": true
        },
@@ -9061,39 +9298,43 @@
         "spawn": 49464,
         "group": "s431_mines",
         "at": [
-         -1783.39,
-         -1056.01,
-         -2064.75
+         -1870.0,
+         -1049.2,
+         -2077.0
         ],
-        "n": 1,
-        "ring": 6,
         "passive": true,
         "stationary": true
        },
        {
         "spawn": 50577,
         "group": "s431_bunker",
-        "wl": 13112,
+        "wl": 40635,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "dx": 6,
-        "dz": 0
+        "invulnerable": true
        },
        {
         "spawn": 48457,
         "group": "s431_disk",
-        "wl": 38835,
+        "wl": 13112,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "dx": -3,
-        "dz": 3
+        "invulnerable": true
+       }
+      ]
+     },
+     {
+      "id": "enter",
+      "on": "activated:48462",
+      "do": [
+       {
+        "push": "actor",
+        "wl": 38835
        }
       ],
-      "repeat": false
+      "repeat": true
      },
      {
       "id": "agents",
@@ -9106,13 +9347,23 @@
          27150
         ],
         "group": "s431_ici",
-        "at": [
-         -1794.74,
-         -1055.1,
-         -2051.21
+        "spots": [
+         [
+          -1881.8,
+          -1050.3,
+          -2046.1
+         ],
+         [
+          -1878.5,
+          -1050.3,
+          -2040.3
+         ],
+         [
+          -1885.2,
+          -1050.3,
+          -2036.9
+         ]
         ],
-        "n": 1,
-        "ring": 6,
         "aggro": true
        },
        {
@@ -9121,13 +9372,18 @@
          27148
         ],
         "group": "s431_ici",
-        "at": [
-         -1834.46,
-         -1051.91,
-         -2003.81
+        "spots": [
+         [
+          -1835.0,
+          -1049.8,
+          -2105.6
+         ],
+         [
+          -1828.6,
+          -1048.8,
+          -2102.3
+         ]
         ],
-        "n": 1,
-        "ring": 5,
         "aggro": true
        }
       ]
@@ -9148,19 +9404,6 @@
        {
         "hazard": "rocks",
         "on": false
-       },
-       {
-        "spawn": 50577,
-        "group": "s431_exit",
-        "at": [
-         -1749.35,
-         -1058.74,
-         -2105.38
-        ],
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
        }
       ]
      },
@@ -9169,14 +9412,10 @@
       "on": "activated:50577",
       "do": [
        {
-        "push": "players",
-        "wl": 38816,
-        "dx": 6,
-        "dz": 5
-       },
-       {
-        "hazard": "rocks",
-        "on": false
+        "push": "actor",
+        "wl": 40634,
+        "dx": 3,
+        "dz": 3
        }
       ],
       "repeat": true
@@ -9422,35 +9661,29 @@
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 45894,
-        "dx": -46,
-        "dz": 30,
+        "wl": 40077,
+        "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "invulnerable": true
        },
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 45894,
-        "dx": 38,
-        "dz": 44,
+        "wl": 40078,
+        "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "invulnerable": true
        },
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 45894,
-        "dx": -10,
-        "dz": -56,
+        "wl": 40079,
+        "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "invulnerable": true
        },
        {
         "spawn": [
@@ -9458,9 +9691,7 @@
          52719
         ],
         "group": "s433_watch",
-        "wl": 45894,
-        "dx": -46,
-        "dz": 30,
+        "wl": 40077,
         "n": 1,
         "ring": 4
        },
@@ -9470,9 +9701,7 @@
          52719
         ],
         "group": "s433_watch",
-        "wl": 45894,
-        "dx": 38,
-        "dz": 44,
+        "wl": 40078,
         "n": 1,
         "ring": 4
        },
@@ -9482,9 +9711,7 @@
          52719
         ],
         "group": "s433_watch",
-        "wl": 45894,
-        "dx": -10,
-        "dz": -56,
+        "wl": 40079,
         "n": 1,
         "ring": 4
        },
@@ -9498,11 +9725,38 @@
          17738
         ],
         "group": "s433_crowd",
-        "wl": 45894,
-        "dx": -20,
-        "dz": 20,
-        "n": 1,
-        "ring": 9,
+        "spots": [
+         [
+          -2281.55,
+          -872.2,
+          -1916.19
+         ],
+         [
+          -2286.05,
+          -872.2,
+          -1908.4
+         ],
+         [
+          -2295.05,
+          -872.2,
+          -1908.4
+         ],
+         [
+          -2299.55,
+          -872.4,
+          -1916.19
+         ],
+         [
+          -2295.05,
+          -872.4,
+          -1923.98
+         ],
+         [
+          -2286.05,
+          -872.2,
+          -1923.98
+         ]
+        ],
         "passive": true,
         "stationary": true,
         "invulnerable": true,
@@ -9640,11 +9894,28 @@
          17857
         ],
         "group": "s434_road2",
-        "wl": 38945,
-        "dx": 14,
-        "dz": -10,
-        "n": 2,
-        "ring": 6,
+        "spots": [
+         [
+          -2579.92,
+          -885.6,
+          -1793.61
+         ],
+         [
+          -2585.92,
+          -880.9,
+          -1787.61
+         ],
+         [
+          -2591.92,
+          -879.6,
+          -1793.61
+         ],
+         [
+          -2585.92,
+          -883.4,
+          -1799.61
+         ]
+        ],
         "aggro": true
        }
       ]
@@ -9783,11 +10054,53 @@
          18133
         ],
         "group": "s434_citizens",
-        "wl": 38946,
-        "dx": 0,
-        "dz": 0,
-        "n": 1,
-        "ring": 16,
+        "spots": [
+         [
+          -2467.57,
+          -878.9,
+          -1838.1
+         ],
+         [
+          -2471.31,
+          -881.0,
+          -1827.82
+         ],
+         [
+          -2480.79,
+          -881.8,
+          -1822.34
+         ],
+         [
+          -2491.57,
+          -881.9,
+          -1824.24
+         ],
+         [
+          -2498.61,
+          -882.2,
+          -1832.63
+         ],
+         [
+          -2498.61,
+          -880.4,
+          -1843.57
+         ],
+         [
+          -2491.57,
+          -878.2,
+          -1851.96
+         ],
+         [
+          -2480.79,
+          -878.2,
+          -1853.86
+         ],
+         [
+          -2471.31,
+          -878.8,
+          -1848.38
+         ]
+        ],
         "passive": true,
         "stationary": true,
         "invulnerable": true,
@@ -9909,6 +10222,23 @@
     "name": "Regroup",
     "triggers": []
    }
+  },
+  "achievements": {
+   "medals": {
+    "1": 3347,
+    "2": 3348,
+    "3": 3349
+   },
+   "finales": {
+    "432": 3350,
+    "433": 3351,
+    "434": 3352
+   },
+   "speedster": 4684,
+   "survivalist": 4685,
+   "master": 4686,
+   "provenance": "derived",
+   "basis": "Achievement rows of category 95, type 12 (awarded by the script; the client says what for): Rebel, Guerilla and Freedom Fighter (a bronze, silver, gold medal; the last gives title 132), Humanitarian Effort, Cunning Stroke and Martial Glory (All Aboard, Priority Target and Coup de Grace completed), Hycrest Speedster (under 25 minutes), Hycrest Survivalist (no team deaths) and Insurrection Master (both). Revolutionary 3353 (type 7, title 133) follows from the three finales by itself. A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)"
   }
  },
  "medals": {

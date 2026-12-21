@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
        (vote 47, 48 or 49: Clearance, Raid Warning, The Underground) and **stage 5**, the finale, follows from stage 4
        (Raid Warning: Priority Target; The Underground: Coup de Grace; Clearance: All Aboard).
     4. After each stage the group **regroups** (event 445) at a rally point; the stage's reward is the event's.
-    5. The finale's end completes the adventure (`instance.completed`, an exit portal).
+    5. The finale's end completes the adventure (`instance.completed`, the achievements, the group finder's match, an exit
+       portal where the finale ended).
 
   ## What this module does
 
@@ -236,6 +237,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer(:gold_clock, _data, ctx), do: lose(state(ctx), :gold_obj, "the 25 minutes are over")
   def on_timer({:stage, event, name}, _data, ctx), do: from_timer(state(ctx), event, name, ctx)
   def on_timer({:walk, id}, _data, ctx), do: walk_step(state(ctx), id, ctx)
+  def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
   def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
@@ -358,7 +360,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.info("[Adventure] Hycrest Insurrection cleared in #{div(elapsed, 1000)} s (#{s.deaths} deaths, #{s.wipes} wipes)", zone_id: @world)
     routes = Stage.routes()
     exit = routes["exit"]
-    {x, y, z} = Stage.position(%{"wl" => exit["wl"], "dx" => exit["dx"] || 0, "dz" => exit["dz"] || 0})
+    {x, y, z} = Stage.position(exit["by_finale"][to_string(hd(s.path))])
 
     actions = [
       {:public_event, :advance, @main, routes["medals"]["main_obj"], 1},
@@ -393,7 +395,27 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     end
 
     Logger.info("[Adventure] Hycrest Insurrection finished: #{result}, medal #{medal} (#{points} points) in #{elapsed_s} s, #{s.deaths} deaths", zone_id: world)
-    {[{:cancel_timers}], %{s | complete: true}}
+    awards = if result == :success, do: for(id <- achievements(s, medal, elapsed_s), do: {:award, :players, id}), else: []
+    match = {:match, :finish, if(result == :success, do: :success, else: :failure)}
+    {awards ++ [match, {:cancel_timers}], %{s | complete: true}}
+  end
+
+  @doc """
+  The achievements of a finished run: the medal and those below it, the finale played, under 25 minutes, no deaths, both.
+  `run` has `path` (the stages done, the last first) and `deaths`.
+  """
+  def achievements(run, medal, elapsed_s) do
+    a = Stage.routes()["achievements"]
+    medals = for tier <- 1..3, tier <= medal, do: a["medals"][to_string(tier)]
+    finale = a["finales"][to_string(List.first(run.path))]
+    fast? = elapsed_s * 1000 < Stage.routes()["medals"]["gold_ms"]
+    deathless? = run.deaths == 0
+
+    medals ++
+      List.wrap(finale) ++
+      if(fast?, do: [a["speedster"]], else: []) ++
+      if(deathless?, do: [a["survivalist"]], else: []) ++
+      if(fast? and deathless?, do: [a["master"]], else: [])
   end
 
   # -- medals -----------------------------------------------------------------------------------------------------------
@@ -502,13 +524,25 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
                 s
             end
 
-          unit_actions = if t["despawn"], do: [{:despawn, unit.guid}], else: []
+          unit_actions = if t["despawn"], do: [{:despawn, unit.guid}] ++ return_timer(t, event, unit), else: []
           {more, s} = run_trigger(t, s, event, ctx, guid)
           {acc ++ unit_actions ++ more, s}
         else
           {acc, s}
         end
     end
+  end
+
+  # `returns_ms`: a unit that was taken is back at its place after a while. A stage that needs ten of
+  # thirteen parts could otherwise never be finished once four were lost with the players who carried them.
+  defp return_timer(%{"returns_ms" => ms}, event, %{creature_id: cid, position: {_, _, _} = position}),
+    do: [{:timer, {:returned, event, cid, position}, ms}]
+
+  defp return_timer(_t, _event, _unit), do: []
+
+  defp returned(s, event, creature_id, position, ctx) do
+    verb = MapSet.member?(s.live, event) && Stage.respawn(event, creature_id, position)
+    if verb, do: verb(verb, s, event, ctx, nil, 0), else: :ok
   end
 
   # A player carries a part while the buff the pick-up gave them (the trigger's `aura` verb for the actor)
