@@ -37,6 +37,11 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "You already have this quest."
     end
 
+    test "a contract from the Contract Board" do
+      assert QuestRefusal.text(:accept, :contracts_not_available, 9894, snap()) ==
+               "Contracts are not available on this server yet."
+    end
+
     test "a quest already finished" do
       assert QuestRefusal.text(:accept, :already_completed, 3886, snap()) ==
                "You have already finished this quest."
@@ -50,6 +55,11 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "You can take this quest again after Oct 26, 10:00 UTC."
     end
 
+    test "a quest of a live event that is closed" do
+      assert QuestRefusal.text(:accept, :event_closed, 9829, snap()) ==
+               "This quest is not available right now: its event is closed."
+    end
+
     test "an item that does not start the quest" do
       assert QuestRefusal.text(:accept, :invalid_item, 3886, snap()) ==
                "The item you used does not start this quest."
@@ -58,6 +68,13 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
     test "no quest giver near" do
       assert QuestRefusal.text(:accept, :no_quest_giver, 3886, snap()) ==
                "The quest giver is not nearby. Move closer to them and try again."
+    end
+
+    test "a daily that cannot be finished here" do
+      for op <- [:accept, :complete] do
+        assert QuestRefusal.text(op, :daily_not_served, 9855, snap()) ==
+                 "This daily quest cannot be completed on this server yet. Please choose another one."
+      end
     end
 
     @tag skip: @needs_client_data
@@ -149,6 +166,7 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
         {:accept, :already_in_progress},
         {:accept, :already_completed},
         {:accept, :not_reset},
+        {:accept, :daily_not_served},
         {:accept, :invalid_item},
         {:accept, :no_quest_giver},
         {:accept, :prerequisites},

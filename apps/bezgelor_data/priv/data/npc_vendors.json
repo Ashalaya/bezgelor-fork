@@ -8182,6 +8182,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 942,
+      "creature_id": 72585,
+      "vendor_type": "cold_cash",
+      "affiliation_id": 82,
+      "name_text_id": 736381,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 851,
       "creature_id": 72729,
       "vendor_type": "event_reward",

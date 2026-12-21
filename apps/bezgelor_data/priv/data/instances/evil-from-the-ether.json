@@ -4595,6 +4595,306 @@
    "faction2": 219,
    "basis": "NF world DB Evil from the Ether.sql: \"W3404 - Captain's Verbal Codifier - Audio Log #5 - GLA\" (entity_event phase 24)",
    "provenance": "derived"
+  },
+  {
+   "id": "p17-org1-1",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, hall portal)",
+   "position": [
+    -49.0,
+    -845.1,
+    225.0
+   ],
+   "yaw": -45.5,
+   "phase": 17,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 3 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p17-org1-2",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, hall portal)",
+   "position": [
+    -57.6,
+    -845.1,
+    225.0
+   ],
+   "yaw": -134.6,
+   "phase": 17,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 3 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p17-org1-3",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, hall portal)",
+   "position": [
+    -53.4,
+    -845.1,
+    223.4
+   ],
+   "yaw": -91.0,
+   "phase": 17,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 3 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org1-1",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -46.17,
+    -842.475,
+    279.11
+   ],
+   "yaw": 135.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org1-2",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -46.221,
+    -842.475,
+    281.548
+   ],
+   "yaw": 118.6,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org1-3",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -49.14,
+    -842.475,
+    274.73
+   ],
+   "yaw": -165.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org1-4",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -48.17,
+    -842.475,
+    277.58
+   ],
+   "yaw": 165.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org2-1",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -76.498,
+    -839.264,
+    317.116
+   ],
+   "yaw": 28.6,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org2-2",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -83.06,
+    -839.27,
+    319.07
+   ],
+   "yaw": 105.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org2-3",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -87.028,
+    -839.264,
+    311.362
+   ],
+   "yaw": -151.4,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org2-4",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -78.886,
+    -839.264,
+    308.974
+   ],
+   "yaw": -61.4,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org3-1",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -50.67,
+    -842.473,
+    345.12
+   ],
+   "yaw": -30.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org3-2",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -57.5,
+    -842.473,
+    343.29
+   ],
+   "yaw": -120.0,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org3-3",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -60.263,
+    -842.473,
+    344.74
+   ],
+   "yaw": -151.4,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
+  },
+  {
+   "id": "p19-org3-4",
+   "creature_id": {
+    "normal": 71133,
+    "veteran": 71135
+   },
+   "name": "Tethered Organism (designed, bridge portals)",
+   "position": [
+    -52.121,
+    -842.473,
+    342.352
+   ],
+   "yaw": -61.4,
+   "phase": 19,
+   "entity_type": 0,
+   "faction1": 218,
+   "faction2": 218,
+   "basis": "Designed: retail footage (hall and bridge steps of Evil from the Ether) shows Tethered Organisms standing round each portal, tethered to it, and the step ends when they are dead; neither the capture nor the client tables give their number or places. 4 organisms per portal, 4 to 6.2 m from it on the open floor, clear of the walls and props (docs/design/designed-values.md).",
+   "provenance": "guess"
   }
  ],
  "encounters": [
@@ -4857,9 +5157,9 @@
    "14": 2,
    "15": 2,
    "16": 1,
-   "17": 3,
+   "17": 6,
    "18": 39,
-   "19": 3,
+   "19": 15,
    "20": 1,
    "22": 1,
    "24": 38
@@ -4868,5 +5168,65 @@
  "notes": [
   "left out (entity types the server cannot show): 71265 x1 (type 11)",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py, docs/research/2026-10-11-matching.md \"Boss encounters\"."
- ]
+ ],
+ "routes": {
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "Captain Weir's ship",
+     "position": [
+      -438.36,
+      -845.09,
+      118.85
+     ],
+     "yaw": -1.5621
+    },
+    {
+     "name": "the Shade's Medical Bay",
+     "position": [
+      38.21,
+      -852.85,
+      -72.48
+     ],
+     "yaw": -0.7744,
+     "after": 4908,
+     "until": 4979
+    },
+    {
+     "name": "the Shade's Crew Quarters",
+     "position": [
+      -53.51,
+      -844.94,
+      118.81
+     ],
+     "yaw": 3.1416,
+     "after": 4974,
+     "until": 4979
+    },
+    {
+     "name": "the teleporter's room",
+     "position": [
+      4.81,
+      -840.19,
+      176.4
+     ],
+     "yaw": -1.5708,
+     "after": 4976,
+     "until": 4979
+    },
+    {
+     "name": "the Shade's upper deck",
+     "position": [
+      -53.35,
+      -841.45,
+      164.51
+     ],
+     "yaw": 3.1416,
+     "after": 4979
+    }
+   ],
+   "provenance": "guess",
+   "basis": "Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that reaches it). Once the group is on the upper deck (4979) the places below it no longer count (`until`): the far end of the bridge is nearer to the teleporter's room than to the deck's start. The places are the markers the steps already use (WorldLocation2 50210, 50688, 50622, 50623, 50343; derived); that a player wakes there is our choice, as no source shows a death in this expedition. Without them a player woke on Captain Weir's ship, from where no walk leads to the upper deck. No Holo-Crypt unit stands there."
+  }
+ }
 }
