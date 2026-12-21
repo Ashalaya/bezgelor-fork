@@ -277,7 +277,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
 
     # The 250 s countdown running out (the client's own failure time), without waiting for it: the
     # station's script hears 4509 fail. The time goal failing is what makes the station not won (the
-    # run's `time_goals`), and the step ends so the run moves on, as the Bargain Basement's does.
+    # run's `time_goals`), and the step ends so the run moves on, as the Chain Store's does.
     assert :ok = trigger(zone, "Relay", :on_signal, [:do, {:public_event, :fail, @event, @timer}])
     assert eventually(fn -> match?(%{status: :failed}, objective(zone, @timer)) end, 3_000)
 

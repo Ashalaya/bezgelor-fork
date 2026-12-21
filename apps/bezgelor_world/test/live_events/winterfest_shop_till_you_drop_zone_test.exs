@@ -256,7 +256,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     open_station(zone, [player])
   end
 
-  # A station named to the zone: its gather, then its other steps (the Bargain's time goal succeeds with its count).
+  # A station named to the zone: its gather, then its other steps (the Bargain's four minutes succeed with its count).
   defp succeed_station(zone, [gather | _] = station) do
     await_status(zone, gather, :active)
     trigger(zone, "Steps", :on_signal, [:succeed, {@event, gather}])

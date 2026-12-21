@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 42 |
 | Prerequisites | 273 | 64 | 25 | 144 | 40 | 43039 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 53 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 230 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1318 of 3703 (36%) | 231 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -859,7 +859,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1318 of 3703** (36%);
 * rows of established or probable values: **1265 of 3587** (35%);
-* special cases: **232** registered; the lint finds 230 per-id code paths in the implementation (0 unlisted).
+* special cases: **233** registered; the lint finds 231 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -1218,20 +1218,21 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:43` | event objective id in a content script `@fight 1383` | 1383 | #809 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex:45` | event objective id in a content script `@objective %{0 => 775, 1 => 776}` | 775, 776 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex:35` | event objective id in a content script `@displays 4568` | 4568 | bez-wnxy |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:32` | event objective id in a content script `@plushies 4485` | 4485 | bez-29nn |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:33` | event objective id in a content script `@gate 4608` | 4608 | bez-29nn |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:35` | event objective id in a content script `@gather 4609` | 4609 | bez-29nn |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:36` | event objective id in a content script `@plushies 4485` | 4485 | bez-29nn |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex:37` | event objective id in a content script `@gate 4608` | 4608 | bez-29nn |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex:33` | event objective id in a content script `@station 4479` | 4479 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex:34` | event objective id in a content script `@timer 4539` | 4539 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/chain_store.ex:35` | event objective id in a content script `@lose_rule 4540` | 4540 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:34` | event objective id in a content script `@greeter 4388` | 4388 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:35` | event objective id in a content script `@gather 4537` | 4537 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:36` | event objective id in a content script `@clock 4559` | 4559 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:40` | event objective id in a content script `4502 => %{door: 68_250, wall: 68_187, present: 68_190, line: 635_725},` | 4502 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:41` | event objective id in a content script `4503 => %{door: 68_329, wall: 68_328, present: 68_373, line: 635_726},` | 4503 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:42` | event objective id in a content script `4504 => %{door: 68_331, wall: 68_330, present: 68_374, line: 635_727},` | 4504 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:43` | event objective id in a content script `4505 => %{door: 68_333, wall: 68_332, present: 68_375, line: 635_728}` | 4505 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:46` | event objective id in a content script `@first 4502` | 4502 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:47` | event objective id in a content script `@last 4505` | 4505 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:33` | event objective id in a content script `@greeter 4388` | 4388 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:34` | event objective id in a content script `@gather 4537` | 4537 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:35` | event objective id in a content script `@clock 4559` | 4559 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:39` | event objective id in a content script `4502 => %{door: 68_250, wall: 68_187, present: 68_190, line: 635_725},` | 4502 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:40` | event objective id in a content script `4503 => %{door: 68_329, wall: 68_328, present: 68_373, line: 635_726},` | 4503 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:41` | event objective id in a content script `4504 => %{door: 68_331, wall: 68_330, present: 68_374, line: 635_727},` | 4504 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:42` | event objective id in a content script `4505 => %{door: 68_333, wall: 68_332, present: 68_375, line: 635_728}` | 4505 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:45` | event objective id in a content script `@first 4502` | 4502 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/doorbuster.ex:46` | event objective id in a content script `@last 4505` | 4505 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:29` | event objective id in a content script `@gather 4567` | 4567 | bez-3hdq |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex:30` | event objective id in a content script `@station [4566, 4488, 4489]` | 4566, 4488, 4489 | bez-3hdq |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex:41` | event objective id in a content script `@count 4601` | 4601 | #242 |

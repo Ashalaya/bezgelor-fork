@@ -24,11 +24,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
   """
   use BezgelorWorld.Script, map: 3094
 
-  alias BezgelorData.Instances
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Winterfest.Restock
   alias BezgelorWorld.Zone.PublicEvents
 
-  @mall 3094
   @event 679
   # The run's first step: each run starts with it.
   @greeter 4388
@@ -153,27 +152,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
   # Puts back the placed units of `ids` that are broken. None drops ordinary loot, and only a present holds
   # a gift: the rows' TargetGroups list the doors as well, and the client's text for a gift is "a prize found
   # in a Doorbuster present you broke open".
-  defp stock(ids, ctx) do
-    standing =
-      for id <- ids, c <- Context.creatures(ctx, id), do: {id, c.spawn_position || c.position}
-
-    missing =
-      for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
-          spawn.creature_id in ids,
-          not Enum.any?(standing, fn {id, at} ->
-            id == spawn.creature_id and Context.distance(at, spawn.position) < 0.5
-          end),
-          do:
-            {:spawn, spawn.creature_id, spawn.position,
-             yaw: spawn.yaw,
-             level: spawn.level,
-             faction: spawn.faction1,
-             entity_type: spawn.entity_type,
-             display_info: spawn.display_info,
-             outfit_info: spawn.outfit_info}
-
-    missing ++ Enum.flat_map(ids, &furnish/1)
-  end
+  defp stock(ids, ctx), do: Restock.missing(ids, ctx) ++ Enum.flat_map(ids, &furnish/1)
 
   # A door or a present is a thing to break, not an opponent: their model has an attack, and a door's faction is
   # hostile. `passive`: a door does not start a fight with who walks by; `stationary`: hit from afar, neither runs
