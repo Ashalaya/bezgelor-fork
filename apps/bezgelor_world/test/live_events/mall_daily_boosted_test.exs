@@ -59,7 +59,9 @@ defmodule BezgelorWorld.LiveEvents.MallDailyBoostedTest do
     # Papa Phineas is a Winterfest unit: his daily is offered while the event is on.
     previous = LiveEvents.active?("winterfest")
     LiveEvents.override("winterfest", :on)
+    LiveEvents.override("supermall", :on)
     on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)
+    on_exit(fn -> LiveEvents.override("supermall", :auto) end)
     ctx = %{visible_creatures: [@phineas]}
     {info, _} = PlayerQuests.accept(info(character, boosted?), @quest, PlayerQuests.no_item(), ctx)
     {info, _} = PlayerQuests.zone_entered(info, @mall, @grand_entrance)

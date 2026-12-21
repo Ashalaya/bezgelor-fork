@@ -451,6 +451,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     end
 
     test "each person answers a real player in a real zone, in each city" do
+      # Papa Phineas' 9829 is the SuperMall's quest (supermall): the people answer with the mall on.
+      LiveEvents.override("supermall", :on)
+
       for world <- [@illium, @thayd] do
         key = start_zone(world_id: world, instance_id: 1, load_timeout: 240_000)
 
@@ -490,6 +493,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       test "#{giver} gives #{quest}, #{what}" do
         giver = unquote(giver)
         quest = unquote(quest)
+        # 9829 is the SuperMall's quest (supermall, off in 1.2.7): the mall's quest is offered with it on.
+        LiveEvents.override("supermall", :on)
 
         assert quest in Relations.given_by(giver),
                "#{giver} #{name(giver)} does not give #{quest}"
@@ -626,12 +631,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   end
 
   # The persons the client's rows give each city; a person missing from the city is a problem of
-  # its own (the zone must spawn what the file places).
+  # its own (the zone must spawn what the file places). The mall's teleporters (68653, 68654) are not
+  # in it: they are the SuperMall's own units (live event `supermall`, off in 1.2.7), so a city shows
+  # them only while that event is on (test/live_events/supermall_split_test.exs).
   defp expected(@illium),
-    do: [67_507, 67_511, 68_648, 70_909, 72_263, 72_334, 72_416, 72_417, 72_585, 68_653, 72_248]
+    do: [67_507, 67_511, 68_648, 70_909, 72_263, 72_334, 72_416, 72_417, 72_585, 72_248]
 
   defp expected(@thayd),
-    do: [67_507, 67_511, 68_652, 70_909, 72_264, 72_335, 72_417, 72_518, 72_585, 68_654, 72_257]
+    do: [67_507, 67_511, 68_652, 70_909, 72_264, 72_335, 72_417, 72_518, 72_585, 72_257]
 
   defp standing({world, instance}) do
     case BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, {world, instance}) do
@@ -714,8 +721,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     quests =
       for q <- given ++ received, uniq: true do
         cond do
-          LiveEventGivers.event_of(q) != "winterfest" and q in given ->
-            "#{label}: quest #{q} is not a Winterfest quest"
+          LiveEventGivers.event_of(q) not in ["winterfest", "supermall"] and q in given ->
+            "#{label}: quest #{q} is not a Winterfest or SuperMall quest"
 
           true ->
             nil

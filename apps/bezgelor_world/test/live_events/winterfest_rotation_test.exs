@@ -166,8 +166,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestRotationTest do
         end
       end
 
-      # Papa Phineas' "To the Lofty Outlet" is no set's daily: it is offered through the event.
+      # Papa Phineas' "To the Lofty Outlet" is no set's daily: it is offered through the SuperMall's
+      # event (supermall, off in 1.2.7), so the dialog offers it only once that event is on.
+      refute {:new, 9829} in ClientActivation.dialog(68_648, %{})
+      LiveEvents.override("supermall", :on)
       assert ClientActivation.dialog(68_648, %{}) == [{:new, 9829}]
+      LiveEvents.override("supermall", :auto)
 
       LiveEvents.override("winterfest", :off)
 

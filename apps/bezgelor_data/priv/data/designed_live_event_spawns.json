@@ -24,26 +24,6 @@
      "basis": "WorldLocation2 49200, quest 9829's receiver"
     },
     {
-     "world_id": 22,
-     "creature_id": 68653,
-     "entity_type": 14,
-     "position": [
-      -3497.18,
-      -884.964,
-      -991.757
-     ],
-     "rotation": [
-      -1.5456,
-      0.0,
-      0.0
-     ],
-     "area_id": 2196,
-     "level": 50,
-     "world_location_id": 49201,
-     "provenance": "derived",
-     "basis": "WorldLocation2 49201, the marker of quest 9829's teleporter step (18798)"
-    },
-    {
      "world_id": 51,
      "creature_id": 68652,
      "entity_type": 0,
@@ -62,26 +42,6 @@
      "world_location_id": 49202,
      "provenance": "derived",
      "basis": "WorldLocation2 49202, quest 9830's receiver"
-    },
-    {
-     "world_id": 51,
-     "creature_id": 68654,
-     "entity_type": 14,
-     "position": [
-      3717.78,
-      -834.297,
-      -1650.86
-     ],
-     "rotation": [
-      2.8809,
-      0.0,
-      0.0
-     ],
-     "area_id": 4408,
-     "level": 50,
-     "world_location_id": 49203,
-     "provenance": "derived",
-     "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800)"
     },
     {
      "world_id": 22,
@@ -10042,6 +10002,50 @@
      "faction1": 171,
      "faction2": 171,
      "respawn_time_ms": 30000
+    }
+   ]
+  },
+  "supermall": {
+   "spawns": [
+    {
+     "world_id": 22,
+     "creature_id": 68653,
+     "entity_type": 14,
+     "position": [
+      -3497.18,
+      -884.964,
+      -991.757
+     ],
+     "rotation": [
+      -1.5456,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 50,
+     "world_location_id": 49201,
+     "provenance": "derived",
+     "basis": "WorldLocation2 49201, the marker of quest 9829's teleporter step (18798)"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68654,
+     "entity_type": 14,
+     "position": [
+      3717.78,
+      -834.297,
+      -1650.86
+     ],
+     "rotation": [
+      2.8809,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 50,
+     "world_location_id": 49203,
+     "provenance": "derived",
+     "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800)"
     }
    ]
   }

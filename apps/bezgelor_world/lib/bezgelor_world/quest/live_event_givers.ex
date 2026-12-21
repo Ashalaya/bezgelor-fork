@@ -34,6 +34,18 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
 
   def event_of(_quest_id), do: nil
 
+  @doc """
+  May the quest be offered now? False only for a quest of an event that is off (`index/0`).
+  The dialog of a unit (`BezgelorWorld.Quest.ClientActivation`) asks this before it offers one.
+  """
+  @spec offerable?(non_neg_integer()) :: boolean()
+  def offerable?(quest_id) do
+    case event_of(quest_id) do
+      nil -> true
+      event -> LiveEvents.active?(event)
+    end
+  end
+
   @doc "The quests the events' units give: `%{quest_id => event id}`."
   @spec index() :: %{non_neg_integer() => String.t()}
   def index do
@@ -55,8 +67,12 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
     :ok
   end
 
+  # A quest an event names (`quest_ids` in designed_live_events.json) belongs to it even when its giver
+  # is a unit of another event: the SuperMall's quests are given by Papa Phineas, a Winterfest unit.
   defp build do
-    for %{id: event} <- LiveEvents.definitions(), reduce: %{} do
+    named = for %{id: event, quest_ids: ids} <- LiveEvents.definitions(), id <- ids, into: %{}, do: {id, event}
+
+    for %{id: event} <- LiveEvents.definitions(), reduce: named do
       acc ->
         creatures = event_creatures(event)
 

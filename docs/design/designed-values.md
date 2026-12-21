@@ -3564,6 +3564,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
+
+- **The SuperMall is the live event `supermall`, off by default.** Its world (3094) and public event 679 belong to it; Winterfest keeps the cities, the holiday dailies and the bags. Provenance derived, basis `designed_live_events.json`. No calendar rule switches it on; it is on by `LIVE_EVENTS`, a GM's `/c holiday supermall on`, or a calendar rule added later. Opening it later is a data edit and a restart, or the GM command live.
+- **The city teleporters into the mall (68653 Illium, 68654 Thayd) are supermall's units.** Provenance derived. They stand only while supermall is on, so neither city shows one while it is off.
+- **Quests 9829 and 9830 (To the Lofty Outlet) are named by supermall (`quest_ids`).** Papa Phineas (68648, 68652) stays in the cities and gives them in the cities, but a quest the event names is offered and accepted only while the event is on, whatever the order of the events. Provenance derived.
+- **Quests already accepted stay in the log.** No deletion, no auto-abandon, no migration. A player who accepted 9829 or 9830 keeps the quest; its mall step (18799, the area check at Papa Phineas' hologram) cannot fire while the mall is closed, and the quest finishes when the mall opens. Designed: the owner's choice, 2026-12-20.
+- **Public event 671 stays with Winterfest only.** The client's UI trigger is per public event id; supermall sends its own 679 and never 671.
+- **Client row check (3044, Shade's Eve).** World 3044 (`Map\ShadesEveInstance`, flags 8, type 1) is named by 172 WorldLocation2 rows, 48 Spline2 rows, MatchingGameMap 98, MapZoneWorldJoin 227 and 228, public events 597, 627 and 630, and path episode 472. None of our data places a unit, a portal, a taxi or a matching entry in it, so a player has no path into 3044. A GM teleport to one of its locations enters it as an open world (no instance data). The level boost there (World flag 8, `level_scaling.ex`) follows the client's flag, the same flag that marks the mall. origin/main has no boost code at all, so the boost is new against main for that world. No change, by the owner's decision.
+- **Paths into 3094 while the mall is closed:** teleport_to (city teleporters, objective teleports, taxi, rapid transport, the instance portal, GM `/c tele`, matching enter and join-in-progress, `/c instance enter|join`) all pass `Instances.destination`, which refuses `:event_closed` before the same-instance branch; login into a saved position sends the player to their return location or the open-world entrance; the group finder excludes the mall (`group_finder: false`). Bind points: none in 3094. Party summon: none exists in our code.
+
 ## The Winterfest Chain Store (the SuperMall's station, 1.2.7)
 
 - **The store's units** (2026-12-19). From the client: the trinkets (Creature2 68214, the Chain Store Tchotchke,
