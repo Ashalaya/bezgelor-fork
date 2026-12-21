@@ -83,6 +83,11 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(v, 'inside a prop', 'a visible prop around the unit still counts as a prop')
         self.assertIn('crate.m3', why)
 
+    def test_a_unit_far_below_a_platform_with_an_inner_face_is_not_inside_it(self):
+        # a closed platform 30 m up plus one inner face: three crossings above the unit, none below
+        p = patch(square(0.0), box((-2, 30, -2), (2, 31, 2), 7), (square(30.5, 2.0, 7)[0], [7, 7]))
+        self.assertEqual(judge(p, (0.0, 0.0, 0.0))[0], 'fine')
+
     def test_a_unit_on_a_crate_floats_over_nothing_but_stands_on_its_top(self):
         p = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7))
         self.assertEqual(judge(p, (0.0, 1.5, 0.0))[0], 'fine')

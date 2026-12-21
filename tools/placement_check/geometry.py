@@ -148,17 +148,22 @@ class Patch:
         return k[m], y[m]
 
     def inside(self, k, y, at):
-        """The props (and their height) whose surface a ray straight up from height `at` crosses an odd
-        number of times: a point inside a closed prop."""
-        sel = (y > at) & (self.ids[k] > 0)
-        if not sel.any():
+        """The props (and their height) inside which the point at height `at` lies: a ray straight up and a
+        ray straight down both cross the prop's surface an odd number of times. One ray alone is fooled by a
+        prop with doubled or inner faces (an odd count above a unit standing far below a platform); two odd
+        counts also put the point between faces of the prop above and below it, within its bounds."""
+        props = self.ids[k] > 0
+        if not (props & (y > at)).any():
             return []
-        # a ray through a shared edge or corner meets each triangle there: count each crossing height once
-        crossings = collections.Counter(i for i, _ in {(int(i), round(float(h), 4))
+
+        def crossings(sel):
+            # a ray through a shared edge or corner meets each triangle there: count each crossing height once
+            return collections.Counter(i for i, _ in {(int(i), round(float(h), 4))
                                                       for i, h in zip(self.ids[k][sel], y[sel])})
+        up, down = crossings(props & (y > at)), crossings(props & (y < at))
         out = []
-        for i, n in crossings.items():
-            if n % 2:
+        for i, n in up.items():
+            if n % 2 and down.get(i, 0) % 2:
                 ys = self.F[self.ids == i][:, :, 1]
                 out.append((i, float(ys.max() - ys.min())))
         return out

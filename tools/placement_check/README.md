@@ -102,7 +102,8 @@ that was fixed after a report from a test, and add both its old and its new posi
   checks a walk.
 * Units meant to float, such as a balloon or a flying creature, are reported as floating unless their
   description says so.
-* A prop with an open collision mesh can give a wrong inside or outside answer.
+* A unit counts as inside a prop when a ray straight up and a ray straight down both cross the prop's surface
+  an odd number of times. A prop with an open collision mesh can still give a wrong answer.
 * Several worlds share a map. The check reads the map of the unit's world.
 
 ## Tests
