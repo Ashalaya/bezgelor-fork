@@ -1,0 +1,259 @@
+defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
+  @moduledoc """
+  What ordinary play can do to a station of the SuperMall's run, and how the station comes back from it without
+  a game master: a shopper who never comes to a gather, slanks that were killed instead of caught, and a golden
+  plushie that is gone.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  import BezgelorWorld.ShiphandHelpers, only: [move: 3]
+
+  alias BezgelorCore.TimeScale
+  alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.Winterfest.{FerrisWheel, Gathers}
+  alias BezgelorWorld.Zone.Instance
+
+  @moduletag timeout: 240_000
+
+  @mall 3094
+  @event 679
+  @entry 47_085
+  @greeter 4388
+  @greeter_marker 49_197
+
+  @ferris 4567
+  @ferris_marker 49_035
+  @captures 4566
+  @slanks [68_121, 72_562]
+  @throw 77_191
+
+  @basement 4609
+  @basement_marker 49_199
+  @plushies 4485
+  @plushie 68_341
+
+  @showroom_gather 4578
+  @showroom_marker 49_113
+  @main 4577
+
+  defp zone(station) do
+    start_zone(
+      world_id: @mall,
+      instance_id: 4_305,
+      public_events: [Stations.with_finished(Stations.definition(), [station])],
+      scripts: [
+        {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+        {:map, [@mall], Gathers, nil},
+        {:map, [@mall], FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.MallRunStations.Steps, nil}
+      ],
+      instance: %{kind: :expedition, difficulty: 0, defeated: []}
+    )
+  end
+
+  defp wl(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
+  end
+
+  # A shopper of their own: a character id (and so a player guid) no other shopper has.
+  defp shopper(zone) do
+    id = 977_400_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+  end
+
+  defp objective(zone, id) do
+    zone
+    |> activity(:public_events)
+    |> Map.get(:running)
+    |> Enum.find(&(&1.id == @event))
+    |> Map.get(:objective_states)
+    |> Enum.find(&(&1.id == id))
+  end
+
+  defp status(zone, id), do: objective(zone, id).status
+  defp count(zone, id), do: objective(zone, id).count
+
+  defp await_status(zone, id, status, ms \\ 8_000) do
+    eventually(fn -> status(zone, id) == status end, ms) ||
+      flunk("objective #{id} is #{inspect(objective(zone, id))}, not #{status}")
+  end
+
+  defp alive(zone, ids) do
+    for id <- ids,
+        c <- creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0),
+        c.ai.state != :dead and (c.entity.health || 0) > 0,
+        do: c
+  end
+
+  # All of the run's shoppers, up to the open station.
+  defp open(zone, players, gather, marker) do
+    await_status(zone, @greeter, :active)
+    for p <- players, do: move(zone, p, wl(@greeter_marker))
+    await_status(zone, gather, :active)
+    for p <- players, do: move(zone, p, wl(marker))
+    await_status(zone, gather, :succeeded)
+  end
+
+  # Is the script waiting at this gather (its timer runs)?
+  defp waiting?(zone, gather) do
+    Enum.any?(script_list(zone), &(&1.name == "Gathers" and {:gather, gather} in &1.timers))
+  end
+
+  # One shopper at the marker, the other one idle, and the minute nearly over.
+  defp last_second(zone, here, gather, marker) do
+    await_status(zone, gather, :active)
+    move(zone, here, wl(marker))
+    assert eventually(fn -> count(zone, gather) == 1 end, 5_000)
+    assert objective(zone, gather).required == 2
+
+    assert eventually(fn -> waiting?(zone, gather) end, 3_000),
+           "nothing waits at gather #{gather}"
+
+    assert status(zone, gather) == :active
+
+    assert :ok =
+             trigger(zone, "Gathers", :on_timer, [{:gather, gather}, Gathers.patience_s() - 1])
+
+    await_status(zone, gather, :succeeded)
+  end
+
+  # The shoppers throw at the slanks that stand, round after round, until the captures are done.
+  defp catch_slanks(zone, shoppers, deadline) do
+    slanks = alive(zone, @slanks)
+
+    for {player, i} <- Enum.with_index(shoppers),
+        slanks != [],
+        status(zone, @captures) == :active do
+      slank = Enum.at(slanks, rem(i, length(slanks)))
+      move(zone, player, slank.entity.position)
+
+      Instance.cast_objective_ability(zone, player, %{
+        spell4_id: @throw,
+        target_id: slank.entity.guid,
+        client_cast_id: System.unique_integer([:positive])
+      })
+    end
+
+    cond do
+      status(zone, @captures) == :succeeded ->
+        :ok
+
+      System.monotonic_time(:millisecond) > deadline ->
+        flunk("the captures stopped at #{inspect(objective(zone, @captures))}")
+
+      true ->
+        Process.sleep(500)
+        catch_slanks(zone, shoppers, deadline)
+    end
+  end
+
+  defp kill_all(zone, player, ids) do
+    for unit <- alive(zone, ids), do: damage(zone, unit.entity.guid, player, 100_000_000)
+    assert eventually(fn -> alive(zone, ids) == [] end, 3_000)
+  end
+
+  test "a gather goes on without the shopper who never comes, once the others have waited a minute" do
+    zone = zone(@basement)
+    here = shopper(zone)
+    _idle = shopper(zone)
+    await_status(zone, @greeter, :active)
+
+    # Both shoppers are members of the run (the event's area takes a player in on its tick), so the gather
+    # asks for two.
+    assert eventually(fn -> objective(zone, @greeter).required == 2 end, 5_000),
+           "the greeter's gather asks for #{objective(zone, @greeter).required} shoppers, not 2"
+
+    # Nobody at the marker: nothing is waited for.
+    assert :ok = trigger(zone, "Gathers", :on_timer, [{:gather, @greeter}, Gathers.patience_s()])
+    assert status(zone, @greeter) == :active
+
+    move(zone, here, wl(@greeter_marker))
+    assert eventually(fn -> count(zone, @greeter) == 1 end, 5_000)
+    assert objective(zone, @greeter).required == 2
+
+    # The others are given their time, and no more than that.
+    started = System.monotonic_time(:millisecond)
+    wait_ms = Gathers.patience_s() * 1_000
+    await_status(zone, @greeter, :succeeded, wait_ms + 20_000)
+    waited = System.monotonic_time(:millisecond) - started
+    assert waited >= wait_ms - 5_000, "the gather waited only #{waited} ms"
+
+    # The station's gather and the showroom's are no different (their minute is cut short here).
+    last_second(zone, here, @basement, @basement_marker)
+    await_status(zone, @plushies, :active)
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @plushies}])
+    last_second(zone, here, @showroom_gather, @showroom_marker)
+    await_status(zone, @main, :active)
+    assert script_errors(zone) == []
+  end
+
+  test "all slanks killed, before the station and in it: they come back and the captures are finished" do
+    zone = zone(@ferris)
+    [player | _] = shoppers = for _ <- 1..5, do: shopper(zone)
+    await_status(zone, @greeter, :active)
+    placed = length(alive(zone, @slanks))
+    assert placed == 24
+
+    # Killed on the way, before the station's turn.
+    kill_all(zone, player, @slanks)
+    open(zone, shoppers, @ferris, @ferris_marker)
+    await_status(zone, @captures, :active)
+
+    assert length(alive(zone, @slanks)) == placed,
+           "#{length(alive(zone, @slanks))} of the #{placed} slanks stand as the station opens"
+
+    # Killed while they should be caught.
+    kill_all(zone, player, @slanks)
+    assert status(zone, @captures) == :active
+
+    assert eventually(fn -> length(alive(zone, @slanks)) == placed end, 15_000),
+           "#{length(alive(zone, @slanks))} slanks stand 15 s after the last one died"
+
+    # The twenty captures, on the slanks that came back.
+    deadline = System.monotonic_time(:millisecond) + 90_000
+    catch_slanks(zone, shoppers, deadline)
+    assert count(zone, @captures) == 20
+    await_status(zone, @showroom_gather, :active)
+    assert script_errors(zone) == []
+  end
+
+  test "one shopper finishes the Basement with a plushie missing: a taken plushie counts again after its time" do
+    # (a taken unit counts for the same shopper again after five minutes: three seconds here)
+    previous = TimeScale.factor()
+    TimeScale.put_factor!(100)
+    on_exit(fn -> TimeScale.put_factor!(previous) end)
+
+    zone = zone(@basement)
+    player = shopper(zone)
+    open(zone, [player], @basement, @basement_marker)
+    await_status(zone, @plushies, :active)
+
+    [gone | rest] = alive(zone, [@plushie])
+    assert length(rest) == 39
+    damage(zone, gone.entity.guid, player, 100_000_000)
+    assert eventually(fn -> length(alive(zone, [@plushie])) == 39 end, 3_000)
+
+    take = fn unit ->
+      move(zone, player, unit.entity.position)
+      Instance.activate_unit(zone, player, unit.entity.guid, :plain)
+    end
+
+    Enum.each(rest, take)
+    assert eventually(fn -> count(zone, @plushies) == 39 end, 5_000)
+    assert status(zone, @plushies) == :active
+
+    assert eventually(
+             fn ->
+               take.(hd(rest))
+               Process.sleep(200)
+               status(zone, @plushies) == :succeeded
+             end,
+             10_000
+           ),
+           "thirty-nine plushies do not finish the store: #{inspect(objective(zone, @plushies))}"
+  end
+end
