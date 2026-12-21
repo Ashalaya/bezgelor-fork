@@ -18925,8 +18925,9 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   shopper who leaves cannot bank it. Provenance: guess.
 - **The clock is a bonus: running out costs only the bonus** (2026-12-20): 4602 failing does not close 4601, so the station
   goes on until its count is 80. Retail: "Shop till you drop as fast as you can" (4:10, optional) ran out in B and H (seen),
-  and the station went on to 80 (seen). The lines for the clock missed (638562) and the ordinary end (638563) are not sent
-  (see Not done). The run's pay does not count a station whose time goal failed, so the goal is no longer in
+  and the station went on to 80 (seen). The line for the clock missed (638562) is said when the bonus runs out while the
+  station runs, and the ordinary end (638563) when the count is met after that; both are tested in
+  `winterfest_shop_lines_test.exs`. The run's pay does not count a station whose time goal failed, so the goal is no longer in
   `run.time_goals` (a DEF line in the same branch: the bonus is not the station's loss). Provenance: seen (the behaviour);
   the DEF change follows from it.
 - **The gifts' places** (2026-12-19): 12 Tiny Trinkets, 8 Natural Novelties and 6 Heavy Hardwares, spread on rings 18-36 m
