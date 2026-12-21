@@ -5880,6 +5880,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   are not hurt.
   Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
+- **Quest holdout "Brawn and Brains" (2026-12-21, #1470):** the two steps of 9183, the fourth pillar (17859, event 581)
+  and the fifth (17860, event 582), run as the quest holdouts above, with defenders. Walking to a pillar did the step until
+  then, and nothing of the quest was spawned.
+  - From the client: the kind (Defend), the first wave's delay (5 s at the fourth, 4 s at the fifth), the time between
+    waves (120 s), the limit (360 s), the three waves; the generators (56101, 56102, 1.5 s activation, shown while the
+    quest is accepted and not achieved), the squads (TargetGroup 8717 and 8718 less the generator) and the attackers
+    (TargetGroup 12380 and 12383), all named by each step's reward pane (12384, 12385); the squads' lines (text
+    596923 to 596942) and Professor Stephanus' Datachron calls (CommunicatorMessages 7189 and 7188, each with its own
+    2 s delay): reference.
+  - From the recording ([Mirta, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515), 8:35 to 10:49, read at 2 to 4
+    frames a second): using the generator starts it; the three scientists beam in round it and are the window's health
+    rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the attackers of the fifth pillar
+    (two Black Hoods Agents, an Agent and an Assassin, two Assassins); the lines in the chat and their times, to 0.5 s;
+    the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after their last
+    line: reference.
+  - Where the scientists stand (WorldLocation2 44168 to 44173) and where the attackers come in (44165 to 44167, 44174 to
+    44176) are rows no other table names, 3 to 4 m and 13 to 22 m from the markers, where Jabbithole's users saw the
+    scientists, Repair Constructs and Black Hoods: derived. The attackers come in 1 s after their wave is announced (the
+    recording shows them 0.75 and 1.25 s after): derived.
+  - Designed: which scientist says which line (the chat names the squad only) and which large construct (Ballistic 56382
+    or Executioner 62742) comes in each wave at the fourth pillar, where the recording shows two large ones, then one
+    with two Repair Constructs (62741), twice; that the scientists run off 3.5 s (fourth) and 4.5 s (fifth) after the
+    victory, after their last line, 25 m straight out at 7 m/s, and go; which Agent and Assassin rows of the group come.
+  - The attackers hit the scientists in the recording too (their plates at 16k of 18.7k in the third wave at the fourth
+    pillar, and the "Assistance! I require assistance!" lines): not done, as for every quest holdout's defenders (the
+    entry "Who a quest holdout's players protect" above).
+  Where: `designed_quest_holdouts.json`, the generators in `designed_spawns.json` (the holdout starter rule of
+  `tools/designed_spawns/generate.py`). Status: designed (the choices above), the rest from the client and the recording.
 - **A quest holdout's lines (2026-12-21):** every line of a record is a timer of its own, so two lines of one text due
   together (two scientists crying "Assistance! I require assistance!" in the same wave) are both said; before, the
   second replaced the first. A line can name a CommunicatorMessages row (`message`) in place of a creature's text: it is
