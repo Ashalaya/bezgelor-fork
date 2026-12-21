@@ -18942,11 +18942,13 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   the client's cast bar shows, and the pickup happens at its end (the engine's `ClientSideInteractions` path, not new code).
   The rows give 500, 2000 and 5000 ms for 68832, 68833 and 68834. Provenance: reference (the rows); the recording's
   "about 1.5 to 2.5 s" is not used and is not confirmed.
-- **The speed pads** (2026-12-20): the three units 68923 put Speed Boost Aura 80273 on a shopper who stands within 7 m of
+- **The speed pads** (2026-12-21): the three units 68923 put Speed Boost Aura 80273 on a shopper who stands within 7 m of
   a pad while the station is open (the row's `max_range` 7 m), and take it off when the shopper steps out of that reach.
-  The aura is taken off every shopper when the station ends. The aura's speed effect is the row's own (UnitPropertyModifier);
-  whether the client shows the aura's speed is not checked here. Provenance: reference (the aura and its range), guess (the
-  pads act on entry and exit, as the mechanic asks).
+  The aura has no speed row (an aura and a visual), so the speed is the boost Spell4 78054 "Speed Boost - KLW" (a
+  UnitPropertyModifier of property 100, the move-speed multiplier, 1.5 for its 5 s, range 1 m), which the pad puts on a
+  shopper on entry to its reach. Basis: the client's rows; the recording's "speed the player up" (seen). Provenance:
+  reference (the rows), guess (that the boost is given on entry to the 7 m reach and not on each touch within 1 m).
+  The aura is taken off every shopper when the station ends; the boost runs out by itself.
 - **Presentation is the client's own** (2026-12-19): a pickup plays the gift's own activate spell (Spell4 77915 Activate
   Light, 77917 Activate Normal, 77918 Activate Heavy, the first of each gift row's spells) on the shopper, for its look and
   sound; the slow is the load's own slow spell; the chest's own spell 80171 plays on the shopper. Provenance: reference for
@@ -18967,9 +18969,13 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - the load's hazard levels (77907-77911) are not shown on the shopper: they are the client's ForceRemove rows, and the
     server never applies them, so the client shows the slow only;
   - the chest's banking has no look of its own beyond its spell 80171 (what the client plays);
-  - the announcer lines are not sent: 638559 (gather), 638560, 638561 (the pay by weight), 638562 (the clock ran out),
-    638563 (the end without the bonus), 638564 (the end with it) and 638744 (the start); the station's text is not
-    played, and no line of the client's is attached to any step;
+  - the announcer lines are sent by Papa Phineas (68307) at their moments (`Shop.on_objective_status/3`, tested in
+    `winterfest_shop_lines_test.exs`): 638559 when the gather opens; 638560, 638561 and 638744 when the gather succeeds and
+    the station opens; 638562 when the clock is missed; 638563 or 638564 at the end. The moments of 638560 and 638561 are
+    not read in the recordings (guess);
+  - the floating gift box over a shopper who carries: no client row found that shows it (the shop's spells 77907-77911
+    are the hazard levels, which have no effect rows; 77924/77926/77927 have no visual; the gifts and the chest have no
+    attached visual group). Not built; to be looked at in a client;
   - the gift's cast is the row's, not the recording's: 500 ms for a Tiny Trinket, 2000 ms for a Natural Novelty and
     5000 ms for a Heavy Hardware (creature rows 68832-68834, `activateSpellCastTime`). The recording's "about 1.5 to 2.5 s,
     heavy longest" does not match the heavy gift's 5 s, and it is not confirmed which rows it was timed on;
