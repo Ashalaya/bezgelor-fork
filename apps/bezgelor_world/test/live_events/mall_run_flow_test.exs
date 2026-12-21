@@ -28,7 +28,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
   @station_creatures %{
     4609 => [68_341, 68_415, 68_491],
     4526 => [
-      68_266, 68_286, 72_461, 72_464, 72_468, 68_270, 68_507, 68_508, 68_509, 68_510, 68_511, 68_513
+      68_266,
+      68_286,
+      72_461,
+      72_464,
+      72_468,
+      68_270,
+      68_507,
+      68_508,
+      68_509,
+      68_510,
+      68_511,
+      68_513
     ],
     4562 => [68_226, 70_760, 68_546],
     4574 => [68_238],
@@ -400,7 +411,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
     assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
-    assert {:ok, _entity} = Instance.transfer_out(zone, player, true)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
     # The client loads for a moment: nobody is in the mall.
     Process.sleep(1_000)
     assert running(zone), "the run ended while its only shopper was loading"
@@ -418,7 +429,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     move(zone, player, wl(@greeter_marker))
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
 
-    assert {:ok, _entity} = Instance.transfer_out(zone, player, true)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
     assert running(zone)
 
     # The mall looks again a minute later; the look is made by hand here.
