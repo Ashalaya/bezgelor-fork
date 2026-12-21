@@ -695,7 +695,7 @@ Where open-world creatures stand and walk: NexusForever imports and hand-written
 
 1 record in 1 file: reference 1, derived 0, guess 0.
 
-`creature_unit_flags.json` (reference): Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. What the bits change on screen is not established, but for uiFlags 0x1, which hides the unit's health (checked in the client).
+`creature_unit_flags.json` (reference): Flag bits reported by a contributor (quanticascience) as seen in retail packet captures, added to or removed from the client's own columns. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us.
 
 ### Creature visual effects
 

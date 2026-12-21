@@ -942,7 +942,8 @@ def main():
     def usable(role, ids):
         """The members an activation can be done on: those with an activation spell, when any member has one.
         A TargetGroup can mix the unit the player uses with look-alikes that cannot be used. A member the step's
-        quest ability is refused on is not one (`REFUSED_BY_ABILITY`): then the captured members are the ones."""
+        quest ability is refused on is not one (`REFUSED_BY_ABILITY`): when no other member has one, the whole group is
+        returned, and nothing is placed when a member of it stands."""
         activated = [i for i in ids if has_activate(i) and i not in REFUSED_BY_ABILITY]
         if role == 'activate' and activated:
             return activated

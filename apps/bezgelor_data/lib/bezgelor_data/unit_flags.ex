@@ -49,7 +49,7 @@ defmodule BezgelorData.UnitFlags do
   # the nameplate, and empty rings with the form's placeholder "44" in the holdout window for the Rowsdowers a run
   # defends. A recording of the released game shows both with a target frame and a health bar. 0x20 hides the nameplate
   # unless the unit is the target (Nameplates.lua): the recording shows the wild one so, and the quest's own with its
-  # name all the time, so only the wild one keeps it.
+  # name while another unit or none is targeted (6:45 to 6:51), so only the wild one keeps it.
   @designed %{
     25_165 => [0, 1, 0, 0x80],
     24_352 => [0, 1, 0, 0x80],

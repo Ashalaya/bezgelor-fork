@@ -155,7 +155,7 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       # Secure the Rowsdowers to the post (ActivateEntity 12764: the Hitching Post's 1 s activation): it starts the
       # monster's step (12763, PathSoldierEvent 316) as a holdout, round three Rowsdowers to defend. Being at the post's
       # marker does not do it (report 1085).
-      # They come along to the post (left far behind, they are put beside the player); at "Secure" the holdout's own
+      # They come along to the post (left far behind, each is put 3 m from the one it follows); at "Secure" the holdout's own
       # three, which everybody sees, come from where they stood and go to their places by the post. (At a fifth of the
       # time: 8 s between waves, longer than a kill takes on a loaded zone, so the clear brings the second wave.)
       scale_time(0.2)
@@ -306,7 +306,7 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
       {bx, by, bz} = @rowsdower_b
       Instance.player_moved(zone, guid, {bx - 3.0, by, bz}, nil)
       cast_roundup(zone, guid, rowsdower(zone, @rowsdower_b))
-      assert objectives(id) == [1, 0, 0]
+      assert eventually(fn -> objectives(id) == [1, 0, 0] end, 10_000), inspect(objectives(id))
 
       own =
         eventually(
@@ -421,15 +421,24 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
           Process.sleep(400)
         end
 
-        Process.sleep(1_500)
-        now = System.monotonic_time(:millisecond)
-
         mine = fn ->
           followers(zone, end_at, 30.0)
           |> Enum.filter(&(&1.spawn_def[:only_for] == guid))
           |> Enum.sort_by(& &1.entity.guid)
         end
 
+        # (one follow look after the last move, then until none of them has a leg still under way)
+        Process.sleep(600)
+
+        assert eventually(
+                 fn ->
+                   now = System.monotonic_time(:millisecond)
+                   Enum.all?(mine.(), &((Map.get(&1, :script_move_until) || 0) <= now))
+                 end,
+                 10_000
+               )
+
+        now = System.monotonic_time(:millisecond)
         assert [a, b, c] = for(f <- mine.(), do: CreatureCombat.current_position(f, now))
 
         for {p, q} <- [{a, b}, {b, c}, {a, c}], do: assert(distance(p, q) > 1.5)
@@ -533,7 +542,7 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         )
 
       cast_roundup(zone, guid, rowsdower(zone, @rowsdower_b))
-      assert @rounded_up in auras(zone, guid)
+      assert eventually(fn -> @rounded_up in auras(zone, guid) end, 10_000)
       assert eventually(fn -> length(followers(zone, at, 8.0)) == 1 end, 3_000)
       trigger(zone, "QuestHoldouts", :on_quest_state_change, [%{guid: guid}, @quest, 3, 2])
       assert eventually(fn -> @rounded_up not in auras(zone, guid) end, 3_000)

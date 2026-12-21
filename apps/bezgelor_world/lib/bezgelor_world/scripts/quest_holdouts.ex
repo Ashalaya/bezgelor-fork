@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A unit of the record's `followers` that a player on the step uses (the cast of the step's quest ability: "Rowsdower
   Roundup") gets them a follower in its place, seen by them alone, up to as many as the run defends. A follower walks
   after its player, each next one after the one before it (to `follow_m/0` from them once `follow_again_m/0` away), and
-  is put behind them when left far behind. When a run starts, its players' followers go, and units of the run, which
+  is put 3 m from them when left far behind. When a run starts, its players' followers go, and units of the run, which
   everybody sees, come from where they stood; a player's followers also go at a victory, the turn-in or a drop, and when
   the player leaves the zone.
 
@@ -160,7 +160,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   # A follower: seen by its player alone, at its Creature2 level (without one a spawn looks through the zone's creatures
   # for a captured level), under the round-up's mark (46151 on the Rowsdower, as the retail target frame shows: the Proxy
-  # of Rowsdower Roundup casts it at the Rowsdower, targetFlags 3).
+  # of Rowsdower Roundup casts it at the Rowsdower, targetFlags 2).
   defp follower(%{followers: %{as: as} = f}, at, tag, guid) do
     [{:spawn, as, at, %{tag: tag, only_for: guid, level: CreatureProperties.level(as)}}] ++
       if(aura = f[:aura], do: [{:apply_aura, {:spawned, tag}, aura}], else: [])

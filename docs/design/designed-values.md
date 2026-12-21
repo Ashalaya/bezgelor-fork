@@ -5906,8 +5906,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     unit whose own step is not open yet starts nothing, though the holdout's own step is open from the accept (12763 is;
     the post's step waits for the three Rowsdowers).
   - A rounded-up Rowsdower follows the player to the post (the recording, 5:18 to 6:46: reference). It carries "Rowsdower
-    Rounded Up" (46151), as the player does: the round-up's Proxy casts 46151 at its target (Spell4Effects, targetFlags
-    3, caster and target), and the recording's target frame shows the buff on the rounded-up Rowsdower (5:31):
+    Rounded Up" (46151), as the player does: the round-up's Proxy casts 46151 at its target
+    (Spell4Effects 130947, targetFlags 2; 46151's own effect, 107991, has targetFlags 3: caster and target), and the
+    recording's target frame shows the buff on the rounded-up Rowsdower (5:31):
     reference. Designed: it is the
     quest's own 33385, put where the wild one stood and seen by that player alone (the wild one leaves that player's
     view, as a used quest unit does, and stays for the others). They walk one after another: the first goes by the
