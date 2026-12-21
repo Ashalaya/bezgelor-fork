@@ -1342,7 +1342,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       :ok = Instance.update_entity(zone, a, &%{&1 | health: 5_000_000, max_health: 5_000_000})
       :ok = Instance.update_entity(zone, b, &%{&1 | health: 5_000_000, max_health: 5_000_000})
 
-      assert {:ok, _entity} = Instance.leave(zone, a)
+      assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, a)
       _ = Instance.info(zone)
       assert running(zone) != nil, "the run ended with one player still in the mall"
 
@@ -1473,7 +1473,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
       examine_units(zone, player, Enum.take(units, 3))
 
       # The only player leaves for real: the run is reset, the bots are the mall's cast again.
-      assert {:ok, _entity} = Instance.leave(zone, player)
+      assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
       _ = Instance.info(zone)
 
       assert eventually(fn -> running(zone) == nil end, 10_000) ||

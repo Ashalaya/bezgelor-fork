@@ -169,13 +169,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
   # One of several players leaves: the run goes on for the rest.
   defp leave_only(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert running(zone) != nil, "the run ended with one player still in the mall"
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
