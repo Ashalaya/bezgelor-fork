@@ -55,6 +55,8 @@ where the quest says they are, from the client's own tables:
     worldLocation2Id00-03);
   * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
     (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
+  * the unit a quest holdout is started with (designed_quest_holdouts.json, `start` use or
+    talk): the record's place, else the step's first map marker (Brawn and Brains 9183);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
     its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
@@ -2351,6 +2353,26 @@ def main():
         center = tuple(h['location']['position'])
         place_on(world, beacons[0], [point_marker(center, 0.0, w.get('worldZoneId', 0))], 0, 1, 0, 'beacon',
                  'holdout path mission %s beacon at the mission location (WorldLocation2 %s)' % (mid, h['location'].get('id')), 0)
+
+    # Quest holdouts (designed_quest_holdouts.json, BezgelorData.QuestHoldouts) started by using or talking to a unit
+    # the captures lack: the unit stands at the holdout's place, the record's own `place` or else the step's first map
+    # marker (QuestObjective worldLocationsIdIndicator00), as the server reads them. Brawn and Brains (9183) and its
+    # Exile twin (9177) are started at the Portable Generators (56099-56102), which no capture saw: each is a quest
+    # object (prerequisiteIdVisibility: its quest accepted and not achieved) and Jabbithole's users saw one at each of
+    # the four markers.
+    for h in json.load(open(DATA + 'designed_quest_holdouts.json'))['holdouts']:
+        start, o = h.get('start') or {}, objectives.get(h['objective_id']) or {}
+        cid, mark = start.get('creature_id'), wl.get(o.get('worldLocationsIdIndicator00', 0))
+        if start.get('on') not in ('use', 'talk') or cid not in creatures or not mark:
+            continue
+        world = mark['worldId']
+        if world not in spawn_worlds or cid in spawned_ids[world] or cid in any_spawned:
+            continue
+        center = tuple(h.get('place') or (mark['position0'], mark['position1'], mark['position2']))
+        where = 'its place' if h.get('place') else 'its marker WorldLocation2 %d' % mark['ID']
+        place_on(world, cid, [point_marker(center, 0.0, mark.get('worldZoneId', 0))], 0, 1, h['quest_id'],
+                 'activate' if start['on'] == 'use' else 'talk',
+                 'quest %d objective %d holdout starter (%s) at %s' % (h['quest_id'], h['objective_id'], start['on'], where), 0)
 
     # Path mission targets the captures lack (audit `path_no_spawn`): Assassinate, Demolition,
     # Rescue and SWAT (their target row names the creatures) and Explorer ActivateChecklist

@@ -7049,6 +7049,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Tremors 3224 in 1061), and not for a holdout whose waves name no creature
   (Distressed Wildlife 2513 had none until it got designed waves; it now has
   its beacon).
+- **A quest holdout whose starting unit the captures lack gets it at the
+  holdout's place** (`designed_quest_holdouts.json`, a record started by using
+  or talking to a unit: the record's own `place`, else the step's first map
+  marker, QuestObjective `worldLocationsIdIndicator00`; role `activate` or
+  `talk`, the record's quest; 2026-12-21). For the Portable Generators of
+  Brawn and Brains (56101, 56102) and its Exile twin (56099, 56100), which no
+  capture saw. Basis: Jabbithole's users saw a Portable Generator at each of
+  the four markers (Datacube creature 26374), and a recording of the retail
+  quest shows the generator at the foot of its pillar, where the marker is.
+  Status: derived.
 - **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
   captures lack gets it at the mission's first location** (PathMission
   `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of
