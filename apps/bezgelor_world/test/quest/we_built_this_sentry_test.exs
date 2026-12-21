@@ -3,8 +3,9 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
   "We Built This Sentry" (8574, Dominion, and 8984, Exile; Western Grimvault, #1424). Walking up to each of the
   Eldan sentry turret's four repair points did its step, "Protect Eldan Repair Constructs ... as they repair the ...
   Repair Point", with neither a construct nor an attacker there. A recording of the released game shows a holdout of the
-  Defend kind at each (`BezgelorData.QuestHoldouts`): using the point brings three Eldan Repair Constructs, who mend it
-  while the waves come, and who go when it is won.
+  Defend kind at the Heat Compensators point of 8574: using the point brings three Eldan Repair Constructs, who mend it
+  while the waves come, and who go when it is won. The other seven points, whose events are of the same kind, run as
+  their records say, modelled on that one (`BezgelorData.QuestHoldouts`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -82,7 +83,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       end
     end
 
-    test "the attackers are the kinds seen at the point, and come from 17 to 28 m round it" do
+    test "the attackers are the kinds seen at the point, and come from 16 to 28 m round it" do
       # (the recording's: three canimids, then two)
       assert [%{spawns: [{@canimid, 3}]}, %{spawns: [{@buzzard, 2}]}] =
                QuestHoldouts.get(@heat_step).waves
@@ -132,6 +133,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     test "using it brings three constructs to their places, turned to the point, who mend it and are in the window",
          %{id: id, zone: zone} do
       guid = at_point(zone, id)
+      used = System.monotonic_time(:millisecond)
       unit = use_point(zone, guid)
       h = QuestHoldouts.get(@heat_step)
 
@@ -147,7 +149,10 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
         assert_in_delta angle(yaw - facing(at, h.position)), 0.0, 0.05
       end
 
-      assert Enum.sort(window_units()) == Enum.sort(for c <- units, do: c.entity.guid)
+      # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
+      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF} = window()
+      assert System.monotonic_time(:millisecond) - used < 3_000
+      assert Enum.sort(in_window) == Enum.sort(for c <- units, do: c.entity.guid)
 
       # (each of the three, at the point: the first 2 s after the start, then as each cast ends)
       casts = for _ <- 1..3, do: spell_start(await_spell_start(@mend, 4_000))
@@ -173,9 +178,17 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       assert next_wave() == {@heat_event, 0}
       wave = living(zone, %{@canimid => 3})
 
-      for {x, _, z} <- Enum.map(wave, & &1.spawn_position) do
-        assert_in_delta flat({x, 0.0, z}, QuestHoldouts.get(@heat_step).position), 25.0, 5.0
-      end
+      # (east of the point, as a pack: side by side across their way, each as far from the place)
+      places = Enum.map(wave, & &1.spawn_position)
+      far = for at <- places, do: flat(at, QuestHoldouts.get(@heat_step).position)
+
+      for d <- far, do: assert_in_delta(d, 23.1, 1.0)
+      assert Enum.max(far) - Enum.min(far) < 0.5
+
+      for {a, i} <- Enum.with_index(places),
+          {b, j} <- Enum.with_index(places),
+          i < j,
+          do: assert(distance(a, b) >= 2.0, inspect(places))
 
       before = wave_timers(zone)
       kill(zone, wave, guid)
@@ -320,11 +333,11 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     {event, reason}
   end
 
-  # The units of the first status that names some (the one sent as the run starts comes before they are there).
-  defp window_units do
+  # The first status that names some (the one sent as the run starts comes before they are there).
+  defp window do
     case status(await_packet(:server_path_soldier_holdout_status, @patience)) do
-      %{event: @heat_event, units: [_ | _] = units} -> units
-      _ -> window_units()
+      %{event: @heat_event, units: [_ | _]} = status -> status
+      _ -> window()
     end
   end
 
@@ -333,14 +346,19 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
     {:ok, event, r} = PacketReader.read_bits(r, 14)
     {:ok, count, r} = PacketReader.read_bits(r, 32)
 
-    {units, _} =
+    {units, r} =
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
         {:ok, unit, r} = PacketReader.read_bits(r, 32)
         {:ok, _value, r} = PacketReader.read_bits(r, 32)
         {unit, r}
       end)
 
-    %{event: event, units: units}
+    {:ok, _beacon, r} = PacketReader.read_bits(r, 32)
+    {:ok, _boss, r} = PacketReader.read_bits(r, 1)
+    {:ok, mode, r} = PacketReader.read_bits(r, 32)
+    {:ok, _clock, r} = PacketReader.read_bits(r, 32)
+    {:ok, wave, _} = PacketReader.read_bits(r, 32)
+    %{event: event, units: units, mode: mode, wave: wave}
   end
 
   # {caster, primary target} of a ServerSpellStart

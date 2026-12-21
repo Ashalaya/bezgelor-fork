@@ -5887,7 +5887,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   until then; no construct and no attacker came.
   - From the client: the kind, the first wave's delay (7 s), the time between waves (30 s), the limit (190 s), the
     number of waves (one at the Shielding and Targeting Module points, two at the Beam Modulation and Heat Compensators
-    points), the points (Creature2 42933, 42937, 42938, 42939; 59236 to 59240), the constructs (42936, "Holdout
+    points), the points (Creature2 42933, 42937, 42938, 42939; 59236, 59237, 59238, 59240), the constructs (42936, "Holdout
     Defender"), the spell they mend a point with (52758 "Q8574 Q8984 - Repairing Pod", 2 s) and the attackers' rows
     ("Q8574 - Holdout": 51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard): reference.
   - From a recording of 8574 ([BezScemy, 2017](https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832), 13:52 to 14:38,
@@ -5895,22 +5895,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     health rings; three constructs round the point who keep a beam on it to the end and are gone in the frame of the
     victory; three Wired Canimids, then two attackers 9.0 s after the last canimid died: reference. The video is cut
     before this point, so the other three of 8574 and all of 8984 are not on it.
-  - The constructs stand at three WorldLocation2 rows 7.5 m round each point that no table names (34627 to 34629 and on;
-    41001 to 41012), where Jabbithole saw them; the attackers come from rows 17 to 28 m round it of the same kind, five
-    a point; the kinds of attacker at each point are those Jabbithole saw there (Shielding: canimids in 8574, buzzards in
+  - The constructs stand at three WorldLocation2 rows 7.5 m round each point that no table names (34627 to 34629,
+    34660 to 34662 and 34689 to 34694; 41001 to 41012), where Jabbithole saw them; the attackers come from rows 16 to 28 m
+    round it of the same kind, five a point; the kinds of attacker at each point are those Jabbithole saw there (Shielding: canimids in 8574, buzzards in
     8984; Targeting Module: brancher buzzards; Beam Modulation: all three; Heat Compensators: canimids and buzzards):
     derived.
   - Designed: the number of attackers at the points the recording does not show (three a wave; a buzzard and two
     brancher buzzards in the Beam Modulation points' second wave); which of the five rows a wave comes from (the first
-    wave from the lowest-numbered, the second from the next); the second wave of the Heat Compensators points being two
+    wave from the lowest-numbered, the second from the next; at the Heat Compensators point of 8574 the first from 34700,
+    east of it, where the recording's minimap shows the canimids come in, and the second from 34699); the second wave of
+    the Heat Compensators points being two
     Wired Buzzards (the recording does not show their names; Jabbithole saw buzzards there); that the constructs begin
     to mend 2 s after the start (the recording: the beams about 2 s after the window) and cast again as each cast ends;
     that they face the step's marker, up to 1 m from the point; that the attackers go for the players, not for the
     constructs; that a lost run waits for the point to be used again, as for Holt in "Gallow's Departed" (no step of the
     quest counts the use); that several attackers of one row stand 2.5 m apart there, across their way
     (`Holdout.abreast/2`, the rule of "Hazard Pay").
-  - The turret's cinematic after the Turret Control Board (Spell4 1817 "Teleporting Eldan Sentry Turret", 53984 "Giant
-    Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
+  - The turret's cinematic after the Turret Control Board (the board's Spell4 1817, cast text "Teleporting Eldan Sentry
+    Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
   Where: `designed_quest_holdouts.json` (`defenders`, its `cast` 2 s after the start), run as "Who a quest holdout's
   players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
