@@ -582,7 +582,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
           points = for(%{position: {x, _, z}} <- c.ai.patrol_waypoints, do: {x, z}),
           legs = Enum.zip(points, tl(points) ++ [hd(points)]),
           Enum.any?(props, fn {px, pz} = prop ->
-            :math.hypot(px - hx, pz - hz) > 2.0 and
+            :math.sqrt(:math.pow(px - hx, 2) + :math.pow(pz - hz, 2)) > 2.0 and
               Enum.any?(legs, fn {a, b} -> distance_to_leg(prop, a, b) <= 2.0 end)
           end),
           do: c.entity.guid
