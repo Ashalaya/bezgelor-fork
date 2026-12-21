@@ -5905,14 +5905,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     wave from the lowest-numbered, the second from the next; at the Heat Compensators point of 8574 the first from
     34700, east of it, the side the canimids come in from as read from the recording's minimap, and the second from
     34699); the second wave of the Heat Compensators points being two Wired Buzzards (the recording does not show
-    their names; Jabbithole saw buzzards there); that the constructs begin to mend 2 s after the start (the recording:
-    the beams about 2 s after the window) and cast again as each cast ends; that they face the point they mend; that
-    the attackers go for the players, not for the constructs; that a lost run waits for the point to be used again, as
-    for Holt in "Gallow's Departed" (no step of the quest counts the use); that several attackers of one row stand 2.5
-    m apart there, across their way (`Holdout.abreast/2`, the rule of "Hazard Pay").
+    their names; Jabbithole saw buzzards there); that the constructs cast their spell as it starts and again as each
+    cast ends (its beam shows as a 2 s cast ends: in our client the first 2 s after the start, as on the recording,
+    where the beams come 2.0 s after "Holdout starting!"); that they face the point they mend; that the attackers go
+    for the players, not for the constructs; that a lost run waits for the point to be used again, as for Holt in
+    "Gallow's Departed" (no step of the quest counts the use); that several attackers of one row stand 2.5 m apart
+    there, across their way (`Holdout.abreast/2`, the rule of "Hazard Pay").
   - The turret's cinematic after the Turret Control Board (the board's Spell4 1817, cast text "Teleporting Eldan Sentry
     Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
-  Where: `designed_quest_holdouts.json` (`defenders`, its `cast` 2 s after the start), run as "Who a quest holdout's
+  Where: `designed_quest_holdouts.json` (`defenders`, its `cast` from the start), run as "Who a quest holdout's
   players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the

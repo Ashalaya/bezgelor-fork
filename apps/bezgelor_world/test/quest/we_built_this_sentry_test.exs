@@ -70,7 +70,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       for {step, _, _, _, rows} <- @points do
         h = QuestHoldouts.get(step)
         assert h.defend == [@construct, @construct, @construct]
-        assert h.defend_cast == %{spell: @mend, after_ms: 2_000}
+        assert h.defend_cast == %{spell: @mend, after_ms: 0}
 
         for {at, row} <- Enum.zip(h.defend_at, rows) do
           {:ok, wl} = Store.get_world_location(row)
@@ -158,7 +158,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       assert statuses == [1], inspect(statuses)
       assert Enum.sort(in_window) == Enum.sort(for c <- units, do: c.entity.guid)
 
-      # (each of the three, at the point: the first 2 s after the start, then as each cast ends)
+      # (each of the three, at the point: the first as it starts, then as each cast ends)
       casts = for _ <- 1..3, do: spell_start(await_spell_start(@mend, 4_000))
 
       assert Enum.sort(for {caster, _} <- casts, do: caster) ==

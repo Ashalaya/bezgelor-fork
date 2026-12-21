@@ -121,7 +121,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-576.34, -952.87, -3454.95], [-567.11, -952.47, -3459.77], [-572.09, -952.83, -3468.85]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -153,7 +153,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-639.56, -952.83, -3585.67], [-644.82, -952.43, -3594.8], [-654.41, -952.8, -3589.99]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -187,7 +187,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-770.73, -952.8, -3522.76], [-779.81, -952.39, -3517.6], [-775.0, -952.76, -3508.36]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -221,7 +221,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-707.77, -952.91, -3391.69], [-702.43, -952.51, -3382.18], [-692.68, -952.87, -3387.52]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "reference",
@@ -253,7 +253,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-654.71, -952.8, -4602.91], [-645.75, -952.39, -4597.74], [-640.28, -952.76, -4606.46]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -285,7 +285,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-572.63, -952.91, -4723.23], [-567.75, -952.51, -4732.17], [-576.55, -952.87, -4737.56]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -319,7 +319,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-692.94, -952.87, -4805.08], [-701.96, -952.47, -4810.36], [-707.49, -952.84, -4801.46]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
@@ -353,7 +353,7 @@
    "defenders": {
     "creature_id": 42936,
     "at": [[-774.91, -952.84, -4684.83], [-780.08, -952.43, -4675.7], [-771.21, -952.8, -4670.13]],
-    "cast": {"spell": 52758, "after_ms": 2000}
+    "cast": {"spell": 52758, "after_ms": 0}
    },
    "field_provenance": {
     "start": "derived",
