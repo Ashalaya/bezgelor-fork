@@ -151,9 +151,11 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       end
 
       # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
-      # (its clock, the time the run has run, says when the server sent it: 1 ms after the start)
-      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF, clock: clock} = window()
-      assert clock < 1_000, "sent #{clock} ms after the start"
+      # (the run asks for it 1 ms after its start, and for no other: its clock would also count the use's handler, which
+      # the run starts in)
+      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF} = window()
+      statuses = for {"PathHoldout", {:timer, :status, ms}} <- actions(zone), do: ms
+      assert statuses == [1], inspect(statuses)
       assert Enum.sort(in_window) == Enum.sort(for c <- units, do: c.entity.guid)
 
       # (each of the three, at the point: the first 2 s after the start, then as each cast ends)
