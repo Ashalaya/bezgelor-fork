@@ -602,6 +602,49 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
            "#{length(blocked)} of 24 circuits run through a placed unit (a few homes stand among them)"
   end
 
+  test "every Nest Slank's circuit keeps 4 m from its nest and its legs clear of placed units, at all 14 nests" do
+    {zone, player} = at_the_ferris_wheel()
+
+    for nest <- nest_units(zone) do
+      press_nest(zone, player, nest)
+    end
+
+    assert eventually(fn -> count(zone, @nest_slank) == 14 * FerrisSlanks.per_nest() end, 20_000) ||
+             flunk("#{count(zone, @nest_slank)} Nest Slanks came out of 14 nests")
+
+    assert eventually(
+             fn ->
+               zone
+               |> creatures_of(@nest_slank, {0.0, 0.0, 0.0}, 100_000.0)
+               |> Enum.all?(&(length(&1.ai.patrol_waypoints) == 4))
+             end,
+             5_000
+           )
+
+    props =
+      for spawn <- BezgelorData.Instances.spawns(BezgelorData.Instances.for_world(@mall), :normal),
+          spawn.creature_id not in [@festive, 68_123, @nest_slank],
+          {x, _y, z} = spawn.position,
+          do: {x, z}
+
+    for c <- creatures_of(zone, @nest_slank, {0.0, 0.0, 0.0}, 100_000.0) do
+      {nx, _, nz} = nest = c.spawn_position
+      points = for %{position: {x, _, z}} <- c.ai.patrol_waypoints, do: {x, z}
+
+      for {x, z} <- points do
+        assert :math.sqrt(:math.pow(x - nx, 2) + :math.pow(z - nz, 2)) >= 3.99,
+               "a Nest Slank's circuit has a point #{inspect({x, z})} nearer than 4 m to its nest #{inspect(nest)}"
+      end
+
+      for {a, b} <- Enum.zip(points, tl(points) ++ [hd(points)]),
+          {px, pz} = prop <- props,
+          :math.sqrt(:math.pow(px - nx, 2) + :math.pow(pz - nz, 2)) > 2.0 do
+        assert distance_to_leg(prop, a, b) > 2.0,
+               "a leg of a Nest Slank from #{inspect(nest)} runs within 2 m of the placed unit at #{inspect(prop)}"
+      end
+    end
+  end
+
   defp distance_to_leg({px, pz}, {ax, az}, {bx, bz}) do
     dx = bx - ax
     dz = bz - az
