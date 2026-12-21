@@ -135,6 +135,8 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
       guid = at_point(zone, id)
       unit = use_point(zone, guid)
       h = QuestHoldouts.get(@heat_step)
+      # (they face the point they mend, 0.7 m from the step's marker)
+      [%{entity: %{position: mended}}] = creatures_of(zone, @heat, point(), 3.0)
 
       units =
         eventually(fn -> match?([_, _, _], constructs(zone)) and constructs(zone) end, @patience)
@@ -145,7 +147,7 @@ defmodule BezgelorWorld.Quest.WeBuiltThisSentryTest do
         c = Enum.min_by(units, &distance(&1.entity.position, at))
         assert distance(c.entity.position, at) < 1.0, inspect({c.entity.position, at})
         {yaw, _, _} = c.entity.rotation
-        assert_in_delta angle(yaw - facing(at, h.position)), 0.0, 0.05
+        assert_in_delta angle(yaw - facing(at, mended)), 0.0, 0.05
       end
 
       # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)

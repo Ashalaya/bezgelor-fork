@@ -5906,11 +5906,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     34700, east of it, the side the canimids come in from as read from the recording's minimap, and the second from
     34699); the second wave of the Heat Compensators points being two Wired Buzzards (the recording does not show
     their names; Jabbithole saw buzzards there); that the constructs begin to mend 2 s after the start (the recording:
-    the beams about 2 s after the window) and cast again as each cast ends; that they face the step's marker, within 1
-    m of the point on the map; that the attackers go for the players, not for the constructs; that a lost run waits
-    for the point to be used again, as for Holt in "Gallow's Departed" (no step of the quest counts the use); that
-    several attackers of one row stand 2.5 m apart there, across their way (`Holdout.abreast/2`, the rule of "Hazard
-    Pay").
+    the beams about 2 s after the window) and cast again as each cast ends; that they face the point they mend; that
+    the attackers go for the players, not for the constructs; that a lost run waits for the point to be used again, as
+    for Holt in "Gallow's Departed" (no step of the quest counts the use); that several attackers of one row stand 2.5
+    m apart there, across their way (`Holdout.abreast/2`, the rule of "Hazard Pay").
   - The turret's cinematic after the Turret Control Board (the board's Spell4 1817, cast text "Teleporting Eldan Sentry
     Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
   Where: `designed_quest_holdouts.json` (`defenders`, its `cast` 2 s after the start), run as "Who a quest holdout's
