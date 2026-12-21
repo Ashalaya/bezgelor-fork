@@ -22,28 +22,22 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
   @mall 3094
   @event 679
-  @closed_creatures [
-    68_226,
-    68_238,
-    68_408,
-    68_831,
-    68_863,
-    70_760,
-    68_546,
-    68_823,
-    68_922,
-    68_311,
-    68_335,
-    68_338,
-    68_947,
-    68_946,
-    68_308,
-    68_214,
-    68_245,
-    68_150,
-    68_341,
-    68_415
-  ]
+  # The creatures of each station by its gather. A station the run does not finish is closed, and its
+  # creatures do not stand. A literal, so the test does not depend on the code it checks (the
+  # closed-stations test checks it against the definition).
+  @station_creatures %{
+    4609 => [68_341, 68_415],
+    4526 => [
+      68_266, 68_286, 72_461, 72_464, 72_468, 68_270, 68_507, 68_508, 68_509, 68_510, 68_511, 68_513
+    ],
+    4562 => [68_226, 70_760, 68_546],
+    4574 => [68_238],
+    4616 => [68_831, 68_863, 68_823, 68_922],
+    4575 => [68_408, 68_311, 68_335, 68_338, 68_947],
+    4573 => [68_946],
+    4618 => [68_308],
+    4615 => [68_214, 68_245, 68_150]
+  }
 
   # The greeter step of the run, and the marker at which it gathers.
   @greeter 4388
@@ -114,11 +108,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     ids = MapSet.new(lively_creatures(zone))
     definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
 
-    # The creatures of the closed stations (Batteries, Slashing Prices, Fire Sale, Deals, and the units
-    # the definition ties to Chain Store, Last One in Stock and BOGO): placed in the document, never
-    # standing. A literal, so this test does not depend on the code it checks (the closed-stations test
-    # checks it against the definition).
-    closed = @closed_creatures
+    # Placed in the document, never standing while their station is closed.
+    closed =
+      for {gather, creatures} <- @station_creatures,
+          gather not in definition.run.finished,
+          creature <- creatures,
+          do: creature
 
     placed =
       for spawn <- Instances.spawns(Instances.for_world(@mall), :normal),
