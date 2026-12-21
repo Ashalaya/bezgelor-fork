@@ -62,7 +62,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Spell.{AuraEffects, CooldownModifier, DamageCalculator, PersonalSpellModifiers}
+  alias BezgelorWorld.Spell.{
+    AuraEffects,
+    CooldownModifier,
+    DamageCalculator,
+    PersonalSpellModifiers,
+    Unit
+  }
   alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
 
   @effect_forced_move 0x03
@@ -251,7 +257,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   def heal_shield_target(effect, effect_id, target, spell4, caster_unit, opts) do
     actions =
       case Keyword.pop(opts, :defer_shield_heal, false) do
-        {true, opts} -> [{:resolve_shield_heal, target.guid, {effect, spell4, caster_unit, opts}}]
+        {true, opts} ->
+          [
+            {:resolve_shield_heal, target.guid,
+             {effect, spell4, Unit.storable(caster_unit), opts}}
+          ]
         {false, opts} -> shield_heal_actions(effect, target, spell4, caster_unit, opts)
       end
 

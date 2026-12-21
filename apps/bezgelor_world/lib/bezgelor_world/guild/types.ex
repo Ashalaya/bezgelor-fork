@@ -6,12 +6,12 @@ defmodule BezgelorWorld.Guild.Types do
   | Type | Id | Members | Per player | Chat |
   |---|---|---|---|---|
   | Guild | 1 | 500 | 1 | Guild (15), Guild Officer (16) |
-  | Circle | 2 | 20 | 5 | Society (17) |
+  | Circle | 2 | 500 | 5 | Society (17) |
   | War party | 3 | 30 | 1 | War Party (29), Officer (30) |
   | Arena team 2v2, 3v3, 5v5 | 4, 5, 6 | 2, 3, 5 | 1 each | none |
   | Community | 7 | 20 | 1 | Community (47) |
 
-  The guild size is ours (see `max_members/1`); the other sizes and the counts
+  The guild and circle sizes are ours (see `max_members/1`); the other sizes and the counts
   are NexusForever's (`Guild`, `Circle`, `WarParty`,
   `ArenaTeam`, `Community`, `GuildManager.GetMaximumGuildTypeCount`); the
   Lua UI agrees (`knMaxNumberOfCircles = 5`). Minimum levels and costs come from
@@ -78,12 +78,12 @@ defmodule BezgelorWorld.Guild.Types do
 
   @doc "Most members of a guild of this type."
   @spec max_members(integer()) :: pos_integer()
-  # The client sets the guild size: it silently blanks the guild window when the
+  # The client sets the size of a guild and a circle: it silently blanks the guild window when the
   # roster message (ServerGuildRoster, sent whole) is over about 89,700 bytes.
   # 500 always fits, even with 24-letter names and 32-character notes (measured
   # 81,958 bytes in game). Going higher needs the roster sent in pieces first.
   def max_members(1), do: 500
-  def max_members(2), do: 20
+  def max_members(2), do: 500
   def max_members(3), do: 30
   def max_members(4), do: 2
   def max_members(5), do: 3

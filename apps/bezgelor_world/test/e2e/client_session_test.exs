@@ -183,6 +183,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     assert <<^player::little-32, _::binary>> = death
     {client, _} = TestClient.expect(client, :server_resurrection_show)
 
+    # The countdown (500 ms here): the client's dialog has no choice to press until it is over.
+    Process.sleep(600)
+
     # Wake Here (ClientResurrectAccept, ResurrectionType 1).
     client =
       TestClient.send_packet(client, :client_resurrect_accept, Wire.resurrect_accept(player, 1))
@@ -769,6 +772,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
       |> Ecto.Changeset.change(location_x: 1000.0, location_y: 0.0, location_z: 1000.0)
       |> Repo.update!()
 
+    # The number the login hands the client for the day's rotating quests (QuestLog.init_packet/2).
+    daily_seed = BezgelorWorld.Quest.QuestLog.daily_seed()
+
     client = log_in(ctx)
     select = PacketWriter.new() |> PacketWriter.write_uint64(character.id) |> PacketWriter.to_binary()
     client = TestClient.send_packet(client, :client_character_select, select)
@@ -793,7 +799,12 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # The early action follows as a state change and is stored.
     {:ok, writer} =
       BezgelorProtocol.Packets.World.ServerQuestList.write(
-        %BezgelorProtocol.Packets.World.ServerQuestList{completed: [], inactive: [], active: []},
+        %BezgelorProtocol.Packets.World.ServerQuestList{
+          completed: [],
+          inactive: [],
+          active: [],
+          daily_random_seed: daily_seed
+        },
         PacketWriter.new()
       )
 
@@ -825,7 +836,9 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
     # The world entry enters the player's zone (647, BezgelorProtocol.WorldZone.entry_complete/1), and
     # its calls ring then. One call at a time: calls sent together hide each other in the Datachron.
+    # The call waits until the client reports the zone it is in (BezgelorProtocol.HeldCalls).
     client = ctx |> log_in() |> enter_world(ctx.character)
+    client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 647))
     {client, packets} = TestClient.collect(client, 1_500)
     assert [_] = calls.(packets)
 

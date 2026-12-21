@@ -76,12 +76,20 @@ defmodule BezgelorWorld.Vendor do
     explicit = explicit_price(item_id, :buy)
     {:ok, item} = Store.get(:items, item_id)
 
-    if Enum.any?(explicit, fn {type, _} -> type != 0 end) do
-      [{t0, a0}, second] = explicit
-      t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
-      [{t0, a0}, second]
-    else
-      [{@credits, calculated_amount(item)}, {0, 0}]
+    cond do
+      Enum.any?(explicit, fn {type, _} -> type != 0 end) ->
+        [{t0, a0}, second] = explicit
+        t0 = if Bitwise.band(item.flags || 0, @flag_war_coin) != 0, do: @war_coin, else: t0
+        [{t0, a0}, second]
+
+      # A good the client gives no buy price but we sell anyway (`designed_vendor_stock.json`,
+      # "prices"): our own price, never the credits of its value (a ColdCash good must not be free).
+      match?({:ok, _}, Store.designed_vendor_price(item_id)) ->
+        {:ok, {type, amount}} = Store.designed_vendor_price(item_id)
+        [{type, amount}, {0, 0}]
+
+      true ->
+        [{@credits, calculated_amount(item)}, {0, 0}]
     end
   end
 
@@ -262,10 +270,31 @@ defmodule BezgelorWorld.Vendor do
        %ServerVendorItemsUpdated{
          guid: guid,
          categories: vendor.categories,
-         items: vendor.items,
+         items: Enum.map(vendor.items, &packet_item/1),
          sell_price_multiplier: vendor.sell_price_multiplier,
          buy_price_multiplier: vendor.buy_price_multiplier
        }}
+    end
+  end
+
+  # The window draws an item's price from the client's own item row, so a good the client gives no buy
+  # price but we sell at a designed one (`buy_price/1`, `designed_vendor_stock.json` "prices") showed the
+  # credits of its value (1 copper) while the purchase took the designed price in its currency. Its entry
+  # in the packet carries that price as the first extra cost: the client builds the entry for such a slot
+  # from the cost itself (a currency entry of the amount; WildStar64 `0x14047aba0` for an item id), where a
+  # slot of type 0 keeps the row's own. Only the packet carries it: the stock the purchase reads from the
+  # session stays without, as `purchase_cost/3` charges a listed extra cost once, not per quantity.
+  defp packet_item(%{item_id: item_id} = item) do
+    with false <- Map.has_key?(item, :extra_cost1),
+         {:ok, {currency, amount}} <- Store.designed_vendor_price(item_id),
+         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, _} -> type == 0 end) do
+      Map.put(item, :extra_cost1, %{
+        type: @extra_currency,
+        quantity: amount,
+        item_or_currency_id: currency
+      })
+    else
+      _ -> item
     end
   end
 

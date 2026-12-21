@@ -66,6 +66,57 @@
    "yaw": 179.3,
    "provenance": "derived",
    "basis": "NF world DB Instance/Expedition/Space Madness.sql: map_entrance (mapId 2149, team 0, WorldLocation2 37466), aboard the Starchaser shuttle"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Leave Space Station Venture (the shuttle)",
+   "world_id": 2149,
+   "creature_id": 46014,
+   "instance_portal_id": 62,
+   "position": [
+    -10.0,
+    5.1,
+    352.0
+   ],
+   "yaw": 180.0,
+   "provenance": "reference",
+   "basis": "Creature2 46014 \"Leave Space Station Venture\" (Exit Instance; CreationTypeEnum 14, InstancePortal 62 of type 3 = exit, activate spell 44931 with an effect of type 17) (derived); the archived Jabbithole page of that name (https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121) has its users' sighting at (-10, 352), aboard the shuttle 21 m from where players arrive (its Captain Tero, (-15, 337), is on WorldLocation2 37670 to the metre); the height is that of the shuttle floor at the locations round it (5.1 to 5.2) and the facing is a guess"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Transport to Space Station Venture (Exile, Touchdown Site Bravo)",
+   "world_id": 1421,
+   "world_location_id": 37726,
+   "creature_id": 46003,
+   "instance_portal_id": 60,
+   "faction": 167,
+   "quest_id": 8794,
+   "position": [
+    4424.82,
+    -708.33,
+    -5587.08
+   ],
+   "yaw": 0.0,
+   "provenance": "reference",
+   "basis": "Creature2 46003 (its description names this world and event 390; CreationTypeEnum 14, InstancePortal 60) (derived); the archived Jabbithole page of the Transport to Space Station Venture (https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28) has its users' sightings at (4424, -5587) and (3968, -5125), each on the map marker of one of the two quests' step \"Use the transport ship\" (quest 8794: WorldLocation2 37726), which gives the place (reference); its facing is a guess"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Transport to Space Station Venture (Dominion, Sovereign's Landing)",
+   "world_id": 1421,
+   "world_location_id": 41069,
+   "creature_id": 51705,
+   "instance_portal_id": 60,
+   "faction": 166,
+   "quest_id": 8793,
+   "position": [
+    3968.68,
+    -721.66,
+    -5125.59
+   ],
+   "yaw": 0.0,
+   "provenance": "reference",
+   "basis": "Creature2 51705 (its description names this world and event 390; CreationTypeEnum 14, InstancePortal 60) (derived); the archived Jabbithole page of the Transport to Space Station Venture (https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28) has its users' sightings at (4424, -5587) and (3968, -5125), each on the map marker of one of the two quests' step \"Use the transport ship\" (quest 8793: WorldLocation2 41069), which gives the place (reference); its facing is a guess"
   }
  ],
  "objectives": [],
@@ -277,6 +328,23 @@
    "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
    "faction1": 219,
    "faction2": 219
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 46014,
+   "name": "Leave Space Station Venture",
+   "position": [
+    -10.0,
+    5.1,
+    352.0
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 46014 \"Leave Space Station Venture\" (Exit Instance; CreationTypeEnum 14, InstancePortal 62 of type 3 = exit, activate spell 44931 with an effect of type 17) (derived); the archived Jabbithole page of that name (https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121) has its users' sighting at (-10, 352), aboard the shuttle 21 m from where players arrive (its Captain Tero, (-15, 337), is on WorldLocation2 37670 to the metre); the height is that of the shuttle floor at the locations round it (5.1 to 5.2) and the facing is a guess",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14
   },
   {
    "id": "p1-1",
@@ -1117,7 +1185,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/space_madness.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 13,
+   "0": 14,
    "1": 16,
    "6": 16
   }
@@ -1130,7 +1198,8 @@
  "sources": [
   "http://web.archive.org/web/20140804040228/http://www.jabbithole.com/public-events/shiphand-space-madness-390 (event page: objectives and NPCs)",
   "https://web.archive.org/web/20250815110929/https://wildstaronline-archive.fandom.com/wiki/Shiphand_Missions (shiphands: 1 to 5 players, scale with the group)",
-  "https://web.archive.org/web/20211021025431/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/2015-05-05 (the Foaming Roandoe and Maddened Roanstag pursue players further) and https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded (security cameras cannot be damaged)"
+  "https://web.archive.org/web/20211021025431/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/2015-05-05 (the Foaming Roandoe and Maddened Roanstag pursue players further) and https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded (security cameras cannot be damaged)",
+  "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28 and https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121 (where the transports and the way out stood) and https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28 (where the captain who sends the players there stood)"
  ],
  "trash": [
   {
