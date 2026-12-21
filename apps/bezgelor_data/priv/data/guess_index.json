@@ -2563,6 +2563,7 @@
   "17326": {"guesses":[{"what":"drops"}]},
   "17327": {"guesses":[{"what":"drops"}]},
   "17328": {"guesses":[{"what":"drops"}]},
+  "17333": {"quest_spawn":true,"guesses":[],"placed":[10,14],"name":{"text_id":156668}},
   "17336": {"guesses":[{"what":"drops"}]},
   "17338": {"guesses":[{"what":"drops"}]},
   "17340": {"guesses":[{"what":"drops"}]},
