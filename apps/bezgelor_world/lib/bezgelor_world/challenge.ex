@@ -1128,6 +1128,11 @@ defmodule BezgelorWorld.Challenge do
   # The parent spell pulses even when the player is only waking animals.
   defp counts?(%{id: 480, target: 34_573}, {:cast, spell}), do: spell == 35_485
 
+  # That's the Spirit!: its target, the Spirit Zapper (40716), is the channel that drags a spirit,
+  # each pulse a cast; a spirit counts when it reaches a Spirit Trapper (the client's 40883 "C636
+  # Advance Challenge"), which the Bone Pit's script counts (Scripts.Housing.ThatsTheSpirit).
+  defp counts?(%{id: 636}, {:cast, _spell}), do: false
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 

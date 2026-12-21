@@ -10026,6 +10026,8 @@ stated.
   sends the visual slots 0-5 and 16 only, so a Laser Pickaxe or Relic Blaster in the Tool slot was never
   sent to anyone, at entry or on a refresh, and was not held in the hand. Now the Tool slot is a visual
   slot too, one predicate (`BezgelorProtocol.EquippedSlot.visual?/1`, read by `Inventory.visual_slot?/1`).
+  While a DisguiseOutfit's weapon is held (the Bone Pit's Spirit Zapper) the tool is not shown, because the client
+  draws no beam from the WeaponTool slot while a stowed tool is there (`Zone.OutfitAuras`, see That's the Spirit!).
   Basis: the client's
   WeaponTool item slot (Item2Type 201, 272, 273, 538). Status: designed; client check of the look.
 - **ServerItemError.ErrorCode is u32** (NF writes 64 bits). Status: NF
@@ -12615,6 +12617,80 @@ are not listed.
   with 0:12 left) and the client's units, spells, texts and terrain. Where: `Housing.PlugChallenges` (`ice/0`,
   `area/2`, `on_ice?/2`), `Zone.HousingPlugs`, `Scripts.Housing.IceAnomalies`, `IceAnomaly`. Status: derived (the
   ice, the scanner's place, who sees an anomaly); guess (the area, spots, ranges, burst, Slippery Ice).
+- **Cracking the Code (632, Eldan Excavation).** The Eldan Excavation is drawn at facing 2 only (world 1882). Its four
+  units are invisible (their Creature2 rows say so) and stand on the tops of the collision meshes of the props that
+  draw their objects, where the client's sight test reaches them: the Decryption Machine (37741) at (-4.8, 2.8, 8.1)
+  on the bot reprogrammer under the green powerfield sphere at the deck's north end, the Eldan Fragments (37740) at
+  (-2.0, 2.1, 8.5) on the large Eldan panel lying at the deck's edge, the Curious Power Module (37742) at (-7.7, -0.3,
+  1.2) on the glowing pod in the crater west of the deck, and the Ancient Eldan Statue (37743) at (8.0, 1.2, 19.0) on
+  the kneeling statue's lap (derived from the recording's description of each object and the cell's props). Each is
+  used through its own client-side interaction (a memory game, a two-mark timing bar, press and hold, rapid tap), and
+  only while the challenge runs: their animation-state prerequisite (14687) is "challenge 632 is active", and in the
+  client they offered no use before it (2026-12-20). The plug's **Research Desk** (41266, invisible, "Analyzing
+  Research Notes", 1.5 s, 5 m) has the opposite prerequisite (16340: 632 neither active nor on cooldown), so its use
+  starts the challenge. It stands at (-6.75, 1.5, 10.5) on the deck's floor in front of the crates with books beside
+  the machine, 3.1 m from the machine, so a player at the machine reaches both: the recording's clock reads its full
+  1:40 with the machine's window already open, so the start was in reach from where the machine is used. The spot is a
+  guess (the recording does not show the desk); a first place 11.5 m away, by the table with the microscope, cost
+  about 4 s of the clock in the client test of 2026-12-20. At the start the Datachron names the machine; the code goes
+  in **rounds**, the machine first, then the other three in a random order, and a use counts **3** (machine), **2**
+  (module) or **1** (fragments, statue) only when it is the unit the round waits for; the Datachron names that unit
+  after each counted use, the last included, said by that unit, and names it again after a use out of turn. The
+  challenge runs 1:40 (listed). Basis: the retail recording (the hint box naming one object at a time; the order
+  machine, fragments, module, statue, machine, module, fragments, statue, machine, fragments, module; +3, +2, +1, +1;
+  the player at the machine when the interface returns with the challenge running, 3/20 after it) and the client's
+  units, prerequisites, interactions and texts. Where: `Housing.PlugChallenges.layout/1`,
+  `Scripts.Housing.CrackingTheCode`, `CodeObject`. Status: reference (the points, the texts); derived (the units'
+  places, the start at the desk); guess (the desk's place, the rounds, the turn rule).
+- **Shiny Vind Chase (740, Lopp Party).** The Lopp Party is drawn at facing 2 only (world 1961). The Celebratory
+  Incense (42280, its own model the Lopp carrot hookah) is drawn as the invisible man (Creature2DisplayInfo
+  21780) and stands on the ground at (-6.2, 0, -19.3), **0.8 m** south of the cell's hookah among the benches
+  under the lanterns at the north end, where the recording shows it used; a unit inside the hookah's 5.3 m high
+  collision mesh could not be used (the Cubig Feeder's lesson). Its use (Spell4 42746, 1 s) starts the challenge
+  and the Datachron says its line (text 389725); the spell is on the user for 45 s (Disorient, GravityMultiplier
+  0.35, JumpHeight 2.15; its phase change is not built). **22 Shiny Vind** (42278) are spawned for that player
+  alone at the start: six on the dance floor (1.4 m), eight on the grass around it (1.0 m), eight among the
+  lantern strings (4.5 to 5.5 m). They are shown to that player while the incense's spell is on them and hidden
+  while it is not (looked at **every 500 ms**); using the incense again brings the spell back, and the player who
+  runs the challenge without it **300 ms** after a use is given it. A vind counts one for that player when they come
+  within **2.0 m** of it with the spell on them, also between two position updates, and is gone, not replaced; the
+  vinds go when the player no longer runs the challenge. The challenge runs 1:15 (listed). Basis: two retail
+  recordings (the incense among the benches; "Disorient" on the player; small glowing creatures near the ground
+  and among the lantern strings, several in view; the player jumping high among them; 15 in 0:58) and the
+  client's units, spell and texts. Where: `Housing.PlugChallenges` (`incense_spot/0`), `Scripts.Housing.ShinyVindChase`,
+  `ShinyVind`. Status: derived (the incense's place, the spell, who sees a vind); guess (the spots and their number,
+  the range, the spell given when missing).
+- **That's the Spirit! (636, The Bone Pit).** The Bone Pit is one world at every facing (1701). The Spirit Zapper
+  (37881, a gun lying on the ground, no activate spell) stands at (-6.5, 1.0, 9.0) on the pit's west rim by the
+  camp's crates, where the recording shows it; three Spirit Trappers (37868, 37873, 37874, one per Creature2 row)
+  stand on the grass **13 to 16 m** from the pit's centre, south, north-west and north-east (guess: the recording
+  shows pedestals around the pit). Using the zapper starts the challenge; the player is given Spirit Zapper
+  Equipped (46317, the gun) until the run ends, and the start text (438730, which no client table names) is shown
+  as an Urgent story panel for **5 s** (the recording: a red-bordered banner in the upper middle, gone within 6 s).
+  **Five** Spirits of the Darned (37810) are in the pit, each drifting to another of eight spots on its floor every
+  **4 to 8 s** at **1.5 m/s**; a spirit taken is replaced **5 s** later. The challenge's ability button cannot be
+  shown (its shortcut was withdrawn), so a running player on the plot who selects a free spirit within **17 m**
+  (the Spirit Zapper's range) casts the Spirit Zapper (40716) at it and drags it for **6 s** (its channel): it
+  follows **2 m** behind the player at **10 m/s**, looked at **every 250 ms**; within **3.5 m** of a trapper that
+  is not dark it is taken, counts one, and the trapper is dark for **15 s**; a drag that ends without a trapper lets
+  the spirit go back into the pit, and a player who still selects it zaps it again. A trapper is shown lit in
+  StandState **State2** (5) and dark in **State0** (3): its model (PRP_GeothermalMonitoringStation_Grey_003) has
+  AP_State0_State2, AP_State2_Idle and AP_State2_State0, and a trapper left in its first state did not look lit in
+  the client (2026-12-20); that State2 is the lit dish is a guess. Spirit Zapper Equipped and the channel's own
+  6.5 s aura are DisguiseOutfits whose dataBits01 names ItemDisplay 2332 (a two-handed rifle), held as the main
+  weapon while they last (`Zone.OutfitAuras`: every one of the 210 DisguiseOutfit rows that name a display there
+  names one of the WeaponPrimary slot). The channel's beam (Spell4ClientMissile 5216, the laser pickaxe's beam)
+  starts from the WeaponTool slot, which the client draws; it drew no beam while a gathering tool was equipped there
+  and drew it once the slot was empty (2026-12-20), so while a DisguiseOutfit's weapon is held the tool is not shown
+  (`Zone.OutfitAuras`; the tool is a visual slot by our choice, report 1340). The channel's casts count nothing by
+  themselves (the challenge's target is that spell; the client names a separate "C636 Advance Challenge"). The
+  challenge runs 3:00 (listed). Basis: the retail recording (the zapper's use; the banner; the player selecting a
+  spirit and channelling "Spirit Zapper" 6.0 s while walking to a glowing pedestal; the dish going dark; "You
+  cannot do that yet" at a dark one; about one spirit every 4 to 13 s) and the client's units, spells and models.
+  Where: `Housing.PlugChallenges.layout/1` (`trapper_lit/0`, `trapper_dark/0`), `Scripts.Housing.ThatsTheSpirit`,
+  `Challenge` (636's casts), `{:player_cast, ...}` (`Script.Actions`), `Zone.OutfitAuras`. Status: derived (the
+  zapper's place, the channel's range and length, the gun); guess (the trappers' places and which state is lit,
+  the spirits' number and drifting, the zap on selection, the follow, the trap range, the dark time, the respawn).
 
 ## Tradeskills, gathering and crafting
 

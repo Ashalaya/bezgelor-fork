@@ -239,6 +239,8 @@ defmodule BezgelorWorld.Script.Actions do
       (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
       also lists each player as the cast's target, with no effect, so the spell's target visuals (a
       buff's glow and sound) play on them
+    * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
+      as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the

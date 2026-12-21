@@ -10,7 +10,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   discharges it, the sixth strike in a row fails it, and surviving completes it. The Cubig Feeder
   on plot 4 starts When Cubigs Fly and brings its Bigpig, which bounces a player; its Cubigs count.
   The Ice Pond on plot 1 makes its ice slippery; its scanner starts Ice Anomalies, and an anomaly
-  run into counts and moves on.
+  run into counts and moves on. The Eldan Excavation on plot 1 starts Cracking the Code at its
+  Research Desk, and its units count in the code's order. The Lopp Party on plot 1 starts Shiny
+  Vind Chase at its incense, and a vind run into counts while the incense's spell is on the player.
+  The Bone Pit on plot 5 starts That's the Spirit! at its Spirit Zapper; a spirit selected is
+  zapped, dragged to a trapper and counts, and the trapper is dark for the next; a player with the
+  zapper's aura holds its gun.
   """
   use BezgelorDb.DataCase
 
@@ -25,16 +30,19 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
 
   alias BezgelorWorld.Scripts.Housing.{
     BathtubHooch,
+    CrackingTheCode,
     GoldGrab,
     GroundingTheStorm,
     IceAnomalies,
     RiderOnTheStorm,
+    ShinyVindChase,
+    ThatsTheSpirit,
     WhenCubigsFly
   }
 
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor, OutfitAuras}
 
   @open 625
   @gold_grab 963
@@ -60,6 +68,15 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @safe_fall 41_888
   @scanner 42_370
   @anomaly 42_327
+  @code 632
+  @machine 37_741
+  @desk 41_266
+  @vind_chase 740
+  @incense 42_280
+  @vind 42_278
+  @spirits 636
+  @zapper 37_881
+  @spirit 37_810
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -706,6 +723,311 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     # No one runs it any more: the anomaly goes.
     :ok = Instance.activity(key, {:challenge, guid, :abandon, @anomalies, 1})
     assert wait_until(fn -> units(key, @anomaly) == [] end, 3_000)
+  end
+
+  test "the Eldan Excavation: the Research Desk starts Cracking the Code, its units count in the code's order",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "1", "306", "2"], state)
+
+    assert wait_until(
+             fn ->
+               Enum.all?([@desk | CrackingTheCode.units()], &(length(units(key, &1)) == 1))
+             end,
+             5_000
+           )
+
+    %{1 => %{area: area, challenges: [@code]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    for id <- [@desk | CrackingTheCode.units()],
+        [unit] = units(key, id),
+        do: assert(PlugChallenges.inside?(area, position(unit)))
+
+    [desk] = units(key, @desk)
+    {dx, dy, dz} = position(desk)
+    Instance.player_moved(key, guid, {dx + 1.0, dy, dz - 1.0}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @code) end, 3_000)
+
+    # The four units start nothing (the client lets them be used only while the challenge runs);
+    # the desk starts it, counts nothing, and the code waits for the machine first.
+    for unit <- CrackingTheCode.units(), do: use_code(key, guid, unit)
+    Process.sleep(300)
+    assert running(key, guid, @code) == nil
+
+    use_code(key, guid, @desk)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @code)) end, 3_000)
+    assert wait_until(fn -> match?([@machine, _, _, _], code_waiting(key, guid)) end, 2_000)
+
+    # The desk again, while it runs: nothing.
+    use_code(key, guid, @desk)
+    Process.sleep(300)
+    assert running(key, guid, @code).count == 0
+    assert [@machine | _] = code_waiting(key, guid)
+
+    use_code(key, guid, @machine)
+    assert wait_until(fn -> match?(%{count: 3}, running(key, guid, @code)) end, 3_000)
+
+    # The round waits for the other three, one at a time: the machine and the units after the
+    # awaited one count nothing; each awaited one counts its points.
+    [next, later, last] = code_waiting(key, guid)
+    assert Enum.sort([next, later, last]) == Enum.sort(CrackingTheCode.units() -- [@machine])
+
+    for out_of_turn <- [@machine, later, last], do: use_code(key, guid, out_of_turn)
+    Process.sleep(300)
+    assert running(key, guid, @code).count == 3
+
+    count =
+      Enum.reduce([next, later, last], 3, fn unit, count ->
+        use_code(key, guid, unit)
+        count = count + CrackingTheCode.points(unit)
+        assert wait_until(fn -> running(key, guid, @code).count == count end, 2_000)
+        count
+      end)
+
+    # Then a new round, the machine first.
+    assert [@machine | _] = code_waiting(key, guid)
+    use_code(key, guid, @machine)
+    assert wait_until(fn -> running(key, guid, @code).count == count + 3 end, 2_000)
+  end
+
+  # A unit of the Eldan Excavation used, its client-side interaction passed.
+  defp use_code(key, guid, @machine),
+    do:
+      trigger(key, "DecryptionMachine", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @machine},
+        :activate
+      ])
+
+  defp use_code(key, guid, unit),
+    do: trigger(key, "CodeObject", :on_activate, [%{guid: guid}, %{creature_id: unit}, :activate])
+
+  # The units the code waits for, in order (the machine's script's state).
+  defp code_waiting(key, guid), do: script_state(key, "DecryptionMachine").waiting[guid]
+
+  defp script_state(key, name) do
+    %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == name))
+    {:ok, state} = Instance.scripts(key, {:state, id})
+    state
+  end
+
+  test "the Lopp Party: the incense starts Shiny Vind Chase, a vind run into counts while its spell is on the player",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "1", "344", "2"], state)
+    assert wait_until(fn -> length(units(key, @incense)) == 1 end, 5_000)
+
+    %{1 => %{area: area, challenges: [@vind_chase]}} =
+      HousingPlugs.challenge_plots(zone_state(key))
+
+    # The incense unit is the invisible man (the plot's map draws the hookah).
+    [incense] = units(key, @incense)
+    assert incense.entity.display_info == PlugChallenges.invisible_display()
+    assert PlugChallenges.inside?(area, position(incense))
+
+    {ix, iy, iz} = position(incense)
+    Instance.player_moved(key, guid, {ix, iy, iz + 1.5}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @vind_chase) end, 3_000)
+    assert units(key, @vind) == []
+
+    # The incense starts it: a vind at each spot, for this player alone, and its spell on the player.
+    use_incense(key, guid)
+    assert wait_until(fn -> running(key, guid, @vind_chase) != nil end, 3_000)
+    spots = ShinyVindChase.places(area)
+    assert wait_until(fn -> length(units(key, @vind)) == length(spots) end, 3_000)
+
+    for vind <- units(key, @vind) do
+      assert position(vind) in spots
+      assert Map.get(vind.spawn_def, :only_for) == guid
+    end
+
+    assert wait_until(fn -> has_aura?(key, guid, ShinyVindChase.incense_spell()) end, 3_000)
+
+    # Run into one: it counts and is gone.
+    [first | _] = units(key, @vind)
+    Instance.player_moved(key, guid, position(first), nil)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @vind_chase)) end, 3_000)
+    assert wait_until(fn -> length(units(key, @vind)) == length(spots) - 1 end, 3_000)
+    Instance.player_moved(key, guid, {ix, iy, iz + 1.5}, nil)
+
+    # Without the spell the vinds are out of the player's sight, and one run into counts nothing.
+    {:ok, _} = Instance.clear_auras(key, guid)
+    [second | _] = units(key, @vind)
+    assert wait_until(fn -> hidden?(key, guid, second) end, 3_000)
+    Instance.player_moved(key, guid, position(second), nil)
+    Process.sleep(600)
+    assert running(key, guid, @vind_chase).count == 1
+
+    # The incense again: the spell is back, the vinds too, and that one counts.
+    Instance.player_moved(key, guid, {ix, iy, iz + 1.5}, nil)
+    use_incense(key, guid)
+    assert wait_until(fn -> has_aura?(key, guid, ShinyVindChase.incense_spell()) end, 3_000)
+    assert wait_until(fn -> not hidden?(key, guid, second) end, 3_000)
+    Instance.player_moved(key, guid, position(second), nil)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @vind_chase)) end, 3_000)
+
+    # No one runs it any more: the vinds go.
+    :ok = Instance.activity(key, {:challenge, guid, :abandon, @vind_chase, 1})
+    assert wait_until(fn -> units(key, @vind) == [] end, 3_000)
+  end
+
+  defp use_incense(key, guid),
+    do:
+      trigger(key, "CelebratoryIncense", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @incense},
+        :activate
+      ])
+
+  test "the Bone Pit: the zapper starts That's the Spirit!, a spirit selected is dragged to a trapper and counts",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    {_reply, _state} = Commands.run(["plug", "5", "128"], state)
+
+    assert wait_until(
+             fn ->
+               length(units(key, @zapper)) == 1 and
+                 length(Enum.flat_map(ThatsTheSpirit.trappers(), &units(key, &1))) == 3 and
+                 length(units(key, @spirit)) == ThatsTheSpirit.spirit_count()
+             end,
+             5_000
+           )
+
+    %{5 => %{area: area, challenges: [@spirits]}} = HousingPlugs.challenge_plots(zone_state(key))
+    trappers = Enum.flat_map(ThatsTheSpirit.trappers(), &units(key, &1))
+
+    for u <- units(key, @zapper) ++ units(key, @spirit) ++ trappers,
+        do: assert(PlugChallenges.inside?(area, position(u)))
+
+    [zapper] = units(key, @zapper)
+    {zx, zy, zz} = position(zapper)
+    Instance.player_moved(key, guid, {zx + 1.0, zy, zz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @spirits) end, 3_000)
+
+    # A spirit selected before the challenge runs is not zapped.
+    [spirit | _] = units(key, @spirit)
+    Instance.set_target(key, guid, spirit.entity.guid)
+    Process.sleep(500)
+    assert script_state(key, "SpiritZapper").drags == %{}
+
+    # The zapper starts it and gives the gun; the spirit selected is zapped and follows.
+    use_zapper(key, guid)
+    assert wait_until(fn -> running(key, guid, @spirits) != nil end, 3_000)
+    assert wait_until(fn -> has_aura?(key, guid, ThatsTheSpirit.equipped()) end, 3_000)
+
+    # (the aura's DisguiseOutfit puts its ItemDisplay, a two-handed rifle, in the main weapon's slot)
+    assert {20, 2332, 0} in OutfitAuras.outfit_visuals(zone_state(key).player_info[guid])
+    assert zap_started?(guid, spirit.entity.guid)
+    assert %{^guid => %{spirit: dragged}} = script_state(key, "SpiritZapper").drags
+    assert dragged == spirit.entity.guid
+
+    # To a trapper: the spirit is taken and counts.
+    [trapper, other | _] = trappers
+    {tx, ty, tz} = position(trapper)
+    Instance.player_moved(key, guid, {tx + 1.0, ty, tz}, nil)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @spirits)) end, 5_000)
+    # (the trapper goes dark: its model's first state)
+    assert stand_state_sent?(trapper.entity.guid, PlugChallenges.trapper_dark(), 3_000)
+    # (still selected as it goes, it is not zapped again)
+    refute match?(%{^guid => %{spirit: ^dragged}}, script_state(key, "SpiritZapper").drags)
+
+    assert wait_until(
+             fn -> Enum.all?(units(key, @spirit), &(&1.entity.guid != dragged)) end,
+             3_000
+           )
+
+    # The next one to the same trapper, dark now: in its reach it counts nothing; to another, it
+    # counts (zapped again, still selected, if its drag ran out).
+    Instance.player_moved(key, guid, {zx + 1.0, zy, zz}, nil)
+    [next | _] = units(key, @spirit)
+    Instance.set_target(key, guid, next.entity.guid)
+    next_guid = next.entity.guid
+
+    assert wait_until(
+             fn ->
+               match?(%{^guid => %{spirit: ^next_guid}}, script_state(key, "SpiritZapper").drags)
+             end,
+             3_000
+           )
+
+    Instance.player_moved(key, guid, {tx + 1.0, ty, tz}, nil)
+
+    assert wait_until(
+             fn ->
+               BezgelorWorld.Script.Context.distance(spirit_at(key, next), {tx, ty, tz}) <=
+                 ThatsTheSpirit.trap_range()
+             end,
+             5_000
+           )
+
+    Process.sleep(3 * ThatsTheSpirit.watch_ms())
+    assert running(key, guid, @spirits).count == 1
+
+    {ox, oy, oz} = position(other)
+    Instance.player_moved(key, guid, {ox + 1.0, oy, oz}, nil)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @spirits)) end, 10_000)
+
+    # The first trapper is lit again once its dark time is over.
+    assert stand_state_sent?(
+             trapper.entity.guid,
+             PlugChallenges.trapper_lit(),
+             ThatsTheSpirit.dark_ms() + 3_000
+           )
+
+    # No one runs it any more: the gun goes.
+    :ok = Instance.activity(key, {:challenge, guid, :abandon, @spirits, 1})
+    assert wait_until(fn -> not has_aura?(key, guid, ThatsTheSpirit.equipped()) end, 3_000)
+  end
+
+  # Where a spirit is now, on its way (its last move's start and end are stored).
+  defp spirit_at(key, spirit) do
+    zs = zone_state(key)
+    now = System.monotonic_time(:millisecond)
+
+    case BezgelorWorld.Zone.Creatures.get(zs.zone_creatures, spirit.entity.guid, now) do
+      %{entity: %{position: {_, _, _} = p}} -> p
+      _ -> {1.0e9, 0.0, 1.0e9}
+    end
+  end
+
+  defp use_zapper(key, guid),
+    do:
+      trigger(key, "SpiritZapper", :on_activate, [
+        %{guid: guid},
+        %{creature_id: @zapper},
+        :plain
+      ])
+
+  # Was the unit's StandState `stand_state` sent to the player within `timeout` ms
+  # (ServerEntityStandState: the unit id, then the state in 4 bits)?
+  defp stand_state_sent?(unit, stand_state, timeout) do
+    receive do
+      {:"$gen_cast",
+       {:send_packet, :server_entity_stand_state, <<^unit::little-32, b, _::binary>>}}
+      when Bitwise.band(b, 0xF) == stand_state ->
+        true
+    after
+      timeout -> false
+    end
+  end
+
+  # Did the player start a cast of the Spirit Zapper at `target` within 3 s (ServerSpellStart)?
+  defp zap_started?(guid, target) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{spell4_id: 40_716, caster_id: ^guid, primary_target_id: ^target} -> true
+          _ -> zap_started?(guid, target)
+        end
+    after
+      3_000 -> false
+    end
   end
 
   defp has_aura?(key, guid, spell),

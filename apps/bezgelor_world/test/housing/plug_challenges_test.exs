@@ -188,11 +188,15 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
   alias BezgelorWorld.Scripts.Housing.{
     BathtubHooch,
     Bigpig,
+    CrackingTheCode,
     FlyingCubig,
     GroundingTheStorm,
     IceAnomalies,
     IceAnomaly,
     RiderOnTheStorm,
+    ShinyVind,
+    ShinyVindChase,
+    ThatsTheSpirit,
     WhenCubigsFly
   }
 
@@ -571,6 +575,119 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert anomaly.range == IceAnomalies.anomaly_range()
       assert anomaly.range_height == 0.0
       assert anomaly.sweep
+    end
+  end
+
+  describe "the Eldan Excavation, the Lopp Party and the Bone Pit" do
+    test "the Eldan Excavation's and the Lopp Party's units stand on a 1x2 plot, the Bone Pit's on a 1x1 plot" do
+      wide = PlugChallenges.area(@plot_six_socket)
+      square = PlugChallenges.area(@one_by_one_socket)
+
+      assert Enum.sort(for u <- PlugChallenges.layout(1882), do: u.creature_id) ==
+               Enum.sort([CrackingTheCode.desk() | CrackingTheCode.units()])
+
+      assert [%{creature_id: 42_280}] = PlugChallenges.layout(1961)
+
+      assert Enum.sort(for u <- PlugChallenges.layout(1701), do: u.creature_id) ==
+               Enum.sort([37_881 | ThatsTheSpirit.trappers()])
+
+      for {world, area} <- [{1882, wide}, {1961, wide}, {1701, square}],
+          unit <- PlugChallenges.layout(world) do
+        assert PlugChallenges.inside?(area, PlugChallenges.place(unit.offset, area)),
+               "#{world}: #{inspect(unit)}"
+      end
+
+      for offset <- ShinyVindChase.spots(),
+          do: assert(PlugChallenges.inside?(wide, PlugChallenges.place(offset, wide)))
+
+      for offset <- ThatsTheSpirit.pit(),
+          do: assert(PlugChallenges.inside?(square, PlugChallenges.place(offset, square)))
+    end
+
+    test "the Research Desk stands on the deck by the book crates, in reach from the machine" do
+      [desk] =
+        for u <- PlugChallenges.layout(1882), u.creature_id == CrackingTheCode.desk(), do: u
+
+      [machine] = for u <- PlugChallenges.layout(1882), u.creature_id == 37_741, do: u
+      {x, y, z} = desk.offset
+      {mx, _my, mz} = machine.offset
+
+      # The crates with books at (-7.66, 11.68): their collision spans about 1 m around that point;
+      # the deck's floor is at 1.53.
+      d = :math.sqrt((x + 7.66) ** 2 + (z - 11.68) ** 2)
+      assert d > 1.0 and d < 2.0
+      assert abs(y - 1.53) < 0.1
+
+      # A player at the machine reaches the desk too (both are used within 5 m): the recording's
+      # clock reads its full 1:40 with the machine's window already open.
+      assert :math.sqrt((x - mx) ** 2 + (z - mz) ** 2) < 4.0
+    end
+
+    test "the Spirit Trappers come lit; a dark one is in its model's first state" do
+      trappers =
+        for u <- PlugChallenges.layout(1701), u.creature_id in ThatsTheSpirit.trappers(), do: u
+
+      assert length(trappers) == 3
+      for t <- trappers, do: assert(t.opts == %{stand_state: PlugChallenges.trapper_lit()})
+
+      # StandState State2 (5) and State0 (3): AP_State2_Idle and AP_State0_Idle of the trapper's model.
+      assert {PlugChallenges.trapper_lit(), PlugChallenges.trapper_dark()} == {5, 3}
+    end
+
+    test "the code goes in rounds: the machine first, then the other three; 3, 2, 1 and 1 points" do
+      machine = CrackingTheCode.machine()
+      assert [^machine | rest] = CrackingTheCode.round()
+      assert Enum.sort(rest) == Enum.sort(CrackingTheCode.units() -- [machine])
+      assert CrackingTheCode.round(&Enum.reverse/1) == [machine, 37_743, 37_740, 37_742]
+
+      assert for(u <- [machine, 37_742, 37_740, 37_743], do: CrackingTheCode.points(u)) ==
+               [3, 2, 1, 1]
+
+      # The recording's order reached 20 at its eleventh use.
+      recorded = [machine, 37_740, 37_742, 37_743, machine, 37_742, 37_740, 37_743, machine]
+      assert Enum.sum(for u <- recorded ++ [37_740, 37_742], do: CrackingTheCode.points(u)) == 20
+    end
+
+    test "the incense is the invisible man beside the hookah, not in it" do
+      assert [%{offset: {x, y, z}, opts: opts}] = PlugChallenges.layout(1961)
+      assert opts == %{display_info: PlugChallenges.invisible_display()}
+      assert {x, y, z} == PlugChallenges.incense_spot()
+      assert y == 0.0
+
+      # The hookah's collision mesh: x -9.01..-5.29, z -23.64..-20.11 (the cell's prop).
+      refute x >= -9.01 and x <= -5.29 and z >= -23.64 and z <= -20.11
+      dx = max(max(-9.01 - x, x - -5.29), 0.0)
+      dz = max(max(-23.64 - z, z - -20.11), 0.0)
+      assert :math.sqrt(dx * dx + dz * dz) <= 1.0
+    end
+
+    test "a Shiny Vind is touched at its body, and on the way through" do
+      vind = ShinyVind.__script__()
+      assert vind.ids == [ShinyVindChase.vind()]
+      assert vind.range == ShinyVindChase.vind_range()
+      assert vind.range_height == 0.0
+      assert vind.sweep
+    end
+
+    test "a dragged spirit follows 2 m behind the player, and stays where it is when it is that close" do
+      assert ThatsTheSpirit.follow_point({0.0, 1.0, 0.0}, {10.0, -4.0, 0.0}) == {2.0, 1.0, 0.0}
+      assert ThatsTheSpirit.follow_point({0.0, 1.0, 0.0}, {0.0, 1.0, -6.0}) == {0.0, 1.0, -2.0}
+      assert ThatsTheSpirit.follow_point({0.0, 1.0, 0.0}, {2.4, 1.0, 0.0}) == nil
+
+      # A spirit 2 m behind a player who stands within 1.5 m of a trapper is in the trapper's reach.
+      assert ThatsTheSpirit.follow_m() + 1.5 <= ThatsTheSpirit.trap_range()
+    end
+
+    test "the spirits drift on the pit's floor, the trappers stand on the grass around it" do
+      for {_dx, dy, _dz} <- ThatsTheSpirit.pit(), do: assert(dy < -2.5)
+
+      for %{creature_id: id, offset: {x, y, z}} <- PlugChallenges.layout(1701),
+          id in ThatsTheSpirit.trappers() do
+        assert y >= 0.0
+        assert :math.sqrt(x * x + (z - 1.0) ** 2) >= 12.0
+      end
+
+      assert ThatsTheSpirit.spirit_count() <= length(ThatsTheSpirit.pit())
     end
   end
 end

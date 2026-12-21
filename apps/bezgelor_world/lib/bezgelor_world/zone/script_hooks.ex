@@ -1972,6 +1972,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # A player casts a spell at a unit, as if the player had pressed it: `{:player_cast, who, spell4_id, target}`
+  # (the Bone Pit's Spirit Zapper channel on the spirit the player selected, Scripts.Housing.ThatsTheSpirit).
+  defp apply_action(state, key, {:player_cast, who, spell4_id, target}, effect) do
+    case one(state, key, target) do
+      target_guid when is_integer(target_guid) ->
+        Enum.reduce(units(state, key, who), state, fn guid, state ->
+          if Map.has_key?(state.player_info, guid),
+            do:
+              effect.(
+                state,
+                {:player_cast, guid,
+                 %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}
+              ),
+            else: state
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   # A spell's visuals alone on players, each casting it on itself with no effect row run: `{:visual, who, spell4_id}`.
   # With `as_target: true` the player is listed as the cast's target too, so its target visuals play on them.
   defp apply_action(state, key, {:visual, who, spell4_id}, effect),

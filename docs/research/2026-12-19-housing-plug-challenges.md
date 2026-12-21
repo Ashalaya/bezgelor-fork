@@ -179,6 +179,60 @@ a red 10 s countdown (0:08.5; the challenge's area text is "Return to the Ice Po
 The lights stay still, low over the ice, one at a time, and a white burst of snow plays around the player at each
 one taken (0:16.6, 0:22).
 
+### Cracking the Code (632), Shiny Vind Chase (740) and That's the Spirit! (636): the client tables
+
+**Eldan Excavation (plug 306, 1x2).** Facing 2 draws the excavation (world 1882); facings 0, 1 and 3 name world
+1700 (an under-construction sign). Its four units are InvisibleMan in the client data, each used through a
+client-side interaction within 5 m, with the cast text the recording shows:
+
+* the Decryption Machine (37741, Spell4 40669, "Deciphering the Eldan Data"), a memory game ("Memorize and repeat
+  the pattern shown.", text 206334);
+* the Curious Power Module (37742, 40668, "Overloading the Curious Power Module"), a two-mark timing bar;
+* the Eldan Fragments (37740, 40667, "Examining the Eldan Fragments"), press and hold for 2 s;
+* the Ancient Eldan Statue (37743, 40671, "Inspecting the Ancient Eldan Statue"), rapid tap.
+
+The four hints of the recording are texts of the client: "Decipher the Eldan Data at the Decryption Machine!"
+(374633), "Overload the Curious Power Module!" (374583), "Examine the Eldan Fragments!" (374590) and "Inspect the
+Ancient Eldan Statue!" (374629). The four units can be used only while the challenge runs: each carries an
+animation prerequisite (14687, challenge 632 active), and the client offers no interaction on them otherwise. The
+Research Desk (41266, an invisible unit, "Analyzing Research Notes", 1.5 s, 5 m) carries the opposite prerequisite
+(16340: challenge 632 neither active nor on its cooldown), so it is the unit that starts the challenge; in the client
+test of 2026-12-20 no unit of the four could be used before the start. No row says in what order the units are
+named. The cell's props draw the objects of the recording: a bot reprogrammer under a small green powerfield sphere
+at the north end of a plank deck, a large Eldan panel lying at the deck's edge, a glowing pod at the bottom of a
+crater west of the deck, and a kneeling Eldan statue in a crater beside a Defiance generator. The desk and a
+powerfield (37768) of the plug are not seen in the recording.
+
+**Lopp Party (plug 344, 1x2).** Facing 2 draws the party (world 1961); facings 0, 1 and 3 name worlds 1877 and
+1700. The Celebratory Incense (42280) is drawn as the Lopp carrot hookah, a model the cell's props also place
+three times (5.3 m high, one among the benches at the north end under the lanterns). Its activate spell, Celebratory
+Incense (42746, "Inhaling", 1 s, 5 m), puts on its user for 45 s: Disorient (CCState 11), GravityMultiplier 0.35
+and JumpHeight 2.15 (UnitPropertyModifier), and a phase change. The Shiny Vind (42278) is the Vind model at
+modelScale 0.75 (about 0.8 m tall). The hint of the recording is text 389725; the Lopp lines heard in the
+recordings are texts 389397 to 389426.
+
+**The Bone Pit (plug 128, 1x1, world 1701 at every facing).** The cell is a pit about 16 m across and 4 m deep, a
+camp of crates, a chair and a tent on its west rim. The units:
+
+* the Spirit Zapper (37881, a two-handed bazooka model lying on the ground, "Use Spirit Zapper"): no activate spell;
+* the Spirit of the Darned (37810, a wind elemental at modelScale 0.7, Fodder, with an attached visual);
+* three Spirit Trappers (37868, 37873 and 37874, "Ghost Trap 1" to "3", a geothermal monitoring station at
+  modelScale 0.5);
+* Spirit Zapper (40716): castMethod 8 (a channel), 6 s with a pulse each second, 17 m, a 6 s recharge, its cast
+  group the spirits (TargetGroup 4674); a RavelSignal on the target (a signal to the server's script) and a
+  DisguiseOutfit on the caster for 6.5 s (the same rifle as below); its beam is a client missile
+  (Spell4ClientMissile 5216, the laser pickaxe beam, 6 s) drawn from the caster's tool slot; not interrupted by
+  movement; its caster text "Spirit Zapper locked on! Pull the Spirit into a Spirit Trapper!";
+* Spirit Zapper Equipped (46317): a DisguiseOutfit with no end, "Pull Spirits into Spirit Trappers!". Its outfit
+  is empty; its second field names an item display (2332, a two-handed rifle), which the client draws in the
+  primary weapon slot. Every DisguiseOutfit effect of the client that fills that field names a weapon display;
+* C636 Advance Challenge (40883): one effect on its caster, nothing more.
+
+The challenge is an Ability challenge whose target is Spirit Zapper (40716): the tracker's ability button of the
+recording. No client table gives the player that spell. The banner of the recording, "Use the Spirit Zapper to
+drag Spirits into active Spirit Trappers... for Science!" (text 438730), is named by no client table: the server
+sent it.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -232,8 +286,9 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   no plug is unlocked nowhere.
 * The plug's units are spawned on the plot when the plug is finished, and removed with it. Their offsets from the
   plug cell's centre are read from the plug's scenery and the recordings.
-* Gold Grab and This Ain't No Bathtub Hooch! are played as the recordings show. The other challenges are
-  unlocked on their plots, but their units are not placed yet, so they cannot be played.
+* The challenges below are played as the recordings show. The other challenges are unlocked on their plots, but
+  their units are not placed yet, so they cannot be played.
+* Gold Grab and This Ain't No Bathtub Hooch!: as the recordings show (designed-values.md).
 * Rider on the Storm: a player who walks into the funnel's foot is cast Dust Devil Swoop, and the client's own
   launch throws the player about 80 m up, over the 48.6 m funnel. The player steers down in low gravity past
   24 crystals around the funnel's upper half. A crystal counts when the player touches its model, also between
@@ -253,6 +308,22 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   appears elsewhere on the ice, at least 8 m away. The ice is slippery (Slippery Ice) for any player on it. The
   challenge's area is the ice and the ground about the scanner, so a player who leaves the ice for the grass is
   warned and fails after 10 s, as in the recording.
+* Cracking the Code: the use of the Research Desk starts it, and the Datachron names the Decryption Machine. The
+  desk stands on the deck in front of the crates with books beside the machine, so a player at the machine reaches
+  both. The code goes in rounds, the machine first and then the other three in a random order; the Datachron names
+  the unit it waits for, said by that unit. A use counts its points (3, 2, 1, 1) only when it is that unit; a use
+  out of turn counts nothing and the Datachron names the awaited unit again.
+* Shiny Vind Chase: the incense's use starts it and puts its spell on the player. 22 Shiny Vind appear for that
+  player alone, on the dance floor, on the grass around it and among the lantern strings, and are seen only while
+  the spell is on the player; using the incense again brings it back. A vind run or jumped into with the spell on
+  counts one and is gone.
+* That's the Spirit!: the zapper's use starts it, puts the gun in the player's hands (in place of the player's
+  weapon, and with the gathering tool not shown while it is held, so the zapper's beam is drawn) and shows the
+  banner. The trappers stand lit (their model's second state); a dark one goes back to its
+  first state and returns when lit again. Five
+  spirits drift about the pit. A running player who selects a spirit within 17 m casts the Spirit Zapper at it
+  and drags it for 6 s, the spirit following 2 m behind; brought within 3.5 m of a trapper that is not dark, it is
+  taken and counts one, and the trapper is dark for 15 s. A new spirit appears in the pit 5 s later.
 
 ## Tested in the client (2026-12-19)
 
@@ -271,6 +342,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   player recognised it as the sound remembered. A taken crystal now plays it: 29931 cast for its visuals alone,
   with the player listed as the cast's target and no effect, since the client plays a spell's target visuals only
   on a unit its Go lists (a first try that listed nobody played nothing).
+
+## Tested in the client (2026-12-20)
+
+* Shiny Vind Chase played as described: the incense showed the vinds and each vind touched counted.
+* Cracking the Code could not be started at first: none of its four units offered a use before the start. With
+  the Research Desk as the start it played; the desk's first place, 11.5 m from the machine, cost time, and it now
+  stands by the machine.
+* That's the Spirit! played; the player's sword stayed in hand until the zapper's DisguiseOutfit was read for its
+  weapon, and the trappers did not look lit in their first state. The zapper's beam was not drawn while the
+  character had a gathering tool equipped (a Laser Chainsaw), and was drawn once the tool was taken off: the beam
+  starts from the WeaponTool slot. The tool is now not shown while the zapper is held.
 
 ## Known differences and open questions
 
@@ -315,6 +397,22 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   anomalies appeared is not known beyond "over the ice"; here they appear at the discs' centres, at random, at
   least 8 m from the last. The snow burst is borrowed from the Halon Ring's Ice Anomaly Blast. Slippery Ice applies
   to any player on the ice, running the challenge or not; no table says when retail applied it.
+* What started Cracking the Code is not seen in the recording (the interface returns with the machine's window open
+  and the challenge running, the clock still at its full 1:40); here the Research Desk starts it, as its
+  prerequisite says, and it stands within reach of the machine for that reason; its spot is a guess. The rounds (the
+  machine first) fit the recorded order but are a rule of ours; what a failed interaction or a unit used out of turn
+  did in retail is not known. The units stand on the tops of their props' collision meshes, not yet checked in the
+  client.
+* The Shiny Vind's places and number are guesses; whether a vind moved, came back during a run, or was seen
+  without the incense's spell is not known. The incense's phase change is not built (the server has no phases):
+  here the vinds are shown and hidden with the spell instead. How high the incense's jump reaches in the client
+  (the high vinds are 4.5 to 5.5 m up) is not yet checked.
+* That's the Spirit!'s ability button is not shown, since the shortcut that names a challenge's ability was
+  withdrawn; selecting a spirit zaps it instead. A dark trapper shows its model's first state and a lit one its
+  second; that the second is the lit dish is a guess, since a trapper left in its first state did not look lit in
+  the client (2026-12-20). "You cannot do that yet" is not shown at a dark one. The trappers' places, the spirits'
+  number, the dark time and the respawn are guesses. The banner is an Urgent story panel; that retail used the same
+  window is an inference from its look.
 
 ## Sources
 
