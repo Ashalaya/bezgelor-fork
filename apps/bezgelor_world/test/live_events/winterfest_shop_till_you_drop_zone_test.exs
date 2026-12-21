@@ -35,6 +35,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   and checks that the run goes on to the showroom after the Shop.
   """
   use BezgelorWorld.ScriptCase, async: false
+  @moduletag timeout: 600_000
 
   # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
   # Bargain Basement (4609) is closed in the run; its plushie is a station's unit, so these tests play the
@@ -220,16 +221,23 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     end)
   end
 
-  # Walks to a gift and uses it, as a player does; the gift is gone from the floor once picked up.
+  # A state that should hold is checked after its time has passed: this waits until the clock reads `ms`.
+  defp now_ms, do: System.monotonic_time(:millisecond)
+  defp sleep_until(ms), do: Process.sleep(max(ms - now_ms(), 0))
+
+  # Walks to a gift and uses it, as a client does (a cast with a cast id); the gift is gone from the
+  # floor once picked up.
   defp pick_up(zone, player, creature_id, unit) do
     move(zone, player, unit.entity.position)
-    Instance.activate_unit(zone, player, unit.entity.guid, :plain)
+    # A gift's activate spell has a 250 ms cooldown: a client does not press again inside it.
+    Process.sleep(300)
+    Instance.activate_unit(zone, player, unit.entity.guid, :cast)
 
     gone = fn ->
       not Enum.any?(floor(zone, creature_id), &(&1.entity.guid == unit.entity.guid))
     end
 
-    eventually(gone, 5_000) ||
+    eventually(gone, 8_000) ||
       flunk("gift #{unit.entity.guid} stayed on the floor after its pickup")
   end
 
@@ -245,7 +253,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     before = count(zone, @shop_count)
     chest = chest(zone)
     move(zone, player, chest.entity.position)
-    Instance.activate_unit(zone, player, chest.entity.guid, :plain)
+    Instance.activate_unit(zone, player, chest.entity.guid, :cast)
     await_count(zone, @shop_count, before + expect)
   end
 
@@ -463,6 +471,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     # The same character comes back with empty hands: its two gifts were dropped when it left, so
     # its one new gift banks as one, not as three.
     back = enter_player(zone, id)
+    sleep_until(now_ms() + 1_000)
+    assert load_slows(zone, back) == [], "the leaver's slow came back with it: #{inspect(auras(zone, back))}"
     assert pick_up_some(zone, back, @light, 1) == 1
     bank_and_wait(zone, back, 1)
     assert count(zone, @shop_count) == before + 1
@@ -499,6 +509,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert eventually(fn -> @heavy_slow not in auras(zone, player) end, 5_000) ||
              flunk("the dead shopper kept the heavy slow: #{inspect(auras(zone, player))}")
 
+    assert eventually(fn -> meter_removed?(zone, player) end, 3_000),
+           "the dead shopper's meter was not taken off: #{inspect(actions(zone))}"
+
     Instance.death_admin(zone, player, :revive)
 
     # The load is gone: one light gift banks one, not the heavy gift as well.
@@ -521,6 +534,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     [light | _] = floor(zone, @light)
     pick_up(zone, player, @light, light)
     await_aura(zone, player, @heavy_slow)
+    seen = now_ms()
+    sleep_until(seen + 1_000)
+    assert @heavy_slow in auras(zone, player), "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
 
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
 
@@ -532,8 +548,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
            "the station ended with a load slow on the shopper: #{inspect(auras(zone, player))}"
 
-    assert eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000),
-           "the meter was not reset at the end: #{inspect(meter_values(zone, player))}"
+    assert eventually(fn -> meter_removed?(zone, player) end, 3_000),
+           "the meter was not taken off at the end: #{inspect(actions(zone))}"
 
     assert script_errors(zone) == []
   end
@@ -547,6 +563,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     [heavy | _] = floor(zone, @heavy)
     pick_up(zone, player, @heavy, heavy)
     await_aura(zone, player, @heavy_slow)
+    seen = now_ms()
+    sleep_until(seen + 1_000)
+    assert @heavy_slow in auras(zone, player), "the heavy slow was gone a second on: #{inspect(auras(zone, player))}"
 
     trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, @target}])
     await_status(zone, @shop_count, :succeeded)
@@ -554,8 +573,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
            "the met count left a load slow on a shopper: #{inspect(auras(zone, player))}"
 
-    assert eventually(fn -> List.last(meter_values(zone, player)) == 0.0 end, 3_000),
-           "the meter stayed up after the count: #{inspect(meter_values(zone, player))}"
+    assert eventually(fn -> meter_removed?(zone, player) end, 3_000),
+           "the meter stayed up after the count: #{inspect(actions(zone))}"
 
     assert script_errors(zone) == []
   end
@@ -771,6 +790,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
           actions(zone),
         do: h.meter
   end
+
+  # The Carrying Weight meter is taken off: its list is empty and the hazard is removed (as the
+  # radioactive pools end theirs), so no 0% bar stays on the screen.
+  defp meter_removed?(zone, guid), do: meter_action(zone, guid, ServerHazardAction.remove())
 
   defp meter_action(zone, guid, action) do
     Enum.any?(
@@ -1032,6 +1055,118 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     refute pad_aura?(zone, pad.entity.guid, @speed_aura),
            "a closed station's pad carries its aura"
 
+    assert script_errors(zone) == []
+  end
+
+  # An effect that should last is checked after time has passed, not right after it starts.
+  test "the boost holds for its 5 s: on at 1 s and at 4 s, and gone once the 5 s have run", %{id: id} do
+    zone = zone(4_336)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no boost on the crossing")
+    seen = now_ms()
+
+    sleep_until(seen + 1_000)
+    assert boost_of(zone, player) != nil,
+           "the boost was gone 1 s after the touch: #{inspect(auras(zone, player))}"
+
+    sleep_until(seen + 4_000)
+    assert boost_of(zone, player) != nil,
+           "the boost was gone 4 s after the touch: #{inspect(auras(zone, player))}"
+
+    assert eventually(fn -> boost_of(zone, player) == nil end, 3_000),
+           "the boost did not end"
+
+    ended = now_ms() - seen
+    assert ended >= 4_500, "the boost ended #{ended} ms after the touch, not after its 5 s"
+    assert script_errors(zone) == []
+  end
+
+  test "a load's slow holds for as long as the load is carried, and the chest takes it off", %{
+    id: id
+  } do
+    zone = zone(4_337)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    await_aura(zone, player, @light_slow)
+    seen = now_ms()
+
+    sleep_until(seen + 1_000)
+    assert @light_slow in auras(zone, player),
+           "the slow was gone 1 s after the pickup: #{inspect(auras(zone, player))}"
+
+    sleep_until(seen + 5_000)
+    assert @light_slow in auras(zone, player),
+           "the slow was gone 5 s after the pickup: #{inspect(auras(zone, player))}"
+
+    bank_and_wait(zone, player, 1)
+    assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
+           "the chest left a slow on the shopper: #{inspect(auras(zone, player))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the drop-off chest's cast takes its row's 2 s", %{id: id} do
+    zone = zone(4_338)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+
+    chest = chest(zone)
+    move(zone, player, chest.entity.position)
+    started = now_ms()
+    Instance.activate_unit(zone, player, chest.entity.guid, :cast)
+    await_count(zone, @shop_count, 1)
+    took = now_ms() - started
+
+    assert took >= 1_500 and took <= 2_500,
+           "the chest's cast took #{took} ms; its activateSpellCastTime row says 2000 ms"
+  end
+
+  test "after the run's end the pads are dark: a run across one gives no boost, and the aura is gone", %{
+    id: id
+  } do
+    zone = zone(4_339)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [pad | _] = floor(zone, @speed_pad)
+    assert eventually(fn -> pad_aura?(zone, pad.entity.guid, @speed_aura) end, 3_000)
+
+    trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
+
+    assert eventually(fn -> not pad_aura?(zone, pad.entity.guid, @speed_aura) end, 3_000),
+           "the pad kept its aura after the station ended"
+
+    {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    Process.sleep(800)
+
+    refute boost_of(zone, player), "a pad after the run's end boosted: #{inspect(auras(zone, player))}"
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who joins after the station opens finds the pads lit", %{id: id} do
+    zone = zone(4_340)
+    first = enter_player(zone, id)
+    open_shop(zone, first)
+
+    [pad | _] = floor(zone, @speed_pad)
+    {_id, _late} = another_player(zone, 3)
+
+    assert eventually(fn -> pad_aura?(zone, pad.entity.guid, @speed_aura) end, 3_000),
+           "a late joiner found the pad unlit"
+
+    sleep_until(now_ms() + 1_000)
+    assert pad_aura?(zone, pad.entity.guid, @speed_aura), "the pad's aura went out after a late join"
     assert script_errors(zone) == []
   end
 end
