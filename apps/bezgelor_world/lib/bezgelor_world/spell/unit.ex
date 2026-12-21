@@ -158,7 +158,8 @@ defmodule BezgelorWorld.Spell.Unit do
   (`Zone.CreatureCombat.aggro_target/3`), with the same values, and none of the rest: building the
   whole unit works out every property of the creature's level (`CreatureProperties.properties/2`), a few
   hundred microseconds, once per creature near a player on every idle tick. `hit_radius` is the
-  creature's `hit_radius/1` when the caller already knows it.
+  creature's `hit_radius/1` when the caller already knows it. A spawn that gives its own (`:hit_radius` in
+  its spawn def, a designed spawn's) keeps it, as in `from_creature/1`.
   """
   @spec aggro_fields(map(), float() | nil) :: map()
   def aggro_fields(%{entity: entity} = creature_state, hit_radius \\ nil) do
@@ -168,7 +169,7 @@ defmodule BezgelorWorld.Spell.Unit do
 
     %{
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
-      hit_radius: hit_radius || hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius || hit_radius(entity.creature_id),
       scene_prop?: spawn_def[:scene_prop] == true,
       corpse?: spawn_def[:corpse] == true,
       faction: faction,
