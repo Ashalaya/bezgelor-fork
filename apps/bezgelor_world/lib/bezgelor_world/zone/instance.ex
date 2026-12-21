@@ -6406,7 +6406,9 @@ defmodule BezgelorWorld.Zone.Instance do
           # An evading creature rejects damage even if the tick rolled a result.
           evading? = Map.get(victim, :evading?, false)
 
-          Enum.reduce(Caster.periodic_tick(aura, victim, opts), state, fn
+          ticked = with_live_creature_lookup(aura, state)
+
+          Enum.reduce(Caster.periodic_tick(ticked, victim, opts), state, fn
             {:to_all, opcode, data}, state ->
               send_near_unit(state, guid, opcode, data)
               state
@@ -6471,6 +6473,15 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     end)
   end
+
+  # A periodic aura's caster is stored without the creature lookup (`Spell.Unit.storable/1`): it gets a
+  # current one for this tick.
+  defp with_live_creature_lookup(%{periodic: %{caster: %{} = caster}} = aura, state) do
+    live = Map.put(caster, :creature_near?, creature_near_fun(state))
+    put_in(aura.periodic.caster, live)
+  end
+
+  defp with_live_creature_lookup(aura, _state), do: aura
 
   # Retain proc ancestry for these tick events without changing ordinary damage procs.
   defp periodic_proc_source(%{periodic: periodic}, source),

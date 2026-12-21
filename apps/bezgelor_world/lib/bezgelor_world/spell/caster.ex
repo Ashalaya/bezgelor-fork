@@ -5914,7 +5914,7 @@ defmodule BezgelorWorld.Spell.Caster do
         periodic: %{
           effect: effect,
           spell4: spell4,
-          caster: attacker(caster_unit),
+          caster: attacker(BezgelorWorld.Spell.Unit.storable(caster_unit)),
           tick_ms: effect.tickTime,
           root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)
         }

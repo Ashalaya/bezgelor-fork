@@ -966,8 +966,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     |> Enum.uniq()
   end
 
-  defp periodic(kind, effect, spell4, caster),
-    do: %{kind: kind, effect: effect, spell4: spell4, caster: attacker(caster), tick_ms: effect.tickTime}
+  # The aura stores the smaller caster (`Spell.Unit.storable/1`).
+  defp periodic(kind, effect, spell4, caster) do
+    stored = caster |> BezgelorWorld.Spell.Unit.storable() |> attacker()
+    %{kind: kind, effect: effect, spell4: spell4, caster: stored, tick_ms: effect.tickTime}
+  end
 
   defp attacker(unit) do
     Map.merge(%{level: 1, health: 0, max_health: 0, shield: 0, max_shield: 0, properties: %{}}, unit)
