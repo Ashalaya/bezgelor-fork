@@ -215,6 +215,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
 
   describe "walking into each closed station's area, unit by unit" do
     setup do
+      BezgelorWorld.SuperMallOpen.open()
       Stations.check!()
       :ok
     end

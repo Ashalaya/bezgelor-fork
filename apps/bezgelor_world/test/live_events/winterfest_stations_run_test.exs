@@ -33,6 +33,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
     |> Enum.frequencies_by(& &1.creature_id)
   end
 
+  # These two are red while a station of the list is closed: they are what its opening has to turn green.
+  test "each station joins the draw: a drawn run plays its gather and its main objective" do
+    seqs = for seed <- 1..300, do: Run.draw(definition(), seed).sequence
+
+    for {station, gather, main, _units} <- @stations do
+      drawn = Enum.filter(seqs, &(gather in List.flatten(&1)))
+
+      assert drawn != [], "#{station} (gather #{gather}) is never drawn in 300 runs"
+
+      assert Enum.all?(drawn, fn seq -> main in List.flatten(seq) end),
+             "#{station}: a drawn run plays its gather but not its main objective #{main}"
+    end
+  end
+
+  test "a finished station is one the run may draw, and each is in the run's pool" do
+    pool = Run.pool(definition()) |> Enum.map(&hd/1)
+
+    for {station, gather, _main, _units} <- @stations do
+      assert gather in pool, "#{station}: its gather #{gather} is not among the finished stations"
+    end
+  end
+
   test "each station is open when the run finishes it, and closed when it does not" do
     definition = definition()
     finished = definition.run.finished
