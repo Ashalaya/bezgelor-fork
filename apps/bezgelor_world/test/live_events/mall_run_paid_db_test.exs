@@ -406,7 +406,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     on_exit(fn -> BezgelorWorld.WorldManager.unregister_session(account.id, session) end)
 
     kill(zone, player, probe)
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
 
     assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
              flunk("the live member was paid #{cold_cash(id)} ColdCash, not 30")
@@ -463,7 +463,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     on_exit(fn -> BezgelorWorld.WorldManager.unregister_session(account.id, session) end)
 
     kill(zone, player, probe)
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
 
     assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
              flunk("the live member was paid #{cold_cash(id)} ColdCash, not 30")
@@ -536,7 +536,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     hd(alive(zone, @probe))
   end
 
-  test "a player who leaves in the last second before the tick is paid the whole gold run, once",
+  test "a player who loses the connection in the last second before the tick is paid the whole gold run, once",
        %{account: account, character: character} do
     id = character.id
     zone = zone()
@@ -664,7 +664,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a Signature account that leaves in the last second is paid the same 37 as the zone pays",
+  test "a Signature account that loses the connection in the last second is paid the same 37 as the zone pays",
        %{account: account, character: character} do
     make_signature(account)
     id = character.id
@@ -749,7 +749,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a bronze run pays 10 ColdCash and the Promotional Pack (85133), and no Bonus Bag",
+  test "a run that wins every bonus pays gold in the database: 30 ColdCash and the Bonus Bag (85134), no Pack",
        %{character: character} do
     id = character.id
     zone = zone()
@@ -762,15 +762,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       )
 
     play_run(zone, player)
-    assert {:bronze, 10} = Stations.medal_pay(zone)
 
-    assert eventually(fn -> cold_cash(id) == 10 end, 5_000) ||
-             flunk("the bronze run paid #{cold_cash(id)} ColdCash, not 10")
+    # Every bonus is won (the run's points are all of its pool), so the run is gold, not bronze.
+    assert {:gold, 30} = Stations.medal_pay(zone)
 
-    assert eventually(fn -> pack_count(id) == 1 end, 5_000) ||
-             flunk("the bronze run left #{pack_count(id)} Promotional Packs, not 1")
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the gold run paid #{cold_cash(id)} ColdCash, not 30")
 
-    assert bag_count(id) == 0, "the bronze run gave a Bonus Bag"
+    assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
+             flunk("the gold run left #{bag_count(id)} Bonus Bags, not 1")
+
+    assert pack_count(id) == 0, "the gold run gave a Promotional Pack"
     leave(zone, player)
     assert script_errors(zone) == []
   end
