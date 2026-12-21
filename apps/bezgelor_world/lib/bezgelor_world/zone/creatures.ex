@@ -56,6 +56,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # `active` is the set of fighters (combat or evade) and `autonomous` the creatures that can act with no player
   # near (`autonomous?/1`); the culled tick (`tick/4`) reads them, put/2 and drop/2 keep them. Both are maps
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
+  #
+  # `by_creature` is the units of each creature, creature_id => %{guid => true} (`units_by_creature/1`), kept by
+  # put/2 and drop/2 from the first spawn on, or nil in a struct not made by new/1.
   defstruct world_id: nil,
             creatures: %{},
             loaded: false,
@@ -64,7 +67,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             grid_cells: %{},
             grid_mobile: %{},
             active: nil,
-            autonomous: nil
+            autonomous: nil,
+            by_creature: nil
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -82,7 +86,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc "No creatures yet, for `world_id`."
   @spec new(non_neg_integer() | nil) :: t()
-  def new(world_id), do: %__MODULE__{world_id: world_id, grid: %{}, active: %{}, autonomous: %{}}
+  def new(world_id),
+    do: %__MODULE__{world_id: world_id, grid: %{}, active: %{}, autonomous: %{}, by_creature: %{}}
 
   # -- spawning -------------------------------------------------------------------
 
@@ -118,10 +123,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp excluding(spawns, exclude),
     do: Enum.reject(spawns, &MapSet.member?(exclude, &1.creature_id))
 
-  defp with_entity_types(spawns, nil), do: spawns
-  defp with_entity_types(spawns, types) when map_size(types) == 0, do: spawns
+  @doc false
+  # The spawns of the creatures in `types` (`%{creature_id => entity_type}`) given that entity type.
+  def with_entity_types(spawns, nil), do: spawns
+  def with_entity_types(spawns, types) when map_size(types) == 0, do: spawns
 
-  defp with_entity_types(spawns, types) do
+  def with_entity_types(spawns, types) do
     Enum.map(spawns, fn s ->
       case Map.fetch(types, s.creature_id) do
         {:ok, type} -> Map.put(s, :entity_type, type)
@@ -130,31 +137,34 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
+  # The world's spawn list stored for this node (Zone.SpawnDefs), shared by its zones, or, when there is
+  # none, built here. The stored list has the `entity_types:` applied (they change a definition before
+  # VehicleSeats.mark/2 reads it), so each set of them has its own list.
   defp load_world_spawns(%__MODULE__{world_id: world_id} = cs, exclude, entity_types) do
+    case BezgelorWorld.Zone.SpawnDefs.fetch(world_id, entity_types) do
+      {:ok, %{defs: defs, designed: designed}} ->
+        spawns = excluding(defs, exclude)
+
+        {count, cs} = spawn_from_definitions(cs, spawns)
+        cs = spawn_harvest_companions(cs, spawns)
+
+        Logger.info(
+          "Loaded #{count} creature spawns for world #{world_id} (#{designed} designed)"
+        )
+
+        {count, %{cs | loaded: true}}
+
+      :uncached ->
+        load_world_spawns_here(cs, exclude, entity_types)
+    end
+  end
+
+  defp load_world_spawns_here(%__MODULE__{world_id: world_id} = cs, exclude, entity_types) do
     case world_spawn_defs(world_id) do
       {:ok, defs, designed} ->
         # A designed spawn on a captured one of its creature, or a capture twice, would be two
         # units in one place (SpawnOverlap): the data test keeps the files clean, this is the net.
-        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
-        {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
-
-        if variants != [] do
-          dropped =
-            variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
-
-          Logger.info(
-            "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
-              "two copies of one NPC (#{dropped} dropped, one kept)"
-          )
-        end
-
-        for {kept, dropped, distance} <- overlaps do
-          Logger.warning(
-            "[Spawns] world #{world_id}: creature #{dropped.creature_id} spawned twice " <>
-              "(#{Float.round(distance, 3)} m apart, #{if(dropped[:designed], do: "designed", else: "captured")} one dropped)",
-            creature_id: kept.creature_id
-          )
-        end
+        defs = reject_overlapping(world_id, defs)
 
         spawns = defs |> excluding(exclude) |> with_entity_types(entity_types)
 
@@ -171,6 +181,34 @@ defmodule BezgelorWorld.Zone.Creatures do
         Logger.debug("No spawn data found for world #{world_id}")
         {0, %{cs | loaded: true}}
     end
+  end
+
+  @doc false
+  # `defs` without the spawns SpawnOverlap drops, which are logged: copies of one NPC as one info
+  # line, any other overlap as a warning each. Zone.SpawnDefs builds its stored list with it too.
+  def reject_overlapping(world_id, defs) do
+    {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
+    {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
+
+    if variants != [] do
+      dropped =
+        variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
+
+      Logger.info(
+        "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
+          "two copies of one NPC (#{dropped} dropped, one kept)"
+      )
+    end
+
+    for {kept, dropped, distance} <- overlaps do
+      Logger.warning(
+        "[Spawns] world #{world_id}: creature #{dropped.creature_id} spawned twice " <>
+          "(#{Float.round(distance, 3)} m apart, #{if(dropped[:designed], do: "designed", else: "captured")} one dropped)",
+        creature_id: kept.creature_id
+      )
+    end
+
+    defs
   end
 
   defp variant_pair?({kept, dropped, _distance}), do: kept.creature_id != dropped.creature_id
@@ -598,6 +636,18 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc """
+  The Creature2 ids of the units among `guids` that stand in this zone (`nil` for a unit that is not a
+  creature of it): a spell's hit list as Creature2 ids, for rules that name creatures rather than units.
+  """
+  @spec creature_ids(t(), [non_neg_integer()]) :: [non_neg_integer()]
+  def creature_ids(%__MODULE__{} = cs, guids) do
+    for guid <- guids,
+        id = creature_id(Map.get(cs.creatures, guid)),
+        is_integer(id) and id > 0,
+        do: id
+  end
+
   @doc "Every creature (as stored)."
   @spec list(t()) :: [creature_state()]
   def list(%__MODULE__{} = cs), do: Map.values(cs.creatures)
@@ -605,6 +655,19 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc "How many creatures."
   @spec count(t()) :: non_neg_integer()
   def count(%__MODULE__{} = cs), do: map_size(cs.creatures)
+
+  @doc """
+  The units of each creature in the map (dead ones included): `%{creature_id => %{guid => true}}`, without the
+  creatures that have none. Read from the index; a map without one (a fixture) is walked.
+  """
+  @spec units_by_creature(t() | map()) :: %{non_neg_integer() => %{non_neg_integer() => true}}
+  def units_by_creature(%{by_creature: index}) when is_map(index), do: index
+
+  def units_by_creature(%{creatures: creatures}),
+    do:
+      Enum.reduce(creatures, %{}, fn {guid, c}, index ->
+        file_unit(index, guid, creature_id(c))
+      end)
 
   @doc """
   Live creatures within range of a position, where they are now. With
@@ -1006,6 +1069,39 @@ defmodule BezgelorWorld.Zone.Creatures do
         {target, _} <- threat,
         into: MapSet.new(),
         do: target
+  end
+
+  @doc """
+  Every creature takes `unit` off its threat list (Void Slip). Only a fighter has one (combat, or an evade on its
+  way home), so only the fighters are asked; a set without their index is walked.
+  """
+  @spec forget(t(), non_neg_integer()) :: t()
+  def forget(%__MODULE__{creatures: creatures} = cs, unit) do
+    for guid <- Map.keys(Map.get(cs, :active) || creatures),
+        %{ai: %{threat_table: %{^unit => _}}} <- [Map.get(creatures, guid)],
+        reduce: cs do
+      cs -> update(cs, guid, fn c -> update_in(c.ai.threat_table, &Map.delete(&1, unit)) end)
+    end
+  end
+
+  @doc """
+  Threat handed over by a ThreatTransfer aura: `unit` goes onto the creature's list (as a healer does) if it is
+  not on it. Only while the creature fights: one killed by the hit, or one that never fights, has no list.
+  """
+  @spec transfer_threat(t(), non_neg_integer(), non_neg_integer(), non_neg_integer(), integer()) ::
+          t()
+  def transfer_threat(%__MODULE__{} = cs, guid, unit, amount, now) do
+    update(cs, guid, fn
+      %{ai: %{state: :combat}} = c ->
+        c
+        |> update_in([Access.key(:ai), Access.key(:threat_table)], fn list ->
+          Map.update(list, unit, amount, &(&1 + amount))
+        end)
+        |> CreatureCombat.touch(unit, now)
+
+      c ->
+        c
+    end)
   end
 
   @doc "Is the creature alive (targetable)?"
@@ -2475,26 +2571,36 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # -- spawning from static data ----------------------------------------------------
 
+  # The creatures of one call share their data-built templates (`data_template/3`): one per
+  # Creature2 id and level, which nothing changes after spawn.
   defp spawn_from_definitions(cs, spawn_defs) do
-    spawn_defs
-    # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
-    |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
-    |> Enum.reduce({0, cs}, fn spawn_def, {count, cs} ->
-      case spawn_creature_from_def(spawn_def, cs.world_id) do
-        {:ok, creature_state} ->
-          {count + 1, put(cs, creature_state)}
+    {count, cs, _templates} =
+      spawn_defs
+      # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
+      |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
+      |> Enum.reduce({0, cs, %{}}, fn spawn_def, {count, cs, templates} ->
+        case spawn_creature_from_def(spawn_def, cs.world_id, templates) do
+          {:ok, creature_state, templates} ->
+            {count + 1, put(cs, creature_state), templates}
 
-        {:error, reason} ->
-          Logger.warning(
-            "Failed to spawn creature #{spawn_def.creature_id} at #{inspect(spawn_def.position)}: #{inspect(reason)}"
-          )
+          {:error, reason} ->
+            Logger.warning(
+              "Failed to spawn creature #{spawn_def.creature_id} at #{inspect(spawn_def.position)}: #{inspect(reason)}"
+            )
 
-          {count, cs}
-      end
-    end)
+            {count, cs, templates}
+        end
+      end)
+
+    {count, cs}
   end
 
   defp spawn_creature_from_def(spawn_def, world_id) do
+    with {:ok, creature_state, _templates} <- spawn_creature_from_def(spawn_def, world_id, %{}),
+         do: {:ok, creature_state}
+  end
+
+  defp spawn_creature_from_def(spawn_def, world_id, templates) do
     creature_id = spawn_def.creature_id
     # A vehicle (the Exile Stinger) is created as one, so the client offers to board it.
     spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
@@ -2503,11 +2609,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     [x, y, z] = spawn_def.position
     position = {x, y, z}
 
-    case get_creature_template(creature_id, spawn_def) do
+    case get_creature_template(creature_id, spawn_def, templates) do
       {:error, reason} ->
         {:error, reason}
 
-      {:ok, template, display_info, outfit_info} ->
+      {:ok, template, display_info, outfit_info, templates} ->
         # A unit whose guid its spawner already named (a ground cast's field unit, Spell.FieldUnit).
         guid = spawn_def[:guid] || WorldManager.generate_guid(:creature)
 
@@ -2569,8 +2675,29 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: Map.put(creature_state, :door_open, true),
             else: creature_state
 
-        {:ok, CreatureRest.spawned(creature_state)}
+        {:ok, CreatureRest.spawned(creature_state), templates}
     end
+  end
+
+  @doc false
+  # A spawn definition with the steps of spawn_creature_from_def/2 that read only the definition and the
+  # data, in its order: the vehicle mark, the event unit's checklist index, the interrupt armor when the
+  # spawn names its own level (otherwise the level is the unit's draw, and the armor waits for it), the
+  # vendor flag and the scene prop marks. Zone.SpawnDefs stores definitions this way; on one of them each
+  # step in spawn_creature_from_def/2 puts what is already there and returns the definition itself.
+  def prepare_def(%{creature_id: creature_id} = spawn_def) do
+    spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
+    spawn_def = BezgelorWorld.Quest.ChecklistIndex.event_unit(spawn_def)
+
+    spawn_def =
+      case spawn_level(spawn_def, nil) do
+        nil -> spawn_def
+        level -> with_table_armor(spawn_def, creature_id, level)
+      end
+
+    spawn_def
+    |> Map.put(:vendor, vendor?(creature_id))
+    |> BezgelorWorld.Zone.SceneProps.mark(creature_id)
   end
 
   # The facing a spawn was captured with (NexusForever creature.Rotation: yaw,
@@ -2848,13 +2975,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # Creature template: a hardcoded test template, else built from BezgelorData.
-  # Returns {:ok, template, display_info, outfit_info} or {:error, reason}.
-  defp get_creature_template(creature_id, spawn_def) do
+  # Returns {:ok, template, display_info, outfit_info, templates} or {:error, reason}; `templates`
+  # holds the data-built templates made so far, by {creature_id, level} (`data_template/3`).
+  defp get_creature_template(creature_id, spawn_def, templates) do
     case CreatureTemplate.get(creature_id) do
       nil ->
         case BezgelorData.get_creature(creature_id) do
-          {:ok, creature_data} -> build_template_from_data(creature_id, creature_data, spawn_def)
-          :error -> {:error, :template_not_found}
+          {:ok, creature_data} ->
+            build_template_from_data(creature_id, creature_data, spawn_def, templates)
+
+          :error ->
+            {:error, :template_not_found}
         end
 
       template ->
@@ -2863,53 +2994,31 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: spawn_def.display_info,
             else: template.display_info
 
-        {:ok, template, display_info, spawn_def[:outfit_info] || 0}
+        {:ok, template, display_info, spawn_def[:outfit_info] || 0, templates}
     end
   end
 
-  # A CreatureTemplate-compatible struct from BezgelorData. Its health and
-  # damage are placeholders: the spawn's level and CreatureLevel-based
-  # properties are what the client sees and spells use. Its level is what a
-  # spawn without a captured Level stat gets: the Creature2 row's
-  # minLevel..maxLevel (`CreatureProperties.level/1`), the tier's band only for
-  # a row that names none. The band alone made a level 5 holdout's attackers
-  # level 9 and 10 (bez-450).
-  defp build_template_from_data(creature_id, creature_data, spawn_def) do
+  # The spawn's draws, then its template. The level (a Creature2 row's range, else the tier's
+  # band), the display (one of the display group's) and the outfit are drawn per spawn, in
+  # that order, as when each creature built its own template; the display and outfit go to the
+  # entity only. The template is the one made for this creature id and level, if any.
+  defp build_template_from_data(creature_id, creature_data, spawn_def, templates) do
     tier_id = Map.get(creature_data, :tier_id, 1)
-    difficulty_id = Map.get(creature_data, :difficulty_id, 1)
     level = BezgelorWorld.CreatureProperties.level(creature_id) || tier_to_level(tier_id)
-    {damage_min, damage_max} = calculate_damage(level, difficulty_id)
-    ai_type = archetype_to_ai_type(Map.get(creature_data, :archetype_id, 0))
 
-    template = %CreatureTemplate{
-      id: creature_id,
-      name: get_creature_name(creature_data),
-      level: level,
-      max_health: calculate_max_health(tier_id, difficulty_id, level),
-      faction: :hostile,
-      # Creature2 names a display *group*; the entity packet carries one of its
-      # Creature2DisplayInfo ids (by weight). Sending the group id drew script
-      # spawns as the client's placeholder symbol (2026-10-12).
-      display_info:
-        BezgelorData.Store.display_info_for_group(
-          Map.get(creature_data, :display_group_id, 0),
-          :rand.uniform()
-        ),
-      ai_type: ai_type,
-      aggro_range: if(ai_type == :aggressive, do: 15.0, else: 0.0),
-      leash_range: 40.0,
-      respawn_time: 60_000,
-      xp_reward: level * 10,
-      loot_table_id: nil,
-      damage_min: damage_min,
-      damage_max: damage_max,
-      attack_speed: 2000
-    }
+    # Creature2 names a display *group*; the entity packet carries one of its
+    # Creature2DisplayInfo ids (by weight). Sending the group id drew script
+    # spawns as the client's placeholder symbol (2026-10-12).
+    group_display_info =
+      BezgelorData.Store.display_info_for_group(
+        Map.get(creature_data, :display_group_id, 0),
+        :rand.uniform()
+      )
 
     display_info =
       if spawn_def[:display_info] && spawn_def.display_info > 0,
         do: spawn_def.display_info,
-        else: template.display_info
+        else: group_display_info
 
     # outfit_group_id names the creature's clothing group; the packet carries
     # one of its Creature2OutfitInfo ids
@@ -2922,7 +3031,52 @@ defmodule BezgelorWorld.Zone.Creatures do
             :rand.uniform()
           )
 
-    {:ok, template, display_info, outfit_info}
+    {template, templates} =
+      case Map.fetch(templates, {creature_id, level}) do
+        {:ok, template} ->
+          {template, templates}
+
+        :error ->
+          template = data_template(creature_id, creature_data, level)
+          {template, Map.put(templates, {creature_id, level}, template)}
+      end
+
+    {:ok, template, display_info, outfit_info, templates}
+  end
+
+  # A CreatureTemplate-compatible struct from BezgelorData. Its health and
+  # damage are placeholders: the spawn's level and CreatureLevel-based
+  # properties are what the client sees and spells use. Its level is what a
+  # spawn without a captured Level stat gets: the Creature2 row's
+  # minLevel..maxLevel (`CreatureProperties.level/1`), the tier's band only for
+  # a row that names none. The band alone made a level 5 holdout's attackers
+  # level 9 and 10 (bez-450).
+  #
+  # It depends only on the creature id and the level, so the creatures of one id and level share
+  # it. Its display_info stays 0: the display drawn for a spawn is the entity's.
+  defp data_template(creature_id, creature_data, level) do
+    tier_id = Map.get(creature_data, :tier_id, 1)
+    difficulty_id = Map.get(creature_data, :difficulty_id, 1)
+    {damage_min, damage_max} = calculate_damage(level, difficulty_id)
+    ai_type = archetype_to_ai_type(Map.get(creature_data, :archetype_id, 0))
+
+    %CreatureTemplate{
+      id: creature_id,
+      name: get_creature_name(creature_data),
+      level: level,
+      max_health: calculate_max_health(tier_id, difficulty_id, level),
+      faction: :hostile,
+      display_info: 0,
+      ai_type: ai_type,
+      aggro_range: if(ai_type == :aggressive, do: 15.0, else: 0.0),
+      leash_range: 40.0,
+      respawn_time: 60_000,
+      xp_reward: level * 10,
+      loot_table_id: nil,
+      damage_min: damage_min,
+      damage_max: damage_max,
+      attack_speed: 2000
+    }
   end
 
   defp get_creature_name(creature_data) do
@@ -3019,6 +3173,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp put(cs, creature_state) do
     guid = creature_state.entity.guid
     old = Map.get(cs.creatures, guid)
+    cs = refile_unit(cs, guid, creature_id(old), creature_id(creature_state))
 
     grid_index(
       index_entries(%{cs | creatures: Map.put(cs.creatures, guid, creature_state)}, guid, creature_state),
@@ -3028,6 +3183,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp drop(cs, guid) do
+    cs = refile_unit(cs, guid, creature_id(Map.get(cs.creatures, guid)), nil)
+
     cs = %{
       cs
       | creatures: Map.delete(cs.creatures, guid),
@@ -3035,6 +3192,37 @@ defmodule BezgelorWorld.Zone.Creatures do
     }
 
     grid_delete(drop_entries(cs, guid), guid)
+  end
+
+  # `by_creature`: unit `guid` was of creature `old` and is of `new` now (nil: not in the map, or no creature id).
+  defp refile_unit(cs, _guid, same, same), do: cs
+
+  defp refile_unit(cs, guid, old, new) do
+    case Map.get(cs, :by_creature) do
+      index when is_map(index) ->
+        %{cs | by_creature: index |> unfile_unit(guid, old) |> file_unit(guid, new)}
+
+      _ ->
+        cs
+    end
+  end
+
+  defp file_unit(index, _guid, nil), do: index
+
+  defp file_unit(index, guid, creature_id),
+    do: Map.update(index, creature_id, %{guid => true}, &Map.put(&1, guid, true))
+
+  defp unfile_unit(index, guid, creature_id) do
+    case index do
+      %{^creature_id => units} when is_map_key(units, guid) and map_size(units) == 1 ->
+        Map.delete(index, creature_id)
+
+      %{^creature_id => units} ->
+        Map.put(index, creature_id, Map.delete(units, guid))
+
+      _ ->
+        index
+    end
   end
 
   defp drop_entries(cs, guid) do
@@ -3087,7 +3275,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   def reindex(%__MODULE__{grid: nil} = cs), do: cs
 
   def reindex(%__MODULE__{} = cs) do
-    base = %{cs | grid: %{}, grid_cells: %{}, grid_mobile: %{}, active: %{}, autonomous: %{}}
+    base =
+      Map.merge(cs, %{
+        grid: %{},
+        grid_cells: %{},
+        grid_mobile: %{},
+        active: %{},
+        autonomous: %{},
+        by_creature: units_by_creature(%{creatures: cs.creatures})
+      })
 
     Enum.reduce(cs.creatures, base, fn {guid, creature_state}, acc ->
       acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state)
@@ -3103,7 +3299,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     rebuilt.grid == cs.grid and rebuilt.grid_cells == cs.grid_cells and
       rebuilt.grid_mobile == cs.grid_mobile and rebuilt.active == cs.active and
-      rebuilt.autonomous == cs.autonomous
+      rebuilt.autonomous == cs.autonomous and rebuilt.by_creature == cs.by_creature
   end
 
   # -- spatial index (in_range/5) ---------------------------------------------------

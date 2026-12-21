@@ -47,8 +47,21 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations, StarterItems}
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    DesignedCalls,
+    HolidayDailies,
+    Info,
+    KillCredit,
+    LiveEventGivers,
+    ObjectiveRules,
+    Relations,
+    StarterItems
+  }
+
   alias BezgelorData.Store
+  alias BezgelorWorld.Quest.UnservedDailies
+  alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
@@ -97,9 +110,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
           reset: DateTime.t() | nil
         }
 
-  @type t :: %__MODULE__{quests: %{non_neg_integer() => quest()}}
+  # `seed`: the number the player's client drew the day's rotating quests from, sent at login (`seed/2`).
+  @type t :: %__MODULE__{
+          quests: %{non_neg_integer() => quest()},
+          seed: non_neg_integer() | nil
+        }
 
-  defstruct quests: %{}
+  defstruct quests: %{}, seed: nil
 
   @type event :: tuple()
   @type result :: {:ok, t(), [event()]} | {:error, atom()}
@@ -321,11 +338,17 @@ defmodule BezgelorWorld.Quest.QuestLog do
     with {:ok, info} <- info(quest_id) do
       quest = Map.get(log.quests, quest_id)
 
-      ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
+      # Mentioned counts only for a quest a call offers (`call_quest?/1`).
+      ctx =
+        Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest) and call_quest?(quest_id))
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_live_event(info, ctx),
+           :ok <- check_contract(info),
+           :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
+           :ok <- check_offered_today(log, info, ctx),
            :ok <- check_starter(info, ctx),
            :ok <- check_prerequisites(log, info, ctx) do
         add(log, info)
@@ -337,6 +360,32 @@ defmodule BezgelorWorld.Quest.QuestLog do
     do: {:error, :already_in_progress}
 
   defp check_not_in_progress(_), do: :ok
+
+  # A quest given by a live event's unit only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`):
+  # its giver stands only then (`BezgelorWorld.Zone.LiveEventHooks`), so a player cannot talk to it
+  # outside the event; a share or a command must not take the quest either.
+  defp check_live_event(info, ctx) do
+    case LiveEventGivers.event_of(info.id) do
+      nil -> :ok
+      event -> if live_event_on?(event, ctx), do: :ok, else: {:error, :event_closed}
+    end
+  end
+
+  defp live_event_on?(event, ctx) do
+    case Map.get(ctx, :live_event_on) do
+      fun when is_function(fun, 1) -> fun.(event)
+      _ -> BezgelorWorld.LiveEvents.active?(event)
+    end
+  end
+
+  # No creature gives a contract, so the refusal used to be :no_quest_giver, which sends the player looking for one.
+  # The Contract Board shows contracts by itself, whatever the server does, so the player is told.
+  defp check_contract(info),
+    do: if(Info.contract?(info), do: {:error, :contracts_not_available}, else: :ok)
+
+  # A rotating daily that could never be finished here (Quest.UnservedDailies).
+  defp check_daily_served(info),
+    do: if(UnservedDailies.unserved?(info.id), do: {:error, :daily_not_served}, else: :ok)
 
   # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
   defp check_work_order(info),
@@ -351,6 +400,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp check_repeatable(_, _, _), do: :ok
+
+  # A holiday daily the day's rotation does not offer (BezgelorWorld.Quest.HolidayDailies): one of
+  # another side, one of the set the day leaves out, or any of them while the event is off. A client
+  # could ask for one whatever its giver shows.
+  defp check_offered_today(log, info, ctx) do
+    if HolidayDailies.available?(info.id, Map.get(ctx, :faction), now(ctx), log),
+      do: :ok,
+      else: {:error, :not_offered_today}
+  end
 
   defp check_starter(info, %{item: %{} = item}) do
     if Map.get(item, :quest2_id_activation) == info.id,
@@ -653,7 +711,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   `objective_update_matching/3` for an activation of the unit `unit_key`: an
   objective that this unit already advanced for the player (`quest.used_units`)
-  is skipped, and every objective that moves records the unit, so pressing one
+  is skipped, unless the step counts its unit again (`Info.counts_again?/1`,
+  QuestObjective flag 0x4), and every objective that moves records the unit, so pressing one
   unit N times credits an N-count objective once while a later objective of the
   same quest (Veggie Cannon, quest 2716: four steps on one unit) can still use
   it. The record is part of the quest map, so it is saved with the progress and
@@ -677,7 +736,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
       quest_objective_update(
         quest,
         info,
-        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
+        fn o ->
+          match?.(quest.id, o) and
+            (Info.counts_again?(o) or not unit_used?(quest, o.id, unit_key))
+        end,
         &apply_progress(&1, &2, progress),
         unit_key,
         checklist_bit
@@ -1074,11 +1136,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   A communicator call offered the quest (ClientCommunicatorAction Engaged):
   an unknown or abandoned quest becomes Mentioned (an inactive quest the
   client lists as a missed call). Quests the player has in any other state
-  don't change.
+  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned.
   """
   @spec mention(t(), non_neg_integer()) :: result()
   def mention(log, quest_id) do
-    with {:ok, info} <- info(quest_id) do
+    with {:ok, info} <- info(quest_id),
+         :ok <- check_call_quest(quest_id) do
       case Map.get(log.quests, quest_id) do
         nil ->
           quest = %{
@@ -1115,7 +1178,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
   Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
-  client's Abandoned), Ignored; Unignore (`ignored` false) sets an Ignored quest Mentioned again. The
+  client's Abandoned: the quest log keeps an abandoned quest and offers Hide), Ignored. Unignore
+  (`ignored` false) sets an Ignored quest Mentioned again only when a call delivers it
+  (`call_quest?/1`); any other Ignored quest is removed, the state it had before it was hidden. The
   client changes nothing itself: it sends the message (0x1405fcad0) and waits for the
   ServerQuestStateChange to redraw (Datachron.lua: "OnQuestStateChanged will do redrawing"). An Ignored
   quest stays out of Recent Calls, and no call offers it again (`Communicator`: a quest the player has
@@ -1141,8 +1206,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
           {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
 
         {%{state: @ignored} = quest, false} ->
-          quest = %{quest | state: @mentioned}
-          {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+          if call_quest?(quest_id) do
+            quest = %{quest | state: @mentioned}
+            {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+          else
+            {:ok, %{log | quests: Map.delete(log.quests, quest_id)},
+             [state_change(%{quest | state: @abandoned}), {:delete, quest_id}]}
+          end
 
         {%{state: @ignored}, true} ->
           {:ok, log, []}
@@ -1155,6 +1225,18 @@ defmodule BezgelorWorld.Quest.QuestLog do
       end
     end
   end
+
+  @doc """
+  Whether a call can offer `quest_id`: a communicator call delivers it (`Communicator.delivered?/1`,
+  NexusForever `IsQuestMentioned`) or a designed call starts it (`DesignedCalls.quest?/1`). Only such
+  a quest is Mentioned (`mention/2`, `set_ignored/3`).
+  """
+  @spec call_quest?(non_neg_integer()) :: boolean()
+  def call_quest?(quest_id),
+    do: Communicator.delivered?(quest_id) or DesignedCalls.quest?(quest_id)
+
+  defp check_call_quest(quest_id),
+    do: if(call_quest?(quest_id), do: :ok, else: {:error, :not_offered})
 
   # ---------------------------------------------------------------------------
   # Complete (QuestManager.QuestComplete / RewardQuest)
@@ -1526,9 +1608,30 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # ServerQuestInit (QuestManager.SendInitialPackets)
   # ---------------------------------------------------------------------------
 
+  @doc """
+  The number the client draws the day's rotating quests from (ServerQuestInit's DailyRandomSeed, client
+  0x14048a676): which of a PeriodicQuestGroup's quests a giver or the Contract Board offers. The client adds the
+  group's id to it, so the day number itself would give one group tomorrow what its neighbour had today: the day is
+  hashed. The same for everyone, and a new one with each quest day (10:00 UTC).
+  """
+  @spec daily_seed(DateTime.t()) :: non_neg_integer()
+  def daily_seed(%DateTime{} = now \\ BezgelorCore.WallClock.now()) do
+    now |> RotationEssence.quest_day() |> Date.to_gregorian_days() |> :erlang.phash2(0x1_0000_0000)
+  end
+
+  @doc """
+  The number this player's client draws the rotating quests from. The client keeps the one it got at login until
+  the next login, so a player who stays online past 10:00 UTC still sees the earlier day's quests: the log carries
+  that number (`PlayerQuests.load/1`, from the session). Without one, the number of the day of `now`.
+  """
+  @spec seed(t(), DateTime.t()) :: non_neg_integer()
+  def seed(log, now \\ BezgelorCore.WallClock.now())
+  def seed(%__MODULE__{seed: seed}, _now) when is_integer(seed), do: seed
+  def seed(%__MODULE__{}, now), do: daily_seed(now)
+
   @doc "The ServerQuestInit (0x035F) packet for the log."
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
-  def init_packet(%__MODULE__{quests: quests}, now \\ DateTime.utc_now()) do
+  def init_packet(%__MODULE__{quests: quests} = log, now \\ BezgelorCore.WallClock.now()) do
     sorted = quests |> Map.values() |> Enum.sort_by(& &1.id)
 
     %ServerQuestList{
@@ -1550,7 +1653,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
             objectives: wire_objectives(q),
             timer: 0
           }
-        end
+        end,
+      daily_random_seed: seed(log, now)
     }
   end
 
@@ -1590,7 +1694,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp put_quest(log, quest), do: %{log | quests: Map.put(log.quests, quest.id, quest)}
 
-  defp now(ctx), do: Map.get(ctx, :now) || DateTime.utc_now()
+  defp now(ctx), do: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
 
   defp state_change(quest),
     do: {:send, %ServerQuestStateChange{quest_id: quest.id, state: quest.state}}

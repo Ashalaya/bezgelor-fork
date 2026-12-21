@@ -67,6 +67,20 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
                QuestLog.accept(QuestLog.new(), 3486, ctx(%{visible_creatures: MapSet.new(), level: 3}))
     end
 
+    test "no contract from the Contract Board is handed out yet, and the refusal is not about a giver" do
+      contracts =
+        for %{type: 13} = row <- BezgelorData.Store.list(:quests),
+            do: Map.get(row, :id) || Map.get(row, :ID)
+
+      assert length(contracts) == 55
+
+      for id <- contracts do
+        assert {:error, :contracts_not_available} =
+                 QuestLog.accept(QuestLog.new(), id, ctx(%{level: 50})),
+               "#{id}"
+      end
+    end
+
     test "a task quest (type 11) needs no giver: the client offers it itself (8928, bez-996)" do
       # "The Dominion Legions" (Mondo's Beachhead): no Creature2 gives it and
       # no communicator call delivers it; the client's zone task list shows
@@ -342,6 +356,34 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert {:ok, ^mentioned, []} = QuestLog.set_ignored(mentioned, @quest, false)
     end
 
+    # 3667 "The Tower" has a quest giver (Deadeye Brightland) and no call delivers it.
+    test "unhiding returns a quest to the state it had before: one no call offers is Abandoned again" do
+      refute Communicator.delivered?(3667)
+      assert @brightland in Relations.givers(3667)
+      done = [%{id: 3479, state: 3, reset: nil}, %{id: 3480, state: 3, reset: nil}]
+      far = ctx(%{visible_creatures: MapSet.new()})
+
+      assert {:error, :not_offered} = QuestLog.mention(QuestLog.new(done), 3667)
+
+      # Hidden after it was abandoned (the client keeps it in the log as Abandoned), then unhidden: it
+      # goes back to Abandoned, not Mentioned.
+      {:ok, hidden, _} = QuestLog.set_ignored(QuestLog.new(done), 3667, true)
+      assert QuestLog.quest_state(hidden, 3667) == 7
+      {:ok, log, events} = QuestLog.set_ignored(hidden, 3667, false)
+      assert [%ServerQuestStateChange{quest_id: 3667, state: 6}] = sent(events)
+      assert {:delete, 3667} in events
+      assert QuestLog.quest_state(log, 3667) == nil
+      assert {:error, :no_quest_giver} = QuestLog.accept(log, 3667, far)
+
+      # Mentioned counts only for a quest a call offers.
+      mentioned = QuestLog.new(done ++ [%{id: 3667, state: 5, flags: 0, objectives: [0]}])
+      assert {:error, :no_quest_giver} = QuestLog.accept(mentioned, 3667, far)
+
+      # At the giver it is accepted as before.
+      near = ctx(%{visible_creatures: MapSet.new([@brightland])})
+      assert {:ok, _, _} = QuestLog.accept(log, 3667, near)
+    end
+
     test "a quest in progress or Completed is left alone" do
       assert {:error, :not_found} = QuestLog.set_ignored(accepted(), @quest, true)
       done = QuestLog.new([%{id: @quest, state: 3, reset: nil}])
@@ -396,6 +438,38 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
 
     [%{flags: achieved}] = QuestLog.init_packet(QuestLog.new([%{id: 3480, state: 2, flags: 0, objectives: [3, 1000]}])).active
     assert achieved == (0x04 ||| 0x08)
+  end
+
+  test "ServerQuestInit carries a seed that is new with each quest day, so the rotating quests change" do
+    seed = fn now -> QuestLog.init_packet(QuestLog.new(), now).daily_random_seed end
+
+    # One quest day runs from 10:00 UTC to 10:00 UTC.
+    assert seed.(~U[2026-10-10 10:00:00Z]) == seed.(~U[2026-10-11 09:59:59Z])
+    refute seed.(~U[2026-10-11 09:59:59Z]) == seed.(~U[2026-10-11 10:00:00Z])
+
+    # The client draws a group from its id plus the seed: no two days may be as close as two group ids, or a group
+    # would repeat its neighbour's draw of the day before.
+    seeds = for day <- 0..364, do: seed.(DateTime.add(~U[2026-10-10 12:00:00Z], day, :day))
+    assert Enum.all?(seeds, &(&1 in 1..0xFFFF_FFFF))
+    gaps = seeds |> Enum.zip(tl(seeds)) |> Enum.map(fn {a, b} -> abs(a - b) end)
+    assert Enum.min(gaps) > 100
+  end
+
+  test "the number the client got at login stays the log's, past the reset and through changes" do
+    login = QuestLog.daily_seed(~U[2026-10-10 12:00:00Z])
+    later = ~U[2026-10-11 12:00:00Z]
+    log = %{QuestLog.new() | seed: login}
+
+    refute QuestLog.daily_seed(later) == login
+    assert QuestLog.seed(log, later) == login
+    assert QuestLog.init_packet(log, later).daily_random_seed == login
+
+    {:ok, log, _} = QuestLog.accept(log, @quest, ctx())
+    assert QuestLog.seed(log, later) == login
+
+    # Without one, the day's; 0 is a number like any other.
+    assert QuestLog.seed(QuestLog.new(), later) == QuestLog.daily_seed(later)
+    assert QuestLog.seed(%{log | seed: 0}, later) == 0
   end
 
   test "daily and weekly resets at 10:00 UTC" do

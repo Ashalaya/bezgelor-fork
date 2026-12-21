@@ -104,4 +104,60 @@ defmodule BezgelorWorld.DesignedSpawnMovesTest do
 
     assert DesignedSpawns.apply_moves([named, elsewhere], 1, moves) == [elsewhere]
   end
+
+  # The Shade's Eve giver Sweet Tooth Sinsira (67865): the capture stands her 3.65 m over the terrain of
+  # Shindig Hollow, on the festival deck the client's world lacks; the owner's test saw her float.
+  test "Sweet Tooth Sinsira stands on the terrain of Shindig Hollow" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    assert [sinsira] = for(d <- defs, d.creature_id == 67_865, do: d)
+
+    [x, y, z] = sinsira.position
+    assert_in_delta x, 3745.176, 0.01
+    assert_in_delta z, -1640.167, 0.01
+    assert_in_delta y, -839.33, 0.01
+  end
+
+  test "a move with a rotation turns the unit; a move without one leaves the captured facing" do
+    moves =
+      DesignedSpawns.parse_moves(%{
+        "moves" => [
+          %{
+            "world_id" => 1,
+            "creature_id" => 5,
+            "from" => [0, 0, 0],
+            "to" => [0, -6, 0],
+            "rotation" => [-1, 0, 0]
+          },
+          %{"world_id" => 1, "creature_id" => 6, "from" => [0, 0, 0], "to" => [0, -6, 0]}
+        ]
+      })
+
+    turned = %{creature_id: 5, position: [0.0, 0.0, 0.0], rotation: [2.0, 0.0, 0.0]}
+    kept = %{creature_id: 6, position: [0.0, 0.0, 0.0], rotation: [2.0, 0.0, 0.0]}
+
+    assert [%{position: [0.0, -6.0, 0.0], rotation: [-1.0, 0.0, 0.0]}] =
+             DesignedSpawns.apply_moves([turned], 1, moves)
+
+    assert [%{position: [0.0, -6.0, 0.0], rotation: [2.0, 0.0, 0.0]}] =
+             DesignedSpawns.apply_moves([kept], 1, moves)
+  end
+
+  # The Shindig Hollow group of Shade's Eve faced away from the plaza (owner's test of 1.2.7): the capture
+  # faced the deck's props, which the client's world lacks. Each is turned half a turn from its capture.
+  test "Maestro Mundus, Doctor Pryzraka and Lyratha Pricklethorn face the plaza of Shindig Hollow" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(51)
+
+    for {creature_id, yaw} <- [{66_131, 0.295165}, {62_909, -1.966679}, {63_140, -1.588315}] do
+      assert [unit] = for(d <- defs, d.creature_id == creature_id, do: d)
+      assert [yaw_now, pitch, roll] = Enum.map(unit.rotation, &(&1 * 1.0))
+      assert_in_delta yaw_now, yaw, 0.000001
+      assert pitch == 0.0 and roll == 0.0
+
+      assert [%{rotation: [capture_yaw | _]}] =
+               for(c <- captured, c.creature_id == creature_id, do: c)
+
+      assert_in_delta abs(capture_yaw - yaw_now), :math.pi(), 0.00001
+    end
+  end
 end
