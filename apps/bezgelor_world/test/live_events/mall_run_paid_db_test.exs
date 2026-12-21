@@ -330,7 +330,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
         mailbox_unit_id: 1
       })
 
-    assert %{result: :ok} = List.last(packets), "the attachment was not taken: #{inspect(packets)}"
+    assert %{result: :ok} = List.last(packets),
+           "the attachment was not taken: #{inspect(packets)}"
 
     assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
              flunk("the claimed bag is not in the bags")
@@ -345,7 +346,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   defp omnibits(account_id), do: BezgelorDb.AccountCurrencies.balance(account_id, @omnibits)
 
   defp gold_omnibits do
-    for({:account_currency, @omnibits, n, _source} <- Stations.actions(Stations.definition(), :gold), do: n)
+    for(
+      {:account_currency, @omnibits, n, _source} <- Stations.actions(Stations.definition(), :gold),
+      do: n
+    )
     |> Enum.sum()
   end
 
@@ -390,7 +394,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the player who left has #{bag_count(id)} bonus bags, not 1")
 
     assert eventually(fn -> omnibits(account.id) == gold_omnibits() end, 5_000) ||
-             flunk("the player who left has #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}")
+             flunk(
+               "the player who left has #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}"
+             )
 
     # The character comes back after the pay: the run is paid once, so nothing is paid again.
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
@@ -415,7 +421,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     gold_run(zone, player)
 
     assert eventually(fn -> omnibits(account.id) == gold_omnibits() end, 5_000) ||
-             flunk("the gold run granted #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}")
+             flunk(
+               "the gold run granted #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}"
+             )
 
     grants =
       for t <- BezgelorDb.AccountCurrencies.transactions(account.id),
@@ -427,6 +435,55 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert grant.details["public_event_id"] == @event
 
     leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  # A Signature account holds the Player role, whose `account.signature` makes it Signature
+  # (`BezgelorWorld.Account.Tier`); the run's ColdCash is a quarter more for it (30 gives 37).
+  defp make_signature(account) do
+    unless BezgelorDb.Authorization.has_permission?(account.id, "account.signature") do
+      {:ok, _} =
+        BezgelorDb.Authorization.assign_role(
+          account,
+          BezgelorDb.Authorization.get_role_by_name("Player")
+        )
+    end
+
+    assert BezgelorWorld.Account.Tier.of(account.id) == 1
+    assert BezgelorWorld.PublicEvent.Run.signature(20) == 25
+    assert BezgelorWorld.PublicEvent.Run.signature(30) == 37
+  end
+
+  test "a Signature account's gold run pays a quarter more ColdCash: 30 gives 37",
+       %{account: account, character: character} do
+    make_signature(account)
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    gold_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 37 end, 5_000) ||
+             flunk("the Signature gold run paid #{cold_cash(id)} ColdCash, not 37")
+
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  test "a Signature account that leaves in the last second is paid the same 37 as the zone pays",
+       %{account: account, character: character} do
+    make_signature(account)
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    probe = gold_until_probe(zone, player)
+    kill(zone, player, probe)
+    assert {:ok, _entity} = Instance.leave(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 37 end, 5_000) ||
+             flunk("the Signature player who left was paid #{cold_cash(id)} ColdCash, not 37")
+
     assert script_errors(zone) == []
   end
 
