@@ -5,10 +5,11 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   **Derived** (docs/design/designed-values.md, "Paths"): the structure of a tier is the creature
   whose activation spell is the tier's display spell (PathSettlerImprovement.spell4IdDisplay) and
-  whose description starts "Settler Template - Improvement" or "Settler Improvement" ("Settler
-  Template - Improvement - Activate - Max Health - Tier1": 25864, the Basic Max Health Station of
-  the Maximum Health Booster). When several are, the one whose description names the tier
-  ("Tier2" for the second), then the builder's faction ("Exile", "Dominion"), then the lowest id.
+  whose description starts "Settler Template - Improvement", "Settler Template Improvement" or
+  "Settler Improvement" ("Settler Template - Improvement - Activate - Max Health - Tier1": 25864,
+  the Basic Max Health Station of the Maximum Health Booster). When several are, the one whose
+  description names the tier ("Tier2" for the second), then the builder's faction ("Exile",
+  "Dominion"), then the lowest id.
 
   Where the client names none (a display spell with no effect, or a structure of several units),
   `priv/data/settler_structures.json` does, each entry with its basis and provenance: by display
@@ -196,8 +197,12 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   defp settler_improvement?(description),
     do:
-      String.starts_with?(description, "Settler Template - Improvement") or
-        String.starts_with?(description, "Settler Improvement")
+      String.starts_with?(description, [
+        "Settler Template - Improvement",
+        # Two of the Grimvault: 47490 (Bazooka Dispenser) and 47566 (Corruptive Aura).
+        "Settler Template Improvement",
+        "Settler Improvement"
+      ])
 
   defp overrides do
     key = {__MODULE__, :overrides}

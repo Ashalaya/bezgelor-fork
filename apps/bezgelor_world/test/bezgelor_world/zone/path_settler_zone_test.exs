@@ -96,6 +96,18 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     {result, group}
   end
 
+  # Every packet up to and with the build result: the first build of a run reads the client's whole creature
+  # table, which can take longer than the second of quiet `collect_packets/1` waits for.
+  defp packets_to_build_result do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        if op == :server_path_settler_build_result, do: [{op, data}], else: [{op, data} | packets_to_build_result()]
+    after
+      60_000 -> flunk("no build result")
+    end
+  end
+
   test "resource nodes are placed and gathered; a depot builds an improvement for the hub mission" do
     {zone, guid, character} = start(1)
 
@@ -169,8 +181,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     # The selector, then the War Council twice.
     for group <- [736, 1453, 1453] do
       Instance.path_mission(zone, guid, {:build_tier, group, 0})
-      packets = collect_packets(1_000)
-      assert List.keymember?(packets, :server_path_settler_build_result, 0)
+      packets = packets_to_build_result() ++ collect_packets(1_000)
       refute List.keymember?(packets, :server_show_action_bar, 0), "the build of #{group} put up a bar"
     end
 
