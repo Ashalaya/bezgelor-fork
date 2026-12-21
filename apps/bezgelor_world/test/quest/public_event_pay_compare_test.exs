@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Quest.PublicEventPayCompareTest do
 
   alias BezgelorDb.{AccountCurrencies, Characters, Inventory}
   alias BezgelorWorld.Quest.{DbStore, QuestLog}
+  alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Zone.PlayerQuests
 
   @cold_cash 9
@@ -101,5 +102,30 @@ defmodule BezgelorWorld.Quest.PublicEventPayCompareTest do
     assert AccountCurrencies.balance(account.id, @omnibit) == 1
 
     assert ledger(account) == [{@omnibit, 1, 1, "quest", %{"quest_id" => @turn_in_quest}}]
+  end
+
+  # A public event other than the SuperMall's, at its gold tier, for a level 20 member. Its reward is the designed
+  # one of `PublicEvent.Rewards` (`for_event/2`): experience and credits (currency 1), and nothing else. No
+  # ordinary public event pays OmniBits, a Promotional Pack or ColdCash; the table has no such row.
+  @credits 1
+
+  test "a non-mall public event's gold reward pays its credits and nothing to OmniBits, items or the ledger",
+       %{account: account, character: character} do
+    actions = Rewards.for_event(3, 20)
+
+    assert Enum.all?(actions, fn action ->
+             match?({:xp, _, _}, action) or match?({:currency, @credits, _}, action)
+           end),
+           "the reward holds more than experience and credits: #{inspect(actions)}"
+
+    credits = for {:currency, @credits, n} <- actions, reduce: 0, do: (sum -> sum + n)
+    assert credits > 0
+
+    {_info, _out} = PlayerQuests.reward(info(character, account), actions)
+
+    assert Map.get(Inventory.money(character.id), @credits, 0) == credits
+    assert Inventory.get_items(character.id, :bag) == []
+    assert AccountCurrencies.balance(account.id, @omnibit) == 0
+    assert ledger(account) == []
   end
 end

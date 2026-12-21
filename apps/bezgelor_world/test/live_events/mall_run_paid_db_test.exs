@@ -25,6 +25,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   alias BezgelorWorld.Zone.InstanceSupervisor
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
+  import ExUnit.CaptureLog, only: [capture_log: 1]
+
   alias BezgelorDb.Inventory
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Zone.Instance
@@ -470,7 +472,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a member who leaves for another zone with a live session is paid through that session, once",
+  test "a member who finishes the run and then takes the portal to another zone is paid once, in the database",
        %{account: account, character: character} do
     id = character.id
     zone = zone()
@@ -637,7 +639,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     hd(alive(zone, @probe))
   end
 
-  test "a player who loses the connection in the last second before the tick is paid the whole gold run, once",
+  test "a player who finishes the run and then loses the connection is paid the whole gold run, once",
        %{account: account, character: character} do
     id = character.id
     zone = zone()
@@ -765,7 +767,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
-  test "a Signature account that loses the connection in the last second is paid the same 37 as the zone pays",
+  test "a Signature account that finishes the run and then loses the connection is paid the same 37 as the zone pays",
        %{account: account, character: character} do
     make_signature(account)
     id = character.id
@@ -952,6 +954,183 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   defp restart(_zone) do
     _ = InstanceSupervisor.stop_instance(@mall, 4_303)
     zone()
+  end
+
+  # A connection the test can kill: the zone monitors it, so its death is the :DOWN of a dropped socket (not a
+  # logout), and the player leaves the zone the way the zone's own handler removes it.
+  defp killable_connection, do: spawn(fn -> Process.sleep(:infinity) end)
+
+  defp drop_connection(zone, conn) do
+    before = Instance.player_count(zone)
+    Process.exit(conn, :kill)
+
+    assert eventually(fn -> Instance.player_count(zone) == before - 1 end, 5_000) ||
+             flunk(
+               "the dropped connection left #{Instance.player_count(zone)} players, not #{before - 1}"
+             )
+  end
+
+  # Like `play_until_showroom/2`, with `others` gathered beside the player at every station (they are members).
+  defp play_until_showroom_with(zone, player, others) do
+    move(zone, player, wl(@entry))
+    for o <- others, do: move(zone, o, wl(@entry))
+    await_status(zone, @greeter, :active)
+
+    move(zone, player, wl(@greeter_marker))
+    for o <- others, do: move(zone, o, wl(@greeter_marker))
+    await_status(zone, @greeter, :succeeded)
+
+    Stations.play_drawn(zone, player, others)
+    await_status(zone, @showroom_gather, :active)
+  end
+
+  defp omnibits_of(medal) do
+    for(
+      {:account_currency, @omnibits, n, _source} <- Stations.actions(Stations.definition(), medal),
+      do: n
+    )
+    |> Enum.sum()
+  end
+
+  test "a member whose connection dies before the last kill is not paid by that kill; the partner is paid once, and no error is logged",
+       %{character: character} do
+    {_acc, char_b} = account_with_character(%{})
+    zone = zone()
+
+    a =
+      enter(zone, connection(),
+        id: character.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    dead = killable_connection()
+
+    b =
+      enter(zone, dead,
+        id: char_b.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: char_b.account_id]
+      )
+
+    play_until_showroom_with(zone, a, [b])
+    assert running(zone).members == 2, "the run counts #{running(zone).members} members, not 2"
+
+    drop_connection(zone, dead)
+
+    assert running(zone).members == 1,
+           "the dropped member is still a member of the run: #{running(zone).members} members"
+
+    log = capture_log(fn -> play_main_event(zone, a) end)
+
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(character.id) == pay end, 5_000) ||
+             flunk("the partner was paid #{cold_cash(character.id)} ColdCash, not #{pay}")
+
+    Process.sleep(2_100)
+
+    assert cold_cash(character.id) == pay,
+           "the partner was paid twice: #{cold_cash(character.id)}"
+
+    assert cold_cash(char_b.id) == 0, "the member who dropped was paid #{cold_cash(char_b.id)}"
+    refute log =~ "[error]", "the run logged an error: #{log}"
+    assert script_errors(zone) == []
+  end
+
+  test "a player whose connection dies before the last kill finds the run again, and is paid once when they finish it",
+       %{character: character} do
+    zone = zone()
+    dead = killable_connection()
+
+    first =
+      enter(zone, dead,
+        id: character.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_until_showroom(zone, first)
+    drop_connection(zone, dead)
+
+    assert running(zone) != nil, "the run ended with its only player's connection"
+
+    again =
+      enter(zone, connection(),
+        id: character.id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_main_event(zone, again)
+
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(character.id) == pay end, 5_000) ||
+             flunk(
+               "the player came back and was paid #{cold_cash(character.id)} ColdCash, not #{pay}"
+             )
+
+    Process.sleep(2_100)
+    assert cold_cash(character.id) == pay, "paid twice: #{cold_cash(character.id)}"
+    assert script_errors(zone) == []
+  end
+
+  test "a run finished and then its connection dropped: ColdCash, OmniBits and the medal's item are in the database, once",
+       %{character: character} do
+    id = character.id
+    zone = zone()
+    dead = killable_connection()
+
+    player =
+      enter(zone, dead,
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_run(zone, player)
+    {medal, pay} = Stations.medal_pay(zone)
+
+    drop_connection(zone, dead)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the dropped member has #{cold_cash(id)} ColdCash, not #{pay}")
+
+    assert eventually(fn -> omnibits(character.account_id) == omnibits_of(medal) end, 5_000) ||
+             flunk("the dropped member has #{omnibits(character.account_id)} OmniBits")
+
+    case medal do
+      :gold ->
+        assert eventually(fn -> bag_count(id) == 1 end, 5_000), "no Bonus Bag for gold"
+
+      _ ->
+        assert eventually(fn -> pack_count(id) == 1 end, 5_000),
+               "no Promotional Pack for #{medal}"
+    end
+
+    Process.sleep(2_100)
+    assert cold_cash(id) == pay, "paid twice: #{cold_cash(id)}"
+    assert omnibits(character.account_id) == omnibits_of(medal), "OmniBits paid twice"
+    assert script_errors(zone) == []
+  end
+
+  test "a bag full at the finish whose item cannot be mailed logs the character, the item and the count",
+       %{character: character} do
+    id = character.id
+    fill_bags(id)
+
+    # An item the catalogue does not hold cannot go in a mail either: the mail fails, and the log names it.
+    unknown = 99_999_999
+
+    log =
+      capture_log(fn ->
+        _ = BezgelorWorld.Quest.ItemRewards.handle(:item, id, unknown, 2)
+      end)
+
+    assert log =~ "[error]", "no error logged: #{log}"
+    assert log =~ "for character #{id}", "the log does not name the character: #{log}"
+    assert log =~ "reward item #{unknown} x2", "the log does not name the item and count: #{log}"
   end
 
   test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
