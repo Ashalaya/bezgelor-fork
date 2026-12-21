@@ -53,7 +53,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
   end
 
   defp objective(zone, id) do
-    running = zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
+    running =
+      zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
 
     case running do
       nil -> %{status: nil, count: nil}
@@ -158,5 +159,96 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
     # And the touch still takes it, once.
     move(zone, one, first.entity.position)
     assert eventually(fn -> objective(zone, @plushies).count == 1 end, 3_000)
+  end
+
+  # The distance of point `p` from the segment `a`-`b`.
+  defp segment_distance({px, py, pz}, {ax, ay, az}, {bx, by, bz}) do
+    {dx, dy, dz} = {bx - ax, by - ay, bz - az}
+    len2 = dx * dx + dy * dy + dz * dz
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / len2))
+
+    :math.sqrt((px - (ax + t * dx)) ** 2 + (py - (ay + t * dy)) ** 2 + (pz - (az + t * dz)) ** 2)
+  end
+
+  # A run along x through the plushie `at` in steps of 9 m: 13.5 m before it, then 4.5 m before it, 4.5 m past it
+  # and 13.5 m past it. No step ends inside the 2.0 m sphere; only the segment from 4.5 m before to 4.5 m past
+  # goes through it. `dy` lifts the whole run.
+  defp run({x, y, z}, dy), do: for(dx <- [-13.5, -4.5, 4.5, 13.5], do: {x + dx, y + dy, z})
+
+  # A plushie whose run, and the run lifted by 3 m, come near no other plushie.
+  defp lonely(zone) do
+    all = for u <- plushies(zone), do: u.entity.position
+
+    Enum.find(all, fn at ->
+      others = List.delete(all, at)
+
+      Enum.all?([0.0, 3.0], fn dy ->
+        [a, _, _, b] = run(at, dy)
+        Enum.all?(others, &(segment_distance(&1, a, b) > 3.0))
+      end)
+    end) || flunk("every plushie has another within 3 m of its run")
+  end
+
+  test "a run in steps of 9 m through a plushie takes it, once, though no step ends inside its sphere" do
+    zone = zone()
+    player = shopper(zone)
+    open_the_count(zone, player)
+    at = lonely(zone)
+
+    # From far away, so that the first step only places the player.
+    move(zone, player, {560.9, -908.1, 119.0})
+    [first | steps] = run(at, 0.0)
+
+    # The run goes through the sphere, and no step of it ends inside.
+    assert Enum.any?(Enum.zip([first | steps], steps), fn {from, to} ->
+             segment_distance(at, from, to) <= 2.0
+           end)
+
+    assert Enum.all?([first | steps], fn position ->
+             segment_distance(at, position, position) > 2.0
+           end)
+
+    for position <- [first | steps], do: move(zone, player, position)
+
+    assert eventually(fn -> objective(zone, @plushies).count == 1 end, 3_000),
+           "the run took nothing"
+
+    assert standing(zone) == 39
+
+    # Back through the place it was: nothing is left to take.
+    for position <- Enum.reverse(run(at, 0.0)), do: move(zone, player, position)
+    _ = Instance.info(zone)
+    assert objective(zone, @plushies).count == 1, "counted twice"
+  end
+
+  test "a run in steps of 9 m past a plushie, 3 m above its centre, takes nothing" do
+    zone = zone()
+    player = shopper(zone)
+    open_the_count(zone, player)
+    at = lonely(zone)
+
+    move(zone, player, {560.9, -908.1, 119.0})
+    for position <- run(at, 3.0), do: move(zone, player, position)
+    _ = Instance.info(zone)
+
+    assert objective(zone, @plushies).count == 0, "a run 3 m above took a plushie"
+    assert standing(zone) == 40
+  end
+
+  test "two shoppers who both run through one plushie before either is answered count it once" do
+    zone = zone()
+    one = shopper(zone)
+    two = shopper(zone)
+    open_the_count(zone, [one, two])
+    at = first_plushie(zone)
+
+    # Both moves are in the zone's mailbox before it answers either.
+    move(zone, one, at)
+    move(zone, two, at)
+
+    assert eventually(fn -> objective(zone, @plushies).count == 1 end, 3_000)
+    _ = Instance.info(zone)
+    assert objective(zone, @plushies).count == 1, "one plushie counted for both"
+    assert standing(zone) == 39
   end
 end

@@ -29,12 +29,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementClosedTest do
     closed = Run.closed_creatures(definition)
 
     for id <- @units,
-        do: assert(id in closed, "creature #{id} is not closed with the station: it would stand in the mall")
+        do:
+          assert(
+            id in closed,
+            "creature #{id} is not closed with the station: it would stand in the mall"
+          )
   end
 
   test "no plushie, device or bobblehead stands in the mall while the station is closed" do
     placed = Instances.spawns(Instances.for_world(@mall), :normal)
-    for id <- @units, do: assert(Enum.any?(placed, &(&1.creature_id == id)), "#{id} is placed nowhere")
+
+    for id <- @units,
+        do: assert(Enum.any?(placed, &(&1.creature_id == id)), "#{id} is placed nowhere")
 
     zone =
       start_zone(

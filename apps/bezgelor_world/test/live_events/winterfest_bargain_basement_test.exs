@@ -243,7 +243,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
   test "the plushies no longer hop away from a shopper (retail's do not flee, recordings I 12:16-15:04)" do
     script = BezgelorWorld.Scripts.Winterfest.BargainBasement
 
-    for {name, arity} <- [hop: 2, station_over?: 1, startle_range: 0, hop_distance: 0, store_radius: 0, centre: 0] do
+    for {name, arity} <- [
+          hop: 2,
+          station_over?: 1,
+          startle_range: 0,
+          hop_distance: 0,
+          store_radius: 0,
+          centre: 0
+        ] do
       refute function_exported?(script, name, arity), "the script still has #{name}/#{arity}"
     end
   end
@@ -264,7 +271,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
   @device_spell 80_318
 
   defp spawns_of(id),
-    do: for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == id, do: s)
+    do:
+      for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == id, do: s)
 
   defp float(bits) do
     <<value::float-32>> = <<bits::32>>
@@ -322,7 +330,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     with_device = jump_with_device() + sphere()
 
     for {s, h} <- heights do
-      assert s.keep_height == true, "#{s.id} stands on the floor: it is placed with no keep_height"
+      assert s.keep_height == true,
+             "#{s.id} stands on the floor: it is placed with no keep_height"
+
       assert h >= 0.4, "#{s.id} is #{h} m above the floor: below the knee"
       assert h < @ceiling, "#{s.id} is #{h} m above the floor, at the ceiling (#{@ceiling} m)"
 
@@ -341,8 +351,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     reach = for {x, z} <- spots, do: :math.sqrt(x * x + z * z)
 
     assert Enum.max(reach) <= 41.0, "a plushie stands #{Enum.max(reach)} m from the centre"
-    assert Enum.max(reach) >= 38.0, "no plushie stands out along the walls (the farthest is #{Enum.max(reach)} m)"
-    assert Enum.count(reach, &(&1 > 30.0)) >= 10, "fewer than ten plushies stand in the outer part of the store"
+
+    assert Enum.max(reach) >= 38.0,
+           "no plushie stands out along the walls (the farthest is #{Enum.max(reach)} m)"
+
+    assert Enum.count(reach, &(&1 > 30.0)) >= 10,
+           "fewer than ten plushies stand in the outer part of the store"
 
     for {x, z} <- spots, do: assert(abs(x) <= 41.0 and abs(z) <= 41.0)
 

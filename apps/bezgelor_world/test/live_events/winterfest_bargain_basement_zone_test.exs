@@ -25,6 +25,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
@@ -44,6 +45,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   @main 4577
   @announcer 68_307
   @device 68_491
+  @bobblehead 68_415
+  @bobbleheads 4572
   @device_spell 80_318
   @renewal_spell 80_332
   # Far from the store (a step over 20 m is a relocation: only where it ends counts).
@@ -109,6 +112,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   defp collect(zone, player, spots) do
     for {_guid, spot} <- spots do
       taken = objective(zone, @plushies).count
+
       # From far away (a step over 20 m is a relocation: only where it ends counts), so that the way
       # from one plushie to the next takes no other.
       move(zone, player, wl(@entry))
@@ -230,7 +234,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   end
 
   defp placed_heights do
-    for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == @plushie, do: s.position)
+    for(
+      s <- Instances.spawns(Instances.for_world(@mall), :normal),
+      s.creature_id == @plushie,
+      do: s.position
+    )
     |> Enum.map(&elem(&1, 1))
     |> Enum.sort()
   end
@@ -261,6 +269,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       finish_run(zone)
 
       told = lines(collect_packets(300))
+
       assert told -- [{638_728, @announcer}] ==
                for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
 
@@ -356,7 +365,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     for use <- 1..2 do
       use_device(zone, player)
 
-      assert Enum.any?(properties(collect_packets(300)), &match?({129, base, v} when abs(v / base - 2.15) < 0.01, &1)),
+      assert Enum.any?(
+               properties(collect_packets(300)),
+               &match?({129, base, v} when abs(v / base - 2.15) < 0.01, &1)
+             ),
              "use #{use}: the client was not told the JumpHeight"
 
       assert length(creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)) == 6
@@ -393,7 +405,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     Process.sleep(2_000)
     take(zone, player, second)
     Process.sleep(300)
-    assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == held, "the twin stands twice"
+
+    assert Enum.count(auras(zone, player), &(&1 == @renewal_spell)) == held,
+           "the twin stands twice"
+
     assert_in_delta aura(zone, player, @renewal_spell).remaining_ms, 7_000, 1_000
 
     # The aura it replaces goes first (the factor is 1.0 for an instant) and the twin brings 2.15 again:
@@ -403,7 +418,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert jumps != [] and Enum.all?(jumps, &(abs(&1 - 1.0) < 0.01 or abs(&1 - 2.15) < 0.01)),
            "the JumpHeight was told #{inspect(jumps)} times its base"
 
-    assert abs(List.last(jumps) - 2.15) < 0.01, "the last JumpHeight told is #{List.last(jumps)} times the base"
+    assert abs(List.last(jumps) - 2.15) < 0.01,
+           "the last JumpHeight told is #{List.last(jumps)} times the base"
 
     assert script_errors(zone) == []
   end
@@ -441,11 +457,71 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
            "the effect came back with the shopper"
   end
 
-  defp auras(zone, player), do: for(a <- Instance.spell_state(zone, player)[:auras] || [], do: a.spell4_id)
+  # A cast a client makes of a unit (ClientActivateUnitCast, a real cast id): the ServerSpellStart that
+  # answers it, its ServerSpellConfirmCast, and the milliseconds between the press and the cast's end.
+  defp press_cast(zone, player, unit_guid, cast_id) do
+    _ = collect_packets(100)
+    pressed = System.monotonic_time(:millisecond)
+    Instance.activate_unit(zone, player, unit_guid, :cast, cast_id)
+
+    assert_receive {:sent, :server_spell_start, start, _}, 3_000
+    assert_receive {:sent, :server_spell_confirm_cast, confirm, _}, 3_000
+    {SpellPacketDecode.start(start), SpellPacketDecode.confirm(confirm), pressed}
+  end
+
+  test "a bobblehead is collected with the client's own 2 s cast, and counts for 4572 and not for 4485" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    [bobblehead | _] = creatures_of(zone, @bobblehead, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = bobblehead.entity.position
+    move(zone, player, {x + 0.5, y, z})
+
+    {started, confirmed, pressed} = press_cast(zone, player, bobblehead.entity.guid, 41)
+    assert started.primary_target_id == bobblehead.entity.guid
+    assert started.caster_id == player
+    assert confirmed.client_cast_id == 41
+
+    # The cast bar runs 2 s (Creature2 68415 activateSpellCastTime 2000): nothing is counted before.
+    Process.sleep(1_200)
+    assert objective(zone, @bobbleheads).count == 0, "counted before the cast ended"
+
+    assert eventually(fn -> objective(zone, @bobbleheads).count == 1 end, 4_000),
+           "the bobblehead was not counted: #{inspect(objective(zone, @bobbleheads))}"
+
+    assert System.monotonic_time(:millisecond) - pressed >= 1_800
+    assert objective(zone, @plushies).count == 0, "a bobblehead counted as a plushie"
+    assert script_errors(zone) == []
+  end
+
+  test "the gravity device is a cast of 1.5 s: the effect starts when the cast ends" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    [device | _] = creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = device.entity.position
+    move(zone, player, {x + 1.0, y, z})
+
+    {started, confirmed, pressed} = press_cast(zone, player, device.entity.guid, 42)
+    assert started.primary_target_id == device.entity.guid
+    assert confirmed.client_cast_id == 42
+
+    Process.sleep(900)
+    assert aura(zone, player, @device_spell) == nil, "the effect began before the cast bar ended"
+
+    assert eventually(fn -> aura(zone, player, @device_spell) end, 3_000) ||
+             flunk("no effect after the cast: #{inspect(auras(zone, player))}")
+
+    assert System.monotonic_time(:millisecond) - pressed >= 1_300
+  end
+
+  defp auras(zone, player),
+    do: for(a <- Instance.spell_state(zone, player)[:auras] || [], do: a.spell4_id)
 
   # {property, base, value} of each ServerEntityPropertiesUpdate row.
   defp properties(packets) do
-    for {:server_entity_properties_update, <<_unit::little-32, 1, prop, base::little-float-32, value::little-float-32, _::binary>>} <-
+    for {:server_entity_properties_update,
+         <<_unit::little-32, 1, prop, base::little-float-32, value::little-float-32, _::binary>>} <-
           packets,
         do: {prop, base, value}
   end

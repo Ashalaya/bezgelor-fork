@@ -133,7 +133,9 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
     test "the crystal and the Golden Plushie are taken for everybody, the plushie only while credited" do
       assert PassThrough.taken_by_touch?(13_120)
       assert PassThrough.taken_by_touch?(68_341)
-      refute PassThrough.taken_by_touch?(47_687), "a Dominion Soldier is passed through, not taken"
+
+      refute PassThrough.taken_by_touch?(47_687),
+             "a Dominion Soldier is passed through, not taken"
 
       refute PassThrough.gated?(13_120)
       assert PassThrough.gated?(68_341)
@@ -156,7 +158,11 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
 
     test "a unit taken is dropped from the index at once" do
       at = {1.0, 2.0, 3.0}
-      state = %{inert_units: [{at, {1, 68_341, {:sphere, 2.0}}}, {at, {2, 68_341, {:sphere, 2.0}}}]}
+
+      state = %{
+        inert_units: [{at, {1, 68_341, {:sphere, 2.0}}}, {at, {2, 68_341, {:sphere, 2.0}}}]
+      }
+
       assert [{_, {2, _, _}}] = PassThrough.drop(state, 1).inert_units
       assert PassThrough.drop(%{}, 1).inert_units == []
     end
@@ -177,7 +183,12 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) |> Enum.sort() == [2, 3]
 
       # Unit 2 leaves the zone altogether (nil), unit 3 is taken: only the new unit 4 remains.
-      state = update_in(state.zone_creatures.creatures, &(&1 |> Map.delete(2) |> Map.put(3, gone.()) |> Map.put(4, alive.())))
+      state =
+        update_in(
+          state.zone_creatures.creatures,
+          &(&1 |> Map.delete(2) |> Map.put(3, gone.()) |> Map.put(4, alive.()))
+        )
+
       state = PassThrough.index_spawned(state, 4, 68_341, at)
       assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) == [4]
 

@@ -123,7 +123,13 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   # A plushie is a thing to touch, not an opponent: its model has an attack. All of it goes by
   # creature id, so it holds for every plushie in the zone (the id is the Basement's own).
   defp stock(ctx) do
-    flags = %{no_loot: true, passive: true, stationary: true, invulnerable: true, untargetable: true}
+    flags = %{
+      no_loot: true,
+      passive: true,
+      stationary: true,
+      invulnerable: true,
+      untargetable: true
+    }
 
     Restock.missing([@plushie], ctx) ++
       [
