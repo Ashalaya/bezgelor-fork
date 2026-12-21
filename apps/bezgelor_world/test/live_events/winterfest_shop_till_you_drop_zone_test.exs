@@ -1004,6 +1004,12 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no boost")
 
     refute @speed_aura in auras(zone, player), "the shopper holds the pad's aura"
+
+    # The count met, the station is over: the pads go dark.
+    win(zone, player)
+
+    assert eventually(fn -> not pad_aura?(zone, pad.entity.guid, @speed_aura) end, 5_000),
+           "the finished station's pad still carries its aura"
     assert script_errors(zone) == []
   end
 
