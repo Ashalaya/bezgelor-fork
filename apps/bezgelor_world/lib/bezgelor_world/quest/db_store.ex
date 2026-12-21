@@ -100,7 +100,8 @@ defmodule BezgelorWorld.Quest.DbStore do
   defp encode_used({objective_id, {:residence, residence_id, _tag}, at}),
     do: %{"o" => objective_id, "r" => residence_id, "t" => at}
 
-  defp encode_used({objective_id, unit_id, at}), do: %{"o" => objective_id, "u" => unit_id, "t" => at}
+  defp encode_used({objective_id, unit_id, at}),
+    do: %{"o" => objective_id, "u" => unit_id, "t" => at}
 
   defp put_used(quest, [_ | _] = rows) do
     used =
@@ -121,7 +122,12 @@ defmodule BezgelorWorld.Quest.DbStore do
 
   # The checklist bits of the units that advanced an objective (`QuestLog.wire_progress/3`).
   defp put_checklist(quest, entries) do
-    case for(%{"index" => i, "checklist" => mask} <- entries, is_integer(mask), into: %{}, do: {i, mask}) do
+    case for(
+           %{"index" => i, "checklist" => mask} <- entries,
+           is_integer(mask),
+           into: %{},
+           do: {i, mask}
+         ) do
       empty when map_size(empty) == 0 -> quest
       checklist -> Map.put(quest, :checklist, checklist)
     end
@@ -144,7 +150,15 @@ defmodule BezgelorWorld.Quest.DbStore do
         checklist = Map.get(quest, :checklist, %{})
 
         write(character_id, :quests, "save quest #{quest.id}", {:quest, quest.id}, fn ->
-          Quests.save_quest_state(character_id, quest.id, state, quest.objectives, quest.flags, used, checklist)
+          Quests.save_quest_state(
+            character_id,
+            quest.id,
+            state,
+            quest.objectives,
+            quest.flags,
+            used,
+            checklist
+          )
         end)
 
       :error ->
@@ -154,11 +168,17 @@ defmodule BezgelorWorld.Quest.DbStore do
 
   @impl true
   def delete_quest(character_id, quest_id),
-    do: write(character_id, :quests, "delete quest #{quest_id}", nil, fn -> Quests.delete_quest(character_id, quest_id) end)
+    do:
+      write(character_id, :quests, "delete quest #{quest_id}", nil, fn ->
+        Quests.delete_quest(character_id, quest_id)
+      end)
 
   @impl true
   def complete_quest(character_id, quest),
-    do: write(character_id, :quests, "complete quest #{quest.id}", nil, fn -> Quests.complete_quest(character_id, quest.id) end)
+    do:
+      write(character_id, :quests, "complete quest #{quest.id}", nil, fn ->
+        Quests.complete_quest(character_id, quest.id)
+      end)
 
   @impl true
   def forget_quests(character_id, quest_ids),
@@ -208,7 +228,11 @@ defmodule BezgelorWorld.Quest.DbStore do
   # writes the balance and a transaction row and builds ServerAccountCurrencyGrant.
   @impl true
   def add_account_currency(account_id, currency_id, amount, details) do
-    BezgelorWorld.Account.Currencies.grant(account_id, currency_id, amount, "quest", details: details)
+    {reason, details} = Map.pop(details, :reason, "quest")
+
+    BezgelorWorld.Account.Currencies.grant(account_id, currency_id, amount, reason,
+      details: details
+    )
   rescue
     error -> {:error, Exception.message(error)}
   end

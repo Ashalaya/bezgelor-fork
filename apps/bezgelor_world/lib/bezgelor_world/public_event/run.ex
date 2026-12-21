@@ -121,6 +121,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
     offers = Map.get(definition, :offers, %{})
 
     beside = steps ++ Enum.flat_map(steps, &Map.get(alongside, &1, []))
+
     (beside ++ Enum.flat_map(beside, &Map.get(offers, &1, [])))
     |> Enum.uniq()
   end
@@ -428,7 +429,8 @@ defmodule BezgelorWorld.PublicEvent.Run do
   20 gives 25, 30 gives 37). Applied by the zone (`{:run_currency, ...}`), not by `payout/2`.
   """
   @spec signature(non_neg_integer()) :: non_neg_integer()
-  def signature(amount) when is_integer(amount) and amount >= 0, do: amount + div(amount * 25, 100)
+  def signature(amount) when is_integer(amount) and amount >= 0,
+    do: amount + div(amount * 25, 100)
 
   @doc """
   What a member of a completed run is paid, as reward actions (the `Rewards` forms: `{:currency, type,
@@ -446,13 +448,21 @@ defmodule BezgelorWorld.PublicEvent.Run do
   def payout(definition, medal_tier) when medal_tier in 1..3 do
     reward = (Map.get(definition, :run) || %{})[:reward] || %{}
     medal = Enum.at(["bronze", "silver", "gold"], medal_tier - 1)
-    source = Map.get(definition, :id)
+    # The OmniBits' source is this event, so the ledger names the public event that paid them.
+    source = {:public_event, Map.get(definition, :id)}
 
-    coin = if is_integer(reward[medal]), do: [{:run_currency, reward["currency"], reward[medal]}], else: []
-    omnibits = for n when is_integer(n) and n > 0 <- [get_in(reward, ["omnibits", medal])],
-                   do: {:account_currency, @omnibits_currency, n, source}
-    items = for id when is_integer(id) <- List.wrap(get_in(reward, ["items", medal])),
-                do: {:item, id, 1}
+    coin =
+      if is_integer(reward[medal]),
+        do: [{:run_currency, reward["currency"], reward[medal]}],
+        else: []
+
+    omnibits =
+      for n when is_integer(n) and n > 0 <- [get_in(reward, ["omnibits", medal])],
+          do: {:account_currency, @omnibits_currency, n, source}
+
+    items =
+      for id when is_integer(id) <- List.wrap(get_in(reward, ["items", medal])),
+          do: {:item, id, 1}
 
     if is_integer(reward["currency"]), do: coin ++ omnibits ++ items, else: []
   end
