@@ -557,10 +557,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   # has AutoMania among the stations it drew.
   @automania 4526
 
-  defp zone_drawing(station, tries) do
+  # The zone's run starts when a player is in it: a player enters each zone started here.
+  defp zone_drawing(station, id, account_id, tries) do
     zone = zone()
 
-    # (the event starts on a tick: the run it draws is read once it is running)
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: account_id]
+      )
+
+    # (the run is read once it is running: the event starts on a tick)
     drawn =
       if eventually(fn -> running(zone) != nil end, 8_000) do
         e = running(zone)
@@ -573,7 +581,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     cond do
       station in drawn ->
-        zone
+        {zone, player}
 
       tries <= 1 ->
         flunk(
@@ -583,7 +591,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
       true ->
         _ = InstanceSupervisor.stop_instance(@mall, 4_303)
-        zone_drawing(station, tries - 1)
+        zone_drawing(station, id, account_id, tries - 1)
     end
   end
 
@@ -593,14 +601,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
 
     id = character.id
-    zone = zone_drawing(@automania, 8)
-
-    player =
-      enter(zone, connection(),
-        id: id,
-        position: wl(@entry),
-        character: [level: 20, account_id: character.account_id]
-      )
+    {zone, player} = zone_drawing(@automania, id, character.account_id, 8)
 
     play_run(zone, player)
     {_medal, pay} = Stations.medal_pay(zone)
