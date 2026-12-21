@@ -48,8 +48,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
 
   @throw 77_191
   @festive 68_121
-  @nest_slank 72_562
-  @nest_units [68_124, 68_140, 68_141]
+  @net 77_192
+  # The Festive Slank's Nest of the station: the catcher's constraints 277 take the 3 nearest within 5 m.
+  @takes 3
+  @reach 20.0
 
   defp run_view(zone) do
     case running(zone) do
@@ -126,15 +128,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
 
   defp on(zone, id), do: objective(zone, id).count
 
-  defp unit(zone, creature_id) do
-    [unit | _] = creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
-    unit
-  end
-
-  # How many live units of a Creature2 id stand in the zone.
-  defp count(zone, creature_id),
-    do: length(creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0))
-
   # A player who has gathered at the Ferris Wheel Heights: the station's three objectives are open.
   # The station's gather is a step of the run, so the run plays whatever it drew before it first
   # (`play_steps_before_gather/1`); then it is the step open on the tracker, and walking to its
@@ -205,61 +198,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
     {zone, player, second}
   end
 
-  # Use the station's ability on `unit` until objective `id` counts one more. The throw carries a
-  # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
-  # follows another is pressed again, as a player waits the cooldowns out.
-  defp capture(zone, player, unit, spell4_id, id, tries \\ 20) do
-    move(zone, player, unit.entity.position)
-    _ = Instance.info(zone)
-    press(zone, player, unit, spell4_id, id, on(zone, id), tries)
-  end
-
-  defp press(zone, player, unit, spell4_id, id, before, tries) do
-    Instance.cast_objective_ability(zone, player, %{
-      spell4_id: spell4_id,
-      target_id: unit.entity.guid,
-      client_cast_id: 100 + tries
-    })
-
-    cond do
-      eventually(fn -> on(zone, id) != before end, 2_000) ->
-        assert on(zone, id) == before + 1,
-               "objective #{id} counted more than once: #{inspect(objective(zone, id))}"
-
-        :ok
-
-      tries > 1 ->
-        Process.sleep(400)
-        press(zone, player, unit, spell4_id, id, before, tries - 1)
-
-      true ->
-        flunk("objective #{id} never counted the use: #{inspect(objective(zone, id))}")
-    end
-  end
-
-  defp positions(zone, creature_id),
-    do:
-      Map.new(
-        creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0),
-        &{&1.entity.guid, &1.entity.position}
-      )
-
-  defp moved(before, after_),
-    do: Enum.count(after_, fn {guid, at} -> Map.get(before, guid, at) != at end)
-
-  defp dist({ax, ay, az}, {bx, by, bz}),
-    do: :math.sqrt(:math.pow(ax - bx, 2) + :math.pow(ay - by, 2) + :math.pow(az - bz, 2))
-
-  defp press_nest(zone, player, nest) do
-    move(zone, player, nest.entity.position)
-    _ = Instance.info(zone)
-    Instance.activate_unit(zone, player, nest.entity.guid)
-  end
-
-  defp nest_units(zone),
-    do: Enum.flat_map(@nest_units, &creatures_of(zone, &1, {0.0, 0.0, 0.0}, 100_000.0))
-
-  @net 77_192
+  defp slanks(zone), do: creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
 
   defp aura?(zone, guid) do
     zone
@@ -270,47 +209,169 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
   end
 
   defp where(zone, guid) do
-    [%{entity: %{position: at}}] =
-      zone
-      |> creatures_of(@festive, {0.0, 0.0, 0.0}, 100_000.0)
-      |> Enum.filter(&(&1.entity.guid == guid))
-
+    [%{entity: %{position: at}}] = Enum.filter(slanks(zone), &(&1.entity.guid == guid))
     at
   end
 
+  # A slank stands still at `at`: the circuit it walked is over (the test places the slanks it throws at).
+  defp stand(zone, guid, at) do
+    Instance.update_creature(zone, guid, fn creature ->
+      ai = %{
+        creature.ai
+        | state: :idle,
+          wander_enabled: false,
+          patrol_enabled: false,
+          patrol_waypoints: [],
+          movement_path: [],
+          movement_start_time: nil,
+          patrol_pause_until: nil
+      }
+
+      %{creature | ai: ai, entity: %{creature.entity | position: at}}
+    end)
+
+    assert eventually(fn -> where(zone, guid) == at end, 2_000) ||
+             flunk("the slank did not stand at #{inspect(at)}: #{inspect(where(zone, guid))}")
+  end
+
+  # Every Festive Slank stands far from the thrower, except those the test then places.
+  defp clear_the_street(zone, {x, y, z}) do
+    for {u, i} <- Enum.with_index(slanks(zone)),
+        do: stand(zone, u.entity.guid, {x + 400.0 + i * 3.0, y, z})
+  end
+
+  defp netted(zone), do: for(u <- slanks(zone), aura?(zone, u.entity.guid), do: u.entity.guid)
+
   # The cast the real client sends for the catcher (a ground-targeted spell: Spell4TargetMechanics targetType 4):
   # no unit and the point of the reticle (ClientCastObjectiveAbility, `Handler.QuestHandler.CastObjectiveAbility`).
+  # The cooldown of the catcher is 4 s, so a throw that follows another waits it out.
+  defp throw_at(zone, player, point) do
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: @throw,
+      target_id: 0,
+      client_cast_id: 700 + System.unique_integer([:positive]),
+      ground_position: point,
+      confirm_cast: true
+    })
+
+    _ = Instance.info(zone)
+  end
+
   defp client_throw(zone, player, slank, stand) do
     guid = slank.entity.guid
     {x, y, z} = where(zone, guid)
     move(zone, player, {x + stand, y, z})
     _ = Instance.info(zone)
-    {x, y, z} = where(zone, guid)
+    point = where(zone, guid)
     before = on(zone, @captures)
 
-    Instance.cast_objective_ability(zone, player, %{
-      spell4_id: @throw,
-      target_id: 0,
-      client_cast_id: 700 + System.unique_integer([:positive]),
-      ground_position: {x, y, z},
-      confirm_cast: true
-    })
+    throw_at(zone, player, point)
 
     assert eventually(fn -> on(zone, @captures) > before end, 3_000) ||
              flunk("a ground throw at a slank #{stand} m from the thrower credited nothing")
 
+    assert on(zone, @captures) == before + 1
     assert eventually(fn -> aura?(zone, guid) end, 3_000) || flunk("the slank is not netted")
+  end
+
+  # Nothing counts and nothing is netted for a while after a throw that reached no one.
+  defp assert_nothing_caught(zone, before) do
+    refute eventually(fn -> on(zone, @captures) != before or netted(zone) != [] end, 1_500),
+           "a throw that reached no slank caught one: #{inspect(objective(zone, @captures))}"
   end
 
   test "a ground-targeted throw lands on a slank 2 m from the thrower" do
     {zone, player} = at_the_ferris_wheel()
-    [a | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+    [a | _] = slanks(zone)
     client_throw(zone, player, a, 2.0)
   end
 
   test "a ground-targeted throw lands on a slank 8 m from the thrower (the point it is aimed at)" do
     {zone, player} = at_the_ferris_wheel()
-    [a | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
+    [a | _] = slanks(zone)
     client_throw(zone, player, a, 8.0)
+  end
+
+  test "a ground-targeted throw lands on a slank 15 m from the thrower" do
+    {zone, player} = at_the_ferris_wheel()
+    [a | _] = slanks(zone)
+    client_throw(zone, player, a, 15.0)
+  end
+
+  test "a point 10 m from every slank catches none, though one stands beside the thrower" do
+    {zone, player} = at_the_ferris_wheel()
+    {x, y, z} = base = wl(@gather_marker)
+    clear_the_street(zone, base)
+    [beside | _] = slanks(zone)
+    stand(zone, beside.entity.guid, {x + 1.5, y, z})
+    move(zone, player, base)
+    _ = Instance.info(zone)
+
+    before = on(zone, @captures)
+    throw_at(zone, player, {x - 10.0, y, z})
+    assert_nothing_caught(zone, before)
+
+    # The same throw aimed at the slank beside the thrower catches it: the cast itself was allowed.
+    Process.sleep(4_200)
+    throw_at(zone, player, {x + 1.5, y, z})
+    assert eventually(fn -> on(zone, @captures) == before + 1 end, 3_000)
+    assert netted(zone) == [beside.entity.guid]
+  end
+
+  # The server pulls a ground point back to the spell's reach (`Spell.Caster.within_reach/3`: 20 m and 5 m of
+  # margin), as the client's reticle stops there, so a slank well beyond it is not reached.
+  test "a throw to a point 35 m away, beyond the reach, does not reach a slank there" do
+    {zone, player} = at_the_ferris_wheel()
+    {x, y, z} = base = wl(@gather_marker)
+    clear_the_street(zone, base)
+    [far | _] = slanks(zone)
+    stand(zone, far.entity.guid, {x + @reach + 15.0, y, z})
+    move(zone, player, base)
+    _ = Instance.info(zone)
+
+    before = on(zone, @captures)
+    throw_at(zone, player, {x + @reach + 15.0, y, z})
+    assert_nothing_caught(zone, before)
+
+    # From 15 m away the same point is in reach, and the slank there is caught.
+    Process.sleep(4_200)
+    move(zone, player, {x + 20.0, y, z})
+    _ = Instance.info(zone)
+    throw_at(zone, player, {x + @reach + 15.0, y, z})
+    assert eventually(fn -> on(zone, @captures) == before + 1 end, 3_000)
+    assert netted(zone) == [far.entity.guid]
+  end
+
+  test "a throw takes the 3 nearest slanks within 5 m of its point, and each counts once" do
+    {zone, player} = at_the_ferris_wheel()
+    {x, y, z} = base = wl(@gather_marker)
+    clear_the_street(zone, base)
+    point = {x + 12.0, y, z}
+    {px, py, pz} = point
+
+    # Five slanks within 5 m (1, 2, 3, 4 and 4.5 m from the point) and one at 7 m.
+    placed =
+      for {u, d} <- Enum.zip(slanks(zone), [1.0, 2.0, 3.0, 4.0, 4.5, 7.0]) do
+        stand(zone, u.entity.guid, {px, py, pz + d})
+        {u.entity.guid, d}
+      end
+
+    nearest = for {guid, d} <- placed, d <= 3.0, do: guid
+    move(zone, player, base)
+    _ = Instance.info(zone)
+
+    throw_at(zone, player, point)
+
+    assert eventually(fn -> on(zone, @captures) == @takes end, 3_000) ||
+             flunk("the throw counted #{on(zone, @captures)}, not #{@takes}")
+
+    assert Enum.sort(netted(zone)) == Enum.sort(nearest)
+
+    # Thrown again at the same point it counts nothing more: each slank counts once, and the three nearest
+    # are still the ones it takes.
+    Process.sleep(4_200)
+    throw_at(zone, player, point)
+    refute eventually(fn -> on(zone, @captures) != @takes end, 1_500)
+    assert Enum.sort(netted(zone)) == Enum.sort(nearest)
   end
 end
