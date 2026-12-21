@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Zone.Pets do
       creature fights the owner, the owner gets the kill), so creature AI
       never has to target a pet.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
-      lasting, non-passive pet), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
+      lasting, non-passive pet, not a companion), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
       bar slot (1): the pet commands 0, 1, 2 and "Go To Location" (41693). The first bot also
       has set 499 in slot 2 and the second in slot 3: one button, that bot's Dismiss. The
       message's unit is the pet (299 names the first bot); a bar is hidden with set 0, unit 0.

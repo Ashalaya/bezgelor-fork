@@ -6,6 +6,9 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # A zone of world 51 can take up to a minute to load on a loaded machine, and the setup counts in the test's time.
+  @moduletag timeout: 180_000
+
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
@@ -34,7 +37,8 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
       start_zone(
         world_id: 51,
         instance_id: 880_000 + System.unique_integer([:positive]),
-        scripts: scripts
+        scripts: scripts,
+        load_timeout: 60_000
       )
 
     MemoryStore.save_quest(id, %{
@@ -123,7 +127,20 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     b = unit(c.zone, @cage, @cage_b)
     use_cage(c, b)
     assert eventually(fn -> objectives(c.id) == [2] end, @patience)
-    assert eventually(fn -> length(followers(c)) == 2 end, @patience)
+
+    # (the runner is there for 2 s: read from the script's log, not from a look at the zone in time)
+    player = c.guid
+
+    assert eventually(
+             fn ->
+               log = actions(c.zone)
+
+               Enum.any?(log, &match?({_, {:spawn, @follower, _, [{:only_for, ^player} | _]}}, &1)) and
+                 Enum.any?(log, &match?({_, {:despawn, {:spawned, {:ran_off, ^player, _}}}}, &1))
+             end,
+             @patience
+           )
+
     assert eventually(fn -> length(followers(c)) == 1 end, @patience)
     assert companion(c).entity.guid == first
   end
@@ -271,6 +288,8 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
         do: refute_receive({:other, {:sent, ^op, _, _}}, 300)
 
     sees = &(&1 in BezgelorWorld.CreatureViewers.viewers(&2))
+    # (once the zone has taken the opener off the caged dagun's viewers)
+    assert eventually(fn -> not sees.(c.conn, inside) end, @patience)
     assert sees.(other, a) and sees.(other, inside)
     refute sees.(c.conn, inside)
     hidden = Instance.hidden_units(c.zone, guid)
@@ -330,9 +349,12 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     assert BezgelorWorld.Zone.Pets.power_owner(state(c.zone), first.entity.guid) == nil
 
     assert eventually(fn -> objectives(c.id) == [1] end, @patience)
+    # (the runner's 2 s held, so that it is still there to be looked at)
+    hold_timers(c.zone, script(c.zone, "ReleaseTheHounds").id)
     use_cage(c, unit(c.zone, @cage, @cage_b))
-    assert eventually(fn -> length(followers(c)) == 2 end, @patience)
-    [second] = Enum.reject(followers(c), &(&1.entity.guid == first.entity.guid))
+    both = eventually(fn -> (f = followers(c)) |> length() == 2 and f end, @patience)
+    assert both
+    [second] = Enum.reject(both, &(&1.entity.guid == first.entity.guid))
     assert second.spawn_def[:only_for] == c.guid
   end
 

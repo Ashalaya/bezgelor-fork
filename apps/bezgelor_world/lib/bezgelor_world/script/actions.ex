@@ -157,11 +157,12 @@ defmodule BezgelorWorld.Script.Actions do
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
       not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
-      `{:show_to, player, who}`. Sent from
+      `{:show_to, player, who}` or the player's leaving the zone. Sent from
       `on_activate`. It can come too late for a unit with no activate spell, or with one that advances a quest
       itself: those can be taken from view before the scripts run
     * `{:companion, player, creature_id, {x, y, z}}` - a creature that comes in at the point, goes along with the
-      player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away
+      player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away, it
+      falls, or the player dies or leaves the zone
       (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps

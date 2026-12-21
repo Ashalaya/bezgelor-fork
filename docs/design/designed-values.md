@@ -4583,7 +4583,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     it goes from the player's view.
   - Designed: the cage shuts again after 300 s, the spawn importer's placeholder respawn time, when its use counts again;
     the walk out at 3 m/s and the run past at 6 m/s, to 7 m beyond the player; that a dagun stays until the
-    quest is handed in or dropped (the cages shut with it), it falls, or the player dies or leaves the zone, with no
+    quest is handed in or dropped (a drop shuts the cages too), it falls, or the player dies or leaves the zone, with no
     limit of time; that it fights as a class pet in the Defensive
     stance does, at its own level and power; that a player of the other faction can kill it; that creatures go on
     fighting players, as beside a class pet, and that an attack of theirs that covers the dagun too wounds it, as it
