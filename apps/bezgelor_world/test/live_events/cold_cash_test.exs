@@ -9,6 +9,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashTest do
   alias BezgelorDb.{Characters, Inventory, Quests}
   alias BezgelorDb.Schema.CharacterCurrency
   alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorWorld.{LiveEvents}
   alias BezgelorWorld.Quest.{DbStore, Info, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -77,6 +78,13 @@ defmodule BezgelorWorld.LiveEvents.ColdCashTest do
     test "#{side}: #{quest_id} from Papa Phineas through the mall to 50 ColdCash", %{character: c} do
       quest_id = unquote(quest_id)
       ctx = %{visible_creatures: [unquote(phineas)]}
+      # Papa Phineas is a Winterfest unit; his quests are offered while the event is on.
+      previous = LiveEvents.active?("winterfest")
+      LiveEvents.override("winterfest", :on)
+      on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)
+
+      # "To the Lofty Outlet" belongs to the SuperMall, which is off in 1.2.7 unless a test opens it.
+      BezgelorWorld.SuperMallOpen.open()
 
       {info, _} =
         PlayerQuests.accept(info(c, unquote(faction)), quest_id, PlayerQuests.no_item(), ctx)

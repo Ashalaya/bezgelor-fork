@@ -49,7 +49,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   contents is never salvaged into materials: it is refused (`:not_openable`)
   and stays in the bags. The same holds for the other items that are not
   gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
-  quality (`LootBags.dye_collection/1`).
+  quality (`LootBags.dye_collection/1`). A housing decor chest (`LootBags.decor_chest/1`) gives its items to
+  the bags like any loot bag, decor included, and its account items to the account inventory.
   Gear, cloth salvageables and salvageable containers (supply bags, scrap boxes,
   carcasses) without specific contents roll the generic materials yield above.
 
@@ -254,12 +255,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
              {:ok, currency_packets} <- pay_currencies(cid, currencies),
              {:ok, omnibit_packets} <- pay_omnibits(cid, omnibits),
              {:ok, dye_packets, dye_entry} <- pay_dye(cid, dye, rand),
+             {:ok, account_packets} <- pay_account_items(cid, Map.get(pay, :account_items, [])),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
 
           packets =
             packets ++
-              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets
+              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets ++
+              account_packets
 
           %{
             model: model,
@@ -272,6 +275,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
             currencies: currencies,
             dye: dye_entry,
             omnibits: omnibits,
+            account_items: Map.get(pay, :account_items, []),
             item: item,
             info: info
           }
@@ -320,7 +324,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
     cond do
       bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do: bag_yield(bag, character.id, rand),
+          do: bag_yield(level_contents(bag, character), character.id, rand),
           else: {:error, :level_too_low}
 
       items = QuestSalvage.contents(item.item_id) ->
@@ -353,7 +357,45 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A decor chest: every item it gives goes to the bags, decor too (the player sends decor from the bags to the
+  # crate), and its account items to the account inventory (pay_account_items/2).
+  defp bag_yield(%{chest: chest} = bag, _cid, rand),
+    do: {:ok, LootBags.open_chest(chest, rand), Map.put(bag, :account_items, chest.account_items)}
+
+  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection)
+  defp bag_yield(%{pick: pick} = bag, cid, rand) do
+    case BezgelorDb.Characters.get_character(cid) do
+      %{class: class, level: level} ->
+        {:ok, LootBags.roll_pick(pick, %{class: class, level: level}, rand), bag}
+
+      _ ->
+        {:error, :not_openable}
+    end
+  end
+
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
+
+  # An account item a chest gives (AccountItem rows, BezgelorWorld.Account.Items.grant/3), in the transaction.
+  defp pay_account_items(_cid, []), do: {:ok, []}
+
+  defp pay_account_items(cid, ids) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+
+    Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+      case BezgelorWorld.Account.Items.grant(account_id, id) do
+        {:ok, packets} -> {:cont, {:ok, acc ++ packets}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  # A Daily Rewards bag whose contents follow the opener's level (LootBags.for_level/2).
+  defp level_contents(%{by_level: kind} = bag, character) do
+    {items, credits} = LootBags.for_level(kind, level(character))
+    %{bag | items: items, credits: credits}
+  end
+
+  defp level_contents(bag, _character), do: bag
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 
@@ -547,8 +589,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
     currencies = for {type, n} <- done.currencies, do: "#{n} of currency #{type}"
     omnibits = if(Map.get(done, :omnibits, 0) > 0, do: ["#{done.omnibits} OmniBits"], else: [])
     dye = if(done.dye, do: ["dye entry #{done.dye}"], else: [])
+    accounts = for id <- Map.get(done, :account_items, []), do: "account item #{id}"
 
-    [items | money ++ tokens ++ currencies ++ omnibits ++ dye]
+    [items | money ++ tokens ++ currencies ++ omnibits ++ dye ++ accounts]
     |> Enum.reject(&(&1 == ""))
     |> Enum.join(", ")
   end

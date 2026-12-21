@@ -288,6 +288,9 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
     %{spec | abilities: abilities, auto_attack: Keyword.get(opts, :auto_attack, false), stationary: Keyword.get(opts, :stationary, true)}
   end
 
+  # The boss is done with its last cast (the runner holds every other ability back until then).
+  defp free?(zone, guid), do: (Map.get(Instance.get_creature(zone, guid), :casting_until) || 0) <= System.monotonic_time(:millisecond)
+
   # an ability that only the module starts
   defp idle(spec, name), do: %{spec | abilities: Enum.map(spec.abilities, &if(&1.name == name, do: %{&1 | first_ms: 3_600_000, every_ms: nil}, else: &1))}
 
@@ -561,6 +564,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       spec = spec(@hut, abilities: ["Tackle", "Linemen"], stagger: 200)
       {zone, player, guid} = fight(@hut, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
       assert eventually(fn -> 71_240 in casts(zone) end, 4_000), "Tackle"
+      assert eventually(fn -> free?(zone, guid) end, 4_000), "Tackle is over"
       assert eventually(fn -> 61_691 in spawned_ids(zone) end, 3_000), "linemen"
       health_pct(zone, guid, player, 65)
       assert eventually(fn -> 63_032 in spawned_ids(zone) end, 3_000), "special teams in phase 2"
@@ -589,7 +593,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
     end
 
     test "the water form's Ice Field and Cold Snap, the air form's Lightning Field and Conjure Twister, the earth form's roots" do
-      spec = spec(@master, abilities: ["Ice Field", "Cold Snap", "Lightning Field", "Conjure Twister", "Restless Roots", "Rapid Overgrowth"], stagger: 100, every: 700)
+      spec = spec(@master, abilities: ["Ice Field", "Cold Snap", "Lightning Field", "Conjure Twister", "Restless Roots", "Rapid Overgrowth"], stagger: 100)
       {zone, _player, guid} = fight(@master, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
 
       for {phase, spells} <- [{2, [75_925, 75_926]}, {3, [75_922, 75_924]}, {4, [75_928, 75_929]}] do
@@ -725,10 +729,11 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
 
   describe "the Incinerator and Ruffles" do
     test "the Incinerator: Incinerate on a player, Heal and a faster Incinerate from half" do
-      spec = spec(@incinerator, abilities: ["Incinerate", "Heal"], stagger: 100, every: 800)
+      spec = spec(@incinerator, abilities: ["Incinerate", "Heal"], stagger: 100)
       {zone, player, guid} = fight(@incinerator, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
       assert eventually(fn -> 72_616 in casts_any(zone) end, 4_000)
       await_spell_start(72_616)
+      assert eventually(fn -> free?(zone, guid) end, 4_000), "Incinerate is over"
       health_pct(zone, guid, player, 49)
       assert eventually(fn -> 77_333 in casts(zone) end, 4_000), "Heal"
     end
