@@ -612,7 +612,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     Process.sleep(1_000)
 
     holders = Enum.filter([first, second], &(load_slows(zone, &1) != []))
-    assert length(holders) == 1, "the gift went to #{length(holders)} shoppers, not one"
+    assert length(holders) == 1,
+           "the gift went to #{length(holders)} shoppers, not one: #{inspect(Enum.take(actions(zone), -12))}"
     [other] = [first, second] -- holders
     assert meter_values(zone, other) == [] or List.last(meter_values(zone, other)) == 0.0,
            "the shopper who lost the gift carries weight: #{inspect(meter_values(zone, other))}"
@@ -628,6 +629,10 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     [pad | _] = floor(zone, @speed_pad)
     {px, py, pz} = pad.entity.position
+    # Far from the pad first (the shopper stands at the marker, which may be within a reach already),
+    # so that the next step crosses into the reach or stays out of it.
+    move(zone, player, {px + 10.0, py, pz})
+    Process.sleep(300)
     move(zone, player, {px + 3.0, py, pz})
     Process.sleep(800)
 
@@ -869,7 +874,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a speed pad gives its Speed Boost Aura (80273) to a shopper within 7 m, and takes it off when the shopper steps out of reach",
+  test "a speed pad gives its Speed Boost Aura (80273) to a shopper within its 1 m reach, and takes it off when the shopper steps out",
        %{id: id} do
     zone = zone_with_pads(4_312)
     player = enter_player(zone, id)
