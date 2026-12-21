@@ -86,6 +86,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
   @meter_max 101
   @meter_per_unit 4.0
 
+  @doc """
+  Whether a press of unit `creature_id` by `guid` is refused before its cast starts: a gift that the
+  shopper's load has no room for (`carry/2` says `:full`). Asked by the zone (`ScriptHooks.use_refused?/3`).
+  The client tables give no refusal rule for these gifts (their activate spells have no prerequisite, and
+  hazard 249 is a meter, not a condition), so this is a guess: retail's behaviour at 100% is not recorded.
+  """
+  def refuses_use?(guid, creature_id, %{carried: carried}) when creature_id in @gifts do
+    match?({:full, _}, carry(Map.get(carried, guid, []), creature_id))
+  end
+
+  def refuses_use?(_guid, _creature_id, _state), do: false
+
   @doc "The weight of a gift of this Creature2 id (1 for a unit that is not one of the three gifts)."
   def weight(creature_id), do: Map.get(@weights, creature_id, @default_weight)
 
@@ -258,9 +270,16 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
           else: {said, out}
       end)
 
-    case lines do
-      [] -> :ok
-      _ -> {Enum.map(lines, &say/1), %{s | said: said}}
+    # The count is over (met or failed): the station's loads are no longer the station's, so each
+    # shopper carrying one loses its slow and its meter, as at the unload.
+    {ended, carried} =
+      if st[@count] in [:succeeded, :failed],
+        do: {loads_off(s.carried, ctx), %{}},
+        else: {[], s.carried}
+
+    case {lines, ended} do
+      {[], []} -> :ok
+      _ -> {Enum.map(lines, &say/1) ++ ended, %{s | said: said, carried: carried}}
     end
   end
 
@@ -309,8 +328,15 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
           Context.has_aura?(ctx, p.guid, @speed_boost_spell),
           do: {:remove_aura, p.guid, @speed_boost_spell}
 
-    regrown ++ boosted
+    regrown ++ loads_off(s.carried, ctx) ++ boosted
   end
+
+  # Every shopper still carrying gifts loses its load's slow and its meter (the meter goes to 0).
+  defp loads_off(carried, ctx) do
+    for {guid, load} <- carried, load != [], action <- load_off(guid, load, ctx), do: action
+  end
+
+  defp load_off(guid, load, ctx), do: slow_actions(guid, load, [], ctx) ++ meter_actions(guid, load, [])
 
   # The gift's own activate spell, played on the shopper who picked the gift up: its look and its sound.
   defp pickup_actions(guid, cid) do

@@ -753,6 +753,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  Whether a running public event's script refuses a press of unit `unit_id` (Creature2 `creature_id`) by
+  `guid` before its cast starts: `refuses_use?/3` of the event's module, with the script's state. The
+  refusal is the cast's, sent by the zone (`Zone.Instance`), so the press starts no cast and takes nothing.
+  """
+  def use_refused?(state, guid, creature_id) do
+    s = scripts(state)
+
+    Enum.any?(
+      for({:public_event, _, module} = key <- Map.keys(s.instances),
+          function_exported?(module, :refuses_use?, 3),
+          do: {module, key}),
+      fn {module, key} ->
+        case Scripts.get(s, key) do
+          %{state: script_state} -> module.refuses_use?(guid, creature_id, script_state)
+          _ -> false
+        end
+      end
+    )
+  end
+
+  @doc """
   A creature's spell executed (`{:spell_success, spell4_id, hit}` from its
   caster, proxies included): telemetry `[:bezgelor, :script, :creature_spell]`
   (`%{hits: n}`; zone, caster, creature id, spell and the units hit: the
