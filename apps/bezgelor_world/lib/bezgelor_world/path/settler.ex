@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Path.Settler do
       durationPerBundleMs, and building it again while it stands adds a bundle
       (up to maxBundleCount); its spell4IdDisplay is cast on players near the
       depot (within #{30} units) when built and every #{30} s while it stands
-      (buff stations), as live improvements buffed passers-by;
+      (buff stations), as live improvements buffed passers-by; an effect whose
+      row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
       contribution (contributionValue + perTierBonusContributionValue x tier),
       and a civil service task whose place is within #{15} units of the depot;
@@ -52,6 +53,10 @@ defmodule BezgelorWorld.Path.Settler do
   @node_respawn_ms 60_000
   @buff_range 30.0
   @buff_pulse_ms 30_000
+  # A pulse and a margin for a late one: whoever stays near keeps the effect, and it ends after they leave.
+  @hold_ms @buff_pulse_ms + 5_000
+  # Two "single use" button bars: their own button takes them away.
+  @carried_bars [46_020, 46_311]
   @mayor_range 15.0
 
   @ok 0
@@ -64,6 +69,18 @@ defmodule BezgelorWorld.Path.Settler do
   def node_respawn_ms, do: BezgelorCore.TimeScale.scale_ms(:respawn, @node_respawn_ms)
   def buff_range, do: @buff_range
   def buff_pulse_ms, do: @buff_pulse_ms
+
+  @doc """
+  How long an effect holds after each cast of an improvement's spell, where its row names no duration.
+  Designed (docs/design/designed-values.md, "Settler builds").
+  """
+  def hold_ms, do: @hold_ms
+
+  @doc "Is this the spell of an improvement whose effect is only for those who are there (`hold_ms/0`)?"
+  @spec held_spell?(non_neg_integer()) :: boolean()
+  def held_spell?(spell4_id),
+    do: spell4_id not in @carried_bars and PathData.improvement_spell?(spell4_id)
+
   def result_ok, do: @ok
   def result_refused, do: @refused
 
@@ -74,9 +91,9 @@ defmodule BezgelorWorld.Path.Settler do
   def resource_items(_), do: []
 
   @doc """
-  The resource items of a hub that get gatherable nodes in a zone: the first resource item,
-  when a "Common Settler Resource" creature is known for it (`PathData.resource_node/1`), else
-  none. `Zone.PathHooks` places nodes for these items only.
+  The resource items of a hub that get gatherable nodes in a zone: each one a "Common Settler
+  Resource" creature is known for (`PathData.resource_node/1`). `Zone.PathHooks` places nodes for
+  these items only.
   """
   @spec node_items(map()) :: [non_neg_integer()]
   def node_items(hub) do

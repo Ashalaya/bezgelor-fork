@@ -41,7 +41,11 @@ defmodule BezgelorWorld.Spell.SettlerCampfireTest do
       vitals: %{},
       abilities: [],
       action_set: [],
-      auras: []
+      auras: [],
+      # The open world: the cast is refused on PvP maps and in one sub-zone (prerequisite 17449), and a zone
+      # always names its player's map and sub-zone.
+      world_id: 426,
+      world_zone_id: 35
     }
   end
 

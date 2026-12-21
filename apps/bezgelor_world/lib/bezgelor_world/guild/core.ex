@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Guild.Core do
   import Bitwise
 
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
-  alias BezgelorProtocol.Packets.World.ServerAchievementUpdate
+  alias BezgelorProtocol.Packets.World.{ServerAchievementList, ServerAchievementUpdate}
   alias BezgelorWorld.Guild.{Permissions, Result, Rules, Types, View}
   alias BezgelorWorld.Progress.Achievements
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
@@ -245,11 +245,14 @@ defmodule BezgelorWorld.Guild.Core do
         ]
       end)
 
-    # The guild's own achievements (their progress is the guild's, not the player's).
+    # The guild's own achievements (their progress is the guild's, not the player's), as the list
+    # (ServerAchievementInit), like NexusForever. Never as an update: the client announces every
+    # completed row of one as just earned (0x140643f00 fires AchievementGranted unless its sixth
+    # argument is set, which only the init's handler 0x1403ecc20 does; GitHub #2724).
     achievements =
       for g <- guilds, g.achievements != %{} do
         entries = Achievements.client_entries(%{rows: g.achievements})
-        {:send, cid, %ServerAchievementUpdate{achievements: entries}}
+        {:send, cid, %ServerAchievementList{achievements: entries}}
       end
 
     {state, init ++ tell ++ achievements}
