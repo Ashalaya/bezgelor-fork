@@ -176,15 +176,25 @@ defmodule BezgelorWorld.Combat.ClassKitsTest do
         # Its cast time, channel or phases, and the global cooldown.
         Process.sleep(max(spell4.cast_time, spell4.channel_max_time || 0) + 1_600)
         assert_consistent(ctx.zone, grace_ms: 800)
-        {spell4.id, spell4.description, outcome}
+        # Void Slip (Spell4Base 37920) drops the caster from every creature's threat list (its tooltip), so the creature
+        # leaves the fight and heals at once (designed-values.md): a change of that rule turns this red.
+        if spell4.base_spell_id == 37_920 do
+          c = creature(ctx.zone, creature)
+          assert c.ai.threat_table == %{}, "the creature still has the player on its threat list after Void Slip"
+          assert c.ai.state != :combat, "the creature is still in the fight after Void Slip"
+        end
+
+        # Read after each cast: a creature that loses its target (the Spellslinger's Void Slip) leaves the fight and
+        # heals to full, so the health after the last cast says nothing about the casts before it.
+        {spell4.id, spell4.description, outcome, creature(ctx.zone, creature).entity.health}
       end
 
-    not_started = for {id, d, o} <- outcomes, o != :started, do: {id, d, o}
+    not_started = for {id, d, o, _} <- outcomes, o != :started, do: {id, d, o}
     assert not_started == [], "abilities that didn't start: #{inspect(not_started, pretty: true)}"
-    # The creature is alive and was hurt, or dead and consistent.
-    c = creature(ctx.zone, creature)
-    assert c.entity.health < 50_000_000
-    outcomes
+    # The creature was hurt by the kit at some point (it may have died, or evaded and healed again afterwards).
+    lowest = outcomes |> Enum.map(&elem(&1, 3)) |> Enum.min()
+    assert lowest < 50_000_000, "no cast of the kit hurt the creature: #{inspect(Enum.map(outcomes, &Tuple.delete_at(&1, 1)))}"
+    for {id, d, o, _} <- outcomes, do: {id, d, o}
   end
 
   test "Warrior", ctx, do: sweep(ctx, 1, 101)
