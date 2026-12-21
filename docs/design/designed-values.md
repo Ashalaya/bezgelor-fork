@@ -820,6 +820,15 @@ Within each area the most gameplay-relevant entries come first.
   types (debuffs from several players are type 1, self buffs type 0); no
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
   `add_application/3`. Status: designed.
+- **Fatal Wounds is kept per caster and ticks as it lands** (2026-12-21). Its periodic proxy 40935
+  (Stalker AMP 798) is in group 707 (cap 1, type 1), which the stack-type reading above would share across
+  casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four
+  Stalkers) three or four Stalkers' Fatal Wounds tick on the boss in 35 of 39 seconds. A Stalker's own
+  re-application still replaces their copy (cap 1). Its first tick lands with it, then one a second: in a
+  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0; the other
+  spell in group 707 (77959, an adventure copy) has delayTime 1000. Where: `spell/auras.ex`
+  `@per_caster_groups`, `@tick_on_landing`. Status: retail logs (only group 707 and spell 40935; the other
+  type-1 groups and periodic auras are unchanged).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
