@@ -3,12 +3,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementClosedTest do
   The Bargain Basement while the run does not finish it (4609 is not in `run.finished`): the store has
   no Golden Plushies, no Gravity Reduction Devices and no Golden Protostar Bobbleheads, so a shopper
   walking through the mall finds nothing of it standing. Its units are tied to the station by the event
-  definition's `run.units`.
+  definition: the credit creatures of its groups and its `run.units` (the devices).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
   alias BezgelorWorld.MallRunStations, as: Stations
+  alias BezgelorWorld.PublicEvent.Run
 
   @moduletag timeout: 120_000
 
@@ -22,13 +23,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementClosedTest do
     :ok
   end
 
-  test "the station is closed, and its plushies, bobbleheads and devices are tied to it" do
+  test "the station is closed, and its plushies, bobbleheads and devices are closed with it" do
     definition = Stations.definition()
     assert @station not in definition.run.finished
-    tied = Map.get(definition.run.units || %{}, @station, [])
+    closed = Run.closed_creatures(definition)
 
     for id <- @units,
-        do: assert(id in tied, "creature #{id} is not tied to the closed station: it would stand in the mall")
+        do: assert(id in closed, "creature #{id} is not closed with the station: it would stand in the mall")
   end
 
   test "no plushie, device or bobblehead stands in the mall while the station is closed" do
