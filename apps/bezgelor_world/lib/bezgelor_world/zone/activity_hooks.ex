@@ -109,8 +109,12 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
   @doc "A player died."
   def died(state, guid), do: PublicEvents.player_died(state, guid)
 
-  @doc "A player's spell executed."
-  def cast(state, guid, spell4_id, effect), do: PlayerChallenges.cast(state, guid, spell4_id, effect)
+  @doc "A player's spell executed, on the units it hit `hit_guids`."
+  def cast(state, guid, spell4_id, hit_guids, effect) do
+    state
+    |> PlayerChallenges.cast(guid, spell4_id, effect)
+    |> PublicEvents.spell_cast(guid, spell4_id, hit_guids, effect)
+  end
 
   @doc "A client message: `{:vote, msg}`, `{:scoreboard, msg}`, `{:challenge, msg}`."
   def request(state, guid, {:vote, msg}, effect), do: PublicEvents.vote(state, guid, msg, effect)

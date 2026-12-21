@@ -137,6 +137,13 @@ defmodule BezgelorProtocol.MapEntry do
     # residences, plots, decor and the housing bar (BezgelorWorld.Housing.Login).
     housing = BezgelorWorld.Housing.Login.packets(character, spawn)
 
+    # The number the client draws the day's rotating quests from: sent at login, and kept with the session
+    # because the client keeps it until the next one.
+    daily_seed =
+      if player_create?,
+        do: BezgelorWorld.Quest.QuestLog.daily_seed(),
+        else: state.session_data[:daily_seed]
+
     packets =
       [
         {:server_world_enter, encode(ServerWorldEnter.from_spawn(spawn))},
@@ -176,7 +183,7 @@ defmodule BezgelorProtocol.MapEntry do
         account_packets(BezgelorWorld.Account.Login.after_player_create(character)) ++
         # The quest log with the map entry (NexusForever QuestManager.SendInitialPackets in
         # SendPacketsAfterAddToMap), before the client evaluates its communicator calls.
-        quest_init(player_create?, character) ++
+        quest_init(player_create?, Map.put(character, :daily_seed, daily_seed)) ++
         [
           # The bank bag slots the bank window unlocks (GameLib.GetNumBankBagSlots). Last, so
           # the character's bought slots win over the account reward table's property 13.
@@ -208,6 +215,7 @@ defmodule BezgelorProtocol.MapEntry do
         # Spell cooldowns the zone instance's caster starts with (deadlines):
         # the Recall cooldown survives a logout.
         carried_cooldowns: deadlines,
+        daily_seed: daily_seed,
         # Every inventory rebuild starts a new slot layout, even on the same map.
         map_entry_ref: make_ref(),
         # Ability inventory order: a cast's BagIndex indexes this list.

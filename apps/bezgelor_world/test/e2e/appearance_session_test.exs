@@ -235,6 +235,13 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
     player = BezgelorCore.EntityId.player(ctx.character.id)
     assert %{creature_id: 69_027, guid: pet} = state.player_info[player].vanity_pet
 
+    # The owner walks 12 m away: the walk of the pet reaches the client (GitHub #1512).
+    Process.sleep(1_100)
+    {x, y, z} = state.entities[player].position
+    client = TestClient.clear(client)
+    BezgelorWorld.Zone.Instance.player_moved({426, 1}, player, {x + 12.0, y, z}, nil)
+    {client, _} = expect_command(client, pet)
+
     # The same request again dismisses it.
     client = TestClient.send_packet(TestClient.clear(client), :client_summon_vanity_pet, summon)
     {client, _} = expect_destroy(client, pet)
@@ -284,6 +291,18 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
       end)
 
     values
+  end
+
+  defp expect_command(client, guid, left \\ 200)
+  defp expect_command(_client, guid, 0), do: flunk("no movement of unit #{guid} reached the client")
+
+  defp expect_command(client, guid, left) do
+    {client, command} = TestClient.expect(client, :server_entity_command, 5_000)
+
+    case command do
+      <<^guid::little-32, _::bits>> -> {client, command}
+      _other -> expect_command(client, guid, left - 1)
+    end
   end
 
   defp expect_destroy(client, guid) do

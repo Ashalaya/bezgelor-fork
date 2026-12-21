@@ -10,11 +10,22 @@ defmodule BezgelorWorld.Quest.UnitUseTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.{Connection, CreatureView, PacketReader}
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Quest.{DbStore, Info, MemoryStore, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{DbStore, Info, MemoryStore, QuestLog, Relations, StarterItems}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @character_id 4343
   @pos {4125.596, -686.9635, -5246.481}
+
+  # The lookup tables are built before anybody plays, as at the server's start. The first use of one
+  # builds it, in the zone and for a second or more (abandoning a quest reads the starter items), so a
+  # test of this module that came first would wait for a table and not for its unit.
+  setup_all do
+    Relations.warm()
+    Info.warm()
+    BezgelorWorld.Warmup.run()
+    StarterItems.by_quest()
+    :ok
+  end
 
   setup do
     world_id = 950_000 + System.unique_integer([:positive])
@@ -81,20 +92,28 @@ defmodule BezgelorWorld.Quest.UnitUseTest do
 
     character = %{id: @character_id, class: 1, race: 1, level: 1, total_xp: 0, faction_id: 167}
     :ok = Instance.enter(zone, player, character, conn)
+    Process.put(:connection, conn)
     EntityId.player(@character_id)
   end
 
   # ClientActivateUnitCast on a unit; a ClientSideInteraction activate spell (the Veggie
   # Cannon's) is answered yes, as the client's window would (ClientSpellClientSideInteraction).
+  # The zone sends the spell's start while it handles the press, so once the press is handled and the
+  # connection has passed its packets on, the start is here or there is none (a refused press).
+  # However busy the machine, no answer comes late and is taken for a refusal.
   defp press(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
+    _ = Instance.info(zone)
+    ref = make_ref()
+    send(Process.get(:connection), {:passed_on, ref})
+    assert_receive {:conn, {:passed_on, ^ref}}, 5_000
 
     receive do
       {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>} ->
         Instance.client_side_interaction(zone, guid, cast_id, 3)
         Instance.client_side_interaction(zone, guid, cast_id, 1)
     after
-      300 -> :ok
+      0 -> :ok
     end
   end
 
