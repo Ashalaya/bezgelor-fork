@@ -406,6 +406,30 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  test "a gold run's OmniBit is in the account's ledger as the public event's grant, not a quest's",
+       %{account: account, character: character} do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    gold_run(zone, player)
+
+    assert eventually(fn -> omnibits(account.id) == gold_omnibits() end, 5_000) ||
+             flunk("the gold run granted #{omnibits(account.id)} OmniBits, not #{gold_omnibits()}")
+
+    grants =
+      for t <- BezgelorDb.AccountCurrencies.transactions(account.id),
+          t.currency_id == @omnibits,
+          do: t
+
+    assert [grant] = grants
+    assert grant.reason == "public_event", "the ledger reason is #{inspect(grant.reason)}"
+    assert grant.details["public_event_id"] == @event
+
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
   # The zone is stopped and started again as a server restart does: its run, its objectives and its
   # stations are the zone's own memory, and the instance comes back with nothing running.
   defp restart(_zone) do
