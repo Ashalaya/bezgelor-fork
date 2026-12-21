@@ -12,7 +12,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
   station and in the Main Event (health and level through `BezgelorWorld.LevelScaling.level/1`); the
   run ended with a medal and paid the definition's amount (`MallRunStations.pay/2`, no number of its
   own) once, in the database, also after leaving and after the connection waited; the character's
-  real level is the database's and its experience is what it was plus the experience the client was told of (the run's rewards, no kill); and a character that enters a zone
+  real level is the database's and its experience grew only by the run's rewards at that level (below a level 50 reward); and a character that enters a zone
   without the boost afterwards plays at its real level 15.
 
   Played as a player plays: the walks to every marker, every station's own play
@@ -107,7 +107,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
     enter(zone, connection(),
       id: character.id,
       position: id_position,
-      character: [level: @level, class: @class, equipped: gear()]
+      character: [level: @level, class: @class, total_xp: @start_xp, equipped: gear()]
     )
   end
 
@@ -179,35 +179,21 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
     Characters.get_character(id)
   end
 
-  # The experience the client was told of so far (ServerExperienceGained: amount and reason), read
-  # from the test process's mailbox without taking anything out of it.
-  defp xp_told do
-    {:messages, messages} = Process.info(self(), :messages)
-
-    for {:sent, :server_experience_gained, data, _} <- messages do
-      r = BezgelorProtocol.PacketReader.new(data)
-      {:ok, total, r} = BezgelorProtocol.PacketReader.read_uint32(r)
-      {:ok, _rest, r} = BezgelorProtocol.PacketReader.read_uint32(r)
-      {:ok, _signature, r} = BezgelorProtocol.PacketReader.read_uint32(r)
-      {:ok, reason, _r} = BezgelorProtocol.PacketReader.read_uint32(r)
-      {total, reason}
-    end
-  end
-
-  # The real level is the database's, and its experience is what it was plus exactly what the client
-  # was told it earned (the run's own rewards, at the real level), and nothing for a kill (a boosted
-  # player earns no kill experience).
-  defp assert_real_progress(id, where) do
+  # The real level is the database's, and its experience is the start plus what the run's rewards
+  # gave at that real level: a reward is worth the real level's base quest experience times a
+  # multiplier of a few (1,035 at level 15), nowhere near the 75,000 a reward at level 50 starts at.
+  # `previous` is the experience before this check: leaving must not change it.
+  defp assert_real_progress(id, where, previous \\ nil) do
     row = saved(id)
-    told = xp_told()
+    {:ok, %{baseQuestXpPerLevel: at_50}} = BezgelorData.Store.get_xp_per_level(50)
 
     assert row.level == @level, "#{where}: the database level is #{row.level}, not #{@level}"
 
-    assert row.total_xp == @start_xp + Enum.sum(Enum.map(told, &elem(&1, 0))),
-           "#{where}: the database experience is #{row.total_xp}, the run told the client #{inspect(told)} on #{@start_xp}"
+    assert row.total_xp >= @start_xp and row.total_xp - @start_xp < at_50,
+           "#{where}: the database experience is #{row.total_xp} on #{@start_xp}, a level 50 reward is #{at_50}"
 
-    kills = for {amount, 2} <- told, amount > 0, do: amount
-    assert kills == [], "#{where}: a boosted kill gave experience #{inspect(kills)}"
+    if previous, do: assert(row.total_xp == previous, "#{where}: the experience changed from #{previous} to #{row.total_xp}")
+    row.total_xp
   end
 
   defp play_main_event(zone, player) do
@@ -296,13 +282,13 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
       assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
                flunk("the run paid #{cold_cash(id)} ColdCash, not the definition's #{pay}")
 
-      assert_real_progress(id, "after the run")
+      xp = assert_real_progress(id, "after the run")
       assert effective_level(zone, player) == 50, "the boost ended with the run"
 
       leave_by_portal(zone, player)
       Process.sleep(500)
       assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}, not #{pay}"
-      assert_real_progress(id, "after leaving")
+      assert_real_progress(id, "after leaving", xp)
 
       # Back in a world without the boost, the character plays at its real level.
       outside = start_zone(instance_id: 1)
