@@ -18598,8 +18598,8 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "provenance": "reference",
-   "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. It was moved out of the client's geometry on 21 Dec 2026: it had stood inside the island's water terrain (prp_skymapisland_water_terrain_000), and now stands on the terrain's top surface."
+   "provenance": "derived",
+   "basis": "Derived: the contributed position (Quantica, #408, from client data or retail packet captures; accepted on the contributor's account, values not checked by us) was 297.171, -861.264, 272.466, inside the island's water terrain (prp_skymapisland_water_terrain_000). It was moved out of the client's geometry on 21 Dec 2026 to the free spot 0.55 m above that terrain's surface, at 297.171, -860.718, 272.466."
   },
   {
    "id": "u1361",
