@@ -18,6 +18,9 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The database is used (the sandbox): the tag keeps these out with --exclude database.
+  @moduletag :database
+
   import BezgelorDb.DataCase, only: [account_with_character: 0]
 
   alias BezgelorDb.{AccountCurrencies, Inventory}
@@ -103,6 +106,9 @@ defmodule BezgelorWorld.Quest.PublicEventZonePayTest do
     # The member's reward, read from the zone's finished event and the database: gold (the test's thresholds,
     # see ultrabot_def), 8108 credits (Rewards.for_event(3, 20): difficulty 5 at level 20), one gear item
     # (the loot seed fixes the draw, so it is the same in every run), no OmniBit and no ledger row.
+    # 8108 is Rewards.for_event(3, 20): difficulty 5 (cash x25) times 20 ^ 1.93 = 325.
+    # 57170 is a client item (items.json: quality 4, required level 19, bag item type 15); the gold tier's gear
+    # draw always gives one item (p 1.0) and gives it quality 4 when the seed's draw falls under the 20% upgrade.
     list = activity(zone, :public_events)
     finished = Enum.find(list.finished, &(&1.id == @event))
     assert finished, "the event did not finish: #{inspect(list.finished)}"

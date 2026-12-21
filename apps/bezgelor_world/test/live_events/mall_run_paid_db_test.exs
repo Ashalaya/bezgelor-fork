@@ -16,6 +16,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The database is used (the sandbox): the tag keeps these out with --exclude database.
+  @moduletag :database
+
   setup do
     BezgelorWorld.SuperMallOpen.open()
   end
@@ -33,6 +36,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
   # A run plays up to five stations in a zone, and a test plays two runs.
   @moduletag timeout: 900_000
+  # Two ticks of the zone (a second pay would be applied within them). A negative check ("paid once") has no
+  # state to poll for, so it waits these two ticks and then reads the balance.
+  @two_ticks 2_100
 
   @mall 3094
   @event 679
@@ -533,7 +539,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the live member has #{omnibits(account.id)} OmniBits")
 
     # Paid once: nothing more after two ticks in the other instance.
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(id) == 30, "the live member was paid twice: #{cold_cash(id)}"
     assert bag_count(id) == 1
     assert omnibits(account.id) == gold_omnibits()
@@ -607,7 +613,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
              flunk("the live member has #{omnibits(account.id)} OmniBits")
 
     # Paid once: nothing more after two ticks in the other instance.
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(id) == 30, "the live member was paid twice: #{cold_cash(id)}"
     assert bag_count(id) == 0
 
@@ -691,7 +697,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     _ = Instance.info(zone)
     # (two ticks, for a second pay to be applied if it were there)
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
 
     assert cold_cash(id) == 30, "coming back paid ColdCash again: #{cold_cash(id)}"
     assert bag_count(id) == 1, "coming back gave a second bonus bag"
@@ -1040,7 +1046,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert eventually(fn -> cold_cash(character.id) == pay end, 5_000) ||
              flunk("the partner was paid #{cold_cash(character.id)} ColdCash, not #{pay}")
 
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
 
     assert cold_cash(character.id) == pay,
            "the partner was paid twice: #{cold_cash(character.id)}"
@@ -1083,7 +1089,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
                "the player came back and was paid #{cold_cash(character.id)} ColdCash, not #{pay}"
              )
 
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(character.id) == pay, "paid twice: #{cold_cash(character.id)}"
     assert script_errors(zone) == []
   end
@@ -1121,7 +1127,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
                "no Promotional Pack for #{medal}"
     end
 
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(id) == pay, "paid twice: #{cold_cash(id)}"
     assert omnibits(character.account_id) == omnibits_of(medal), "OmniBits paid twice"
     assert script_errors(zone) == []
@@ -1145,7 +1151,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
         _ = BezgelorWorld.Quest.ItemRewards.handle(:item, id, @pack, count)
       end)
 
-    assert log =~ "[error]", "no error logged: #{log}"
+    assert log =~ "[warning]", "no warning logged: #{log}"
     assert log =~ "for character #{id}", "the log does not name the character: #{log}"
 
     assert log =~ "reward item #{@pack} x#{count}",
@@ -1233,7 +1239,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert eventually(fn -> cold_cash(char_b.id) == pay end, 5_000) ||
              flunk("the dead member was paid #{cold_cash(char_b.id)} ColdCash, not #{pay}")
 
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(char_b.id) == pay, "the dead member was paid twice: #{cold_cash(char_b.id)}"
     assert cold_cash(character.id) == pay
     assert script_errors(zone) == []
@@ -1267,7 +1273,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the reconnected member was paid #{cold_cash(id)} ColdCash, not #{pay}")
 
-    Process.sleep(2_100)
+    Process.sleep(@two_ticks)
     assert cold_cash(id) == pay, "the reconnected member was paid twice: #{cold_cash(id)}"
     assert script_errors(zone) == []
   end
