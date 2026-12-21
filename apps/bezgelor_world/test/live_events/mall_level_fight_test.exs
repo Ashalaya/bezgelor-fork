@@ -353,6 +353,29 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
     end
   end
 
+  # Walks to half the ability's range from the target when it is farther than four fifths of it (the
+  # ability's own `max_range`, 5 m when it has none); returns where the player stands.
+  defp approach(zone, player, kit, base, from, tpos) do
+    range =
+      case BezgelorData.Store.get(:spells, kit.spell4[base]) do
+        {:ok, %{max_range: r}} when is_number(r) and r > 0 -> r / 1
+        _ -> 5.0
+      end
+
+    {fx, fy, fz} = from
+    {tx, ty, tz} = tpos
+    dist = :math.sqrt((fx - tx) ** 2 + (fy - ty) ** 2 + (fz - tz) ** 2)
+
+    if dist > range * 0.8 do
+      f = range * 0.5 / dist
+      to = {tx + (fx - tx) * f, ty + (fy - ty) * f, tz + (fz - tz) * f}
+      move(zone, player, to)
+      to
+    else
+      from
+    end
+  end
+
   # What the packets of the fight say, tallied per stage in the process dictionary: the player's
   # own casts that started (ServerSpellStart of the player) and the damage they did, the casts the
   # server refused (ServerSpellCastResult, with its CastResult code), and the damage the player took
