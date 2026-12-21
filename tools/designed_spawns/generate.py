@@ -2359,14 +2359,18 @@ def main():
     # marker (QuestObjective worldLocationsIdIndicator00), as the server reads them. Brawn and Brains (9183) and its
     # Exile twin (9177) are started at the Portable Generators (56099-56102), which no capture saw: each is a quest
     # object (prerequisiteIdVisibility: its quest accepted and not achieved) and Jabbithole's users saw one at each of
-    # the four markers.
+    # the four markers. A starter that designed_scenery.json stands for the same quest in the same world (any role: the
+    # Hazard Pay assistant 34967 is placed there by hand) is not placed again.
+    with open(DATA + 'designed_scenery.json') as f:
+        scenery_starters = {(s['world_id'], s['creature_id'], s.get('quest_id')) for s in json.load(f)['spawns']}
     for h in json.load(open(DATA + 'designed_quest_holdouts.json'))['holdouts']:
         start, o = h.get('start') or {}, objectives.get(h['objective_id']) or {}
         cid, mark = start.get('creature_id'), wl.get(o.get('worldLocationsIdIndicator00', 0))
         if start.get('on') not in ('use', 'talk') or cid not in creatures or not mark:
             continue
         world = mark['worldId']
-        if world not in spawn_worlds or cid in spawned_ids[world] or cid in any_spawned:
+        if (world not in spawn_worlds or cid in spawned_ids[world] or cid in any_spawned
+                or (world, cid, h['quest_id']) in scenery_starters):
             continue
         center = tuple(h.get('place') or (mark['position0'], mark['position1'], mark['position2']))
         where = 'its place' if h.get('place') else 'its marker WorldLocation2 %d' % mark['ID']

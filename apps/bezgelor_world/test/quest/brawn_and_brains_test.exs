@@ -3,25 +3,26 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   "Brawn and Brains" (9183, Dominion, The Defile, #1470, report 1390): its two steps, "Activate the Portable Generator
   and defend Epsilon Squad scientists at the fourth resonance pillar" (17859) and the Gamma Squad's at the fifth (17860),
   name the Defend events 581 and 582. Nothing of them was spawned and each step's marker did it on arrival. A recording
-  of the retail quest (Mirta, Let's Play Wildstar - Dominion - Part 36, 2018) shows a holdout at each pillar
+  of the retail quest (Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36, 2018) shows a holdout at each pillar
   (`BezgelorData.QuestHoldouts`): using the generator starts it, the squad's three scientists beam in round it and are
   the window's health rings, three waves come, the scientists cry out as they come and cheer at the victory, then run
-  off. The Exile version (9177: the Alpha Team at the second pillar, 16615, and the Beta Team at the third, 16616) is
-  the same, mirrored from it.
+  off. The Exile version (9177: the Alpha Team at the second pillar, 16615, and the Beta Team at the third, 16616) has
+  no recording; its records mirror the Dominion ones.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Zone.PlayerQuests
 
   @world 1061
 
-  # {quest, step, event, generator, its marker, the squad, the attackers' rows, the waves}
-  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [44_167, 44_165, 44_166],
+  # {quest, step, event, generator, its marker, the squad, the attackers' rows (none: they beam in at the place), the waves}
+  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [],
            [
              %{56_382 => 1, 62_742 => 1},
              %{62_742 => 1, 62_741 => 2},
@@ -33,7 +34,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
             %{63_755 => 1, 63_759 => 1},
             %{63_754 => 1, 63_759 => 1}
           ]}
-  @second {9177, 16_615, 574, 56_099, 43_349, [57_191, 57_192, 57_194], [43_690, 43_759, 43_535],
+  @second {9177, 16_615, 574, 56_099, 43_349, [57_191, 57_192, 57_194], [],
            [
              %{56_382 => 1, 62_742 => 1},
              %{62_742 => 1, 62_741 => 2},
@@ -116,7 +117,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
-    test "the attackers are the step's reward pane group of foes, from the rows 11 to 22 m off" do
+    test "the attackers are the step's reward pane group of foes: the constructs beam in at the generator, the others run in from rows 15 to 22 m off" do
       for {_, step, _, _, _, _, rows, waves} <- @steps do
         h = QuestHoldouts.get(step)
         {:ok, objective} = Store.get(:quest_objectives, step)
@@ -129,14 +130,38 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
 
         points = for row <- rows, do: marker(row)
 
-        for w <- h.waves, {x, z} <- w.from do
-          assert Enum.any?(points, &(flat_distance(&1, {x, 0.0, z}) < 0.1)),
-                 "#{step}: #{inspect({x, z})}"
+        for w <- h.waves, from <- w.from do
+          case {rows, from} do
+            {[], nil} ->
+              :ok
 
-          d = flat_distance({x, 0.0, z}, h.position)
-          assert d > 11.0 and d < 22.5, "#{step}: #{d} m"
+            {[_ | _], {x, z}} ->
+              assert Enum.any?(points, &(flat_distance(&1, {x, 0.0, z}) < 0.1)),
+                     "#{step}: #{inspect({x, z})}"
+
+              d = flat_distance({x, 0.0, z}, h.position)
+              assert d > 15.0 and d < 22.5, "#{step}: #{d} m"
+          end
         end
       end
+    end
+
+    test "the constructs come 1.25, 0.75 and 0.5 s after their wave is announced, the others as it is" do
+      for step <- [17_859, 16_615],
+          do:
+            assert(
+              for(i <- 0..2, do: Holdout.wave_delay_ms(QuestHoldouts.get(step), i)) == [
+                1_250,
+                750,
+                500
+              ]
+            )
+
+      for step <- [17_860, 16_616],
+          do:
+            assert(
+              for(i <- 0..2, do: Holdout.wave_delay_ms(QuestHoldouts.get(step), i)) == [0, 0, 0]
+            )
     end
 
     test "each line is one of the squad's, or the quest giver's Datachron call as the step is won" do
@@ -206,7 +231,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
         h = QuestHoldouts.get(step)
         Instance.player_moved(zone, guid, near(h), nil)
         use_generator(zone, guid, generator, h)
-        stop_clock(zone)
+        run = stop_clock(zone)
 
         people = await_squad(zone, squad, h)
 
@@ -221,11 +246,15 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
           assert next_wave() == {event, wave}
           units = attackers(zone, h, expected |> Map.values() |> Enum.sum())
           assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+          # (the run-off after the victory takes its own time: the timers from here on run)
+          if wave == length(waves) - 1, do: release_timers(zone, run)
           for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
         end
 
         assert ending() == {event, @success}
         assert eventually(fn -> objectives(character, quest) == done end, @patience)
+        # (the run unloads once its squad has run off, so the next step's run is the only one)
+        assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
       end
 
       assert script_errors(zone) == []

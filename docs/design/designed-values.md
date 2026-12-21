@@ -5891,14 +5891,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     2 s delay): reference.
   - From the recording ([Mirta, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515), 8:35 to 10:49, read at 2 to 4
     frames a second): using the generator starts it; the three scientists beam in round it and are the window's health
-    rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the attackers of the fifth pillar
-    (two Black Hoods Agents, an Agent and an Assassin, two Assassins); the lines in the chat and their times, to 0.5 s;
-    the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after their last
-    line: reference.
-  - Where the scientists stand (WorldLocation2 44168 to 44173) and where the attackers come in (44165 to 44167, 44174 to
-    44176) are rows no other table names, 3 to 4 m and 13 to 22 m from the markers, where Jabbithole's users saw the
-    scientists, Repair Constructs and Black Hoods: derived. The attackers come in 1 s after their wave is announced (the
-    recording shows them 0.75 and 1.25 s after): derived.
+    rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the constructs of the fourth pillar
+    beaming in among the scientists 1.25, 0.75 and 0.5 s after their wave is announced; the attackers of the fifth pillar
+    (two Black Hoods Agents, an Agent and an Assassin, two Assassins) running in; the lines in the chat and their times,
+    to 0.5 s; the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after
+    their last line: reference.
+  - Where the scientists stand (WorldLocation2 44168 to 44173) and where the fifth pillar's attackers come in (44174 to
+    44176, 17 to 22 m west and north of its marker, at once as their wave is announced: the recording shows them half way
+    1 s after it) are rows no other table names, where Jabbithole's users saw the scientists and the Black Hoods: derived.
   - Designed: which scientist says which line (the chat names the squad only) and which large construct (Ballistic 56382
     or Executioner 62742) comes in each wave at the fourth pillar, where the recording shows two large ones, then one
     with two Repair Constructs (62741), twice; that the scientists run off 3.5 s (fourth) and 4.5 s (fifth) after the
@@ -5911,13 +5911,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586772, 595712 to 595746) and
     Specialist Trinette's Datachron calls (CommunicatorMessages 7177 and 7175), and its first wave 4.5 s after the
     start: reference. Where its squads stand (WorldLocation2 43350 to 43352, 43378 to 43380) and where the Beta Team's
-    attackers come in (43359 to 43361, the run of rows next to the squad's, as at the Dominion pillars): derived.
-    Designed (guess): that the waves, the 9 s pause, the times of the lines and the run-off are the Dominion pillars',
-    mirrored; which member says which line; and where the Alpha Team's attackers come in, 43690 and 43759 (12 and 16 m
-    north of the marker, where Jabbithole's users saw the constructs within 2 to 4 m) and 43535 (16 m west, turned to
-    the ground as the Dominion attackers' rows are), of the rows round the marker that no table names.
+    attackers come in (43359 to 43361, 15 to 21 m west of the marker, the run of rows next to the squad's, as at the
+    fifth pillar): derived. Guess: that the 9 s pause and the times of the lines are the Dominion pillars', and the
+    waves' make-up, the constructs beaming in among the Alpha Team and the run-off are mirrored from them; which
+    member says which line.
   Where: `designed_quest_holdouts.json`, the generators in `designed_spawns.json` (the holdout starter rule of
-  `tools/designed_spawns/generate.py`). Status: designed (the choices above), the rest from the client and the recording.
+  `tools/designed_spawns/generate.py`). Status: designed (the choices for 9183), guess (the choices for 9177), the
+  rest from the client and the recording.
 - **A quest holdout's lines (2026-12-21):** every line of a record is a timer of its own, so two lines of one text due
   together (two scientists crying "Assistance! I require assistance!" in the same wave) are both said; before, the
   second replaced the first. A line can name a CommunicatorMessages row (`message`) in place of a creature's text: it is
@@ -7101,8 +7101,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Brawn and Brains (56101, 56102) and its Exile twin (56099, 56100), which no
   capture saw. Basis: Jabbithole's users saw a Portable Generator at each of
   the four markers (Datacube creature 26374), and a recording of the retail
-  quest shows the generator at the foot of its pillar, where the marker is.
-  Status: derived.
+  quest (Mirta, 2018, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515) shows
+  the generator at the foot of its pillar, where the marker is (the Dominion
+  pillars; the Exile ones were not recorded). In the recording the generator lies
+  on its side; the rule gives each starter the rotation (0, 0, 0), our choice.
+  Status: derived (the place), designed (the rotation).
 - **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
   captures lack gets it at the mission's first location** (PathMission
   `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of
