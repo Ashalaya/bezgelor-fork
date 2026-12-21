@@ -42,7 +42,8 @@ defmodule BezgelorWorld.Quest.DesignedCallsTest do
   end
 
   defp wilds_info(level, overrides \\ %{}) do
-    character = %{id: 7, level: level, race: 1, class: 1, faction_id: @exile}
+    # Far above any database character's id: the calls save quest state under it in the shared test quest store.
+    character = %{id: 7_000_007, level: level, race: 1, class: 1, faction_id: @exile}
     Map.merge(%{character: character, quests: QuestLog.new()}, overrides)
   end
 

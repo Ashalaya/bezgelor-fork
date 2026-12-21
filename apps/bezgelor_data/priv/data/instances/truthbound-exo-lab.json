@@ -1,0 +1,176 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quest 5398 'The Ascendant Champion' (Whitevale), from the client tables: World 1318 Map/TruthboundAscendancy, WorldZone 1288, WorldLocation2 16868 16955 17278 17279, Creature2 22461 23381 23383 23384 23419 59861 59862, InstancePortal 136 137, QuestObjective 7969 8051, PublicEvent 105, and the map's collision meshes",
+ "slug": "truthbound-exo-lab",
+ "name": "Truthbound Exo-Lab",
+ "kind": "micro",
+ "level": {
+  "normal_creature_level": 24
+ },
+ "world_id": 1318,
+ "world_asset": "Map/TruthboundAscendancy",
+ "zone_ids": [
+  1288
+ ],
+ "public_event_ids": [
+  105
+ ],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules); the quest is individual (Quest2 5398 groupSize 0, no [GROUP] in its title) and may be shared",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Truthbound Exo-Lab portal, Truthbound Encampment, Whitevale",
+   "world_id": 51,
+   "creature_id": 59861,
+   "instance_portal_id": 136,
+   "position": [
+    2430.433,
+    -996.444,
+    196.989
+   ],
+   "trigger_radius": 4.0,
+   "dialog": false,
+   "basis": "Creature2 59861 'Q5398 - PE105 - W1318 - Instance Portal (Map Marker) - Truthbound Ascendancy - Whitevale Tract 2.5': its name gives the map, World 1318. Captured in Whitevale on WorldLocation2 17278, the marker of QuestObjective 8051 'Use the Eldan Teleporter', which is done by entering zone 1288, a zone of World 1318 only. InstancePortal 136 is of type 0, so the client offers no click: the player walks in. The trigger is a guess, 4 m as for the Eldan Teleporters (Teleporters.radius/0): the model of this portal (display 23180) has a hit radius of 0, so the usual rule, half of it, gives none",
+   "provenance": "derived"
+  },
+  {
+   "kind": "start",
+   "label": "Truthbound Exo-Lab, teleporter pad",
+   "world_id": 1318,
+   "world_location_id": 17279,
+   "position": [
+    2.886,
+    -225.858,
+    6.392
+   ],
+   "yaw": -178.87,
+   "basis": "WorldLocation2 17279 (world 1318, zone 1288): its number follows the outside portal's marker 17278, no quest or event names it, it lies on the top of the map's own teleporter pad (PRP_Floor_Pod_Teleport_002, to the centimetre) and faces the fight at 16955. No table names the portal's arrival",
+   "provenance": "derived"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Truthbound Exo-Lab portal, inside",
+   "world_id": 1318,
+   "creature_id": 59862,
+   "instance_portal_id": 137,
+   "position": [
+    2.789,
+    -225.231,
+    0.335
+   ],
+   "trigger_radius": 4.0,
+   "dialog": false,
+   "basis": "Creature2 59862, the same portal's other end ('Whitevale-Instance'); InstancePortal 137 is of type 2, an exit, walked into. On WorldLocation2 16868, the middle of the map's teleporter pad and Quest2 5398's second receiver location (worldLocation2IdAltReceiver00), which points a player inside to the way back to the receiver, who stands outside. 6.1 m behind the landing. The trigger is a guess, 4 m as for the Eldan Teleporters (Teleporters.radius/0): the model of this portal (display 23180) has a hit radius of 0, so the usual rule, half of it, gives none",
+   "provenance": "derived"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "harbinger",
+   "label": "Truthbound Harbinger",
+   "creature_id": 23419,
+   "position": [
+    2.839,
+    -226.768,
+    52.322
+   ],
+   "yaw": 0.0,
+   "role": "quest_target",
+   "display_info": 27190,
+   "level": 24,
+   "basis": "Creature2 23419 'Q5398 - PE105 - W1318 - Truthbound Harbinger (Boss NPC)', QuestObjective 7969, whose marker inside is WorldLocation2 16955 (world 1318, zone 1288), also the marker of PublicEvent 105's one objective, the defeat of this creature (PublicEventObjective 248, TargetGroup 10243); facing from its quaternion. 45.9 m from the landing; no capture of the map",
+   "provenance": "derived"
+  },
+  {
+   "id": "cyros",
+   "label": "Vindicator Cyros",
+   "creature_id": 22461,
+   "position": [
+    2.84,
+    -228.023,
+    39.5
+   ],
+   "yaw": 0.0,
+   "role": "quest_target",
+   "display_info": 27517,
+   "level": 24,
+   "basis": "Creature2 22461 'Q5398 - PE105 - W1318 - Vindicator Cyros (Challenger)', named by QuestObjective 7969's text with the Harbinger and listed on the archived Jabbithole page of the quest. No marker of his own: 12.8 m in front of the Harbinger, farther than a creature notices a player, so that one player can fight them one after the other (ours)",
+   "provenance": "guess"
+  },
+  {
+   "id": "cluster-initiate",
+   "label": "Truthbound Initiate",
+   "creature_id": 23381,
+   "position": [
+    0.34,
+    -228.488,
+    24.0
+   ],
+   "yaw": 0.0,
+   "role": "trash",
+   "display_info": 27268,
+   "level": 23,
+   "basis": "One of the event's \"(Cluster)\" creatures. The archived Jabbithole page of quest 5398 lists it among the quest's units; no capture has the map, so its place and number are ours: one cluster of one each, because the client's clusterContributionValueDifficulty of their ranks (Creature2Difficulty 1, 2 and 3: 0.2, 0.3 and 0.5) adds up to exactly one cluster. On the room's floor (the sector's collision mesh), 17.8 m from the landing",
+   "provenance": "guess"
+  },
+  {
+   "id": "cluster-vindicator",
+   "label": "Truthbound Vindicator",
+   "creature_id": 23383,
+   "position": [
+    5.34,
+    -228.488,
+    24.0
+   ],
+   "yaw": 0.0,
+   "role": "trash",
+   "display_info": 27270,
+   "level": 23,
+   "basis": "One of the event's \"(Cluster)\" creatures. The archived Jabbithole page of quest 5398 lists it among the quest's units; no capture has the map, so its place and number are ours: one cluster of one each, because the client's clusterContributionValueDifficulty of their ranks (Creature2Difficulty 1, 2 and 3: 0.2, 0.3 and 0.5) adds up to exactly one cluster. On the room's floor (the sector's collision mesh), 17.8 m from the landing",
+   "provenance": "guess"
+  },
+  {
+   "id": "cluster-evocator",
+   "label": "Truthbound Evocator",
+   "creature_id": 23384,
+   "position": [
+    2.84,
+    -228.488,
+    26.5
+   ],
+   "yaw": 0.0,
+   "role": "trash",
+   "display_info": 27271,
+   "level": 23,
+   "basis": "One of the event's \"(Cluster)\" creatures. The archived Jabbithole page of quest 5398 lists it among the quest's units; no capture has the map, so its place and number are ours: one cluster of one each, because the client's clusterContributionValueDifficulty of their ranks (Creature2Difficulty 1, 2 and 3: 0.2, 0.3 and 0.5) adds up to exactly one cluster. On the room's floor (the sector's collision mesh), 20.1 m from the landing",
+   "provenance": "guess"
+  },
+  {
+   "id": "exit-portal",
+   "label": "Truthbound Exo-Lab portal",
+   "creature_id": 59862,
+   "entity_type": 14,
+   "position": [
+    2.789,
+    -225.231,
+    0.335
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "display_info": 23180,
+   "level": 1,
+   "basis": "the exit portal entrance above (Creature2 59862)",
+   "provenance": "derived"
+  }
+ ],
+ "encounters": []
+}

@@ -138,6 +138,8 @@ defmodule BezgelorData.Store do
     :collect_drops,
     # The items a creature drops that no table names, by creature (designed)
     :creature_item_drops,
+    # What a housing decor chest gives when opened, by chest item (reference and derived)
+    :decor_chests,
     # NPC/Vendor data
     :npc_vendors,
     :vendor_inventories,
@@ -611,6 +613,10 @@ defmodule BezgelorData.Store do
     fetch_by_ids(:public_events, ids)
   end
 
+  @doc "A PublicEventObjective.tbl row by ID."
+  @spec get_public_event_objective(non_neg_integer()) :: {:ok, map()} | :error
+  def get_public_event_objective(id), do: get(:public_event_objectives, id)
+
   @doc "PublicEventObjective.tbl rows of an event."
   @spec get_public_event_objectives(non_neg_integer()) :: [map()]
   def get_public_event_objectives(event_id) do
@@ -747,6 +753,21 @@ defmodule BezgelorData.Store do
     case get(:quest_starter_drops, creature_id) do
       {:ok, %{drops: drops}} -> drops
       _ -> []
+    end
+  end
+
+  @doc """
+  What housing decor chest `item_id` (Item2Type 451) gives when opened, or nil when it has no source:
+  `%{open: :all | :one, picks: pos_integer(), contents: [{item_id, n}], account_items: [account_item_id]}`.
+  With `open: :all` every item comes, `n` of each; with `:one` `picks` different items, `n` their weights.
+  `priv/data/decor_chests.json`,
+  `tools/housing/decor_chests.py`; docs/design/designed-values.md, "Decor chests".
+  """
+  @spec decor_chest(non_neg_integer()) :: map() | nil
+  def decor_chest(item_id) do
+    case get(:decor_chests, item_id) do
+      {:ok, chest} -> chest
+      _ -> nil
     end
   end
 
@@ -3165,6 +3186,8 @@ defmodule BezgelorData.Store do
       fn -> load_collect_drops() end,
       # The items a creature drops that no table names (designed)
       fn -> load_creature_item_drops() end,
+      # What a housing decor chest gives (reference and derived)
+      fn -> load_decor_chests() end,
       # Spawn data
       fn -> load_creature_spawns() end,
       # Quest data
@@ -4021,6 +4044,51 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  Our own buy price of a good the client gives no price (`designed_vendor_stock.json`, "prices"):
+  `{:ok, {currency_type_id, amount}}`, or `:error` when the file names none. The client's own price
+  (Item2VendorPrice) always wins; this is read only where the client's row names no currency.
+  """
+  @spec designed_vendor_price(non_neg_integer()) :: {:ok, {non_neg_integer(), pos_integer()}} | :error
+  def designed_vendor_price(item_id) do
+    key = {__MODULE__, :designed_vendor_prices}
+
+    prices =
+      case :persistent_term.get(key, nil) do
+        nil ->
+          loaded = load_designed_vendor_prices()
+          :persistent_term.put(key, loaded)
+          loaded
+
+        loaded ->
+          loaded
+      end
+
+    case Map.fetch(prices, item_id) do
+      {:ok, price} -> {:ok, price}
+      :error -> :error
+    end
+  end
+
+  defp load_designed_vendor_prices do
+    path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
+
+    with true <- File.exists?(path),
+         {:ok, data} <- load_json_raw(path) do
+      for %{item_id: item_id, currency_type_id: type, amount: amount} <- Map.get(data, :prices) || [],
+          amount > 0,
+          into: %{},
+          do: {item_id, {type, amount}}
+    else
+      false ->
+        %{}
+
+      {:error, reason} ->
+        Logger.warning("Failed to load vendor prices from #{path}: #{inspect(reason)}")
+        %{}
+    end
+  end
+
+  @doc """
   Load the vendor stock table from the file `vendor_inventory_source/0` names. Used at start-up and by
   the tests that point the Store elsewhere; the table is cleared first, so it is safe to call again.
   """
@@ -4284,6 +4352,36 @@ defmodule BezgelorData.Store do
 
       {:error, reason} ->
         Logger.warning("Failed to load quest starter drops: #{inspect(reason)}")
+    end
+  end
+
+  # Decor chests (reference and derived): chest item id -> %{open, contents, account_items}.
+  defp load_decor_chests do
+    table_name = table_name(:decor_chests)
+    :ets.delete_all_objects(table_name)
+
+    case load_json_raw(DataDir.resolve("decor_chests.json")) do
+      {:ok, data} ->
+        tuples =
+          for chest <- Map.get(data, :chests, []) do
+            contents =
+              for c <- Map.get(chest, :contents, []),
+                  do: {c.item_id, Map.get(c, :count) || Map.get(c, :weight)}
+
+            {chest.item_id,
+             %{
+               open: if(chest.open == "one", do: :one, else: :all),
+               picks: Map.get(chest, :picks, 1),
+               contents: contents,
+               account_items: Map.get(chest, :account_items, [])
+             }}
+          end
+
+        :ets.insert(table_name, tuples)
+        Logger.debug("Loaded #{length(tuples)} decor chests")
+
+      {:error, reason} ->
+        Logger.warning("Failed to load decor chests: #{inspect(reason)}")
     end
   end
 
