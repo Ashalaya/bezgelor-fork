@@ -4543,7 +4543,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # visual in ItemSlot.Mount (`Mounts.pilot_visual/1`), kept in the player's visual set while it rides (NexusForever
   # MountEntity.OnPassengerAdd, AddVisual; WorldEntity.BuildEntityCreatePacket sends the set), so a player who
   # comes into view of a rider sees the board under them (issue 1817).
-  # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
+  # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras), and a Disguise it is under is
+  # its display (Zone.DisguiseAuras).
   defp player_create_packet(entity, character, info) do
     packet =
       character
@@ -4556,6 +4557,7 @@ defmodule BezgelorWorld.Zone.Instance do
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
       |> Map.update!(:visible_items, &BezgelorWorld.Zone.OutfitAuras.overlay(&1, info))
+      |> BezgelorWorld.Zone.DisguiseAuras.dress_create(info)
 
     packet =
       case Mounts.pilot_visual(Map.get(info, :mount)) do
@@ -6694,6 +6696,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = SubdueHooks.aura_events(state, guid, Map.get(changes, :events, []), subdue_ops())
     # A DisguiseOutfit came or went: the zone sees the player's visuals again (Zone.OutfitAuras).
     state = BezgelorWorld.Zone.OutfitAuras.aura_events(state, guid, Map.get(changes, :events, []))
+    # A Disguise came or went: the zone sees the player's look again (Zone.DisguiseAuras).
+    state = BezgelorWorld.Zone.DisguiseAuras.aura_events(state, guid, Map.get(changes, :events, []))
     # A creature's Tether that ended takes its placed anchor away (Zone.TetherAnchors).
     state = TetherAnchors.aura_events(state, guid, Map.get(changes, :events, []))
 
@@ -12696,8 +12700,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # (NexusForever MountEntity.OnPassengerAdd/Remove).
   defp send_pilot_visuals(state, guid, mount, riding?) do
     with visual when not is_nil(visual) <- Mounts.pilot_visual(mount),
-         %{character: character} <- state.player_info[guid] do
-      update = BezgelorWorld.EquipmentRefresh.visual_update(guid, character)
+         %{character: character} = info <- state.player_info[guid] do
+      # (a Disguise the player is under stays its look: Zone.DisguiseAuras)
+      update =
+        guid
+        |> BezgelorWorld.EquipmentRefresh.visual_update(character)
+        |> BezgelorWorld.Zone.DisguiseAuras.dress(info)
 
       update =
         if riding?, do: %{update | item_visuals: update.item_visuals ++ [visual]}, else: update
