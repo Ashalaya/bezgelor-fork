@@ -1119,13 +1119,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # The end of an expedition, a dungeon or an adventure does the steps that ask for any of its kind
   # (`Quest.ContentSteps`).
   defp content_steps(state, id, guid, medal, effect) do
-    for objective_id <-
-          ContentSteps.completed_by(
-            id,
-            get_in(state, [:zone_data, :instance]),
-            state.zone_id,
-            medal
-          ),
+    for objective_id <- ContentSteps.completed_by(id, get_in(state, [:zone_data, :instance]), state.zone_id, medal),
         reduce: state,
         do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
   end

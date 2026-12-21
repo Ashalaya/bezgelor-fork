@@ -448,11 +448,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   def objective(info, 25 = type, data, progress) do
     events = ObjectiveRules.event_success_objectives()
-
-    match? = fn _quest_id, o ->
-      (o.type == type and o.data == data) or Map.get(events, o.id) == data
-    end
-
+    match? = fn _quest_id, o -> (o.type == type and o.data == data) or Map.get(events, o.id) == data end
     run(info, :objective, type, QuestLog.objective_update_matching(log(info), match?, progress))
   end
 
@@ -485,9 +481,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def imbuements_changed(info) do
     # With nothing worn that has an imbuement quest there is nothing to give or to finish, and
     # the equipment is not read: this runs in the zone for every looted item.
-    if Enum.any?(worn_item_ids(info), &Imbuements.offered?/1),
-      do: give_and_complete(info),
-      else: {info, []}
+    if Enum.any?(worn_item_ids(info), &Imbuements.offered?/1), do: give_and_complete(info), else: {info, []}
   end
 
   defp give_and_complete(info) do
@@ -585,10 +579,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   rescue
     error ->
-      Logger.debug(
-        "No equipment for character #{character_id(info)}: #{Exception.message(error)}"
-      )
-
+      Logger.debug("No equipment for character #{character_id(info)}: #{Exception.message(error)}")
       []
   catch
     :exit, reason ->
@@ -990,26 +981,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
 
     # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
-    result =
-      QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
-
+    result = QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
     {info, out} = run(info, :kill, creature_id, result)
 
     # A step the defeat itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
     # defeating her, `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
     if ObjectiveRules.follow_on_unit?(creature_id) do
-      follow_on? = fn quest_id, o ->
-        ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o)
-      end
-
-      {info, more} =
-        run(
-          info,
-          :kill,
-          creature_id,
-          QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id})
-        )
-
+      follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
+      {info, more} = run(info, :kill, creature_id, QuestLog.objective_update_matching(log(info), follow_on?, {:kill, creature_id}))
       {info, out ++ more}
     else
       {info, out}
@@ -1024,8 +1003,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     result =
       if unit_key == nil,
         do: QuestLog.objective_update_matching(log(info), match?, progress),
-        else:
-          QuestLog.objective_update_by_unit(log(info), match?, progress, unit_key, checklist_bit)
+        else: QuestLog.objective_update_by_unit(log(info), match?, progress, unit_key, checklist_bit)
 
     run(info, kind, creature_id, result)
   end
@@ -1201,7 +1179,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     with [_ | _] <- wanted,
          id when is_integer(id) <- character_id(info) do
       model = Inventory.load(id)
-
       held =
         for item_id <- wanted,
             Inventory.item_count(model, item_id) > 0,
@@ -1214,7 +1191,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           "[Quest] Character #{id} still holds starter items its quests use up: " <>
             inspect(wanted)
         )
-
         run(info, :resupply, id, {:ok, log(info), held})
       end
     else
@@ -1299,9 +1275,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         model = Inventory.load(id)
 
         satchel =
-          if Enum.any?(wanted, &SupplySatchel.material_id/1),
-            do: SupplySatchel.load(id),
-            else: %{}
+          if Enum.any?(wanted, &SupplySatchel.material_id/1), do: SupplySatchel.load(id), else: %{}
 
         Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
           count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
@@ -2179,12 +2153,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, out} = grant_experience(info, amount, reason)
 
     if out != [] and reason == @xp_reason_kill_creature do
-      earned =
-        BezgelorWorld.Account.OmniBits.earn(
-          Map.get(info.character, :account_id),
-          Map.get(info, :guid)
-        )
-
+      earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
       {info, out ++ Enum.map(earned, &player/1)}
     else
       {info, out}
@@ -2876,8 +2845,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc "Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`)?"
   @spec unit_recorded?(map(), term()) :: boolean()
   def unit_recorded?(info, unit_key),
-    do:
-      Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
+    do: Enum.any?(log(info).quests, fn {_id, quest} -> QuestLog.unit_recorded?(quest, unit_key) end)
 
   @doc """
   The virtual items using `creature_id` drops for the player: those of the active steps of their
@@ -2937,9 +2905,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()
-      |> Enum.any?(fn {o, index} ->
-        Enum.at(quest.objectives, index, 0) < Info.max_progress(o)
-      end)
+      |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
   end
 
   defp vehicle_unit?(creature_id) do
