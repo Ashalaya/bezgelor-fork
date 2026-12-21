@@ -46,8 +46,7 @@ defmodule BezgelorWorld.Shiphand.SoloWakeTest do
     assert progress(zone) == before, "the event did not keep its progress"
 
     assert ^player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
-    _ = Instance.info(zone)
-    assert event(zone, @event).members == 1
+    assert eventually(fn -> event(zone, @event).members == 1 end, 5_000)
     assert progress(zone) == before, "the event did not keep its progress"
 
     # What the player does next counts.

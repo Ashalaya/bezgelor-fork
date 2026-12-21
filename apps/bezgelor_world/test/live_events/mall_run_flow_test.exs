@@ -418,7 +418,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
     _ = Instance.info(zone)
-    assert running(zone).members == 1
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
     assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
     assert script_errors(zone) == []
   end
@@ -440,7 +441,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
     _ = Instance.info(zone)
-    assert running(zone).members == 1
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
     assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
 
     # Back inside, a real leaving ends the run as before.
@@ -465,7 +467,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
 
     assert ^a = enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
     _ = Instance.info(zone)
-    assert running(zone).members == 1
+    # (the zone takes a player into the event on its next tick)
+    assert eventually(fn -> running(zone).members == 1 end, 5_000)
     assert script_errors(zone) == []
   end
 end
