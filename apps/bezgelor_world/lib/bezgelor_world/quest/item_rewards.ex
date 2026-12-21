@@ -87,9 +87,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     end
   rescue
     error ->
-      Logger.error(
-        "[Quest] #{kind} item #{item_id} x#{count} for character #{character_id} failed: #{Exception.message(error)}"
-      )
+      Logger.warning("[Quest] #{kind} item #{item_id} x#{count} failed: #{Exception.message(error)}")
       # Inside a turn-in the whole turn-in is undone (Zone.PlayerQuests.complete/5).
       if Process.get(:quest_tx), do: reraise(error, __STACKTRACE__)
       []
@@ -140,9 +138,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
         []
 
       {:error, reason} ->
-        Logger.error(
-          "[Quest] reward item #{item_id} x#{count} for character #{character_id} couldn't be mailed: #{inspect(reason)}"
-        )
+        Logger.warning("[Quest] reward item #{item_id} x#{count} couldn't be mailed: #{inspect(reason)}")
         [%ServerItemError{error_code: :item_inventory_full}]
     end
   end
