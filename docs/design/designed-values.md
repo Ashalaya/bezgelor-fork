@@ -5880,6 +5880,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   are not hurt.
   Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
+- **A quest holdout's lines (2026-12-21):** every line of a record is a timer of its own, so two lines of one text due
+  together (two scientists crying "Assistance! I require assistance!" in the same wave) are both said; before, the
+  second replaced the first. A line can name a CommunicatorMessages row (`message`) in place of a creature's text: it is
+  played to the players who take part (those near, for a line on their approach), as the client's Datachron, after the
+  row's own delay. Where: `BezgelorData.QuestHoldouts` (`message`), `Scripts.PathHoldout`, `Scripts.QuestHoldouts`
+  (`say/1`). Status: designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
