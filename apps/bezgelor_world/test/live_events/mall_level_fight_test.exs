@@ -391,13 +391,13 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         case Map.get(Process.get(:lv_starts, %{}), g.server_unique_id) do
           {_spell4, ^me, _} ->
             dealt =
-              for t <- g.targets, t.unit_id != me, e <- t.effects, e.damage != nil, do: e.damage.adjusted_damage
+              for t <- g.targets, t.unit_id != me, e <- t.effects, e.damage != nil, do: e.damage.adjusted
 
             tally(:lv_dealt, Enum.sum(dealt))
 
           {spell4, _caster, tele?} ->
             taken =
-              for t <- g.targets, t.unit_id == me, e <- t.effects, e.damage != nil, do: e.damage.adjusted_damage
+              for t <- g.targets, t.unit_id == me, e <- t.effects, e.damage != nil, do: e.damage.adjusted
 
             key = if tele?, do: :lv_taken_circle, else: :lv_taken_plain
             tally(key, Enum.sum(taken))
