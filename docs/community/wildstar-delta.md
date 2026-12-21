@@ -5061,7 +5061,7 @@ The older group instances, with their rooms and event chains. 2,730 records in 1
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `level` | Outpost M-13 | MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level |
+| `level` | Outpost M-13 | MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level. Veteran: the Prime maps of world 1319 (MatchingGameMap 80 and 116, recommended item level 55) are MatchingGameTypes 88 and 82... |
 | `entrances[1]` | Outpost M-13 | WorldLocation2 33042 is where objective 1440 sends the players first (derived); using it as the airlock's far side is a guess |
 | `spawns[1]` | Steady Traveler Mate | Crew of the Steady Traveler (Creature2 29428) on the bridge: flavor, a guess |
 | `spawns[2]` | Steady Traveler Bosun | Crew of the Steady Traveler (Creature2 29432) on the bridge: flavor, a guess |
