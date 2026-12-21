@@ -804,9 +804,11 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     pick_up(zone, player, @heavy, heavy)
     await_aura(zone, player, @heavy_slow)
 
-    # Spell4 77927 (Heavy Hardware - Heavy Slow): a percentage on property 100, the move-speed multiplier.
+    # Spell4 77927 (Heavy Hardware - Heavy Slow): a percentage on property 100, the move-speed
+    # multiplier.
     modifier = modifier_of(zone, player, @heavy_slow)
-    assert modifier.property == 100, "the heavy slow does not modify the move speed: #{inspect(modifier)}"
+    assert modifier.property == 100,
+           "the heavy slow does not modify the move speed: #{inspect(modifier)}"
     assert_in_delta modifier.percentage, 0.85, 0.001
 
     assert script_errors(zone) == []
@@ -824,7 +826,8 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     # Spell4 78054 (Speed Boost - KLW): a percentage 1.5 on property 100, for its 5 s.
     modifier = modifier_of(zone, player, @speed_boost)
-    assert modifier.property == 100, "the boost does not modify the move speed: #{inspect(modifier)}"
+    assert modifier.property == 100,
+           "the boost does not modify the move speed: #{inspect(modifier)}"
     assert_in_delta modifier.percentage, 1.5, 0.001
     assert script_errors(zone) == []
   end
