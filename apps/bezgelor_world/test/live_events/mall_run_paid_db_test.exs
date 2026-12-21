@@ -559,11 +559,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
   defp zone_drawing(station, tries) do
     zone = zone()
+
     # (the event starts on a tick: the run it draws is read once it is running)
     drawn =
-      if eventually(fn -> running(zone) != nil end, 8_000),
-        do: Stations.drawn_in_zone(zone),
-        else: []
+      if eventually(fn -> running(zone) != nil end, 8_000) do
+        e = running(zone)
+
+        for group <- e.definition.run.stations,
+            do: BezgelorWorld.PublicEvent.Run.station_id(e.definition, group)
+      else
+        []
+      end
 
     cond do
       station in drawn ->
