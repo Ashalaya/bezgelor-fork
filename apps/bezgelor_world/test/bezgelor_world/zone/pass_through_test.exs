@@ -129,6 +129,31 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
     end
   end
 
+  describe "units taken by touch" do
+    test "the crystal and the Golden Plushie are taken for everybody, the plushie only while credited" do
+      assert PassThrough.taken_by_touch?(13_120)
+      assert PassThrough.taken_by_touch?(68_341)
+      refute PassThrough.taken_by_touch?(47_687), "a Dominion Soldier is passed through, not taken"
+
+      refute PassThrough.gated?(13_120)
+      assert PassThrough.gated?(68_341)
+    end
+
+    test "the plushie's trigger is a sphere of the hit radius and the player's own" do
+      assert {:sphere, radius} = PassThrough.touch_trigger(68_341)
+      assert radius == PassThrough.hit_radius(68_341) + 1.0
+      assert PassThrough.touch_trigger(47_687) == nil
+    end
+
+    test "a unit spawned after the zone loaded is indexed, one with no touch trigger is not" do
+      state = PassThrough.index_spawned(%{inert_units: []}, 7, 68_341, {1.0, 2.0, 3.0})
+      assert [{{1.0, 2.0, 3.0}, {7, 68_341, {:sphere, _}}}] = state.inert_units
+
+      assert PassThrough.index_spawned(state, 8, 47_687, {0.0, 0.0, 0.0}) == state
+      assert PassThrough.index_spawned(%{}, 9, 68_341, {0.0, 0.0, 0.0}).inert_units != []
+    end
+  end
+
   describe "walking past" do
     setup do
       id = 70_000 + System.unique_integer([:positive])
