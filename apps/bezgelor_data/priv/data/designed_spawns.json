@@ -55116,6 +55116,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 68209,
+   "entity_type": 0,
+   "position": [
+    4127.823,
+    -937.677,
+    -4407.279
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 29337,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9954,
+   "role": "receiver",
+   "basis": "quest 9954 receiver location (WorldLocation2 48861): the capture has her on the Exile twin 9955's location 48860 only",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 70247,
    "entity_type": 8,
    "position": [
