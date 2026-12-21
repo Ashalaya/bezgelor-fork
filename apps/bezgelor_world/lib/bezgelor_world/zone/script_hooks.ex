@@ -1268,6 +1268,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:challenge, player, op, challenge_id}`: start, advance or fail the players' challenge
+  # (`Zone.PlayerChallenges.scripted/5`).
+  defp apply_action(state, key, {:challenge, player, op, id}, effect) when is_integer(id) do
+    for p <- units(state, key, player), reduce: state do
+      state -> effect.(state, {:challenge, p, op, id})
+    end
+  end
+
   # `{:touch, player, who}`: the player touched each unit of `who` (a caught challenge NPC).
   defp apply_action(state, key, {:touch, player, who}, effect) do
     for p <- units(state, key, player), unit <- units(state, key, who), reduce: state do
