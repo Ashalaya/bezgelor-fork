@@ -108,8 +108,15 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     real = Map.get(character, :level)
     level = level || real
     base = base(Map.get(character, :class), level)
-    # Scaled down: items count at most at the effective level (nil: as they are).
-    max_power_level = if is_integer(real) and is_integer(level) and level < real, do: level
+    # Scaled down: items count at most at the effective level (nil: as they are). Boosted
+    # (LevelScaling.boost_level/2): their power is scaled up in proportion to the level gained,
+    # so a level 10 item in its wearer's hands is worth about its level 50 power.
+    max_power_level =
+      cond do
+        is_integer(real) and is_integer(level) and level < real -> level
+        is_integer(real) and is_integer(level) and level > real -> {:scale, level / real}
+        true -> nil
+      end
 
     # A broken item (durability 0, BezgelorWorld.Durability) gives no stats.
     worn =
@@ -127,21 +134,51 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     # Rune set bonuses: offsets add to the property, scalars multiply its total.
     {set_offsets, set_scalars} = BezgelorWorld.ItemProperties.set_bonuses(worn)
 
-    base
-    |> Map.merge(BezgelorWorld.ItemProperties.sum(worn, max_power_level), fn _property, a, b ->
-      a + b
-    end)
-    |> then(fn props ->
-      # A property the character does not hold yet starts at its default (critical severity 1.5),
-      # so an offset adds to it instead of replacing it.
-      Enum.reduce(set_offsets, props, fn {property, offset}, acc ->
-        Map.update(acc, property, BezgelorData.Store.unit_property_default(property) + offset, &(&1 + offset))
+    props =
+      base
+      |> Map.merge(BezgelorWorld.ItemProperties.sum(worn, max_power_level), fn _property, a, b ->
+        a + b
       end)
-    end)
-    |> then(fn props ->
-      Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->
-        Map.update(acc, property, BezgelorData.Store.unit_property_default(property) * scalar, &(&1 * scalar))
+      |> then(fn props ->
+        # A property the character does not hold yet starts at its default (critical severity 1.5),
+        # so an offset adds to it instead of replacing it.
+        Enum.reduce(set_offsets, props, fn {property, offset}, acc ->
+          Map.update(
+            acc,
+            property,
+            BezgelorData.Store.unit_property_default(property) + offset,
+            &(&1 + offset)
+          )
+        end)
       end)
+      |> then(fn props ->
+        Enum.reduce(set_scalars, props, fn {property, scalar}, acc ->
+          Map.update(
+            acc,
+            property,
+            BezgelorData.Store.unit_property_default(property) * scalar,
+            &(&1 * scalar)
+          )
+        end)
+      end)
+
+    if is_integer(real) and is_integer(level) and level > real,
+      do: cap_boosted(props, Map.get(character, :class), for_character(character, items, real)),
+      else: props
+  end
+
+  # A boosted player's health and ratings are capped at the real 50 reference of its class
+  # (`LevelScaling.boost_cap/2`), but never below its own unboosted value (`unboosted`, at its real
+  # level). Applied to the level and gear part only: buffs and shields come after.
+  defp cap_boosted(props, class, unboosted) do
+    Enum.reduce([7, 35, 36], props, fn property, acc ->
+      with cap when is_number(cap) <- BezgelorWorld.LevelScaling.boost_cap(class, property),
+           value when is_number(value) <- Map.get(acc, property) do
+        limit = max(cap, Map.get(unboosted, property, 0.0))
+        if value > limit, do: Map.put(acc, property, limit), else: acc
+      else
+        _ -> acc
+      end
     end)
   end
 

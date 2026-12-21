@@ -860,7 +860,9 @@ defmodule BezgelorDb.Marketplace do
       cond do
         is_nil(auction) -> rollback(:not_found)
         not admin? and (auction.bid_count > 0 or not is_nil(auction.top_bidder_id)) -> rollback(:already_has_bid)
-        auction.expires_at <= now and not admin? -> rollback(:not_found)
+        # DateTime.compare/2: `<=` on two structs compares their fields, the day first, so an auction that ends
+        # in the next month (1 Jan) counted as over on 25 Dec.
+        not admin? and DateTime.compare(auction.expires_at, now) != :gt -> rollback(:not_found)
         true -> :ok
       end
 

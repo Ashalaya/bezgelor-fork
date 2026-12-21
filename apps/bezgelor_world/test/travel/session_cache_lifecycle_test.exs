@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Travel.SessionCacheLifecycleTest do
   alias BezgelorDb.WriteBehind.Tables
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, TestHelpers, WorldManager}
   alias BezgelorWorld.Zone.InstanceSupervisor
   alias BezgelorWorld.ZoneMapFixture, as: Fixture
 
@@ -138,6 +138,9 @@ defmodule BezgelorWorld.Travel.SessionCacheLifecycleTest do
 
     state = Connection.leave_world(state)
     assert :closed = Tables.session_read(id, :inventory)
+
+    # The character counts as online until the session manager has handled the end of the session (a message to it).
+    TestHelpers.wait_until(fn -> WorldManager.get_session_by_character(id) == nil end)
 
     # While the character is out of the world its items change (a grant by an admin).
     assert :ok = BezgelorWorld.Portal.grant_item(id, @sword, 1)
