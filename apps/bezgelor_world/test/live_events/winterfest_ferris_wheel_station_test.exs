@@ -127,6 +127,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil},
         {:map, [@mall], BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
@@ -303,6 +304,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     assert {@throw, 3, @mall_slank, true} in shortcuts
     refute {@throw, 3, @nests, true} in shortcuts
 
+    # A Nest Slank stands in the mall only once a nest is destroyed (`FerrisSlanks`): one nest is pressed
+    # first, and its slanks run out.
+    first_nest = unit(zone, 68_140)
+    move(zone, player, first_nest.entity.position)
+    _ = Instance.info(zone)
+    Instance.activate_unit(zone, player, first_nest.entity.guid)
+
+    assert eventually(fn -> on(zone, @nests) == 1 and count(zone, 72_562) > 0 end, 5_000) ||
+             flunk("the first nest let no Nest Slank out: #{inspect(objective(zone, @nests))}")
+
     # A Festive Slank and a Nest Slank, captured with the throw: the station's capture step,
     # twice.
     for creature_id <- @slanks do
@@ -326,7 +337,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     Instance.activate_unit(zone, player, nest.entity.guid)
 
-    assert eventually(fn -> on(zone, @nests) == 1 end, 5_000) ||
+    assert eventually(fn -> on(zone, @nests) == 2 end, 5_000) ||
              flunk(
                "the nests' objective did not count the nest: #{inspect(objective(zone, @nests))}"
              )
@@ -338,7 +349,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     Instance.activate_unit(zone, player, nest.entity.guid)
     _ = Instance.info(zone)
     _ = collect_packets(500)
-    assert on(zone, @nests) == 1
+    assert on(zone, @nests) == 2
     assert count(zone, 68_124) == nests - 1
 
     # The unique Mall Slank: its own objective.
