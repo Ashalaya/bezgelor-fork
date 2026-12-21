@@ -231,6 +231,12 @@ ON_UNIT_OBJECTIVES = {
     # "Invalid Target" (Spell4CastResult 89, 0x1403b44b0 through 0x1403b4a20; #954). 24571 was never captured.
     8393: (25165, "A Frosty Request (5588): the Snowlopp's spell target goes on Avanti's Snow Mound (#954)"),
 }
+# Targets an objective's text speaks of and no column of it names, so no rule above finds them: quest -> (unit, objective,
+# why). One goes on the objective's marker.
+# "No Refunds" (6779, Ellevar; #2807), objectives 10594-10597: "Use Prototype Veggie Cannon N.0 to shoot veggies at the
+# target near Glitterfur Caravan". The rows have no `data` and no TargetGroup; the target is 31716 ("Veggie Cannon Marker -
+# Personal Phase - Q6779" in its description), never captured. All four mark WorldLocation2 24474 (radius 1).
+TEXT_TARGETS = {6779: (31716, 10594, 'the target of the four Veggie Cannon steps (#2807)')}
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
@@ -2074,6 +2080,13 @@ def main():
         return len(out) - before
 
     place_gated_alternate_receivers()
+
+    # TEXT_TARGETS: one unit each, on its objective's marker.
+    for qid, (cid, oid, why) in sorted(TEXT_TARGETS.items()):
+        w = wl[objectives[oid]['worldLocationsIdIndicator00']]
+        if cid not in spawned_ids[w['worldId']]:
+            place_on(w['worldId'], cid, [w], 0, 1, qid, 'cast',
+                     'objective %d marker (WorldLocation2 %d): %s' % (oid, w['ID'], why), 0)
 
     # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
     # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the
