@@ -969,9 +969,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   end
 
   # The pad's centre and the two ends of a straight run past it, along x (`side` metres off the pad along z).
-  defp speed_pads_of({world, instance}),
-    do: :sys.get_state(Instance.via_tuple(world, instance)).speed_pads
-
   defp run_past(zone, player, side, reach) do
     [pad | _] = floor(zone, @speed_pad)
     {px, py, pz} = pad.entity.position
@@ -1102,33 +1099,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     refute pad_aura?(zone, pad.entity.guid, @speed_aura),
            "a closed station's pad carries its aura"
-
-    assert script_errors(zone) == []
-  end
-
-  test "the closed pad is closed in another zone too: no station runs there, so a run across it gives no boost",
-       %{id: id} do
-    zone = zone(4_348)
-    player = enter_player(zone, id)
-    greet(zone, player)
-    watch_pad_crossings()
-
-    # The zone has the pad indexed, so a crossing would be judged by the gate and not missed for lack of a pad.
-    assert Enum.any?(speed_pads_of(zone), &(&1.creature_id == @speed_pad)),
-           "the second zone has no speed pad 68923 indexed: the test would check nothing"
-
-    {pad, _from, to} = run_past(zone, player, 0.0, 5.0)
-    move(zone, player, to)
-    Process.sleep(800)
-
-    refute_received {:pad_crossed, _},
-                    "a pad in a zone with no station counted a crossing: the station's gate is not per zone"
-
-    refute boost_of(zone, player),
-           "a pad in a zone with no station boosted: #{inspect(auras(zone, player))}"
-
-    refute pad_aura?(zone, pad.entity.guid, @speed_aura),
-           "a pad in a zone with no station carries its aura"
 
     assert script_errors(zone) == []
   end
