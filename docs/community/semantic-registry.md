@@ -487,7 +487,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **128155 of 131010** (98%);
 * rows of established or probable values: **116194 of 117664** (99%);
-* special cases: **58** registered; the lint finds 54 per-id code paths in the implementation (1 unlisted).
+* special cases: **59** registered; the lint finds 54 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -756,7 +756,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5682` | id list attribute `@landed_stack_proxy_rows` | 209_929, 209_930, 209_931, 209_932, 209_933 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5696` | function head with a literal id `defp proxy_target_eligible?(%{id: 229_867}, %{unit: target}, caster)` | 229_867 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6019` | function head with a literal id `defp vital_modifier_stacks(%{id: 210_352}, %{guid: guid} = caster)` | 210_352 | #618 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6085` | id list attribute `@self_proxy_rows` | 209_364, 209_365 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6085` | id list attribute `@self_proxy_rows` | 209_364, 209_365 | #2588 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6138` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6165` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6357` | id list attribute `@friendly_damage_spells` | 29_487 | #1240 |
