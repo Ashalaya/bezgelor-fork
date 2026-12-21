@@ -108,6 +108,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "the attackers are creatures described with the quest's number, named in its basis, or named for the quest elsewhere" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
+
         # (a creature, not a prop: the Thumper's Lopp Hookah, "Q7145 Flavor", is CreationTypeEnum 10)
         assert row[:CreationTypeEnum] == 0, "#{h.name}: #{creature} is no creature"
 
