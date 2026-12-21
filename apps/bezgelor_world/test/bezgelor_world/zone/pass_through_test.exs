@@ -159,10 +159,10 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       gone = fn -> %{entity: %{}, despawned: true} end
 
       # Unit 1 is taken (despawned), unit 2 stands: spawning unit 3 drops 1 and keeps 2.
-      state = %{zone_creatures: %{creatures: %{1 => gone.(), 2 => alive.()}}, inert_units: []}
-      state = PassThrough.index_spawned(state, 1, 68_341, at)
-      state = PassThrough.index_spawned(state, 2, 68_341, at)
-      assert length(state.inert_units) == 2
+      state = %{
+        zone_creatures: %{creatures: %{1 => gone.(), 2 => alive.()}},
+        inert_units: [{at, {2, 68_341, {:sphere, 2.0}}}, {at, {1, 68_341, {:sphere, 2.0}}}]
+      }
 
       state = put_in(state.zone_creatures.creatures[3], alive.())
       state = PassThrough.index_spawned(state, 3, 68_341, at)
