@@ -14912,7 +14912,10 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   recordings, YouTube 6EhTLSa2Va0 (the hall step, about 29:30) and eIv9lrzi5eg (the bridge step, about 8:20): organisms stand round each portal, joined to it by beams; the player
   fights the organisms, never the portal; the tracker reads "Kill the Tethered Organisms to destroy the portal(s)" and the
   bridge's bar counts the portals (33%, 66%, done); no respawn was seen. Our choice: 3 organisms round the hall portal and
-  4 round each of the three bridge portals, on a circle of 6 m (no capture or table gives their number or places); a portal
+  4 round each of the three bridge portals, 4 to 6.2 m from it (no capture or table gives their number or places). Each
+  stands on the floor of the client's map, at least 1 m clear of its walls and props, on the portal's open side where the
+  recordings show them; the first version put them on an even circle of 6 m, which left one in the wall by the bridge's door,
+  one in a prop and the hall's three above or under the floor (`tools/traversal/test_ether_organisms.py`). A portal
   dies when the last of its organisms is gone, killed or taken out of the zone in any other way, so it cannot stay up for
   good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
   organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
