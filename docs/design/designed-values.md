@@ -9785,8 +9785,13 @@ stated.
   (`BezgelorWorld.LiveEvents.spawn_defs/1`). In Thayd both stand turned half a turn
   from the marker's facing (2.4673 became -0.6743, as the owner's test showed them
   facing away from the room); their places did not change, so there the vendor
-  stands on the other side of Papa Phineas than the formula gives. Status:
-  designed (the place; the creature, its model and its level are the client's).
+  stands on the other side of Papa Phineas than the formula gives. In Illium Papa
+  Phineas (68648) and the salesbot (72585) are turned half a turn too, from -1.58 to
+  1.5616 (the marker 49200's facing, -1.57999, plus pi). Basis: derived by analogy
+  with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and
+  both units faced the wrong way in play; 49200 is the same kind of marker for the
+  mirrored quest 9829); not seen in Illium. Status: designed (the place; the creature,
+  its model and its level are the client's); the Illium facing is derived.
 - **Thayd's Winterfest units stand on the terrain, not at their markers' height** (2026-12-20,
   the owner's test of 1.2.7). The file put eight derived units of the plaza at the height of the
   client's WorldLocation2 marker (or, for the Cheer Coordinator, the contributor's), 1.8 to 3.6 m over

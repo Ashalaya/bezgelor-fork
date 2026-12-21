@@ -13,7 +13,7 @@
       -991.752
      ],
      "rotation": [
-      -1.58,
+      1.5616,
       0.0,
       0.0
      ],
@@ -21,7 +21,7 @@
      "level": 50,
      "world_location_id": 49200,
      "provenance": "derived",
-     "basis": "WorldLocation2 49200, quest 9829's receiver"
+     "basis": "WorldLocation2 49200, quest 9829's receiver; turned half a turn from the marker's facing (-1.57999): derived by analogy with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and both units faced the wrong way in play; 49200 is the same kind of marker for the mirrored quest 9829); not seen in Illium"
     },
     {
      "world_id": 51,
@@ -53,14 +53,14 @@
       -994.7519
      ],
      "rotation": [
-      -1.58,
+      1.5616,
       0.0,
       0.0
      ],
      "area_id": 2196,
      "level": 50,
      "provenance": "derived",
-     "basis": "designed position beside Papa Phineas (owner's choice); no source records where the retail vendor stood"
+     "basis": "designed position beside Papa Phineas (owner's choice); no source records where the retail vendor stood; turned half a turn with Papa Phineas: derived by analogy with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and both units faced the wrong way in play; 49200 is the same kind of marker for the mirrored quest 9829); not seen in Illium"
     },
     {
      "world_id": 51,
