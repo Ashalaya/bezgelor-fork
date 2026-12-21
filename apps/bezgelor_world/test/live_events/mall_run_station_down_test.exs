@@ -314,9 +314,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
 
     play_main_event(zone, [player, friend])
 
-    # The medal of the same four stations played through without a zone.
-    medal = definition |> played(false) |> PublicEvent.medal_tier(0)
-    assert medal >= 1
+    # The medal of the same four stations played through without a zone, with every goal beside them won
+    # as the zone's wins above win them: the run has won all of its points, so it is gold.
+    medal = definition |> played(true) |> PublicEvent.medal_tier(0)
+    assert medal == 3, "the four stations won in full are #{medal}, not gold"
     assert medals(zone) == %{id => medal, id_b => medal}
     for who <- [id, id_b], do: paid(who, pay_of(definition, medal))
 

@@ -447,14 +447,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       end)
     end
 
-    test "a late Basement scores nothing, and with every other goal it is not gold" do
+    test "a late Basement scores nothing: the other goals make 700, gold at 80% of the pool, and one less is silver" do
       late = fn -> start(424_242, [@a], two_stations()) |> late_basement() end
 
       # The Main Event's 300 and the Ferris Wheel's capture step: the Basement's 100 is not there.
       assert {400, 1} = medal_after(late.(), [])
 
-      {points, tier} = medal_after(late.(), [4572, 4488, 4489])
-      assert tier < 3, "a late Basement with every other goal is gold at #{points} points"
+      # The pool is 500 bonus points (the Basement's 100 and its bobbleheads' 100 among them): without the
+      # Basement's 100 the run keeps 400 of 500, which is 80%, the gold share (thresholds 400, 600, 700).
+      assert {700, 3} = medal_after(late.(), [4572, 4488, 4489])
+      assert {600, 2} = medal_after(late.(), [4572, 4488])
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do
