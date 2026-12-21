@@ -24,6 +24,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   @thayd 51
 
   @basis "our own placement; retail decorated the capitals, positions unknown"
+  # Illium's rows name their side and its relaxed walk-line clearance in their basis text.
+  @basis_prefix "our own placement"
   @tree 68_477
   @garlands [68_538, 68_643]
   @snowman 68_623
@@ -37,7 +39,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   @area %{@illium => 2196, @thayd => 4408}
 
   @ring {8.0, 25.0}
+  # Walk-line clearance: 3 m for a giver's line and for Thayd. Illium's other walk lines are relaxed to
+  # 1.5 m, the smallest step that fits all 12 of its units on the far side of Papa Phineas (the owner's play
+  # results fixed the side; the step was chosen so that no unit stands on a line to a giver).
   @clearance 3.0
+  @walk_clearance %{@illium => 1.5, @thayd => 3.0}
   @ground 0.6
   @reach 60.0
   @spacing 6.0
@@ -101,13 +107,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
       trial:
         for(
           row <- event,
-          row["basis"] == @basis,
+          trial_basis?(row["basis"]),
           do: %{creature_id: row["creature_id"], at: xz(row["position"]), row: row}
         ),
       event_units:
         for(
           row <- event,
-          row["basis"] != @basis,
+          not trial_basis?(row["basis"]),
           do: %{creature_id: row["creature_id"], at: xz(row["position"]), entity_type: 10}
         ),
       designed: units_of("designed_spawns.json", world),
@@ -142,6 +148,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
       Enum.filter(c.markers, &near?(&1, c.center, @reach + 5.0))
   end
 
+  # Each walk line is tagged :giver (Papa Phineas to a giver: 3 m) or :other (@walk_clearance).
   # The walk lines of a capital: Papa Phineas to each unit within reach, and between the givers within
   # reach of one another (the event's units, the designed units and the captured NPCs, entity type 10).
   defp walk_lines(c) do
@@ -153,17 +160,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
         &near?(&1.at, c.center, @reach)
       )
 
-    to_phineas = for unit <- units, near?(unit.at, c.center, @reach), do: {c.center, unit.at}
+    to_phineas =
+      for unit <- units,
+          near?(unit.at, c.center, @reach),
+          do: {if(unit in givers, do: :giver, else: :other), {c.center, unit.at}}
 
     between =
       for {a, i} <- Enum.with_index(givers),
           {b, j} <- Enum.with_index(givers),
           i < j,
           dist(a.at, b.at) <= @reach,
-          do: {a.at, b.at}
+          do: {:other, {a.at, b.at}}
 
     to_phineas ++ between
   end
+
+  defp trial_basis?(basis), do: String.starts_with?(basis, @basis_prefix)
 
   defp seg_dist({px, pz}, {{ax, az}, {bx, bz}}) do
     dx = bx - ax
@@ -258,15 +270,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
       end
     end
 
-    test "each unit is 3 m or more off every walk line between Papa Phineas and the givers" do
+    test "each unit is 3 m or more off the line from Papa Phineas to each giver, and Illium's walk-line clearance off the others" do
       for world <- [@illium, @thayd],
           c = context(world),
           unit <- trial!(c),
-          line <- walk_lines(c) do
+          {kind, line} <- walk_lines(c) do
+        need = if kind == :giver, do: @clearance, else: @walk_clearance[world]
         d = seg_dist(unit.at, line)
 
-        assert d >= @clearance,
-               "creature #{unit.creature_id} in world #{world} at #{inspect(unit.at)} is #{Float.round(d, 2)} m from the walk line #{inspect(line)}"
+        assert d >= need,
+               "creature #{unit.creature_id} in world #{world} at #{inspect(unit.at)} is #{Float.round(d, 2)} m from the #{kind} walk line #{inspect(line)} (want #{need} m)"
       end
     end
 
@@ -471,5 +484,72 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
         end
       end
     end
+  end
+end
+
+defmodule BezgelorWorld.LiveEvents.WinterfestTrialFacingTest do
+  @moduledoc """
+  The two capitals face the same way: the middle of each city's trial set lies on the same side of Papa
+  Phineas relative to his facing. The convention is the documented one (`docs/design/designed-values.md`,
+  the Winterfest vendor entry): facing (-sin yaw, -cos yaw), so the offset from him is compared with that
+  vector by a dot product.
+
+  The owner's play results fix this relation, not the convention itself: Thayd passed with its set where it
+  stands; Illium failed with its units turned half a turn (1.5616) and its set on the +x side. Illium's set
+  must lie on Thayd's side (the far side, x below Papa Phineas, under the restored -1.58).
+  """
+  use ExUnit.Case, async: true
+
+  @rows Path.expand("../../../bezgelor_data/priv/data/designed_live_event_spawns.json", __DIR__)
+  @basis_prefix "our own placement"
+  @phineas %{22 => 68_648, 51 => 68_652}
+
+  defp rows do
+    @rows
+    |> File.read!()
+    |> Jason.decode!()
+    |> get_in(["events", "winterfest", "spawns"])
+  end
+
+  defp phineas(rows, world) do
+    [p] = Enum.filter(rows, &(&1["world_id"] == world and &1["creature_id"] == @phineas[world]))
+    [x, _, z] = p["position"]
+    {x, z, p["rotation"] |> hd()}
+  end
+
+  # The middle of the trial set, as an offset from Papa Phineas.
+  defp set_offset(rows, world) do
+    {px, pz, _} = phineas(rows, world)
+
+    trial =
+      for r <- rows,
+          r["world_id"] == world,
+          String.starts_with?(r["basis"], @basis_prefix),
+          do: r["position"]
+
+    n = length(trial)
+    mx = Enum.sum(for [x, _, _] <- trial, do: x) / n
+    mz = Enum.sum(for [_, _, z] <- trial, do: z) / n
+    {mx - px, mz - pz}
+  end
+
+  # The facing vector under the documented convention (-sin yaw, -cos yaw).
+  defp facing(rows, world) do
+    {_, _, yaw} = phineas(rows, world)
+    {-:math.sin(yaw), -:math.cos(yaw)}
+  end
+
+  defp dot({ax, az}, {bx, bz}), do: ax * bx + az * bz
+
+  test "the middle of each city's trial set lies on the same side of Papa Phineas as in Thayd" do
+    rows = rows()
+    thayd = dot(facing(rows, 51), set_offset(rows, 51))
+    illium = dot(facing(rows, 22), set_offset(rows, 22))
+
+    assert thayd < 0,
+           "Thayd's set is not behind Papa Phineas under the facing (dot #{Float.round(thayd, 2)})"
+
+    assert illium < 0,
+           "Illium's set is in front of Papa Phineas under the facing (dot #{Float.round(illium, 2)}), not on Thayd's side"
   end
 end

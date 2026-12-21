@@ -13,7 +13,7 @@
       -991.752
      ],
      "rotation": [
-      1.5616,
+      -1.58,
       0.0,
       0.0
      ],
@@ -53,7 +53,7 @@
       -994.7519
      ],
      "rotation": [
-      1.5616,
+      -1.58,
       0.0,
       0.0
      ],
@@ -9686,9 +9686,9 @@
      "creature_id": 68477,
      "entity_type": 0,
      "position": [
-      -3473.923,
+      -3485.306,
       -885.0,
-      -1001.789
+      -1005.25
      ],
      "rotation": [
       0.5252,
@@ -9702,16 +9702,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68477,
      "entity_type": 0,
      "position": [
-      -3468.08,
+      -3487.784,
       -885.0,
-      -992.345
+      -1011.062
      ],
      "rotation": [
       2.9252,
@@ -9725,16 +9725,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68477,
      "entity_type": 0,
      "position": [
-      -3464.694,
+      -3495.309,
       -885.0,
-      -986.672
+      -1001.3
      ],
      "rotation": [
       -0.958,
@@ -9748,16 +9748,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 72725,
      "entity_type": 0,
      "position": [
-      -3471.322,
+      -3486.221,
       -885.0,
-      -1004.131
+      -1008.212
      ],
      "rotation": [
       1.4419,
@@ -9771,16 +9771,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 72726,
      "entity_type": 0,
      "position": [
-      -3464.582,
+      -3485.838,
       -885.0,
-      -992.467
+      -1013.739
      ],
      "rotation": [
       -2.4413,
@@ -9794,16 +9794,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 72727,
      "entity_type": 0,
      "position": [
-      -3461.298,
-      -885.044,
-      -985.825
+      -3488.977,
+      -885.0,
+      -1013.91
      ],
      "rotation": [
       -0.0413,
@@ -9817,16 +9817,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 72728,
      "entity_type": 0,
      "position": [
-      -3467.245,
+      -3491.714,
       -885.0,
-      -989.247
+      -1012.2
      ],
      "rotation": [
       2.3586,
@@ -9840,16 +9840,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68538,
      "entity_type": 0,
      "position": [
-      -3465.429,
+      -3491.823,
       -885.0,
-      -1000.497
+      -1015.303
      ],
      "rotation": [
       -1.5246,
@@ -9863,16 +9863,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68643,
      "entity_type": 0,
      "position": [
-      -3461.085,
+      -3495.903,
       -885.0,
-      -992.59
+      -1006.127
      ],
      "rotation": [
       0.8754,
@@ -9886,16 +9886,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68623,
      "entity_type": 0,
      "position": [
-      -3492.936,
+      -3494.714,
       -885.0,
-      -1013.365
+      -1011.525
      ],
      "rotation": [
       -3.0078,
@@ -9909,16 +9909,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 68623,
      "entity_type": 0,
      "position": [
-      -3477.204,
+      -3498.093,
       -885.0,
-      -1013.365
+      -1002.679
      ],
      "rotation": [
       -0.6079,
@@ -9932,16 +9932,16 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     },
     {
      "world_id": 22,
      "creature_id": 16544,
      "entity_type": 0,
      "position": [
-      -3468.489,
+      -3497.093,
       -885.0,
-      -1002.936
+      -1009.576
      ],
      "rotation": [
       1.7921,
@@ -9955,7 +9955,7 @@
      "faction2": 219,
      "respawn_time_ms": 0,
      "provenance": "guess",
-     "basis": "our own placement; retail decorated the capitals, positions unknown"
+     "basis": "our own placement, on the far side of Papa Phineas; x < -3485.07; Illium walk-line clearance 1.5 m (Thayd 3 m); retail decorated the capitals, positions unknown"
     }
    ]
   },

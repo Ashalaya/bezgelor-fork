@@ -9786,12 +9786,9 @@ stated.
   from the marker's facing (2.4673 became -0.6743, as the owner's test showed them
   facing away from the room); their places did not change, so there the vendor
   stands on the other side of Papa Phineas than the formula gives. In Illium Papa
-  Phineas (68648) and the salesbot (72585) are turned half a turn too, from -1.58 to
-  1.5616 (the marker 49200's facing, -1.57999, plus pi). Basis: derived by analogy
-  with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and
-  both units faced the wrong way in play; 49200 is the same kind of marker for the
-  mirrored quest 9829); not seen in Illium. Status: designed (the place; the creature,
-  its model and its level are the client's); the Illium facing is derived.
+  Phineas (68648) and the salesbot (72585) keep the quest marker 49200's own facing, -1.57999, rounded to -1.58.
+  The half-turn, 1.5616, was tried and rejected by the owner in play (the units faced away from the room, 2026-12-21).
+  Status: designed (the place; the creature, its model and its level are the client's); the Illium facing is the marker's.
 - **Thayd's Winterfest units stand on the terrain, not at their markers' height** (2026-12-20,
   the owner's test of 1.2.7). The file put eight derived units of the plaza at the height of the
   client's WorldLocation2 marker (or, for the Cheer Coordinator, the contributor's), 1.8 to 3.6 m over
@@ -9816,16 +9813,20 @@ stated.
   x and z (`BezgelorData.Terrain`, Western.bzt and Eastern.bzt; the files give heights only, so walls and props are not seen),
   in the client's area 2196 (Illium) or 4408 (Thayd). Clearance: 3 m or more from every unit of the event, every captured and
   designed unit of the capital, every WorldLocation2 marker within 60 m, and every walk line between Papa Phineas and the units
-  within 60 m, and between those givers. Trees and snowmen stand 6 m or more apart, each present 3 to 5 m from a tree. The
-  places are chosen by a deterministic search over the free ground (a 0.5 m grid, 2 degree steps); the sectors the obstacles
-  leave free are the 30 to 180 degree side in Thayd and the 300 to 30 degree side in Illium, so the set does not ring the
-  plaza. Rotations are a fixed golden-angle sequence. Level 1. Each row names its display_info (the one entry of the creature's
+  within 60 m, and between those givers. Walk lines: 3 m off the direct line from Papa Phineas to each quest giver. Illium alone relaxes its other walk lines (Papa
+  Phineas to a unit that is not a giver, and between two givers) to 1.5 m, the smallest step that fits all 12 of its units;
+  Thayd keeps 3 m. The Illium set stands on the far side of Papa Phineas, x below -3485.07 (the side the owner's play fixed;
+  see the convention test), and the 1.5 m step is the one the search needed there with the ring at 8 to 25 m (the farthest
+  unit is 24.5 m out). The vendors (Papa Phineas 68648 and the salesbot 72585) are
+  covered by the 3 m clearance from every event unit. Trees and snowmen stand 6 m or more apart, each present 3 to 5 m from a
+  tree. The places are chosen by a deterministic search over the free ground (a 0.5 m grid, 2 degree steps); Thayd's free
+  sector is the 30 to 180 degree side and Illium's now lies on the far side, so the set does not ring the plaza. Rotations are a fixed golden-angle sequence. Level 1. Each row names its display_info (the one entry of the creature's
   display group, Creature2DisplayGroupEntry), factions 219 on both fields (Friendly To All, as the Quantica rows of the same kind)
   and respawn_time_ms 0, so no unit depends on a default. A 219 unit is not hostile to either player faction
   (`Faction.units_hostile?/2`, tested in both directions), so a player cannot hurt it; respawn 0 means a killed unit is not put back, and none of
   these is a kill target (`Faction.kill_target?/1`). Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`,
-  24 rows, so the set comes and goes with the event. Basis: our own placement; retail decorated the capitals, positions unknown.
-  Provenance guess. Risks, not tested: the Creature2 rows of 68477, 68538, 68623 and 68643 are described "[DEPRECATE]" in the
+  24 rows, so the set comes and goes with the event. Basis: our own placement; retail decorated the capitals, positions unknown (the Illium rows add the far side and
+  the 1.5 m walk-line clearance). Provenance guess. Risks, not tested: the Creature2 rows of 68477, 68538, 68623 and 68643 are described "[DEPRECATE]" in the
   client; the four presents (72725 to 72728) are "Store Bundle Image" rows with model info 0; 16544 is named "Test". The server
   reads no activationFlags bit of these units (0x80 on 68477, 68538, 68623 and 68643 is read by no service or chair check in
   `bezgelor_world`). Status: guess, trial; the owner judges it in the next vm1 look; drop the commit if not wanted.

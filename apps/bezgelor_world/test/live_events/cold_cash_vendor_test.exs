@@ -25,11 +25,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   # Papa Phineas in each capital (world 22 and 51) and the salesbot's designed spot beside him.
   # In Thayd both face the room: half a turn from the marker's facing (2.4673), after the owner's test.
-  # In Illium both are turned half a turn from the marker 49200's facing (-1.57999): derived by analogy
-  # with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and both units faced the
-  # wrong way in play; 49200 is the same kind of marker for the mirrored quest 9829); not seen in Illium.
+  # In Illium both keep the quest marker 49200's own facing (-1.57999, rounded to -1.58): the half-turn
+  # (1.5616) was tried and rejected by the owner in play (the units faced away from the room).
   @phineas %{
-    @illium => {68_648, {-3485.07, -884.964, -991.752}, 1.5616},
+    @illium => {68_648, {-3485.07, -884.964, -991.752}, -1.58},
     @thayd => {68_652, {3717.6, -837.912, -1638.79}, -0.6743}
   }
 
