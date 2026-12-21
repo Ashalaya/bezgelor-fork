@@ -242,15 +242,15 @@ defmodule BezgelorDb.AccountsTest do
       {:ok, done} = done |> Ecto.Changeset.change(email_verified_at: earlier) |> Repo.update()
       assert pending.email_verified_at == nil
 
-      before = DateTime.utc_now() |> DateTime.truncate(:second)
+      # (The database's now() is the start of the transaction, here the test's own, which began before this line.)
+      %{rows: [[began]]} = Repo.query!("SELECT date_trunc('second', now() AT TIME ZONE 'utc')")
       count = migration().grandfather(Repo)
-      later = DateTime.utc_now()
 
       assert count >= 1
       stamped = Accounts.get_by_id(pending.id).email_verified_at
       assert %DateTime{microsecond: {0, 0}} = stamped
-      assert DateTime.compare(stamped, before) != :lt
-      assert DateTime.compare(stamped, later) != :gt
+      assert DateTime.to_naive(stamped) == NaiveDateTime.truncate(began, :second)
+      assert abs(DateTime.diff(stamped, DateTime.utc_now())) < 60
       assert Accounts.get_by_id(done.id).email_verified_at == earlier
 
       # Running it again changes nothing.

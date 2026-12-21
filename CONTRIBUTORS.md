@@ -4,6 +4,8 @@ Thank you to the people whose work is in Bezgelor. Each is shown under the name 
 name otherwise, linked to their GitHub account when they have one.
 
 * [Quantica (Alfred)](https://github.com/quanticascience)
+  * The records of Winterfest's city: where its units stand in Illium and Thayd, which gave the Protostar Cheer
+    Coordinator of "Commercial Caroling" the places it has in both capitals.
   * The `/roll` command for dice rolls.
   * The threat list that threat meter add-ons receive for the creature you target, and the message that tells the
     game when a creature turns to attack someone.

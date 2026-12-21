@@ -220,3 +220,21 @@ def parse_item(t):
         best = max(parsed, key=lambda x: x[0])
         out['droppers'], out['since'] = best[2], best[1]
     return out
+
+
+def parse_item_contents(t):
+    """A container item page's 'Contains' table (tab-ocontains): what opening it gave, as recorded by Jabbithole's
+    users. Returns None when the page has no such tab, else [{'id', 'recorded', 'of'}] in page order: the Item2 id
+    of each item and its share of every item recorded from the container (`recorded` of `of`), not a per-open
+    chance. A set that gives all its items on each open shows each of them at about the same count."""
+    seg = _tab(t, 'tab-ocontains')
+    if not seg:
+        return None
+    out = []
+    for r in _rows(seg):
+        ids = [_id_from_href(h) for h in re.findall(r'<a [^>]*href="/items/([^"]+)"', r)]
+        cm = re.search(r'\((\d+)/(\d+)\)', r)
+        if not ids or ids[0] is None or not cm:
+            continue
+        out.append({'id': ids[0], 'recorded': int(cm.group(1)), 'of': int(cm.group(2))})
+    return out

@@ -557,7 +557,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     test "Deadly Defilement puts a circle under every player, five times; the circle hurts whoever stays" do
       spec = spec(@gurka, abilities: ["Deadly Defilement"], first: 150, every: 60_000)
-      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@gurka], Encounter, spec}])
+      # (in an instance: the circle's damage rows are one for each difficulty, Prerequisite type 143)
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@gurka], Encounter, spec}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
       a = join(zone, id: 7_701, position: {10.0, 0.0, 0.0})
       _b = join(zone, id: 7_702, position: {-10.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@gurka, {0.0, 0.0, 0.0}, 25}})
@@ -643,7 +644,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "Homing Barrage: a circle on a random player, four times; at 80% he is invulnerable and leaves for his gate" do
       capture_events()
       spec = spec(@drokk, abilities: ["Homing Barrage"], first: 150, every: 60_000)
-      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}])
+      # (in an instance: the barrage's damage rows are one for each difficulty, Prerequisite type 143)
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
       player = join(zone, position: {4.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@drokk, {0.0, 0.0, 0.0}, 25}})
       guid = eventually(fn -> with [c | _] <- creatures_of(zone, @drokk, {0.0, 0.0, 0.0}, 5.0), do: c.entity.guid end, 3_000)

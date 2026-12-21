@@ -87,7 +87,12 @@
     -1658.082
    ],
    "label": "Doctor Pryzraka - Shindig Hollow, Thayd (Shade's Eve quests 9586 Mixing Mayhem, 9578; GitHub #1058)",
-   "basis": "designed: the capture stands the Shindig Hollow festival group 3.1 m over the terrain (-835.35; the heightmap reads -838.4 to -838.7 there, as under every other captured ground unit of the area, within 0.3 m). The festival deck the group stood on is not in the client world: the player of report 1307 stood at -838.4 beside the drink marker 46903, and the testers of release 1.2.1 see the group floating. Lowered onto the terrain, same x and z (derived from the heightmap)."
+   "basis": "designed: the capture stands the Shindig Hollow festival group 3.1 m over the terrain (-835.35; the heightmap reads -838.4 to -838.7 there, as under every other captured ground unit of the area, within 0.3 m). The festival deck the group stood on is not in the client world: the player of report 1307 stood at -838.4 beside the drink marker 46903, and the testers of release 1.2.1 see the group floating. Lowered onto the terrain, same x and z (derived from the heightmap). Turned half a turn (the capture's facing 1.174914, the owner's test of 1.2.7 saw the group facing away; the capture faced the deck's props, which the client's world lacks).",
+   "rotation": [
+    -1.966679,
+    0.0,
+    0.0
+   ]
   },
   {
    "world_id": 51,
@@ -103,7 +108,12 @@
     -1649.933
    ],
    "label": "Lyratha Pricklethorn - Shindig Hollow, Thayd (Shade's Eve quests 9586 Mixing Mayhem, 9578; GitHub #1058)",
-   "basis": "designed: the capture stands the Shindig Hollow festival group 3.1 m over the terrain (-835.35; the heightmap reads -838.4 to -838.7 there, as under every other captured ground unit of the area, within 0.3 m). The festival deck the group stood on is not in the client world: the player of report 1307 stood at -838.4 beside the drink marker 46903, and the testers of release 1.2.1 see the group floating. Lowered onto the terrain, same x and z (derived from the heightmap)."
+   "basis": "designed: the capture stands the Shindig Hollow festival group 3.1 m over the terrain (-835.35; the heightmap reads -838.4 to -838.7 there, as under every other captured ground unit of the area, within 0.3 m). The festival deck the group stood on is not in the client world: the player of report 1307 stood at -838.4 beside the drink marker 46903, and the testers of release 1.2.1 see the group floating. Lowered onto the terrain, same x and z (derived from the heightmap). Turned half a turn (the capture's facing 1.553278, the owner's test of 1.2.7 saw the group facing away; the capture faced the deck's props, which the client's world lacks).",
+   "rotation": [
+    -1.588315,
+    0.0,
+    0.0
+   ]
   },
   {
    "world_id": 51,
@@ -324,6 +334,38 @@
    "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
    "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence.",
    "retire": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 67865,
+   "from": [
+    3745.176,
+    -835.6817,
+    -1640.167
+   ],
+   "to": [
+    3745.176,
+    -839.33,
+    -1640.167
+   ],
+   "label": "Sweet Tooth Sinsira - Shindig Hollow, Thayd (Shade's Eve quest 9772; owner's test 2026-12-20)",
+   "basis": "designed: the capture stands Sinsira 3.65 m over the terrain (-835.68; the heightmap reads -839.33 there), on the festival deck of the Shindig Hollow group, which is not in the client world (the same cause as Doctor Pryzraka and Lyratha Pricklethorn above, GitHub #1058). The owner's test of 1.2.7 saw her floating. Lowered onto the terrain, same x and z (derived from the heightmap)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 66131,
+   "from": [
+    3728.785,
+    -838.8182,
+    -1639.902
+   ],
+   "rotation": [
+    0.295165,
+    0.0,
+    0.0
+   ],
+   "label": "Maestro Mundus - Shindig Hollow, Thayd (Shade's Eve quest 9592; owner's test 2026-12-20)",
+   "basis": "designed: the capture's facing (-2.846428) is that of the Shindig Hollow festival group on its deck, whose props the client's world lacks, and the owner's test of 1.2.7 saw Maestro Mundus facing away from the plaza. Turned half a turn, in place (the same turn as Doctor Pryzraka and Lyratha Pricklethorn above). The place is the capture's."
   }
  ]
 }

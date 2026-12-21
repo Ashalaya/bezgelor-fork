@@ -15,7 +15,7 @@ defmodule BezgelorWorld.E2E.CrimelordsSessionTest do
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.{Instances, TestClient}
+  alias BezgelorWorld.{GroupRun, Instances, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -189,7 +189,9 @@ defmodule BezgelorWorld.E2E.CrimelordsSessionTest do
     assert boss, "Goonbot did not spawn: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
     boss_guid = boss.entity.guid
     {gx, gy, gz} = boss.entity.position
-    Instance.player_moved(key, guid, {gx + 10.0, gy, gz}, {0.0, 0.0, 0.0})
+    # (the client walks there itself: a connection's view of the creatures follows what its client reports, so a
+    # move made on the zone alone leaves the boss out of view and none of his packets reach the client)
+    client = GroupRun.move(client, {gx + 10.0, gy, gz})
 
     client = TestClient.send_packet(client, :client_entity_select, <<boss_guid::little-32>>)
     client = chat(client, "!script damage 5")

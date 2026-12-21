@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Spell.EsperAmpProcsTest do
 
   alias BezgelorCore.AI
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Spell.DamageCalculator
   alias BezgelorWorld.Zone.Instance
 
   @pos {1000.0, 10.0, 1000.0}
@@ -71,13 +72,17 @@ defmodule BezgelorWorld.Spell.EsperAmpProcsTest do
     end
   end
 
-  # Every hit a critical one, as far as the crit chance cap allows.
+  # Every hit a critical one: a crit rating alone levels off at about 60%, whatever its size, so the base
+  # crit chance (property 102) is set to 100%.
   defp always_crit(ctx) do
     {world_id, instance} = ctx.zone
 
     :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
-      update_in(state.player_info[ctx.player].properties, &Map.put(&1, 34, 1.0e9))
+      update_in(state.player_info[ctx.player].properties, &Map.put(&1, 102, 1.0))
     end)
+
+    properties = zone_state(ctx.zone).player_info[ctx.player].properties
+    assert DamageCalculator.rating_percent(%{level: 50, properties: properties}, 34) == 1.0
   end
 
   defp take_amp(ctx, amp) do

@@ -17152,7 +17152,7 @@
     },
     "133": {
       "name": "ChangePlane",
-      "meaning": "Moves the target to another plane while it lasts: dataBits00 the planes it is seen in, dataBits01 the planes it sees (masks; units are in plane 1). Creatures neither fight nor aggro on a player in a plane they do not see. Listed for the client too.",
+      "meaning": "Moves the target to another plane while it lasts: dataBits00 the planes it is seen in, dataBits01 the planes it sees (masks; units are in plane 1). The client draws the Void's sky while it is told that the player sees plane 4. Into plane 4 for a time (Void Slip) also sheds the fight.",
       "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
@@ -17187,18 +17187,30 @@
           "address": "0x14008e670",
           "source": "WildStar64.exe 1.7.8.16042 message 0x0172 ServerPlaneVisibilitySpellSlingerVoid unpack",
           "note": "two 8-bit masks, PlanesCanBeSeen then PlanesCanSee (the names are NexusForever's); dataBits00 and dataBits01 are read in that order, which no row can tell apart (every row has the two equal)"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1403ef0e3",
+          "source": "WildStar64.exe 1.7.8.16042 message 0x0172 handler",
+          "note": "stores both masks (+0x6754, +0x6758) and fires the client events of type 9; the plane prerequisite (type 232, 0x14049e610) tests the second mask, and nothing reads the first. Only the constructor of the game object clears them, so they outlast a change of world and a logout"
+        },
+        {
+          "kind": "client-table",
+          "source": "ClientEvent 137 and 183 (\"SpellSlinger Void Plane Sky\"), Prerequisite 28187, ClientEventAction 81 and 105, WorldSky 394",
+          "note": "the only two events of type 9: while the player sees plane 4 the client sets the sky Spellslinger_Phase_01"
         }
       ],
       "consumers": [
         "BezgelorWorld.Spell.AuraEffects",
-        "BezgelorWorld.Zone.CreatureCombat"
+        "BezgelorWorld.Zone.PlayerAuras"
       ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-        "apps/bezgelor_world/test/bezgelor_world/zone/creature_combat_test.exs"
+        "apps/bezgelor_world/test/bezgelor_world/zone/creature_combat_test.exs",
+        "apps/bezgelor_world/test/spell/void_sky_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Find the client code that reads the type (which of dataBits00/01 is seen-in and which sees, and what dataBits04 does), or a retail capture of a Void Slip cast (whether the server sent ServerPlaneVisibilitySpellSlingerVoid).",
+      "next_experiment": "Watch public footage or a retail capture of a Void Slip cast: are the units of the world gone for the caster while it lasts, and what dataBits04 does.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
