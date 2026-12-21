@@ -110,7 +110,7 @@ It sells the 67 holiday goods whose Item2VendorPrice names ColdCash (CurrencyTyp
 client's prices: 1 ColdCash for the Winterfest Cider (85114), 5 to 100 for the rest, in steps of 5, 10, 20, 25, 30,
 50, 75 and 100. The stock and the prices are in the vendor's `designed_vendor_stock.json` addition, and the prices
 are the client's, so a purchase charges ColdCash through the ordinary vendor path and a character without enough is
-refused. Two more Winterfest goods carry no client buy price and are sold at our own prices, after the 67: the
+refused. Two more Winterfest goods carry no client buy price and are sold at our own prices, ahead of the 67: the
 Proto-Present Turret (85109) for 5 ColdCash and the Orbitron (Snow-Sphere) ground mount (85293) for 100 (`prices` in
 the same file). The Sky Remodel (85125) is not sold: it is held off sale until using it is shown to change the plot's sky end to end
 (its only effect is the achievement 6873 that using it completes, which unlocks sky 205; see the Sky Remodel note in

@@ -33,7 +33,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   # Item2VendorPrice: every item the client prices in ColdCash (currencyTypeId0 = 9 for all 67).
   # 85109 and 85293 are Winterfest goods with no client buy price; the shop sells them at our own
-  # price (`designed_vendor_stock.json`, "prices"), after the 67. 85125 (the Sky Remodel, which unlocks
+  # price (`designed_vendor_stock.json`, "prices"), before the 67 (see "the last good"). 85125 (the Sky Remodel, which unlocks
   # sky 205) is held off sale until it is shown to change the plot's sky end to end (owner, 2026-12-19). 92114 (the second Orbitron, with the name of 85293) is not sold.
   @stock ~w(
     85114 50426 50430 50451 85108 50422 50424 50425 50427 50428 50429 50435 50437 50438 50439
@@ -147,11 +147,11 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       assert {:ok, %{items: stock}} =
                BezgelorData.Store.get_vendor_inventory_for_creature(@vendor)
 
-      assert Enum.map(stock, & &1.item_id) == @stock ++ @own_stock
+      assert Enum.map(stock, & &1.item_id) == @own_stock ++ @stock
 
-      # The shop the client is sent offers them in the same order, index 1..67.
+      # The shop the client is sent offers them in the same order, index 1..69.
       assert {:ok, %{items: items}} = Vendor.stock(@vendor)
-      assert Enum.map(items, & &1.item_id) == @stock ++ @own_stock
+      assert Enum.map(items, & &1.item_id) == @own_stock ++ @stock
       assert Enum.map(items, & &1.index) == Enum.to_list(1..69)
       assert length(@stock) == 67
       assert map_size(@prices) == 67
@@ -167,7 +167,19 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       addition = Enum.find(additions, &(&1["creature_id"] == @vendor))
       assert addition["provenance"] == "derived"
       assert addition["basis"] =~ "ColdCash"
-      assert addition["item_ids"] == @stock ++ @own_stock
+      assert addition["item_ids"] == @own_stock ++ @stock
+    end
+
+    test "the last good the client draws is one it prices in ColdCash, so the window keeps its ColdCash balance" do
+      # The client's vendor window (Vendor.lua `DrawListItem`) sets its alternate-currency box, the
+      # player's ColdCash balance, from each item it draws and keeps what the last one set; a list
+      # sent in index order (no categories) draws the last item last. A good whose client price is
+      # not ColdCash (our two own-priced goods) drawn last clears the box.
+      assert {:ok, %{items: items}} = Vendor.stock(@vendor)
+      last = List.last(items).item_id
+
+      assert last in @stock,
+             "the last good of the shop is #{last}, which the client does not price in ColdCash"
     end
 
     test "the two prices of our own are designed, and say so" do
@@ -202,7 +214,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
     end
 
     test "every item id of the stock is an item of the data" do
-      for item <- @stock ++ @own_stock do
+      for item <- @own_stock ++ @stock do
         assert {:ok, _item} = BezgelorData.Store.get(:items, item), "item #{item}"
       end
     end
@@ -213,7 +225,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
       refute MapSet.member?(sold, 92_114), "item 92114 is on sale"
       refute MapSet.member?(sold, 85_125), "item 85125 (the Sky Remodel) is on sale"
-      assert Enum.sort(Enum.map(sold, & &1)) == Enum.sort(@stock ++ @own_stock)
+      assert Enum.sort(Enum.map(sold, & &1)) == Enum.sort(@own_stock ++ @stock)
     end
   end
 
