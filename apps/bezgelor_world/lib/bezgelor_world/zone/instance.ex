@@ -7243,9 +7243,25 @@ defmodule BezgelorWorld.Zone.Instance do
       # Moment of Opportunity an interrupt earlier in the same execution started) goes on.
       caster ->
         case Caster.interrupt_under_way(caster, @cast_result_cc_interrupt) do
-          {_caster, _actions, stopped} when map_size(stopped) == 0 -> state
-          {caster, _actions, stopped} -> creature_cast_interrupted(state, guid, caster, stopped)
+          {_caster, _actions, stopped} when map_size(stopped) == 0 ->
+            aura_interrupted(state, guid)
+
+          {caster, _actions, stopped} ->
+            creature_cast_interrupted(state, guid, caster, stopped)
         end
+    end
+  end
+
+  # No cast bar under way: an ability that runs as an aura on the creature ends when its own Moment of
+  # Opportunity takes that aura off (`Zone.CombatHooks.aura_interrupted/3`).
+  defp aura_interrupted(state, guid) do
+    creature = Map.get(state.zone_creatures.creatures, guid) || %{}
+    moo_spell = get_in(creature, [Access.key(:script_flags, %{}), :moo_spell])
+    held = BezgelorWorld.Spell.Auras.spell_ids(Map.get(creature, :auras) || %{})
+
+    case BezgelorWorld.Zone.CombatHooks.aura_interrupted(guid, moo_spell, held) do
+      nil -> state
+      moo -> cast_for(state, guid, moo, now())
     end
   end
 
