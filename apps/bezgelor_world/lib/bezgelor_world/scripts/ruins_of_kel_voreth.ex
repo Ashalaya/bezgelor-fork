@@ -1196,13 +1196,13 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   def on_timer(:trogun_weapon_done, pull, ctx) do
     state = state(ctx)
 
-    if this_pull?(state, pull), do: weapon_done(state), else: :ok
-  end
-
-  defp weapon_done(state) do
-    inner = for {key, %{inner: true}} <- Map.get(state, :fissures, %{}), do: key
-    {fissure_gone(inner) ++ heads_gone() ++ [{:despawn, {:spawned, :rock_show}}],
-     Map.update(state, :fissures, %{}, &Map.drop(&1, inner))}
+    if this_pull?(state, pull) do
+      inner = for {key, %{inner: true}} <- Map.get(state, :fissures, %{}), do: key
+      {fissure_gone(inner) ++ heads_gone() ++ [{:despawn, {:spawned, :rock_show}}],
+       Map.update(state, :fissures, %{}, &Map.drop(&1, inner))}
+    else
+      :ok
+    end
   end
 
   # Each Fissure throws a fireball at a spot within @fireball_reach (its launcher, an unseen unit on it, casts at an
