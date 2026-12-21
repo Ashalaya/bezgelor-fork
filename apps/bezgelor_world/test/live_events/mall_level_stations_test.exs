@@ -163,7 +163,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
 
   defp await_status(zone, id, status, ms \\ 8_000) do
     eventually(fn -> status(zone, id) == status end, ms) ||
-      flunk("objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}")
+      flunk(
+        "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
   end
 
   defp alive(zone, creature) do
@@ -192,7 +194,13 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
     assert row.total_xp >= @start_xp and row.total_xp - @start_xp < at_50,
            "#{where}: the database experience is #{row.total_xp} on #{@start_xp}, a level 50 reward is #{at_50}"
 
-    if previous, do: assert(row.total_xp == previous, "#{where}: the experience changed from #{previous} to #{row.total_xp}")
+    if previous,
+      do:
+        assert(
+          row.total_xp == previous,
+          "#{where}: the experience changed from #{previous} to #{row.total_xp}"
+        )
+
     row.total_xp
   end
 
