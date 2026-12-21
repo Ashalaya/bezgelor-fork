@@ -5870,6 +5870,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   started it from the record's `after_ms` on and again as each cast ends (its Spell4 cast time); they go as it ends,
   won or lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the
   place at its speed, the run kept open until they are gone. A Soldier's defenders keep their place beside the beacon.
+  Not done: the attackers do not go for the defenders, only for the players who take part. The recordings show them
+  hurt ("We Built This Sentry": a construct's plate at 18k, then 17.9k, of 21k in the first wave), but the server has
+  no fight between two creatures with damage (`Zone.Sparring` plays the swings alone), so in play they are not hurt.
   Where: `BezgelorData.QuestHoldouts` (`defenders`), `Scripts.PathHoldout` (`defenders/2`, `defenders_go/2`). Status:
   designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
