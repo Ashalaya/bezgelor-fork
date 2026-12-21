@@ -229,6 +229,69 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     assert below == [], "combinations below bronze: #{inspect(Enum.take(below, 3))}"
   end
 
+  # The Ferris Wheel Heights alone, with its goals in `hold` held to the finish (`hold_unless_failed` of the run's
+  # own definition, a copy: definition 679 is not changed). `scripts?` runs the stations' scripts, which open the
+  # nests and succeed the Mall Slank (the finale's clear takes it); without them the nests stay closed. A held goal
+  # that is active when the Main Event ends succeeds in `finish_out`, after the medal's own steps.
+  defp ferris_alone(hold, scripts?) do
+    drawn = Run.draw(put_in(definition(), [:run, :finished], [4_567]), 1)
+    drawn = Map.put(drawn, :hold_unless_failed, hold)
+    {e, out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+    {e, o} = PublicEvent.join(e, @a, 1)
+
+    {e, out} = {e, out ++ o} |> stations_only()
+    {e, out} = if scripts?, do: script_goals({e, out}), else: {e, out}
+    {e, out} = finale({e, out}, @a.guid)
+    assert e.status == :success, "the run did not complete: #{e.status}"
+    {e, out}
+  end
+
+  test "a goal held to the finish counts in the medal the run ends with: 500 points is silver, 600 with the held nest is gold" do
+    # The Main Event's 300 and the capture's 100, and with the scripts the Mall Slank's 100 (the finale takes it):
+    # 500, silver. The nest 4488 held to the finish adds 100: 600, gold.
+    {silver, out_silver} = ferris_alone([], true)
+    assert PublicEvent.medal_points(silver) == 500
+    assert silver.thresholds == [360, 480, 540]
+    assert PublicEvent.medal_tier(silver, 0) == 2
+
+    assert pays(out_silver) == [
+             {@a.guid, @a.character_id,
+              [
+                {:run_currency, 9, 20},
+                {:account_currency, 6, 1, {:public_event, @event}},
+                {:item, 85_133, 1}
+              ]}
+           ]
+
+    {gold, out_gold} = ferris_alone([4_488], true)
+    assert PublicEvent.medal_points(gold) == 600
+    assert PublicEvent.medal_tier(gold, 0) == 3
+
+    assert pays(out_gold) == [
+             {@a.guid, @a.character_id,
+              [
+                {:run_currency, 9, 30},
+                {:account_currency, 6, 1, {:public_event, @event}},
+                {:item, 85_134, 1}
+              ]}
+           ]
+  end
+
+  test "without the scripts the Ferris run is bronze: 400 points, the capture and the Main Event only" do
+    {bronze, out_bronze} = ferris_alone([], false)
+    assert PublicEvent.medal_points(bronze) == 400
+    assert PublicEvent.medal_tier(bronze, 0) == 1
+
+    assert pays(out_bronze) == [
+             {@a.guid, @a.character_id,
+              [
+                {:run_currency, 9, 10},
+                {:account_currency, 6, 1, {:public_event, @event}},
+                {:item, 85_133, 1}
+              ]}
+           ]
+  end
+
   test "gold pays the Bonus Bag, and silver and bronze the Promotional Pack, one each" do
     bags = fn tier ->
       for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count}
