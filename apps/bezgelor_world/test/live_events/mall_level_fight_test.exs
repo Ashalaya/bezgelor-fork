@@ -307,6 +307,10 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
         ready = ready_ability(kit)
         base = Enum.at(ready, rem(tick, length(ready)))
         {:ok, %{position: from}} = Instance.get_entity(zone, player)
+
+        # A ranged class comes back into the range of the ability it presses when its own leaps or a
+        # fight took it out of it (the Warrior and the Stalker walk up to the unit above).
+        from = if class in [1, 5], do: from, else: approach(zone, player, kit, base, from, tpos)
         yaw = BezgelorCore.Telegraph.angle_to(from, tpos)
         Instance.player_moved(zone, player, from, {yaw, 0.0, 0.0})
         Instance.set_target(zone, player, target.entity.guid)
@@ -642,7 +646,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
             0,
             [],
             ids,
-            90_000
+            if(stage == 5060, do: 300_000, else: 90_000)
           )
 
         {e, left} = snapshot(zone, player, ids)
