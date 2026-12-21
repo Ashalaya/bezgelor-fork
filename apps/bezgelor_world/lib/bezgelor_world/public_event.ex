@@ -1793,8 +1793,8 @@ defmodule BezgelorWorld.PublicEvent do
   # a station is a station won: it is counted for every character that is a member of the event now
   # (`run_wins`, by character id, so a short disconnect does not lose it). The step that completes the Main
   # Event completes the run, and the run pays then, once (`run_paid`): `{:run_pay, guid, character_id, actions}`
-  # for each member present, where `actions` is the medal's pay (`Run.payout/2`: ColdCash, an OmniBit and, when
-  # the definition names one, Renown or an item). A step in the middle of a station, a station's optional
+  # for each member present, where `actions` is the medal's pay (`Run.payout/2`: ColdCash, an OmniBit and
+  # the medal's bag). A step in the middle of a station, a station's optional
   # objective and a failed step pay nothing, and neither does a run that is lost or abandoned. What the zone
   # does with the pay is its business: this module stays pure. An event without a `run` reports nothing.
   defp run_step_won({e, out}, id) do

@@ -18712,14 +18712,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
     a guess. Paid as account currency 6 (`{:account_currency, 6, 1, 679}`); its log line names "quest 679", the reward
     path's source name, which is not a quest.
-  - **Renown: 7 for silver, seen once** (run E: two players, silver, the scoreboard reads 7 Renown). Runs B and C
-    (silver) show none, and no gold run shows any. Paid for silver only: a guess for the other silver runs.
-  - **Bags, not given yet.** The Winterfest Bonus Bag (Item2 85134, gold) and the Winterfest Promotional Pack (85133,
-    silver) are **seen** in the recordings, but **their contents have no retail evidence**, so no bag is given and the
-    bags are not opened yet. `run.reward.items` is empty; naming a bag there by medal is the one line that turns the
-    pay on, once the contents are settled (answer expected by 13:00). Read from the code, not run: a bag a player held
-    would stay in the bags and the handler would answer `{:error, :not_openable}`, with no message to the client.
-  - **Signature accounts:** 25% more ColdCash in retail (25 and 37 seen). Not modelled.
+  - **Bags: gold the Winterfest Bonus Bag (Item2 85134), silver the Winterfest Promotional Pack (85133), one each.**
+    **Seen** in the recordings with those medals. What a bag holds is ours ("Winterfest Promotional Pack" above). Bronze
+    gives none: a guess.
+  - **Renown: not paid by the run.** One recorded silver run (E, two players) shows 7 Renown and F (three players) some;
+    no run played alone shows any, so it is read as the group's own Renown and not as the run's pay.
+  - **Signature accounts: 25% more ColdCash, rounded down** (20 gives 25, 30 gives 37, both seen): `Run.signature/1`,
+    applied by the zone to the run's ColdCash only.
   - **Elder Points: not paid. Gap #1063 (open).** Our server has no Elder Points anywhere (no storage, no award, no packet
     other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
     1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build

@@ -2,8 +2,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   @moduledoc """
   What a completed SuperMall run pays, by its medal (`run.reward` in the 679 definition, read by
   `BezgelorWorld.PublicEvent.Run.payout/2`): ColdCash gold 30, silver 20, bronze 10 (bronze is a guess),
-  one OmniBit for every medal, Renown 7 for silver (seen in one recorded silver run), and no bag: the
-  bag and pack items are named by `run.reward.items`, which is empty until their contents are settled.
+  one OmniBit for every medal, and the medal's bag: gold the Winterfest Bonus Bag (85134), silver the
+  Winterfest Promotional Pack (85133), bronze none.
 
   The pay is once, when the run is completed, to each member present then. The tests play a run of
   each seed in `@seeds`, win bonus goals until the run reaches the medal the test asks for, and check the
@@ -146,30 +146,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   defp medal_info(e),
     do: "#{PublicEvent.medal_points(e)} points, thresholds #{inspect(e.thresholds)}"
 
-  test "the pay of each medal is what the data says: gold 30, silver 20, bronze 10, with one OmniBit" do
-    assert expected(3) == [
-             {:run_currency, 9, 30},
-             {:account_currency, 6, 1, @event}
-           ],
-           "gold pays #{inspect(expected(3))}"
-
-    assert expected(2) == [
-             {:run_currency, 9, 20},
-             {:account_currency, 6, 1, @event},
-             {:currency, 2, 7}
-           ],
-           "silver pays #{inspect(expected(2))}"
-
-    assert expected(1) == [
-             {:run_currency, 9, 10},
-             {:account_currency, 6, 1, @event}
-           ],
-           "bronze pays #{inspect(expected(1))}"
-
-    assert expected(0) == []
-  end
-
-  test "a gold run pays each member 30 ColdCash and an OmniBit, once, on every seed" do
+  test "a gold run pays each member 30 ColdCash, an OmniBit and the Bonus Bag, once, on every seed" do
     for seed <- @seeds do
       {tier, pay, e} = played(seed, 3)
       unplayed =
@@ -185,7 +162,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "a run of at least silver pays its medal's amount, 20 ColdCash, an OmniBit and 7 Renown for silver, on every seed" do
+  test "a run of at least silver pays its medal's amount, on every seed" do
     # The stations alone can carry a run past silver on some draws (seed 11: 1,200 points against 1,180 for
     # gold), so a silver run is not drawn on every seed; the pay is checked for the medal each run has.
     for seed <- @seeds do
@@ -205,23 +182,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "no bag is given: the run's reward names no item, so no medal pays one" do
-    for tier <- 1..3 do
-      refute Enum.any?(expected(tier), &match?({:item, _, _}, &1)),
-             "medal #{tier} pays an item while run.reward.items is empty: #{inspect(expected(tier))}"
-    end
+  test "gold pays the Bonus Bag and silver the Promotional Pack, one each, and bronze no bag" do
+    bags = fn tier -> for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count} end
 
-    assert definition().run.reward["items"] == %{}
+    assert bags.(3) == [{85_134, 1}]
+    assert bags.(2) == [{85_133, 1}]
+    assert bags.(1) == []
   end
 
-  test "the bag line is one data entry: a medal that names a bag pays that item once" do
-    # The switch for the bags when their contents are settled: `run.reward.items` by medal.
-    with_bags =
-      put_in(definition(), [:run, :reward, "items"], %{"gold" => 85_134, "silver" => 85_133})
+  test "each medal pays exactly the recorded amounts" do
+    assert Run.payout(definition(), 3) ==
+             [{:run_currency, 9, 30}, {:account_currency, 6, 1, @event}, {:item, 85_134, 1}]
 
-    assert Run.payout(with_bags, 3) |> Enum.count(&match?({:item, 85_134, 1}, &1)) == 1
-    assert Run.payout(with_bags, 2) |> Enum.count(&match?({:item, 85_133, 1}, &1)) == 1
-    refute Enum.any?(Run.payout(with_bags, 1), &match?({:item, _, _}, &1))
+    assert Run.payout(definition(), 2) ==
+             [{:run_currency, 9, 20}, {:account_currency, 6, 1, @event}, {:item, 85_133, 1}]
+
+    assert Run.payout(definition(), 1) ==
+             [{:run_currency, 9, 10}, {:account_currency, 6, 1, @event}]
+
+    assert Run.payout(definition(), 0) == []
   end
 
   test "a second completed run pays again, the same amount" do
@@ -297,18 +276,25 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  test "the five open stations' thresholds are 580, 1,140 and 1,420, and a run reaches gold at 1,420" do
-    drawn = Run.draw(definition(), 1)
-    assert length(drawn.stations) == 5
-    {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+  test "a run's thresholds are 20, 60 and 80 percent of its drawn stations' points over the Main Event's 300" do
+    for seed <- @seeds do
+      drawn = Run.draw(definition(), seed)
+      {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
 
-    # 1,400 bonus points on the five finished stations (the client's medalPointValue rows), 300 for the
-    # Main Event: 300 + 20%, 60% and 80% of 1,400.
-    assert e.thresholds == [580, 1140, 1420]
-    assert PublicEvent.tier(e, 1420) == 3
-    assert PublicEvent.tier(e, 1419) == 2
-    assert PublicEvent.tier(e, 1140) == 2
-    assert PublicEvent.tier(e, 300) == 0, "the Main Event alone is no medal"
+      # (the drawn stations' points, from the client's medalPointValue rows, without the Main Event's)
+      bonus =
+        for id <- Run.scoring_ids(drawn),
+            id != @main,
+            reduce: 0,
+            do: (sum -> sum + e.objectives[id].def.medal_points)
+
+      assert e.objectives[@main].def.medal_points == 300
+      gold = 300 + div(bonus * 80, 100)
+      assert e.thresholds == [300 + div(bonus * 20, 100), 300 + div(bonus * 60, 100), gold]
+      assert PublicEvent.tier(e, gold) == 3
+      assert PublicEvent.tier(e, gold - 1) == 2
+      assert PublicEvent.tier(e, 300) == 0, "the Main Event alone is no medal"
+    end
   end
 
   # The pool is the drawn run's finished stations' goals and nothing else. Closed stations' goals (Chain Store,

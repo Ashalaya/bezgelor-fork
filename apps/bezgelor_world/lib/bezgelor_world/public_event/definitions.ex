@@ -372,7 +372,6 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       "silver" => reward["silver"],
       "gold" => reward["gold"],
       "omnibits" => reward["omnibits"],
-      "renown" => reward["renown"],
       "items" => reward["items"]
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)

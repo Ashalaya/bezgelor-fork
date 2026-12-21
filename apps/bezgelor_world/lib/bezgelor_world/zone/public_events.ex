@@ -1045,9 +1045,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
   end
 
-  # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member, the
-  # Main Event's amount and the station's for each station won while they were in the event, through the
-  # ordinary currency path, so the player sees the usual gain. The event pays it once, when it completes.
+  # A run was completed (`PublicEvent.run_step_won/2`, the event's own `run`): what it pays this member,
+  # the pay of the run's medal (`PublicEvent.Run.payout/2`), through the ordinary reward path, so the player
+  # sees the usual gain. The event pays it once, when it completes.
   defp apply_item(state, _id, {:run_pay, guid, _character_id, actions}, ts, effect)
        when is_list(actions) and actions != [],
        do: {effect.(state, {:reward, guid, actions}), ts}

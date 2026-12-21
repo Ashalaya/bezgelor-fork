@@ -18,7 +18,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "renown": {"silver": 7}, "items": {}}
+        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"silver": 85133, "gold": 85134}}
       }
 
   A station is a list of steps: a group of `sequence` steps that belongs together (the Deals step and
@@ -38,9 +38,9 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   The run pays once, when it is completed (the step `main_event_objective` succeeds), to each member of
   the event present at that moment: the pay of the run's medal (`run.reward`, read by `payout/2`): ColdCash
-  by medal, one OmniBit by medal, and Renown 7 for silver. The retail ColdCash amounts are gold 30 and silver
-  20, seen on the recorded scoreboards; the bronze 10 is a guess (no recording shows a bronze pay). No bag is
-  given yet (`items` is empty). The medal is the run's group medal points
+  by medal, one OmniBit, and a bag (gold the Winterfest Bonus Bag 85134, silver the Winterfest Promotional
+  Pack 85133). The retail ColdCash amounts are gold 30 and silver 20, seen on the recorded scoreboards with
+  their bags; the bronze 10 without a bag is a guess (no recording shows a bronze pay). The medal is the run's group medal points
   against the definition's thresholds, so nobody wins a quick station, leaves and starts over for it.
   `payout/2` reads the amount; someone who arrives for the Main Event is paid the same amount, and
   someone who is not in the event when it completes is paid nothing, and neither is anyone in a run
@@ -53,9 +53,8 @@ defmodule BezgelorWorld.PublicEvent.Run do
   alias BezgelorData.LiveEventStages
 
   @random_key 0x5_7A_12
-  # OmniBits are AccountCurrencyType 6; Renown is CurrencyType 2 (BezgelorDb.Inventory).
+  # OmniBits are AccountCurrencyType 6.
   @omnibits_currency 6
-  @renown_currency 2
 
   @type drawn :: %{
           seed: non_neg_integer(),
@@ -425,6 +424,13 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The ColdCash a Signature account gets for a run's amount: a quarter more, rounded down (the recordings:
+  20 gives 25, 30 gives 37). Applied by the zone (`{:run_currency, ...}`), not by `payout/2`.
+  """
+  @spec signature(non_neg_integer()) :: non_neg_integer()
+  def signature(amount) when is_integer(amount) and amount >= 0, do: amount + div(amount * 25, 100)
+
+  @doc """
   What a member of a completed run is paid, as reward actions (the `Rewards` forms: `{:currency, type,
   amount}`, `{:account_currency, id, amount, source}`, `{:item, item_id, count}`), or `[]` when the run's
   medal pays nothing or the definition has no run or reward. `medal_tier` is the run's medal (1 bronze,
@@ -432,19 +438,10 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
     * `bronze` / `silver` / `gold`: ColdCash (`currency`) by medal;
     * `omnibits`: OmniBits (account currency 6) by medal;
-    * `renown`: Renown (currency 2) by medal;
-    * `items`: item ids by medal (the bags, `85134` gold, `85133` silver). Empty until their contents are
-      settled: a bag is not given while `items` names none.
+    * `items`: item ids by medal (the bags, `85134` gold, `85133` silver).
 
   A medal with no entry in a map pays nothing of that kind.
   """
-  @doc """
-  The ColdCash a Signature account gets for a run's amount: a quarter more, rounded down (the recordings:
-  20 gives 25, 30 gives 37). Applied by the zone (`{:run_currency, ...}`), not by `payout/2`.
-  """
-  @spec signature(non_neg_integer()) :: non_neg_integer()
-  def signature(amount) when is_integer(amount) and amount >= 0, do: amount + div(amount * 25, 100)
-
   @spec payout(map(), non_neg_integer()) :: [tuple()]
   def payout(definition, medal_tier) when medal_tier in 1..3 do
     reward = (Map.get(definition, :run) || %{})[:reward] || %{}
@@ -454,12 +451,10 @@ defmodule BezgelorWorld.PublicEvent.Run do
     coin = if is_integer(reward[medal]), do: [{:run_currency, reward["currency"], reward[medal]}], else: []
     omnibits = for n when is_integer(n) and n > 0 <- [get_in(reward, ["omnibits", medal])],
                    do: {:account_currency, @omnibits_currency, n, source}
-    renown = for n when is_integer(n) and n > 0 <- [get_in(reward, ["renown", medal])],
-                 do: {:currency, @renown_currency, n}
     items = for id when is_integer(id) <- List.wrap(get_in(reward, ["items", medal])),
                 do: {:item, id, 1}
 
-    if is_integer(reward["currency"]), do: coin ++ omnibits ++ renown ++ items, else: []
+    if is_integer(reward["currency"]), do: coin ++ omnibits ++ items, else: []
   end
 
   def payout(_definition, _medal_tier), do: []
