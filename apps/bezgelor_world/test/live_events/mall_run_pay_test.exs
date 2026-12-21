@@ -353,10 +353,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   end
 
   test "a station that ran out of time is not won: the run pays the Main Event and the other stations" do
-    {seed, lost} = Stations.seed_with_timed_station(definition())
-    {e, out} = start(seed, [@a]) |> lost_on_time(lost)
+    # No station of the mall has a time goal today (a clock costs only its bonus), so the Shop is given its
+    # clock as one here: the rule is the run's, for a station that closes when its time is up.
+    timed = put_in(definition(), [:run, :time_goals], %{4603 => 4602})
+    {seed, lost} = Stations.seed_with_timed_station(timed)
+    {e, out} = start(seed, [@a], timed) |> lost_on_time(lost)
 
-    goal = Run.time_goal(definition(), lost)
+    goal = Run.time_goal(timed, lost)
     assert e.objectives[goal].status == :failed
 
     drawn = Stations.drawn_ids(definition(), Run.draw(definition(), seed))
@@ -379,13 +382,30 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert pays(out) == [paid(@a.guid, @a.character_id, pay(n() - 1))]
   end
 
+  # The run with a Basement whose four minutes (4608) ran out before its plushies were gathered.
+  defp late_basement(run) do
+    run
+    |> elem(0)
+    |> steps_before_main()
+    |> Enum.reduce(run, fn id, acc ->
+      {e, out} = step(acc, id)
+
+      if id == @bargain do
+        {e, o} = PublicEvent.fail(e, 4608, 15)
+        {e, out ++ o}
+      else
+        {e, out}
+      end
+    end)
+  end
+
   test "running out of time does not hand over the bobbleheads' medal points" do
-    {e, _out} = start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) |> finale(@a.guid)
+    {e, _out} = start(424_242, [@a], two_stations()) |> late_basement() |> finale(@a.guid)
 
     refute e.objectives[4572].status == :succeeded,
            "4572 (five bobbleheads) succeeded with none found"
 
-    # (the run pinned to the Basement and the Ferris Wheel) The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the lost Basement
+    # (the run pinned to the Basement and the Ferris Wheel) The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the late Basement
     # or the bobbleheads.
     assert PublicEvent.medal_points(e) == 400
     assert PublicEvent.medal_tier(e, 0) == 1
@@ -435,9 +455,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       {PublicEvent.medal_points(e), PublicEvent.medal_tier(e, 0)}
     end
 
-    test "each goal moves the medal as the thresholds say, and a lost Basement is not gold" do
+    test "each goal moves the medal as the thresholds say, and a late Basement is not gold" do
       in_time = fn -> start(424_242, [@a], two_stations()) |> stations_only() end
-      lost = fn -> start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) end
+      late = fn -> start(424_242, [@a], two_stations()) |> late_basement() end
 
       assert {500, 1} = medal_after(in_time.(), [])
       assert {600, 2} = medal_after(in_time.(), [4572])
@@ -445,12 +465,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       assert {700, 2} = medal_after(in_time.(), [4572, 4488])
       assert {800, 3} = medal_after(in_time.(), [4572, 4488, 4489])
 
-      # A Basement that ran out of time scores nothing: the Main Event's 300 and the Ferris Wheel's
+      # A Basement whose four minutes ran out does not score its goal: the Main Event's 300 and the Ferris Wheel's
       # capture step are 400, and the Ferris Wheel's two optional goals and the bobbleheads (found
       # after the time ran out) are not enough for gold.
-      assert {400, 1} = medal_after(lost.(), [])
-      assert {600, 2} = medal_after(lost.(), [4488, 4489])
-      assert {700, 2} = medal_after(lost.(), [4572, 4488, 4489])
+      assert {400, 1} = medal_after(late.(), [])
+      assert {600, 2} = medal_after(late.(), [4488, 4489])
+      assert {700, 2} = medal_after(late.(), [4572, 4488, 4489])
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do

@@ -1829,8 +1829,8 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  # A station whose time goal failed moved the run on without being won (the Bargain Basement's
-  # script succeeds its count when the four minutes run out): it pays nothing.
+  # A station whose time goal failed moved the run on without being won (the Chain Store's
+  # script succeeds its count when the five minutes run out): it pays nothing.
   defp station_timed_out?(e, station) do
     case Run.time_goal(e.definition, station) do
       nil -> false
