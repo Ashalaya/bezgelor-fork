@@ -881,6 +881,18 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   defp boost_of(zone, guid), do: modifier_of(zone, guid, @speed_boost)
 
   # The pad's aura (80273) as the creature holds it: the zone's own record of the creature.
+  defp cooldown_over?(zone, guid, pad_guid) do
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+
+    until =
+      pid
+      |> :sys.get_state()
+      |> get_in([:player_info, guid, :speed_pads, pad_guid])
+
+    is_nil(until) or until <= System.monotonic_time(:millisecond)
+  end
+
   defp pad_aura?(zone, guid, spell) do
     {world, instance} = zone
     pid = GenServer.whereis(Instance.via_tuple(world, instance))
@@ -948,8 +960,16 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     move(zone, player, to)
     eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no first boost")
 
-    assert eventually(fn -> boost_of(zone, player) == nil end, 8_000),
-           "the boost did not run out after its 5 s"
+    # The boost runs out, and the pad's cooldown (the spell's longest duration) has passed with it.
+    [pad | _] = floor(zone, @speed_pad)
+
+    assert eventually(
+             fn ->
+               boost_of(zone, player) == nil and cooldown_over?(zone, player, pad.entity.guid)
+             end,
+             10_000
+           ),
+           "the boost did not run out, or the pad's cooldown did not pass"
 
     # Back to the start side without touching the pad (a 3 m side-step, then a run 5 m from it), and
     # across it again: the second crossing gives the boost again.
