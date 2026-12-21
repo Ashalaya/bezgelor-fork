@@ -81,7 +81,11 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
         expires_at: expires
       }
 
-      %{creature | auras: Map.put(Map.get(creature, :auras) || %{}, aura.effect_unique_id, aura)}
+      Map.put(
+        creature,
+        :auras,
+        Map.put(Map.get(creature, :auras) || %{}, aura.effect_unique_id, aura)
+      )
     end)
   end
 
