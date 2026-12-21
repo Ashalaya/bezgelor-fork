@@ -11,7 +11,7 @@ defmodule BezgelorWorld.TestHelpers do
 
   import ExUnit.Assertions, only: [flunk: 1]
 
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @doc "Stops every zone instance and waits until none is registered."
   @spec stop_all_instances() :: :ok
@@ -28,6 +28,26 @@ defmodule BezgelorWorld.TestHelpers do
     end
 
     wait_until(fn -> InstanceSupervisor.list_instances() == [] end)
+  end
+
+  @doc """
+  For this test the creatures only swing: none has an ability, so none knocks the player down in the middle of a
+  cast (the server rightly refuses a press then, cast result 158). A creature keeps the abilities it had at its first
+  fight, so those of a `zone` that an earlier test left running are cleared too. Call it before the player is in the
+  zone.
+  """
+  @spec creatures_only_swing({non_neg_integer(), non_neg_integer()}) :: :ok
+  def creatures_only_swing({world_id, instance_id} = zone) do
+    BezgelorData.CreatureAbilities.put_index(%{})
+    ExUnit.Callbacks.on_exit(fn -> BezgelorData.CreatureAbilities.reload() end)
+
+    if Enum.any?(InstanceSupervisor.list_instances(), &match?({^world_id, ^instance_id, _}, &1)) do
+      for c <- Instance.creatures_in_range(zone, {0.0, 0.0, 0.0}, 100_000.0, true), is_map_key(c, :profile) do
+        Instance.update_creature(zone, c.entity.guid, &Map.delete(&1, :profile))
+      end
+    end
+
+    :ok
   end
 
   @doc """
