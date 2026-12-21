@@ -156306,6 +156306,15 @@
       ]
     },
     {
+      "vendor_id": 942,
+      "creature_id": 72585,
+      "vendor_type": "cold_cash",
+      "name": "Holiday Merchandise Salesbot",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": []
+    },
+    {
       "vendor_id": 851,
       "creature_id": 72729,
       "vendor_type": "event_reward",
@@ -158067,12 +158076,12 @@
     }
   ],
   "metadata": {
-    "total_vendors": 941,
+    "total_vendors": 942,
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
       "derived": 1,
-      "guess": 527,
+      "guess": 528,
       "reference": 413
     },
     "source_ranking": [

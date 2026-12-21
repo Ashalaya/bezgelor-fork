@@ -11,6 +11,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   so "yourself and 4 allies" is five units. Crisis Wave 41382 says the same ("yourself and
   $(spell=41382.aoeTc) allies", row 661, 4).
 
+  Other heals count the caster among the units they choose from, marked by Spell4TargetMechanics `flags`
+  0x20 (`counts_caster/2`): Triage 29888, "to yourself or an ally based on who has the lowest health" (row 735,
+  `targetCount` 1), has no row for its caster, only rows for telegraph targets. Mending Banner 33345, with the same
+  row, "now heals the lowest health ally (or self) within 35m" (patch notes, 2016-03-30).
+
   A player's cast aimed at no unit whose effects are all threat rows aimed at its telegraph targets
   and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its
   circle is taken round them: Tactical Retreat's 34298 ("Stalker - Drop Threat for Tactical
@@ -97,6 +102,13 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # client).
   @mechanic_foes 0x10
   @mechanic_allies 0x08
+  # The caster may be one of the units an ally area takes (derived; the bit's name is not in the client). Class
+  # heals without a row for their caster have it when they are for the caster too (Triage, Runic Healing,
+  # Regenerative Pulse, Dual Fire, Mending Banner, Warden), and not when they aren't (Extricate 42241, "Pull party
+  # members"). Those with a row for their caster ("yourself and 4 allies", targetFlags 0x1) don't have it.
+  @mechanic_counts_caster 0x20
+  # Spell4TargetMechanics targetType: the area starts at the caster.
+  @target_type_self 2
 
   # Spell4 => the faction TargetGroup (type 3) its Spell4Base `targetGroupIdAoeGroup` names. The
   # extracted Spell4Base has no such column, so the one read here is written out: Plushie Cannon
@@ -254,6 +266,27 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   defp named?(creature_ids, unit), do: MapSet.member?(creature_ids, Map.get(unit, :creature_id))
+
+  @doc """
+  Is the caster one of the units a spell's hit areas choose from? Only a player's spell for allies whose target
+  mechanic has the flag 0x20, and none with a row that harms telegraph targets (an explosion, a damage field).
+  `:always` when the area starts at the caster (Triage's shape begins 1 m before the Medic), `:inside` when it is
+  elsewhere (a Warden, a field) and the caster has to stand in it, else `false`.
+  """
+  @spec counts_caster(map(), map()) :: :always | :inside | false
+  def counts_caster(%{id: id, base_spell_id: base}, %{type: :player}) do
+    with {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
+         {:ok, %{flags: flags} = mechanic} <- Store.get(:spell4_target_mechanics, mechanic_id),
+         true <- band(flags, @mechanic_counts_caster) != 0,
+         true <- band(flags, @mechanic_allies) != 0 and band(flags, @mechanic_foes) == 0,
+         false <- :harm in effect_kinds(id, @target_telegraph, 0) do
+      if Map.get(mechanic, :targetType) == @target_type_self, do: :always, else: :inside
+    else
+      _ -> false
+    end
+  end
+
+  def counts_caster(_spell4, _caster), do: false
 
   @doc """
   `units` in a `targetSelection`'s order (Spell.CodeEnumAOESelectionType): Closest (1) and
