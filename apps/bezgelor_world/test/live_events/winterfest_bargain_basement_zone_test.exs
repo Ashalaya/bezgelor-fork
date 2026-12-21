@@ -202,7 +202,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
 
     # Told at the recorded moments, and the end line for a clock that was missed.
     told = for {line, speaker} <- lines(collect_packets(300)), do: {line, speaker}
-    assert told == for(line <- [638_724, 638_753, 638_751], do: {line, @announcer})
+    # (the mall's own end line, 638728, follows)
+    assert told -- [{638_728, @announcer}] ==
+             for(line <- [638_724, 638_753, 638_751], do: {line, @announcer})
 
     won = Stations.pay(Stations.definition(), 1)
 
@@ -249,7 +251,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       finish_run(zone)
 
       told = lines(collect_packets(300))
-      assert told == for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
+      assert told -- [{638_728, @announcer}] ==
+               for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
 
       assert eventually(fn -> cold_cash(id) == run * won end, 3_000) ||
                flunk("run #{run} paid #{cold_cash(id)}, not #{run * won}")
@@ -289,12 +292,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     {taken, rest} = Enum.split(places(zone), 15)
     collect(zone, first, taken)
 
+    {_id, late} = shopper(zone)
     assert {:ok, _} = Instance.leave(zone, first)
     _ = Instance.info(zone)
     assert status(zone, @plushies) == :active
     assert objective(zone, @plushies).count == 15
 
-    {_id, late} = shopper(zone)
     assert {:ok, :killed} = Instance.death_admin(zone, late, :kill)
     Instance.death_admin(zone, late, :revive)
     assert objective(zone, @plushies).count == 15
