@@ -19020,640 +19020,680 @@
    "creature_id": 68341,
    "position": [
     350.122,
-    -907.3,
+    -904.5,
     272.641
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1385",
    "creature_id": 68341,
    "position": [
     347.122,
-    -907.3,
+    -903.1,
     277.837
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1386",
    "creature_id": 68341,
    "position": [
     341.122,
-    -907.3,
+    -906.7,
     277.837
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1387",
    "creature_id": 68341,
    "position": [
     338.122,
-    -907.3,
+    -904.1,
     272.641
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1388",
    "creature_id": 68341,
    "position": [
     341.122,
-    -907.3,
+    -902.7,
     267.445
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1389",
    "creature_id": 68341,
    "position": [
     347.122,
-    -907.3,
+    -906.3,
     267.445
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1390",
    "creature_id": 68341,
    "position": [
     356.334,
-    -907.3,
+    -903.7,
     277.099
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1391",
    "creature_id": 68341,
    "position": [
     351.381,
-    -907.3,
+    -902.3,
     283.425
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 5.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1392",
    "creature_id": 68341,
    "position": [
     343.656,
-    -907.3,
+    -905.9,
     285.633
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1393",
    "creature_id": 68341,
    "position": [
     336.109,
-    -907.3,
+    -903.3,
     282.878
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1394",
    "creature_id": 68341,
    "position": [
     331.622,
-    -907.3,
+    -904.3,
     276.213
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1395",
    "creature_id": 68341,
    "position": [
     331.91,
-    -907.3,
+    -905.5,
     268.183
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1396",
    "creature_id": 68341,
    "position": [
     336.863,
-    -907.3,
+    -902.9,
     261.857
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1397",
    "creature_id": 68341,
    "position": [
     344.588,
-    -907.3,
+    -903.9,
     259.649
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1398",
    "creature_id": 68341,
    "position": [
     352.135,
-    -907.3,
+    -905.1,
     262.404
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1399",
    "creature_id": 68341,
    "position": [
     356.622,
-    -907.3,
+    -902.5,
     269.069
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1400",
    "creature_id": 68341,
    "position": [
     363.897,
-    -907.3,
+    -903.5,
     275.63
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1401",
    "creature_id": 68341,
    "position": [
     359.754,
-    -907.3,
+    -904.9,
     285.117
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1402",
    "creature_id": 68341,
    "position": [
     351.421,
-    -907.3,
+    -904.5,
     291.261
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1403",
    "creature_id": 68341,
    "position": [
     341.133,
-    -907.3,
+    -906.7,
     292.416
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1404",
    "creature_id": 68341,
    "position": [
     331.646,
-    -907.3,
+    -903.1,
     288.273
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1405",
    "creature_id": 68341,
    "position": [
     325.502,
-    -907.3,
+    -904.1,
     279.94
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1406",
    "creature_id": 68341,
    "position": [
     324.347,
-    -907.3,
+    -906.3,
     269.652
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1407",
    "creature_id": 68341,
    "position": [
     328.49,
-    -907.3,
+    -902.7,
     260.165
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1408",
    "creature_id": 68341,
    "position": [
     336.823,
-    -907.3,
+    -903.7,
     254.021
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1409",
    "creature_id": 68341,
    "position": [
     347.111,
-    -907.3,
+    -905.9,
     252.866
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1410",
    "creature_id": 68341,
    "position": [
     356.598,
-    -907.3,
+    -902.3,
     257.009
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 5.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1411",
    "creature_id": 68341,
    "position": [
     362.742,
-    -907.3,
+    -903.3,
     265.342
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1412",
    "creature_id": 68341,
    "position": [
     368.694,
-    -907.3,
+    -905.5,
     286.065
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1413",
    "creature_id": 68341,
    "position": [
     358.69,
-    -907.3,
+    -904.3,
     296.553
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1414",
    "creature_id": 68341,
    "position": [
     344.783,
-    -907.3,
+    -902.9,
     300.633
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1415",
    "creature_id": 68341,
    "position": [
     330.698,
-    -907.3,
+    -905.1,
     297.213
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1416",
    "creature_id": 68341,
    "position": [
     320.21,
-    -907.3,
+    -903.9,
     287.209
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1417",
    "creature_id": 68341,
    "position": [
     316.13,
-    -907.3,
+    -902.5,
     273.302
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1418",
    "creature_id": 68341,
    "position": [
     319.55,
-    -907.3,
+    -904.9,
     259.217
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.4 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1419",
    "creature_id": 68341,
    "position": [
     329.554,
-    -907.3,
+    -903.5,
     248.729
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 3.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1420",
    "creature_id": 68341,
    "position": [
     343.461,
-    -907.3,
+    -904.5,
     244.649
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 2.8 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1421",
    "creature_id": 68341,
    "position": [
     357.546,
-    -907.3,
+    -906.7,
     248.069
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 0.6 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1422",
    "creature_id": 68341,
    "position": [
     368.034,
-    -907.3,
+    -903.1,
     258.073
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 4.2 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1423",
    "creature_id": 68341,
    "position": [
     372.114,
-    -907.3,
+    -906.3,
     271.98
    ],
+   "keep_height": true,
    "yaw": 0.0,
    "level": 1,
    "entity_type": 0,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess",
-   "basis": "Designed placement on the Bargain Basement's floor, in a ring round WorldLocation2 51215 (the area of the plushies' objective 4485); the client names no spot for the forty plushies retail scattered in the store."
+   "basis": "Designed placement, a guess: retail's golden plushies float inside a ring from knee height to just under the ceiling (recordings, Bargain Basement, I 12:16-15:04). This one floats 1.0 m above the store's floor, on a ring round WorldLocation2 51215. Heights are chosen so that each can be reached, by a jump alone (up to 2.5 m, UnitProperty2 129) or with the Gravity Reduction Device (x2.15, 5.4 m); the store's ceiling is not in the client data and is taken as 6.0 m."
   },
   {
    "id": "u1424",
@@ -19734,6 +19774,102 @@
    "faction2": 219,
    "provenance": "guess",
    "basis": "Designed placement in a corner or by the back wall of the Bargain Basement's floor (WorldLocation2 51215, the area of the bobbleheads' objective 4572), away from the plushies; the client names no spot for the five hidden bobbleheads."
+  },
+  {
+   "id": "u1429",
+   "creature_id": 68491,
+   "position": [
+    344.122,
+    -907.3,
+    272.641
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the middle of the round carpet (WorldLocation2 51215's centre). Their number and spots are not shown."
+  },
+  {
+   "id": "u1430",
+   "creature_id": 68491,
+   "position": [
+    320.122,
+    -907.3,
+    255.0
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the store's west side. Their number and spots are not shown."
+  },
+  {
+   "id": "u1431",
+   "creature_id": 68491,
+   "position": [
+    368.122,
+    -907.3,
+    255.0
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the store's east side. Their number and spots are not shown."
+  },
+  {
+   "id": "u1432",
+   "creature_id": 68491,
+   "position": [
+    320.122,
+    -907.3,
+    290.0
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the store's south-west side. Their number and spots are not shown."
+  },
+  {
+   "id": "u1433",
+   "creature_id": 68491,
+   "position": [
+    368.122,
+    -907.3,
+    290.0
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the store's south-east side. Their number and spots are not shown."
+  },
+  {
+   "id": "u1434",
+   "creature_id": 68491,
+   "position": [
+    344.122,
+    -907.3,
+    303.0
+   ],
+   "yaw": 0.0,
+   "level": 1,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed placement, a guess: retail has one Protostar Gravity Reduction Device in the middle of the round carpet and more in the store (recordings, Bargain Basement); this one stands at the store's back. Their number and spots are not shown."
   },
   {
    "id": "ferris-gather-marker",

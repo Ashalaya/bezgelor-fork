@@ -240,38 +240,102 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
   # -- the station's script ------------------------------------------------------------------
 
-  test "the plushies keep hopping until the forty are gathered, whatever the clock says" do
+  test "the plushies no longer hop away from a shopper (retail's do not flee, recordings I 12:16-15:04)" do
     script = BezgelorWorld.Scripts.Winterfest.BargainBasement
 
-    refute script.station_over?(%{@plushies => :active, @timer => :active})
-
-    refute script.station_over?(%{@plushies => :active, @timer => :failed}),
-           "the station is over with its plushies still to gather"
-
-    assert script.station_over?(%{@plushies => :succeeded, @timer => :succeeded})
-    assert script.station_over?(%{@plushies => :succeeded, @timer => :failed})
+    for {name, arity} <- [hop: 2, station_over?: 1, startle_range: 0, hop_distance: 0, store_radius: 0, centre: 0] do
+      refute function_exported?(script, name, arity), "the script still has #{name}/#{arity}"
+    end
   end
 
-  test "a shopper startles a plushie, which hops away and stays in the store" do
-    script = BezgelorWorld.Scripts.Winterfest.BargainBasement
-    {cx, _, cz} = script.centre()
-    at = {cx, -907.3, cz}
-
-    # Alone, a plushie stays put.
-    assert script.hop(at, []) == nil
-    assert script.hop(at, [{cx + 20.0, -907.3, cz}]) == nil
-
-    # A shopper within reach: it hops the hop's length straight away from them.
-    {x, _, z} = script.hop(at, [{cx + 5.0, -907.3, cz}])
-    assert_in_delta x, cx - script.hop_distance(), 0.01
-    assert_in_delta z, cz, 0.01
-    assert_in_delta :math.sqrt((x - (cx + 5.0)) ** 2 + (z - cz) ** 2), 7.0, 0.01
-
-    # At the store's edge it cannot be chased out of it: the hop comes back in by its own length.
-    edge = {cx + script.store_radius() - 1.0, -907.3, cz}
-    {ex, _, ez} = script.hop(edge, [{cx + script.store_radius() - 3.0, -907.3, cz}])
-
-    assert :math.sqrt((ex - cx) ** 2 + (ez - cz) ** 2) <= script.store_radius()
-    assert ex > cx
+  test "the announcer's four lines are the recorded ones" do
+    assert BezgelorWorld.Scripts.Winterfest.BargainBasement.lines() ==
+             %{gather: 638_724, start: 638_753, in_time: 638_755, late: 638_751}
   end
+
+  # -- the store's heights and the reach ----------------------------------------------------------
+
+  # The store's floor is the y the mall places its other units at (the instance has no terrain file);
+  # its ceiling is not in the client data and is taken as 6.0 m above (guess, designed-values.md).
+  @floor -907.3
+  @ceiling 6.0
+  @jump_height 129
+  @device 68_491
+  @device_spell 80_318
+
+  defp spawns_of(id),
+    do: for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == id, do: s)
+
+  defp float(bits) do
+    <<value::float-32>> = <<bits::32>>
+    value
+  end
+
+  # The jump the client allows (UnitProperty2 129's default, metres) and the one the device gives: the
+  # device's spell raises it by the factor of its UnitPropertyModifier row.
+  defp jump_alone, do: BezgelorData.Store.unit_property_default(@jump_height)
+
+  defp jump_with_device do
+    row =
+      BezgelorData.Store.get_spell4_effects(@device_spell)
+      |> Enum.find(&(&1.effectType == 11 and &1.dataBits00 == @jump_height))
+
+    jump_alone() * float(row.dataBits02)
+  end
+
+  test "the client's jump values: 2.5 m alone, 5.4 m with the device" do
+    assert_in_delta jump_alone(), 2.5, 0.001
+    assert_in_delta jump_with_device(), 5.375, 0.001
+    assert jump_with_device() < @ceiling
+  end
+
+  test "the mall places the gravity device, one in the middle of the carpet and more in the store" do
+    devices = spawns_of(@device)
+    assert length(devices) >= 3
+
+    assert Enum.any?(devices, fn %{position: {x, _, z}} ->
+             :math.sqrt((x - 344.122) ** 2 + (z - 272.641) ** 2) < 1.0
+           end),
+           "no device in the middle of the round carpet"
+
+    for d <- devices do
+      assert d.entity_type == 32, "a device is a creature-type-20 unit with an activate spell"
+      {x, _, z} = d.position
+      assert :math.sqrt((x - 344.122) ** 2 + (z - 272.641) ** 2) <= 62.0
+    end
+  end
+
+  test "every plushie floats (keep_height) and can be reached: by a jump alone or with the device" do
+    plushies = spawns_of(@plushie)
+    assert length(plushies) == 40
+    heights = for %{position: {_, y, _}} = s <- plushies, do: {s, y - @floor}
+
+    for {s, h} <- heights do
+      assert s.keep_height == true, "#{s.id} stands on the floor: it is placed with no keep_height"
+      assert h >= 0.4, "#{s.id} is #{h} m above the floor: below the knee"
+      assert h < @ceiling, "#{s.id} is #{h} m above the floor, at the ceiling (#{@ceiling} m)"
+
+      assert h <= jump_with_device(),
+             "#{s.id} is #{h} m up: out of reach of the #{jump_with_device()} m jump with the device"
+    end
+
+    alone = Enum.count(heights, fn {_, h} -> h <= jump_alone() end)
+    assert alone >= 10, "only #{alone} plushies can be had by a jump alone"
+    assert length(heights) - alone >= 10, "the device is not needed for any plushie"
+
+    # They stand 1 m or more apart: the touch sphere takes one at a time.
+    for {a, _} <- heights, {b, _} <- heights, a.id < b.id do
+      assert distance(a.position, b.position) >= 1.5, "#{a.id} and #{b.id} stand in one another"
+    end
+  end
+
+  test "the heights, the ceiling and the devices are marked a guess, with the recording as the basis" do
+    for s <- Instances.for_world(@mall)["spawns"], s["creature_id"] in [@plushie, @device] do
+      assert s["provenance"] == "guess", "#{s["id"]} is not marked a guess"
+      assert s["basis"] =~ "recordings", "#{s["id"]} names no recording as its basis"
+    end
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 end

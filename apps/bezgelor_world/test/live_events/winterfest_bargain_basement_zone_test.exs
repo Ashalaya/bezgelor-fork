@@ -1,9 +1,12 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   @moduledoc """
-  The Bargain Basement played in a real zone past its four minutes (4608): the count (4485) stays open
-  until forty plushies are gathered, the station is then won and paid like one done in time, and only the
-  clock's own medal points are missing. In the recordings of the SuperMall a group gathered on for about
-  5:20 and the run went on.
+  The Bargain Basement played in a real zone: the plushies float and are taken by touching them, for
+  everybody, only while the count (4485) is open; the announcer speaks at the recorded moments; the four
+  minutes (4608) end nothing: the count stays open until forty plushies are gathered, the station is then
+  won and paid like one done in time, and only the clock's own medal points are missing (in the recordings
+  of the SuperMall a group gathered on for about 5:20 and the run went on); the gravity device lifts a
+  shopper and stays; and the station played a second time in the same instance finds its plushies again,
+  at their height.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -18,6 +21,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
 
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
+  alias BezgelorData.Instances
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
@@ -37,6 +42,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   @clock 4608
   @showroom_gather 4578
   @main 4577
+  @announcer 68_307
+  @device 68_491
+  @device_spell 80_318
 
   defp zone do
     start_zone(
@@ -86,17 +94,43 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
 
   defp plushies(zone), do: creatures_of(zone, @plushie, {0.0, 0.0, 0.0}, 100_000.0)
 
-  # Takes the plushies `guids` one after the other, each where it stands by then: they hop.
-  defp collect(zone, player, guids) do
-    for guid <- guids do
+  # The plushies' places, `n` of them from the lowest, as they stand now.
+  defp places(zone), do: for(unit <- plushies(zone), do: {unit.entity.guid, unit.entity.position})
+
+  # Takes the plushies at `spots`, one after the other, by running through each: no key, no cast.
+  defp collect(zone, player, spots) do
+    for {_guid, spot} <- spots do
       taken = objective(zone, @plushies).count
-      unit = Enum.find(plushies(zone), &(&1.entity.guid == guid))
-      move(zone, player, unit.entity.position)
-      Instance.activate_unit(zone, player, guid, :plain)
+      move(zone, player, spot)
 
       assert eventually(fn -> objective(zone, @plushies).count == taken + 1 end, 3_000),
              "plushie #{taken + 1} did not count: #{inspect(objective(zone, @plushies))}"
     end
+  end
+
+  defp lines(packets) do
+    for {:server_story_text_communicator, data} <- packets do
+      {:ok, text, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+      {:ok, _random, r} = PacketReader.read_bits(r, 32)
+      {:ok, _, r} = PacketReader.read_bits(r, 8)
+      {:ok, speaker, _} = PacketReader.read_bits(r, 18)
+      {text, speaker}
+    end
+  end
+
+  # The mall's own step after the Basement and the Main Event, closed by the test.
+  defp finish_run(zone) do
+    succeed(zone, @showroom_gather)
+    succeed(zone, @main)
+    assert eventually(fn -> running(zone) == nil end, 5_000) || flunk("the run did not end")
+  end
+
+  defp start(zone, player) do
+    await_status(zone, @greeter, :active)
+    move(zone, player, wl(@greeter_marker))
+    await_status(zone, @gather, :active)
+    move(zone, player, wl(@gather_marker))
+    await_status(zone, @plushies, :active)
   end
 
   # The stations each character has won in the running run.
@@ -129,15 +163,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     on_exit(fn -> MemoryStore.reset(id) end)
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
 
-    await_status(zone, @greeter, :active)
-    move(zone, player, wl(@greeter_marker))
-    await_status(zone, @gather, :active)
-    move(zone, player, wl(@gather_marker))
-    await_status(zone, @plushies, :active)
+    start(zone, player)
 
-    guids = for unit <- plushies(zone), do: unit.entity.guid
-    assert length(guids) == 40
-    {first, rest} = Enum.split(guids, 10)
+    spots = places(zone)
+    assert length(spots) == 40
+    {first, rest} = Enum.split(spots, 10)
     collect(zone, player, first)
 
     run_out_the_clock(zone)
@@ -162,11 +192,143 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     succeed(zone, @main)
     assert eventually(fn -> running(zone) == nil end, 5_000) || flunk("the run did not end")
 
+    # Told at the recorded moments, and the end line for a clock that was missed.
+    told = for {line, speaker} <- lines(collect_packets(300)), do: {line, speaker}
+    assert told == for(line <- [638_724, 638_753, 638_751], do: {line, @announcer})
+
     won = Stations.pay(Stations.definition(), 1)
 
     assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
              flunk("a late Basement was paid #{cold_cash(id)}, not the #{won} of a station won")
 
     assert script_errors(zone) == []
+  end
+
+  defp shopper(zone) do
+    id = 976_900_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {id, enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])}
+  end
+
+  defp standing_heights(zone) do
+    for(unit <- plushies(zone), not Map.get(unit, :despawned, false), do: elem(unit.entity.position, 1))
+    |> Enum.sort()
+  end
+
+  defp placed_heights do
+    for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == @plushie, do: s.position)
+    |> Enum.map(&elem(List.to_tuple(&1), 1))
+    |> Enum.sort()
+  end
+
+  test "in time, twice in one instance: the announcer speaks, each plushie is taken once, and the second run finds all forty at their height" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    won = Stations.pay(Stations.definition(), 1)
+
+    for run <- 1..2 do
+      start(zone, player)
+
+      assert eventually(fn -> standing_heights(zone) == placed_heights() end, 3_000) ||
+               flunk("run #{run}: the plushies do not stand at their placed heights")
+
+      assert length(standing_heights(zone)) == 40
+      collect(zone, player, places(zone))
+      await_status(zone, @plushies, :succeeded)
+      assert status(zone, @clock) == :succeeded
+      assert eventually(fn -> standing_heights(zone) == [] end, 2_000), "a taken plushie stands"
+      finish_run(zone)
+
+      told = lines(collect_packets(300))
+      assert told == for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
+
+      assert eventually(fn -> cold_cash(id) == run * won end, 3_000) ||
+               flunk("run #{run} paid #{cold_cash(id)}, not #{run * won}")
+
+      if run == 1 do
+        assert {:ok, _} = Instance.leave(zone, player)
+        _ = Instance.info(zone)
+        enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+      end
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "the plushies do not flee and do nothing to a shopper standing beside them" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+
+    before = places(zone)
+    {_guid, {x, y, z}} = hd(before)
+    move(zone, player, {x + 2.5, y, z})
+    Process.sleep(2_500)
+    assert places(zone) |> Enum.sort() == Enum.sort(before), "a plushie moved"
+    assert objective(zone, @plushies).count == 0, "standing beside a plushie took it"
+
+    for unit <- plushies(zone) do
+      assert unit.ai.state != :combat
+      assert (unit.entity.health || 1) > 0
+    end
+  end
+
+  test "a shopper leaves, one arrives late and dies on the way: the station goes on and the forty are gathered" do
+    zone = zone()
+    {_id, first} = shopper(zone)
+    start(zone, first)
+    {taken, rest} = Enum.split(places(zone), 15)
+    collect(zone, first, taken)
+
+    assert {:ok, _} = Instance.leave(zone, first)
+    _ = Instance.info(zone)
+    assert status(zone, @plushies) == :active
+    assert objective(zone, @plushies).count == 15
+
+    {_id, late} = shopper(zone)
+    assert {:ok, :killed} = Instance.death_admin(zone, late, :kill)
+    Instance.death_admin(zone, late, :revive)
+    assert objective(zone, @plushies).count == 15
+
+    collect(zone, late, rest)
+    await_status(zone, @plushies, :succeeded)
+    assert objective(zone, @plushies).count == 40
+    assert script_errors(zone) == []
+  end
+
+  test "the gravity device lifts the shopper for seven seconds, stays where it stands and can be used again" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    _ = collect_packets(200)
+
+    [device | _] = creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = device.entity.position
+    move(zone, player, {x + 1.0, y, z})
+
+    for use <- 1..2 do
+      Instance.activate_unit(zone, player, device.entity.guid)
+
+      assert eventually(fn -> @device_spell in auras(zone, player) end, 4_000) ||
+               flunk("use #{use}: no anti-gravity aura: #{inspect(auras(zone, player))}")
+
+      assert Enum.any?(properties(collect_packets(300)), &match?({129, base, v} when abs(v / base - 2.15) < 0.01, &1)),
+             "the client was not told the JumpHeight"
+
+      assert length(creatures_of(zone, @device, {0.0, 0.0, 0.0}, 100_000.0)) == 6
+      assert eventually(fn -> @device_spell not in auras(zone, player) end, 9_000)
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  defp auras(zone, player), do: for(a <- Instance.spell_state(zone, player)[:auras] || [], do: a.spell4_id)
+
+  # {property, base, value} of each ServerEntityPropertiesUpdate row.
+  defp properties(packets) do
+    for {:server_entity_properties_update, <<_unit::little-32, 1, prop, base::little-float-32, value::little-float-32, _::binary>>} <-
+          packets,
+        do: {prop, base, value}
   end
 end

@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.Restock do
           id == spawn.creature_id and Context.distance(at, spawn.position) < 0.5
         end) do
       look =
-        for key <- [:entity_type, :display_info, :outfit_info],
+        for key <- [:entity_type, :display_info, :outfit_info, :keep_height],
             value = Map.get(spawn, key),
             do: {key, value}
 
