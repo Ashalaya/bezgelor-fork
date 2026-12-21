@@ -4864,14 +4864,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp apply_state_action(state, guid, {:actuators_spent, spell4_id}) do
+    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+
+    # The Medic's AMPs on consuming an Actuator (proc trigger 103, `Spell.Procs` `@actuators_consumed_amps`).
+    state = fire_player_procs(state, guid, :actuators_consumed, guid, source: source)
+
     # Fissure's helper persists in combat only. Do not spend it between combat exit
     # and the next aura-persistence sweep.
-    if MapSet.member?(state.players_in_combat, guid) do
-      source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-      fire_player_procs(state, guid, :actuators_spent, guid, source: source)
-    else
-      state
-    end
+    if MapSet.member?(state.players_in_combat, guid),
+      do: fire_player_procs(state, guid, :actuators_spent, guid, source: source),
+      else: state
   end
 
   defp apply_state_action(state, _guid, {:quest_advance_step, target, quest_id, index, amount}) do
@@ -8002,6 +8004,18 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A player (or its pet) killed another player: the killer's procs on killing a player (proc trigger 2,
+  # `Spell.Procs` `@killed_player_amps`). A duel's defeat is no kill.
+  defp killed_player_procs(state, attacker, victim, source) when is_integer(attacker) do
+    killer = Pets.owner(state, attacker) || attacker
+
+    if killer != victim and Map.has_key?(state.player_info, killer),
+      do: fire_player_procs(state, killer, :killed_player, victim, source: source),
+      else: state
+  end
+
+  defp killed_player_procs(state, _attacker, _victim, _source), do: state
+
   defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
     case Map.get(state.entities, guid) do
       %Entity{health: health} = entity when is_integer(health) and health > 0 ->
@@ -8069,6 +8083,7 @@ defmodule BezgelorWorld.Zone.Instance do
                   state
                   |> player_died(guid, attacker)
                   |> award_killing_blow_charges(attacker, source)
+                  |> killed_player_procs(attacker, guid, source)
 
                 health != entity.health ->
                   health_procs(state, guid)

@@ -76,6 +76,8 @@ defmodule BezgelorWorld.Spell.Procs do
   | 21 | the holder took a heal (a heal or a tick of one landed on it, `Zone.Instance`; the other unit is the healer) | the internal names: "OnHeal Proc" (critter 73106), "Received Healing Check" (Combat Training 80494); the AMP's tooltip: "On Taking a Heal grants a Defense for 5s" (Boosted Armor, its row names heals, group 248). Only it listens (`@took_heal_amps`); Affinity's and Field Probes' tier rows, Ripsaw's Wound and the adventure and creature rows stay off |
   | 50 | the holder took a critical direct hit (fired with 146, `Zone.Instance`) | "Taking critical damage restores ? Dash Token" (Reflexive Actions, direct hits: group 333). Only it listens (`@took_critical_damage_amps`); a deprecated Spellslinger row and a Stalker milestone stay off |
   | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback). Only it listens (`@shield_depleted_amps`) |
+  | 103 | the holder spent its class resource (fired for a paid Actuator cost, `Zone.Instance`; the source is the spell that paid) | the internal names: Esper "Concentration", Spellslinger "Surge Engine", Engineer "Primal Conduit" and "Disequilibrium" milestones (all deprecated or old); the AMP's tooltip: "Consuming an Actuator grants an Empower" (Core Damage). Only it listens (`@actuators_consumed_amps`). Running on Empty's row stays off: its effect is ModifySpell rows the server does not run yet |
+  | 2 | the holder (or its pet) killed a player (`Zone.Instance`; a duel's defeat is none) | the AMPs' tooltips: "Killing a player grants an Empower" (Antigen Isolation), "Killing an enemy player restores 10 Spell Power" (Headhunter); the PvP item set "BEAX" and the crafted shoulder specials. Only the two AMPs listen (`@killed_player_amps`) |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -169,6 +171,8 @@ defmodule BezgelorWorld.Spell.Procs do
   @took_heal 21
   @took_critical_damage 50
   @shield_depleted 115
+  @actuators_consumed 103
+  @killed_player 2
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -484,6 +488,16 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper, Feedback: "When your shields become depleted, you apply a ... Snare to ? foes within ?m for 10s"
   # (row 136376)
   @shield_depleted_amps [57_191]
+  # Trigger 103 (the holder spent its class resource; fired for a paid Actuator cost, `Zone.Instance`).
+  # Medic, Core Damage: "Consuming an Actuator grants an Empower for 5s ... Stacks ? times" (row 147248)
+  @actuators_consumed_amps [58_882]
+  # Trigger 2 (the holder, or its pet, killed a player; a duel's defeat is none).
+  @killed_player_amps [
+    # Medic, Antigen Isolation: "Killing a player grants an Empower for 15s" (row 141630)
+    59_014,
+    # Spellslinger, Headhunter: "Killing an enemy player restores 10 Spell Power" (row 136386)
+    56_655
+  ]
   @only_spells %{
     @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
@@ -515,6 +529,8 @@ defmodule BezgelorWorld.Spell.Procs do
     @took_heal => @took_heal_amps,
     @took_critical_damage => @took_critical_damage_amps,
     @shield_depleted => @shield_depleted_amps,
+    @actuators_consumed => @actuators_consumed_amps,
+    @killed_player => @killed_player_amps,
     @resource_gained => [57_786],
     @moved => [57_745],
     @stopped => [57_745]
@@ -633,6 +649,8 @@ defmodule BezgelorWorld.Spell.Procs do
       took_heal: @took_heal,
       took_critical_damage: @took_critical_damage,
       shield_depleted: @shield_depleted,
+      actuators_consumed: @actuators_consumed,
+      killed_player: @killed_player,
       heal_landed: @spell_landed
     }
 
