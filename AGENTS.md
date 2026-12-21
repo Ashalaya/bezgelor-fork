@@ -178,7 +178,9 @@ so, or skip.
   to a fix for one.
 * **Generated documents.** Pages under `docs/community` are partly generated. Change the generator in `tools/`
   and regenerate; each generator has a `--check` mode that fails when its output is stale. Run it before you
-  commit.
+  commit. Do not commit the generated pages in a pull request (`docs/community/wildstar-delta.md`,
+  `semantic-registry.md`, the provenance page): they are regenerated once for each batch of merged pull requests, so
+  two pull requests never conflict in them. Commit the generator and the data it reads, not its output.
 * **Test reports are published** under `docs/community/test-reports` as JSON plus Markdown with the command that
   reproduces them. They come from synthetic runs (test characters on a test server).
 * **Code.** `mix format`; no new compiler warnings. Pure logic goes in `bezgelor_core`; processes in

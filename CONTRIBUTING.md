@@ -71,7 +71,10 @@ description where it comes from:
   and status.
 * **Generated documents.** The pages under [docs/community](docs/community/README.md) are partly generated.
   Change the generator in `tools/` and regenerate (for example `python3 -I tools/provenance/report.py`); each
-  generator has a `--check` mode that fails when its output is stale; run it before you commit.
+  generator has a `--check` mode that fails when its output is stale; run it before you commit. Do not commit
+  the generated pages in a pull request: they are regenerated once for each batch of merged pull requests (the
+  `--check` runs on `main` and on the batch branch), so two pull requests never conflict in them. Commit the
+  generator and the data it reads, not its output.
 * **Release notes.** A change a player or tester would notice has a `## Release note` section in its pull request
   description (`Section:`, `Group:`, `Text:`, optionally `Credit:`; `None` for a change players do not see): plain
   sentences for players, one line per change, no issue ids, commit hashes or code names. The credit is added for you

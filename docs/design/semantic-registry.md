@@ -219,6 +219,10 @@ lists, by script and id, and check everything else as usual. A new reference in 
 content script is not found that way, and the output says so (`NOT CHECKED`); the
 data-app test finds it on a machine with the tables.
 
+**Where the CI step runs.** The `docs` job runs `report.py --check` on `main`, on a `batch/*` branch and on a tag,
+and skips it on other branches: the semantic registry page is regenerated once for each batch of merged pull
+requests, so a pull request does not carry it.
+
 ## The client differential
 
 The client evaluates prerequisites itself (tooltips, `Unit:GetPrereqInfo`, the
