@@ -651,6 +651,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
   setup do
     BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.open([4526])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
   end
 
   alias BezgelorData.Instances

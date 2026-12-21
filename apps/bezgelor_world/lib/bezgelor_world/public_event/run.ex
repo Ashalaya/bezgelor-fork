@@ -123,6 +123,67 @@ defmodule BezgelorWorld.PublicEvent.Run do
   defp steps(group), do: Enum.map(List.wrap(group), &List.wrap/1)
 
   @doc """
+  The Creature2 ids of the closed stations: every station the run does not finish is closed, whether
+  it is one of `run.stations` or not. A closed station's creatures are the ids its objectives credit
+  or cast at (with the objectives they open beside and succeed with), plus the units the definition
+  ties to it in `run.units` (`station id => [Creature2 id]`: the units of a station that is not in the
+  pool, such as Chain Store, or a unit the client names by its station). A creature an open station
+  uses (credit, cast, or a unit tied to it) stays open, so no open station is left half-built. A
+  closed station's creatures are not spawned (see `BezgelorWorld.Zone.InstanceHooks`), so nothing in
+  its area can be used. A definition with no `run.finished` has no closed stations.
+  """
+  @spec closed_creatures(map()) :: [non_neg_integer()]
+  def closed_creatures(definition) do
+    run = Map.get(definition, :run) || %{}
+
+    case Map.get(run, :finished) do
+      nil ->
+        []
+
+      finished ->
+        units = Map.get(run, :units) || %{}
+
+        {open, closed} =
+          Enum.split_with(all_stations(definition), &(station_id(definition, &1) in finished))
+
+        tied = fn keep? ->
+          for {station, ids} <- units, keep?.(station), id <- ids, do: id
+        end
+
+        closed_set =
+          MapSet.new(creatures_of(definition, closed) ++ tied.(&(&1 not in finished)))
+
+        open_set = MapSet.new(creatures_of(definition, open) ++ tied.(&(&1 in finished)))
+
+        closed_set |> MapSet.difference(open_set) |> Enum.sort()
+    end
+  end
+
+  defp creatures_of(definition, groups) do
+    credit = Map.get(definition, :credit) || %{}
+    abilities = Map.get(definition, :abilities) || %{}
+    alongside = Map.get(definition, :alongside) || %{}
+    succeed_with = Map.get(definition, :succeed_with) || %{}
+
+    objectives =
+      groups
+      |> List.flatten()
+      |> Enum.flat_map(&[&1 | Map.get(alongside, &1, []) ++ Map.get(succeed_with, &1, [])])
+
+    for o <- Enum.uniq(objectives),
+        c <- credited(credit, o) ++ Map.get(Map.get(abilities, o) || %{}, :creatures, []),
+        uniq: true,
+        do: c
+  end
+
+  defp credited(credit, o) do
+    case Map.get(credit, o) do
+      %{} = c -> Map.get(c, :activate, []) ++ Map.get(c, :kill, [])
+      _ -> []
+    end
+  end
+
+  @doc """
   Draw a run after another one has been played (`redraw`): the seed is worked forward from the seed
   of the run that ended and from how many runs came before it (`plays`), so the next entry plays a
   different set of stations rather than the same one again.
