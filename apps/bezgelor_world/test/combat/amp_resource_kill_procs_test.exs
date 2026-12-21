@@ -63,6 +63,27 @@ defmodule BezgelorWorld.Combat.AmpResourceKillProcsTest do
   defp has?(ctx, player, spell4), do: Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == spell4))
   defp ids(ctx, player), do: auras(ctx, player) |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.sort()
 
+  # Players hurt each other only on opposite teams of a running battleground (`Zone.DuelHooks.health_after_hit/4`,
+  # `Zone.PvpHooks.hit_allowed?/3`; a duel ends at 1 health and kills nobody), so the kill tests set up a match.
+  defp battleground(ctx, teams) do
+    Instance.pvp(ctx.zone, {
+      :setup,
+      %{
+        match_id: 61,
+        map_id: 27,
+        world_id: 797,
+        teams: teams,
+        names: Map.new(teams, fn {id, _} -> {id, "Player #{id}"} end),
+        prep_ms: 1_000,
+        match_ms: 60_000,
+        wave_ms: 30_000
+      }
+    })
+
+    Instance.pvp(ctx.zone, {:state, :in_progress})
+    eventually(fn -> match?(%{state: :in_progress}, zone_state(ctx.zone)[:pvp]) end, 3_000, "the match never started")
+  end
+
   # `caster`'s settled impact on `target`, as `Spell.Caster` reports it.
   defp impact(ctx, caster, target, landed) do
     :sys.replace_state(via(ctx.zone), fn state ->
@@ -97,6 +118,7 @@ defmodule BezgelorWorld.Combat.AmpResourceKillProcsTest do
   test "Antigen Isolation: killing a player brings the Empower", ctx do
     medic = holder(ctx, 1022, @medic, @antigen_isolation)
     victim = holder(ctx, 1023, @spellslinger, nil)
+    battleground(ctx, %{1022 => 0, 1023 => 1})
 
     impact(ctx, medic, victim, [{:damage, victim, 10_000_000, %{spell4_id: @shred, root_spell4_id: @shred}}])
 
@@ -110,6 +132,7 @@ defmodule BezgelorWorld.Combat.AmpResourceKillProcsTest do
   test "Antigen Isolation: a hit that leaves the player alive brings nothing", ctx do
     medic = holder(ctx, 1024, @medic, @antigen_isolation)
     victim = holder(ctx, 1025, @spellslinger, nil)
+    battleground(ctx, %{1024 => 0, 1025 => 1})
 
     impact(ctx, medic, victim, [{:damage, victim, 10, %{spell4_id: @shred, root_spell4_id: @shred}}])
     Process.sleep(300)
