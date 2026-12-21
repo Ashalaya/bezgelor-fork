@@ -8,9 +8,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   The run is the zone test's: the greeting, the stations the run drew (each played by
   `BezgelorWorld.MallRunStations`), the Main Event's stages. The quest store is the database store for
   this test (`BezgelorWorld.Quest.DbStore`), so the pay is written where a live server writes it.
-  Expected, with `pay` what a run of the definition's `run.finished` stations pays (the Main Event's
-  amount and the station amount for each station drawn; 45 today): 0, then `pay` after the first run,
-  `pay` after leaving, then `2 * pay` after the second run.
+  Expected, with `pay` the ColdCash of the medal the run has (read from the zone after the run, by
+  `Stations.medal_pay/1`): 0, then `pay` after the first run, `pay` after leaving, then `pay + second`
+  after the second run. A gold run also puts the Winterfest Bonus Bag (85134) in the bags, and the bag
+  opens; a run with full bags mails the bag (`ItemRewards`, the existing rule for a reward item), and the
+  mailed bag, once claimed, opens the same way.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -63,9 +65,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     end)
 
     {_account, character} = account_with_character(%{})
-    definition = Stations.definition()
-    pay = Stations.pay(definition, :silver)
-    {:ok, character: character, pay: pay}
+    {:ok, character: character}
   end
 
   defp zone do
@@ -181,10 +181,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   test "a complete run pays in the database, and a second run after leaving pays as much again",
-       %{
-         character: character,
-         pay: pay
-       } do
+       %{character: character} do
     id = character.id
     assert cold_cash(id) == 0
 
@@ -192,21 +189,145 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
 
     play_run(zone, player)
+    {medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
-             flunk("the first run paid #{cold_cash(id)} ColdCash in the database, not #{pay}")
+             flunk("the first run (#{medal}) paid #{cold_cash(id)} ColdCash in the database, not #{pay}")
 
     leave(zone, player)
     assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}"
 
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     play_run(zone, player)
+    {_medal, second} = Stations.medal_pay(zone)
 
-    assert eventually(fn -> cold_cash(id) == 2 * pay end, 5_000) ||
-             flunk("the second run left ColdCash at #{cold_cash(id)}, not #{2 * pay}")
+    assert eventually(fn -> cold_cash(id) == pay + second end, 5_000) ||
+             flunk("the second run left ColdCash at #{cold_cash(id)}, not #{pay + second}")
 
     leave(zone, player)
-    assert cold_cash(id) == 2 * pay
+    assert cold_cash(id) == pay + second
+    assert script_errors(zone) == []
+  end
+
+  # The Winterfest Bonus Bag (gold) and the Winterfest Promotional Pack (silver), and the Failed Craft that
+  # fills the bags (it does not stack, so each one takes a slot).
+  @bonus_bag 85_134
+  @filler 81_889
+
+  # A run won gold: the stations, every bonus goal they have open, and the Main Event.
+  defp gold_run(zone, player) do
+    play_until_showroom(zone, player)
+
+    for {goal, goal_status} <- Stations.win_bonuses(zone) do
+      assert goal_status == :succeeded, "bonus #{goal} is #{inspect(goal_status)}, not won"
+    end
+
+    play_main_event(zone, player)
+    assert {:gold, 30} = Stations.medal_pay(zone)
+  end
+
+  defp bags(id), do: Inventory.get_items(id, :bag)
+  defp bag_count(id), do: Enum.count(bags(id), &(&1.item_id == @bonus_bag))
+
+  # Fills every free bag slot with the filler, as `/c item fill` does (`BezgelorWorld.Inventory`).
+  defp fill_bags(id), do: {:ok, _} = BezgelorWorld.Inventory.commit(fill(BezgelorWorld.Inventory.load(id)))
+
+  defp fill(model) do
+    case BezgelorWorld.Inventory.create(model, @filler, 1, :quest) do
+      {:ok, model} -> fill(model)
+      {:error, :item_inventory_full} -> model
+    end
+  end
+
+  # Opens the bag in the character's bags as the client does (`Salvage.use_item/2`): the bag is gone and
+  # one of its contents is in the bags.
+  defp open_bag(id, character_name) do
+    bag = BezgelorWorld.Inventory.load(id) |> BezgelorWorld.Inventory.items() |> Enum.find(&(&1.item_id == @bonus_bag))
+    c = %{id: id, name: character_name, level: 20}
+
+    assert {:ok, _packets, [{gear, 1}]} =
+             BezgelorWorld.Crafting.Salvage.use_item(c, %{
+               location: bag.location,
+               bag_index: bag.index,
+               item_guid: bag.id
+             })
+
+    assert bag_count(id) == 0, "the opened bag is still in the bags"
+    gear
+  end
+
+  test "a gold run puts the Winterfest Bonus Bag in the database, and the bag opens", %{
+    character: character
+  } do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    gold_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the gold run paid #{cold_cash(id)} ColdCash, not 30")
+
+    assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
+             flunk("the gold run left #{bag_count(id)} bonus bags in the database, not 1")
+
+    gear = open_bag(id, character.name)
+    assert bag_count(id) == 0
+    assert BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(id), gear) == 1
+
+    leave(zone, player)
+    assert script_errors(zone) == []
+  end
+
+  test "a gold run with full bags mails the bag, and the mailed bag opens once it is claimed", %{
+    character: character
+  } do
+    id = character.id
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    # Full bags: the run's pay is the same, but the bag cannot be given, so it is mailed (`ItemRewards`).
+    fill_bags(id)
+    gold_run(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the gold run paid #{cold_cash(id)} ColdCash, not 30")
+
+    assert bag_count(id) == 0, "a full bag holds the bonus bag"
+
+    mail =
+      eventually(
+        fn ->
+          Enum.find(BezgelorDb.Mail.list_all(id), fn m ->
+            Enum.any?(m.attachments, &(&1.item_id == @bonus_bag))
+          end)
+        end,
+        5_000
+      ) || flunk("the bonus bag was not mailed: #{inspect(BezgelorDb.Mail.list_all(id))}")
+
+    attachment = Enum.find(mail.attachments, &(&1.item_id == @bonus_bag))
+    assert attachment.quantity == 1
+
+    # A slot is freed, and the player takes the attachment from the mailbox (as the client does); the bag
+    # is then in the bags, and it opens.
+    model = BezgelorWorld.Inventory.load(id)
+    model = BezgelorWorld.Inventory.remove_count(model, @filler, 1, :quest)
+    {:ok, _} = BezgelorWorld.Inventory.commit(model)
+
+    ctx = %{character_id: id, at_mailbox?: fn _unit -> true end}
+
+    assert {:ok, _} =
+             BezgelorWorld.Mail.take_attachment(ctx, %{
+               mail_id: mail.id,
+               index: attachment.index,
+               mailbox_unit_id: 1
+             })
+
+    assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
+             flunk("the claimed bag is not in the bags")
+
+    open_bag(id, character.name)
+    leave(zone, player)
     assert script_errors(zone) == []
   end
 
@@ -218,11 +339,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   test "a restart between the end of a run and the next login keeps ColdCash and pays nothing twice",
-       %{character: character, pay: pay} do
+       %{character: character} do
     id = character.id
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the run paid #{cold_cash(id)}, not #{pay}, before the restart")
@@ -241,7 +363,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   test "a restart in the middle of a run pays nothing for it, and the next run is a fresh one",
-       %{character: character, pay: pay} do
+       %{character: character} do
     id = character.id
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
@@ -258,6 +380,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
            "the interrupted run's station carried over"
 
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the full run after the restart paid #{cold_cash(id)}, not #{pay}")
@@ -268,8 +391,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   end
 
   test "leaving after the first station pays nothing, and re-entering starts a fresh run", %{
-    character: character,
-    pay: pay
+    character: character
   } do
     id = character.id
     zone = zone()
@@ -285,6 +407,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert status(zone, first_played) != :succeeded, "the left run's station carried over"
 
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the fresh run paid #{cold_cash(id)}, not #{pay}")

@@ -95,6 +95,63 @@ defmodule BezgelorWorld.MallRunStations do
   defp tier(:silver), do: 2
   defp tier(:gold), do: 3
 
+  @doc """
+  The medal the run in `zone` has, as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`):
+  `%{tier, points, thresholds}`. It is read from the running event or the finished one, which the zone keeps
+  as its last summary until it is restarted, so call it before a restart. Fails when the event has no medal
+  (nothing to pay), naming the points and the thresholds.
+  """
+  def run_medal(zone) do
+    list = activity(zone, :public_events)
+
+    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
+      %{run_medal: %{tier: tier} = medal} when tier >= 1 ->
+        medal
+
+      %{run_medal: %{} = medal} ->
+        flunk("the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}")
+
+      other ->
+        flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+    end
+  end
+
+  @doc """
+  The medal the run in `zone` has and what a member is paid for it: `{medal, amount}`, `medal` `:bronze`,
+  `:silver` or `:gold`, `amount` the ColdCash of `run.reward` for that medal. Read this, not a number, so a
+  test follows the stations the run drew.
+  """
+  def medal_pay(zone) do
+    %{tier: tier} = run_medal(zone)
+    medal = Enum.at([:bronze, :silver, :gold], tier - 1)
+    {medal, pay(definition(), medal)}
+  end
+
+  # The bonus goals of the drawn stations that a player wins in a zone: the Ferris Wheel Heights' nests and
+  # Mall Slank (opened by its gather), and the Shop's and the Doorbuster's time goals (settled by their wins).
+  @bonus_goals [4488, 4489, 4602, 4559]
+
+  @doc """
+  The bonus goals a player wins in a run, as the stations' own tests win them: each one that is open is
+  succeeded (a step played elsewhere, as `trigger/4` does for the Ferris Wheel's nests). Returns each goal's
+  status after, so a test asserts the goals were won, not only asked for.
+  """
+  def win_bonuses(zone) do
+    for goal <- @bonus_goals do
+      if objective_status(zone, goal) == :active,
+        do: assert(:ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, goal}]))
+
+      {goal, objective_status(zone, goal)}
+    end
+  end
+
+  defp objective_status(zone, id) do
+    case Enum.find(activity(zone, :public_events).running, &(&1.id == @event)) do
+      nil -> nil
+      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:status]
+    end
+  end
+
   @doc "The station ids a run of `definition` may draw."
   def finished(definition), do: definition.run.finished
 

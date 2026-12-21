@@ -10,8 +10,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   station is won as `BezgelorWorld.MallRunStations` wins it, the Main Event's units are killed.
 
   A station that is "open" in a test is its first step open and not finished: the greeting done, its
-  gather not made. The run pays 25 for the Main Event and 10 for each station won while a member
-  (`run.reward`).
+  gather not made. The run pays the ColdCash of its medal (`run.reward`, by medal) to each member present
+  when it completes; the test reads the medal from the zone (`Stations.medal_pay/1`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -160,31 +160,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     assert points.() == before_points + 200, "the two goals scored #{points.() - before_points}, not 200"
   end
 
-  defp medal_points(zone), do: run_medal(zone).points
+  defp medal_points(zone), do: Stations.run_medal(zone).points
 
-  # The run's medal as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`): the running event, or
-  # the finished one, which the zone keeps as its last summary (taken when the run ended, before it leaves).
-  defp run_medal(zone) do
-    list = activity(zone, :public_events)
-
-    case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
-      %{run_medal: %{} = medal} -> medal
-      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
-    end
-  end
-
-  # The pay is the run's medal, not a count of stations: a run that gets silver (20) pays 20 to each member.
-  defp pay(_stations_won), do: Stations.pay(Stations.definition(), :silver)
-
-  # The medal the zone's event has now, computed from its points against its thresholds
-  # (the summary's `run_medal`, from `PublicEvent.medal_tier/2`), and the amount that medal pays. A run with no medal fails here.
-  defp medal_pay(zone) do
-    %{tier: tier, points: points, thresholds: thresholds} = run_medal(zone)
-
-    assert tier >= 1, "the run has no medal: #{points} points, thresholds #{inspect(thresholds)}"
-    {tier, Stations.pay(Stations.definition(), Enum.at([:bronze, :silver, :gold], tier - 1))}
-  end
-  defp full_pay, do: pay(nil)
+  # The ColdCash of the run's medal, read from the zone once the run has ended (`Stations.medal_pay/1`).
+  defp medal_amount(zone), do: elem(Stations.medal_pay(zone), 1)
 
   # The showroom's gather and the stage kills, as in the run test, up to the stage `until` (the run ends
   # when the probe dies, which `play_main_event/3` waits for).
@@ -323,7 +302,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       Stations.play_drawn(zone, player)
       play_main_event(zone, player)
-      paid(id, full_pay(), "the player who died in a station")
+      paid(id, medal_amount(zone), "the player who died in a station")
       assert script_errors(zone) == []
     end
 
@@ -340,7 +319,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert status(zone, @main) == :active
 
       stages_two_three(zone, player)
-      paid(id, full_pay(), "the player who died in the Main Event")
+      paid(id, medal_amount(zone), "the player who died in the Main Event")
       assert script_errors(zone) == []
     end
 
@@ -372,7 +351,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       Stations.play_drawn(zone, a)
       play_main_event(zone, a)
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "the one who died and left was paid"
       assert script_errors(zone) == []
     end
@@ -394,7 +373,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       for s <- tl(drawn(zone)), do: Stations.win(zone, s, a, [])
       play_main_event(zone, a)
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "a player who quit in a station was paid"
       assert script_errors(zone) == []
     end
@@ -410,7 +389,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       leave_only(zone, b)
       stages_two_three(zone, a)
 
-      paid(id, full_pay(), "the one who stayed")
+      paid(id, medal_amount(zone), "the one who stayed")
       assert cold_cash(id_b) == 0, "a player who quit in the Main Event was paid"
       assert script_errors(zone) == []
     end
@@ -418,7 +397,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   # ------------------------------------------------------------------------------------------
   describe "a late join" do
-    test "during the last station: paid for it and the Main Event only", %{id: id} do
+    test "during the last station: paid the run's medal, as the one who was there from the start", %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       ids = drawn(zone)
@@ -431,12 +410,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       Stations.win(zone, last, a, [b])
       play_main_event(zone, a, [b])
 
-      paid(id, full_pay(), "the player who was there from the start")
-      paid(id_b, pay(1), "the player who joined in the last station")
+      paid(id, medal_amount(zone), "the player who was there from the start")
+      paid(id_b, medal_amount(zone), "the player who joined in the last station")
       assert script_errors(zone) == []
     end
 
-    test "during the Main Event: paid for it only", %{id: id} do
+    test "during the Main Event: paid the run's medal, as the one who was there from the start", %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       Stations.play_drawn(zone, a)
@@ -463,8 +442,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
       stages_two_three(zone, a)
 
-      paid(id, full_pay(), "the player who was there from the start")
-      paid(id_b, pay(nil), "the player who joined in the Main Event")
+      paid(id, medal_amount(zone), "the player who was there from the start")
+      paid(id_b, medal_amount(zone), "the player who joined in the Main Event")
       assert script_errors(zone) == []
     end
   end
@@ -523,7 +502,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         for s <- after_it, do: Stations.win(zone, s, a, [])
 
         play_main_event(zone, a)
-        {medal, amount} = medal_pay(zone)
+        {medal, amount} = Stations.medal_pay(zone)
         paid(id, amount, "a run with a late #{unquote(name)} (medal #{medal})")
         assert script_errors(zone) == []
       end
@@ -538,7 +517,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       a = arrive(zone, id)
       Stations.play_drawn(zone, a)
       play_main_event(zone, a)
-      paid(id, full_pay(), "the player")
+      paid(id, medal_amount(zone), "the player")
 
       use_exit_portal(zone, a)
       assert running(zone) == nil

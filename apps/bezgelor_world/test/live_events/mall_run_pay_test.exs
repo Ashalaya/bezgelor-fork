@@ -1,19 +1,19 @@
 defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
   @moduledoc """
-  What the SuperMall's run pays (owner decision 2026-12-19: "pay on every completed run, like
-  retail"): when the run is completed, that is when the Main Event's step 4577 succeeds, each member
-  of the event is paid 25 ColdCash plus 10 for each station won while they were a member. There is no
-  daily limit, so a second completed run pays again, and nothing is stored: the count lives in the
-  event, by character id.
+  What the SuperMall's run pays (retail: once, when the run is completed, by the run's medal; owner decision
+  2026-12-19: "pay on every completed run, like retail", no daily limit). When the Main Event's step 4577
+  succeeds, each member of the event present is paid the ColdCash of the run's medal (`run.reward`, by
+  medal: gold 30, silver 20, bronze 10), one OmniBit, and the medal's bag (gold 85134, silver 85133). A
+  second completed run pays again, and nothing is stored: the medal lives in the event, by character id.
 
-  The run is the one the 679 definition draws from its finished stations (`run.finished`): as many
-  as `n = min(run.draw, length(run.finished))`, so the amounts here are the definition's `reward`
-  (the Main Event's amount plus the station amount for each station won), never a number of
-  stations written into the test. The steps are the drawn run's `sequence`, succeeded in order as a
-  group would, with the Main Event's stages counting the units the definition's `credit` names. The
-  tests about the medal and about the two stations a run once drew pin `run.finished` to the
-  Bargain Basement and the Ferris Wheel Heights, because their numbers are those stations' own. The pay reaches the zone as
-  `{:run_pay, guid, character_id, {:currency, type, amount}}`, one for each member, once.
+  The run is the one the 679 definition draws from its finished stations (`run.finished`): as many as
+  `n = min(run.draw, length(run.finished))`. The steps are the drawn run's `sequence`, succeeded in order as a
+  group would, with the Main Event's stages counting the units the definition's `credit` names. The medal is
+  the run's group points against its thresholds, so the expected pay is read from the medal the test's run
+  reaches (`run_pay/1`), never from a number of stations. The tests about the medal and about the two
+  stations a run once drew pin `run.finished` to the Bargain Basement and the Ferris Wheel Heights, because
+  their numbers are those stations' own. The pay reaches the zone as `{:run_pay, guid, character_id,
+  actions}`, one for each member, once; `actions` are the reward actions of `PublicEvent.Run.payout/2`.
   """
   use ExUnit.Case, async: false
 
@@ -381,6 +381,33 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     # or the bobbleheads.
     assert PublicEvent.medal_points(e) == 400
     assert PublicEvent.medal_tier(e, 0) == 1
+  end
+
+  describe "the end the client shows" do
+    # The end packet (`ServerPublicEventEnd`, the scoreboard's "You've earned ... rewards!") carries the reward
+    # tier of the medal the run pays, and the thresholds it was judged by, so the two agree.
+    test "every member's end packet carries the medal the run pays, and the thresholds it was judged by" do
+      {e, out} = start(424_242, [@a, @b]) |> stations_only() |> finale(@a.guid)
+      assert e.status == :success
+
+      tier = PublicEvent.medal_tier(e, 0)
+      assert tier >= 1, "the run has no medal: #{PublicEvent.medal_points(e)} points"
+
+      ends = for {:send, guid, %BezgelorProtocol.Packets.World.ServerPublicEventEnd{} = p} <- out, do: {guid, p}
+      assert Enum.sort(Enum.map(ends, &elem(&1, 0))) == Enum.sort([@a.guid, @b.guid])
+
+      for {_guid, p} <- ends do
+        assert p.reward_tier == tier, "the end packet says tier #{p.reward_tier}, the pay is tier #{tier}"
+        assert p.reward_thresholds == e.thresholds
+      end
+
+      # The pay the same run gives is that tier's actions, to each member.
+      assert Enum.sort(pays(out)) ==
+               Enum.sort([
+                 paid(@a.guid, @a.character_id, Stations.actions(definition(), medal_name(tier))),
+                 paid(@b.guid, @b.character_id, Stations.actions(definition(), medal_name(tier)))
+               ])
+    end
   end
 
   describe "the medal" do
