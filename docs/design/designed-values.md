@@ -18691,7 +18691,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   it keeps the old heights). The client also draws a moving unit on the ground by itself (state bit 0x100; at most 2 m
   down, raised out of the terrain). A circuit is drawn again, smaller each time (1, 0.8, 0.6, 0.45, 0.3 of the
   radius, twice each), when one of its legs passes within 2 m of a unit the instance places (shoppers, clerks, nests;
-  the unit beside the slank's own home is not counted); where none is clear the first stands. The 2 m, the shares and
+  the unit beside the slank's own home is not counted); where none is clear the first stands. A Nest Slank's circuit is seeded by its nest's place and its number, keeps every point at least 4 m from the nest (a slank that paced beside its nest never ran out) and is drawn up to 40 times at each of three sizes (1, 0.8, 0.65) before a smaller one is tried. The 2 m, the shares and
   the draws are our choice. Not knowable: the client map's own props (hedges, planters, the wheel's frame) are in no
   file we have, so a leg may still run through one. Provenance `guess`. Status: designed.
 - **A caught slank lies in the net and counts once** (2026-12-21). Retail (recordings, B and H): "a slank in it lies in

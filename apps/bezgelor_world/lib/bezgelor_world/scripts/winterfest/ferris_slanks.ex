@@ -63,6 +63,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   # The sizes of the circuits tried, as shares of the radius, when one runs through a placed unit: each
   # twice, with other angles, the smaller the later.
   @scales [1.0, 1.0, 0.8, 0.8, 0.6, 0.6, 0.45, 0.45, 0.3, 0.3]
+  # A Nest Slank runs out of its nest: every point of its circuit is at least this far from the nest (ours), so
+  # it never paces beside it, and many draws are made before a smaller circuit is tried.
+  @nest_run 4.0
+  @nest_scales List.duplicate(1.0, 40) ++ List.duplicate(0.8, 40) ++ List.duplicate(0.65, 40)
 
   @impl true
   def on_load(_ctx), do: {[], %{released: MapSet.new()}}
@@ -118,7 +122,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
       [
         {:spawn, @nest_slank, {x, y, z}, tag: tag, keep_height: true, yaw: yaw({nest_guid, i})},
-        {:patrol, {:spawned, tag}, circuit(at, {nest_guid, i}, 1.4 * @wander_radius, props),
+        {:patrol, {:spawned, tag},
+         circuit(at, nest_seed(at, i), 1.4 * @wander_radius, props, @nest_scales, @nest_run),
          speed: @run_speed, pause_ms: @pause_ms, ground: true}
       ]
     end
@@ -188,7 +193,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   # points; the way in from `home` is not counted) pass within @clearance of a placed unit is drawn again, with
   # other angles and then smaller (@scales); if none is clear the first stands (a few homes stand among
   # placed units). A unit within @clearance of `home` itself is the slank's neighbour, not an obstacle.
-  defp circuit({hx, _, hz} = home, seed, radius, props) do
+  defp circuit({hx, _, hz} = home, seed, radius, props, scales \\ @scales, minimum \\ 0.0) do
     first = ring(home, seed, radius)
     # (only the units a circuit can reach: it lies within 1.5 radii of home)
     props =
@@ -197,11 +202,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
           distance > @clearance and distance < 2 * radius + @clearance,
           do: prop
 
-    @scales
+    scales
     |> Enum.with_index()
     |> Enum.find_value(fn {scale, attempt} ->
       points = if attempt == 0, do: first, else: ring(home, {seed, attempt}, scale * radius)
-      if clear?(points, props), do: points
+      if far_enough?(points, home, minimum) and clear?(points, props), do: points
     end) || first
   end
 
@@ -214,6 +219,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
       {x + distance * :math.cos(angle), y, z + distance * :math.sin(angle)}
     end
   end
+
+  defp far_enough?(points, {hx, _, hz}, minimum),
+    do:
+      Enum.all?(points, fn {x, _, z} ->
+        :math.sqrt(:math.pow(x - hx, 2) + :math.pow(z - hz, 2)) >= minimum
+      end)
 
   defp clear?(points, props) do
     legs = Enum.zip(points, tl(points) ++ [hd(points)])
@@ -235,6 +246,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   end
 
   # (a slank's circuit is the place's, not the run's: the same each time the station opens)
+  defp nest_seed({x, _, z}, i), do: {:nest, round(x * 10), round(z * 10), i}
+
   defp home_seed({x, _, z}), do: {:home, round(x * 10), round(z * 10)}
 
   defp yaw(seed), do: :erlang.phash2({seed, :yaw}, 628) / 100 - 3.14
