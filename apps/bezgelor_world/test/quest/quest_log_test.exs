@@ -356,6 +356,34 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert {:ok, ^mentioned, []} = QuestLog.set_ignored(mentioned, @quest, false)
     end
 
+    # 3667 "The Tower" has a quest giver (Deadeye Brightland) and no call delivers it.
+    test "unhiding returns a quest to the state it had before: one no call offers is Abandoned again" do
+      refute Communicator.delivered?(3667)
+      assert @brightland in Relations.givers(3667)
+      done = [%{id: 3479, state: 3, reset: nil}, %{id: 3480, state: 3, reset: nil}]
+      far = ctx(%{visible_creatures: MapSet.new()})
+
+      assert {:error, :not_offered} = QuestLog.mention(QuestLog.new(done), 3667)
+
+      # Hidden after it was abandoned (the client keeps it in the log as Abandoned), then unhidden: it
+      # goes back to Abandoned, not Mentioned.
+      {:ok, hidden, _} = QuestLog.set_ignored(QuestLog.new(done), 3667, true)
+      assert QuestLog.quest_state(hidden, 3667) == 7
+      {:ok, log, events} = QuestLog.set_ignored(hidden, 3667, false)
+      assert [%ServerQuestStateChange{quest_id: 3667, state: 6}] = sent(events)
+      assert {:delete, 3667} in events
+      assert QuestLog.quest_state(log, 3667) == nil
+      assert {:error, :no_quest_giver} = QuestLog.accept(log, 3667, far)
+
+      # Mentioned counts only for a quest a call offers.
+      mentioned = QuestLog.new(done ++ [%{id: 3667, state: 5, flags: 0, objectives: [0]}])
+      assert {:error, :no_quest_giver} = QuestLog.accept(mentioned, 3667, far)
+
+      # At the giver it is accepted as before.
+      near = ctx(%{visible_creatures: MapSet.new([@brightland])})
+      assert {:ok, _, _} = QuestLog.accept(log, 3667, near)
+    end
+
     test "a quest in progress or Completed is left alone" do
       assert {:error, :not_found} = QuestLog.set_ignored(accepted(), @quest, true)
       done = QuestLog.new([%{id: @quest, state: 3, reset: nil}])

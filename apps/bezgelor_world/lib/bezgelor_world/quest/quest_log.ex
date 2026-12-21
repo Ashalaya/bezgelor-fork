@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   alias BezgelorWorld.Quest.{
     Communicator,
+    DesignedCalls,
     HolidayDailies,
     Info,
     KillCredit,
@@ -57,6 +58,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     Relations,
     StarterItems
   }
+
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.UnservedDailies
   alias BezgelorWorld.Rewards.RotationEssence
@@ -336,7 +338,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
     with {:ok, info} <- info(quest_id) do
       quest = Map.get(log.quests, quest_id)
 
-      ctx = Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest))
+      # Mentioned counts only for a quest a call offers (`call_quest?/1`).
+      ctx =
+        Map.put(ctx, :mentioned?, match?(%{state: @mentioned}, quest) and call_quest?(quest_id))
 
       with :ok <- check_not_in_progress(quest),
            :ok <- check_live_event(info, ctx),
@@ -1132,11 +1136,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   A communicator call offered the quest (ClientCommunicatorAction Engaged):
   an unknown or abandoned quest becomes Mentioned (an inactive quest the
   client lists as a missed call). Quests the player has in any other state
-  don't change.
+  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned.
   """
   @spec mention(t(), non_neg_integer()) :: result()
   def mention(log, quest_id) do
-    with {:ok, info} <- info(quest_id) do
+    with {:ok, info} <- info(quest_id),
+         :ok <- check_call_quest(quest_id) do
       case Map.get(log.quests, quest_id) do
         nil ->
           quest = %{
@@ -1173,7 +1178,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
   Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
-  client's Abandoned), Ignored; Unignore (`ignored` false) sets an Ignored quest Mentioned again. The
+  client's Abandoned: the quest log keeps an abandoned quest and offers Hide), Ignored. Unignore
+  (`ignored` false) sets an Ignored quest Mentioned again only when a call delivers it
+  (`call_quest?/1`); any other Ignored quest is removed, the state it had before it was hidden. The
   client changes nothing itself: it sends the message (0x1405fcad0) and waits for the
   ServerQuestStateChange to redraw (Datachron.lua: "OnQuestStateChanged will do redrawing"). An Ignored
   quest stays out of Recent Calls, and no call offers it again (`Communicator`: a quest the player has
@@ -1199,8 +1206,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
           {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
 
         {%{state: @ignored} = quest, false} ->
-          quest = %{quest | state: @mentioned}
-          {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+          if call_quest?(quest_id) do
+            quest = %{quest | state: @mentioned}
+            {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
+          else
+            {:ok, %{log | quests: Map.delete(log.quests, quest_id)},
+             [state_change(%{quest | state: @abandoned}), {:delete, quest_id}]}
+          end
 
         {%{state: @ignored}, true} ->
           {:ok, log, []}
@@ -1213,6 +1225,18 @@ defmodule BezgelorWorld.Quest.QuestLog do
       end
     end
   end
+
+  @doc """
+  Whether a call can offer `quest_id`: a communicator call delivers it (`Communicator.delivered?/1`,
+  NexusForever `IsQuestMentioned`) or a designed call starts it (`DesignedCalls.quest?/1`). Only such
+  a quest is Mentioned (`mention/2`, `set_ignored/3`).
+  """
+  @spec call_quest?(non_neg_integer()) :: boolean()
+  def call_quest?(quest_id),
+    do: Communicator.delivered?(quest_id) or DesignedCalls.quest?(quest_id)
+
+  defp check_call_quest(quest_id),
+    do: if(call_quest?(quest_id), do: :ok, else: {:error, :not_offered})
 
   # ---------------------------------------------------------------------------
   # Complete (QuestManager.QuestComplete / RewardQuest)
