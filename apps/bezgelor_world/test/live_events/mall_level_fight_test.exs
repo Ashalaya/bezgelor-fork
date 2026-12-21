@@ -326,7 +326,7 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
 
         # Diagnostics: the target, its distance from the player, the units' health and distances, and
         # the presses this tick the server refused (CastResult codes).
-        if System.get_env("LV_TRACE") == "1" do
+        if System.get_env("LV_TRACE") == "1" and rem(tick, 10) == 0 do
           dist = fn {ax, ay, az}, {bx, by, bz} ->
             :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
           end
