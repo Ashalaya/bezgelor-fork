@@ -18,6 +18,10 @@ overhead icon is the reputation vendor's (`UI_CRB_Overhead_A_Vendor_Reputation.m
 Its creatures are filed as `reputation` (issue 366: Merchant Holdster, Fenan Sunstrider
 and the other faction merchants of the levelling zones had no shop).
 
+A creature the affiliation map does not name can still be a vendor by our design
+(`DESIGNED_VENDORS`): the Winterfest ColdCash vendor (72585), which sells the holiday goods the
+client prices in ColdCash.
+
 The name is the creature's own text (Creature2.localizedTextIdName): the record keeps
 its id (`name_text_id`) and `BezgelorData.Names.name(:creature, creature_id)` resolves
 it from the extracted tables when the server loads. The affiliation name is likewise
@@ -72,6 +76,17 @@ AFFILIATION_VENDOR_TYPE = {
     606: 'imprints', 607: 'shiny', 610: 'shared_realm_bank',
 }
 
+# Creatures that are vendors by our design, where the client's affiliation map does not file them as
+# one (`creature id -> vendor_type`). The one entry: the Winterfest ColdCash vendor, the Holiday
+# Merchandise Salesbot (72585). Its Creature2 affiliation is the Protostar one (82), shared with
+# quest givers and scenery, so mapping the affiliation would make 217 creatures vendors; its name
+# says "Vendor - Winterfest Items" and the client prices 67 holiday goods in ColdCash
+# (Item2VendorPrice). What it sells is designed (`designed_vendor_stock.json`), so the type is
+# `cold_cash`, whose generated list is empty (tools/vendor_inventory_generator.py).
+DESIGNED_VENDORS = {
+    72585: 'cold_cash',
+}
+
 BUY_PRICE_MULTIPLIER = 1.0
 SELL_PRICE_MULTIPLIER = 0.25
 
@@ -113,7 +128,8 @@ def build(db_dir, previous=None):
     vendors = []
     for c in sorted(creatures, key=lambda r: r['ID']):
         affiliation = c.get('creature2AffiliationId')
-        vendor_type = AFFILIATION_VENDOR_TYPE.get(affiliation) or ('reputation' if affiliation in reputation else None)
+        vendor_type = DESIGNED_VENDORS.get(c['ID']) or AFFILIATION_VENDOR_TYPE.get(affiliation) \
+            or ('reputation' if affiliation in reputation else None)
         if vendor_type is None:
             continue
         vendor_id = previous.get(c['ID'])

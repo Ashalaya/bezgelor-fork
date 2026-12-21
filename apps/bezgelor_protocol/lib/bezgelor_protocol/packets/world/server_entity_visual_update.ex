@@ -15,6 +15,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   `ServerEntityCreate`; the list replaces the entity's visuals, so it includes
   the body (appearance) visuals as well as gear.
 
+  `read/1` reads a message this module (or any other writer of the layout) wrote,
+  field by field: a test that checks what a player is sent reads the struct rather
+  than the bits.
+
   `unknown6` (the bit after `item_color_set_id`): the client's handler (`0x1403dbb70`) always
   applies the race and sex to the unit's current look (unit `+0xd8` and `+0x34`), but writes the
   second copy it keeps of them (`+0xe8` and `+0xec`, in `0x14045a840` and `0x14045a8f0`) only
@@ -28,6 +32,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.PacketWriter
 
   defstruct unit_id: 0,
@@ -44,6 +49,47 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
 
   @impl true
   def opcode, do: :server_entity_visual_update
+
+  # Not the Readable behaviour: it and Writable both declare `opcode/0`, and a module that names both
+  # warns about the conflict. `read/1` is the test helper the moduledoc describes.
+  def read(reader) do
+    with {:ok, unit_id, reader} <- PacketReader.read_uint32(reader),
+         {:ok, race, reader} <- PacketReader.read_bits(reader, 5),
+         {:ok, sex, reader} <- PacketReader.read_bits(reader, 2),
+         {:ok, creature_id, reader} <- PacketReader.read_bits(reader, 18),
+         {:ok, display_info, reader} <- PacketReader.read_bits(reader, 17),
+         {:ok, outfit_info, reader} <- PacketReader.read_bits(reader, 15),
+         {:ok, item_color_set_id, reader} <- PacketReader.read_uint32(reader),
+         {:ok, unknown6, reader} <- PacketReader.read_bits(reader, 1),
+         {:ok, count, reader} <- PacketReader.read_uint32(reader),
+         {:ok, item_visuals, reader} <- read_visuals(reader, count) do
+      {:ok,
+       %__MODULE__{
+         unit_id: unit_id,
+         race: race,
+         sex: sex,
+         creature_id: creature_id,
+         display_info: display_info,
+         outfit_info: outfit_info,
+         item_color_set_id: item_color_set_id,
+         unknown6: unknown6 == 1,
+         item_visuals: item_visuals
+       }, reader}
+    end
+  end
+
+  defp read_visuals(reader, count), do: read_visuals(reader, count, [])
+
+  defp read_visuals(reader, 0, acc), do: {:ok, Enum.reverse(acc), reader}
+
+  defp read_visuals(reader, count, acc) do
+    with {:ok, slot, reader} <- PacketReader.read_bits(reader, 7),
+         {:ok, display_id, reader} <- PacketReader.read_bits(reader, 15),
+         {:ok, colour_set_id, reader} <- PacketReader.read_bits(reader, 14),
+         {:ok, dye_data, reader} <- PacketReader.read_uint32(reader) do
+      read_visuals(reader, count - 1, [{slot, display_id, colour_set_id, dye_data} | acc])
+    end
+  end
 
   @impl true
   def write(%__MODULE__{} = p, writer) do

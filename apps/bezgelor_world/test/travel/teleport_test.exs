@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Death, Instances}
   alias BezgelorWorld.Handler.{ClientChatHandler, ClientCheatHandler}
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Social.Friends
   alias BezgelorWorld.Spell.{Caster, Vital}
   alias BezgelorWorld.TestHelpers
@@ -312,6 +312,34 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     # Logging out afterwards saves the new world.
     _state = Connection.leave_world(state)
     assert Characters.get_character(character.id).world_id == @world_b
+  end
+
+  test "the number the client draws its rotating quests from stays the one of the login",
+       %{character: character, state: state} do
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    assert state.session_data.daily_seed == QuestLog.daily_seed()
+    assert zone_seed(@world_a, guid) == state.session_data.daily_seed
+
+    # As for a player who logged in before the last 10:00 UTC reset.
+    state = put_in(state.session_data.daily_seed, 4_711)
+
+    assert {:ok, _packets, state} =
+             Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
+
+    state = enter_world(state)
+    assert state.session_data.daily_seed == 4_711
+    assert zone_seed(@world_b, guid) == 4_711
+
+    # The next login sends the day's.
+    state = Connection.leave_world(state)
+    state = log_in(state, Characters.get_character(character.id))
+    assert zone_seed(state.session_data.world_id, guid) == QuestLog.daily_seed()
+  end
+
+  defp zone_seed(world, guid) do
+    {:ok, zone} = InstanceSupervisor.get_or_start_instance(world, 1)
+    :sys.get_state(zone).player_info[guid].quests.seed
   end
 
   for {class, resource, grant} <- [{2, "Volatility", 37.0}, {3, "Psi", 3.0}] do

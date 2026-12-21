@@ -431,8 +431,10 @@ defmodule BezgelorWorld.Instances do
 
   # Entrances on one world: the first positioned one. Entrances on more than one: the first on the character's
   # faction's continent, so nobody is sent to the other faction's; with none there, nil (the bind point, then the
-  # faction's start, follow). With no faction known, the first.
+  # faction's start, follow). With no faction known, the first. An entrance that names its faction (the transports
+  # to Space Station Venture, both in Farside) is for that faction only.
   defp entrance_for(entrances, faction_id) do
+    entrances = Enum.filter(entrances, &(is_nil(faction_id) or &1[:faction_id] in [nil, faction_id]))
     worlds = entrances |> Enum.map(& &1.world_id) |> Enum.uniq()
     continent = Map.get(@faction_continent, faction_id)
 

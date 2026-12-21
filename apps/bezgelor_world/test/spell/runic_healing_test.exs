@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Spell.RunicHealingTest do
   @tier_seven 49_583
   @tier_eight 49_584
   @surged_tier_eight 52_715
+  # "Runic Healing - T4 Buff - Moving": a Proxy row of the heal, on each unit it heals.
+  @buff 69_070
   @position {100.0, 0.0, 100.0}
 
   test "the stationary window begins after the last position change, not a fixed cast snapshot" do
@@ -53,17 +55,27 @@ defmodule BezgelorWorld.Spell.RunicHealingTest do
     assert [%{vital: 15, amount: 16}] = Vital.costs(@tier_seven, stationary)
     assert [%{vital: 15, amount: 16}] = Vital.costs(@tier_eight, %{stationary | auras: []})
 
+    # (Hurt, so that each phase heals the Spellslinger.)
+    [stationary, moving] = for unit <- [stationary, moving], do: %{unit | health: 1}
     {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: @tier_eight}, stationary, 0)
+    assert [{:schedule, _, channel}] = Enum.filter(actions, &match?({:schedule, _, _}, &1))
 
     assert {_, _, _, [10, 16, 16, 10]} =
              Enum.reduce([stationary, moving, moving, stationary], {caster, actions, 0, []}, fn
                unit, {caster, actions, t, costs} ->
                  assert [{:schedule, delay, cast_id}] =
-                          Enum.filter(actions, &match?({:schedule, _, _}, &1))
+                          Enum.filter(actions, &match?({:schedule, _, ^channel}, &1))
 
                  at = t + delay
                  {caster, actions} = Caster.execute(caster, cast_id, unit, at, world())
                  assert [cost] = for({:modify_vital, _, 15, n} <- actions, do: -n)
+
+                 # The phase healed the Spellslinger, who gets the spell's buff, a cast of its own: one for
+                 # each phase, and no other cast.
+                 assert Enum.any?(actions, &match?({:heal, 1, n} when n > 0, &1))
+                 others = for {:schedule, _, id} <- actions, id != channel, do: id
+                 assert for(id <- others, do: caster.pending[id].spell4.id) == [@buff]
+                 assert for({:delayed_cast, _, request} <- actions, do: request) == []
                  {caster, actions, at, costs ++ [cost]}
              end)
   end

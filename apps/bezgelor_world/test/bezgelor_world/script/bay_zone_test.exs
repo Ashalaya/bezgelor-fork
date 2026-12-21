@@ -37,7 +37,9 @@ defmodule BezgelorWorld.Script.BayZoneTest do
         instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}
       )
 
-    player = join(zone, Keyword.get(opts, :player, position: @start))
+    # (level 50, the adventure's level: at level 3 the fifth rival's experience is a level-up, which puts the health
+    # `join/2` gave back to the new level's own)
+    player = join(zone, Keyword.put_new(Keyword.get(opts, :player, position: @start), :character, %{level: 50}))
 
     assert eventually(fn -> public_events(zone)[673] end, 3_000),
            "the adventure did not start: #{inspect(script_errors(zone), limit: 4)} #{inspect(script_list(zone), limit: 6)}"

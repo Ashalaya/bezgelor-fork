@@ -8,13 +8,28 @@
    "public_event_ids": [
     671
    ],
+   "world_ids": [],
+   "vendor_tags": [],
+   "store_tags": [],
+   "provenance": "derived",
+   "basis": "LiveEvent 14; PublicEvent 671 (liveEventIdLifetime 14). The SuperMall (World 3094 Map\\ProtostarWinterfest, public event 679) is owned by the supermall event, not by this one."
+  },
+  {
+   "id": "supermall",
+   "name": "Protostar SuperMall",
+   "live_event_id": 14,
+   "public_event_ids": [],
    "world_ids": [
     3094
    ],
    "vendor_tags": [],
    "store_tags": [],
    "provenance": "derived",
-   "basis": "LiveEvent 14; PublicEvent 671 (liveEventIdLifetime 14); World 3094 Map\\ProtostarWinterfest"
+   "basis": "World 3094 Map\\ProtostarWinterfest and public event 679 (the run of stations, public_event_definitions.json). LiveEvent id shares the Winterfest row 14: derived, not checked against a LiveEvent row of its own. Off by default: no calendar dates; on only by LIVE_EVENTS, a GM's /c holiday supermall on, or a calendar rule of ours.. quest_ids 9829 and 9830 (To the Lofty Outlet, given by Papa Phineas, a Winterfest unit) are the SuperMall's: offered and accepted only while it is on. Already-accepted quests stay in the log.",
+   "quest_ids": [
+    9829,
+    9830
+   ]
   }
  ]
 }

@@ -46,7 +46,9 @@ defmodule BezgelorWorld.HoloCrypt do
 
   An instance whose data places its Holo-Crypts (`routes.holocrypts`, Protogames
   Academy) uses those alone: the player wakes in front of the nearest
-  (`docs/design/designed-values.md`).
+  (`docs/design/designed-values.md`). A station with an `after` objective counts once that
+  objective has succeeded, and one with `until` until that one has (Evil from the Ether: the part of the
+  ship the group has reached and can still walk to).
 
   Returns `{:ok, location, label}` with a teleport location, or nil.
   """
@@ -141,16 +143,23 @@ defmodule BezgelorWorld.HoloCrypt do
           [x, y, z] <- [o["position"]],
           do: {{x / 1, y / 1, z / 1}, location(ctx.world_id, {x / 1, y / 1, z / 1}, 0.0), "a Holo-Crypt of this place"}
 
-    stations(doc, ctx) || nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
+    stations(doc, ctx, succeeded?) ||
+      nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
   end
 
   # The Holo-Crypts the instance's data places (`routes.holocrypts`): the nearest, `wake_m` in front
   # of it and facing away from it (the model's forward is -Z).
-  defp stations(%{"routes" => %{"holocrypts" => %{"stations" => [_ | _] = stations} = crypts}}, ctx) do
+  defp stations(
+         %{"routes" => %{"holocrypts" => %{"stations" => [_ | _] = stations} = crypts}},
+         ctx,
+         succeeded?
+       ) do
     ahead = (crypts["wake_m"] || 0) / 1
 
     candidates =
-      for %{"position" => [x, y, z]} = s <- stations do
+      for %{"position" => [x, y, z]} = s <- stations,
+          s["after"] == nil or succeeded?.(s["after"]),
+          s["until"] == nil or not succeeded?.(s["until"]) do
         yaw = (s["yaw"] || 0) / 1
         at = {Float.round(x - :math.sin(yaw) * ahead, 2), y / 1, Float.round(z - :math.cos(yaw) * ahead, 2)}
         {{x / 1, y / 1, z / 1}, location(ctx.world_id, at, yaw), "the Holo-Crypt of this place"}
@@ -159,7 +168,7 @@ defmodule BezgelorWorld.HoloCrypt do
     nearest(candidates, ctx.position)
   end
 
-  defp stations(_doc, _ctx), do: nil
+  defp stations(_doc, _ctx, _succeeded?), do: nil
 
   @doc """
   The arrival places of a tutorial instance's stages (the `tutorial.locations`

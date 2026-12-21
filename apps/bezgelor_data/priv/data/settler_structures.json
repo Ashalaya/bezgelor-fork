@@ -1,5 +1,20 @@
 {
- "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path.",
+ "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. 'display_spells' names the units for every improvement with that display spell, 'groups' for one improvement group (it goes first). Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path.",
+ "display_spells": [
+  {
+   "spell4_id": 40755,
+   "name": "Bank Box (every hub)",
+   "provenance": "derived",
+   "basis": "Spell4 40755 'Bank Box - Settler Improvement' is the display spell of every bank improvement and of nothing else, and has no effect; Creature2 18838 'Settler Template - Improvement - Digital Bank Box' is the template's bank (activationFlags bit 0, faction 219)",
+   "units": [
+    [
+     18838,
+     0,
+     0
+    ]
+   ]
+  }
+ ],
  "groups": [
   {
    "group_id": 11,
@@ -61,26 +76,13 @@
    ]
   },
   {
-   "group_id": 2618,
-   "name": "Digitally Linked Banking Box (Northern Wilds)",
+   "group_id": 450,
+   "name": "Support Drone Station (Savage Coast)",
    "provenance": "derived",
-   "basis": "Creature2 18838 'Settler Template - Improvement - Digital Bank Box' (display spell 40755 has no effect)",
+   "basis": "Creature2 24925 'Crimson Isle - Support Drone Container - Settler Improvement' (its description names the Crimson Isle improvement; display spell 40503 has no creature)",
    "units": [
     [
-     18838,
-     0,
-     0
-    ]
-   ]
-  },
-  {
-   "group_id": 2619,
-   "name": "Digitally Linked Banking Box (Everstar Grove)",
-   "provenance": "derived",
-   "basis": "Creature2 18838 'Settler Template - Improvement - Digital Bank Box' (display spell 40755 has no effect)",
-   "units": [
-    [
-     18838,
+     24925,
      0,
      0
     ]
