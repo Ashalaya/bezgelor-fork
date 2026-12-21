@@ -41,7 +41,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
       public_events: [Stations.with_finished(Stations.definition(), [@gather])],
       scripts:
         Stations.zone_scripts([
-          {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}
         ]),
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )

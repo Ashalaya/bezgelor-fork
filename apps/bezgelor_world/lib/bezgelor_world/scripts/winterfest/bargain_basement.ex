@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
     * the plushies are put back at their height when the station opens again in the same instance
       (an instance's own units do not come back once taken), and nothing is despawned when it ends.
   """
-  use BezgelorWorld.Script, public_event: 679
+  use BezgelorWorld.Script, map: 3094
 
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.Winterfest.Restock

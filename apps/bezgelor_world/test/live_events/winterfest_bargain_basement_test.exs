@@ -119,8 +119,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
   test "the station's script is bound to the event" do
     assert {BezgelorWorld.Scripts.Winterfest.BargainBasement, nil} in BezgelorWorld.Script.Registry.lookup(
-             :public_event,
-             @event
+             :map,
+             @mall
            )
   end
 

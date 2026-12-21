@@ -56,6 +56,8 @@ defmodule BezgelorWorld.MallRunStations do
 
   @event 679
   @mall 3094
+  # The greeter's place, far from the Bargain Basement (a step over 20 m is a relocation).
+  @far_from_the_store {560.9, -908.1, 119.0}
 
   @path "apps/bezgelor_world/test/support/mall_run_stations.ex"
 
@@ -222,12 +224,12 @@ defmodule BezgelorWorld.MallRunStations do
   @doc "The registry: station id => what plays it."
   def registry do
     %{
-      # The Bargain Basement: the gather in front of the store, then forty plushies, each used
-      # where it stands (a plushie shies from a shopper, so the player goes to each one in turn). Its
-      # clock (4608) costs only its bonus, so the station has no time goal and no loss.
+      # The Bargain Basement: the gather in front of the store, then forty plushies, each taken by
+      # running through it (they float and do not flee). Its clock (4608) costs only its bonus, so the
+      # station has no time goal and no loss.
       4609 => %{
         name: "Bargain Basement",
-        scripts: [],
+        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}],
         win: &win_bargain/3
       },
       # The Ferris Wheel Heights: the gather at its marker opens the station's objectives; the
@@ -365,8 +367,9 @@ defmodule BezgelorWorld.MallRunStations do
     assert length(plushies) >= 40, "only #{length(plushies)} Golden Plushies stand in the store"
 
     for unit <- Enum.take(plushies, 40) do
+      # From far away: a step over 20 m counts only where it ends, so no other plushie is taken on the way.
+      move(zone, player, @far_from_the_store)
       move(zone, player, unit.entity.position)
-      Instance.activate_unit(zone, player, unit.entity.guid, :plain)
     end
 
     await_status(zone, @plushies, :succeeded, 15_000)

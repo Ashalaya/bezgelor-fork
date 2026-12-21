@@ -53,7 +53,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       public_events: [Stations.with_finished(Stations.definition(), [@gather])],
       scripts:
         Stations.zone_scripts([
-          {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil}
         ]),
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
     )
@@ -92,7 +92,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, step}])
   end
 
-  defp plushies(zone), do: creatures_of(zone, @plushie, {0.0, 0.0, 0.0}, 100_000.0)
+  # The plushies that stand (a taken one is despawned).
+  defp plushies(zone) do
+    zone
+    |> creatures_of(@plushie, {0.0, 0.0, 0.0}, 100_000.0)
+    |> Enum.reject(&Map.get(&1, :despawned, false))
+  end
 
   # The plushies' places, `n` of them from the lowest, as they stand now.
   defp places(zone), do: for(unit <- plushies(zone), do: {unit.entity.guid, unit.entity.position})
@@ -101,6 +106,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   defp collect(zone, player, spots) do
     for {_guid, spot} <- spots do
       taken = objective(zone, @plushies).count
+      # From far away (a step over 20 m is a relocation: only where it ends counts), so that the way
+      # from one plushie to the next takes no other.
+      move(zone, player, wl(@entry))
       move(zone, player, spot)
 
       assert eventually(fn -> objective(zone, @plushies).count == taken + 1 end, 3_000),
@@ -212,13 +220,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   end
 
   defp standing_heights(zone) do
-    for(unit <- plushies(zone), not Map.get(unit, :despawned, false), do: elem(unit.entity.position, 1))
+    for(unit <- plushies(zone), do: elem(unit.entity.position, 1))
     |> Enum.sort()
   end
 
   defp placed_heights do
     for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == @plushie, do: s.position)
-    |> Enum.map(&elem(List.to_tuple(&1), 1))
+    |> Enum.map(&elem(&1, 1))
     |> Enum.sort()
   end
 
