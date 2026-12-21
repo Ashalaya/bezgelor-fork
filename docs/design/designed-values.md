@@ -18706,7 +18706,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   "follow retail", owner's decision 20 Dec 2026; it replaces 10 ColdCash per station won and 25 for the Main Event on
   this branch). The 679 entry's `run.reward` holds the amounts by medal; `PublicEvent.Run.payout/2` gives the reward
   actions and the zone hands them to the ordinary reward path. No daily limit; nothing is stored.
-  - **ColdCash by medal, gold 30, silver 20, bronze 10.** Gold 30 and silver 20 are **seen**: the recorded runs show
+  - **ColdCash by medal, gold 30, silver 20, bronze 10.** A run pays the medal it ends with (the group's points). Gold 30 and silver 20 are **seen**: the recorded runs show
     "You've earned Gold rewards!" with 30 and "You've earned Silver rewards!" with 20, all at once when the last boss
     dies, nothing per station. **Bronze 10 is a guess**: no recording shows a bronze run.
   - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
@@ -18723,16 +18723,19 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
     1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
     does not add.
-  - **Thresholds: our choice inside the recorded bracket.** `threshold_shares` is bronze 20, silver 60, gold 80 (percent of
-    the run's bonus points, on top of the Main Event's 300). Gold at 80 is the choice (the bracket is above 1,400 and at or
-    below 1,700 of a 1,800 maximum; run A got gold with 1,700 and missed 100). With the five open stations' 1,400 bonus
-    points the thresholds are 580, 1,140 and 1,420. The five recorded runs fit: A and I (1,700) gold; C (1,400), B (1,300)
-    and E (1,200 to 1,400) silver. Silver 60 and bronze 20 are not from the rows.
+  - **Thresholds: our choice inside the recorded bracket, for the stations that are open now.** `threshold_shares` is
+    bronze 20, silver 60, gold 80 (percent of the run's bonus points, on top of the Main Event's 300, rounded up). Gold at
+    80 is the choice. The recordings bracket gold for the five-station runs they show (above 1,400 and at or below 1,700
+    of a 1,800 maximum; run A got gold with 1,700 and missed 100); that bracket is not checked against the three stations
+    open now. Silver 60 and bronze 20 are not from the rows.
     The pool is the run's own: its opening, the stations it drew that are on `run.finished`, and its Main Event, with the
-    objectives that open beside them or are offered by them (`Run.scoring_ids/1`). Five finished stations give 1,400 bonus
-    points (the client's medalPointValue rows, summed from the definition: 4566 100, 4568 100, 4502 to 4505 25 each, 4601 100,
-    4608 100, 4572 100, 4527 100, 4525 100, 4602 200, 4488 100, 4489 100, 4559 200). The definition's top-level `bonus` list is
-    not used (679 has none). Batteries (4562) is not finished, so it is never in the pool.
+    objectives that open beside them or are offered by them (`Run.scoring_ids/1`). The three finished stations (the
+    Ferris Wheel Heights 4567, Shop Till You Drop 4603, Doorbuster 4537) score 900 bonus points: the steps 4566 100,
+    4601 100, 4502 to 4505 25 each; the goals 4488 100, 4489 100 (the Ferris Wheel's offers), 4602 200 (beside the Shop's
+    4601) and 4559 200 (offered by the Doorbuster's 4502). The Main Event is 300, so the maximum is 1,200 and the
+    thresholds are 480 (bronze), 840 (silver) and 1,020 (gold). The client's medalPointValue rows are the points. The
+    definition's top-level `bonus` list is not used (679 has none). Stations not finished (Batteries 4562, AutoMania
+    4526, the Basement 4609, Chain Store 4615) are never in the pool, and their goals are not scored.
   A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
   of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
   is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left

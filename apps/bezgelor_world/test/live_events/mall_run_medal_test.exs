@@ -297,10 +297,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     end
   end
 
-  # The pool is the drawn run's finished stations' goals and nothing else. Closed stations' goals (Chain Store,
-  # Fire Sale, Deals, BOGO, Batteries, Slashing Prices, Last One in Stock) are event objectives but not in the
-  # run's pool, so they never count toward a threshold.
-  @closed_goals [4509, 4539, 4540, 4543, 4570, 4571, 4646, 4647, 4542, 4476, 4484, 4475, 4481, 5122, 4645, 4480, 4479]
+  # The pool is the drawn run's finished stations' goals and nothing else. Stations that are not finished (the
+  # Basement, AutoMania, Chain Store, Fire Sale, Deals, BOGO, Batteries, Slashing Prices, Last One in Stock) are
+  # event objectives but not in the run's pool, so their goals never count toward a threshold. The open list is
+  # the goals of the three finished stations (4567, 4603, 4537) and the Main Event: when a station opens, its goals
+  # move from the closed list to the open one.
+  @closed_goals [4509, 4539, 4540, 4543, 4570, 4571, 4646, 4647, 4542, 4476, 4484, 4475, 4481, 5122, 4645, 4480, 4479,
+                 4608, 4572, 4527, 4525, 4568]
 
   test "the pool is the drawn finished stations' goals: no goal of a station the run did not draw counts" do
     drawn = Run.draw(definition(), 1)
@@ -310,7 +313,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
       refute id in pool, "closed goal #{id} is in the pool of the run"
     end
 
-    for id <- [4608, 4572, 4488, 4489, 4527, 4525, 4602, 4559, 4566, 4601, 4502, 4503, 4504, 4505, 4568, 4577] do
+    for id <- [4488, 4489, 4602, 4559, 4566, 4601, 4502, 4503, 4504, 4505, 4577] do
       assert id in pool, "open goal #{id} is missing from the pool"
     end
   end
