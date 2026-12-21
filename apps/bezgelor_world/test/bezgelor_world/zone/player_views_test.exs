@@ -81,6 +81,9 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
 
   defp count(messages, id, opcode), do: length(for {:sent, ^id, ^opcode, _} <- messages, do: 1)
 
+  # A movement packet for a unit: a ServerEntityCommand starts with the unit's guid.
+  defp command(unit), do: <<unit::little-32, 1, 2, 3>>
+
   defp move(zone, id, position) do
     Instance.player_moved(zone, guid(id), position, nil)
     :ok = Instance.sync_player_views(zone)
@@ -149,7 +152,7 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
       enter(zone, 3, {1_000.0, 0.0, 0.0})
       drain()
 
-      VisibilityBroadcaster.broadcast_player_movement(guid(1), <<1, 2, 3>>, world, 1)
+      VisibilityBroadcaster.broadcast_player_movement(guid(1), command(guid(1)), world, 1)
       sent = drain()
 
       assert count(sent, 2, :server_entity_command) == 1
@@ -198,7 +201,7 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
       assert guids(sent, 3, :server_entity_destroy) == [guid(1)]
       assert guids(sent, 1, :server_entity_destroy) == [guid(3)]
 
-      VisibilityBroadcaster.broadcast_player_movement(guid(1), <<1>>, elem(zone, 0), 1)
+      VisibilityBroadcaster.broadcast_player_movement(guid(1), command(guid(1)), elem(zone, 0), 1)
       assert count(drain(), 3, :server_entity_command) == 0
     end
 
@@ -291,7 +294,7 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
       assert Enum.sort(guids(sent, 3, :server_entity_create)) == Enum.sort([guid(1), guid(2)])
       assert Enum.sort(guids(sent, 1, :server_entity_create)) == Enum.sort([guid(2), guid(3)])
 
-      VisibilityBroadcaster.broadcast_player_movement(guid(1), <<1, 2, 3>>, world, 1)
+      VisibilityBroadcaster.broadcast_player_movement(guid(1), command(guid(1)), world, 1)
       sent = drain()
       assert count(sent, 2, :server_entity_command) == 1
       assert count(sent, 3, :server_entity_command) == 1

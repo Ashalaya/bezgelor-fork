@@ -161,11 +161,15 @@ end
 
 relay_run = fn ->
   before = :counters.get(counter, 1)
-  data = :binary.copy(<<0>>, 60)
+  # (An entity command starts with the guid of the unit it moves, which the zone checks: here the player's own.)
+  relayed = for p <- players, do: {p.guid, <<p.guid::little-32, 0::size(56)-unit(8)>>}
 
   {t, _} =
     :timer.tc(fn ->
-      for _ <- 1..relays, p <- players, do: Instance.relay_from_player(zone, p.guid, :server_entity_command, data)
+      for _ <- 1..relays,
+          {guid, data} <- relayed,
+          do: Instance.relay_from_player(zone, guid, :server_entity_command, data)
+
       :ok = Instance.sync_player_views(zone)
     end)
 
