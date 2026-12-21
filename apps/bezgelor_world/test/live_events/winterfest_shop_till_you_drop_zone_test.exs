@@ -86,6 +86,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   @meter 249
   @speed_pad 68_923
   @speed_aura 80_273
+  @speed_boost 78_054
   @normal_cast_ms 2_000
 
   setup do
@@ -190,6 +191,23 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
   end
 
   defp load_slows(zone, guid), do: Enum.filter(auras(zone, guid), &(&1 in @load_slows))
+
+  # The modifier an aura of the player carries (a UnitPropertyModifier's property and percentage), or nil.
+  defp modifier_of(zone, guid, spell) do
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+
+    pid
+    |> :sys.get_state()
+    |> get_in([:player_info, guid, :auras])
+    |> Kernel.||(%{})
+    |> Map.values()
+    |> Enum.find(&(&1.spell4_id == spell))
+    |> case do
+      nil -> nil
+      aura -> aura.modifier
+    end
+  end
 
   # A pickup's slow is applied a moment after the gift leaves the floor: wait for it.
   defp await_aura(zone, guid, spell) do
@@ -777,6 +795,41 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert eventually(fn -> @speed_aura not in auras(zone, player) end, 5_000),
            "the speed aura outlived the station: #{inspect(auras(zone, player))}"
 
+    assert script_errors(zone) == []
+  end
+
+  test "the load's slow is the client's move-speed modifier: 0.85 with a heavy gift, 0.95 with a light one",
+       %{id: id} do
+    zone = zone(4_319)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_aura(zone, player, @heavy_slow)
+
+    # Spell4 77927 (Heavy Hardware - Heavy Slow): a percentage on property 100, the move-speed multiplier.
+    modifier = modifier_of(zone, player, @heavy_slow)
+    assert modifier.property == 100, "the heavy slow does not modify the move speed: #{inspect(modifier)}"
+    assert_in_delta modifier.percentage, 0.85, 0.001
+
+    assert script_errors(zone) == []
+  end
+
+  test "a speed pad's boost: a shopper who steps into the pad's reach gets the client's Speed Boost (78054), 1.5 move speed",
+       %{id: id} do
+    zone = zone_with_pads(4_315)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [pad | _] = floor(zone, @speed_pad)
+    move(zone, player, pad.entity.position)
+    await_aura(zone, player, @speed_boost)
+
+    # Spell4 78054 (Speed Boost - KLW): a percentage 1.5 on property 100, for its 5 s.
+    modifier = modifier_of(zone, player, @speed_boost)
+    assert modifier.property == 100, "the boost does not modify the move speed: #{inspect(modifier)}"
+    assert_in_delta modifier.percentage, 1.5, 0.001
     assert script_errors(zone) == []
   end
 end
