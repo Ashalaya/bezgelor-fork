@@ -3745,8 +3745,8 @@
       "handled": 132,
       "no_event": 0,
       "rows": 207,
-      "scripted": 9,
-      "unhandled": 66
+      "scripted": 11,
+      "unhandled": 64
     },
     "no_definition": {
       "events": 338,
@@ -3769,8 +3769,8 @@
       "handled": 193,
       "no_event": 0,
       "rows": 258,
-      "scripted": 7,
-      "unhandled": 58
+      "scripted": 10,
+      "unhandled": 55
     }
   },
   "public_event_objectives": {
@@ -4440,7 +4440,7 @@
       ]
     },
     "5": {
-      "also_scripted": 0,
+      "also_scripted": 1,
       "errors": [],
       "handled": 23,
       "no_event": 18,
@@ -4449,8 +4449,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 131,
-      "unhandled_count": 896,
+      "scripted": 136,
+      "unhandled_count": 891,
       "unhandled_sample": [
         35,
         36,
