@@ -33,4 +33,10 @@ defmodule BezgelorWorld.Zone.SpeedPadsScriptGateTest do
     assert ScriptHooks.pad_open?(open, @shop_pad)
     refute ScriptHooks.pad_open?(shut, @shop_pad)
   end
+
+  test "with no script running, the Shop's pad stays closed; an ordinary pad is open as before" do
+    assert SpeedPads.open?(%{}, %{creature_id: @shop_pad, script_opened: true}) == false
+    assert SpeedPads.open?(%{}, %{creature_id: @ordinary_pad, script_opened: false}) == true
+    assert SpeedPads.open?(%{}, %{creature_id: @ordinary_pad}) == true
+  end
 end

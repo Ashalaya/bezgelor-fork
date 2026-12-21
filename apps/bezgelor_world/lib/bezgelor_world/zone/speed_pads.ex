@@ -381,12 +381,22 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
+  @doc """
+  Whether the pad may fire now. A pad whose record says `script_opened` fires only while a running
+  script opens it (`ScriptHooks.pad_open?/2`, closed with none running); every other pad is open.
+  """
+  @spec open?(map(), map()) :: boolean()
+  def open?(state, %{script_opened: true} = pad),
+    do: BezgelorWorld.Zone.ScriptHooks.pad_open?(state, pad.creature_id)
+
+  def open?(_state, _pad), do: true
+
   # The pads that fire for this player, each where it is now: a hoverboard pad or holoring for a
   # mounted rider, a touch pickup for anyone, an Explorer's marker for an Explorer.
   defp for_player(state, pads, info, now) do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
-        BezgelorWorld.Zone.ScriptHooks.pad_open?(state, pad.creature_id),
+        open?(state, pad),
         path_matches?(Map.get(pad, :path), info),
         located = located(state, pad, now),
         located != nil,
@@ -515,6 +525,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         position: pad_position(creature, height),
         radius: radius(creature_id),
         cooldown_ms: cooldown(spell4_id),
+        script_opened: Map.get(record, :script_opened) == true,
         kind: Map.get(record, :kind),
         on_foot: Map.get(record, :on_foot) == true,
         moving: Map.get(record, :moving) == true,
