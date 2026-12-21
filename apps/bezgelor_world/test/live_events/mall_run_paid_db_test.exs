@@ -321,14 +321,16 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     model = BezgelorWorld.Inventory.remove_count(model, @filler, 1, :quest)
     {:ok, _} = BezgelorWorld.Inventory.commit(model)
 
-    ctx = %{character_id: id, at_mailbox?: fn _unit -> true end}
+    ctx = %{character_id: id, character_name: character.name, at_mailbox?: fn _unit -> true end}
 
-    assert {:ok, _} =
-             BezgelorWorld.Mail.take_attachment(ctx, %{
-               mail_id: mail.id,
-               index: attachment.index,
-               mailbox_unit_id: 1
-             })
+    packets =
+      BezgelorWorld.Mail.take_attachment(ctx, %{
+        mail_id: mail.id,
+        index: attachment.index,
+        mailbox_unit_id: 1
+      })
+
+    assert %{result: :ok} = List.last(packets), "the attachment was not taken: #{inspect(packets)}"
 
     assert eventually(fn -> bag_count(id) == 1 end, 5_000) ||
              flunk("the claimed bag is not in the bags")
