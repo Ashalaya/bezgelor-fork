@@ -275,7 +275,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert first
 
     # Out, and in again: the run the zone starts is a fresh draw (`Run.draw_again/3`).
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert eventually(fn -> running(zone) == nil end, 5_000)
 
@@ -320,7 +320,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert unit == exit_unit.entity.guid
 
     # Out: the zone sees the player leave, and the run ends with them.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -347,7 +347,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
 
     # Away before the greeting, and gone.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -383,7 +383,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert %{status: :active} = objective(zone, @greeter)
 
     # Leaving from there ends it, and the next arrival starts over.
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -423,22 +423,49 @@ defmodule BezgelorWorld.LiveEvents.MallRunFlowTest do
     assert script_errors(zone) == []
   end
 
-  test "a shopper who does not come back from the loading screen leaves no run behind" do
+  # A crash or a lost connection is no leaving: the instance, and the run in it, waits for a relog
+  # (`Instances.Rules.empty_unload_ms/0`, as every instance does).
+  test "a shopper alone in the mall who loses the connection finds the run again" do
     zone = zone()
-    player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    conn = connection()
+    player = enter(zone, conn, position: wl(47_085), character: [level: 20])
     move(zone, player, wl(@greeter_marker))
     assert eventually(fn -> match?(%{status: :succeeded}, objective(zone, @greeter)) end, 5_000)
+    before = for o <- running(zone).objective_states, do: {o.id, o.status}
 
-    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player, true)
-    assert running(zone)
+    Process.unlink(conn)
+    Process.exit(conn, :kill)
+    assert eventually(fn -> running(zone) == nil or running(zone).members == 0 end, 5_000)
+    assert running(zone), "the run ended when its only shopper lost the connection"
 
-    # The mall looks again a minute later; the look is made by hand here.
-    trigger(zone, "ProtostarWinterfestMapScript", :on_timer, [:returned, nil])
+    assert ^player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    _ = Instance.info(zone)
+    assert running(zone).members == 1
+    assert before == for(o <- running(zone).objective_states, do: {o.id, o.status})
+
+    # Back inside, a real leaving ends the run as before.
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
 
     assert eventually(fn -> running(zone) == nil end, 5_000),
            "the run outlived its shopper: #{inspect(running(zone))}"
 
-    enter(zone, connection(), position: wl(47_085), character: [level: 20])
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who leaves does not end the run of one who is loading" do
+    zone = zone()
+    a = enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+    b = enter(zone, connection(), id: 7_102, position: wl(47_085), character: [level: 20])
     assert eventually(fn -> match?(%{status: :active}, objective(zone, @greeter)) end, 5_000)
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, a, true)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, b)
+    _ = Instance.info(zone)
+    assert running(zone), "the leaver took the run of the shopper who was loading"
+
+    assert ^a = enter(zone, connection(), id: 7_101, position: wl(47_085), character: [level: 20])
+    _ = Instance.info(zone)
+    assert running(zone).members == 1
+    assert script_errors(zone) == []
   end
 end
