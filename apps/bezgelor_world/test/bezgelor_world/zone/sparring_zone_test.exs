@@ -22,6 +22,10 @@ defmodule BezgelorWorld.Zone.SparringZoneTest do
     Application.put_env(:bezgelor_world, :sparring, true)
     on_exit(fn -> Application.put_env(:bezgelor_world, :sparring, false) end)
 
+    # The fighters are marked when the zone loads (`Sparring.mark/1`): a Northern Wilds another test left
+    # running loaded with sparring off, so this test starts its own.
+    InstanceSupervisor.stop_instance(@world, 1)
+
     {:ok, _pid} =
       InstanceSupervisor.start_instance(@world, 1, %{id: @world, name: "Northern Wilds"})
 
@@ -102,8 +106,14 @@ defmodule BezgelorWorld.Zone.SparringZoneTest do
     do_wait_for_creatures(zone, deadline)
   end
 
+  # A zone that still loads answers nothing (it reads its spawns first): that is a "not yet", not a failure.
   defp do_wait_for_creatures(zone, deadline) do
-    creatures = creatures(zone)
+    creatures =
+      try do
+        creatures(zone)
+      catch
+        :exit, {:timeout, _} -> %Creatures{}
+      end
 
     cond do
       Enum.any?(Creatures.list(creatures), &Map.has_key?(&1, :spar_partner)) ->

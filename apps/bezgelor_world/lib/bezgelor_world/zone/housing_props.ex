@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorWorld.Housing.Props
+  alias BezgelorWorld.Quest.ResidenceSteps
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -78,6 +79,9 @@ defmodule BezgelorWorld.Zone.HousingProps do
       faction2: 0,
       respawn_time_ms: 0,
       designed: true,
+      # The home's own bit in a housing quest step's mask (BezgelorWorld.Quest.ResidenceSteps): the
+      # client reads it to tell the home the player has sung in from the ones still to visit.
+      quest_checklist_idx: ResidenceSteps.bit(r.id),
       housing: %{residence_id: r.id, decor: decor_id, kind: :prop}
     }
 

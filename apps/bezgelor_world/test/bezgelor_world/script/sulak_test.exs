@@ -54,6 +54,9 @@ defmodule BezgelorWorld.Script.SulakTest do
   defp list(_), do: nil
   defp boss_health(zone, guid), do: Instance.get_creature(zone, guid).entity.health
 
+  # The boss is done with its last cast (the runner holds every other ability back until then).
+  defp free?(zone, guid), do: (Map.get(Instance.get_creature(zone, guid), :casting_until) || 0) <= System.monotonic_time(:millisecond)
+
   defp fight(offsets) do
     boss = Map.fetch!(Registry.world_bosses(), @slug)
     abilities = Enum.map(boss.encounter.abilities, &%{&1 | first_ms: 3_600_000, every_ms: nil, jitter_ms: 0})
@@ -121,9 +124,11 @@ defmodule BezgelorWorld.Script.SulakTest do
     fire(zone, guid, :binding)
     assert_action(zone, {:cast, _, 84_102, _})
 
-    fire(zone, guid, call)
-    fire(zone, guid, call)
-    fire(zone, guid, call)
+    for n <- 2..4 do
+      assert eventually(fn -> free?(zone, guid) end, 4_000), "free for call #{n}"
+      fire(zone, guid, call)
+    end
+
     Process.sleep(500)
     assert length(near(zone, @burster, boss)) + length(near(zone, @binder, boss)) == 8
     assert encounter_state(zone, guid).calls == 4

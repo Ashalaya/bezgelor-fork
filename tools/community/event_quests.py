@@ -3,8 +3,8 @@
 Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_events.py`. The rule is the server's
 (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`, `paired_event?/1`, `event_runs_for_quest?/1`):
 
-  run       the event has a definition and runs where the quest is done: an open-world event, or an instanced
-            one whose world is one of the worlds of the quest's map markers and receiver;
+  run       the event has a definition and runs where the quest is done: its world is one of the worlds of the
+            quest's map markers and receiver;
   stand-in  the server runs no event for it and the objective has a map marker: being in the marker completes it
             (designed stand-in, docs/design/designed-values.md, Quests);
   paired    no event and no marker: the objective completes with the one before it;
@@ -14,7 +14,8 @@ Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_event
             event in a world that is none of the quest's is stood in for by the marker like an event the server
             does not run, at any level (In Too Deep names a step of the Hycrest Insurrection; Dark Moodie Magic
             the Skullcano dungeon), and without a marker it is paired; so with a definition this status is not
-            reached. An open-world event above the quest's level is unserved too.
+            reached. An open-world event of another world (Breaking and Entering, Whitevale, names the Bloodfire
+            Arena of Deradune) or above the quest's level is unserved too.
 
 Reads only apps/bezgelor_data/priv/data; no network.
 """
@@ -81,10 +82,12 @@ class Tables:
 
 
 def unserved(t, quest, pe, worlds, instanced):
-    """BezgelorWorld.Quest.ObjectiveRules.unserved?/1: an instanced event of a world that is none of the quest's (at any
-    level, #2020), or an open-world event whose table minimum level is above the quest's level (#343)."""
+    """BezgelorWorld.Quest.ObjectiveRules.unserved?/1: an event of a world that is none of the quest's (at any level,
+    #2020), or an open-world event whose table minimum level is above the quest's level (#343)."""
+    if worlds and pe['worldId'] not in worlds:
+        return True
     if instanced:
-        return bool(worlds) and pe['worldId'] not in worlds
+        return False
     level = quest.get('conLevel') or 0
     low = pe.get('minPlayerLevel') or 0
     return low > 0 and level < low

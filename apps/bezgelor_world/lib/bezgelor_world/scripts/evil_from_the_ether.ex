@@ -18,6 +18,28 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   the Shade's bridge phase has begun. A player who dies after the bridge has begun
   loses it too: a death is a hit by something, and the portal is not the only
   damage on the bridge.
+
+  ## The portals
+
+  The hall's portal (71132) and the bridge's three large portals (71221) are destroyed
+  by killing the Tethered Organisms round them (retail footage: "Kill the Tethered
+  Organisms to destroy the portal", the bridge's bar counts portals: 33%, 66%, done).
+  The organisms (71133, veteran 71135) are spawns of the instance document; each is
+  linked to the nearest portal when it comes into the zone and holds a beam to it
+  (Spell4 81640, "Etheric Beam - Being to Portal"). When the last organism of a portal
+  is gone, killed or taken out of the zone any other way, the portal dies, and its death
+  counts for the step (4921, 4923): a portal cannot stay standing for good with nothing
+  left to kill. No player is on the portal's threat list, so a kill credit of the event's
+  definition would never come; the script counts it. The portal itself cannot be targeted (designed).
+
+  ## The way back to the group
+
+  No walk leads from Captain Weir's ship to the parts of the Shade the group was taken to
+  (the Medical Bay, the upper deck): the event moves the group there once. A player who is on
+  the ship later (one who joins late, or `/c stuck`) is taken after it, to the last place the group has
+  reached (`routes.holocrypts` of the instance data): two seconds after they enter the map there,
+  or as soon as they step into the ship's airlock, as the group did. Not once the group is back on the ship.
+  Those who die wake at the nearest of the same places (`BezgelorWorld.HoloCrypt`).
   """
   use BezgelorWorld.Script, map: 3404
 
@@ -27,6 +49,24 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @dont_get_hit 4942
   # Etheric Burst (Spell4 81986) and its veteran version (82773): the portal's burst, cast by the portal on itself.
   @etheric_burst [81_986, 82_773]
+  @organisms [71_133, 71_135]
+  @portals [71_132, 71_221]
+  # The portals' steps: the hall's one portal, the bridge's three.
+  @hall_step 4921
+  @bridge_step 4923
+  # Etheric Beam - Being to Portal: the tether between an organism and its portal (a channel of one second).
+  @beam 81_640
+  # The way back to the group (designed): the ship's start and airlock, and the objective that takes the group back there.
+  @ship {-438.36, -845.09, 118.85}
+  @ship_radius 100.0
+  @airlock {-397.61, -842.03, 119.84}
+  @airlock_radius 8.6
+  @returned 4927
+  # The event itself moves the group as a place is reached; only after that are stragglers looked for, each at most once in @again_ms.
+  @settle_ms 10_000
+  @again_ms 15_000
+  @arrive_ms 2_000
+  @look_ms 1_000
 
   @doc "The expedition's public event."
   def public_event, do: @public_event
@@ -36,8 +76,109 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
     instance = BezgelorWorld.Script.Context.instance(ctx)
 
     {[{:public_event, :start, @public_event}, {:log, :info, "Evil from the Ether started (#{inspect(instance && instance.owner)})"}],
-     %{bridge: false}}
+     %{bridge: false, links: %{}}}
   end
+
+  # A Tethered Organism comes into the zone: it is tied to the nearest portal and holds a beam to it. A portal
+  # comes into the zone: it cannot be targeted.
+  @impl true
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid, position: position}, ctx) when id in @organisms do
+    case nearest_portal(ctx, position) do
+      nil ->
+        :ok
+
+      portal ->
+        links = Map.put(links(ctx), guid, portal.guid)
+        {[{:cast, guid, @beam, portal.guid, [repeat_ms: 1_000]}], Map.put(state(ctx) || %{}, :links, links)}
+    end
+  end
+
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: guid}, _ctx) when id in @portals,
+    do: [{:set_flags, guid, %{untargetable: true}}]
+
+  # A player enters once the group has left the ship: they are taken after it, when their client is in the world.
+  def on_add_to_map(%{type: :player, guid: guid}, ctx) do
+    if place(ctx), do: [{:timer, {:follow, guid}, @arrive_ms}], else: :ok
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # The group has reached a place of the Shade, or is on its way back to the ship.
+  @impl true
+  def on_public_event_objective(@public_event, @returned, :succeeded, _count, ctx),
+    do: {[], (state(ctx) || %{}) |> Map.delete(:place) |> Map.put(:returned, true)}
+
+  def on_public_event_objective(@public_event, objective, :succeeded, _count, _ctx) do
+    if reached(objective), do: [{:timer, {:reached, objective}, @settle_ms}], else: :ok
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  @impl true
+  def on_timer({:reached, objective}, _data, ctx) do
+    state = state(ctx) || %{}
+
+    cond do
+      state[:returned] -> :ok
+      state[:place] -> {[], Map.put(state, :place, reached(objective))}
+      true -> {[{:timer, :airlock, @look_ms}], Map.put(state, :place, reached(objective))}
+    end
+  end
+
+  def on_timer({:follow, guid}, _data, ctx) do
+    case Context.player(ctx, guid) do
+      %{} = player -> follow(Enum.filter([player], &near?(&1, @ship, @ship_radius)), ctx)
+      nil -> :ok
+    end
+  end
+
+  def on_timer(:airlock, _data, ctx) do
+    if place(ctx) do
+      {actions, state} = follow(Enum.filter(Context.players(ctx), &near?(&1, @airlock, @airlock_radius)), ctx)
+      {[{:timer, :airlock, @look_ms} | actions], state}
+    else
+      :ok
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # These players are taken to the place the group has reached.
+  defp follow(players, ctx) do
+    state = state(ctx) || %{}
+    now = Context.now(ctx)
+    followed = Map.reject(state[:followed] || %{}, fn {_guid, at} -> now - at >= @again_ms end)
+
+    case state[:place] do
+      %{position: position, yaw: yaw} ->
+        guids = for %{guid: guid, alive?: true} <- players, not is_map_key(followed, guid), do: guid
+        to = %{world_id: 3404, position: position, rotation: {yaw, 0.0, 0.0}}
+        {for(guid <- guids, do: {:teleport, guid, to}), Map.put(state, :followed, Map.merge(followed, Map.new(guids, &{&1, now})))}
+
+      _ ->
+        {[], state}
+    end
+  end
+
+  defp near?(%{position: at}, place, radius), do: Context.distance(at, place) <= radius
+  defp place(ctx), do: (state(ctx) || %{})[:place]
+
+  # The place an objective reaches (`routes.holocrypts` of the instance data, `after`), or nil.
+  defp reached(objective) do
+    stations = get_in(BezgelorData.Instances.for_world(3404) || %{}, ["routes", "holocrypts", "stations"]) || []
+
+    Enum.find_value(stations, fn
+      %{"after" => ^objective, "position" => [x, y, z]} = s -> %{position: {x / 1, y / 1, z / 1}, yaw: (s["yaw"] || 0) / 1}
+      _ -> nil
+    end)
+  end
+
+  # An organism that leaves the zone without being killed (despawned) counts as gone: its portal must not stay up.
+  @impl true
+  def on_remove_from_map(%{type: :creature, creature_id: id, guid: guid}, ctx) when id in @organisms,
+    do: organism_gone(guid, ctx)
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_signal(:bridge, _data, ctx), do: {[], Map.put(state(ctx) || %{}, :bridge, true)}
@@ -50,6 +191,16 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
   @impl true
+  def on_unit_death(%{type: :creature, creature_id: id, guid: guid}, _killer, ctx) when id in @organisms,
+    do: organism_gone(guid, ctx)
+
+  # (Katja's Etheric Burst opens the same small portal later: only the hall's, before the bridge has begun, counts)
+  def on_unit_death(%{type: :creature, creature_id: 71_132}, _killer, ctx),
+    do: if((state(ctx) || %{})[:bridge], do: :ok, else: [{:public_event, :advance, @public_event, @hall_step, 1}])
+
+  def on_unit_death(%{type: :creature, creature_id: 71_221}, _killer, _ctx),
+    do: [{:public_event, :advance, @public_event, @bridge_step, 1}]
+
   def on_unit_death(%{type: :player}, _killer, ctx) do
     if (state(ctx) || %{})[:bridge], do: [{:public_event, :fail, @public_event, @dont_get_hit}], else: :ok
   end
@@ -66,6 +217,35 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   end
 
   def on_creature_spell(_caster, _spell4_id, _hit, _ctx), do: :ok
+
+  defp links(ctx), do: (state(ctx) || %{})[:links] || %{}
+
+  # The nearest standing portal to a position (the organisms are placed round their portal).
+  defp nearest_portal(ctx, position) do
+    @portals
+    |> Enum.flat_map(&Context.creatures(ctx, &1))
+    |> Enum.min_by(&Context.distance(&1.position, position), fn -> nil end)
+  end
+
+  # One organism is gone (killed or removed): when it was the last of its portal's, the portal dies.
+  defp organism_gone(guid, ctx) do
+    case Map.pop(links(ctx), guid) do
+      {nil, _links} ->
+        :ok
+
+      {portal, links} ->
+        state = Map.put(state(ctx) || %{}, :links, links)
+        standing? = Enum.any?(links, fn {organism, p} -> p == portal and alive?(ctx, organism) end)
+        if standing?, do: {[], state}, else: {[{:kill, portal}], state}
+    end
+  end
+
+  defp alive?(ctx, guid) do
+    case Context.creature(ctx, guid) do
+      %{alive?: alive?} -> alive?
+      nil -> false
+    end
+  end
 end
 
 defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
@@ -95,7 +275,13 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @schematics 71821
 
   @impl true
-  def on_public_event_phase(phase, _ctx), do: Expedition.phase_actions(@world, phase) ++ special(phase)
+  def on_public_event_phase(phase, ctx), do: Expedition.phase_actions(@world, phase, difficulty(ctx)) ++ special(phase)
+
+  # Prime (veteran) runs: the instance's difficulty 1 (the veteran Creature2 rows where the document has them).
+  defp difficulty(ctx) do
+    instance = BezgelorWorld.Script.Context.instance(ctx)
+    if ((instance && instance[:difficulty]) || 0) == 1, do: :veteran, else: :normal
+  end
 
   defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
   defp special(16), do: [{:teleport, :players, {:world_location, @upper_deck}}]

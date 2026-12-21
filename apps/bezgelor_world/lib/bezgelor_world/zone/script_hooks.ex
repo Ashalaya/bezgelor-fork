@@ -258,7 +258,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)
 
-  @doc "A player died: player on_death, map on_unit_death."
+  @doc """
+  A player died: player on_death, map on_unit_death, and the scripts of the zone's running public
+  events `on_death(player, killer, ctx)` (a station's shopper drops its load).
+  """
   def player_died(state, guid, killer, effect) do
     case player_view(state, guid) do
       nil ->
@@ -268,6 +271,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state
         |> fire_type(:player, :on_death, [player, killer], effect)
         |> fire_type(:map, :on_unit_death, [player, killer], effect)
+        |> fire_event_scripts_all(:on_death, [player, killer], effect)
+    end
+  end
+
+  # Every running public event's scripts of the zone; `invoke/5` skips a hook a script does not
+  # define.
+  defp fire_event_scripts_all(state, hook, args, effect) do
+    for {:public_event, _, _} = key <- Map.keys(scripts(state).instances), reduce: state do
+      state -> fire(state, key, hook, args, effect)
     end
   end
 
@@ -702,9 +714,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   ClientActivateUnit), interacted with (`:interact`), collected (`:loot`:
   ClientLootItem naming the unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
-  `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts
-  and of the unit's own scripts (an extension of NF: projectors, terminals and
-  other scripted objects). A scan or a collect reaches the unit's own scripts
+  `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
+  of the unit's own scripts (an extension of NF: projectors, terminals and
+  other scripted objects) and of the zone's running public events' scripts (a
+  station's gifts). A scan or a collect reaches the unit's own scripts
   only: a map script's `on_activate` takes every use of its units for a click
   (an adventure's control points), and neither is one.
   """
@@ -722,7 +735,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           function_exported?(module, :on_activate, 4),
           do: key
 
-    with [_ | _] = keys <- map_keys ++ unit_keys,
+    # A running public event's scripts hear every use in the zone (the event's own units are
+    # named by the script, as an event's objectives are): a Shop's gift is one of them.
+    event_keys =
+      for {:public_event, _, module} = key <- Map.keys(s.instances),
+          kind not in [:scan, :loot],
+          function_exported?(module, :on_activate, 4),
+          do: key
+
+    with [_ | _] = keys <- map_keys ++ unit_keys ++ event_keys,
          %{} = player <- player_view(state, guid),
          %{} = unit <- player_view_of_creature(state, unit_id) do
       Enum.reduce(keys, state, &fire(&2, &1, :on_activate, [player, unit, kind], effect))
@@ -2712,7 +2733,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               end
             )
 
-          fire_event_scripts(state, event_id, :on_public_event_status, [:active], effect)
+          state = fire_event_scripts(state, event_id, :on_public_event_status, [:active], effect)
+          fire_event_unit_scripts(state, event_id, :on_public_event_status, [:active], effect)
 
         {:objective, objective_id, status, count} ->
           state =
@@ -2737,6 +2759,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         {:finished, result} ->
           state = fire_event_scripts(state, event_id, :on_public_event_status, [result], effect)
+          state = fire_event_unit_scripts(state, event_id, :on_public_event_status, [result], effect)
           state = fire_type(state, :map, :on_public_event_finish, [event_id, result], effect)
 
           Enum.reduce(event_script_keys(state, event_id), state, &unload(&2, &1, effect))
@@ -2752,6 +2775,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp fire_event_scripts(state, event_id, hook, args, effect),
     do: Enum.reduce(event_script_keys(state, event_id), state, &fire(&2, &1, hook, args, effect))
+
+  # The event's units hear it too, through their own creature scripts: a Snowtron the festival stood in
+  # the ring before the event began is claimed, not spawned (`PublicEvent.twin/3`), so its script has to
+  # hear the start and the end of the run it belongs to (the Snowtron Smash's five minutes).
+  defp fire_event_unit_scripts(state, event_id, hook, args, effect) do
+    guids =
+      case BezgelorWorld.Zone.PublicEvents.get(state).events[event_id] do
+        nil -> []
+        event -> for {guid, _unit} <- event.units, do: guid
+      end
+
+
+    Enum.reduce(guids, state, fn guid, state ->
+      Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &fire(&2, &1, hook, args, effect))
+    end)
+  end
 
   @doc "Spawn a creature for another zone system (public events): `{state, guid | nil}`."
   def spawn_unit(state, creature_id, position, opts, effect) do
