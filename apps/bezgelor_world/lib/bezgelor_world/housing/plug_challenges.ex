@@ -60,7 +60,12 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   facing along them, and the Flying Saucer's Invisible Signal Point at the centre of the cell's pen.
   The Garbage Dump's six usable piles stand on its mound's surface and the Hazard Training Course's
   console and grav lift on the ground beside its platform, where the recordings show them about
-  (a **guess**: no source gives their places).
+  (a **guess**: no source gives their places). The Spooky Graveyard's crypt and gravestones,
+  invisible, stand beside the cell's props that draw them (which prop is which gravestone: a
+  **guess**); the Anti-Air Defense Tower's Rocket Launchers on the launcher props on the rim of its
+  platform, its Teleporter in the middle of the tower's base and the Teleporter's destination in
+  the middle of the platform; the Webbed Wood's spawn point, where Anachronondax waits, at the far
+  end of its path by the webs and the pumpkins (a **guess**).
   `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
@@ -367,6 +372,53 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     1970 => [
       {47_070, {15.0, 0.0, 2.0}, 0.451},
       {46_991, {13.5, 0.0, -1.1}, 0.0}
+    ],
+    # Spooky Graveyard (plug 348, facing 2): world 1965, cell x -20256..-20224, z -32032..-31968,
+    # ground -1024.375. Its graves are the cell's props: a hill of them at the north end (up to 2.2 m),
+    # a row along the east edge and a hollow at the south end (to 1.2 m down) under the crypt, the
+    # tall monument PRP_GraveStone_GenericCross_Grey_000 (5.12 east, 19.56 south, scale 0.59: 9.5 m
+    # wide, 21 m high). The client's units are drawn as the invisible man (their display group says
+    # so): the props draw what they stand for, and each unit stands on the ground beside its prop, on
+    # the open side (inside a prop the client finds no line of sight to it). The crypt's Call to the
+    # Spirits! in front of the crypt's north face; the four gravestones a player wakes, by four props
+    # spread over the plot (which prop is which gravestone is a **guess**: the recordings show a
+    # horned slab, a rounded one, a cross on a pole and a tilted plank). The spirits, the dig spots
+    # and what is dug up: `BezgelorWorld.Scripts.Housing.HeartAndSouls`.
+    1965 => [
+      {46_384, {5.1, -0.93, 15.0}, 0.0},
+      # Imposing Gravestone: the horned Drakken grave of the east row (PRP_Grave_Drakken_001).
+      {46_503, {7.6, -0.06, -6.1}, 0.0},
+      # Plain Gravestone: the rounded stone on the north hill (PRP_GraveStone_SanctuaryCommon_Grey_002).
+      {46_501, {-0.2, 1.66, -16.2}, 0.0},
+      # Opulent Gravestone: the tall stone in the south hollow (PRP_GraveStone_ImperuimMilitary_Grey_000).
+      {46_361, {-4.74, -0.87, 15.4}, 0.0},
+      # Grimy Gravestone: the small stone at the south of the east row (PRP_GraveStone_SanctuaryCommon_Grey_000).
+      {46_349, {10.0, 0.0, 6.3}, 0.0}
+    ],
+    # Anti-Air Defense Tower (plug 193, every facing): world 1767, cell x -28448..-28416, z
+    # -24864..-24832, ground -1024.375. The tower (PRP_Building_SniperTower_Generic_000, 0.79 east,
+    # 0.35 north) stands in a hollow 3.1 m deep; its round platform's floor is 23.7 m up (the cell's
+    # sandbags on it, PRP_SandbagWall_ImperiumMilitaryCurved_TanBrown_000 at 23.74 m) with the two
+    # rocket launchers on its rim (WPN_Launcher_Generic_019 at 24.03 m). The Rocket Launcher units
+    # (drawn as the invisible man) stand on those props; the Teleporter, a pad of its own model, on
+    # the ground in the middle of the tower's base, and the Teleport Destination in the middle of the
+    # platform, where the recordings show them. The Steamgliders: `BezgelorWorld.Scripts.Housing.SteamgliderFlurry`.
+    1767 => [
+      {49_724, {3.24, 24.03, 0.2}, 0.0},
+      {49_724, {-1.96, 24.03, 0.21}, 0.0},
+      {49_790, {0.79, -3.14, -0.35}, 0.0},
+      {49_791, {0.79, 23.9, -0.35}, 0.0}
+    ],
+    # The Webbed Wood (plug 271, facing 2): world 1910, cell x -23328..-23296, z -29984..-29920,
+    # ground -1024.25. A path runs the plot's length between twisted trees, from the lampposts and the
+    # warning sign at its south end to the webs, the spider's nest eggs and the pumpkins at its north
+    # end. The client's Invisible Spawn Point of the plug (49421) stands there, 4 m east and 18 m north,
+    # between the pumpkins (PRP_Pumpkin_OrangePumpkin_Orange_000 and _002, 6.2 to 7.3 east, 19.4
+    # north) and the nest's egg, facing down the path: Anachronondax waits there ("the far end of
+    # the path by a web and pumpkins" in a recording; the spot is a **guess**).
+    # `BezgelorWorld.Scripts.Housing.Eggbeater`.
+    1910 => [
+      {49_421, {4.0, -0.25, -18.0}, :math.pi()}
     ]
   }
 

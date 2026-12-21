@@ -25,7 +25,14 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   The Protostar Hazard Training Course on plot 1 throws a player up onto its platform from its grav
   lift; its console counts down and starts Evasive Maneuvers for the players on the platform, its
   hazards' hits count (a turning cross's in its burning phase, the gas's for who stands in it), the
-  7th fails it and the player is taken down, and a run that lasts to the end completes.
+  7th fails it and the player is taken down, and a run that lasts to the end completes. The Spooky
+  Graveyard on plot 1 starts Heart and Souls at its crypt; a gravestone wakes a spirit and lays out
+  patches of dirt, digs bring up its item (or a Lost Soul to fight), and its thanks count, the digs
+  themselves nothing. The Anti-Air Defense Tower on plot 2 takes a player up from its pad; a Rocket
+  Launcher starts Steamglider Flurry, the gliders come, and one shot down counts, the ability's casts
+  nothing. The Webbed Wood on plot 1 keeps Anachronondax for a player on the plot, at their level; a
+  Spider Egg broken starts and counts Eggbeater, her Venomous Mandible breaks the eggs before her,
+  and her death fails the run.
   """
   use BezgelorDb.DataCase
 
@@ -39,6 +46,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Instances.Manager
 
   alias BezgelorWorld.Scripts.Housing.{
+    Anachronondax,
     BathtubHooch,
     CrackingTheCode,
     DumpDiving,
@@ -51,6 +59,9 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Patient,
     RiderOnTheStorm,
     ShinyVindChase,
+    Eggbeater,
+    HeartAndSouls,
+    SteamgliderFlurry,
     ThatsTheSpirit,
     WhenCubigsFly
   }
@@ -102,6 +113,9 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @lift 46_991
   @center_caster 47_041
   @side_caster 47_073
+  @souls 742
+  @flurry 989
+  @eggbeater 681
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -1697,5 +1711,375 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
              end,
              2_000
            )
+  end
+
+  # -- the Spooky Graveyard, the Anti-Air Defense Tower and the Webbed Wood ---------------
+
+  defp alive_units(key, ids),
+    do: for(id <- List.wrap(ids), c <- units(key, id), c.entity.health > 0, do: c)
+
+  defp guids(units), do: Enum.map(units, & &1.entity.guid)
+
+  # Walk up to a unit and use it (its activate spell is cast, then the use).
+  defp use_unit(key, guid, unit) do
+    {x, y, z} = position(unit)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    Instance.activate_unit(key, guid, unit.entity.guid, :cast)
+  end
+
+  # The ServerSpellStart of `spell` at `target` within `timeout` ms: its cast id, or nil.
+  defp spell_start(spell, target, timeout) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{server_unique_id: id, spell4_id: ^spell, primary_target_id: ^target} -> id
+          _ -> spell_start(spell, target, timeout)
+        end
+    after
+      timeout -> nil
+    end
+  end
+
+  # A patch of dirt dug: its minigame ("Digging for artifacts", Spell4 45245) opens at it, and the
+  # client says it passed. The dig is on the global cooldown: a player who digs again at once is
+  # refused, and uses the patch again a moment later.
+  defp dig(key, guid, patch) do
+    {x, y, z} = position(patch)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+
+    cast_id =
+      Enum.find_value(1..6, fn _ ->
+        flush_spell_starts()
+        Instance.activate_unit(key, guid, patch.entity.guid, :cast)
+        spell_start(45_245, patch.entity.guid, 500)
+      end) || flunk("no ServerSpellStart of the dig at #{patch.entity.guid}")
+
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+  end
+
+  defp spirits_out(key), do: alive_units(key, Map.keys(HeartAndSouls.spirits()))
+
+  test "the Spooky Graveyard: the crypt starts Heart and Souls, a gravestone wakes a spirit, digs bring up its item, and its thanks count",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "348", "2"], state)
+
+    ids = [HeartAndSouls.crypt() | HeartAndSouls.gravestones()]
+    assert wait_until(fn -> Enum.all?(ids, &(length(units(key, &1)) == 1)) end, 5_000)
+    %{1 => %{area: area, challenges: [@souls]}} = HousingPlugs.challenge_plots(zone_state(key))
+    for id <- ids, [u] = units(key, id), do: assert(PlugChallenges.inside?(area, position(u)))
+
+    # The crypt: the challenge starts, the Datachron says what to do, and the gravestones glow.
+    [crypt] = units(key, HeartAndSouls.crypt())
+    {cx, cy, cz} = position(crypt)
+    Instance.player_moved(key, guid, {cx + 1.0, cy, cz}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @souls) end, 3_000)
+    use_unit(key, guid, crypt)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @souls)) end, 5_000)
+    assert wait_until(fn -> has_aura?(key, guid, HeartAndSouls.grave_tag()) end, 2_000)
+
+    assert Enum.any?(
+             Instance.scripts(key, :log),
+             &match?(%{action: {:packet, ^guid, %{channel_type: 23}}}, &1)
+           )
+
+    # A gravestone: a spirit appears at it, and the patches of dirt lie out on the plot.
+    [grave] = units(key, 46_503)
+    use_unit(key, guid, grave)
+    assert wait_until(fn -> length(spirits_out(key)) == 1 end, 5_000)
+    [spirit] = spirits_out(key)
+    {gx, _, gz} = position(grave)
+    {sx, _, sz} = position(spirit)
+    assert :math.sqrt((gx - sx) ** 2 + (gz - sz) ** 2) < 3.0
+    assert wait_until(fn -> has_aura?(key, guid, HeartAndSouls.dirt_tag()) end, 2_000)
+    refute has_aura?(key, guid, HeartAndSouls.grave_tag())
+
+    patches = alive_units(key, HeartAndSouls.dirt())
+    assert length(patches) == HeartAndSouls.dig_count()
+    for p <- patches, do: assert(PlugChallenges.inside?(area, position(p)))
+
+    # Another gravestone wakes no one while the spirit is out.
+    trigger(key, "HeartAndSoulsGrave", :on_activate, [
+      %{guid: guid},
+      %{creature_id: 46_501},
+      :activate
+    ])
+
+    Process.sleep(HeartAndSouls.rise_ms() + 400)
+    assert length(spirits_out(key)) == 1
+
+    # Digs until the spirit has its item back: a wrong one comes up and the count stays, or a
+    # Lost Soul (at the player's level) to fight, or the right item.
+    wants = HeartAndSouls.spirits()[spirit.entity.creature_id].wants
+
+    ends =
+      Enum.reduce_while(1..(HeartAndSouls.max_wrong() + 1), [], fn _, seen ->
+        [patch | _] = alive_units(key, HeartAndSouls.dirt())
+        items = guids(alive_units(key, HeartAndSouls.items()))
+        dig(key, guid, patch)
+
+        assert wait_until(
+                 fn ->
+                   running(key, guid, @souls).count == 1 or
+                     alive_units(key, HeartAndSouls.lost_souls()) != [] or
+                     guids(alive_units(key, HeartAndSouls.items())) -- items != []
+                 end,
+                 3_000
+               )
+
+        refute patch.entity.guid in guids(alive_units(key, HeartAndSouls.dirt()))
+
+        new =
+          for c <- alive_units(key, HeartAndSouls.items()),
+              c.entity.guid not in items,
+              do: c.entity.creature_id
+
+        case {alive_units(key, HeartAndSouls.lost_souls()), new} do
+          {[soul], _} ->
+            assert soul.entity.level == 20
+            assert running(key, guid, @souls).count == 0
+            {:ok, :killed, _} = Instance.damage_creature(key, soul.entity.guid, guid, 100_000_000)
+            {:halt, [:hostile | seen]}
+
+          {[], [^wants]} ->
+            {:halt, [:right | seen]}
+
+          {[], [item]} ->
+            assert item not in seen
+            assert running(key, guid, @souls).count == 0
+            {:cont, [item | seen]}
+        end
+      end)
+
+    assert hd(ends) in [:right, :hostile]
+
+    # The thanks: one, the digs counting nothing; the patches go, and the gravestones glow again.
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @souls)) end, 3_000)
+    assert wait_until(fn -> alive_units(key, HeartAndSouls.dirt()) == [] end, 2_000)
+    assert wait_until(fn -> has_aura?(key, guid, HeartAndSouls.grave_tag()) end, 2_000)
+    refute has_aura?(key, guid, HeartAndSouls.dirt_tag())
+    Process.sleep(300)
+    assert running(key, guid, @souls).count == 1
+
+    # The next spirit can be woken.
+    use_unit(key, guid, grave)
+
+    assert wait_until(
+             fn -> Enum.any?(spirits_out(key), &(&1.entity.guid != spirit.entity.guid)) end,
+             5_000
+           )
+  end
+
+  test "the Anti-Air Defense Tower: the pad takes a player up, a Rocket Launcher starts Steamglider Flurry, the gliders come and one shot down counts",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "2", "193"], state)
+
+    assert wait_until(
+             fn ->
+               length(units(key, SteamgliderFlurry.launcher())) == 2 and
+                 length(units(key, SteamgliderFlurry.teleporter())) == 1 and
+                 length(units(key, SteamgliderFlurry.destination())) == 1
+             end,
+             5_000
+           )
+
+    %{2 => %{area: area, challenges: [@flurry]}} = HousingPlugs.challenge_plots(zone_state(key))
+
+    # The pad: a player who stands on it is in the middle of the platform a second later.
+    [pad] = units(key, SteamgliderFlurry.teleporter())
+    [top] = units(key, SteamgliderFlurry.destination())
+    {px, py, pz} = position(pad)
+    Instance.player_moved(key, guid, {px + 0.5, py, pz}, nil)
+    {tx, ty, tz} = position(top)
+
+    assert wait_until(
+             fn ->
+               {x, y, z} = zone_state(key).entities[guid].position
+               abs(x - tx) < 0.5 and abs(y - ty) < 0.5 and abs(z - tz) < 0.5
+             end,
+             3_000
+           )
+
+    # A Rocket Launcher: the challenge, the launcher, and the gliders on their circles.
+    assert wait_until(fn -> unlocked?(key, guid, @flurry) end, 3_000)
+    [launcher | _] = units(key, SteamgliderFlurry.launcher())
+    use_unit(key, guid, launcher)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @flurry)) end, 5_000)
+    assert wait_until(fn -> has_aura?(key, guid, SteamgliderFlurry.equipped()) end, 2_000)
+
+    # The launcher's bar: the floating bar (slot 7) shows set 448, Target Painting.
+    assert action_bar_shown(7, 2_000) == {7, 448, guid}
+
+    n = length(SteamgliderFlurry.ivory_slots())
+    assert wait_until(fn -> length(alive_units(key, SteamgliderFlurry.ivory())) == n end, 2_000)
+    assert alive_units(key, SteamgliderFlurry.cerulean()) == []
+    {ax, _, az} = PlugChallenges.place({0.79, 0.0, -0.35}, area)
+    radii = for {r, _, _} <- SteamgliderFlurry.packs(), do: r
+
+    for g <- alive_units(key, SteamgliderFlurry.ivory()) do
+      {x, y, z} = position(g)
+      r = :math.sqrt((x - ax) ** 2 + (z - az) ** 2)
+      assert Enum.any?(radii, &(abs(&1 - r) < 0.05)), "#{r}"
+      assert y > ty - 10.0
+    end
+
+    # One shot down counts, and another takes its place.
+    [glider | _] = alive_units(key, SteamgliderFlurry.ivory())
+    {:ok, :killed, _} = Instance.damage_creature(key, glider.entity.guid, guid, 100_000_000)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @flurry)) end, 2_000)
+
+    assert wait_until(
+             fn -> length(alive_units(key, SteamgliderFlurry.ivory())) == n end,
+             SteamgliderFlurry.ivory_respawn_ms() + 2_000
+           )
+
+    # Target Painting, the launcher bar's button, aimed at a glider: its rockets hurt the gliders,
+    # and the cast counts nothing by itself (only the gliders it shoots down).
+    now = System.monotonic_time(:millisecond)
+    me = zone_state(key).entities[guid].position
+    {mx, _, mz} = me
+
+    {gx, _, gz} =
+      alive_units(key, SteamgliderFlurry.ivory())
+      |> Enum.map(&BezgelorWorld.Zone.CreatureCombat.current_position(&1, now))
+      |> Enum.min_by(fn {x, _, z} -> (x - mx) ** 2 + (z - mz) ** 2 end)
+
+    Instance.player_moved(key, guid, me, {:math.atan2(-(gx - mx), -(gz - mz)), 0.0, 0.0})
+
+    assert :cast ==
+             Instance.bar_button(key, guid, %{
+               set: 7,
+               index: 0,
+               target: 0,
+               position: nil,
+               client_cast_id: 7
+             })
+
+    assert wait_until(
+             fn ->
+               Enum.any?(
+                 alive_units(key, SteamgliderFlurry.ivory()),
+                 &(&1.entity.health < &1.entity.max_health)
+               ) or running(key, guid, @flurry).count > 1
+             end,
+             5_000
+           )
+
+    Process.sleep(4_000)
+
+    shot =
+      Enum.count(
+        Instance.scripts(key, :log),
+        &match?(%{action: {:challenge, ^guid, {:advance, 1}, @flurry}}, &1)
+      )
+
+    assert running(key, guid, @flurry).count == shot
+
+    # The end of the run takes the launcher back.
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @flurry, 30 - shot})
+    assert wait_until(fn -> running(key, guid, @flurry) == nil end, 2_000)
+    assert wait_until(fn -> not has_aura?(key, guid, SteamgliderFlurry.equipped()) end, 2_000)
+    assert {7, 0, _} = action_bar_shown(7, 2_000)
+  end
+
+  # The next ServerShowActionBar for bar slot `slot` within `timeout` ms: `{slot, set, unit}`.
+  defp action_bar_shown(slot, timeout) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_show_action_bar, bin}} ->
+        r = BezgelorProtocol.PacketReader.new(bin)
+        {:ok, set, r} = BezgelorProtocol.PacketReader.read_bits(r, 4)
+        {:ok, id, r} = BezgelorProtocol.PacketReader.read_bits(r, 14)
+        {:ok, unit, _} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+        if set == slot, do: {set, id, unit}, else: action_bar_shown(slot, timeout)
+    after
+      timeout -> nil
+    end
+  end
+
+  test "the Webbed Wood: Anachronondax comes at the player's level, a Spider Egg broken starts and counts Eggbeater, her death fails it",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "271", "2"], state)
+
+    assert wait_until(fn -> length(units(key, Eggbeater.spawn_point())) == 1 end, 5_000)
+
+    %{1 => %{area: area, challenges: [@eggbeater]}} =
+      HousingPlugs.challenge_plots(zone_state(key))
+
+    [point] = units(key, Eggbeater.spawn_point())
+    assert PlugChallenges.inside?(area, position(point))
+
+    # No one on the plot, no spider; a player on it, and she comes at their level.
+    Process.sleep(Eggbeater.watch_ms() + 300)
+    assert alive_units(key, Eggbeater.anachronondax()) == []
+    {x, y, z} = position(point)
+    Instance.player_moved(key, guid, {x, y, z + 6.0}, nil)
+    assert wait_until(fn -> length(alive_units(key, Eggbeater.anachronondax())) == 1 end, 3_000)
+    [spider] = alive_units(key, Eggbeater.anachronondax())
+    assert spider.entity.level == 20
+
+    # She lays eggs while she fights (her timer run at once here).
+    {:ok, _, _} = Instance.damage_creature(key, spider.entity.guid, guid, 1)
+    lay = fn -> trigger(key, "Anachronondax", :on_timer, [:lay, nil]) end
+
+    egg_of = fn id ->
+      Enum.find_value(1..40, fn _ ->
+        lay.()
+        List.first(alive_units(key, id))
+      end)
+    end
+
+    egg = egg_of.(Eggbeater.spider_egg())
+    assert egg != nil
+    assert running(key, guid, @eggbeater) == nil
+
+    # A Spider Egg broken starts the challenge and counts one.
+    {:ok, :killed, _} = Instance.damage_creature(key, egg.entity.guid, guid, 100_000_000)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @eggbeater)) end, 2_000)
+
+    # A Tainted one counts nothing: it gives the Brood or the entrails, whose pool snares a player
+    # who walks into it.
+    hatched =
+      Enum.find_value(1..12, fn _ ->
+        before = guids(alive_units(key, [Eggbeater.brood(), Eggbeater.entrails()]))
+        tainted = egg_of.(Eggbeater.tainted_egg())
+        {:ok, :killed, _} = Instance.damage_creature(key, tainted.entity.guid, guid, 100_000_000)
+
+        assert wait_until(
+                 fn ->
+                   guids(alive_units(key, [Eggbeater.brood(), Eggbeater.entrails()])) -- before !=
+                     []
+                 end,
+                 2_000
+               )
+
+        List.first(alive_units(key, Eggbeater.entrails()))
+      end)
+
+    assert running(key, guid, @eggbeater).count == 1
+    assert %{entity: %{position: pool}} = hatched
+    refute has_aura?(key, guid, Eggbeater.snare())
+    Instance.player_moved(key, guid, pool, nil)
+    assert wait_until(fn -> has_aura?(key, guid, Eggbeater.snare()) end, 2_000)
+
+    # Her Venomous Mandible breaks the eggs before her, and those count for no one.
+    eggs = [Eggbeater.spider_egg(), Eggbeater.tainted_egg()]
+    before = guids(alive_units(key, eggs))
+    lay.()
+    [fresh] = guids(alive_units(key, eggs)) -- before
+    trigger(key, "Anachronondax", :on_cast_completed, [Anachronondax.mandible(), []])
+    assert wait_until(fn -> fresh not in guids(alive_units(key, eggs)) end, 2_000)
+    Process.sleep(200)
+    assert running(key, guid, @eggbeater).count == 1
+
+    # Her death fails the run, and her eggs go with her.
+    {:ok, :killed, _} = Instance.damage_creature(key, spider.entity.guid, guid, 100_000_000)
+    assert wait_until(fn -> running(key, guid, @eggbeater) == nil end, 3_000)
+    assert wait_until(fn -> alive_units(key, eggs) == [] end, 2_000)
   end
 end

@@ -276,6 +276,41 @@ platform's trigger volume ("Return to the Training Platform to complete the chal
 7 ("Get hit by fewer than 7 hazards"), and "You've been hit!" is text 626495. The console's countdown lines of the
 recordings are not in the client's texts: the server sent them.
 
+### Heart and Souls (742), Steamglider Flurry (989) and Eggbeater (681): the client tables
+
+**Spooky Graveyard (plug 348, 1x2).** Facing 2 draws the graveyard (world 1965): a hill of graves at the north end, a
+row along the east edge and a hollow at the south end under the crypt, a tall monument (PRP_GraveStone_GenericCross,
+21 m high). The client's units are Call to the Spirits! (46384, "Calling the Spirits"; prerequisite 18781: challenge
+742 neither active nor on its cooldown), the gravestones Grimy (46349), Opulent (46361), Plain (46501) and Imposing
+(46503), and the Loosely Packed Dirt (46370 to 46373), all drawn as the invisible man: the scenery draws what they
+stand for. A gravestone's use needs 742 active and the player under Grave Activate Tag (55714, prerequisite 23115); a
+patch's, 742 active and Dirt Activate Tag (55716, prerequisite 23116). The dig is "Digging for artifacts" (45245), a
+rapid-tap client-side interaction. The spirits are the Restless Girl (46374), Boy (46380), Aurin (46379) and Cassian
+(46375); the items Decrepit Bones (46337), Forgotten Plushie (46338), Sorrowful Letter (46339) and Aged Dominion
+Pistols (46340); the Lost Draken (46655) and Lost Granok (46376) are of level 6 to 50 and attack in melee. The
+challenge's reward pane (TargetGroup 6471) is the four patches. Each spirit's requests, thanks, refusals and cry, the
+Lost Souls' barks, the Datachron line (428318) and the Cassian's second line (517687) are in the client's texts.
+
+**Anti-Air Defense Tower (plug 193, world 1767 at every facing).** The tower (PRP_Building_SniperTower_Generic_000)
+stands in a hollow 3.1 m deep; its round platform's floor is 23.7 m up, with two rocket launcher props on its rim. The
+units are the Rocket Launcher (49724, "Equipping Rocket Launcher"; prerequisite 20361: 989 neither active nor on its
+cooldown), the AntiAirTeleporter (49790) and its Teleport Destination (49791), the Ivory Glider (49701) and Cerulean
+Glider (49702), both flying units of level 50, and a Tornado (49756). Rocket Launcher Equipped (47730) is a
+DisguiseOutfit with the launcher in the weapon's place. The challenge is an Ability challenge whose target is Target
+Painting (77109): a 3 s cast with a 45 m cone (TelegraphDamage 14246) whose phases cast seven Rocket Barrages, each a
+Sidewinder Missile that takes 40% of an Ivory Glider's health and 20% of those beside it, 10% and 5% of a Cerulean
+Glider's. ActionBarShortcutSet 448 holds that one spell; no spell row shows the set. The goal is 30 and the reward
+pane (TargetGroup 7037) the two gliders.
+
+**The Webbed Wood (plug 271, 1x2).** Facing 2 draws it (world 1910): a path runs the plot's length between twisted
+trees, from lampposts and a warning sign at the south end to webs, the nest's eggs and pumpkins at the north end. The
+plug's unit is an Invisible Spawn Point (49421). Anachronondax (39823, level 6 to 99) has only Pinch and Slice; the
+spider template's Venomous Mandible (55326 to 55328; 55328 a 2 s cast with a rectangle 8 m wide and 8 m long in front)
+is not hers in the tables. The Spider Egg (39835, level 1) is hostile, the Tainted Spider Egg (46800) neutral;
+Anachronondax's Brood (46812, level 6 to 50) and Squished Spider Entrails (46804) are the Tainted egg's. "Slowed by
+sticky spider entrails!" (45479) is a Snare for 8 s on the primary target of a spell "for yourself or an ally"; a
+second row of the same name (46021) lasts 12 s. The challenge's row has no target and no reward pane; its goal is 15.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -284,21 +319,21 @@ Frames of these public recordings were read one to six times a second around eac
 |---|---|---|---|---|
 | When Cubigs Fly (990) | NERF HOUSING!, 2014-08-05, https://www.youtube.com/watch?v=dU24UPi9FA0 | Use the Cubig Feeder (45419) and pass its prompt "Click the key at the precise times" (two F marks per sweep, six presses) | 1:39, 25 | Touching Cubigs in the air while bouncing off the Bigpig by the feeder; most +1, three +3 (the Golden Cubig, 50295, inferred). Complete with 0:35 left. |
 | That's the Spirit! (636) | NERF HOUSING!, 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs | Use the Spirit Zapper (37881) by the pit; banner "Use the Spirit Zapper to drag Spirits into active Spirit Trappers... for Science!" | 3:00, 20 | A Spirit of the Darned dragged by a 6 s "Spirit Zapper" channel, the player walking, into a glowing Spirit Trapper; the trapper then goes dark ("You cannot do that yet"). |
-| Heart and Souls (742) | NERF HOUSING!, 2014-08-06, https://www.youtube.com/watch?v=rDHjOxNnYDQ (interface hidden) | Not seen | Not seen, 8 | A headstone raises a ghost asking for one item (plushie, bones, pistols, letter, skull); digging the orange patches turns up an item or a hostile Lost Granok or Lost Draken; the right item gets a thank-you line, a wrong one a refusal. Eight thanks. |
+| Heart and Souls (742) | NERF HOUSING!, 2014-08-06, https://www.youtube.com/watch?v=rDHjOxNnYDQ (interface hidden); Watch WildStar, 2014-06-16, https://www.youtube.com/watch?v=lTtF3aFp36I; MoebiusGaming, 2014-06-19, https://www.youtube.com/watch?v=2zxm1r4E-Tw; SelvonPlays, 2014-05-06, https://www.youtube.com/watch?v=SFJ4SsSf_Mk; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=dm-EUF4kzQA; ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=uu4_RdR7NOs | Use the crypt ("Call To The Spirits!", "Calling the Spirits" about 2 s); the Datachron: "Wake a restless soul from their gravestone and help them find their lost possessions so they can cross over to the afterlife!" | 5:00, 8 | A gravestone's use ("Waking Restless Spirits", about 2 s) raises a ghost at it, 1 to 1.5 s later, asking for one item: the Restless Girl her plushie, the Boy his bones, the Aurin her letter, the Cassian his pistols; never the same kind twice in a row; it follows the player. The gravestones glow while one can be woken. Digging the orange patches ("Loosely Packed Dirt", "Rapidly tap key") turns up an item floating over the patch, or a hostile Lost Draken or Lost Granok (one race a run, level 6); a wrong item gets a refusal, the right one or the hostile's death the thanks, +1. The spirit then stands in a gold sphere for 6 to 7 s. Eight thanks in 2:31 to 3:02. |
 | Grounding the Storm (743) | NERF HOUSING!, 2014-07-14, https://www.youtube.com/watch?v=osghgJl9pi8 | Use the Electrostatic Container (42307, "Discharge Electrostatic Container") | 2:00, no count | Hint: "The container will overload upon receiving 6 consecutive lightning strikes." Red wedge telegraphs precede each strike; a discharge opens a "Rapidly tap key" prompt. The first attempt failed after 23 s ("You failed to protect the Electrostatic Container!", the player thrown off the platform, Retry); the second completed at 0:00. |
 | Cracking the Code (632) | NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8 | Not seen | 1:40, 20 | A hint box names one of four objects at a time, never the same twice: the Decryption Machine (37741, a memory panel, "Memorize and repeat the pattern shown.", +3), the Curious Power Module (37742, a two-mark timing bar, +2), the Eldan Fragments (37740, "Press and hold key", +1), the Ancient Eldan Statue (37743, "Rapidly tap key", +1). |
 | Rider on the Storm (631) | Watch WildStar, 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8 | Walk into the foot of the tornado on foot (mounted, it only lifted the player briefly) | 1:00 (inferred), 18 | Crystals touched in the air, no key; the player can fall back into the funnel and be lifted again. Complete with about 0:15 left. On cooldown the tornado still lifts the player. |
 | Ice Anomalies (747) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y | Use the Anomaly Scanner (42370, "Scanning") | 1:00 (inferred), 10 | Small white lights (Ice Anomaly, 42327) appear one at a time over the ice; running into one bursts it. Stepping off the ice turned the tracker into a red 10 s countdown. |
 | Shiny Vind Chase (740) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=N8713RV_bZI, and NERF HOUSING!, 2014-07-26, https://www.youtube.com/watch?v=upEZfzBTcio | Use the Celebratory Incense (42280, "Inhaling"), which puts Disorient on the player; hint "Inhaling the festive incense reveals the presence of shiny vind and makes you feel disoriented and light-headed." | 1:15 (inferred), 15 | Shiny Vind (42278) scattered over the party grounds, at and above the ground; touching one gathers it. |
-| Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00 | Not seen (the run is edited in) | 3:00 (inferred), 40 in July 2014 | Ivory Gliders flying round the tower in packs of three, shot with "Rocket Barrage" (1.5 s) from the tower top; its splash counts several at once. |
+| Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00; Ricardo Moreno, 2014-06-23, https://www.youtube.com/watch?v=n03Rl-7Xt8g; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=Ykx7O7_QlSk and https://www.youtube.com/watch?v=ypaC5jsWmbk; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=XSFr04QWbmY | A glowing pad at the tower's foot takes the player to the platform about 1 s after they step on it, with no cast; a Rocket Launcher on the platform's rim ("Equipping Rocket Launcher", 1 to 1.5 s) starts it and puts the launcher on the player's shoulder | 3:00, 40 in 2014 | Ivory Gliders in loose packs all round the tower, above and below the platform, shot with "Rocket Barrage" (about 1.5 s) at the selected glider from a button under the tracker's count; its splash counts several at once. Cerulean Gliders, larger, come about 45 s into the run, fight the player beside the platform and count one. The end takes the launcher back; the gliders stay. |
 | Medic! (1073) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=uLJJd3rLL8w; Wildstar Guilds, 2014-06-28, https://www.youtube.com/watch?v=5K8TBu9XcFQ; NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=dN_mDmGuYi8; MoebiusGaming, 2014-06-16, https://www.youtube.com/watch?v=riCsIT0bX3I; an overview: ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=X7atSZ5L7Is | The first treatment ("Talk to ... Wounded Patient") | 1:40, 20 | Each treatment +1, whatever the patient. Patients lie on the five beds before the start, talk, and come back to an emptied bed 1 to 4 s later (once about 30 s); a treated one stands up, thanks the player and fades away 1 to 5 s later; an untreated Critically Wounded Patient says "I can't..." and fades away 24 s after it came. An add-on in two runs printed the minigames: about seven taps; two marks at 25 and 75 of 100, a window of 12, two swings. |
 | Intercept the Ikthians (745) | Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q; ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=WuimjNh_B9g; Stumbleina, 2014-06-28, https://www.youtube.com/watch?v=QRuUS29r4E4 (narrated); Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=XZw4D7tTKhU | Being in a beam (one run began under a beam forming over the player and an animal) | 1:30, 15 | A released animal +1. Saucers over the pen, three to six at once, each beaming an animal up slowly; the player jumps through the beam at the animal, with a large white flash; a Jabbit is released by one break, a Cubig by two, a Roan by three ("stand on top of the animal and jump vertically when I see the beam of light appear"). 15 in 64 to 74 s. |
 | Dump Diving (739) | Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=EHPiBMeXbWU; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=9dVmcYGi5aw; NERF HOUSING!, 2014-07-27, https://www.youtube.com/watch?v=sxfpnrWXzpg (narrated); a tour: ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=HlvTb-bKZmQ | The first dive ("Enter The Pile!"); the clock appears as its minigame opens | 4:10, 50 | The player climbs the mound, enters a pile, passes "Click the key at the precise times" and is thrown out, slimed, onto the grass at the mound's foot, the same spot for every dive from one pile, next to a Slime Covered Treasure; killing it counts: Massive (the chimney's top) +10, Large (the upper piles) +7, Small (the foot) +1. 21 dives, no failure. |
 | Evasive Maneuvers (974) | ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw; NERF HOUSING!, 2014-07-13, https://www.youtube.com/watch?v=5UbuACA9x94 (narrated); Kelzam, 2014-12-11, https://www.youtube.com/watch?v=AOHOVccGseA; Mornie, recorded 2014-07-30, https://www.youtube.com/watch?v=N0ng_G0hqaY; Hydra Vaskas, 2014-06-15, https://www.youtube.com/watch?v=-lYjW0kD9DE | The console's use; "Training Sequence initialized. Please proceed to the central platform to begin.", then "... in 10 seconds" and "... in 5 seconds" | 3:20, 6 hits fail it in 2014 | The same hazards in the same order and on the same seconds in every run: plasma under the player, a turning burning cross, a half cross with plasma, gas over the octagon, lightning bars over the end squares (discharges 48 to 76 s after the start), gas over the end squares, random circles, prism lasers, random circles, six orbs spiralling out and back, plasma, random circles; "Complete!" with 10 s left; each hit "You've been hit!". The grav lift throws the player up onto the platform. |
+| Eggbeater (681) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=6OsHS19R4Ac; Stumbleina, 2014-06-22, https://www.youtube.com/watch?v=lcCdzmchJis (narrated); NERF HOUSING!, 2014-07-23, https://www.youtube.com/watch?v=d10VPLElvtA; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=-QcL7qEHJOY | The first Spider Egg broken (the tracker appears at 1/15), or Start in the Codex | 5:00, 15 | Anachronondax (level 6, 1.3k health) waits at the far end of the path and fights with Pinch, Slice and Venomous Mandible (2 s, about every 13 s); while she fights she lays eggs at her feet with no cast: Spider Eggs (one hit, +1) and neutral Tainted Spider Eggs, which count nothing. Her Venomous Mandible broke a Tainted egg and Anachronondax's Brood came out; another left Squished Spider Entrails, which snared the player. She fights on after completion. 15 eggs in 2:24 to 3:32. |
 
-Two recordings titled as challenges of the Strain Maw (Give 'Em the Boot) and the Large Spiderland (Eggbeater)
-show no run. The first shows the Maw (62586) dealing periodic damage, "Touch of the Maw", to a player standing on
-it; the second shows the spider Anachronondax (39823). No recording was found for Stomping Grounds, Tower Defender,
+A recording titled as a challenge of the Strain Maw (Give 'Em the Boot) shows no run, only the Maw (62586) dealing
+periodic damage, "Touch of the Maw", to a player standing on it. No recording was found for Stomping Grounds, Tower Defender,
 Blasted Landscape Onslaught!, Climbing the Pyre, Super Brawl!, Ice-Shaper's Prize or Squirg Run.
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
@@ -389,6 +424,22 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   the prism lasers and the orbs are checked by the server); each says "You've been hit!" and counts one, the 7th
   fails the challenge, and a player still in at 190 s completes it. The area is the platform: a player who leaves it
   is warned and fails 10 s later. A player whose run has ended is taken down beside the console.
+* Heart and Souls: the crypt's use starts it, the Datachron says what to do, and the gravestones can be used. A
+  gravestone's use wakes one spirit, which appears at it, asks for its item and follows the player; six patches of
+  dirt lie out on the plot while it is out, and the gravestones wait. A dig passed brings up a wrong item (the
+  spirit turns it down), its own item, or a Lost Soul at the player's level; the item, or the Lost Soul's death,
+  earns the thanks, which counts one. The spirit then stays a few seconds and goes, and the gravestones can be used
+  again. A dig counts nothing by itself.
+* Steamglider Flurry: the pad at the tower's foot takes a player who stands on it to the platform a second later. A
+  launcher's use starts the challenge and puts the launcher on the player, with a one-button bar for Target Painting;
+  the end of the run takes both back. Nine Ivory Gliders fly circles round the tower in three packs, above and below
+  the platform, and one shot down is replaced a few seconds later; from 45 s two Cerulean Gliders come and attack. A
+  glider shot down counts one for the player who shot it down. The gliders leave 30 s after the last run.
+* Eggbeater: Anachronondax waits at the far end of the path for a player on the plot, at that player's level. While
+  she fights she lays a Spider Egg or a Tainted Spider Egg at her feet every few seconds and casts Venomous Mandible
+  every 13 s, whose rectangle breaks the eggs in it. The first Spider Egg a player breaks starts the challenge and
+  each counts one. A Tainted egg broken gives her Brood, which attacks, or a pool of entrails that snares a player
+  in it. Her death fails the runs on the plot, and she is back 30 s later.
 
 ## Tested in the client (2026-12-19)
 
@@ -497,6 +548,23 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   says 7, and 7 is used. Where the console and the grav lift stood is not known beyond "under the platform's edge".
   What the gas, the prism lasers and the orbs hurt, and how often they hit, are ours. The random circles fall at
   random in our runs; whether retail's were fixed is not known.
+* Heart and Souls: which grave prop stands for which gravestone, the patches' places and number, how long an item
+  floats and when the spirit goes are guesses after the recordings. The recordings name three gravestones (Imposing,
+  Plain, Opulent) and show a fourth, unnamed; the Grimy one stands for it, and the client's Granok and Draken
+  gravestones are not placed. The spirit's gold sphere is not shown: the spirit stands still and goes. The Lost Souls
+  were of level 6 against players of level 19 to 50 and much harder against the latter; here they come at the
+  player's level. Their rows' attacks are melee; the recordings show them shoot ("Plasma Shot", "Blast Shot"). That
+  a second gravestone wakes no one while a spirit is out is inferred: no recording tries it.
+* Steamglider Flurry: this client asks for 30 gliders and makes Target Painting a cone of rockets; the recordings of
+  2014 ask for 40 and show one rocket at the selected glider, and the client is followed. Retail cast the ability
+  from a button under the tracker's count; that button needs a shortcut this server does not send (it raised errors
+  in the client's map and path windows), so the launcher's aura shows the client's one-button bar of Target Painting
+  (ActionBarShortcutSet 448) instead. The packs' circles, heights and speed, the respawns, the Cerulean Gliders'
+  number and the pad's reach are guesses. The Tornado (49756) is not placed: no source shows what it did.
+* Eggbeater: her spot, her level (the recordings show level 6 against level 50 players, with her health scaled), her
+  respawn, the egg kinds' shares, the Tainted egg's and the pool's lifetimes and the pool's reach are guesses. That
+  her death fails the challenge comes from a player's comment; no recording shows it. A Spider Egg left alone never
+  hatches here; no recording shows one left alone.
 
 ## Sources
 

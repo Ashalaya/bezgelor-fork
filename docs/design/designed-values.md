@@ -5320,8 +5320,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   before the ravenok follows; the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, checked every 0.5 s; the
   caught ravenok leaves only that player's view, comes back when its copy goes, and stops fighting; leaving the world
   or the quest lets them go, dying does not. The slow's row is a Snare until removed on the primary target of a spell
-  for yourself or an ally: such a row (37625 and 38060 have one) lands on the player who casts it
-  (`Spell.AuraEffects`), where crowd control otherwise needs a hostile target. Status: to confirm. Where:
+  for yourself or an ally: such a row, until removed or timed (37625 and 38060 until removed; nine timed, among them
+  the Webbed Wood's entrails, 45479), lands on the player who casts it (`Spell.AuraEffects`), where crowd control
+  otherwise needs a hostile target. Status: to confirm. Where:
   `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
@@ -12872,6 +12873,78 @@ are not listed.
   lines, the limit); derived (the hazards, Wave 02's discharges, the cross's turn, the area); guess (the console's and
   the lift's places, the lift's throw, the checked hazards' ticks and damage, the fields, the lasers' moves, the end's
   way down).
+- **Heart and Souls (742, Spooky Graveyard).** The crypt's Call to the Spirits! (46384) stands in front of the north
+  face of the crypt, the cell's tall monument in its south hollow; the four gravestones a player wakes stand beside four
+  of the cell's grave props: the Imposing (46503) by the horned Drakken grave of the east row, the Plain (46501) by the
+  rounded stone on the north hill, the Opulent (46361) by the tall stone in the south hollow, the Grimy (46349) by the
+  small stone at the south of the east row (which prop is which gravestone is a guess: the recordings name the first
+  three, a horned slab, a rounded one and a cross on a pole, and show a tilted plank). The crypt's use ("Calling the
+  Spirits", 2 s) starts the challenge, has the Datachron say "Wake a restless soul from their gravestone ..." and puts
+  Grave Activate Tag (55714) on the player, the client's condition for a gravestone's use. A gravestone's use (2 s)
+  wakes one spirit, which appears at it **1.2 s** later, asks for its item and follows the player **2.5 m** behind at
+  **8 m/s**; it is any of the four kinds but the last one, and a player has one spirit out at a time (a second
+  gravestone wakes no one). Dirt Activate Tag (55716) then replaces the grave tag, and **6** patches of Loosely Packed
+  Dirt lie out at **6** of **8** fixed places on open ground. A dig passed (the client's rapid tap, 45245) takes the
+  patch away; what comes up: a wrong item the spirit has not been shown, **40%** of the time while it has been shown
+  fewer than **2**; else a Lost Soul **25%** of the time, else its own item. An item floats 1 m over the patch for
+  **10 s**. A Lost Soul (one race a run, drawn at the start) comes at the player's level within its row's 6 to 50 and
+  attacks; its death, by anyone, earns the thanks. Each thanks counts one; the spirit stops, fades **6 s** later, the
+  patches go and the grave tag comes back; after the Cassian's thanks, **40%** of the time, he says "Wait, what? I don't
+  deserve this!" **4 s** later. A dig counts nothing by itself (the challenge's reward pane is the dirt). The challenge
+  runs **5:00**. Basis: five retail recordings of 2014 (the units, lines and order of events; 49 digs for 32 spirits,
+  about 0.55 wrong items a spirit, and 8 Lost Souls among the 32 ends, which the two shares give: 0.56 and 25%; no kind
+  twice in a row in 28 changes; the Cassian's line after 4 of about 9 thanks; the clock's first frame) and the client's
+  units, spells, prerequisites and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.HeartAndSouls`
+  (`HeartAndSoulsGrave`, `HeartAndSoulsDirt`, `HeartAndSoulsItem`, `HeartAndSoulsLostSoul`), `Challenge` (742's
+  activations). Status: reference (the lines, the 5:00 limit, one spirit at a time, the kinds and their items);
+  derived (the wrong-item and Lost Soul shares, the Cassian's share); guess (the gravestones' props, the patches'
+  places and number, the rise and fade times, the follow, the item's float, the Lost Soul's level).
+- **Steamglider Flurry (989, Anti-Air Defense Tower).** The two Rocket Launchers (49724) stand on the launcher props of
+  the platform's rim (24.03 m up), the Teleporter (49790) on the ground in the middle of the tower's base and the
+  Teleport Destination (49791) in the middle of the platform (23.9 m). A player within **1.5 m** of the pad (and 3 m up
+  or down) for **1 s** is put on the Destination. A launcher's use ("Equipping Rocket Launcher") starts the challenge
+  and puts Rocket Launcher Equipped (47730) on the player, which the end of the run takes back; used again during a run
+  it puts it back. While it lasts the aura shows the client's one-button bar of Target Painting (ActionBarShortcutSet
+  448, which no spell row shows) in the floating bar's slot: retail cast the ability from a button under the tracker's
+  count, which needs a shortcut this server does not send. The gliders come with the first run on the plot: three packs
+  of three Ivory Gliders (49701) fly circles round the tower, **16, 24 and 32 m** out and **32, 17 and 27 m** over the
+  cell's ground, the middle one the other way round, at **8 m/s**, a pack's gliders **3 m** apart along the circle and
+  **1.5 m** above and below each other; one shot down is replaced **4 s** later. From **45 s** after the gliders came,
+  **2** Cerulean Gliders (49702) come from 25 m out and 30 m up and attack the players; one shot down is replaced **10
+  s** later. The gliders leave **30 s** after the last run on the plot ended. A glider shot down, Ivory or Cerulean,
+  counts one for the player who shot it down; Target Painting's casts count nothing by themselves (the challenge's
+  target is that spell). The goal (30) and the ability (Target Painting, 77109: rockets at the gliders in a 45 m cone)
+  are the client's; the recordings of 2014 show 40 and a single rocket at the selected glider. The Tornado (49756) of
+  the client's tables is left out. The challenge runs **3:00**. Basis: four retail recordings of 2014 (the pad, the
+  launchers, the packs round and above and below the platform, the Cerulean Gliders from 43 s into a run, the gliders
+  staying after the end) and the client's units, spells, telegraph and the tower's props. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.SteamgliderFlurry` (`RocketLauncher`, `Steamglider`), `Challenge`
+  (989's casts), `Zone.CreatureCombat.script_pose/4` (a lap's points), `Spell.AuraEffects` (`@weapon_bars`). Status:
+  reference (the goal, the ability and the limit, the pad's delay, the Cerulean Gliders' arrival); derived (the units'
+  places); guess (the pad's reach, the packs' circles, heights, speed and spacing, the respawns, the Cerulean Gliders'
+  number and start, the linger, the bar in place of the tracker's button).
+- **Eggbeater (681, The Webbed Wood).** The plug's Invisible Spawn Point (49421) stands 4 m east and 18 m north of the
+  cell's centre, between the pumpkins at the far end of the path, facing down it (guess: "the far end of the path by a
+  web and pumpkins" in a recording). Anachronondax (39823) comes there when a player stands on the plot and she is not
+  alive, at that player's level within her row's 6 to 99, and **30 s** after she died. She casts Venomous Mandible
+  (55328, 2 s, a rectangle 8 m wide and 8 m long in front of her) every **13 s**, the first **6 s** after the pull,
+  since her model's abilities are only Pinch and Slice. While she fights she lays an egg where she stands every **5 to
+  9 s**, the first **3 s** after the pull: a Tainted Spider Egg (46800) **50%** of the time, else a Spider Egg (39835).
+  A Spider Egg broken by a player starts the challenge if it does not run and counts one; it never hatches. A
+  Tainted one counts nothing: left alone it is gone after **15 s**; broken, by a player or by her Venomous Mandible
+  (whose rectangle breaks the eggs in it, for no one's count), it gives Anachronondax's Brood (46812, at the level of
+  the nearest player within its row's 6 to 50, attacking) or, as often, Squished Spider Entrails (46804), a pool that
+  lasts **15 s** and snares a player within **2.5 m** (45479, 8 s), again when the snare has run out. Her death fails
+  the runs on the plot. Her eggs go when she resets or dies. The challenge runs **5:00**. Basis: four retail
+  recordings of 2014 (her level 6 and 1.3k health against level 50 players, her attacks and the Venomous Mandible
+  about every 13 s, the eggs at her feet with no cast, the start at the first Spider Egg broken, a Tainted egg broken
+  by her telegraph giving a Brood, the entrails' snare, the fight going on after completion) and a player's archived
+  comment (she must not die first); the client's units, spells and telegraph. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.Eggbeater` (`Anachronondax`, `SpiderEgg`, `SpiderBrood`,
+  `SpiderEntrails`), `Spell.AuraEffects` (the snare lands on its own caster). Status: reference (the 15 goal, the
+  5:00 limit, the start, what each egg gives); derived (the Mandible's pace, the egg's pace); guess (her spot, her and
+  the Brood's levels, her respawn, the Tainted share and lifetime, the Brood share, the pool's time and reach, the
+  failure at her death).
 
 ## Tradeskills, gathering and crafting
 

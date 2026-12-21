@@ -1116,6 +1116,11 @@ defmodule BezgelorWorld.Challenge do
   # (Scripts.Housing.DumpDiving).
   defp counts?(%{id: 739}, {:kill, _cid, _groups}), do: false
 
+  # Heart and Souls: its reward pane (6471) is the Loosely Packed Dirt, but a dig counts nothing by
+  # itself; a spirit counts when it has what it wants and crosses over, which the Spooky
+  # Graveyard's script counts (Scripts.Housing.HeartAndSouls).
+  defp counts?(%{id: 742}, {:activate, _cid, _groups}), do: false
+
   defp counts?(%{type: t, reward_pane: tg}, {:kill, _cid, groups})
        when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
 
@@ -1137,6 +1142,11 @@ defmodule BezgelorWorld.Challenge do
   # each pulse a cast; a spirit counts when it reaches a Spirit Trapper (the client's 40883 "C636
   # Advance Challenge"), which the Bone Pit's script counts (Scripts.Housing.ThatsTheSpirit).
   defp counts?(%{id: 636}, {:cast, _spell}), do: false
+
+  # Steamglider Flurry: its target, Target Painting (77109), is the rocket launcher's volley, cast
+  # whether it hits a Steamglider or not; a glider counts when it is shot down, which the Anti-Air
+  # Defense Tower's script counts (Scripts.Housing.SteamgliderFlurry).
+  defp counts?(%{id: 989}, {:cast, _spell}), do: false
 
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true

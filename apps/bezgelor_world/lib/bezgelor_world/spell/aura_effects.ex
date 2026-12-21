@@ -625,10 +625,22 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Bone Pit's Spirit Zapper, the Galeras rocket launchers).
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
     do:
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
-        outfit_info: Map.get(effect, :dataBits00, 0),
-        weapon_display: Map.get(effect, :dataBits01, 0)
-      })
+      lasting(
+        effect,
+        effect_id,
+        t,
+        index,
+        spell4,
+        caster,
+        acc,
+        Map.merge(
+          %{
+            outfit_info: Map.get(effect, :dataBits00, 0),
+            weapon_display: Map.get(effect, :dataBits01, 0)
+          },
+          weapon_bar(spell4.id)
+        )
+      )
 
   # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
   # Into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
@@ -1045,16 +1057,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp own_cc?(t, effect, spell4, caster),
     do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
 
-  # A Snare that lasts until removed, aimed at the primary target (targetFlags 2) of a spell for
-  # "yourself or an ally" (Spell4TargetMechanics 4), lands on the player who casts it: such a spell
-  # slows its own caster. Two spells have such a row, both a quest's: 37625 "Slowed - Q6597" ("You're
-  # slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893". Only the Snare: the same
-  # shape with Disable (12) would hold the player until something removed it.
+  # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
+  # (Spell4TargetMechanics 4), timed or until removed, lands on the player who casts it: such a spell
+  # slows its own caster. Two spells have such a row that lasts until removed, both a quest's: 37625
+  # "Slowed - Q6597" ("You're slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893";
+  # nine a timed one, among them the Webbed Wood's Squished Spider Entrails (45479 "Slowed by sticky
+  # spider entrails!", 8 s; Scripts.Housing.SpiderEntrails), the Thayd Fortune Teller's Short-Term
+  # Fortune (55245) and Holding a Spirit Bomb (80449). Only the Snare: the same shape with Disable
+  # (12) would hold the player until something removed it.
   @self_or_ally 4
   defp own_slow?(t, effect, spell4, caster) do
     t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
       Map.get(effect, :dataBits00) == 21 and Map.get(effect, :targetFlags) == 2 and
-      (Map.get(effect, :durationTime) || 0) == 0 and
       match?(
         {:ok, %{spell4TargetMechanicId: @self_or_ally}},
         BezgelorData.Store.get_spell4_base(Map.get(spell4, :base_spell_id))
@@ -1173,4 +1187,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @floating_spell_bar 7
   defp bar_slot(0), do: @floating_spell_bar
   defp bar_slot(slot), do: slot
+
+  # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its
+  # aura shows the ActionBarShortcutSet that holds the ability, as an ActionBarSet row's does.
+  # Rocket Launcher Equipped (47730), the Anti-Air Defense Tower's launcher, holds Steamglider
+  # Flurry's ability, Target Painting (77109), the one button of set 448; retail cast it from the
+  # challenge tracker's button, which this server does not show (`Zone.PlayerChallenges`). Designed
+  # (docs/design/designed-values.md, "Steamglider Flurry").
+  # (shown in the FloatingSpellBar slot, as an ActionBarSet row whose slot word is 0)
+  @weapon_bars %{47_730 => 448}
+  defp weapon_bar(spell4_id) do
+    case Map.get(@weapon_bars, spell4_id) do
+      nil -> %{}
+      set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
+    end
+  end
 end

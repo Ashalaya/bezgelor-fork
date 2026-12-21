@@ -1359,6 +1359,13 @@
    "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=YISTZ4z37l4&t=35. Timer at the start: 1:51; started from the Codex (2014 client; the row read 'Race to the Unknown Failed!' before this retry); the tracker appears at 35.375 (none at 35.25, 8 fps) with 01:51, holds it to 36.0, 01:50 at 36.125: limit minus one second, so 112 s. Not a multiple of 5 s, but the client's medal tiers for this race are 45 and 56 s, and 112 s is twice 56."
   },
   {
+   "id": 681,
+   "name": "Eggbeater",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 'Egg-Beater Challenge from Large Spiderland FABkit', https://www.youtube.com/watch?v=6OsHS19R4Ac&t=17. Timer at the start: 4:59; housing challenge; the tracker slides in at 0:17.5 with 04:59 (1/15) as the first Spider Egg dies, 04:58 at 0:18; the first frame shows the limit minus one second, read as 5:00. The same in NERF HOUSING!, '[Challenge Guide] Eggbeater', https://www.youtube.com/watch?v=d10VPLElvtA&t=8 (04:59, 0/15, started from the challenge log)."
+  },
+  {
    "id": 682,
    "name": "Tending the Garden",
    "duration_ms": 300000,
@@ -1469,6 +1476,13 @@
    "duration_ms": 75000,
    "provenance": "reference",
    "basis": "Retail recording: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=ucq1H4qGNCg&t=9. Timer at the start: 1:14; HUD at 0:09.0 with 01:14 (0/15), ticks to 01:13 at ~0:09.75; housing challenge."
+  },
+  {
+   "id": 742,
+   "name": "Heart and Souls",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: MoebiusGaming, https://www.youtube.com/watch?v=2zxm1r4E-Tw&t=33. Timer at the start: 4:59; housing challenge; the tracker reads 04:59 (0/8) at 0:33, after the cast on the crypt (\"Call to the Spirits!\") at 0:31-0:32; the first frame shows the limit minus one second, read as 5:00. Watch WildStar, https://www.youtube.com/watch?v=lTtF3aFp36I&t=58 shows 04:58 at 0:58.5."
   },
   {
    "id": 743,

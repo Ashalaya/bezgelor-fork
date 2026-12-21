@@ -241,9 +241,11 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     Bigpig,
     CrackingTheCode,
     DumpDiving,
+    Eggbeater,
     EvasiveManeuvers,
     FlyingCubig,
     GroundingTheStorm,
+    HeartAndSouls,
     IceAnomalies,
     IceAnomaly,
     InterceptTheIkthians,
@@ -252,6 +254,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     RiderOnTheStorm,
     ShinyVind,
     ShinyVindChase,
+    SteamgliderFlurry,
     ThatsTheSpirit,
     WhenCubigsFly
   }
@@ -1011,4 +1014,175 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert hd(radii) == 4.0 and Enum.max(radii) == 9.0 and List.last(radii) == 4.0
     end
   end
+
+  describe "the Spooky Graveyard, the Anti-Air Defense Tower and the Webbed Wood" do
+    test "the graveyard's patches of dirt lie on its plot, clear of the crypt and the gravestones, more of them than are out at once" do
+      area = PlugChallenges.area(@plot_six_socket)
+      units = for u <- PlugChallenges.layout(1965), do: u.offset
+      assert length(units) == 5
+      assert length(HeartAndSouls.digs()) > HeartAndSouls.dig_count()
+
+      for {dx, _, dz} = dig <- HeartAndSouls.digs() do
+        assert PlugChallenges.inside?(area, PlugChallenges.place(dig, area))
+
+        for {ux, _, uz} <- units,
+            do:
+              assert(:math.sqrt((dx - ux) ** 2 + (dz - uz) ** 2) >= 2.0, inspect({dig, {ux, uz}}))
+      end
+    end
+
+    test "each spirit wants its own item and turns down each of the others with a line of its own" do
+      spirits = HeartAndSouls.spirits()
+      assert map_size(spirits) == 4
+      assert Enum.sort(for {_, s} <- spirits, do: s.wants) == Enum.sort(HeartAndSouls.items())
+
+      for {kind, s} <- spirits do
+        assert Enum.sort(Map.keys(s.refusals)) == Enum.sort(HeartAndSouls.items() -- [s.wants]),
+               "#{kind}"
+
+        assert length(s.requests) == 3
+      end
+
+      lines =
+        for {_, s} <- spirits,
+            line <- s.requests ++ [s.thanks, s.cry] ++ Map.values(s.refusals),
+            do: line
+
+      assert length(lines) == length(Enum.uniq(lines))
+    end
+
+    test "a dig brings up at most two wrong items, each a different one and never the wanted one, then the right one or a Lost Soul" do
+      rolls = for a <- 0..20, b <- 0..20, do: {a / 20.5, b / 20.5}
+
+      for {kind, %{wants: wants}} <- HeartAndSouls.spirits() do
+        for wrong <- [[], [hd(HeartAndSouls.items() -- [wants])]], roll <- rolls do
+          case HeartAndSouls.outcome(kind, wrong, roll) do
+            {:wrong, item} ->
+              assert item != wants and item not in wrong and item in HeartAndSouls.items()
+
+            other ->
+              assert other in [:right, :hostile]
+          end
+        end
+
+        two = Enum.take(HeartAndSouls.items() -- [wants], 2)
+        for roll <- rolls, do: refute(match?({:wrong, _}, HeartAndSouls.outcome(kind, two, roll)))
+
+        # Past the wrong items: a Lost Soul one time in four, else the right item.
+        assert HeartAndSouls.outcome(kind, two, {0.0, 0.1}) == :hostile
+        assert HeartAndSouls.outcome(kind, two, {0.0, 0.3}) == :right
+        assert HeartAndSouls.outcome(kind, [], {0.9, 0.1}) == :hostile
+        assert HeartAndSouls.outcome(kind, [], {0.9, 0.9}) == :right
+        assert match?({:wrong, _}, HeartAndSouls.outcome(kind, [], {0.1, 0.9}))
+      end
+    end
+
+    test "the next spirit is never of the kind just laid to rest, and any of the other three can come" do
+      kinds = Map.keys(HeartAndSouls.spirits())
+
+      for last <- [nil | kinds] do
+        seen = MapSet.new(for _ <- 1..200, do: HeartAndSouls.next_kind(last))
+        refute MapSet.member?(seen, last)
+        assert MapSet.size(seen) == if(last, do: 3, else: 4)
+      end
+    end
+
+    test "a spirit follows a player to a few metres behind them, and stays put when it is that near" do
+      player = {10.0, 2.0, 10.0}
+      assert HeartAndSouls.follow_point(player, {11.0, 0.0, 11.0}) == nil
+
+      {x, y, z} = HeartAndSouls.follow_point(player, {10.0, 0.0, 30.0})
+      assert y == 2.0 and x == 10.0
+      assert_in_delta z - 10.0, HeartAndSouls.follow_m(), 1.0e-9
+    end
+
+    test "the Lost Souls, Anachronondax and her Brood come at the player's level, held within their rows' ranges" do
+      for f <- [&HeartAndSouls.level_in/2, &Eggbeater.level_in/2] do
+        assert f.(20, 6..50) == 20
+        assert f.(3, 6..50) == 6
+        assert f.(60, 6..50) == 50
+        assert f.(nil, 6..50) == 6
+      end
+
+      assert Eggbeater.level_in(60, Eggbeater.levels()) == 60
+    end
+
+    test "the tower's pad is at its foot and the Teleport Destination in the middle of the platform, above it; the launchers on its rim" do
+      area = PlugChallenges.area(@one_by_one_socket)
+      units = PlugChallenges.layout(1767)
+
+      for unit <- units,
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(unit.offset, area)))
+
+      [{_, py, _} = pad] =
+        for u <- units, u.creature_id == SteamgliderFlurry.teleporter(), do: u.offset
+
+      [{_, ty, _} = top] =
+        for u <- units, u.creature_id == SteamgliderFlurry.destination(), do: u.offset
+
+      launchers = for u <- units, u.creature_id == SteamgliderFlurry.launcher(), do: u.offset
+
+      assert length(launchers) == 2
+      assert {elem(pad, 0), elem(pad, 2)} == {elem(top, 0), elem(top, 2)}
+      assert ty - py > 25.0
+      for {_, ly, _} <- launchers, do: assert(abs(ly - ty) < 0.5)
+    end
+
+    test "the Ivory Gliders fly their packs' circles round the tower, a lap's pose closing on itself at the gliders' speed" do
+      {ax, az} = {0.79, -0.35}
+      area = PlugChallenges.area(@one_by_one_socket)
+      {cx, gy, cz} = PlugChallenges.place({0.0, 0.0, 0.0}, area)
+      slots = SteamgliderFlurry.ivory_slots()
+      assert length(slots) == length(SteamgliderFlurry.packs()) * SteamgliderFlurry.pack_size()
+
+      for {:ivory, p, i} = slot <- slots, ms <- [0, 1_234, 60_000] do
+        {radius, height, _dir} = Enum.at(SteamgliderFlurry.packs(), p)
+        {_angle, {x, y, z}} = SteamgliderFlurry.flight(slot, ms)
+        assert_in_delta :math.sqrt((x - ax) ** 2 + (z - az) ** 2), radius, 1.0e-9
+        assert y == height + Enum.at(SteamgliderFlurry.heights(), i)
+      end
+
+      for {:ivory, p, _} = slot <- slots do
+        {radius, _height, _dir} = Enum.at(SteamgliderFlurry.packs(), p)
+        {angle, _} = SteamgliderFlurry.flight(slot, 5_000)
+        lap = SteamgliderFlurry.lap(slot, angle, area)
+
+        assert length(lap) == SteamgliderFlurry.lap_points() + 1
+        times = Enum.map(lap, &elem(&1, 0))
+        assert hd(times) == 0 and List.last(times) == SteamgliderFlurry.lap_ms(slot)
+        assert times == Enum.sort(times)
+
+        {_, first, _} = hd(lap)
+        {_, last, _} = List.last(lap)
+
+        for {a, b} <- Enum.zip(Tuple.to_list(first), Tuple.to_list(last)),
+            do: assert_in_delta(a, b, 1.0e-6)
+
+        for {_, {x, y, z}, _} <- lap do
+          assert_in_delta :math.sqrt((x - cx - ax) ** 2 + (z - cz - az) ** 2), radius, 1.0e-6
+          assert y > gy + 10.0
+        end
+
+        # The pose's polygon is a little shorter than the circle: its pace is the gliders' speed or a little less.
+        length =
+          lap
+          |> Enum.map(&elem(&1, 1))
+          |> Enum.chunk_every(2, 1, :discard)
+          |> Enum.map(fn [a, b] -> dist(a, b) end)
+          |> Enum.sum()
+
+        pace = length / (SteamgliderFlurry.lap_ms(slot) / 1000)
+        assert pace <= SteamgliderFlurry.speed() and pace > 0.95 * SteamgliderFlurry.speed()
+      end
+
+      # The packs start a third of a turn apart, the gliders of a pack a few metres behind each other.
+      {a0, _} = SteamgliderFlurry.flight({:ivory, 0, 0}, 0)
+      {a1, _} = SteamgliderFlurry.flight({:ivory, 0, 1}, 0)
+      {radius, _, _} = hd(SteamgliderFlurry.packs())
+      assert_in_delta abs(a1 - a0) * radius, SteamgliderFlurry.spacing(), 1.0e-9
+    end
+  end
+
+  defp dist({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 end

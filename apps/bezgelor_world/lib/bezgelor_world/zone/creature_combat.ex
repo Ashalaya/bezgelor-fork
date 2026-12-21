@@ -2075,10 +2075,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     send_commands(c, free(c, Enum.map(rotations, &elem(&1, 1))) ++ travel ++ turn)
 
+    move = %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true}
+
+    # A motion through more than two points keeps them: on its way the unit is on its path, not on the line from its
+    # first point to its last (`current_position/2`; a Steamglider's lap round the Anti-Air Defense Tower).
+    move = if length(path) > 2, do: Map.put(move, :points, path), else: move
+
     c
     |> carried_mark(opts)
     # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
-    |> Map.put(:move, if(travel == [], do: nil, else: %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true}))
+    |> Map.put(:move, if(travel == [], do: nil, else: move))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
   end
 

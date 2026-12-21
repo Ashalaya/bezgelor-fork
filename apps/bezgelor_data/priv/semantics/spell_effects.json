@@ -15664,7 +15664,15 @@
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@weapon_bars",
+          "ids": [47730, 448],
+          "issue": "#1020",
+          "reason": "Rocket Launcher Equipped shows ActionBarShortcutSet 448, the one set that holds Target Painting (77109): no row names a bar for it, and the challenge tracker's own ability button is not shown."
+        }
+      ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 304 spells.",
       "columns": {
         "dataBits00": {
