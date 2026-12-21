@@ -13,7 +13,7 @@ Of the **28,938** pieces of generated data on this page, **5,341** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,815 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.8% |
 
-Besides the data, 2,707 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 666 of them are guesses or still to be tuned.
+Besides the data, 2,711 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 669 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,17 +121,17 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 338 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 311 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 312 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
 | [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 44 / 238 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 22 / 200 |
+| [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 24 / 202 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 388 / 999 |
-| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 666 / 2,707 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
+| **All** | 5,341 | 13,815 | 9,782 | 33.8% | 669 / 2,711 |
 
 ## Combat and classes
 
@@ -440,11 +440,11 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-311 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 201 designed with a stated basis, 12 deviations from NexusForever, 54 taken from the client.
+312 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 201 designed with a stated basis, 12 deviations from NexusForever, 55 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Achievements, titles and reputation | 24 | 4 | 16 | 2 | 2 |
+| Achievements, titles and reputation | 25 | 4 | 16 | 2 | 3 |
 | Challenges | 31 | 2 | 20 | 0 | 9 |
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
@@ -7542,14 +7542,14 @@ Vendor types, prices and stock. 966 records in 4 files: reference 414, derived 2
 
 ### Economy and items: chosen in code
 
-200 entries in the [designed-values register](../design/designed-values.md): 22 guess or to tune, 137 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
+202 entries in the [designed-values register](../design/designed-values.md): 24 guess or to tune, 137 designed with a stated basis, 17 deviations from NexusForever, 24 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Account layer, costumes, dyes and pets | 27 | 3 | 17 | 6 | 1 |
 | Bank, durability, repair, bind points and recall | 28 | 1 | 19 | 1 | 7 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
-| Inventory and vendors | 29 | 3 | 14 | 10 | 2 |
+| Inventory and vendors | 31 | 5 | 14 | 10 | 2 |
 | Loot | 31 | 6 | 19 | 0 | 6 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 39 | 5 | 30 | 0 | 4 |
@@ -7561,10 +7561,12 @@ The guesses and the values still to tune:
 | Register area | Entry | Status |
 |---|---|---|
 | Account layer, costumes, dyes and pets | Unlocking a costume item costs 75 copper per `powerLevel` | designed, to tune |
-| Account layer, costumes, dyes and pets | Vanity pet follow: 3 m beside the owner, re-evaluated once a second when 5 m or more away (NF's constants), walking a straight line at 9 m/s, placed beside t... | designed, to tune |
+| Account layer, costumes, dyes and pets | Vanity pet follow: 3 m beside the owner, re-evaluated once a second when 5 m or more away (NF's constants), walking a straight line in 1.25 s (3 to 40 m/s), ... | designed, to tune |
 | Account layer, costumes, dyes and pets | Combat pet catch-up: a combat pet (an Engineer bot) with no target and no held spot that is more than 40 m from its owner, and more than 5 m from its place b... | designed, to tune |
 | Bank, durability, repair, bind points and recall | Price of the n-th bought bank bag slot: 5 gold x n | designed, to tune; replaced by the storefront |
 | Inventory and vendors | Two Winterfest goods are sold at prices of our own | designed (owner's decision, 2026-12-19; guess for the amounts). Using the mount: 85293 casts Spell4 83704, whose... |
+| Inventory and vendors | Thayd's Winterfest units stand on the terrain, not at their markers' height | derived (the terrain's height), guess that the markers' height is wrong for a unit's feet |
+| Inventory and vendors | The Shindig Hollow group faces the plaza | guess that the plaza is the side the group should face |
 | Inventory and vendors | A vendor with no archived page sells its filtered generated stock | guess (replaced vendor by vendor as pages are found) |
 | Inventory and vendors | Item use (ClientItemUse, `docs/research/2026-10-16-item-use.md`) | NF deviation (consume after the cast starts), guess (charge defaults) |
 | Loot | A ranked creature whose Creature2 row names no model (model_info_id 0) is a "humanoid" for loot; unranked objects still drop nothing. | guess |
@@ -7716,7 +7718,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-999 entries in the [designed-values register](../design/designed-values.md): 388 guess or to tune, 529 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,000 entries in the [designed-values register](../design/designed-values.md): 389 guess or to tune, 529 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7760,7 +7762,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 53 | 2 | 44 | 0 | 7 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 54 | 3 | 44 | 0 | 7 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
@@ -7953,6 +7955,7 @@ The guesses and the values still to tune:
 | Protogames Academy (dungeon, Level 1 and 2) | Taking a teleporter plays the welcome scene's exit (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | The Seminar: arrival, ready circle and teleporter (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Medals by points: bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus 4960), gold 10000 (+ Immortal, no deaths). | designed (to tune with the medal window) |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | Thayd keeps one skin of the Package Recipient and the Hesitant Customer on each spot | designed (guess that one skin a spot is what retail showed) |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Snowblower Stoppage's Snowblowers come back after 30 s | guess (the period), derived (the places) |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Where the Hyper-Bots and the Proto-Probe stand, and when they appear | guess. A retail recording of the showroom would settle it |
 | Proximity hazards (Wigwalli Treasure, #1111) | The meter | guess |
