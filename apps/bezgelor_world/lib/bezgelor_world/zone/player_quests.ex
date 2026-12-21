@@ -35,12 +35,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     DesignedCalls,
     EarlyCalls,
     Experience,
+    FinishedQuestSteps,
     Foes,
     Info,
     ObjectiveRules,
     PrimalLifeEnergy,
     QuestLog,
     Relations,
+    ResidenceSteps,
     ScanSteps,
     StarterItems,
     Store
@@ -71,9 +73,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @type outbound :: [{:player | :all, atom(), binary()}]
 
-  @doc "The quest log for a character entering a zone, from the store."
+  @doc """
+  The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
+  client got at login (`QuestLog.seed/2`).
+  """
   @spec load(map()) :: QuestLog.t()
-  def load(%{id: id}) when is_integer(id), do: id |> Store.impl().load() |> QuestLog.new()
+  def load(%{id: id} = character) when is_integer(id) do
+    log = id |> Store.impl().load() |> QuestLog.new()
+    %{log | seed: Map.get(character, :daily_seed)}
+  end
+
   def load(_character), do: QuestLog.new()
 
   @doc """
@@ -707,6 +716,49 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     credit_unit(info, :scan, creature_id, match?, unit_key, checklist_bit)
   end
 
+  @doc """
+  The player did a home's quest action: used, at residence `residence` (`%{id, owner_id}`, nil when
+  unknown), the prop of creature `creature_id` (`BezgelorWorld.Quest.ResidenceSteps`: the caroling
+  microphone of Commercial Caroling 10459/10460, the candy bowl of Trick or Treat 9732/9772).
+
+  A home's step counts once per home and not at the player's own home ("around the properties of your
+  fellows"). The home is the unit the step counts: its residence id keys the record
+  (`QuestLog.objective_update_by_unit/5`), so singing at the same home again counts nothing, and its
+  bit in the step's mask is the home's own (`ResidenceSteps.bit/1`), which the client reads to retire
+  that home's prop. `residence` nil (a prop whose home the zone does not know) counts as a plain
+  unit, once per run of the server, as an activation without a unit does.
+
+  The step is not credited by `activated/5` (`ObjectiveRules.matches?/3` leaves a housing step out);
+  `BezgelorWorld.Zone.Instance` calls this after a successful activation of a placed prop.
+  """
+  @spec residence_acted(map(), non_neg_integer(), map() | nil) :: {map(), outbound()}
+  def residence_acted(info, creature_id, residence) do
+    player = character_id(info)
+
+    if is_integer(player) and is_integer(Map.get(residence || %{}, :owner_id)) and
+         Map.get(residence, :owner_id) == player do
+      {info, []}
+    else
+      groups = MapSet.new(Relations.target_groups(creature_id))
+      bit = ResidenceSteps.bit(Map.get(residence || %{}, :id))
+
+      # Three elements: a `{key, period_ms}` pair would read the home's id as a period
+      # (`QuestLog.ref_key/1`), so every home would be one unit and only the first would count.
+      unit_key =
+        case Map.get(residence || %{}, :id) do
+          id when is_integer(id) -> {:residence, id, :visited}
+          _ -> creature_id
+        end
+
+      match? = fn _quest_id, o ->
+        ResidenceSteps.housing_step?(o) and Map.get(o, :data, 0) in groups
+      end
+
+      result = QuestLog.objective_update_by_unit(log(info), match?, 1, unit_key, bit)
+      run(info, :activate, creature_id, result)
+    end
+  end
+
   # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:
   # "... in this order: 4, 2, 5, 1, 3", Bug Zapper 6891, #1447). How far the player is along the order is
   # kept in `info.activation_orders` (objective id => units used in order so far, for the zone's life
@@ -808,7 +860,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> Enum.with_index()
       |> Enum.any?(fn {o, index} ->
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
-          not QuestLog.unit_used?(quest, o.id, unit_key) and
+          (Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
           ObjectiveRules.emote_matches?(o, creature_id, emote_id, groups)
       end)
     end)
@@ -2168,7 +2220,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       item: nil,
       # Accepted from another player's share (no quest giver needed).
       shared: Map.get(ctx, :shared, false),
-      now: DateTime.utc_now()
+      # The day the accept is judged on: the caller's (a test picks the day the holiday rotation
+      # offers the quest, `Quest.HolidayDailies`), else the wall clock (the real time outside a test build).
+      now: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
     }
   end
 
@@ -2275,6 +2329,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, out ++ more}
       end)
 
+    {info, counted} = count_finished_quests(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
     held_awards(info)
@@ -2282,7 +2337,28 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # QuestLog redraws the selected quest on each objective update, and an objective it lists
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
-    {info, removals ++ out ++ credited ++ additions}
+    {info, removals ++ out ++ counted ++ credited ++ additions}
+  end
+
+  # A quest handed in moves the steps of other quests that count finished quests
+  # (`Quest.FinishedQuestSteps`), in the same transaction as the turn-in.
+  defp count_finished_quests(info, events) do
+    for {:complete, %{id: id}} <- events, {:ok, finished} <- [Info.get(id)], reduce: {info, []} do
+      {info, out} ->
+        match? = fn _quest_id, o -> FinishedQuestSteps.counts?(o, finished) end
+
+        case QuestLog.objective_update_matching(log(info), match?, 1) do
+          {:ok, log, events} -> perform_all(Map.put(info, :quests, log), events, out)
+          {:error, _reason} -> {info, out}
+        end
+    end
+  end
+
+  defp perform_all(info, events, out) do
+    Enum.reduce(events, {info, out}, fn event, {info, out} ->
+      {info, more} = perform(info, event)
+      {info, out ++ more}
+    end)
   end
 
   # Achievements the retail scripts awarded for a quest step the log shows done
@@ -2715,7 +2791,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         |> Enum.any?(fn {o, index} ->
           Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
             not Info.checklist_follower?(o, info_q.objectives) and
-            ((not QuestLog.unit_used?(quest, o.id, unit_key) and
+            (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
                kill_wanted_now?(log(info), quest.id, index, o, creature_id))

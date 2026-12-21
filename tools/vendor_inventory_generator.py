@@ -269,6 +269,9 @@ VENDOR_TYPE_RULES = {
     'auctioneer': {'families': [], 'max_items': 0},
     'commodity_broker': {'families': [], 'max_items': 0},
     'credd_exchange': {'families': [], 'max_items': 0},
+    # The Winterfest ColdCash vendor (72585): the 67 holiday goods it sells are a designed list
+    # (`designed_vendor_stock.json`), so the generated list is empty.
+    'cold_cash': {'families': [], 'max_items': 0},
     'ability_trainer': {'families': [FAMILY_ABILITY], 'quality_range': (0, 3), 'level_range': (0, 50), 'max_items': 50},
     'cooking_trainer': {'families': [FAMILY_SCHEMATIC], 'quality_range': (0, 2), 'level_range': (0, 50), 'max_items': 30},
     'farming_trainer': {'families': [FAMILY_SCHEMATIC, FAMILY_TOOL], 'quality_range': (0, 2), 'level_range': (0, 50), 'max_items': 30},
