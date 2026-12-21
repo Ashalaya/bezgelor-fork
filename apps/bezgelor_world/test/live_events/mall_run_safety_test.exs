@@ -456,10 +456,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
         ] do
       test "#{name} ran out with the count unfinished: the station goes on, is won, and the run reaches the Main Event",
            %{id: id} do
-        zone = zone()
-        a = arrive(zone, id)
         station = unquote(station)
         clock = unquote(clock)
+
+        # A run of two stations, whichever are open: the Ferris Wheel and the one whose clock runs out.
+        original = BezgelorWorld.OpenStation.only([4567, station])
+        on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+        zone = zone()
+        a = arrive(zone, id)
 
         # The stations before it are won, then its clock runs out as its first step opens.
         before = Enum.take_while(drawn(zone), &(&1 != station))
