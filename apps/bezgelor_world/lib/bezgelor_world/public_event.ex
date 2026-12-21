@@ -117,7 +117,11 @@ defmodule BezgelorWorld.PublicEvent do
         {o.id,
          %{
            id: o.id,
-           def: o |> with_points(definition) |> with_location(definition) |> with_pool_type(definition),
+           def:
+             o
+             |> with_points(definition)
+             |> with_location(definition)
+             |> with_pool_type(definition),
            status: :inactive,
            count: 0,
            dynamic_max: 0,
@@ -194,7 +198,9 @@ defmodule BezgelorWorld.PublicEvent do
   # objective is the client's ScriptWithoutCount (9) but is the Snowtron's health to the player, so its definition
   # says so (docs/design/designed-values.md, "Public events").
   defp with_pool_type(o, definition) do
-    if o.id in Map.get(definition || %{}, :resource_pool, []), do: %{o | type: :resource_pool}, else: o
+    if o.id in Map.get(definition || %{}, :resource_pool, []),
+      do: %{o | type: :resource_pool},
+      else: o
   end
 
   # An objective the client table leaves without a WorldLocation2 gets the definition's (`locations`: objective id => WorldLocation2
@@ -1127,7 +1133,9 @@ defmodule BezgelorWorld.PublicEvent do
     e =
       case {e.objectives[objective_id], max} do
         {%{def: %{type: :resource_pool}} = o, m} when m > 0 ->
-          update_objective(e, objective_id, fn _ -> %{o | count: m, ratio: 1.0, health: {m, m}} end)
+          update_objective(e, objective_id, fn _ ->
+            %{o | count: m, ratio: 1.0, health: {m, m}}
+          end)
 
         _ ->
           e
@@ -1245,13 +1253,17 @@ defmodule BezgelorWorld.PublicEvent do
           # A ResourcePool (type 21) whose objective names the unit: the unit's health is the meter, so the pool
           # follows every hit it takes (the general rule behind `drain/5`, which a script uses for a unit the
           # client itself does not damage).
-          match?(%{def: %{type: :resource_pool}}, e.objectives[unit.objective]) and is_integer(unit.objective) ->
+          match?(%{def: %{type: :resource_pool}}, e.objectives[unit.objective]) and
+              is_integer(unit.objective) ->
             with {hp, max} <- health, true <- max > 0 do
               id = unit.objective
               hp = max(hp, 0)
 
               e
-              |> update_objective(id, &%{&1 | health: {hp, max}, count: hp, dynamic_max: max, ratio: hp / max})
+              |> update_objective(
+                id,
+                &%{&1 | health: {hp, max}, count: hp, dynamic_max: max, ratio: hp / max}
+              )
               |> mark(id)
             else
               _ -> e
@@ -1259,7 +1271,8 @@ defmodule BezgelorWorld.PublicEvent do
 
           true ->
             with id when is_integer(id) <- unit.objective,
-                 %{def: %{type: t, type_flags: tf}} when t in @health_bar_types <- e.objectives[id],
+                 %{def: %{type: t, type_flags: tf}} when t in @health_bar_types <-
+                   e.objectives[id],
                  true <- (tf &&& @type_flag_health_bar) != 0,
                  {hp, max} <- health do
               e |> update_objective(id, &%{&1 | health: {max(hp, 0), max}}) |> mark(id)
@@ -1283,7 +1296,8 @@ defmodule BezgelorWorld.PublicEvent do
   `Zone.PublicEvents.script_op/5` reaches it. `attacker` (a member's guid) is credited the contribution of the
   hit, as one objective credit.
   """
-  @spec drain(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) :: {t(), out()}
+  @spec drain(t(), non_neg_integer(), integer(), integer(), non_neg_integer() | nil) ::
+          {t(), out()}
   def drain(event, objective_id, amount, now, attacker \\ nil)
 
   def drain(%__MODULE__{status: :active} = e, objective_id, amount, now, attacker) do
@@ -1593,11 +1607,17 @@ defmodule BezgelorWorld.PublicEvent do
     case e.objectives[id] do
       %{status: :inactive} = o ->
         o = %{o | status: :active, activated_at: now}
-        o = %{o | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)}
-        o = case Map.get(Map.get(e.definition, :counts, %{}), id) do
-          n when is_integer(n) -> %{o | dynamic_max: n}
-          _ -> o
-        end
+
+        o = %{
+          o
+          | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)
+        }
+
+        o =
+          case Map.get(Map.get(e.definition, :counts, %{}), id) do
+            n when is_integer(n) -> %{o | dynamic_max: n}
+            _ -> o
+          end
 
         # A meter a definition lists in `resource_pool` opens full: what it holds is its maximum, whether the table's
         # count, the definition's `counts` or the maximum a script activated it with. A ResourcePool (type 21) the
@@ -1606,8 +1626,8 @@ defmodule BezgelorWorld.PublicEvent do
         o =
           if o.def.type == :resource_pool and required(o) > 0 and
                id in Map.get(e.definition, :resource_pool, []),
-            do: %{o | count: required(o), ratio: 1.0, health: {required(o), required(o)}},
-            else: o
+             do: %{o | count: required(o), ratio: 1.0, health: {required(o), required(o)}},
+             else: o
 
         e = %{e | objectives: Map.put(e.objectives, id, o)}
 
@@ -2083,7 +2103,13 @@ defmodule BezgelorWorld.PublicEvent do
   @doc "End without packets or rewards (the zone stops, or nobody stayed): units go."
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
-    leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
+
+    leaves =
+      for {guid, _} <- e.members,
+          do:
+            {:send, guid,
+             %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
+
     # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
     {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}},
      leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
@@ -2279,7 +2305,8 @@ defmodule BezgelorWorld.PublicEvent do
     }
   end
 
-  defp status_view(o), do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
+  defp status_view(o),
+    do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
 
   defp deposit_items(%{type: :virtual_item_deposit, object_id: depot}),
     do: Data.virtual_item_depot_items(depot)

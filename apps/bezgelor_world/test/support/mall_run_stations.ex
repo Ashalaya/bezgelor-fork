@@ -118,7 +118,10 @@ defmodule BezgelorWorld.MallRunStations do
     %{tier: tier} = medal = run_medal(zone)
 
     if tier < 1,
-      do: flunk("the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}")
+      do:
+        flunk(
+          "the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}"
+        )
 
     medal_name = Enum.at([:bronze, :silver, :gold], tier - 1)
     {medal_name, pay(definition(), medal_name)}

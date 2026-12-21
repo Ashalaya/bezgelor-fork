@@ -439,7 +439,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaTest do
   end
 
   defp pays(out),
-    do: for({:run_pay, _guid, 1, actions} <- out, {:run_currency, @cold_cash, n} <- actions, do: n)
+    do:
+      for({:run_pay, _guid, 1, actions} <- out, {:run_currency, @cold_cash, n} <- actions, do: n)
 
   test "the three finished stations' medal thresholds are 460, 780 and 940" do
     assert 4526 in Definitions.get(@event).run.finished

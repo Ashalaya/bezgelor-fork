@@ -307,6 +307,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     # The medal is what the zone reports for these points (not a tier this test picked), and gold pays 30.
     assert {:gold, 30} = Stations.medal_pay(zone)
+
     assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
              flunk("the gold run paid #{cold_cash(id)} ColdCash, not 30")
 

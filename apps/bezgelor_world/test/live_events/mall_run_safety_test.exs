@@ -137,7 +137,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   @ferris_nests 4488
   @ferris_slank 4489
 
-  test "the Ferris Wheel's nests and Mall Slank open at its gather and count when they succeed", %{id: id} do
+  test "the Ferris Wheel's nests and Mall Slank open at its gather and count when they succeed",
+       %{id: id} do
     zone = zone()
     a = arrive(zone, id)
     before = Enum.take_while(drawn(zone), &(&1 != @ferris))
@@ -155,7 +156,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @ferris_slank}])
     await_status(zone, @ferris_slank, :succeeded)
 
-    assert points.() == before_points + 200, "the two goals scored #{points.() - before_points}, not 200"
+    assert points.() == before_points + 200,
+           "the two goals scored #{points.() - before_points}, not 200"
   end
 
   defp medal_points(zone), do: Stations.run_medal(zone).points
@@ -395,7 +397,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
 
   # ------------------------------------------------------------------------------------------
   describe "a late join" do
-    test "during the last station: paid the run's medal, as the one who was there from the start", %{id: id} do
+    test "during the last station: paid the run's medal, as the one who was there from the start",
+         %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       ids = drawn(zone)
@@ -413,7 +416,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert script_errors(zone) == []
     end
 
-    test "during the Main Event: paid the run's medal, as the one who was there from the start", %{id: id} do
+    test "during the Main Event: paid the run's medal, as the one who was there from the start",
+         %{id: id} do
       zone = zone()
       a = arrive(zone, id)
       Stations.play_drawn(zone, a)

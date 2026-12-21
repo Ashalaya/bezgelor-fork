@@ -18763,15 +18763,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of each objective that succeeded: 100 for a station's goal or a bonus, 300 for the Main Event) and not one
   player's contribution, which gave gold for a single click. The number of stations a run has changes (as many as
   are finished, up to five), so fixed thresholds do not fit it. The 679 entry gives `threshold_shares`
-  `[20, 60, 100]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
+  `[20, 60, 80]` and the run works its thresholds out when it starts (`PublicEvent.run_thresholds/1`): the Main
   Event's own 300 points, which finishing earns, plus that percentage (rounded up) of the bonus points the drawn
   run offers on top of them: its steps, the objectives that open beside them (`alongside`), its bonuses, and the
   objectives a script opens with one of those (`offers`: the Ferris Wheel's two optional goals 4488 and 4489,
   100 each, opened by its script beside the gather 4567). Finishing alone is no medal at any length (it still pays
   the event's participation reward, Quest2Difficulty 2); gold is every point the run offers. With the three
-  finished stations the run offers 800 points above the 300, so the thresholds were 460, 780 and 1100 (a five-station
-  list at shares 20, 60, 100; the current three-station thresholds, 480, 840 and 1,020 at shares 20, 60, 80, are in the
-  pay section above):
+  finished stations the run offers 800 points above the 300, so the thresholds are 480, 840 and 1,020 of 1,200 (the pay section above has them):
   * the Bargain Basement offers 200 (its goal 4608, which succeeds with the plushies, and the bobbleheads 4572);
   * the Ferris Wheel offers 300 (its capture step 4566, the nests 4488 and the Mall Slank 4489);
   * AutoMania offers 300 (its display step 4568, its 210 s gate 4527 and "don't die" 4525).
@@ -18784,7 +18782,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   4485 has no points), and an AutoMania whose 210 s ran out loses its gate's 100 (4527 stays failed; the count 4568
   and "don't die" 4525 are scored when the count is done), so the run has 700 points, bronze (and with every
   optional goal found 900, silver). Each station that joins `run.finished` raises the thresholds with its own
-  points. Our design (shares 20, 60 and 100; the client has no thresholds for the mall). Also our design: the run
+  points. Our design (shares 20, 60 and 80; the client has no thresholds for the mall). Also our design: the run
   starts when a player enters the mall, so a player who stays after a finished run has no next one until they
   leave and enter again (the retail behaviour is not known). Status: designed.
 - **The Main Event's presentation** (2026-12-19): the three stages and the showroom gather speak the client's own

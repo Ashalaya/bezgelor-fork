@@ -11,7 +11,6 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
@@ -117,7 +116,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   defp open_bonus(e) do
     e.objectives
     |> Enum.filter(fn {_id, o} ->
-      o.def.category in [:optional, :challenge] and (o.def.medal_points || 0) > 0 and o.status == :active
+      o.def.category in [:optional, :challenge] and (o.def.medal_points || 0) > 0 and
+        o.status == :active
     end)
     |> Enum.map(&elem(&1, 0))
     |> Enum.sort()
@@ -149,6 +149,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   test "a gold run pays each member 30 ColdCash, an OmniBit and the Bonus Bag, once, on every seed" do
     for seed <- @seeds do
       {tier, pay, e} = played(seed, 3)
+
       unplayed =
         for {id, o} <- e.objectives,
             o.def.category in [:optional, :challenge],
@@ -158,6 +159,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
       assert tier == 3,
              "seed #{seed}: no gold, the run has medal #{tier} (#{medal_info(e)}); bonus goals not succeeded: #{inspect(unplayed)}"
+
       assert pay == [{@a.guid, @a.character_id, expected(3)}], "seed #{seed}: gold pay"
     end
   end
@@ -168,7 +170,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     for seed <- @seeds do
       {tier, pay, e} = played(seed, 2)
       assert tier >= 2, "seed #{seed}: below silver, the run has medal #{tier} (#{medal_info(e)})"
-      assert pay == [{@a.guid, @a.character_id, expected(tier)}], "seed #{seed}: pay of medal #{tier}"
+
+      assert pay == [{@a.guid, @a.character_id, expected(tier)}],
+             "seed #{seed}: pay of medal #{tier}"
     end
   end
 
@@ -183,7 +187,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   end
 
   test "gold pays the Bonus Bag and silver the Promotional Pack, one each, and bronze no bag" do
-    bags = fn tier -> for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count} end
+    bags = fn tier ->
+      for {:item, id, count} <- Run.payout(definition(), tier), do: {id, count}
+    end
 
     assert bags.(3) == [{85_134, 1}]
     assert bags.(2) == [{85_133, 1}]
@@ -259,10 +265,17 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
     assert Run.signature(10) == 12
   end
 
-  # The five recorded runs (the recordings file, "Where gold starts"): each run's points on the retail
+  # The five recorded retail runs: each run's points on the retail
   # scale (the Main Event's 300 and 1,500 bonus points, 1,800 in all) and the medal the recording shows.
   # The 80% rule (bronze 20, silver 60, gold 80 of the bonus) is applied to that scale.
-  @recorded [{"A", 1700, 3}, {"I", 1700, 3}, {"C", 1400, 2}, {"B", 1300, 2}, {"E", 1200, 2}, {"E", 1400, 2}]
+  @recorded [
+    {"A", 1700, 3},
+    {"I", 1700, 3},
+    {"C", 1400, 2},
+    {"B", 1300, 2},
+    {"E", 1200, 2},
+    {"E", 1400, 2}
+  ]
 
   defp medal_of(points, [b, s, g]), do: Enum.count([b, s, g], &(points >= &1))
 
@@ -302,8 +315,30 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
   # event objectives but not in the run's pool, so their goals never count toward a threshold. The open list is
   # the goals of the three finished stations (4567, 4603, 4537) and the Main Event: when a station opens, its goals
   # move from the closed list to the open one.
-  @closed_goals [4509, 4539, 4540, 4543, 4570, 4571, 4646, 4647, 4542, 4476, 4484, 4475, 4481, 5122, 4645, 4480, 4479,
-                 4608, 4572, 4527, 4525, 4568]
+  @closed_goals [
+    4509,
+    4539,
+    4540,
+    4543,
+    4570,
+    4571,
+    4646,
+    4647,
+    4542,
+    4476,
+    4484,
+    4475,
+    4481,
+    5122,
+    4645,
+    4480,
+    4479,
+    4608,
+    4572,
+    4527,
+    4525,
+    4568
+  ]
 
   test "the pool is the drawn finished stations' goals: no goal of a station the run did not draw counts" do
     drawn = Run.draw(definition(), 1)
