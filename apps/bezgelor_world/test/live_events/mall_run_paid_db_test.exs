@@ -64,6 +64,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
       end
     end)
 
+    # The default roles and permissions, as the production seeds write them (the Player role is Signature).
+    ExUnit.CaptureIO.capture_io(fn -> BezgelorDb.Release.seed() end)
+
     {account, character} = account_with_character(%{})
     make_free(account)
     {:ok, account: account, character: character}
@@ -556,7 +559,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
   defp zone_drawing(station, tries) do
     zone = zone()
-    drawn = if running(zone), do: Stations.drawn_in_zone(zone), else: []
+    # (the event starts on a tick: the run it draws is read once it is running)
+    drawn =
+      if eventually(fn -> running(zone) != nil end, 8_000),
+        do: Stations.drawn_in_zone(zone),
+        else: []
 
     cond do
       station in drawn ->

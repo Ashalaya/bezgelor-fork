@@ -198,13 +198,21 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
   test "each medal pays exactly the recorded amounts" do
     assert Run.payout(definition(), 3) ==
-             [{:run_currency, 9, 30}, {:account_currency, 6, 1, @event}, {:item, 85_134, 1}]
+             [
+               {:run_currency, 9, 30},
+               {:account_currency, 6, 1, {:public_event, @event}},
+               {:item, 85_134, 1}
+             ]
 
     assert Run.payout(definition(), 2) ==
-             [{:run_currency, 9, 20}, {:account_currency, 6, 1, @event}, {:item, 85_133, 1}]
+             [
+               {:run_currency, 9, 20},
+               {:account_currency, 6, 1, {:public_event, @event}},
+               {:item, 85_133, 1}
+             ]
 
     assert Run.payout(definition(), 1) ==
-             [{:run_currency, 9, 10}, {:account_currency, 6, 1, @event}]
+             [{:run_currency, 9, 10}, {:account_currency, 6, 1, {:public_event, @event}}]
 
     assert Run.payout(definition(), 0) == []
   end
