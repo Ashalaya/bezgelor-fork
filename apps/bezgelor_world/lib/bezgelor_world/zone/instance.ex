@@ -2817,7 +2817,6 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, state}
 
       refused_by_script?(state, guid, unit_id) ->
-        # A player can press again before the client removes a spent control.
         # A public event's script refuses the press before its cast (a Shop gift the shopper has no room for).
         refuse_cast(
           state,
@@ -9700,6 +9699,8 @@ defmodule BezgelorWorld.Zone.Instance do
       ClientSideInteractions.any_spell(state.zone_creatures, unit_id) || 0
   end
 
+  # A player can press again before the client removes a spent control.
+  # Reject the activation before the spell starts or marks the unit busy.
   defp blocked_lab_spell(%{zone_id: 2173} = state, guid, unit_id) do
     alias BezgelorWorld.Scripts.OpeningDoors
 
