@@ -175,7 +175,7 @@ Coverage (data conditions our implementation handles generically, from the gener
 
 * all conditions: **43039 of 49184** (88%);
 * conditions of established or probable values: **42276 of 42455** (100%);
-* special cases: **4** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
+* special cases: **5** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the condition; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -428,12 +428,13 @@ Types in PrerequisiteType.tbl that no Prerequisite row uses (41) are in the regi
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:382` | id list attribute `@checked_is_creature` | 36_882 | #864 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:387` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:385` | id list attribute `@checked_is_creature` | 36_882, 26_653 | #864 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:390` | id list attribute `@checked_spell_rank` | 36_465 | #708 |
 
 Registered outside the linted files:
 
 * `apps/bezgelor_data/lib/bezgelor_data/abilities.ex` (`Map.get(entry, :prerequisiteTypeId0) == 177`), value 177: A second evaluator: reads type 177's value0 directly instead of going through Prerequisite.met?/2. (#221)
+* `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex` (`@checked_is_creature`), value 38: Prerequisite 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670) is checked: it gates Rocket Barrage 36177's damage row 74589, three times the target's maximum health; unchecked, the quest bike killed any enemy with one shot. No other row names it. (#2820)
 * `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex` (`aura_stacks`), value 59: The fallback for a unit whose view carries the aura list without stack counts (creatures): each listed aura counts as one stack (#221)
 
 ### Client differential
