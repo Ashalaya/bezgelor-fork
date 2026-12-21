@@ -644,6 +644,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     capture(zone, a, one, @throw, @captures)
     assert on(zone, @captures) == 1
 
+    # (it leaves from beside the third slank, in reach of it)
+    move(zone, a, three.entity.position)
+    _ = Instance.info(zone)
     Instance.leave(zone, a)
     _ = Instance.info(zone)
 
@@ -671,6 +674,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     {zone, a, b} = at_the_ferris_wheel(true)
     [one, two | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
 
+    # (it dies beside the second slank, in reach of it)
+    move(zone, a, two.entity.position)
+    _ = Instance.info(zone)
     Instance.death_admin(zone, a, :kill)
     _ = Instance.info(zone)
 
