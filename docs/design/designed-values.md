@@ -5881,10 +5881,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     spot and facing of each of the nine red ones (`designed_scenery.json`). The recording shows it for the flag; for the
     eight of the four steps before, it is read from that: derived. Who sees them is the client's: the one at the flag
     once the quest is achieved; each of the others once the player has swapped the red one there or its step is done
-    (gates 7103, 7104, 7105, 7113), which the zone reads per unit (`Zone.VisibilityGates`, `@whole_gates`), so each has
-    its red one's checklist index: reference.
+    (gates 7103, 7104, 7105, 7113): reference. The zone reads these gates per unit (`Zone.VisibilityGates`,
+    `@whole_gates`) with the checklist index of the red one on the same spot, which goes with the placement: derived.
   - Not done here: using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
-    once, where the recording's tracker shows it until the victory.
+    once, where the recording's tracker shows it until the victory. A step filled without its units (`/c quest step`,
+    or a save with the steps done and no checklist bits) shows the red and the blue standard on the same spot until
+    the quest is achieved.
   Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `designed_scenery.json`. Status: designed
   (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave

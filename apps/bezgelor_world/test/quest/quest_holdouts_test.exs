@@ -835,22 +835,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       Instance.activate_unit(zone, guid, flag.entity.guid)
       stop_clock(zone, 3_000)
 
+      # (each release arms the event's 40 s, 8 s at this scale; a clear in between arms the pause)
       for {wave, count} <- [{0, 2}, {1, 2}, {2, 3}, {3, 3}] do
         assert next_wave() == {107, wave}
+        assert eventually(fn -> last_wave_timer(zone) == 8_000 end, @patience)
         kill(zone, morale_units(zone, count), guid)
       end
 
       assert next_wave() == {107, 0}
-      # (the event's 40 s, 8 s at this scale)
       assert %{next_wave_at: due, wave_at: released} = script_state(zone, "PathHoldout")
       assert due - released == 8_000
-      assert_action(zone, {:timer, :wave, 8_000}, @patience)
+      # (the release after the last row arms it too)
+      assert eventually(fn -> last_wave_timer(zone) == 8_000 end, @patience)
       # (the clock is stopped, so the wave it brings is sent by hand)
       trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
       assert next_wave() == {107, 1}
+      assert eventually(fn -> last_wave_timer(zone) == 8_000 end, @patience)
 
       kill(zone, morale_units(zone, 4), guid)
       assert next_wave() == {107, 2}
+      assert eventually(fn -> last_wave_timer(zone) == 8_000 end, @patience)
     end
 
     # (WorldLocation2 16028, 16029, 16030: next to the marker 16027 in the table, and named by no other)
@@ -893,8 +897,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       save(id, @morale, 1, [0, 0, 0, 0, 0, 0])
       [{first, _} | _] = pairs
 
+      # (four levels above the Dominion Bucklers who stand there, so that none of them takes the player on during a
+      # swap: a knockback would stop its cast)
       guid =
-        enter(zone, connection(), id: id, position: first.spawn_position, character: [level: 18])
+        hardy(zone, connection(),
+          id: id,
+          position: first.spawn_position,
+          character: [level: 22],
+          health: 5_000_000
+        )
 
       Enum.reduce(pairs, pairs, fn {red, blue}, [_ | left] ->
         assert_shown(zone, guid, red: [{red, blue} | left])
@@ -1951,6 +1962,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   defp targets(units), do: for(c <- units, uniq: true, do: c.ai.target_guid)
+
+  # The `:wave` timer the run armed last (ms).
+  defp last_wave_timer(zone),
+    do: List.last(for({"PathHoldout", {:timer, :wave, ms}} <- actions(zone), do: ms))
 
   defp aggro_immune?({world, instance}, guid) do
     state = GenServer.call(Instance.via_tuple(world, instance), :get_state)

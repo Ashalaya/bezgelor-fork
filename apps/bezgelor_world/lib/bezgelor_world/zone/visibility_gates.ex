@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   its marker until the player has used it, then its explosive until that is used. The Exile Battle Standards of
   "Striking Morale" (4805; 17867, 21790, 21791, 21827) stand on the spots of the Crimson ones with their indices
   (`designed_scenery.json`); their gates (7103, 7104, 7105, 7113) are an OR: the unit's bit in the step set, or the
-  step done. So each blue standard shows to the player who has swapped the red one there, and stays.
+  step done. So each blue standard shows to the player who has swapped the red one there, and stays after the hand-in.
 
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
