@@ -186,7 +186,7 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
       for {row, position} <- placed do
         at_point? = Bitwise.band(flags(row), 0xA) != 0 or flags(row) == 0 or reticle?(row)
         expected = if at_point?, do: point, else: @pos
-        assert position == expected, "Spell4 #{id}, row #{Map.get(row, :ID)}: #{inspect(position)}"
+        assert position == expected, "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
       end
     end
   end
