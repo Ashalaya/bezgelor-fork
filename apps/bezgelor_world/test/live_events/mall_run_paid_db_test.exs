@@ -272,10 +272,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     Stations.play_drawn(zone, player, [], n)
   end
 
-  defp play_main_event(zone, player) do
+  # `during_main` runs once the Main Event is active, before its kills.
+  defp play_main_event(zone, player, during_main \\ fn -> :ok end) do
     move(zone, player, wl(@showroom))
     await_status(zone, @showroom_gather, :succeeded)
     await_status(zone, @main, :active)
+    during_main.()
 
     clear_stage(zone, player, [@turret], 5060, 4)
     clear_stage(zone, player, @bots, 5061, 2)
@@ -1230,10 +1232,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     play_until_showroom_with(zone, a, [b])
 
-    # B dies before the Main Event's last kill, and stays in the zone (lying dead, not dropped).
-    damage(zone, b, b, 10_000_000)
-
-    play_main_event(zone, a)
+    # B dies during the Main Event, before its last kill, and stays in the zone (lying dead, not dropped). The
+    # gather that starts the Main Event counts only the members standing in its area: a dead member is not
+    # counted there (2 members, 1 counted), so B dies after that gather is done.
+    play_main_event(zone, a, fn -> damage(zone, b, b, 10_000_000) end)
     {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(char_b.id) == pay end, 5_000) ||
