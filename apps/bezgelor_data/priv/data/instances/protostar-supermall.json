@@ -20464,14 +20464,14 @@
      "creature_id": 68923,
      "position": [
         628.0,
-        -907.62,
+        -906.36,
         292.0
      ],
      "yaw": 0.0,
      "level": 50,
      "entity_type": 0,
      "provenance": "guess",
-     "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood."
+     "basis": "A speed-boost unit of the Shop 'Til You Drop station (creature 68923). Designed placement in the Shop 'Til You Drop objectives' area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m); no table records where the retail unit stood. Moved on 2026-12-21 from y -907.62 (inside the platform prp_darkspurfloorpiano_platform_000) to y -906.36, its top, the nearest free standing spot in the placement check of world 3094; its trigger is a 0.7 m sphere on the unit, so a player walking over the platform top still crosses it."
   },
   {
      "id": "shop-speed-boost-3",
@@ -20702,14 +20702,14 @@
      "creature_id": 68833,
      "position": [
         590.7,
-        -907.62,
+        -906.98,
         265.3
      ],
      "yaw": 0.0,
      "level": 50,
      "entity_type": 0,
      "provenance": "guess",
-     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood."
+     "basis": "A gift of the Shop 'Til You Drop station (creature 68833, Natural Novelty (normal)). Designed placement in the station's area, WorldLocation2 49185 (centre [606.6, -907.6, 273.7], radius 62 m), on the shop floor around the drop-off chest; no table records where the retail gifts stood. Moved on 2026-12-21 from y -907.62 (0.35 to 1.07 m inside the platform prp_darkspurfloorpiano_platform_000) to y -906.98, its top, the nearest free standing spot in the placement check of world 3094."
   },
   {
      "id": "shop-gift-17",

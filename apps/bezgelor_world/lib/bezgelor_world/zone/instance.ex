@@ -2824,6 +2824,20 @@ defmodule BezgelorWorld.Zone.Instance do
         Logger.debug("[Discovery] #{guid} pressed uncovered indicator #{unit_id}")
         {:noreply, state}
 
+      refused_by_script?(state, guid, unit_id) ->
+        # A public event's script refuses the press before its cast (a Shop gift the shopper has no room for).
+        refuse_cast(
+          state,
+          guid,
+          %{
+            spell4_id: unit_activate_spell(state, unit_id),
+            client_cast_id: client_cast_id
+          },
+          @cast_result_spell_prerequisites
+        )
+
+        {:noreply, state}
+
       spell = blocked_lab_spell(state, guid, unit_id) ->
         refuse_cast(
           state,
@@ -9676,6 +9690,21 @@ defmodule BezgelorWorld.Zone.Instance do
           do: Harvest.used(state, guid, cast_unit, &unit_activated/3),
           else: state
     end
+  end
+
+  defp refused_by_script?(state, guid, unit_id) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
+        ScriptHooks.use_refused?(state, guid, creature_id)
+
+      _ ->
+        false
+    end
+  end
+
+  defp unit_activate_spell(state, unit_id) do
+    ClientSideInteractions.spell(state.zone_creatures, unit_id) ||
+      ClientSideInteractions.any_spell(state.zone_creatures, unit_id) || 0
   end
 
   # A player can press again before the client removes a spent control.
