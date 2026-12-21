@@ -259,6 +259,15 @@ defmodule BezgelorWorld.LiveEvents.MallHyperMeasureTest do
              flunk("the run outlived its player")
   end
 
+  # The mall is off unless a test opens it, and this test plays a run drawn from the Bargain Basement
+  # and the Ferris Wheel Heights alone (the two stations `play_until_showroom/3` knows).
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.only([@bargain_gather, @ferris_gather])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   setup do
     id = 975_900_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
