@@ -25,6 +25,25 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              SettlerStructures.units(group(10), 0)
 
     assert length(SettlerStructures.units(group(1453), 0)) == 6
+    # Savage Coast's Support Drone Station: the Support Drone Container of Crimson Isle.
+    assert [{24_925, 0, 0}] = SettlerStructures.units(group(450), 0)
+  end
+
+  test "every bank improvement puts up the bank box, for both factions, and it is a banker" do
+    # Spell4 40755 "Bank Box - Settler Improvement", the display spell of the bank improvements.
+    banks =
+      for g <- BezgelorData.Store.list(:path_settler_improvement_groups),
+          i = Paths.row(:improvement, g.pathSettlerImprovementIdTier00),
+          i != nil and i.spell4IdDisplay == 40_755,
+          do: g
+
+    assert length(banks) > 40
+
+    for g <- banks, faction <- [167, 166, nil] do
+      assert SettlerStructures.units(g, 0, faction) == [{18_838, 0, 0}], "group #{g.id}"
+    end
+
+    assert BezgelorWorld.Bank.banker?(18_838)
   end
 
   test "on a ring round the depot, each group of the depot at its own angle" do
