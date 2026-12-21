@@ -6,19 +6,20 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
 
     * Cache (Scout 27): mission 2117, Galeras (episode 36), one node.
     * Project (Infrastructure 21): mission 1980, collect and turn in; mission 1871, a row with no resources, a gap.
-    * Civil service (Mayor 25): a mission whose tasks no build can reach, reported as a gap.
-    * Hub (Expansion 19): mission 651, Northern Wilds, gather and build; mission 334, a hub the server
-      cannot supply, reported as a gap.
+    * Civil service (Mayor 25): mission 2140, Galeras, one build done and its task set.
+    * Hub (Expansion 19): mission 651, Northern Wilds, gather and build until it completes; mission 334,
+      Galeras, a hub that costs two items, one build done; mission 3318, Arcterra, a hub with no depot in the
+      world, reported as a gap.
   """
   use ExUnit.Case, async: false
   import BezgelorDb.DataCase, only: [ensure_realm: 0]
 
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
-  alias BezgelorWorld.DayOne.Bot
+  alias BezgelorWorld.DayOne.{Bot, SettlerPlan}
 
   @moduletag :database
-  @moduletag timeout: 600_000
+  @moduletag timeout: 900_000
 
   # Exile Human Warrior, veteran start; path 1 is the Settler.
   @class 1
@@ -177,32 +178,64 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Civil service: tasks no affordable build reaches are reported as a server gap", ctx do
-    # Mission 2140 (CIVIL SERVICE: Pioneers and Prospectors, Galeras): its six tasks sit at depots of
-    # hubs that cost a second item no node gives. Nothing is built; the report names the tasks.
+  test "Civil service: the bot gathers for a build, makes it and its task is done", ctx do
+    # Mission 2140 (CIVIL SERVICE: Pioneers and Prospectors, Galeras): six tasks at depots of hubs that cost
+    # two items, both with nodes since 1.2.1. All six take a level 3 bot longer than a test may, so this
+    # asks for the first.
     s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})
-    s = Bot.sweep_path_mission(s, 2140)
+    assert Bot.sweep_path_flags(s, 2140) == 0
 
-    refute Bot.sweep_path_completed?(s, 2140)
-    assert %{result: :unsupported} = s.report.paths.missions[2140]
-    assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "civil service task"
+    s = play_until_progress(s, 2140)
+
+    assert Bot.sweep_path_flags(s, 2140) > 0, Enum.join(Enum.take(s.report.notes, -15), "\n")
+    assert s.report.counters.path_missions_unsupported == 0
     Bot.sweep_close(s)
   end
 
-  test "Hub: a hub whose improvements cost an item no node gives is reported as a server gap", ctx do
-    # Mission 334 (hub 21, Galeras): every improvement costs items 14404 and 14403, and the server places
-    # nodes for the first (14404) only. Nothing is gathered or built; the report says why.
-    s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})
-    s = Bot.sweep_path_mission(s, 334)
+  test "Hub: the bot gathers both items of a hub that costs two, builds and the hub's progress rises",
+       ctx do
+    # Mission 334 (hub 21, Galeras): every improvement costs items 14404 and 14403, both with nodes since
+    # 1.2.1. The hub needs five builds of 20 items each, about 20 minutes for one player, so this asks for
+    # the first.
+    hub = BezgelorData.Paths.row(:settler_hub, 21)
+    {:ok, plan} = SettlerPlan.hub_plan(hub, hub.missionCount, fn _ -> true end)
+    assert [14_403, 14_404] == plan.costs |> Enum.map(&elem(&1, 0)) |> Enum.sort()
 
-    refute Bot.sweep_path_completed?(s, 334)
+    s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})
+    assert Bot.sweep_path_flags(s, 334) == 0
+
+    s = play_until_progress(s, 334)
+
+    notes = Enum.join(Enum.take(s.report.notes, -15), "\n")
+    assert Bot.sweep_path_flags(s, 334) >= plan.contribution, notes
+    assert s.report.counters.path_missions_unsupported == 0
+    Bot.sweep_close(s)
+  end
+
+  test "Hub: a hub with no depot in the world is reported as a server gap", ctx do
+    # Mission 3318 (hub 317, Arcterra, Exile): the world has no units, so none of the hub's depots stands.
+    # Nothing is gathered or built; the report says why.
+    s = bot_at(ctx.port, 3335, {558.7, -839.6, -325.9})
+    s = Bot.sweep_path_mission(s, 3318)
+
+    refute Bot.sweep_path_completed?(s, 3318)
     assert s.report.counters.path_missions_unsupported == 1
     assert s.report.counters.path_missions_stuck == 0
-    assert %{result: :unsupported} = s.report.paths.missions[334]
+    assert %{result: :unsupported} = s.report.paths.missions[3318]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "server gap"
-    assert detail =~ "14403"
+    assert detail =~ "path mission 3318"
+    assert detail =~ "no depot of the hub"
     Bot.sweep_close(s)
+  end
+
+  # The mission in slices of two minutes until its first progress, at most 12 minutes: a build keeps what
+  # was gathered in an earlier slice.
+  defp play_until_progress(s, mission, slices \\ 6)
+  defp play_until_progress(s, _mission, 0), do: s
+
+  defp play_until_progress(s, mission, slices) do
+    s = Bot.sweep_path_mission(s, mission, 120)
+    done? = Bot.sweep_path_flags(s, mission) > 0
+    if done?, do: s, else: play_until_progress(s, mission, slices - 1)
   end
 end

@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Zone.VanityPets do
   zone holds the pet in the owner's player info (`BezgelorWorld.Zone.AppearanceHooks`).
 
   **Summon.** The SummonVanityPet effect (dataBits00 Creature2) replaces any pet
-  the player has with a new one at the player's position. Everyone in the zone
-  gets ServerEntityCreate (entity type 24, owner id, Health 800, Level 3, the
+  the player has with a new one at the player's position. The owner and the players
+  who have the owner get ServerEntityCreate (entity type 24, owner id, Health 800, Level 3, the
   creature's display info) and ServerPathScientistUnitScanParameters (scannable,
   as NexusForever sends for a pet).
 
@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Zone.VanityPets do
   away (a teleport inside the zone), is placed beside it at once. The pet's
   position between updates is dead-reckoned along that line.
 
-  **Dismiss.** ServerEntityDestroy to everyone. A pet is also removed when its
+  **Dismiss.** ServerEntityDestroy to the same players. A pet is also removed when its
   owner leaves the zone (logout, teleport, NexusForever `DestroyDependents`).
   """
 
@@ -117,7 +117,8 @@ defmodule BezgelorWorld.Zone.VanityPets do
   end
 
   @doc """
-  The owner moved to `owner_position` at `now`. Once a second, a pet that has
+  The owner moved to `owner_position` at `now`. Once a second, whether or not the owner
+  still moves (`AppearanceHooks.follow_owners/1`), a pet that has
   fallen `#{@recalculate_distance}` m or more behind walks (or, from further than
   `#{@teleport_distance}` m, jumps) to beside its owner. Returns the pet and the
   packets for everyone.

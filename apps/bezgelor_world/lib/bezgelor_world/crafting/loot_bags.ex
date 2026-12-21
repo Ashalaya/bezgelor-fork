@@ -31,6 +31,21 @@ defmodule BezgelorWorld.Crafting.LootBags do
   the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
   before (reports 1514, 1800).
 
+  Listed: every housing decor chest (`decor_chest/1`, `BezgelorData.Store.decor_chest/1`). The items they
+  give go to the bags, decor and FABkits alike: the player sends decor from the bags to the crate (the client's
+  `ItemSentToCrate`), and the Shardspire Canyon FABKit Unlock gives an account item. Their contents are
+  reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture Sets, the Feretory of
+  Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess (the Housing Decor Bag,
+  the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags) (designed-values.md, "Loot
+  bags").
+
+  Listed: two Daily Rewards bags whose contents follow the opener's level (`level_bag/1`, `for_level/2`). The
+  Plump Purse (84942, "A bag of money!", from login day 17) gives 125 x level squared copper, a hundred kills
+  at the opener's level (1.25 x level^2 kill credits); the client names no amount, so it is a designed guess.
+  The Nexus Survival Kit (83615, login day 1) gives five VendiShots and five food of the highest step the
+  opener can use, and five Go Juice (14892): the items of a pre-launch PTR report (Salted Steak and VendiShot
+  Mk. V, the level-20 step of their ladders), the step by level our guess.
+
   Listed: the two Winterfest run rewards and the Proto-Bow Collection. One roll gives one kind of item, no
   currency (`roll_pick/3`): the Winterfest Promotional Pack (85133, silver) gives 2 x Proto-Bow Collection, 5 x
   Winterfest Cider (85114), a Winterfest Festive Emblem or a Winterfest Sno-Blo-Matic; the Winterfest Bonus Bag (85134, gold) gives a
@@ -52,6 +67,19 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @omnibit 6
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
 
+  # The Daily Rewards bags whose contents follow the opener's level.
+  @level_bags %{84_942 => :plump_purse, 83_615 => :survival_kit}
+  # The Plump Purse: a hundred kills at the opener's level, at 1.25 x level^2 copper a kill.
+  @purse_credits_per_level_squared 125
+  # The Nexus Survival Kit. A pre-launch report from the free-to-play PTR ("Notes from Nexus", 2015-08-19)
+  # found "5 Salted Steaks, 5 Vendishot Mk V (medkits), and 5 Go Juice" in one. Salted Steak (81911) and
+  # VendiShot Mk. V (81921) are the level-20 step of two Item2 ladders, VendiShot Mk. I-X (81917-81926) and
+  # food (81907-81916, Unflavored Jerky to Cold Pasta), whose steps require these levels. The kit gives five
+  # of the highest step of each ladder the opener can use (the step by level is our guess) and five Go Juice.
+  @kit_steps [1, 5, 10, 15, 20, 25, 30, 35, 40, 45]
+  @kit_ladders [81_917, 81_907]
+  @kit_count 5
+  @go_juice 14_892
   # ALL the weights of these bags are this one table (a later find is a data change only).
   # The Winterfest run rewards and the Proto-Bow Collection: {weight, alternatives}. An alternative is
   # {item, count}; one chosen with equal chance when a group holds several. :hat is the opener's hat.
@@ -100,7 +128,13 @@ defmodule BezgelorWorld.Crafting.LootBags do
           optional(:pick) => [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
+          optional(:by_level) => :plump_purse | :survival_kit,
           optional(:gear) => gear(),
+          optional(:chest) => %{
+            open: :all | :one,
+            contents: [{pos_integer(), pos_integer()}],
+            account_items: [pos_integer()]
+          },
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
@@ -165,7 +199,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        challenge_bag(item_id) || voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
+        challenge_bag(item_id) || decor_chest(item_id) || level_bag(item_id) || voucher(item_id) ||
+          dye_bag(item_id) || dye_collection(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -196,6 +231,33 @@ defmodule BezgelorWorld.Crafting.LootBags do
     else
       _ -> nil
     end
+  end
+
+  @doc """
+  A Daily Rewards bag whose contents follow the opener's level (the Plump Purse, the Nexus Survival Kit), or
+  nil: `by_level` names it, and `for_level/2` gives its items and credits once the level is known.
+  """
+  @spec level_bag(non_neg_integer()) :: contents() | nil
+  def level_bag(item_id) do
+    case Map.get(@level_bags, item_id) do
+      nil -> nil
+      kind -> %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, by_level: kind}
+    end
+  end
+
+  @doc """
+  What a level bag gives an opener of `level`, as `{items, credits}`: the Plump Purse 125 x level^2 copper,
+  the Nexus Survival Kit five VendiShots and five food of the opener's step (Mk. I and Unflavored Jerky at
+  levels 1-4 up to Mk. X and Cold Pasta from 45) and five Go Juice.
+  """
+  @spec for_level(:plump_purse | :survival_kit, non_neg_integer()) ::
+          {[{pos_integer(), pos_integer()}], non_neg_integer()}
+  def for_level(:plump_purse, level),
+    do: {[], @purse_credits_per_level_squared * max(level, 1) ** 2}
+
+  def for_level(:survival_kit, level) do
+    step = max(Enum.count(@kit_steps, &(&1 <= level)) - 1, 0)
+    {Enum.map(@kit_ladders, &{&1 + step, @kit_count}) ++ [{@go_juice, @kit_count}], 0}
   end
 
   @doc """
@@ -303,6 +365,56 @@ defmodule BezgelorWorld.Crafting.LootBags do
         Loot.usable_by?(item, class),
         slot == :crate or Store.get_item_slot(item.id) == slot,
         do: item.id
+  end
+
+  @doc """
+  A housing decor chest (Item2Type 451) with a source: `chest: %{open, contents, account_items}` from
+  `priv/data/decor_chests.json` (`tools/housing/decor_chests.py`), or nil for a chest with none, which stays
+  shut. `open_chest/2` says what one opening gives.
+  """
+  @spec decor_chest(non_neg_integer()) :: contents() | nil
+  def decor_chest(item_id) do
+    case Store.decor_chest(item_id) do
+      %{contents: contents, account_items: accounts} = chest
+      when contents != [] or accounts != [] ->
+        %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, chest: chest}
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  The items one opening of a decor chest gives, as `[{item_id, count}]`: every item of a set
+  (`open: :all`), or `picks` different items of a grab bag (`open: :one`, one unless the chest says more),
+  each picked by its weight among the items not yet picked. `rand` returns a float in [0, 1).
+  """
+  @spec open_chest(map(), (-> float())) :: [{pos_integer(), pos_integer()}]
+  def open_chest(%{open: :all, contents: contents}, _rand), do: contents
+
+  def open_chest(%{open: :one, contents: contents} = chest, rand) do
+    {picked, _left} =
+      Enum.reduce(1..Map.get(chest, :picks, 1)//1, {[], contents}, fn
+        _, {picked, []} ->
+          {picked, []}
+
+        _, {picked, left} ->
+          item_id = pick_weighted(left, rand)
+          {[{item_id, 1} | picked], List.keydelete(left, item_id, 0)}
+      end)
+
+    Enum.reverse(picked)
+  end
+
+  defp pick_weighted(contents, rand) do
+    point = rand.() * (contents |> Enum.map(&elem(&1, 1)) |> Enum.sum())
+
+    {item_id, _} =
+      Enum.reduce_while(contents, {nil, point}, fn {item_id, weight}, {_, left} ->
+        if left < weight, do: {:halt, {item_id, 0}}, else: {:cont, {item_id, left - weight}}
+      end)
+
+    item_id || elem(List.last(contents), 0)
   end
 
   @doc """

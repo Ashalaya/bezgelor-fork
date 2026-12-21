@@ -1535,24 +1535,27 @@ Within each area the most gameplay-relevant entries come first.
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
   way, endless rows), from the tables (meaning, labels only).
-- **ChangePlane (Spell4Effects type 133), the Void:** while the aura lasts its
+- **ChangePlane (Spell4Effects type 133), the planes:** while the aura lasts its
   holder is seen in the planes of dataBits00 and sees those of dataBits01
-  (bit masks; every unit is in plane 1 otherwise). A creature neither aggroes
-  on nor keeps fighting a player in no plane it sees: it drops the player from
-  its threat list on its next combat tick (unlike stealth, which keeps a player
-  in a fight under way; GitHub #2509), and the player leaves combat once no
-  creature has them. When the aura ends the
-  player can be aggroed again. Basis: Void Slip's tooltip ("drops the caster
-  from any creature threat lists") on a spell with no ThreatModification row;
-  the values 4 (Void Slip, Avatus' Dimensional Rift), 5 ("Add Boss to Void")
-  and 1 ("Remove Boss from Void") read as masks; the order seen-in then sees
-  is that of ServerPlaneVisibilitySpellSlingerVoid's fields, which no row can
-  confirm (each row has the two equal). Not modelled: the plane does not keep
-  telegraphs, other players or the holder's own casts apart, dataBits04 is
-  not read, and the server does not send ServerPlaneVisibilitySpellSlingerVoid.
-  Where: `spell/aura_effects.ex`, `spell/auras.ex` `planes/1`, `seen_by?/2`,
-  `zone/creature_combat.ex` `in_plane?/2`. Status: designed (creatures only),
-  from the tables (the threat drop).
+  (bit masks; every unit is in plane 1 otherwise). A player's client is told of
+  each change with ServerPlaneVisibilitySpellSlingerVoid (0x0172, two 8-bit
+  masks) and draws the Void's sky itself while it sees plane 4 (ClientEvent 137
+  and 183, "SpellSlinger Void Plane Sky", prerequisite 28187, WorldSky 394;
+  GitHub #1039). It keeps the masks through a change of world and a logout, so
+  every zone entry sends plane 1. Basis: the values 4 (Void Slip, Avatus'
+  Dimensional Rift), 5 ("Add Boss to Void") and 1 ("Remove Boss from Void")
+  read as masks; the order seen-in then sees is that of the message's fields,
+  which no row can confirm (each row has the two equal). That the retail server
+  sent the message on these occasions is our reading of the client, not a
+  capture. Side effect from the client's own tables: it refuses to summon a
+  mount while it sees plane 4 (prerequisite 16018). The planes change nothing
+  for creatures: what they do is the next rule. Not modelled: hiding the units
+  of the other plane (the client has no code that does it from this message, so
+  whether and how retail did is unknown), telegraphs and casts across planes,
+  and dataBits04, which is not read. Where: `spell/aura_effects.ex`,
+  `spell/auras.ex` `planes/1`, `zone/player_auras.ex` `planes_packet/1`,
+  `zone/instance.ex` (zone entry). Status: from the client (the sky, the
+  message's layout), designed (when it is sent).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
@@ -1562,7 +1565,8 @@ Within each area the most gameplay-relevant entries come first.
   CCStateBreak row), and Avatus's Dimensional Rift (70511, 70512) puts units there
   the same way. Before, the client drew the golden ring and the fight went on.
   The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
-  stay looks. Not modelled: the second press that ends the Void early, and
+  only change the planes. A creature left with an empty threat list leaves the fight and heals to full at once
+  (our choice; retail's timing is not known). Not modelled: the second press that ends the Void early, and
   whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
   `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
   designed (from the tooltip).
@@ -1844,8 +1848,10 @@ Within each area the most gameplay-relevant entries come first.
   UnitProperty2 defaults 2500 ms, 0.25, 500 ms unless items change them).
   The values are the client's; reading "reboot, then regen per tick" is ours
   (NF has no shield regeneration). Creature shields (spawn stat 20) aren't
-  modelled. Where: `zone/player_resources.ex` `regen_shield/4`. Status:
-  designed, to tune.
+  modelled. Every hit counts for the reboot, also one on the health alone
+  while the shield is empty, and any damage that is no hit, a fall for one
+  (#2861; the last is our reading). Where: `zone/player_resources.ex`
+  `regen_shield/4`, `damaged/2`. Status: designed, to tune.
 - **Volatile Injection casts its Volatility gain (78061)** when it executes:
   the tooltip names effect 204468; no table links it. Where:
   `spell/designed_links.ex`. Status: designed.
@@ -5806,6 +5812,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   covered: the parent-zone chain of the normal quests above is not used here (1184 lies inside 1582, and the Prime
   rule stays on the quest's own WorldZone until a veteran M-13 run is shown to do 9915/9916). No retail script survives: that the veteran success did it is our reading. Where:
   `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Status: designed (client-derived reading).
+- **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
+  Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
+  10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
+  only: "complete a Prime Expedition" (Experience Expeditions 10493, 10494, report 2734; Architectural Data 10642,
+  10643; Troubleshooter 9894), "complete Stormtalon's Lair, Ruins of Kel Voreth, Skullcano, or Sanctuary of the
+  Swordmaiden on Prime Difficulty" (Attuning the Key 10500, 10501), "a Prime Dungeon with at least a Bronze Medal"
+  (Dungeon Delver 9929) and "a Veteran Adventure" (A Thirst for Adventure 10495, 10497; Going On an Adventure! 9910).
+  Basis: the rows name no unit, group or place, and their `data` (0, 2, 3 or 5) does not tell a dungeon from an
+  adventure, so the text alone says what completes them; Lend a Hand's text adds "Standard or Prime". The content's
+  end is its own public event's success, told by PublicEvent's type (19 an expedition, 1 a dungeon, 7, 8, 12 to 15 and
+  18 an adventure); the holiday expeditions' events 597 and 679 (type 0) count because the matching table lists their
+  worlds with the expeditions, for the steps that ask for any expedition only: they have no Prime form. A failed or
+  reset run does nothing, nor does one the player left before its end. Every member the event pays is credited, however they came in: the quests say "Use the
+  Content Finder", and whether a run entered on foot counted is not known. Dungeon Delver's medal is the run's
+  reward medal, which for every dungeon is the group's: their events score it from the group's medal points
+  (`medal: points`), as the client's dungeon medal bar reads one count for the whole event (`DungeonMedals.lua`,
+  `PublicEvent:GetStat(MedalPoints)`). Not covered: PvP matches, World Stories
+  and housing expeditions. Where: `Quest.ContentSteps`, `Zone.PublicEvents` (the reward). Status: designed
+  (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,
@@ -5874,6 +5899,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
+  Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
+  "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
+  now counts once each time it is handed in. For the weekly bonus a task (type 11) counts only when it is a daily; every
+  other type is read as episodic. Contracts count for neither. Basis: the two texts; that one quest is one point, and
+  which types are episodic, is our reading. Where: `quest/finished_quest_steps.ex`, `zone/player_quests.ex`
+  `count_finished_quests/2`. Status: designed.
 - **A turn-in is atomic.** The completion record, the experience, the credits and
   the items are written in one database transaction; any failed write or crash
   undoes all of them and the quest stays Achieved, so rewards come exactly once
@@ -5933,8 +5965,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
   while its Exile twin 8127 names an event the server does not run, so its marker already did the step; the
   2015-05-05 patch notes call it an open-world holdout of five, then three, waves. No source names the
-  attackers, so being at the marker does the step and no wave spawns. The level rule stays for open-world
-  events. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
+  attackers, so being at the marker does the step and no wave spawns. Since 2026-12-20 the same holds for an
+  open-world event of another world: Breaking and Entering (5078, Whitevale) names 100, which is Deradune's Bloodfire
+  Arena, the second flare of Here They Come (5655, Whitevale) 163, the Iron Sentry of Levian Bay, Bubble Blockade
+  (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus in Celestion. The numbers are
+  holdouts' (PathSoldierEvent has rows 100, 163, 548 and 593, with 3, 2, 3 and 7 waves), so the step waited for an event
+  its players never meet. The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
   designed (client check: does a level 6 Dominion character complete Recognition
   of Faith at the marker?).
@@ -7632,6 +7668,43 @@ is the instance (kind micro).
   that the quest's summary tells. A player whose "Enter the Eldan Tower" was
   already done walks onto the pad the same way. Status: not done.
 
+## Truthbound Exo-Lab (quest 5398, "The Ascendant Champion")
+
+The Dominion quest "The Ascendant Champion" (Whitevale, level 23) sends the player through the Eldan Teleporter
+of the Truthbound Encampment to confront Vindicator Cyros and the Truthbound Harbinger. The fight has a map of its
+own, World 1318 (`Map/TruthboundAscendancy`, WorldZone 1288). The portal outside (Creature2 59861, "Q5398 - PE105 -
+W1318 - Instance Portal", InstancePortal 136) is captured on the marker of step 8051, "Use the Eldan Teleporter",
+whose credit is entering zone 1288. It led nowhere, so every player on the quest was held at that step, while the
+Harbinger was placed beside the portal, at the step's outer marker. No capture of the map exists.
+`apps/bezgelor_data/priv/data/instances/truthbound-exo-lab.json` is the room (kind micro).
+
+- **The portal outside (59861) takes a player in, the portal inside (59862) takes them out, to where they came in.**
+  Basis: both creatures' names, the InstancePortal rows (136 type 0, 137 type 2, an exit); the client offers no click
+  for either type, so both are walked into (`Zone.PortalPads`). Anyone of the portal's level (6) may use them, with or
+  without the quest: no row of the client ties either to the quest. Status: derived.
+- **Both portals take a player within 4 m** (`trigger_radius`), as the Eldan Teleporters do. Basis: the rule for portals
+  is half of the unit's hit radius, and the model of these two (Creature2DisplayInfo 23180) has a hit radius of 0. The
+  landing is 6.1 m from the way out, outside its trigger. Status: guess.
+- **The landing is WorldLocation2 17279; the way out stands on 16868, 6.1 m behind it.** Basis: 17279's number follows
+  the outer portal's marker (17278), no quest or event names it, and it lies on the top of the map's own teleporter pad,
+  facing the fight; 16868 is the middle of that pad and the quest's second receiver location, which points a player
+  inside at the way back to the receiver. No table names the arrival. Status: derived.
+- **The Harbinger (23419, level 24) stands on WorldLocation2 16955.** Basis: the marker of the kill step 7969 in zone
+  1288, and of PublicEvent 105's one objective. Status: derived.
+- **Vindicator Cyros (22461, level 24) stands 12.8 m in front of the Harbinger, and one group of three Truthbound
+  (Initiate 23381, Vindicator 23383, Evocator 23384, level 23) nearer the landing.** Basis: the archived Jabbithole page
+  of the quest lists exactly these units; their places and number are ours. One of each, because the client's
+  `clusterContributionValueDifficulty` of their ranks (0.2, 0.3 and 0.5) adds up to one cluster. The groups stand farther
+  apart than a creature notices a player (12 m), so one player fights them one after the other; the nearest enemy is 18.0 m
+  from the landing (17.8 m along the floor). Status: guess.
+- **Only the Harbinger's defeat is asked for.** Basis: step 7969 counts 23419 alone; PublicEvent 105 has that one
+  objective and names no number of units and no number of players. The quest is individual (Quest2 `groupSize` 0).
+  Status: derived.
+- **The Harbinger is no longer placed outside.** Rule (`tools/designed_spawns/generate.py`, `target_markers`): when an
+  instance spawns a step's target and the step has a marker in an instance's map too, its marker in the open world is
+  the way in, and nothing is placed there. 5398 is the one quest of this shape. Status: derived.
+- **Not modelled:** PublicEvent 105 itself (its panel and its timing) and anything Cyros says. Status: not done.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking
@@ -7992,7 +8065,11 @@ messages; everything below is ours.
 - **Settler builds:** a tier's resource costs taken from the bags; it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands; the build credits the
+  the depot when built and every 30 s while it stands. An effect of that spell
+  whose row names no duration holds for 35 s from each cast, one pulse and a
+  margin: it ends soon after the player leaves the station's area or the
+  improvement ends (`Settler.hold_ms/0`, `Spell.AuraEffects.bounded/2`;
+  2026-12-19). Two single-use button bars stay until used. The build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
   are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
@@ -8005,11 +8082,22 @@ messages; everything below is ours.
   the Maximum Health Booster); of several, the one whose description names the
   tier ("Tier2"), then the builder's faction, then the lowest id. Status:
   derived. Where the client names none, `settler_structures.json` does, each
-  group with its basis and provenance (the bank box, the Exile Mortar Strike
-  Team, the Militia Outpost, the Aurin War Council). It stands at the group's
+  entry with its basis and provenance: by group the Exile Mortar Strike Team,
+  the Militia Outpost, the Support Drone Station of Savage Coast (its container
+  24925) and the Aurin War Council; by display spell the bank box
+  (2026-12-19: Spell4 40755 "Bank Box - Settler Improvement" is the display
+  spell of every bank improvement, so each puts up Creature2 18838, "Settler
+  Template - Improvement - Digital Bank Box", a banker). It stands at the group's
   display point when that is more than 3 units from the depot, else on a
   7-unit ring round the depot, each group at its own angle, on the terrain;
   each unit faces the depot. Status: designed. `Path.SettlerStructures`.
+- **Settler depot of Savage Coast** (2026-12-19): the depot (Creature2 24882,
+  "Scrap Part Repository") of hub mission 1155 on Crimson Isle, which the
+  captured world data lacks, stands at the display point of its three
+  improvements (WorldLocation2 19243), where 282 of 295 captured depot kinds
+  stand within 1 m of theirs, and faces as that point says, turned half round
+  (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
+  `tools/designed_spawns/generate.py`. Status: derived.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the
@@ -9056,20 +9144,34 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     (`Teleporters.step/4`), as at every other pad. The respawn of a player who dies before the escape starts there
     too. Provenance guess (no table names the portal's arrival). Status: designed.
   Where: `eldan_teleporters.json`, `instances/`, `designed_spawns.json`. Status: designed.
+- **The transports to Space Station Venture and the way back** (2026-12-19). "Expedition: The Starchaser" (Exile 8794,
+  Dominion 8793, level 29 and up) sends the player to Space Madness (world 2149) with a transport ship in Farside, which
+  the captured world data lacks. Creature2 46003 (Exile, Touchdown Site Bravo) and 51705 (Dominion, Sovereign's Landing),
+  both InstancePortal 60, stand on the markers of the two steps (WorldLocation2 37726 and 41069), where the archived
+  Jabbithole page has its users' sightings, (4424, -5587) and (3968, -5125)
+  ([transport](https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)). The way back is the client's own exit of that
+  world, Creature2 46014 "Leave Space Station Venture" (InstancePortal 62, type 3), at (-10, 352) aboard the shuttle,
+  where the [archived page](https://web.archive.org/web/20200112091235/http://www.jabbithole.com/npcs/leave-space-station-venture-121)
+  saw it. It returns a player to where they came in, and a player with no stored place to their
+  own faction's transport. Our choices: the way out's height (5.1, the shuttle floor at the client's locations round it),
+  the facing of all three, and the place of Captain Tero (46027), who gives 8794 and stood on the Exile marker by rule: now
+  2 m beside where the [archived page](https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28)
+  saw the captain, (4424, -5597), 10 m from the transport. Where:
+  `tools/research/shiphand_space_madness.py`, `tools/designed_spawns/generate.py`. Status: reference (the places), guess
+  (height and facing).
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
   without a way back is not written. Closed on 2026-12-02: Psychic Rescue in Progress (9063, 9122), "Solid Gold
   Gangster" 8173, "The Sunken Temple" 6794 (below) and The Megadroids (7768 / 14382, an Eldan pad pair into Primal
   Kinesis Lab 9's entry hall). Besides the thirteen steps whose claimed mover moves nobody (above: the Drusera steps,
-  8051, 21196 and 21198), the 13 still open, and what would close each (units to capture in a client):
+  8051, 21196 and 21198), the 11 still open, and what would close each (units to capture in a client):
   * no captured units in the step's world, so neither a unit to key a move on nor a way back: Deadman's Landing
     (6273 / 9621, 6483 / 10025; Halon Ring 1068: the High Stakes teleporter at WorldLocation2 21262 and where it
     lands); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
     player at all); Infiltrator's and Intruder's Demise (7438 / 13526, 7440 / 13533; world 2997: the Exo-Lab 22
     Teleport Pads 36209 and 36210 and the landing inside); Glimmers of Life and Measuring Life (7856 / 14210, 7857 /
     14381; Farside 1421: the landings are known, the forest ends 32457 and 32462, but the pads back up and the
-    step's targets are not captured); Expedition: The Starchaser (8793 / 15771, 8794 / 15773: the transport ships at
-    Sovereign's Landing and Touchdown Site Bravo, and the expedition Space Station Venture, WorldZone 2411); The
+    step's targets are not captured); The
     Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
     62121, the arrival and the way back);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
@@ -11680,7 +11782,7 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
 ## Guilds
 
 Research: `docs/research/2026-10-11-guilds.md`. The other sizes and the
-per-player counts are NF's and the Lua UI's (circle 20 and five per player, war
+per-player counts are NF's and the Lua UI's (five circles per player, war
 party 30, arena teams 2/3/5, community 20) and are not listed. Costs and levels come
 from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 
@@ -11692,6 +11794,13 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   in game). 500 also matches retail's guild size as former retail players
   remember it. Going higher needs the roster sent in pieces first. Where:
   `Guild.Types.max_members/1`. Status: designed.
+
+- **A circle (type 2) holds up to 500 members**, as a guild does; NF's 20 was too
+  small for a community. The client has no limit of its own for circles: the
+  Circles window only fixes five circles per character, and the roster's count has
+  32 bits. A circle's roster is the same message as a guild's, so the same measured
+  size decides. Retail's number is not known. Where: `Guild.Types.max_members/1`.
+  Status: designed.
 
 - **A guild can be disbanded by its leader only when its bank is empty**
   (no items, no credits); otherwise the leader is told "bank not empty". The
@@ -12633,11 +12742,39 @@ Nexus Survival Kit, had been salvaged into materials).
   owner's call (the random bag is fixed). They were refused and kept
   before (reports 1514, 1800). Where: `Crafting.LootBags`,
   `Crafting.Salvage`. Status: currency and size derived, amounts designed.
+- **The Plump Purse (84942) gives 125 x the opener's level squared copper.** A
+  Daily Rewards bag (DailyLoginReward through AccountItem) on login day 17 and
+  every 30 days after. Its tooltip ("A bag of money!") names no amount: 125 x
+  level^2 copper is a hundred kills at the opener's level (1.25 x level^2 kill
+  credits), 31 gold 25 silver at level 50. It was refused and kept before.
+  Where: `Crafting.LootBags.level_bag/1` and `for_level/2`, `Crafting.Salvage`.
+  Status: designed guess; retail contents unknown.
+- **The Nexus Survival Kit (83615) gives five VendiShots and five food of the
+  opener's step, and five Go Juice (14892).** A Daily Rewards bag
+  (DailyLoginReward through AccountItem) on login day 1. Its tooltip ("Without
+  this, you're a goner.") names no item. A first-hand report from the
+  free-to-play PTR, before that launch, names them: "The Nexus Survival Kit from
+  the Day 1 login reward gave me 5 Salted Steaks, 5 Vendishot Mk V (medkits),
+  and 5 Go Juice (grants swiftness for 10s)" (Notes from Nexus, "Daily Login
+  Reward List", 19 August 2015,
+  [archived](https://web.archive.org/web/20150820044334/http://wildstar.bigdamnheroes.org/?p=1657);
+  the post warns the list may change by launch). Salted Steak (81911) and
+  VendiShot Mk. V (81921) are the level-20 step of two Item2 ladders: VendiShot
+  Mk. I to Mk. X (81917-81926) and food from Unflavored Jerky to Cold Pasta
+  (81907-81916), with required levels 1, 5, 10,
+  15, 20, 25, 30, 35, 40 and 45. The report does not give the opener's level,
+  so the kit gives the highest step of each ladder the opener can use: Mk. I and
+  Unflavored Jerky at levels 1-4, Mk. V and Salted Steak at 20-24, Mk. X and Cold
+  Pasta from 45. Go Juice needs level 5; a kit opened before that still gives
+  it. It was refused and kept before. Where: `Crafting.LootBags.level_bag/1` and
+  `for_level/2`, `Crafting.Salvage`. Status: items reference (a pre-launch PTR
+  report); the step by the opener's level a designed guess.
 - **Not designed, so refused:** the other loot bags of the login days
-  (Plump Purse, Crafting Vouchers, Elder Gem
+  (Crafting Vouchers, Elder Gem
   Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
-  Runecrafting Bag, Crafting Material Bag, Housing Decor Bag, Phageform Mount
-  Customization, Nexus Survival Kit). Their tooltips name what they hold, but
+  Runecrafting Bag, Crafting Material Bag, Phageform Mount
+  Customization; the Housing Decor Bag now opens, below; the Plump Purse and the Nexus Survival Kit now open, above).
+  Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
 
@@ -12694,6 +12831,52 @@ Nexus Survival Kit, had been salvaged into materials).
   Where: `Crafting.LootBags.dye_collection/1`,
   `Account.Unlocks.learnable_entry_ids/1`, `Crafting.Salvage`. Status: designed
   (the quality-to-price mapping and the single dye).
+
+- **A housing decor chest (Item2Type 451) opens into the bags.** Issue #924.
+  The contents are in `decor_chests.json`, written by
+  `tools/housing/decor_chests.py`:
+  - Quaint Furniture Set (41983) and Adventurer's Furniture Set (41984) give
+    their five decor items, and the Feretory of Fascinating Furnishings (38317)
+    gives one item, from the "Contains" lists of their archived Jabbithole
+    pages (reference). For a set, an item recorded less than half as often as
+    the most recorded one is left out as noise (designed); the Feretory's pick
+    is weighted by how often each item was recorded.
+  - Train Set, Train Set (Dominion) and Train Set (Exile) (89005-89007) give the
+    train decor items just before them in Item2 (88998-89004), three, two and
+    two, as many pieces as their tooltips name (derived).
+  - Shardspire Canyon FABKit Unlock (Account) (86684) gives AccountItem 907, the
+    Shardspire Canyon FABkit its tooltip names, in the account inventory
+    (derived).
+  - Only live rows are given: no Item2 row with the retired flag 0x4000
+    (`Marketplace.Rules.retired_item?/1`).
+  - Everything a chest gives goes to the bags as items, decor and FABkits
+    alike, and the player sends decor to the crate from there with a
+    right-click. The client's crate takes decor from the inventory: its
+    `ItemSentToCrate` event "fires whenever the player sends a decor item from
+    their inventory to the crate" (`docs/community/lua-api/events/I.md`), and
+    the archived Jabbithole pages record the chests' contents as items. A
+    chest whose items do not fit in the bags is refused and kept, like any
+    loot bag; the Spring Decor Bag, with the whole block of 27 pieces, needs
+    that many free slots, less its own.
+  - **Guesses, for the chests no source lists** (no archived page lists their
+    contents), so that every decor chest opens:
+    - Collection of Capital Chattel (84809): its tooltip is the Feretory's, so
+      it gives one item from the Feretory's list, with its weights.
+    - Housing Decor Bag (83616), "a few items for your house": three different
+      items from the Feretory's list, with its weights. Three is our number.
+    - Outdoor Furniture Set (41985): the Quaint and Adventurer's sets, with the
+      same tooltip, give five items each; this gives five different items from
+      the landscape decor (trees, bushes, grasses, fencing) of the Feretory's
+      list, with its weights.
+    - Spring Tea Set (86898), Spring Fencing (86899) and Spring Decor Bag
+      (86905): their tooltips name a tea set, fencing and spring flora. Item2
+      holds one block of spring decor (86655-86681). The tea set bag gives the
+      tea set, garden flowers and flower pots (86655-86670), the fencing bag the
+      flowering vines, arbors and white picket fence (86671-86681), the Spring
+      Decor Bag the whole block. Which flora goes in which bag is a guess.
+  Where: `Crafting.LootBags.decor_chest/1` and `open_chest/2`,
+  `Crafting.Salvage`. Status: contents reference, derived or guess as above;
+  the noise rule designed; to the bags after the client's crate flow.
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at
@@ -14665,6 +14848,37 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   room; no table references it. The airlock door (map prop 7024525) and the
   shuttle's door (7024528) stay unbound and shut. Where:
   `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
+- **Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps.** Reference: two retail
+  recordings, YouTube 6EhTLSa2Va0 (the hall step, about 29:30) and eIv9lrzi5eg (the bridge step, about 8:20): organisms stand round each portal, joined to it by beams; the player
+  fights the organisms, never the portal; the tracker reads "Kill the Tethered Organisms to destroy the portal(s)" and the
+  bridge's bar counts the portals (33%, 66%, done); no respawn was seen. Our choice: 3 organisms round the hall portal and
+  4 round each of the three bridge portals, on a circle of 6 m (no capture or table gives their number or places); a portal
+  dies when the last of its organisms is gone, killed or taken out of the zone in any other way, so it cannot stay up for
+  good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
+  organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
+  and 19), `Scripts.EvilFromTheEther`. Status: guess.
+- **Evil from the Ether: the teleporter steps run in retail's order (4975, 4978, 4976, 4977, 4979).** Reference: the
+  tracker of three retail recordings (YouTube 6EhTLSa2Va0, MoZML8Iff-I and RrIAwoKSI70) shows "Restore Teleporter
+  functions", then "Find the Teleporter", then "Defeat the Etheric Organisms", then "Teleport to the upper deck"; a fourth
+  (eIv9lrzi5eg) shows "Restore Teleporter functions" before the teleport. The objectives' order in the client table is
+  4976, 4977, 4978. The captured door between the crew quarters and the Auxiliary Power Plant (71266, phase 11)
+  comes with the controls step too, so the old order asked for the teleporter before that door was opened.
+  Where: `public_event_expeditions.json` (event 781, `sequence`). Status: reference.
+- **Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m.** The location
+  is a 1 m marker at the top of the stairs into the teleporter's room; in a recording the step is done as the player
+  comes into the room, and the organisms then stand at the pad in front of them. The room is wide enough to walk past a
+  5 m circle: issue 2594's player stood 10.7 m from the marker, in the room, with nothing to fight and a pad that did
+  nothing. 36 m takes in the pad itself (32.6 m away), so nobody in the room can miss it, and not the controls (65 m).
+  Where: event 781, `radii`. Status: guess (the size).
+- **Evil from the Ether: where a dead player wakes, and the way back to the group.** No walk leads from Captain Weir's ship
+  to the Shade's Medical Bay or upper deck; the event moves the group there once. A dead player wakes at the nearest place
+  the group has reached: the ship, the Medical Bay (after 4908), the Crew Quarters (4974), the teleporter's room (4976) or the
+  upper deck (4979; the places below no longer count then, as no walk leads up), each at the marker the step already uses (WorldLocation2 50210, 50688, 50622, 50623, 50343). A player who
+  enters the map on the ship once the group has left (one who joins late), or who steps into the ship's airlock, is taken to
+  the last place reached: 2 s after they enter, 10 s after the group was moved at the earliest, at most once in 15 s. Not once
+  the group is back on the ship. No source shows a death or a late arrival in this expedition. Where:
+  `instances/evil-from-the-ether.json` (`routes.holocrypts`, `after`), `BezgelorWorld.HoloCrypt`, `Scripts.EvilFromTheEther`.
+  Status: guess.
 - **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
   71154) are bound to the door props they stand on (ActivePropId) and open as
   their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000

@@ -340,6 +340,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
       with :ok <- check_not_in_progress(quest),
            :ok <- check_live_event(info, ctx),
+           :ok <- check_contract(info),
            :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
            :ok <- check_repeatable(quest, info, now(ctx)),
@@ -372,6 +373,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
       _ -> BezgelorWorld.LiveEvents.active?(event)
     end
   end
+
+  # No creature gives a contract, so the refusal used to be :no_quest_giver, which sends the player looking for one.
+  # The Contract Board shows contracts by itself, whatever the server does, so the player is told.
+  defp check_contract(info),
+    do: if(Info.contract?(info), do: {:error, :contracts_not_available}, else: :ok)
 
   # A rotating daily that could never be finished here (Quest.UnservedDailies).
   defp check_daily_served(info),

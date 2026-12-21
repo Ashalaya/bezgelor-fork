@@ -3163,6 +3163,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     send_player_stats(entity, character, properties, connection, true)
+    # The client keeps the plane of a Void it left by changing world or logging out
+    # (ServerPlaneVisibility): auras are not kept, so it is back in the world's plane.
+    {:to_player, opcode, data} = PlayerAuras.planes_packet(PlayerAuras.planes(info))
+    Connection.send_packet(connection, opcode, data)
     DuelHooks.introduce(state, connection)
     state = Loot.introduce(state, entity.guid, connection)
     AppearanceHooks.introduce(state, connection)
@@ -4364,12 +4368,13 @@ defmodule BezgelorWorld.Zone.Instance do
   #     the movement relay (`relay_from_player/4`: VisibilityBroadcaster, Teleport), a taxi flight's commands
   #     (`relay_flight/3`), a player's spell packets
   #     (`perform_spell_action` to_all and to_others), the resource packets it sends (`deliver/3`), a periodic tick
-  #     on it, its health, combat state, death state and faction (`send_packet_to_players/3`), its forced move,
+  #     on it, its vanity pet (`AppearanceHooks`), its health, combat state, death state and faction
+  #     (`send_packet_to_players/3`), its forced move,
   #     relocation and mount or taxi packets (`send_mount_outbound/3`), its destroy when it leaves.
   #   about one creature, to the connections that have it (`CreatureViewers`, `send_near_creature/4`):
   #     the actions of a creature's casts (`perform_creature_actions`), the casts it stops or has interrupted.
   #   everyone in the zone, as before: chat (its own range), zone, group and guild messages, emotes, titles,
-  #     public events and scoreboards, notices, world and zone-wide state, the ghost unit, vanity pets,
+  #     public events and scoreboards, notices, world and zone-wide state, the ghost unit,
   #     and any packet a module sends itself to every player of `state.player_info`.
   defp player_views(state), do: Map.get(state, :player_views, %{})
 
@@ -6083,6 +6088,9 @@ defmodule BezgelorWorld.Zone.Instance do
       if rem(n, @idle_ticks) == 0,
         do: BezgelorWorld.Zone.Breath.tick(state, &damage_player(&1, &2, &3, nil, &4)),
         else: state
+
+    # Vanity pets catch up with owners who stand still, once a second.
+    state = if rem(n, @idle_ticks) == 0, do: AppearanceHooks.follow_owners(state), else: state
     t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()
@@ -6116,9 +6124,6 @@ defmodule BezgelorWorld.Zone.Instance do
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
          aggro_immune?: PlayerAuras.aggro_immune?(info),
-         # The planes it is in (a ChangePlane aura: Void Slip's Void): creatures that do not see
-         # them neither fight nor aggro on it (Zone.CreatureCombat).
-         planes: PlayerAuras.planes(info),
          reputation: ReputationCache.get(Map.get(info.character, :id)),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
@@ -7897,6 +7902,13 @@ defmodule BezgelorWorld.Zone.Instance do
                 else: state
 
             state = put_in(state.entities[guid], %{entity | health: health})
+
+            # An empty shield waits for the last hit too, not for the one that emptied it.
+            state =
+              if amount > 0,
+                do: update_player_info(state, guid, &PlayerResources.damaged(&1, now())),
+                else: state
+
             # A creature's hit (its swing, a boss's area attack) is an exchange with the player
             # it hit: the player stays on its threat list and in combat (the threat timeout,
             # CreatureCombat.touch/3).
