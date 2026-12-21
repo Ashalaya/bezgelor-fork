@@ -266,6 +266,30 @@
    "basis": "Spell4 33426 is tagged Q6410, has a player tooltip, is granted by no table and has an Activate effect; SucceedCSI objective 18527 names Creature2 28530, which has no activate spell and is the unit of Q6410's own SucceedCSI objective",
    "radius": 6.0,
    "radius_basis": "Spell4 33426 targetMaxRange"
+  },
+  {
+   "quest_id": 10034,
+   "objective_id": 19132,
+   "spell4_id": 80406,
+   "provenance": "derived",
+   "basis": "Spell4 80406 is tagged Q10034, is granted by no client table but the action bar set 1639, which the activate spell of Creature2 70902 (objectives 19131, 19133) shows, and only sends RavelSignals and Fluffs; objective 19132 names TargetGroup 12985, the units Creature2 70903, none of them with an activate spell",
+   "radius_basis": "Spell4 80406 targetMaxRange"
+  },
+  {
+   "quest_id": 10035,
+   "objective_id": 21154,
+   "spell4_id": 80406,
+   "provenance": "derived",
+   "basis": "Spell4 80406 is tagged Q10035, is granted by no client table but the action bar set 1639, which the activate spell of Creature2 70902 (objectives 21153, 21155) and Creature2 72523 (objective 21153) shows, and only sends RavelSignals and Fluffs; objective 21154 names TargetGroup 12985, the units Creature2 70903, none of them with an activate spell",
+   "radius_basis": "Spell4 80406 targetMaxRange"
+  },
+  {
+   "quest_id": 10035,
+   "objective_id": 21154,
+   "spell4_id": 83522,
+   "provenance": "derived",
+   "basis": "Spell4 83522 is tagged Q10035, is granted by no client table but the action bar set 1646, which the activate spell of Creature2 70902 (objectives 21153, 21155) and Creature2 72523 (objective 21153) shows, and only sends RavelSignals and Fluffs; objective 21154 names TargetGroup 12985, the units Creature2 70903, none of them with an activate spell",
+   "radius_basis": "Spell4 83522 targetMaxRange"
   }
  ]
 }

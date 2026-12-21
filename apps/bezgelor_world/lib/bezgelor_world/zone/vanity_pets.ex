@@ -6,24 +6,28 @@ defmodule BezgelorWorld.Zone.VanityPets do
   zone holds the pet in the owner's player info (`BezgelorWorld.Zone.AppearanceHooks`).
 
   **Summon.** The SummonVanityPet effect (dataBits00 Creature2) replaces any pet
-  the player has with a new one at the player's position. Everyone in the zone
-  gets ServerEntityCreate (entity type 24, owner id, Health 800, Level 3, the
+  the player has with a new one at the player's position. The owner and the players
+  who have the owner get ServerEntityCreate (entity type 24, owner id, Health 800, Level 3, the
   creature's display info) and ServerPathScientistUnitScanParameters (scannable,
   as NexusForever sends for a pet).
 
   **Follow** (NexusForever `PetEntity.Follow`, once a second): when the pet is
   `recalculate_distance` (5 m) or more from its owner it walks to a point
   `follow_distance` (3 m) from the owner. NexusForever moves it with its navmesh
-  movement manager; bezgelor has no navmesh, so the pet walks a straight line
-  (a ServerEntityCommand path) at `speed` (designed) and, if the owner is far
-  away (a teleport inside the zone), is placed beside it at once. The pet's
-  position between updates is dead-reckoned along that line.
+  movement manager; bezgelor has no navmesh, so the pet walks a straight line with
+  the commands every walking creature gets (`CreatureMovement.path_commands/2`: the
+  client plays a unit's walk only in the Move state) and, if the owner is far
+  away (a teleport inside the zone), is placed beside it at once. Its speed is what
+  brings it there just after the next look at the owner (`speed/1`, designed), so it
+  keeps an owner's pace, on foot or mounted, and walks on without a stop between two
+  looks. The pet's position between updates is dead-reckoned along that line.
 
-  **Dismiss.** ServerEntityDestroy to everyone. A pet is also removed when its
+  **Dismiss.** ServerEntityDestroy to the same players. A pet is also removed when its
   owner leaves the zone (logout, teleport, NexusForever `DestroyDependents`).
   """
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureMovement
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityCommand,
@@ -38,8 +42,11 @@ defmodule BezgelorWorld.Zone.VanityPets do
   @follow_interval_ms 1_000
   # Further than this the pet is placed beside its owner instead of walking (designed).
   @teleport_distance 60.0
-  # Pet walking speed in m/s (designed: faster than a running player so it catches up).
-  @speed 9.0
+  # A leg lasts this long: a little over the interval, so the pet is still walking when the next begins (designed).
+  @leg_ms 1_250
+  # The slowest and fastest a pet walks, in m/s (designed).
+  @min_speed 3.0
+  @max_speed 40.0
 
   @type pet :: %{
           guid: non_neg_integer(),
@@ -61,8 +68,9 @@ defmodule BezgelorWorld.Zone.VanityPets do
   def follow_distance, do: @follow_distance
   def recalculate_distance, do: @recalculate_distance
 
-  @doc "The pet's walking speed in m/s (`config :bezgelor_world, :vanity_pet_speed`)."
-  def speed, do: Application.get_env(:bezgelor_world, :vanity_pet_speed, @speed)
+  @doc "The speed (m/s) at which a pet walks a leg of `distance` metres."
+  @spec speed(float()) :: float()
+  def speed(distance), do: (distance * 1000 / @leg_ms) |> max(@min_speed) |> min(@max_speed)
 
   @doc """
   A new pet for `owner` (`%{guid, position, rotation, faction}`) of `creature_id`,
@@ -117,7 +125,8 @@ defmodule BezgelorWorld.Zone.VanityPets do
   end
 
   @doc """
-  The owner moved to `owner_position` at `now`. Once a second, a pet that has
+  The owner moved to `owner_position` at `now`. Once a second, whether or not the owner
+  still moves (`AppearanceHooks.follow_owners/1`), a pet that has
   fallen `#{@recalculate_distance}` m or more behind walks (or, from further than
   `#{@teleport_distance}` m, jumps) to beside its owner. Returns the pet and the
   packets for everyone.
@@ -137,28 +146,23 @@ defmodule BezgelorWorld.Zone.VanityPets do
       distance > @teleport_distance ->
         target = beside(owner_position, here)
         pet = %{pet | from: target, to: target, started_at: now, arrives_at: now}
-        {pet, [{:all, command(pet, [%{type: :set_position, position: target, blend: false}])}]}
+
+        place = [
+          %{type: :set_state_default},
+          %{type: :set_move_defaults, blend: false},
+          %{type: :set_position, position: target, blend: false}
+        ]
+
+        {pet, [{:all, command(pet, place)}]}
 
       true ->
         target = beside(owner_position, here)
-        duration = round(distance(here, target) / speed() * 1000)
-        pet = %{pet | from: here, to: target, started_at: now, arrives_at: now + duration, rotation: face(here, target, pet.rotation)}
-
-        walk = [
-          %{type: :set_state, state: 0x01},
-          %{type: :set_move_defaults, blend: false},
-          %{
-            type: :set_position_path,
-            positions: [here, target],
-            speed: speed(),
-            spline_type: :linear,
-            spline_mode: :one_shot,
-            offset: 0,
-            blend: true
-          }
-        ]
-
-        {pet, [{:all, command(pet, walk)}]}
+        path = [here, target]
+        speed = speed(distance(here, target))
+        duration = round(distance(here, target) / speed * 1000)
+        rotation = CreatureMovement.path_end_rotation(path, here, pet.rotation)
+        pet = %{pet | from: here, to: target, started_at: now, arrives_at: now + duration, rotation: rotation}
+        {pet, [{:all, command(pet, CreatureMovement.path_commands(path, speed))}]}
     end
   end
 
@@ -181,11 +185,6 @@ defmodule BezgelorWorld.Zone.VanityPets do
   end
 
   defp lerp({x1, y1, z1}, {x2, y2, z2}, t), do: {x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t}
-
-  # Yaw towards the target (WildStar rotation is {yaw, pitch, roll}).
-  defp face({x1, _, z1}, {x2, _, z2}, {_, pitch, roll}) do
-    if x1 == x2 and z1 == z2, do: {0.0, pitch, roll}, else: {:math.atan2(x2 - x1, z2 - z1), pitch, roll}
-  end
 
   defp command(pet, commands) do
     %ServerEntityCommand{

@@ -4254,6 +4254,23 @@ defmodule BezgelorWorld.Spell.Caster do
             ),
           do: {t, candidate.guid, target(@target_telegraph, candidate)}
 
+    # "Yourself or an ally" (Triage, Runic Healing, the Esper's banners): the caster is one of the units such an
+    # area chooses from, the only one when nobody else is near (Spell.AoeTargets `counts_caster/2`, GitHub #2777).
+    telegraphed =
+      case hit_areas != [] and AoeTargets.counts_caster(cast.spell4, unit) do
+        false ->
+          telegraphed
+
+        where ->
+          own =
+            for t <- hit_areas,
+                where == :always or
+                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                do: {t, unit.guid, target(@target_telegraph, unit)}
+
+          own ++ telegraphed
+      end
+
     # The hit areas of one execution are one area: a unit inside several of them is one target
     # (NexusForever adds one per row). Paralytic Surge's square and cone (rows 2888, 2889) draw one
     # shape, and its tooltip deals its damage and Stun once and destroys the Stun row's dataBits03
@@ -4276,6 +4293,10 @@ defmodule BezgelorWorld.Spell.Caster do
       |> MapSet.new(& &1.guid)
 
     telegraphed = Enum.filter(telegraphed, &MapSet.member?(taken, &1.unit.guid))
+
+    # The caster has one entry, its own (below): taken by the area, it is hit by the rows aimed at the telegraph too.
+    {own, telegraphed} = Enum.split_with(telegraphed, &(&1.unit.guid == unit.guid))
+    took_caster? = own != []
 
     # A cast placed at a point with no telegraph takes its "telegraph" targets by the spell's AoE
     # target constraints round the point (Spell.AoeTargets).
@@ -4378,6 +4399,14 @@ defmodule BezgelorWorld.Spell.Caster do
            Bitwise.band(caster_flags, @target_primary) == 0,
          do: Map.put(target(Bitwise.bor(caster_flags, @target_primary), unit), :self_named, true),
          else: target(caster_flags, unit)
+
+    caster_target =
+      if took_caster?,
+        do:
+          caster_target
+          |> Map.put(:flags, Bitwise.bor(caster_target.flags, @target_telegraph))
+          |> Map.put(:taken_by_area, true),
+        else: caster_target
 
     {[caster_target | primary] ++ telegraphed, missed}
   end
@@ -5254,6 +5283,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         targets
         |> Enum.with_index()
+        |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
           if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) do
             opts =
@@ -5892,7 +5922,7 @@ defmodule BezgelorWorld.Spell.Caster do
         periodic: %{
           effect: effect,
           spell4: spell4,
-          caster: attacker(caster_unit),
+          caster: attacker(BezgelorWorld.Spell.Unit.storable(caster_unit)),
           tick_ms: effect.tickTime,
           root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)
         }
@@ -6124,7 +6154,10 @@ defmodule BezgelorWorld.Spell.Caster do
     # Unstable Anomaly
     20_639,
     # Unsteady Miasma
-    25_680
+    25_680,
+    # Warden, for allies: "a line target [that] will attach a Warden to the end of the line or the ally with the
+    # most missing health" (patch notes, 2016-08-15; GitHub #1126)
+    19_379
   ]
   # Focus Point Add (Pyrokinetic Flame's Focus per foe hit)
   @not_at_empty_point [30_900]
@@ -6248,6 +6281,14 @@ defmodule BezgelorWorld.Spell.Caster do
     do: Map.get(effect, :dataBits08, 0) != 1 and Map.get(effect, :dataBits00, 0) in ids
 
   defp scripted_proxy?(_effect, _unit), do: false
+
+  # A Proxy row with a number of casts gives them to the others its area took before the caster: Epiphany "plants a
+  # lesser thought seed in up to 3 allies healed", and the Esper takes a seed only when one is left.
+  defp caster_last([{%{taken_by_area: true}, _} = own | others], @effect_proxy, effect) do
+    if is_integer(proxy_limit(effect)), do: others ++ [own], else: [own | others]
+  end
+
+  defp caster_last(targets, _type, _effect), do: targets
 
   # How many casts a Proxy row makes in one execution: `:infinity`, a count, or `:per_unit` (one
   # for each unit it hit). Whiplash 39157 ("damage twice to $(spell=39157.aoeTc) foes", 5) has its
