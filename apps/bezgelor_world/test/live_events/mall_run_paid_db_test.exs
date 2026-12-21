@@ -576,7 +576,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
         zone
 
       tries <= 1 ->
-        flunk("no run in #{tries} starts drew station #{station}")
+        flunk(
+          "no run in #{tries} starts drew station #{station}: finished #{inspect(Stations.definition().run.finished)}, " <>
+            "last drawn #{inspect(drawn)}"
+        )
 
       true ->
         _ = InstanceSupervisor.stop_instance(@mall, 4_303)
