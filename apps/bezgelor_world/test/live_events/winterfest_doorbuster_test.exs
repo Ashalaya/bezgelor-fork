@@ -24,6 +24,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorData.Instances

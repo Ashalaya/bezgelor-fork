@@ -54,6 +54,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBatteriesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.WinterfestStations

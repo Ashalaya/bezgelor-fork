@@ -648,6 +648,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
   alias BezgelorData.Instances
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.Winterfest.AutoMania
