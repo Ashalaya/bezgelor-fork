@@ -98,9 +98,8 @@ defmodule BezgelorWorld.Quest.EnterZoneArrivalTest do
     } do
       # "Expedition: The Steady Traveler" (6426): "Use the transport ship to reach the Steady
       # Traveler", data WorldZone 1582 (Asteroid Surface); its markers are at the docks. Taken
-      # while on the Asteroid Surface already, it is done at the next move. (Seeded as Mentioned,
-      # as a communicator call leaves it, so that no giver need stand near.)
-      seed(6426, [0], 5)
+      # while on the Asteroid Surface already, it is done at the next move. (Taken at its giver.)
+      giver_near(zone, 6426, @tp_quest)
       guid = enter(zone, @tp_quest)
       Instance.zone_entered(zone, guid, 1582)
       Instance.quest_accept(zone, guid, 6426)
@@ -115,7 +114,7 @@ defmodule BezgelorWorld.Quest.EnterZoneArrivalTest do
     end
 
     test "being in another zone does not count", %{zone: zone} do
-      seed(6426, [0], 5)
+      giver_near(zone, 6426, @tp_quest)
       guid = enter(zone, @tp_quest)
       Instance.zone_entered(zone, guid, 484)
       Instance.quest_accept(zone, guid, 6426)
@@ -171,6 +170,17 @@ defmodule BezgelorWorld.Quest.EnterZoneArrivalTest do
 
     :ok = Instance.enter(zone, player, character, fake_connection())
     EntityId.player(@character_id)
+  end
+
+  # A quest giver of `quest_id` standing at `position`, so the accept sees it.
+  defp giver_near(zone, quest_id, position) do
+    [giver | _] = BezgelorWorld.Quest.Relations.givers(quest_id)
+    {:ok, guid} = Instance.spawn_creature(zone, 1, position)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        Map.put(c, :entity, %{c.entity | creature_id: giver, position: position})
+      end)
   end
 
   defp seed(quest_id, objectives, state \\ 1),

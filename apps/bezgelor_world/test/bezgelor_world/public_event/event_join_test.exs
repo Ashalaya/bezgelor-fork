@@ -5,9 +5,10 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
 
   Pikefall's join crashed the game client 2 to 45 seconds after it. Its packets were well formed (the client's own
   parser takes them), but one of its objectives, 59, is of type 28 (a VirtualItemDeposit): a type the client's
-  objective enum lacks and this server has no rule for, so the event could never advance it. No other event that
-  starts by itself sent such an objective. The tests hold the line: a join names only objectives of the event, of a
-  type the server runs, in the event's world.
+  objective enum lacks, and at the time this server had no rule for it, so the event could never advance it. No
+  other event that starts by itself sent such an objective. The tests hold the line: a join names only objectives
+  of the event, of a type the server runs, in the event's world. Type 28 has a rule now (`BezgelorWorld.PublicEvent`,
+  virtual items), and Pikefall's definition still omits 59.
   """
   use ExUnit.Case, async: true
 
@@ -89,8 +90,13 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
       definition: d,
       template: t
     } do
-      # The client table has the objective; the server cannot run it, so it is left out.
-      assert Enum.any?(t.objectives, &(&1.id == @supply_depots and &1.type == :unknown))
+      # The client table has the objective and the server has a rule for its type (28,
+      # VirtualItemDeposit); Pikefall's definition still leaves it out, so it is not run.
+      assert Enum.any?(
+               t.objectives,
+               &(&1.id == @supply_depots and &1.type == :virtual_item_deposit)
+             )
+
       assert @supply_depots in d.omit
 
       {e, out} = PublicEvent.new(t, d, 1_000)

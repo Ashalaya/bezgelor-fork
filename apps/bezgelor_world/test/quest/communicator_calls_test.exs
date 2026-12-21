@@ -54,11 +54,18 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
     test "applies Mentioned and withdrawn offers to the loaded log" do
       log = QuestLog.new([%{id: 3480, state: 5}])
 
-      {log, events} = EarlyCalls.apply_to(log, [{3667, true}, {3480, false}])
+      # 3479 and 3480 are quests a call offers; 3667 is not.
+      {log, events} = EarlyCalls.apply_to(log, [{3479, true}, {3667, true}, {3480, false}])
 
-      assert QuestLog.quest_state(log, 3667) == 5
+      assert QuestLog.quest_state(log, 3479) == 5
+      assert QuestLog.quest_state(log, 3667) == nil
       assert QuestLog.quest_state(log, 3480) == nil
-      assert [{:send, %{quest_id: 3667, state: 5}}, {:save, %{id: 3667, state: 5}}, {:delete, 3480}] = events
+
+      assert [
+               {:send, %{quest_id: 3479, state: 5}},
+               {:save, %{id: 3479, state: 5}},
+               {:delete, 3480}
+             ] = events
     end
 
     test "leaves a quest the player already has alone, and skips an unknown quest" do
@@ -246,13 +253,12 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
       assert QuestLog.quest_state(log, 10_457) == 2
     end
 
-    # A client can send ClientCommunicatorAction for any quest, so a Mentioned state proves nothing
-    # about the quest's own gates: the accept still reads its Prerequisite.
-    test "a spoofed communicator action for a quest with an unmet Prerequisite does not unlock its accept" do
+    # Only a quest a call delivers is Mentioned; any other is taken at its giver.
+    test "a quest no call delivers is not Mentioned, and is taken at its giver" do
       # 3667 has Prerequisite 3560 (a quest state) and no call delivers it.
       refute BezgelorWorld.Quest.Communicator.delivered?(3667)
-      log = QuestLog.mention(QuestLog.new(), 3667) |> elem(1)
-      assert QuestLog.quest_state(log, 3667) == 5
+      assert {:error, :not_offered} = QuestLog.mention(QuestLog.new(), 3667)
+      log = QuestLog.new([%{id: 3667, state: 5}])
 
       ctx = %{
         visible_creatures: MapSet.new(),
@@ -265,7 +271,7 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
         now: ~U[2026-12-10 12:00:00Z]
       }
 
-      assert {:error, :prerequisites} = QuestLog.accept(log, 3667, ctx)
+      assert {:error, :no_quest_giver} = QuestLog.accept(log, 3667, ctx)
     end
 
     # 4939 is delivered by a call and carries a path and achievement Prerequisite (5962): answering

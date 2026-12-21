@@ -70,6 +70,8 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveFlags
   @objective_sequential 0x0002
+  # A unit of the step counts again: the step counts uses, not units (see counts_again?/1).
+  @objective_counts_again 0x0004
   @objective_hidden 0x0008
   @objective_optional 0x0020
   @objective_unknown_0200 0x0200
@@ -634,6 +636,28 @@ defmodule BezgelorWorld.Quest.Info do
   def sequential?(objective), do: (objective.flags &&& @objective_sequential) != 0
   def hidden?(objective), do: (objective.flags &&& @objective_hidden) != 0
   def optional?(objective), do: (objective.flags &&& @objective_optional) != 0
+
+  @doc """
+  Does the step count a unit again: a use of a unit that already advanced it advances it once
+  more, so the step counts uses rather than distinct units?
+
+  The rows of Winterfest's four city dailies do, and so the reading (`Quest.CountsAgain`, the
+  designed list of their objective ids): Plushie Panic (QuestObjective 21083 / 21094) asks for 8
+  catches of the 6 Runaway Plushies, Consumerism Converts (21095 / 21096) for 6 conversions of the
+  3 proselytizers, Rising Returns (21097 / 21115) for 8 packages of the Failed Deliveries, and
+  Skinflint Savings (21135 / 21136) for 8 /makeitrain on the Hesitant Customers. All eight carry
+  QuestObjective flag 0x4.
+
+  The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
+  counts a mine once per player (docs/design/designed-values.md, Quests). So every other quest
+  keeps the once-per-unit rule (`Quest.QuestLog`), and only the designed list counts again. A
+  designed value (docs/design/designed-values.md, Quests).
+  """
+  @spec counts_again?(objective()) :: boolean()
+  def counts_again?(objective) do
+    ((Map.get(objective, :flags) || 0) &&& @objective_counts_again) != 0 and
+      BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
+  end
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.

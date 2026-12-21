@@ -218,6 +218,26 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   defp refute_packet(tag, opcode, timeout \\ 200),
     do: refute_receive({:sent, ^tag, ^opcode, _}, timeout)
 
+  # `tag` is sent `opcode` (a create or a destroy: the unit's id comes first) for every unit of `ids`; those
+  # for other units, a player among them, are passed over.
+  defp await_units(_tag, _opcode, []), do: :ok
+
+  defp await_units(tag, opcode, ids) do
+    <<unit::little-32, _::binary>> = packet(tag, opcode, 3_000)
+    await_units(tag, opcode, List.delete(ids, unit))
+  end
+
+  # None of the `opcode` packets sent to `tag` so far is about a unit of `ids`.
+  defp refute_units(tag, opcode, ids) do
+    receive do
+      {:sent, ^tag, ^opcode, <<unit::little-32, _::binary>>} ->
+        refute unit in ids, "#{opcode} of unit #{unit} sent to #{tag}"
+        refute_units(tag, opcode, ids)
+    after
+      0 -> :ok
+    end
+  end
+
   defp bag(cid), do: DbInventory.get_items(cid, :bag)
 
   # ServerLootWinner: LootUnitId 32, the winner's LootRoll (RealmId 14, Id 64, Value 32), ItemId 18,
@@ -403,18 +423,20 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
     assert [_ | _] = ds = drops(ctx.pid)
     assert Enum.all?(ds, &(b.guid in &1.members))
-    for _ <- ds, do: packet(:b, :server_entity_create)
+    ids = for d <- ds, do: d.id
+    await_units(:b, :server_entity_create, ids)
     flush(:a)
     flush(:b)
 
     :ok = Instance.update_entity_position(ctx.zone, b.guid, {x + 400.0, y, z})
-    for _ <- ds, do: packet(:b, :server_entity_destroy, 3_000)
-    refute_packet(:a, :server_entity_destroy, 0)
+    await_units(:b, :server_entity_destroy, ids)
+    # (The near member is told that the other player went out of view, and nothing about the pinatas.)
+    refute_units(:a, :server_entity_destroy, ids)
 
     # Seen again from the edge of the view range; the near member never lost them.
     :ok = Instance.update_entity_position(ctx.zone, b.guid, {x + 195.0, y, z})
-    for _ <- ds, do: packet(:b, :server_entity_create, 3_000)
-    refute_packet(:a, :server_entity_create, 0)
+    await_units(:b, :server_entity_create, ids)
+    refute_units(:a, :server_entity_create, ids)
   end
 
   test "group need before greed: both roll, the need wins, everyone hears the rolls", ctx do

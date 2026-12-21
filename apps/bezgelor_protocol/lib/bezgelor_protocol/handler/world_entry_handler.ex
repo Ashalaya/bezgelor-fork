@@ -202,7 +202,10 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
         else: character
 
     # `:arriving`: the client has only just loaded (BezgelorWorld.Zone.Arrival).
-    character = Map.merge(character, %{login: login?, arriving: true})
+    # `:daily_seed`: the number its client drew the day's rotating quests from (QuestLog.seed/2).
+    character =
+      Map.merge(character, %{login: login?, arriving: true, daily_seed: session[:daily_seed]})
+
     map_entry_ref = session[:map_entry_ref]
 
     {state, spec_packets} =
