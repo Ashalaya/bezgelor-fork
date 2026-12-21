@@ -8,6 +8,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunStationDownTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it;
+  # the Bargain Basement (4609) and AutoMania (4526) are not in the run unless a test plays them as finished.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.open([4609, 4526])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorData.PublicEvents, as: Data

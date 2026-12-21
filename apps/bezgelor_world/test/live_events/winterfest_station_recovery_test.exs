@@ -6,9 +6,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it;
+  # the Bargain Basement (4609) and AutoMania (4526) are not in the run unless a test plays them as finished.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.open([4609, 4526])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
+  end
+
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
-  alias BezgelorCore.TimeScale
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.Winterfest.{FerrisWheel, Gathers}
@@ -46,6 +54,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], Gathers, nil},
         {:map, [@mall], FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.BargainBasement, nil},
         {:map, [@mall], BezgelorWorld.MallRunStations.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
@@ -221,39 +230,27 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationRecoveryTest do
     assert script_errors(zone) == []
   end
 
-  test "one shopper finishes the Basement with a plushie missing: a taken plushie counts again after its time" do
-    # (a taken unit counts for the same shopper again after five minutes: three seconds here)
-    previous = TimeScale.factor()
-    TimeScale.put_factor!(100)
-    on_exit(fn -> TimeScale.put_factor!(previous) end)
-
+  test "a golden plushie cannot be destroyed: a shopper's blows are refused and all forty can be touched" do
     zone = zone(@basement)
     player = shopper(zone)
     open(zone, [player], @basement, @basement_marker)
     await_status(zone, @plushies, :active)
 
-    [gone | rest] = alive(zone, [@plushie])
-    assert length(rest) == 39
-    damage(zone, gone.entity.guid, player, 100_000_000)
-    assert eventually(fn -> length(alive(zone, [@plushie])) == 39 end, 3_000)
+    # Retail's plushies are taken by touching them and by nothing else (recordings, Bargain Basement): a unit
+    # that could be killed would leave the count short of forty with nothing left to take.
+    spots = for unit <- alive(zone, [@plushie]), do: unit.entity.position
+    assert length(spots) == 40
 
-    take = fn unit ->
-      move(zone, player, unit.entity.position)
-      Instance.activate_unit(zone, player, unit.entity.guid, :plain)
+    for unit <- alive(zone, [@plushie]), do: damage(zone, unit.entity.guid, player, 100_000_000)
+    Process.sleep(500)
+    assert length(alive(zone, [@plushie])) == 40, "a blow destroyed a plushie"
+
+    for spot <- spots do
+      move(zone, player, {560.9, -908.1, 119.0})
+      move(zone, player, spot)
     end
 
-    Enum.each(rest, take)
-    assert eventually(fn -> count(zone, @plushies) == 39 end, 5_000)
-    assert status(zone, @plushies) == :active
-
-    assert eventually(
-             fn ->
-               take.(hd(rest))
-               Process.sleep(200)
-               status(zone, @plushies) == :succeeded
-             end,
-             10_000
-           ),
-           "thirty-nine plushies do not finish the store: #{inspect(objective(zone, @plushies))}"
+    assert eventually(fn -> status(zone, @plushies) == :succeeded end, 10_000),
+           "forty plushies do not finish the store: #{inspect(objective(zone, @plushies))}"
   end
 end
