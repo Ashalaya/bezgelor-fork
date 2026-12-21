@@ -247,7 +247,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     |> Enum.sort()
   end
 
-  test "in time, twice in one instance: the announcer speaks, each plushie is taken once, and the second run finds all forty at their height" do
+  test "in time, twice in one instance: each run pays its bronze medal (10) at its finish, not per station, and the second run finds all forty at their height" do
     zone = zone()
     {id, player} = shopper(zone)
 
@@ -276,8 +276,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
       assert told -- [{638_728, @announcer}] ==
                for(line <- [638_724, 638_753, 638_755], do: {line, @announcer})
 
-      # The Basement is one station of a run: nothing is paid for it (the run pays by its medal, at its finish).
-      assert cold_cash(id) == 0, "run #{run} paid #{cold_cash(id)} for a Basement alone"
+      # The run finished with success (finish_run) and so with a medal: bronze, 10 ColdCash, paid once at its
+      # finish, on top of the earlier runs. The Basement pays nothing of its own (the run's pay is the medal's).
+      bronze = Stations.pay(Stations.definition(), :bronze)
+      assert eventually(fn -> cold_cash(id) == run * bronze end, 3_000) ||
+               flunk("run #{run} paid #{cold_cash(id)}, not #{run * bronze} (bronze per finished run)")
 
       if run == 1 do
         assert {:ok, _} = Instance.leave(zone, player)
