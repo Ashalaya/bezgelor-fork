@@ -164,7 +164,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @voucher ~r/(\d[\d,]*)\s+(Renown|Elder Gems|Crafting Vouchers|Prestige|Glory|Eko Chits|CoGS Sim-Cards|Big Game Bucks|Krogg Kash)\b/i
 
   @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
-  @type level_bag :: :plump_purse | :survival_kit | :runecrafting_bag
+  @type level_bag ::
+          :plump_purse | :survival_kit | :runecrafting_bag | {:bit_of_money, pos_integer()}
   @type contents :: %{
           optional(:pick) => [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
           optional(:challenge) => ChallengeBags.rule(),
@@ -301,8 +302,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   What a level bag gives an opener of `level`: `{items, credits}` for the Plump Purse (125 x level^2 copper)
   and the Nexus Survival Kit (five VendiShots and five food of the opener's step, Mk. I and Unflavored Jerky at
   levels 1-4 up to Mk. X and Cold Pasta from 45, and five Go Juice); `{:challenge, rule}` for the Assorted
-  Runecrafting Bag and the Runecrafting Bag, the roll of the challenge Runecrafting Bag of the opener's rune tier (Lesser below level
-  10, Normal from 10, Greater from 20, Refined from 30, High from 40, Superb from 50).
+  Runecrafting Bag and the Runecrafting Bag, the roll of the challenge Runecrafting Bag of the opener's rune
+  tier (Lesser below level 10, Normal from 10, Greater from 20, Refined from 30, High from 40, Superb from 50);
+  `{[], amount x level}` copper for "a bit of money" (`voucher/1`, the Expedition Merits).
   """
   @spec for_level(level_bag(), non_neg_integer()) ::
           {[{pos_integer(), pos_integer()}], non_neg_integer()}
@@ -314,6 +316,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   def for_level(:plump_purse, level),
     do: {[], @purse_credits_per_level_squared * max(level, 1) ** 2}
+
+  def for_level({:bit_of_money, amount}, level), do: {[], amount * max(level, 1)}
 
   def for_level(:survival_kit, level) do
     step = max(Enum.count(@kit_steps, &(&1 <= level)) - 1, 0)
@@ -482,7 +486,10 @@ defmodule BezgelorWorld.Crafting.LootBags do
   "Contains 500 Renown", "Right-click to claim 5000 Prestige!" or "Contains 300 Krogg Kash that can be used
   to purchase collectible items". The amount and the currency are the client's text, so the rule is
   data-backed; a tooltip that names no amount ("a small amount of Prestige"), more than one amount or a
-  random result is not a voucher and the box stays shut. Returns the contents or nil.
+  random result is not a voucher and the box stays shut. A voucher that also gives "a bit of money" (the
+  Expedition Merits: "Can be redeemed for 20 Renown and a bit of money.") names no sum of it: it pays the
+  voucher's amount times the opener's level in copper (`by_level: {:bit_of_money, amount}`, our guess).
+  Returns the contents or nil.
   """
   @spec voucher(non_neg_integer()) :: contents() | nil
   def voucher(item_id) do
@@ -493,12 +500,22 @@ defmodule BezgelorWorld.Crafting.LootBags do
       amount = amount |> String.replace(",", "") |> String.to_integer()
       what = String.downcase(what)
 
-      cond do
-        amount <= 0 -> nil
-        id = @voucher_currencies[what] -> %{items: [], credits: 0, tokens: 0, currencies: [{id, amount}], dye: nil}
-        singular(what) in @voucher_items -> currency_item(singular(what), amount)
-        true -> nil
-      end
+      contents =
+        cond do
+          amount <= 0 ->
+            nil
+
+          id = @voucher_currencies[what] ->
+            %{items: [], credits: 0, tokens: 0, currencies: [{id, amount}], dye: nil}
+
+          singular(what) in @voucher_items ->
+            currency_item(singular(what), amount)
+
+          true ->
+            nil
+        end
+
+      bit_of_money(contents, text, amount)
     else
       _ -> nil
     end
@@ -624,6 +641,15 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   # "CoGS Sim-Cards" in a tooltip, "CoGS Sim-Card" as the item's name
   defp singular(name), do: String.replace(name, ~r/s$/, "")
+
+  # "... and a bit of money": the voucher's amount times the opener's level in copper (for_level/2)
+  defp bit_of_money(nil, _text, _amount), do: nil
+
+  defp bit_of_money(contents, text, amount) do
+    if text =~ ~r/\ba bit of money\b/i,
+      do: Map.put(contents, :by_level, {:bit_of_money, amount}),
+      else: contents
+  end
 
   # The currency item of a Chase event, by its name (the Chase items are one item each)
   defp currency_item(name, amount) do

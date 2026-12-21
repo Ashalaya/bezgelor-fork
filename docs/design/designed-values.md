@@ -13253,6 +13253,16 @@ Nexus Survival Kit, had been salvaged into materials).
   than one amount or a random result stays shut. Where:
   `Crafting.LootBags.voucher/1`. Status: derived (the amounts are the client's
   text).
+- **An Expedition Merit's "bit of money" is its Renown times the opener's level
+  in copper.** The three Expedition Merits (71833, 71834 and the Prime
+  Expedition Merit 55179) "can be redeemed for 20 (80, 320) Renown and a bit of
+  money"; the Renown was given, the money was not. No source names the sum:
+  their archived Jabbithole pages (as Shiphand Merits) list only the quests that
+  reward them, and Item2VendorPrice gives them no price. A voucher whose
+  tooltip adds "a bit of money" pays its amount times the opener's level in
+  copper: at level 50, 10 silver, 40 silver and 1 gold 60 silver. Where:
+  `Crafting.LootBags.voucher/1` and `for_level/2`, `Crafting.Salvage`. Status:
+  designed guess; retail amount unknown.
 
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
   account knows.** The owner's call (2026-12-09): a dye box rolls like creature
