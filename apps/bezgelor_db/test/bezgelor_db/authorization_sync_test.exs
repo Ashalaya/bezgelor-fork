@@ -161,4 +161,25 @@ defmodule BezgelorDb.Authorization.SyncTest do
     assert "users.view" in role_keys("Helpers")
     refute "characters.teleport" in role_keys("Helpers")
   end
+
+  test "roles/0 survives a second writer creating a built-in role between its read and its insert" do
+    # The boot task and a seed run both call roles/0; when both read no row for a name, the slower
+    # insert must update the row the other one wrote, not fail on roles_name_index.
+    %{name: name, description: description, rule: rule} = hd(Rules.builtin())
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    Repo.insert!(%Role{
+      name: name,
+      description: "written by the other writer",
+      protected: false,
+      rule: nil,
+      inserted_at: now,
+      updated_at: now
+    })
+
+    Sync.put_role(nil, name, %{description: description, protected: true, rule: rule}, now)
+
+    assert [role] = Repo.all(from(r in Role, where: r.name == ^name))
+    assert {role.description, role.protected, role.rule} == {description, true, rule}
+  end
 end

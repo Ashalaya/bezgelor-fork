@@ -72,22 +72,32 @@ defmodule BezgelorDb.Authorization.Sync do
 
     for %{name: name, description: description, rule: rule} <- Rules.builtin() do
       attrs = %{description: description, protected: true, rule: rule}
-
-      case Repo.get_by(Role, name: name) do
-        nil ->
-          Repo.insert!(
-            struct(Role, Map.merge(attrs, %{name: name, inserted_at: now, updated_at: now}))
-          )
-
-        %Role{description: ^description, protected: true, rule: ^rule} ->
-          :ok
-
-        role ->
-          role |> Ecto.Changeset.change(Map.put(attrs, :updated_at, now)) |> Repo.update!()
-      end
+      put_role(Repo.get_by(Role, name: name), name, attrs, now)
     end
 
     apply_rules()
+  end
+
+  # Bring one built-in role to `attrs`, given the row read for its name (`nil` when there was none).
+  # The boot task and a seed run can both read no row and both insert: the insert is an upsert on
+  # the unique name, as in permissions/0, so the second writer updates the first one's row.
+  # Public for the test of a second writer creating the role between that read and the insert.
+  @doc false
+  @spec put_role(Role.t() | nil, String.t(), map(), DateTime.t()) :: Role.t() | :ok
+  def put_role(nil, name, attrs, now) do
+    Repo.insert!(
+      struct(Role, Map.merge(attrs, %{name: name, inserted_at: now, updated_at: now})),
+      on_conflict: {:replace, [:description, :protected, :rule, :updated_at]},
+      conflict_target: :name
+    )
+  end
+
+  def put_role(%Role{description: description, protected: true, rule: rule}, _name, attrs, _now)
+      when description == attrs.description and rule == attrs.rule,
+      do: :ok
+
+  def put_role(%Role{} = role, _name, attrs, now) do
+    role |> Ecto.Changeset.change(Map.put(attrs, :updated_at, now)) |> Repo.update!()
   end
 
   @doc """
