@@ -42,14 +42,15 @@ defmodule BezgelorData.QuestHoldouts do
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
-      shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the
-      holdout's place, of `creature_id` (the same at every place) or of `creatures` (one for each place, in order). They
-      appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast that Spell4 at the unit it starts with
-      from `after_ms` on, and again as each cast ends (every 1 s for a spell without a cast time). They go as it ends,
-      won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0, and `to` `[x, y, z]` or `distance`) is given,
-      they run there (`to`), or that far straight out from the place (`distance`), and go when they are there; meanwhile
-      no new run of it starts, so a record with `leave` has no `poses` or `walks` (they would wait for that run). A line of
-      the record by one of them is said while they are there.
+      shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the unit it
+      starts with (its place where it starts with none), of `creature_id` (the same at every place) or of `creatures`
+      (one for each place, in order). They appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast
+      that Spell4 at the unit it starts with from `after_ms` on, and again as each cast ends (every 1 s for a spell
+      without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
+      and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
+      (`distance`), and go when they are there; meanwhile no new run of it starts, so a record with `leave` has no
+      `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
+      there.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -168,6 +169,10 @@ defmodule BezgelorData.QuestHoldouts do
   @doc "The holdouts in a world."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
+
+  @doc "Every creature a quest holdout's players protect (its record's `defenders`)."
+  @spec defenders() :: MapSet.t(pos_integer())
+  def defenders, do: for(h <- all(), creature <- h.defend, into: MapSet.new(), do: creature)
 
   @doc "Every creature a quest holdout sends at the player."
   @spec attackers() :: MapSet.t(pos_integer())

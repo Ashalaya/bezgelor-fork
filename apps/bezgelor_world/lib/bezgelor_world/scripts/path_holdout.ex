@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
-    * who its players protect (its plan's `defend`) stand at places of their own, turned to its place, can cast a spell
+    * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or its place), can cast a spell
       at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran off;
     * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
@@ -80,7 +80,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     :telemetry.execute([:bezgelor, :path, :holdout, :started], %{count: 1}, telemetry(state))
 
-    defend = if Holdout.defend?(plan), do: defenders(plan, position), else: []
+    defend =
+      if Holdout.defend?(plan),
+        do: defenders(plan, position, look_at(state.starter, position, ctx)),
+        else: []
 
     limit =
       case Holdout.max_time_ms(plan) do
@@ -97,12 +100,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     {actions, state}
   end
 
-  # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to its place, in the
-  # window, and at work on the unit it starts with where its plan says so.
-  defp defenders(%{defend_at: [_ | _] = places} = plan, position) do
+  # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to the unit it starts with
+  # (they work on it, and a cast turns them to it) or to its place, in the window, and at work on that unit where its
+  # plan says so.
+  defp defenders(%{defend_at: [_ | _] = places} = plan, _position, look) do
     spawns =
       for {c, at} <- Enum.zip(plan.defend, places),
-          do: {:spawn, c, at, own_level(%{tag: :defend, yaw: facing(at, position)}, c)}
+          do: {:spawn, c, at, own_level(%{tag: :defend, yaw: facing(at, look)}, c)}
 
     cast =
       case plan.defend_cast do
@@ -114,9 +118,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     spawns ++ [{:timer, :status, 1} | cast]
   end
 
-  defp defenders(plan, position),
+  defp defenders(plan, position, _look),
     do:
       for(c <- plan.defend, do: {:spawn, c, offset(position, 4.0), own_level(%{tag: :defend}, c)})
+
+  # Where a quest's defenders look: the unit it starts with, else its place.
+  defp look_at(starter, position, ctx) do
+    case for(unit <- Enum.take(starter, 1), %{position: at} <- [Context.creature(ctx, unit)], do: at) do
+      [at] -> at
+      [] -> position
+    end
+  end
 
   # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
   defp facing({x, _, z}, {lx, _, lz}), do: :math.atan2(-(lx - x), -(lz - z))

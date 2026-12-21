@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.{CreatureProperties, Faction}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.PathHoldout
 
@@ -81,11 +82,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
         end
       end
 
-      # (no new run starts while they run off: a pose or a walk would wait for it)
+      # (the run is not over while they run off: a pose or a walk due then would be skipped)
       assert_raise ArgumentError, fn ->
         record(%{"leave" => %{"speed" => 8, "distance" => 20}})
         |> Map.put("poses", [[@other_defender, 38_184, 1_000]])
         |> QuestHoldouts.from_record()
+      end
+    end
+
+    test "a player can't hurt any record's defenders, nor they a player, whatever other steps name them" do
+      for creature <- QuestHoldouts.defenders(), faction <- [166, 167] do
+        unit = %{
+          type: :creature,
+          creature_id: creature,
+          faction: CreatureProperties.faction(creature)
+        }
+
+        player = %{type: :player, faction: faction, reputation: %{}}
+        assert Faction.protected_defender?(unit), "#{creature}"
+        refute Faction.units_hostile?(player, unit), "#{creature} by #{faction}"
+        refute Faction.units_hostile?(unit, player), "#{creature} on #{faction}"
       end
     end
 
@@ -115,7 +131,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       {:ok, id: id, zone: zone}
     end
 
-    test "they stand at their places turned to the place, are in the window, and work on the unit it started with",
+    test "they stand at their places turned to the unit it started with, are in the window, and work on the unit it started with",
          %{
            id: id,
            zone: zone
