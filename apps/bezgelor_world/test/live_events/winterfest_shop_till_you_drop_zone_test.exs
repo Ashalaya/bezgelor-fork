@@ -1010,6 +1010,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     assert eventually(fn -> not pad_aura?(zone, pad.entity.guid, @speed_aura) end, 5_000),
            "the finished station's pad still carries its aura"
+
     assert script_errors(zone) == []
   end
 

@@ -359,7 +359,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop do
           action <- [{:cancel_timer, {:regrow, guid}}, {:spawn, cid, position, []}],
           do: action
 
-    regrown ++ loads_off(s.carried, ctx) ++ if(s.lit, do: pads_dark(), else: [])
+    regrown ++ loads_off(s.carried, ctx) ++ if(s[:lit], do: pads_dark(), else: [])
   end
 
   # Every shopper still carrying gifts loses its load's slow and its meter (the meter goes to 0).
