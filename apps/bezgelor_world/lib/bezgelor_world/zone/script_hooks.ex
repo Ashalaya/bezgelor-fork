@@ -278,8 +278,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # Every running public event's scripts of the zone; `invoke/5` skips a hook a script does not
   # define.
   defp fire_event_scripts_all(state, hook, args, effect) do
-    keys = for {:public_event, _, _} = key <- Map.keys(scripts(state).instances), do: key
-    Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
+    for {:public_event, _, _} = key <- Map.keys(scripts(state).instances), reduce: state do
+      state -> fire(state, key, hook, args, effect)
+    end
   end
 
   @doc """
