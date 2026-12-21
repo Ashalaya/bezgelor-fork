@@ -96,6 +96,18 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     {result, group}
   end
 
+  # Every packet up to and with the build result: the first build of a run reads the client's whole creature
+  # table, which can take longer than the second of quiet `collect_packets/1` waits for.
+  defp packets_to_build_result do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        if op == :server_path_settler_build_result, do: [{op, data}], else: [{op, data} | packets_to_build_result()]
+    after
+      60_000 -> flunk("no build result")
+    end
+  end
+
   test "resource nodes are placed and gathered; a depot builds an improvement for the hub mission" do
     {zone, guid, character} = start(1)
 
@@ -150,6 +162,36 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
 
     assert %{improvements: improvements} = Instance.path_summary(zone)
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
+  end
+
+  # Reports 3305, 3307: the player built at Elderoot Refuge's depot (28512) and was "stuck in the attribute selection".
+  # That depot builds the Attribute Boost Selector (736) and the Aurin War Council (1453). The selector's display spell
+  # 31308 "Settler Template Improvement Activate - Attribute Action Bar" puts a bar of attributes in place of the
+  # player's, with no time limit; it was cast on everyone near the depot at the build and every 30 s after it.
+  test "a selector's bar comes up for the player who uses its station, not for everyone near the depot" do
+    {zone, guid, character} = start(1)
+
+    {:ok, model} = Inventory.create(Inventory.load(character.id), @salvaged_parts, 30, :path_reward)
+    {:ok, _} = Inventory.commit(model)
+
+    depot = spawn_at(zone, 28_512, @resource_place)
+    Instance.activate_unit(zone, guid, depot)
+    _ = await_packet(:server_path_settler_build_invoke, 60_000)
+
+    # The selector, then the War Council twice.
+    for group <- [736, 1453, 1453] do
+      Instance.path_mission(zone, guid, {:build_tier, group, 0})
+      packets = packets_to_build_result() ++ collect_packets(1_000)
+      refute List.keymember?(packets, :server_show_action_bar, 0), "the build of #{group} put up a bar"
+    end
+
+    assert %{improvements: improvements} = Instance.path_summary(zone)
+    assert improvements |> Enum.map(& &1.group_id) |> Enum.sort() == [736, 1453]
+
+    # Its station (25697) still does.
+    station = spawn_at(zone, 25_697, @resource_place)
+    Instance.activate_unit(zone, guid, station)
+    _ = await_packet(:server_show_action_bar, 10_000)
   end
 
   # Build the first tier of `group_id` at its own depot, the resources given. The depot and the place the

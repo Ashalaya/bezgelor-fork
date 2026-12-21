@@ -8088,7 +8088,10 @@ messages; everything below is ours.
 - **Settler builds:** a tier's resource costs taken from the bags; it stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands. An effect of that spell
+  the depot when built and every 30 s while it stands, except a spell that puts
+  up an action bar of its own (the Attribute, Resistance and Combat Aid
+  selectors, the Bazooka Dispenser), which only its station casts, on the player
+  who uses it (`SettlerStructures.cast_by_use?/2`, report 3305). An effect of that spell
   whose row names no duration holds for 35 s from each cast, one pulse and a
   margin: it ends soon after the player leaves the station's area or the
   improvement ends (`Settler.hold_ms/0`, `Spell.AuraEffects.bounded/2`;
@@ -8101,7 +8104,8 @@ messages; everything below is ours.
   structure stands too, and goes when it ends; building another tier replaces
   it. The structure of a tier is the creature whose activation spell is the
   tier's display spell and whose description starts "Settler Template -
-  Improvement" or "Settler Improvement" (the Basic Max Health Station 25864 of
+  Improvement", "Settler Template Improvement" (the Grimvault's 47490 and
+  47566) or "Settler Improvement" (the Basic Max Health Station 25864 of
   the Maximum Health Booster); of several, the one whose description names the
   tier ("Tier2"), then the builder's faction, then the lowest id. Status:
   derived. Where the client names none, `settler_structures.json` does, each

@@ -46,6 +46,26 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     assert BezgelorWorld.Bank.banker?(18_838)
   end
 
+  test "the two Grimvault stations written without a dash stand too" do
+    # "Settler Template Improvement- Activate -BAzooka- rvn", and the Corruptive Aura's.
+    assert SettlerStructures.units(group(2134), 0) == [{47_490, 0, 0}]
+    assert SettlerStructures.units(group(2135), 0) == [{47_566, 0, 0}]
+  end
+
+  test "a tier whose spell puts up a bar to choose from is cast by using its station only (report 3305)" do
+    # Attribute Boost Selector of Everstar Grove, and the Grimvault's Bazooka Dispenser.
+    assert SettlerStructures.cast_by_use?(group(732), 0)
+    assert SettlerStructures.cast_by_use?(group(2134), 0)
+    # Plain buffs go on reaching everyone near the depot: Maximum Health Booster, Shield Charging Booster.
+    refute SettlerStructures.cast_by_use?(group(733), 0)
+    refute SettlerStructures.cast_by_use?(group(12), 0)
+    # Divine Blessings puts up a bar too, but has no station to use.
+    assert SettlerStructures.units(group(2165), 0) == []
+    refute SettlerStructures.cast_by_use?(group(2165), 0)
+    # A tier the group does not have.
+    refute SettlerStructures.cast_by_use?(group(732), 3)
+  end
+
   test "on a ring round the depot, each group of the depot at its own angle" do
     g = group(11)
     groups = Paths.improvement_groups_for_depot(g.creature2IdDepot)
