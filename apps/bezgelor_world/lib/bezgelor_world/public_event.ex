@@ -1606,10 +1606,13 @@ defmodule BezgelorWorld.PublicEvent do
           _ -> o
         end
 
-        # A ResourcePool (type 21) is a meter that opens full: what it holds is its maximum, whether the table's
-        # count, the definition's `counts` or the maximum a script activated it with.
+        # A meter a definition lists in `resource_pool` opens full: what it holds is its maximum, whether the table's
+        # count, the definition's `counts` or the maximum a script activated it with. A ResourcePool (type 21) the
+        # table itself types, and the definition does not list, keeps counting up from nought (the Ultimate Protogames'
+        # crates and waves).
         o =
-          if o.def.type == :resource_pool and required(o) > 0,
+          if o.def.type == :resource_pool and required(o) > 0 and
+               id in Map.get(e.definition, :resource_pool, []),
             do: %{o | count: required(o), ratio: 1.0, health: {required(o), required(o)}},
             else: o
 
