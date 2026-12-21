@@ -55,6 +55,11 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
                "You can take this quest again after Oct 26, 10:00 UTC."
     end
 
+    test "a quest of a live event that is closed" do
+      assert QuestRefusal.text(:accept, :event_closed, 9829, snap()) ==
+               "This quest is not available right now: its event is closed."
+    end
+
     test "an item that does not start the quest" do
       assert QuestRefusal.text(:accept, :invalid_item, 3886, snap()) ==
                "The item you used does not start this quest."

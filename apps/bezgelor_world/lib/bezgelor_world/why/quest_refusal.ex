@@ -65,6 +65,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(:accept, :prerequisites, quest_id, snap), do: prerequisites_text(quest_id, snap)
 
+  def text(:accept, :event_closed, _quest_id, _snap),
+    do: "This quest is not available right now: its event is closed."
+
   # -- handing a quest in --------------------------------------------------------------------
 
   def text(:complete, :not_found, quest_id, snap) do
