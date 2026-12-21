@@ -9771,6 +9771,15 @@ stated.
   Spell4 83704, whose effect is UnlockMount (the server adds the mount spell
   83705), gated by prerequisite 40050 (SpellBaseId 58960, "not known": "You have
   already unlocked this mount"), which a character without the mount meets.
+- **Four pets and fourteen mount flairs are sold at the price the archived vendor pages show.** The client gives
+  them no buy price (`Item2VendorPrice` rows with no currency, or no row), so they were sold for their value, 22
+  copper a pet and 27 silver 97 copper a flair. The pets (53776, 53832, 53856, 53873) cost 75, 10, 10 and 25 gold,
+  the Dreg and the twelve path ground mount flairs (40405, 40409 to 40411, 40424 to 40426, 40430 to 40435) 3 gold
+  2 silver 39 copper, and the Spike hoverboard rear flair (40446) 4 gold 38 silver 26 copper. Every page agrees but
+  one: the Thayd Path Hoard-O-Tron 4000 shows 3 silver 5 copper for the three Soldier flairs, where the Illium one
+  shows the price of the other nine, which we take. Where: `priv/data/designed_vendor_stock.json`, `prices` (each
+  with its pages), read where the client's row names no currency (`BezgelorWorld.Vendor.buy_price/1`). The sell
+  price is not changed. Status: reference; not seen in a real client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
