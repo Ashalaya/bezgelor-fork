@@ -315,7 +315,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
-  defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
+  # (with or without options)
+  defp casts(zone), do: for({_, action} <- actions(zone), elem(action, 0) == :cast, do: elem(action, 2))
 
   defp drain_packets do
     receive do
@@ -488,6 +489,36 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
       assert 43_339 in casts(zone), "Synchronized"
       assert eventually(fn -> (Instance.get_entity(zone, tank) |> elem(1) |> Map.get(:health)) < before end, 2_000), "the raid takes the damage"
+      drain_packets()
+    end
+
+    # The spell has a Heal row of its own (1 % of the caster's maximum health a second, for 20 s). On top of the
+    # script's heal it takes the healed Daemon past the other, and the two raise each other to full health.
+    test "System Restore heals once, to 4 % below the other Daemon, and neither climbs after it" do
+      zone = raid_zone()
+      {ax, ay, az} = @null_at
+      tank = join(zone, {ax, ay, az + 6.0})
+      null = unit(zone, @null, @null_at)
+      binary = unit(zone, @binary, @binary_at)
+      hold_daemons(zone, [null, binary])
+      {:ok, :damaged, _} = damage(zone, null, tank, 10)
+      assert eventually(fn -> sstate(zone, SystemDaemons, null).phase == 1 end, 2_000)
+      health_pct(zone, null, tank, 90)
+      health_pct(zone, binary, tank, 80)
+
+      fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
+      assert eventually(fn -> pct_of(zone, binary) > 85.0 end, 2_000)
+
+      # Eight seconds of the channel, the health compared every 2 s as in the fight.
+      for _ <- 1..4 do
+        Process.sleep(2_000)
+        fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
+      end
+
+      assert_in_delta pct_of(zone, binary), 86.0, 0.5
+      assert_in_delta pct_of(zone, null), 90.0, 0.5
+      assert Enum.count(casts(zone), &(&1 == 43_002)) == 1, "one System Restore"
+      assert_action(zone, {:cast, ^binary, 43_002, ^binary, [visual_only: true]})
       drain_packets()
     end
 

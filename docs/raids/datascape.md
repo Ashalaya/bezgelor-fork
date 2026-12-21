@@ -113,7 +113,7 @@ the elementals and Avatus.
 | Purge | **44006**/44013/44015 (cast 2s) | - | 27s per Daemon | Spreading AoE (debuff 79399 per RaidCore). Stand still; double-jump to shrink it. | derived; reference |
 | Overload | 43012 | - | stacking | DoT that cuts threat; removed downstairs | derived; reference |
 | Upload / Download | 43469, 43478 / 43455, 43477 | circle r10 | after the 2nd pillar phase | Ring knockbacks | derived; reference |
-| System Restore / Syncing / Synchronized | 43002, 45361 / 43338 / 43339 | - | HP gap >5%; Daemons <~62-67 m apart | HP sync; raid damage when they get close | derived; reference |
+| System Restore / Syncing / Synchronized | 43002, 45361 / 43338 / 43339 | - | HP gap >5%; Daemons <~62-67 m apart | HP sync; raid damage when they get close. System Restore heals its caster 1% of maximum health a second (43002: 20s; 45361: 4s). No source says how far it heals or when it stops, so the script sets the health (4% below the other) and casts the spell without its Heal row. | derived; reference |
 | Power / Armor Enhancement | 43350, 43884 / 43585, 43885 | - | pillar phases at **70%** and **30%** | "COMMENCING ENHANCEMENT SEQUENCE" | derived; reference |
 | Meltdown | 43583/43587 (cast 3.5s) | circle r16 | pillar death | Removes 5 Enhancement stacks | derived; reference |
 | Laser (pillar wall) | 43889 (cast 5s) | square 6 x 100 | pillar phase | - | derived |
