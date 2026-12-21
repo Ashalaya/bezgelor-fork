@@ -5847,7 +5847,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     unless another run has begun, goes back to her place 2 s after it, lost or won, and turns as she stood there; that
     she runs the 6 m to where she kneels at 8 m/s; that Demetra speaks 0.75 s after her wave comes; that a lost one
     starts again when a player whose "Speak with Alchemist Polovic" (12902) is done stands at the root, as for the charge
-    of "Ravenous Dusk"; that her copy appears turned to the root, as she knelt.
+    of "Ravenous Dusk"; that her copy appears turned to the root, as she knelt; that the attackers turn back 125 m
+    from where their fight began (80 m and the 45 m from the root to the farthest point they come from), not at 80 m.
   - Polovic's copy at the end (36253) is "Personal" in Creature2 and has no prerequisite for who sees it: each player of
     the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
     yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,

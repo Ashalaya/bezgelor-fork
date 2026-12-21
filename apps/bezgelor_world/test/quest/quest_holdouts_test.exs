@@ -1618,7 +1618,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for count <- [2, 3, 4, 1], do: kill(zone, torine(zone, count), guid)
       assert ending() == {319, @success}
 
-      # (read from its spawn: it is off again 0.35 s later)
+      # (read from its spawn: it is off again 1.4 s later)
       at = polovic.at
       assert_action(zone, {:spawn, @polovic_copy, ^at, _}, @patience)
 
