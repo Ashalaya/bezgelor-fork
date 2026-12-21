@@ -45,7 +45,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       ServerQuestSpellShortcut with reason 3 (a public event objective) and the
       objective's id as its source, the zone accepts a cast of the spell with the
       quest ability key, and a cast that reached one of the listed creatures
-      credits the objective once per such creature.
+      credits the objective once per such creature. With `"once_per_unit": true` the
+      credit is once per unit (a unit reached again credits nothing); each unit of
+      a listed creature is its own credit.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -330,7 +332,12 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     }
   end
 
-  defp ability(a), do: %{spell4_id: a["spell4_id"], creatures: a["creatures"] || []}
+  defp ability(a),
+    do: %{
+      spell4_id: a["spell4_id"],
+      creatures: a["creatures"] || [],
+      once_per_unit: a["once_per_unit"] == true
+    }
 
   defp int_map(nil, _fun), do: %{}
   defp int_map(map, fun), do: Map.new(map, fn {k, v} -> {String.to_integer(k), fun.(v)} end)

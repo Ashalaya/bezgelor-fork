@@ -720,13 +720,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       state
     else
       creature_ids = Creatures.creature_ids(state.zone_creatures, hit)
+      units = for g <- hit, cid <- Creatures.creature_ids(state.zone_creatures, [g]), do: {g, cid}
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->
         with_event(
           state,
           id,
           effect,
-          &PublicEvent.ability_cast(&1, guid, spell4_id, creature_ids, &2)
+          &PublicEvent.ability_cast(&1, guid, spell4_id, creature_ids, &2, units)
         )
       end)
     end
