@@ -133,7 +133,9 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
     test "the crystal and the Golden Plushie are taken for everybody, the plushie only while credited" do
       assert PassThrough.taken_by_touch?(13_120)
       assert PassThrough.taken_by_touch?(68_341)
-      refute PassThrough.taken_by_touch?(47_687), "a Dominion Soldier is passed through, not taken"
+
+      refute PassThrough.taken_by_touch?(47_687),
+             "a Dominion Soldier is passed through, not taken"
 
       refute PassThrough.gated?(13_120)
       assert PassThrough.gated?(68_341)

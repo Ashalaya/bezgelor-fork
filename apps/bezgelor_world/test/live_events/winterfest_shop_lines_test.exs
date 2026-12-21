@@ -34,7 +34,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestShopLinesTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorCore.TimeScale
-  alias BezgelorWorld.LiveEvents.WinterfestShopLinesTest.Steps
   alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorProtocol.PacketReader

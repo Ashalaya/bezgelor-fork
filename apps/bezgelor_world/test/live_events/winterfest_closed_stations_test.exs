@@ -359,7 +359,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
   test "with Shop removed from run.finished, a run draws only open stations and still pays" do
     base = definition()
     shop = 4603
-    assert shop in base.run.finished, "Shop (#{shop}) is no longer in run.finished; this test needs it open first"
+
+    assert shop in base.run.finished,
+           "Shop (#{shop}) is no longer in run.finished; this test needs it open first"
 
     without = %{base | run: %{base.run | finished: List.delete(base.run.finished, shop)}}
     open = without.run.finished
@@ -381,6 +383,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestClosedStationsTest do
         do: refute(Run.station_id(without, group) in pool)
 
     main = without.run.main_event_objective
+
     assert Enum.all?(seqs, fn seq -> main in List.flatten(seq) end),
            "a run with Shop closed does not reach the Main Event #{main}"
 

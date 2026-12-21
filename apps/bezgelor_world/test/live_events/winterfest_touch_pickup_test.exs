@@ -53,7 +53,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
   end
 
   defp objective(zone, id) do
-    running = zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
+    running =
+      zone |> activity(:public_events) |> Map.get(:running) |> Enum.find(&(&1.id == @event))
 
     case running do
       nil -> %{status: nil, count: nil}
