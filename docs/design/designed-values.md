@@ -14107,9 +14107,11 @@ as choices; only what we picked is here.
   dismissal. Where: `Zone.AppearanceHooks.request/3`. Status: designed (client
   flow).
 - **Vanity pet follow: 3 m beside the owner, re-evaluated once a second when 5 m or
-  more away (NF's constants), walking a straight line at 9 m/s, placed beside the
-  owner if more than 60 m away.** NF uses its navmesh follow movement. Where:
-  `Zone.VanityPets` `@speed` (config `:vanity_pet_speed`), `@teleport_distance`.
+  more away (NF's constants), walking a straight line in 1.25 s (3 to 40 m/s), placed beside the
+  owner if more than 60 m away.** The time is a little over the second between two looks, so the pet
+  keeps its owner's pace and does not stop between two legs. At the 9 m/s it had before it fell behind a
+  player who runs (10 m/s) until it was placed beside them. NF walks its navmesh at 8 m/s. Where:
+  `Zone.VanityPets` `@leg_ms`, `@min_speed`, `@max_speed`, `@teleport_distance`.
   Status: designed, to tune.
 - **Combat pet catch-up: a combat pet (an Engineer bot) with no target and no held spot that is more than 40 m from its
   owner, and more than 5 m from its place beside the owner, is placed beside the owner at once, as the vanity pets are
