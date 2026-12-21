@@ -5,6 +5,68 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-21: 1.2.7: Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles
+
+### ✨ New Features
+
+**Protostar Winterfest**
+
+- Winterfest runs in Thayd and Illium from 16 December through 1 January (Pacific time). Both capitals are decorated, and Papa Phineas is in each.
+- Each day brings three Winterfest dailies for each faction. Each pays 10 ColdCash, and the set changes at 02:00 Pacific. The daily Commercial Caroling pays 25.
+- The Holiday Merchandise Salesbot beside Papa Phineas sells Winterfest goods for ColdCash, among them the Winterfest Cider, the Proto-Present Turret and the Orbitron ground mount.
+- The Winterfest Promotional Pack and the Winterfest Bonus Bag now open.
+
+### ⬆️ Improvements
+
+- Circles can have up to 500 members. (Reported by players)
+- Zones respond faster after a kill that counts for a quest, and pause less after a server restart.
+- Daily quests that can't be completed here yet are no longer handed out, and the game says so.
+- The Contract Board now says that contracts aren't available yet. (Reported by players)
+- Public event objectives that count collected items, deposits and drops now count.
+- The privacy page now says how long chat is kept.
+
+### 🔧 Fixes
+
+**Classes and combat**
+
+- Healing spells that should include you now do, alone or with allies: Triage, Mending Banner, Runic Healing, Regenerative Pulse, Dual Fire and others. (Reported by players)
+- Warden now appears when no ally is in front of you. (Reported by players)
+- Shields no longer recharge while you are still taking damage. (Reported by players)
+- Buffs that replace an older copy of themselves no longer vanish at once, among them Life Mote, Hot Feet, Winning Streak and Triumph's Bounty.
+- The sky changes while a Spellslinger is in the Void. (Reported by players)
+
+**Quests and instances**
+
+- Evil from the Ether can be finished, and players who die or join late return to their group. (Reported by players)
+- The Ascendant Champion, Breaking and Entering, and Here They Come in Whitevale can be finished. (Reported by players)
+- The Starchaser's transport ships stand in Farside for both factions.
+- Quests that ask for any expedition, dungeon or veteran adventure count when you finish one. (Reported by players)
+- The Weekly Elder Gem Questing Bonus counts the level 50 quests you hand in. (Reported by players)
+- The Hot Rod to Hycrest counts on arrival, not on boarding.
+- Rotating daily quests change each day.
+- An ability no longer throws you off the tutorial hoverboard.
+- Unhiding a quest puts it back in the state it had before you hid it.
+- Evil from the Ether: the teleporter to the upper deck now takes you when you stand on its pad. (Reported by players)
+
+**Settler**
+
+- Station buffs last their full time, and improvement effects end when you leave the station's area.
+- Savage Coast on Crimson Isle can be completed.
+
+**Everything else**
+
+- Vanity pets follow you. (Reported by players)
+- Housing decor chests, the Plump Purse and the Nexus Survival Kit open. (Reported by players, community contribution)
+- The Potion of the Adventurer and the Potion of the Dungeoner can be used.
+- You can cancel an auction that ends in the next month.
+- Your game no longer gets movement for things it can't see, which could cause short stalls.
+- Your guild's finished achievements are no longer announced as new each time you log in.
+
+### ⚠️ Known Issues
+
+- The SuperMall is not open yet: its teleporters and its quest To the Lofty Outlet are unavailable until it opens.
+- The Sky Remodel is not on sale yet.
+
 ## 2026-12-19: 1.2.6: Ore wurms and Wurm Tunnels, housing remodels and plug nodes, doors and teleporters, and 20 combat, quest, world and housing fixes
 
 ### ✨ New Features

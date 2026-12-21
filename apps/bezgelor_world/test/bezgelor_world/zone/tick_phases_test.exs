@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
   @moduletag :no_client_data
 
   import ExUnit.CaptureLog
+  require Logger
 
   alias BezgelorWorld.Zone.{SlowMessages, TickPhases}
 
@@ -37,14 +38,18 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     :ok
   end
 
-  defp attach do
+  # Sends the test the slow ticks of `from`: a handler runs in the process that ticked, and a zone another
+  # test left running ticks too.
+  defp attach(from \\ self()) do
     me = self()
     id = "tick-phases-test-#{System.unique_integer([:positive])}"
 
     :telemetry.attach(
       id,
       [:bezgelor, :zone, :slow_tick],
-      fn _event, measurements, metadata, _ -> send(me, {:slow_tick, measurements, metadata}) end,
+      fn _event, measurements, metadata, _ ->
+        if self() == from, do: send(me, {:slow_tick, measurements, metadata})
+      end,
       nil
     )
 
@@ -76,6 +81,16 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     TickPhases.finish(state, started, t0, t1, t2, t3, t4, t5, t6, t7, t8)
   end
 
+  # What this process logs while `fun` runs. A capture holds every process's lines, and the server's own
+  # processes (Friends, say) log whenever they like.
+  defp own_log(fun) do
+    [metadata: [:pid], format: "\x1e$metadata$message"]
+    |> capture_log(fun)
+    |> String.split("\x1e", trim: true)
+    |> Enum.filter(&String.starts_with?(&1, "pid=#{:erlang.pid_to_list(self())}"))
+    |> Enum.join()
+  end
+
   @slow_parts [31_000, 400, 2_100, 900, 1_200, 2_000, 0, 50]
 
   test "a slow tick is logged with each part's time and the zone's players and creatures" do
@@ -96,11 +111,22 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     refute log =~ "more slow tick"
   end
 
+  test "the checks for no log line see this process's lines and no other's" do
+    log =
+      own_log(fn ->
+        Task.await(Task.async(fn -> Logger.error("from another process") end))
+        finish(zone(40), 45_000, @slow_parts)
+      end)
+
+    assert log =~ "[ZoneSlow] zone 51/1"
+    refute log =~ "from another process"
+  end
+
   test "a fast tick logs nothing and sends nothing" do
     attach()
 
     log =
-      capture_log(fn ->
+      own_log(fn ->
         state = zone(40)
         assert finish(state, 8_000, [5_000, 100, 100, 100, 100, 100, 0, 0]) === state
       end)
@@ -131,7 +157,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
   test "off when the threshold is nil" do
     attach()
-    log = capture_log(fn -> finish(zone(nil), 500_000, @slow_parts) end)
+    log = own_log(fn -> finish(zone(nil), 500_000, @slow_parts) end)
     assert log == ""
     refute_received {:slow_tick, _, _}
   end
@@ -250,7 +276,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
       # The count starts again from this line.
       log =
-        capture_log(fn ->
+        own_log(fn ->
           state = finish(state, 45_000, @slow_parts)
           assert state.slow_ticks_unlogged == 1
         end)
@@ -263,7 +289,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
       parts = [1_000, 0, 0, 0, 0, 0, 0, 0]
 
       log =
-        capture_log(fn -> send(self(), TickPhases.slow(state, 9_999_999, 45_000, parts, nil)) end)
+        own_log(fn -> send(self(), TickPhases.slow(state, 9_999_999, 45_000, parts, nil)) end)
 
       assert log == ""
       assert_received %{slow_ticks_unlogged: 1, slow_tick_logged_us: 0}
@@ -291,7 +317,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
         end)
 
       # Quiet for just under 10 s after the last slow tick: nothing yet.
-      log = capture_log(fn -> send(self(), TickPhases.unlogged(state, 12_499_999)) end)
+      log = own_log(fn -> send(self(), TickPhases.unlogged(state, 12_499_999)) end)
       assert log == ""
       assert_received ^state
 
@@ -305,11 +331,11 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
       # Logged once: the next quiet tick says nothing, and a slow tick within 10 s of that line gets no
       # line of its own.
-      assert capture_log(fn -> send(self(), TickPhases.unlogged(state, 30_000_000)) end) == ""
+      assert own_log(fn -> send(self(), TickPhases.unlogged(state, 30_000_000)) end) == ""
       assert_received ^state
 
       log =
-        capture_log(fn ->
+        own_log(fn ->
           send(self(), TickPhases.slow(state, 13_000_000, 45_000, parts, nil))
         end)
 
@@ -327,7 +353,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
           slow_tick_unlogged_us: 11_000_000
       }
 
-      assert capture_log(fn -> send(self(), TickPhases.unlogged(state, 12_000_000)) end) == ""
+      assert own_log(fn -> send(self(), TickPhases.unlogged(state, 12_000_000)) end) == ""
       assert_received ^state
     end
 
@@ -466,7 +492,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
     test "a slow tick says how long the zone spent on view diffs, relays, entries and the rest since the tick before",
          %{zone: zone} do
-      attach()
+      attach(zone)
       :ok = GenServer.call(zone, {:view_diff, 3})
       :ok = GenServer.call(zone, {:view_diff, 3})
       GenServer.cast(zone, {:relay_from_player, 2})
@@ -491,7 +517,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
     test "each tick starts the counts again, and the tick is not counted as a message", %{
       zone: zone
     } do
-      attach()
+      attach(zone)
       :ok = GenServer.call(zone, {:view_diff, 1})
       GenServer.cast(zone, {:relay_from_player, 1})
       :ok = GenServer.call(zone, {:enter, 1})
@@ -534,7 +560,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
       {:ok, pid} =
         GenServer.start_link(Zoneish, zone(40), debug: SlowMessages.debug_options(51, 1))
 
-      attach()
+      attach(pid)
 
       log =
         capture_log(fn ->

@@ -5,24 +5,53 @@ defmodule BezgelorWorld.WarmupTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.{Challenge, Faction, Warmup}
-  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog, ScanSteps, TagAuras}
-  alias BezgelorWorld.Zone.Pets
+  alias BezgelorWorld.{Challenge, CreatureManager, Faction, ScriptCase, Warmup}
+
+  alias BezgelorWorld.Quest.{
+    Abilities,
+    Communicator,
+    Info,
+    MemoryStore,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    ScanSteps,
+    StarterItems,
+    StepForms,
+    TagAuras
+  }
+
+  alias BezgelorData.Paths
+  alias BezgelorWorld.Path.SettlerStructures
+  alias BezgelorWorld.Spell.AuraEffects
+  alias BezgelorWorld.Zone.{Instance, Pets}
 
   @moduletag timeout: 300_000
 
   # The modules whose tables Warmup builds (their `:persistent_term` keys start with the module).
   @modules [
     Pets,
+    BezgelorWorld.BindPoint,
     Abilities,
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.DesignedCalls,
     ScanSteps,
     TagAuras,
+    StarterItems,
+    Communicator,
     Challenge,
     Faction,
-    BezgelorWorld.Zone.CreatureCombat
+    BezgelorWorld.Zone.CreatureCombat,
+    AuraEffects,
+    SettlerStructures,
+    StepForms
+  ]
+
+  # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
+  @keys [
+    {Relations, :faction_groups},
+    {Relations, :faction_group_creatures}
   ]
 
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
@@ -40,6 +69,8 @@ defmodule BezgelorWorld.WarmupTest do
   defp reset_tables do
     for {key, _} <- :persistent_term.get(), owned?(key), do: :persistent_term.erase(key)
   end
+
+  defp owned?(key) when key in @keys, do: true
 
   defp owned?(key),
     do: is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) in (@modules ++ @data_modules)
@@ -88,10 +119,17 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.event_success_objectives()
     ScanSteps.unit?(1)
     TagAuras.for_activation(1, QuestLog.new())
+    StarterItems.items(1)
+    Communicator.delivered?(1)
     Challenge.creature_groups(1)
     Challenge.area_index()
     Pets.pet_attack(33_353)
     Pets.swing_phase(33_353, 1)
+    StarterItems.items(1)
+    StepForms.wanted(QuestLog.new())
+    Relations.faction_group_creatures(3513)
+    AuraEffects.activate_spell?(1)
+    SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
   end
 
   setup do
@@ -110,6 +148,14 @@ defmodule BezgelorWorld.WarmupTest do
     assert scans(&first_uses/0) == []
   end
 
+  # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
+  # 0.35 to 0.6 s (DeadPoseTest).
+  test "after run/0 the bind points are built" do
+    refute loaded?(BezgelorWorld.BindPoint)
+    Warmup.run()
+    assert loaded?(BezgelorWorld.BindPoint)
+  end
+
   # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and
   # answered nobody for over a second (a Power Regulator, RegulatorFreezeTest).
   test "after run/0 the first use of a unit reads no table" do
@@ -125,6 +171,127 @@ defmodule BezgelorWorld.WarmupTest do
 
     assert scans(fn -> ScanSteps.unit?(24_999) end) == []
     assert scans(fn -> TagAuras.for_activation(24_999, QuestLog.new()) end) == []
+  end
+
+  # Quest 6296 of the Everstar Grove and the creature that gives it.
+  @quest 6296
+  @giver 27_755
+
+  # The first quest accepted after a restart held zone 990 for 1,228 ms, after the warm-up had ended:
+  # the accept built the starter items and the faction groups from the creature table.
+  test "after the start-up tables and run/0 the first quest accept in a zone reads no table" do
+    {zone, pid, guid} = zone_with_player()
+    boot_tables()
+    reset_tables()
+    assert :creatures_full in zone_scans(zone, pid, fn -> accept(zone, guid) end)
+
+    {zone, pid, guid} = zone_with_player()
+    reset_tables()
+    Warmup.run()
+    assert zone_scans(zone, pid, fn -> accept(zone, guid) end) == []
+  end
+
+  # What `BezgelorWorld.Application` builds before `Warmup.run/0`.
+  defp boot_tables do
+    Relations.warm()
+    ObjectiveRules.pass_through_units()
+    Info.warm()
+  end
+
+  defp zone_with_player do
+    id = 7_000_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(id) end)
+    zone = ScriptCase.start_zone()
+    {:ok, giver} = CreatureManager.spawn_creature(1, {1.0, 0.0, 0.0}, elem(zone, 0))
+    :ok = Instance.update_creature(zone, giver, &put_in(&1.entity.creature_id, @giver))
+    guid = ScriptCase.enter(zone, ScriptCase.connection(), id: id, character: [race: 4])
+    {zone, GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), {guid, id}}
+  end
+
+  defp accept(zone, {guid, id}) do
+    Instance.quest_accept(zone, guid, @quest)
+    _ = Instance.info(zone)
+    assert %{state: 1} = MemoryStore.dump(id).quests[@quest]
+  end
+
+  # As `scans/1`, for the zone process.
+  defp zone_scans(zone, pid, fun) do
+    :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
+    1 = :erlang.trace(pid, true, [:call])
+    fun.()
+    _ = Instance.info(zone)
+    1 = :erlang.trace(pid, false, [:call])
+    ref = :erlang.trace_delivered(pid)
+    assert_receive {:trace_delivered, ^pid, ^ref}, 5_000
+    zone_tables([])
+  end
+
+  defp zone_tables(acc) do
+    receive do
+      {:trace, _pid, :call, {BezgelorData.Store, :list, [table]}} -> zone_tables([table | acc])
+    after
+      0 -> acc
+    end
+  end
+
+  # The first bag change of a player with a quest accepted (StarterItems, every Creature2 row: 37 million words
+  # and 0.9 to 1.5 s in zone 51) and the first communicator call (every CommunicatorMessages row).
+  test "after run/0 the first starter item and communicator lookups read no table" do
+    assert :creatures_full in scans(fn -> StarterItems.items(1) end)
+    assert :communicator_messages in scans(fn -> Communicator.delivered?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StarterItems.items(1) end) == []
+    assert scans(fn -> Communicator.delivered?(1) end) == []
+  end
+
+  # The first accept of a quest that asks for a faction group's kills ("Reporting for Duty" 3480, Quest.Foes):
+  # every Creature2 row in zone 51, 2 s and 118 million words. Only that key is reset here: Relations' other
+  # tables are built by the application's start task, not by run/0.
+  test "after run/0 the creatures of the faction groups are built" do
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    assert :creatures_full in scans(fn -> Relations.faction_group_creatures(1) end)
+
+    :persistent_term.erase({Relations, :faction_group_creatures})
+    Warmup.run()
+
+    assert scans(fn -> Relations.faction_group_creatures(1) end) == []
+  end
+
+  # The first timed control effect a player casts on themselves (AuraEffects, every Creature2 row: 0.8 to 1.2 s
+  # in the zone).
+  test "after run/0 the first look for an activate spell reads no table" do
+    assert :creatures_full in scans(fn -> AuraEffects.activate_spell?(1) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> AuraEffects.activate_spell?(1) end) == []
+  end
+
+  # The first depot a player builds on after a start: the improvement creatures (every Creature2 row) and the
+  # data file of the structures the client names no creature for. Group 733 is the Maximum Health Booster.
+  test "after run/0 the first look for a settler structure reads no table" do
+    group = Paths.row(:improvement_group, 733)
+    assert :creatures_full in scans(fn -> SettlerStructures.units(group, 0) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> SettlerStructures.units(group, 0) end) == []
+    assert :persistent_term.get({SettlerStructures, :overrides}, nil) != nil
+  end
+
+  # The first change of a quest log in a zone (Quest.StepForms.wanted/1: every Spell4Effect row, 66 to 150 ms).
+  test "after run/0 the first quest log change reads no table" do
+    assert :spell4_effects in scans(fn -> StepForms.wanted(QuestLog.new()) end)
+
+    reset_tables()
+    Warmup.run()
+
+    assert scans(fn -> StepForms.wanted(QuestLog.new()) end) == []
   end
 
   test "after run/0 the loot tables and the creature data files are loaded" do

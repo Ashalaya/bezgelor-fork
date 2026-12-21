@@ -52,6 +52,25 @@ defmodule BezgelorData.Derived do
     end
   end
 
+  @doc """
+  Which load of the data is in place: `{table, load}`, or `nil` while a load is under way or with
+  no table. A new table (the Store restarted) gives a new value even though its count starts again.
+  For values kept elsewhere that must change when the data does (`BezgelorWorld.Zone.SpawnDefs`).
+  """
+  @spec generation() :: {:ets.tid(), non_neg_integer()} | nil
+  def generation do
+    case :ets.whereis(@table) do
+      :undefined ->
+        nil
+
+      table ->
+        case :ets.lookup(table, :load) do
+          [{:load, load}] when rem(load, 2) == 0 -> {table, load}
+          _ -> nil
+        end
+    end
+  end
+
   @doc "How many values are kept and the bytes of the table they are in."
   @spec info() :: %{entries: non_neg_integer(), bytes: non_neg_integer()}
   def info do
