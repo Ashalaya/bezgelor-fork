@@ -1674,27 +1674,26 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> player_health(zone, player) < @sturdy end, 5_000),
              "no hit from the Fissure: #{inspect(script_errors(zone), limit: 4)}"
       # then it burns on (Inferno's channel 52014)
-      await_spell_start(52_014, 3_000)
+      channel = await_spell_start(52_014, 3_000)
       # and keeps striking who stands in it, every 0.5 s (a field; cast plainly, as before, it struck twice on our server
-      # and stopped); its fireballs land at most once a second, so more than 6 drops in 4 s are the Fissure's own ticks
-      drops =
-        Enum.reduce(1..16, {player_health(zone, player), 0}, fn _, {last, n} ->
-          Process.sleep(250)
-          now = player_health(zone, player)
-          {now, if(now < last, do: n + 1, else: n)}
-        end)
-        |> elem(1)
+      # and stopped): the hits the client is shown, the channel's ServerSpellGo results on the player, about 8 in 4 s.
+      # (counted off the wire, not off the health: a hit the player's shield takes leaves the health as it was, and the
+      # fireballs land on it too)
+      before = player_health(zone, player)
+      packets = [{:server_spell_start, channel} | collect_packets_for(4_000)]
+      hits = for {_caster, ^player, 52_014, amount} <- BezgelorWorld.Test.SpellPacketDecode.go_hits(packets), amount > 0, do: amount
 
-      assert drops > 6,
-             "the Fissure stopped striking: #{drops} hits in 4 s; the player at " <>
-               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, Fissure casts " <>
+      assert length(hits) > 5,
+             "the Fissure stopped striking: #{length(hits)} hits of its channel in 4 s (health #{before} -> " <>
+               "#{player_health(zone, player)}); the player at " <>
+               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, Fissures there " <>
+               "#{length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0))}, Fissure casts " <>
                "#{inspect(for {_, {:cast, {:spawned, {:fissure, _}}, id, _, _} = a} <- actions(zone), id in [52_014, 51_991], do: a)}, " <>
-               "Fissures there #{length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0))}, " <>
                "errors #{inspect(script_errors(zone), limit: 6)}"
 
       # and its launcher throws a fireball every second, each one landing (Fireball - AE Proxy 53110); in game a throw
-      # while the last one's channel still ran did not start: 350 throws, 11 landed
-      landed = spell_starts(53_110, [], System.monotonic_time(:millisecond) + 4_000)
+      # while the last one's channel still ran did not start: 350 throws, 11 landed (the same 4 s)
+      landed = for {:server_spell_start, bin} <- packets, BezgelorWorld.Test.SpellPacketDecode.start(bin).spell4_id == 53_110, do: bin
       assert length(landed) >= 3, "fireballs landed in 4 s: #{length(landed)}"
     end
 
