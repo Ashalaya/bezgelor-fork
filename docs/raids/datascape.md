@@ -318,6 +318,13 @@ All Raid Prime 20, tier 11 (est. 19.4M), **derived**. Mechanics are
 | Grand Warmonger Tar'gresh (Fire) | 48177, 49665 | 39128 (-4369, -825, 2683); boss teleports 39785/39784 | Meteor Storm, Pulverize. "Firewalker" (2519). |
 | Abstract Augmentation Algorithm / Hyper-Accelerated Skeledroid / Augmented Herald of Avatus (Logic, "Escher room") | 49985, 48065, 48374 | - | Data Deconstruction, Amplify, Quantum Scramble / Crush, Devastating Smash / Cube Smash, Essence Siphon. "Defy Perspective": all three in 25 min (2526, 1500000 ms). "Timed Out": the wing in 50 min (2520, 3000000 ms). |
 
+**Missing from the Abstract Augmentation Algorithm:** the Quantum Processing Units (Creature2 54748, "[DS] Miniboss - e1888
+Summons - Escher Room"). In retail the boss amplifies one of them, which puts a nearly room-wide damaging telegraph on it
+(**reference**, the guide above). Amplification is Spell4 61203: at once, a heal of 100 % of the target's health and twice its
+size for 60 s (**derived**). The units are not in our room, so our boss does not cast it; on itself it would be a full heal.
+Still to do: the units' number, places and timing (unknown), and their own spells: Processor Damage Aura 61178, amplified 61208, and
+auto attack 61271. The guide also gives Quantum Scramble (61215) to the units; our boss casts it until they are there.
+
 ## Trash
 
 31 `[DS] Trash` creatures (Oculus Firewall Core Protector 31670 and others; Water,

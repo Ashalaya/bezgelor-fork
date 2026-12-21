@@ -361,6 +361,36 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
+  describe "Abstract Augmentation Algorithm" do
+    # Amplification (61203) heals its target to full. Retail's boss casts it on a Quantum Processing Unit, which our room
+    # does not have yet; on itself it undid the raid's work (docs/raids/datascape.md, "Minibosses and wings").
+    test "a full round of its abilities gives it no health back: it does not amplify itself" do
+      zone = raid_zone()
+      {x, y, z} = at = {-22_271.9, 877.8, -16_321.7}
+      player = join(zone, {x, y, z + 6.0})
+      boss = unit(zone, 49_985, at)
+      assert boss, "the Abstract Augmentation Algorithm stands in the Escher room"
+      hold_timers(zone, script_id(zone, Encounter, boss))
+      {:ok, :damaged, _} = damage(zone, boss, player, 10)
+      assert eventually(fn -> sstate(zone, Encounter, boss).phase == 1 end, 2_000)
+      health_pct(zone, boss, player, 20)
+      assert pct_of(zone, boss) <= 20.0
+
+      abilities = Enum.find(doc()["encounters"], &(&1["id"] == "abstract_augmentation_algorithm"))["script"]["encounter"]["abilities"]
+      assert abilities != []
+
+      # (one at a time: the timer of an ability that finds it busy asks again by itself)
+      for {a, index} <- Enum.with_index(abilities) do
+        fire(zone, Encounter, boss, :on_timer, [{:ability, index}, nil])
+        assert eventually(fn -> a["spell4_id"] in casts(zone) end, 15_000), "#{a["name"]} was not cast"
+      end
+
+      refute eventually(fn -> pct_of(zone, boss) > 20.0 end, 4_000), "it went from 20 % to #{pct_of(zone, boss)} % of its health"
+      refute 61_203 in casts(zone), "it amplified itself"
+      assert script_errors(zone) == []
+    end
+  end
+
   describe "System Daemons" do
     test "the Null Daemon pulls the Binary in; Power Surge completed raises the Firewall (the challenge is lost), interrupted gives Overload; Disconnect sends the top threat down and back" do
       zone = raid_zone()
