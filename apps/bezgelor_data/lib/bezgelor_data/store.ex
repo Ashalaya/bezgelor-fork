@@ -2531,53 +2531,10 @@ defmodule BezgelorData.Store do
   def get_all_character_creations, do: list(:character_creations)
 
   @doc """
-  Get item visuals for character customization.
-
-  Converts a list of (label, value) pairs into ItemVisual entries (slot, displayId)
-  based on the CharacterCustomization table for the given race and sex.
-
-  This is used during character creation to generate the appearance data
-  that gets stored and sent back in the character list.
-
-  ## Parameters
-
-  - `race` - Race ID (1=Human, 3=Granok, etc.)
-  - `sex` - Sex (0=Male, 1=Female)
-  - `customizations` - List of {label, value} tuples from character creation
-
-  ## Returns
-
-  List of `%{slot: slot_id, display_id: display_id}` maps.
+  The CharacterCustomization rows of a race and sex (race 0: the rows every race shares),
+  in table order. `BezgelorProtocol.Customization` reads what can be picked and what a look
+  looks like from them.
   """
-  @spec get_item_visuals(non_neg_integer(), non_neg_integer(), [
-          {non_neg_integer(), non_neg_integer()}
-        ]) :: [map()]
-  def get_item_visuals(race, sex, customizations) do
-    # Get all customization entries for this race/sex combo
-    # Race 0 entries are defaults that apply to all races
-    race_entries = get_customizations_for_race_sex(race, sex)
-    default_entries = get_customizations_for_race_sex(0, sex)
-    all_entries = race_entries ++ default_entries
-
-    # Convert customizations list to a map for efficient lookup
-    custom_map = Map.new(customizations)
-
-    # For each entry that matches a customization, return the slot/displayId
-    # Filter entries where flags = 2 (enabled) and the label/value matches
-    all_entries
-    |> Enum.filter(fn entry ->
-      # Entry is enabled (flags = 2)
-      # And matches at least one customization
-      entry.flags == 2 &&
-        matches_customization?(entry, custom_map)
-    end)
-    |> Enum.map(fn entry ->
-      %{slot: entry.itemSlotId, display_id: entry.itemDisplayId}
-    end)
-    |> Enum.uniq_by(fn %{slot: slot} -> slot end)
-  end
-
-  @doc "The CharacterCustomization rows of a race and sex (race 0: the rows every race shares)."
   @spec customization_rows(non_neg_integer(), non_neg_integer()) :: [map()]
   def customization_rows(race, sex), do: get_customizations_for_race_sex(race, sex)
 
@@ -2602,49 +2559,6 @@ defmodule BezgelorData.Store do
       {:ok, %{faction2Id: faction}} when is_integer(faction) -> faction
       _ -> 0
     end
-  end
-
-  @doc """
-  The customization values a race and sex can wear, by label: every value that an
-  enabled CharacterCustomization row of the race and sex (or of race 0, the rows
-  every race shares) names for the label, sorted. These are the rows
-  `get_item_visuals/3` reads, so a value outside this list gives no visual.
-
-  Returns `%{label_id => [value]}`; a label with no rows for the race and sex is
-  absent.
-  """
-  @spec customization_values(non_neg_integer(), non_neg_integer()) :: %{
-          non_neg_integer() => [non_neg_integer()]
-        }
-  def customization_values(race, sex) do
-    (get_customizations_for_race_sex(race, sex) ++ get_customizations_for_race_sex(0, sex))
-    |> Enum.filter(&(&1.flags == 2))
-    |> Enum.flat_map(fn entry ->
-      [
-        {entry.characterCustomizationLabelId00, entry.value00},
-        {entry.characterCustomizationLabelId01, entry.value01}
-      ]
-    end)
-    |> Enum.reject(fn {label, _value} -> label == 0 end)
-    |> Enum.group_by(fn {label, _} -> label end, fn {_, value} -> value end)
-    |> Map.new(fn {label, values} -> {label, values |> Enum.uniq() |> Enum.sort()} end)
-  end
-
-  # Check if an entry matches the given customizations
-  defp matches_customization?(entry, custom_map) do
-    label0 = entry.characterCustomizationLabelId00
-    value0 = entry.value00
-    label1 = entry.characterCustomizationLabelId01
-    value1 = entry.value01
-
-    # Match if label0/value0 matches (ignoring 0 labels)
-    match0 = label0 == 0 || Map.get(custom_map, label0) == value0
-
-    # Match if label1/value1 matches (ignoring 0 labels)
-    match1 = label1 == 0 || Map.get(custom_map, label1) == value1
-
-    # Both must match (or be 0/ignored)
-    match0 && match1 && (label0 != 0 || label1 != 0)
   end
 
   # Get customizations indexed by race/sex
