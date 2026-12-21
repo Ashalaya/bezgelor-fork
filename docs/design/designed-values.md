@@ -9662,8 +9662,19 @@ stated.
   the server places 0x8 rows at the point (57 such spells: Concussion Grenade 28562, Dynamite Toss
   28220), and rows with no flag there too (112 spells have only such rows: the Rocket Barrage, the
   Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
-  point the cast was aimed at). Where: `Spell.Caster.telegraphs/3`. Status: client (the grouping),
-  designed (where a row the client does not place hits).
+  point the cast was aimed at), and so do the ground reticle's rows (telegraphDamageFlags 0x100, with the
+  caster's targetTypeFlags 1, the circle drawn while the player aims: row 11101, a 5 m circle; 117 spells,
+  among them the thrown potions 35169 to 35182, the soldier grenades 60793 and 60832, Rotten Egg Toss 72383
+  and 72636, Voidspring 39134 and Tether Mine 38860). Where: `Spell.Caster.telegraphs/3`. Status: client
+  (the grouping), designed (where a row the client does not place hits; the reticle's rows at the point).
+  The evidence for the reticle rule beyond the potions: the warplot Orbital Laser strikes (40557, 40615,
+  44121 and their tiers, range 100 m) have three 39 m circles, rows 2568 (flags 0x120, target flag 1), 2569
+  and 2570 (target flag 2), so only the reticle row lay at the caster and the strike also covered the 39 m
+  round whoever fired it; "Q6265 throw red ember grenade" 32640 has the same pairing, 11022 (0x100, flag 1)
+  and 11136 (flag 8), both 10 m. Not settled: Eldan Beacon (56441, 56456, 56457, 56460 to 56465) has a
+  single 40 m reticle row and a 40 m range, so its circle could also be a range ring; it follows the general
+  rule here. 242 of the 281 spells with such a row are ground spells (target type 4), and 117 of those
+  change place.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
@@ -18670,6 +18681,58 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   slank busy for the default 5 s of a SetBusy row without a duration (`Spell.UnitEffects`); the station's captures are
   ability casts, which the busy mark does not gate, so it changes nothing here. Provenance `derived`. Status:
   designed.
+
+### The Ferris Wheel's nests and wandering slanks (SuperMall, 2026-12-20)
+
+- **Nests let the Nest Slanks out; no Nest Slank is placed.** The recordings of the Ferris Wheel Heights (B, H) say a
+  destroyed nest bursts into confetti and "Nest Slanks run out and can be caught"; before, ten Nest Slanks (72562)
+  stood placed from the start. They are no longer in `instances/protostar-supermall.json`: when a nest is pressed
+  (its own activate spell 83573, whose DespawnUnit row takes the nest away), `Scripts.Winterfest.FerrisSlanks`
+  spawns the nest's Nest Slanks at the nest and they run out along a circuit of their own. The client's rows give no
+  count: Spell4 83573 has a use, a SetBusy, a DespawnUnit and a RavelSignal row and no summon, and the recordings do
+  not count them. **Two Nest Slanks for each nest (28 for the 14 nests) is our choice**; so are the paces (5 m/s
+  running out, 3 m/s wandering) and the circuit (four points 4.5 to 13 m from the home, a 1.5 s pause at each).
+  Provenance `guess`. Status: designed. A retail recording that counts the slanks out of a nest would settle it.
+- **24 Festive Slanks stand from the start, and they wander.** The ten rows that placed Nest Slanks now place Festive
+  Slanks (68121) in the same spots (ids `ferris-slank-15` to `ferris-slank-24`), so the capture step's 20 never depends
+  on the optional nests: a nest that is not destroyed, or whose slanks wander away, costs nothing. When the station's
+  gather opens, each Festive Slank and the Mall Slank walks its own circuit round where it stands (the creatures' own
+  patrol, `{:patrol, ..., ground: true}`); when the capture step ends the slanks stand and the Nest Slanks are removed.
+  Retail: "Festive Slanks ... run about the streets and hedges outside, never attack" (recordings, B). Provenance
+  `guess` for the circuits, `reference` for that they move. Status: designed.
+- **The circuits walk on the terrain and keep clear of the placed units** (2026-12-21). The instance document stands
+  every slank at y = -863.589, but the outdoor ground of the station is a plane at -863.62 with bumps of up to 2.5 m
+  (17% of 6,240 samples over x 95..250, z 180..340 are more than 0.3 m off it; 17 of the 28 homes have a bump within
+  19 m), so a patrol between equal heights sank into the bumps. A patrol marked `ground: true` takes the height of
+  each point of each leg from the client's own terrain (`BezgelorData.Terrain`), the waypoint's own height where the
+  map has none (the terrain file of this world is made with `tools/terrain/extract_terrain.py`, and a server without
+  it keeps the old heights). The client also draws a moving unit on the ground by itself (state bit 0x100; at most 2 m
+  down, raised out of the terrain). A circuit is drawn again, smaller each time (1, 0.8, 0.6, 0.45, 0.3 of the
+  radius, twice each), when one of its legs passes within 2 m of a unit the instance places (shoppers, clerks, nests;
+  the unit beside the slank's own home is not counted); where none is clear the first stands. A Nest Slank's circuit is seeded by its nest's place and its number, keeps every point at least 4 m from the nest (a slank that paced beside its nest never ran out) and is drawn up to 40 times at each of three sizes (1, 0.8, 0.65) before a smaller one is tried. The 2 m, the shares and
+  the draws are our choice. Not knowable: the client map's own props (hedges, planters, the wheel's frame) are in no
+  file we have, so a leg may still run through one. Provenance `guess`. Status: designed.
+- **A caught slank lies in the net and counts once** (2026-12-21). Retail (recordings, B and H): "a slank in it lies in
+  a yellow net, shows 'Disable', and counts"; 20 catches finish the step, 5% each. The client's rows: the catcher is
+  Spell4 77191 (cooldown 4 s, 20 m), a Proxy to 77192 whose rows are a RavelSignal, SetBusy, Fluff and a CCStateSet of
+  state 12 (Disable: "Disable: Prevents any action", text 553071) that lasts until removed (flags 3, no duration). The
+  recordings show the catcher's cooldown as about 2 to 3 s; the row says 4 s and stays. "Disable" is the state's
+  caption, not an activate text. The neutral slanks (faction 988) are not foes, so the proxy's row does not land on one
+  and `Scripts.Winterfest.FerrisNet` casts 77192 on each slank the throw reached. The creatures' patrol stands still
+  under a crowd control that stops it acting (`Zone.Creatures`, as a creature in a fight does); the cast also lands the
+  SetBusy row (the slank is marked busy while it lies there; a zone test reads it). Recording B shows the net for 5 to 6 s
+  (3:24 to about 3:30) and then the slank gone. **Ours:** the slank is despawned 5.5 s after the catch (that reading, plus
+  or minus 0.5 s), does not come back in this run (20 of the 24 Festive Slanks and the 28 Nest Slanks are enough), and is
+  put back with the others at the next run's gather; it counts once (`once_per_unit` on 4566 and 4489 in event 679's
+  `abilities`). The catcher is cast at a ground point with no unit, as the client sends it: a throw takes the 3 nearest
+  slanks within 5 m of its point (the AoE constraints 277) and is pulled back to 25 m (20 m and 5 m of margin) from the
+  thrower. Before, a slank counted again on every throw, so one slank thrown at 20 times finished the step. Provenance
+  `guess` for the once; `derived` for the 5.5 s (recording B, plus or minus 0.5 s); `reference` for the net and its
+  state. Status: designed.
+- **The slanks never attack.** Festive, Mall and Nest Slanks are faction 988, whose rows towards the players' factions
+  are 5 (neutral); a test reads it. Nothing else of them is aggressive (no spells in their rows).
+- **A second run restocks the station.** The gather of a run puts back each nest an earlier run destroyed (at the
+  place the instance data gives) and removes the Nest Slanks the run before left.
 
 ### The SuperMall's Main Event and run order (2026-12-19)
 

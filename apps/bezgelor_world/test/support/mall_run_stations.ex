@@ -322,7 +322,10 @@ defmodule BezgelorWorld.MallRunStations do
       # capture step is named to the zone (the captures are played in the station's own test).
       4567 => %{
         name: "Ferris Wheel Heights",
-        scripts: [{:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil}],
+        scripts: [
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+          {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil}
+        ],
         win: &win_ferris/3
       },
       # AutoMania: the gather inside the store (WorldLocation2 48958), then one player's pass over the

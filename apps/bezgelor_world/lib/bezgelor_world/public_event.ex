@@ -90,6 +90,7 @@ defmodule BezgelorWorld.PublicEvent do
             participants: %{},
             run_paid: false,
             units: %{},
+            ability_units: %{},
             virtual_items: %{},
             vote: nil,
             thresholds: @default_thresholds,
@@ -391,22 +392,27 @@ defmodule BezgelorWorld.PublicEvent do
           non_neg_integer() | nil,
           non_neg_integer(),
           [non_neg_integer()],
-          integer()
+          integer(),
+          [{non_neg_integer(), non_neg_integer()}]
         ) :: {t(), out()}
-  def ability_cast(%__MODULE__{status: :active} = e, guid, spell4_id, creature_ids, now) do
+  def ability_cast(e, guid, spell4_id, creature_ids, now, units \\ [])
+
+  def ability_cast(%__MODULE__{status: :active} = e, guid, spell4_id, creature_ids, now, units) do
     if is_integer(guid) and member?(e, guid) do
       abilities =
         for {id, %{spell4_id: ^spell4_id} = ability} <- Map.get(e.definition, :abilities, %{}),
             match?(%{status: :active, busy: false}, e.objectives[id]),
             do: {id, ability}
 
-      Enum.reduce(abilities, {e, []}, fn {id, ability}, acc ->
-        case Enum.count(creature_ids, &(&1 in ability.creatures)) do
-          n when n > 0 ->
-            Enum.reduce(1..n, acc, fn _, acc -> then_progress(acc, id, 1, guid, now) end)
+      Enum.reduce(abilities, {e, []}, fn {id, ability}, {e_acc, out} ->
+        case ability_credits(e_acc, id, ability, creature_ids, units) do
+          {e_acc, 0} ->
+            {e_acc, out}
 
-          _ ->
-            acc
+          {e_acc, n} ->
+            Enum.reduce(1..n, {e_acc, out}, fn _, acc ->
+              then_progress(acc, id, 1, guid, now)
+            end)
         end
       end)
     else
@@ -414,7 +420,27 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  def ability_cast(e, _guid, _spell4_id, _creature_ids, _now), do: {e, []}
+  def ability_cast(e, _guid, _spell4_id, _creature_ids, _now, _units), do: {e, []}
+
+  # How many credits an ability gives for a cast that reached `creature_ids` (Creature2 ids) and the
+  # units `units` (`{guid, creature_id}`). An ability with `once_per_unit` credits each unit once for
+  # the objective: the units it has credited are kept in `ability_units`.
+  defp ability_credits(e, id, %{once_per_unit: true} = ability, _creature_ids, units) do
+    seen = Map.get(e.ability_units, id, MapSet.new())
+
+    fresh =
+      for {guid, cid} <- units,
+          cid in ability.creatures,
+          not MapSet.member?(seen, guid),
+          uniq: true,
+          do: guid
+
+    {%{e | ability_units: Map.put(e.ability_units, id, MapSet.union(seen, MapSet.new(fresh)))},
+     length(fresh)}
+  end
+
+  defp ability_credits(e, _id, ability, creature_ids, _units),
+    do: {e, Enum.count(creature_ids, &(&1 in ability.creatures))}
 
   @doc """
   Is an objective of this event whose ability (`abilities`) is Spell4 `spell4_id` active, so that the cast of that
