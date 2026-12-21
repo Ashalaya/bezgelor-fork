@@ -13,7 +13,7 @@ Of the **29,027** pieces of generated data on this page, **5,514** (19.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,800 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,713 | 33.5% |
 
-Besides the data, 2,762 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
+Besides the data, 2,763 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -128,10 +128,10 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 448 | 39 | 1,582 | 76.5% | 25 / 205 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
-| [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
+| [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 54 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,010 |
-| **All** | 5,514 | 13,800 | 9,713 | 33.5% | 682 / 2,762 |
+| **All** | 5,514 | 13,800 | 9,713 | 33.5% | 682 / 2,763 |
 
 ## Combat and classes
 
@@ -7640,11 +7640,11 @@ Housing sockets, plugs and props. 453 records in 4 files: reference 3, derived 4
 
 ### Housing: chosen in code
 
-53 entries in the [designed-values register](../design/designed-values.md): 12 guess or to tune, 31 designed with a stated basis, 3 deviations from NexusForever, 7 taken from the client.
+54 entries in the [designed-values register](../design/designed-values.md): 12 guess or to tune, 32 designed with a stated basis, 3 deviations from NexusForever, 7 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Housing | 53 | 12 | 31 | 3 | 7 |
+| Housing | 54 | 12 | 32 | 3 | 7 |
 
 The guesses and the values still to tune:
 
