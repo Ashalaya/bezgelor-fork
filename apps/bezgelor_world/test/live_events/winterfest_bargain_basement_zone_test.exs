@@ -244,6 +244,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
                flunk("run #{run}: the plushies do not stand at their placed heights")
 
       assert length(standing_heights(zone)) == 40
+
+      # Each is sent at its own height: the client does not set a restocked one down on the floor.
+      for unit <- plushies(zone) do
+        assert get_in(unit, [:spawn_def, :keep_height]) == true,
+               "run #{run}: a plushie at #{inspect(unit.entity.position)} has no keep_height"
+      end
+
       collect(zone, player, places(zone))
       await_status(zone, @plushies, :succeeded)
       assert status(zone, @clock) == :succeeded
