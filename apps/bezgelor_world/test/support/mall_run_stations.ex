@@ -97,22 +97,15 @@ defmodule BezgelorWorld.MallRunStations do
 
   @doc """
   The medal the run in `zone` has, as the zone's summary shows it (`PublicEvent.summary/2`, `run_medal`):
-  `%{tier, points, thresholds}`. It is read from the running event or the finished one, which the zone keeps
-  as its last summary until it is restarted, so call it before a restart. Fails when the event has no medal
-  (nothing to pay), naming the points and the thresholds.
+  `%{tier, points, thresholds}`, tier 0 when the run has no medal. It is read from the running event or the
+  finished one, which the zone keeps as its last summary until it is restarted, so call it before a restart.
   """
   def run_medal(zone) do
     list = activity(zone, :public_events)
 
     case Enum.find(list.running ++ list.finished, &(&1.id == @event)) do
-      %{run_medal: %{tier: tier} = medal} when tier >= 1 ->
-        medal
-
-      %{run_medal: %{} = medal} ->
-        flunk("the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}")
-
-      other ->
-        flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
+      %{run_medal: %{} = medal} -> medal
+      other -> flunk("no run medal for the event: #{inspect(other && Map.keys(other))}")
     end
   end
 
@@ -122,9 +115,13 @@ defmodule BezgelorWorld.MallRunStations do
   test follows the stations the run drew.
   """
   def medal_pay(zone) do
-    %{tier: tier} = run_medal(zone)
-    medal = Enum.at([:bronze, :silver, :gold], tier - 1)
-    {medal, pay(definition(), medal)}
+    %{tier: tier} = medal = run_medal(zone)
+
+    if tier < 1,
+      do: flunk("the run has no medal: #{medal.points} points, thresholds #{inspect(medal.thresholds)}")
+
+    medal_name = Enum.at([:bronze, :silver, :gold], tier - 1)
+    {medal_name, pay(definition(), medal_name)}
   end
 
   # The bonus goals of the drawn stations that a player wins in a zone: the Ferris Wheel Heights' nests and

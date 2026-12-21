@@ -192,7 +192,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     {medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
-             flunk("the first run (#{medal}) paid #{cold_cash(id)} ColdCash in the database, not #{pay}")
+             flunk("the first run (#{medal}) paid #{cold_cash(id)} in the database, not #{pay}")
 
     leave(zone, player)
     assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}"
@@ -230,7 +230,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   defp bag_count(id), do: Enum.count(bags(id), &(&1.item_id == @bonus_bag))
 
   # Fills every free bag slot with the filler, as `/c item fill` does (`BezgelorWorld.Inventory`).
-  defp fill_bags(id), do: {:ok, _} = BezgelorWorld.Inventory.commit(fill(BezgelorWorld.Inventory.load(id)))
+  defp fill_bags(id) do
+    {:ok, _} = BezgelorWorld.Inventory.commit(fill(BezgelorWorld.Inventory.load(id)))
+  end
 
   defp fill(model) do
     case BezgelorWorld.Inventory.create(model, @filler, 1, :quest) do
@@ -242,7 +244,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
   # Opens the bag in the character's bags as the client does (`Salvage.use_item/2`): the bag is gone and
   # one of its contents is in the bags.
   defp open_bag(id, character_name) do
-    bag = BezgelorWorld.Inventory.load(id) |> BezgelorWorld.Inventory.items() |> Enum.find(&(&1.item_id == @bonus_bag))
+    bag =
+      id
+      |> BezgelorWorld.Inventory.load()
+      |> BezgelorWorld.Inventory.items()
+      |> Enum.find(&(&1.item_id == @bonus_bag))
+
     c = %{id: id, name: character_name, level: 20}
 
     assert {:ok, _packets, [{gear, 1}]} =

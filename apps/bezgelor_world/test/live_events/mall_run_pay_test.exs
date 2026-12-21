@@ -393,11 +393,15 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       tier = PublicEvent.medal_tier(e, 0)
       assert tier >= 1, "the run has no medal: #{PublicEvent.medal_points(e)} points"
 
-      ends = for {:send, guid, %BezgelorProtocol.Packets.World.ServerPublicEventEnd{} = p} <- out, do: {guid, p}
+      ends =
+        for {:send, guid, %BezgelorProtocol.Packets.World.ServerPublicEventEnd{} = p} <- out,
+            do: {guid, p}
+
       assert Enum.sort(Enum.map(ends, &elem(&1, 0))) == Enum.sort([@a.guid, @b.guid])
 
       for {_guid, p} <- ends do
-        assert p.reward_tier == tier, "the end packet says tier #{p.reward_tier}, the pay is tier #{tier}"
+        assert p.reward_tier == tier,
+               "the end packet says tier #{p.reward_tier}, the pay is tier #{tier}"
         assert p.reward_thresholds == e.thresholds
       end
 
