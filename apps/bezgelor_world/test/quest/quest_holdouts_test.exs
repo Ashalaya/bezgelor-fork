@@ -2016,7 +2016,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     save(id, @morale, 1, progress)
 
-    enter(zone, connection(),
+    hardy(zone, connection(),
       id: id,
       position: position,
       character: [level: 18],
