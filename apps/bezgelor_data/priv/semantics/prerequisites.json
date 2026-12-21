@@ -6756,7 +6756,9 @@
    "tests": []
   },
   "240": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6777,15 +6779,34 @@
      "kind": "data-correlation",
      "note": "31 conditions; comparisons {1: 9, 2: 22}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "address": "0x14049e7e0",
+     "kind": "client-decompile",
+     "note": "reads the current World row (global +0x7258), its field +0x14 (World.tbl type; 0 without a row), against objectId; Equal returns it, NotEqual its negation, any other comparison 0; value is not read",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_14049e7e0 (type 240, manager vtable +0x2e8)"
+    },
+    {
+     "kind": "client-table",
+     "note": "failure texts of the prerequisites that hold the condition: 30684 (not 11, 9 or 6) 'Can't use in a dungeon, raid, or adventure.', 30463 (not 3, 7 or 8) 'Can't use in a Warplot.', 43393 (6) 'You are not in an Adventure', 43394 (11) 'You are not in a Dungeon'",
+     "source": "Prerequisite.tbl localizedTextIdFailure"
+    },
+    {
+     "kind": "client-table",
+     "note": "the maps of each type: 3 PvP maps (Walatiki 797, the arenas), 6 adventures (1149, 1181, 1233, 1323, 1393, 1437, 3010, 3176), 7 and 8 the Warplot, 9 raids (1462 Genetic Archives, 1333 Datascape), 11 dungeons (382, 1263, 1271, 1336, 2980, 3009, 3173, 3522); 2 and 5 are housing, 1 and 10 the small instances, 0 the open world",
+     "source": "World.tbl type"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown240",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The map the player is in has World.tbl type `objectId` (Equal), or another (NotEqual); `value` is not read. Any other comparison is false.",
+   "name": "MapType",
+   "next_experiment": "None needed: the client's function, the table and the failure texts agree.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/map_type_cast_test.exs",
+    "apps/bezgelor_world/test/spell/prerequisite_map_type_test.exs"
+   ]
   },
   "241": {
    "consumers": [

@@ -53,6 +53,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
+    (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
     its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
@@ -239,7 +241,20 @@ FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)
 SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
                   "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
                   "floor, and ran through the console platform (GitHub #2261)")
+TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
+                  "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 CORRECTED_PLACES = {
+    # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
+    # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
+    # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
+    # as the Dominion's 46001, so the Exiles' stands 2 m beside that unit and the transport on the marker.
+    (1421, 46027, 8794): ((4426.0, -708.5, -5597.0),
+                          "2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) ("
+                          "https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); "
+                          "the marker is the transport's place"),
+    # The Dominion's transport (51705) is the page's other sighting, (3968, -5125), on the marker of 8793 (WorldLocation2 41069).
+    (1421, 46003, 8794): ((4424.82, -708.33, -5587.08), TRANSPORT_SEEN, 'reference'),
+    (1421, 51705, 8793): ((3968.68, -721.66, -5125.59), TRANSPORT_SEEN, 'reference'),
     # The Sim Core holograms (8833, 8834): three on an arc of 12 to 14 m round the marker, on its entrance side.
     (22, 47368, 8833): ((-2739.55, -955.07, -1173.18), SIM_CORE_FLOOR),
     (22, 47371, 8833): ((-2746.55, -954.88, -1171.3), SIM_CORE_FLOOR),
@@ -458,6 +473,9 @@ def spawn_target(o, count):
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
+# Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
+# and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
+SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
@@ -553,7 +571,8 @@ def instance_units():
     object inside a quest map ("Boss Xagg's Due", 4516: Boss Xagg 16707, the Bridge Controls 16733 and the exit
     panel 23758 of the Dust Stalker, world 1138). Their objectives have no marker in the open world, and the guess
     round the quest giver put a second Boss Xagg, level 19, in the Camp Dustdevil settlement (report 2052) while the
-    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it."""
+    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it,
+    unless the objective has one in an instance's map as well (`target_markers`: then the one outside is the way in)."""
     ids = set()
     for f in sorted(os.listdir(DATA + 'instances')):
         if not f.endswith('.json'):
@@ -1028,6 +1047,11 @@ def main():
             inside = way_in_markers(o, worlds)
             if inside:
                 return inside
+        if ids and all(i in instance_spawned for i in ids) and any(m['worldId'] in instance_worlds for m in markers(o)):
+            # The instance spawns the target, and the objective has a marker in an instance's map: its marker out here is
+            # the way in ("The Ascendant Champion", 5398: the Truthbound Harbinger 23419 inside world 1318, and the
+            # portal to it in the Truthbound Encampment).
+            return []
         mk = [m for m in markers(o) if m['worldId'] in worlds]
         if mk or role != 'activate' or not units_short(o, ids):
             return mk
@@ -2444,6 +2468,27 @@ def main():
         place_on(w['worldId'], beacons[0], [w], 0, 1, 0, 'beacon',
                  'path mission %s beacon at the mission location (WorldLocation2 %d)' % (mid, w['ID']), 0)
 
+    # Settler hubs whose depot (the unit a Settler builds at) the captures lack: the depot stands at the display point
+    # of its improvement groups (PathSettlerImprovementGroup worldLocation2IdDisplayPoint), where the captured ones do
+    # (282 of 295 kinds within 1 m), and faces as the point says, turned half round (146 of 282 captured ones).
+    # Only the hub missions of SETTLER_DEPOT_MISSIONS.
+    improvement_groups = load('PathSettlerImprovementGroup.json')
+    for mid in SETTLER_DEPOT_MISSIONS:
+        hub = path_mission_rows[mid]['objectId']
+        depots = sorted({(g['creature2IdDepot'], g['worldLocation2IdDisplayPoint'])
+                         for g in improvement_groups if g['pathSettlerHubId'] == hub})
+        for cid, loc_id in depots:
+            w = wl[loc_id]
+            if cid not in creatures or w['worldId'] not in spawn_worlds or cid in spawned_ids[w['worldId']]:
+                continue
+            before = len(out)
+            place_on(w['worldId'], cid, [w], 0, 1, 0, 'activate',
+                     'depot of Settler hub mission %d at the display point of its improvements (WorldLocation2 %d)'
+                     % (mid, loc_id), 0)
+            for e in out[before:]:
+                yaw = 2 * math.atan2(w['facing1'], w['facing3']) + math.pi
+                e['rotation'] = [round(math.atan2(math.sin(yaw), math.cos(yaw)), 6), 0.0, 0.0]
+
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
     # top the objective up on its own markers until it has count of them (at most
@@ -2669,6 +2714,8 @@ def main():
     # the client's own arrow sends the player: the teleporter stands there, one for each quest, as
     # the sibling stands at both M.A.C. givers (about 9 units from the arrow).
     # The Drusera micro instances' portals are placed the same way: each is shown on its two quests only.
+    # An entrance whose definition has both a quest and a place (the transports to Space Station Venture, which Jabbithole's
+    # users saw on the marker of each faction's step) stands at that place.
     def place_training_entrances():
         for f in sorted(os.listdir(DATA + 'instances')):
             if not f.endswith('.json'):
@@ -2676,9 +2723,16 @@ def main():
             doc = json.load(open(DATA + 'instances/' + f))
             for e in [e for i in doc.get('instances', [doc]) for e in i.get('entrances', [])]:
                 cid, world = e.get('creature_id'), e.get('world_id')
-                if (e.get('kind') != 'open_world_portal' or e.get('position') or cid not in creatures
+                if (e.get('kind') != 'open_world_portal' or (e.get('position') and not e.get('quest_id')) or cid not in creatures
                         or creatures[cid].get('CreationTypeEnum') != INSTANCE_PORTAL or in_world[world].get(cid)):
                     continue
+                # An entrance whose definition names its quest and its place stands there.
+                if e.get('position'):
+                    point = point_marker(e['position'], 0.0, (wl.get(e.get('world_location_id') or 0) or {}).get('worldZoneId', 0))
+                    if place_on(world, cid, [point], 0, 1, e['quest_id'], 'entrance',
+                                'the instance entrance of quest %d, at the place its definition gives, with its source (instances/%s, WorldLocation2 %d)'
+                                % (e['quest_id'], f, e.get('world_location_id') or 0), 0):
+                        continue
                 noun = 'training room entrance' if cid in TRAINING_ENTRANCES else 'instance entrance'
                 prereq = prerequisites.get(creatures[cid].get('prerequisiteIdVisibility') or 0) or {}
                 shown_by = sorted(prereq['objectId%d' % i] for i in range(3)
