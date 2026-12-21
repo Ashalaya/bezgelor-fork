@@ -79,6 +79,12 @@ defmodule BezgelorWorld.Travel.TaxiTest do
     {:reply_multi_world_encrypted, _, state} =
       CharacterSelectHandler.handle(<<character.id::little-64>>, state)
 
+    # The zone loads world 51's 30,000 spawns before it answers anything. A player's entry is a call with
+    # a limit, so it must not be what waits for that load: start the zone and wait for it first, as a
+    # server does before it lets anybody in.
+    {:ok, zone} = InstanceSupervisor.get_or_start_instance(@gallow, 1)
+    _ = GenServer.call(zone, :info, :infinity)
+
     {:reply_multi_world_encrypted, _, state} = WorldEntryHandler.handle(<<>>, state)
     flush()
 

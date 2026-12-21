@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
-  alias BezgelorWorld.Crafting.Salvage
+  alias BezgelorWorld.Crafting.{LootBags, Salvage}
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -144,10 +144,10 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   @doc false
   # The answer to ClientItemUseLootBag from what `Salvage.use_item/2` returned.
-  def loot_bag_result({:ok, packets, _yield}, ctx, _message) do
+  def loot_bag_result({:ok, packets, yield}, ctx, _message) do
     # The bags changed: a quest collecting what the salvage gave (or the item it took) recounts
     BezgelorWorld.Tradeskills.QuestHooks.items_changed(ctx.session)
-    {:ok, packets}
+    {:ok, packets ++ crate_decor(ctx, yield)}
   end
 
   # No room for what the salvage gives: the client's own "inventory full" message (as for a loot or
@@ -157,6 +157,33 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     do: {:ok, [%ServerItemError{item_guid: Map.get(message, :item_guid, 0), error_code: :item_inventory_full}]}
 
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
+
+  # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);
+  # decor from any other bag stays in the bags. `Housing.add_item_to_crate/2` makes the character's residence
+  # when there is none (as it does for any decor item). It refuses with the crate full (the owned-decor limit)
+  # or an unknown decor: the item then stays in the bags and the player can add it later.
+  defp crate_decor(ctx, yield) do
+    for {item_id, _} <- yield,
+        LootBags.pack_decor?(item_id),
+        item =
+          ctx.character.id
+          |> BezgelorWorld.Inventory.load()
+          |> BezgelorWorld.Inventory.items()
+          |> Enum.find(&(&1.item_id == item_id)),
+        packet <- crate_packets(ctx, item) do
+      packet
+    end
+  end
+
+  # A refused crate gives the item back: the client is told of the delete and of the item it gets back
+  # (it may have a new guid), so it can still use it.
+  defp crate_packets(ctx, item) do
+    case Housing.add_item_to_crate_packets(%{character: ctx.character}, item.id) do
+      {:ok, packets} -> packets
+      {:error, _reason, packets} -> packets
+      {:error, _reason} -> []
+    end
+  end
 
   # A refused completion still ends the client's craft (its window waits for
   # ServerCraftingFinish): a fail with no item and no XP; a grid craft paid for
