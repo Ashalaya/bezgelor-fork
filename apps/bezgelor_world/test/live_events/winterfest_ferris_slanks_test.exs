@@ -399,11 +399,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   @net 77_192
 
   defp aura?(zone, guid) do
-    zone
-    |> Instance.get_creature(guid)
-    |> Map.get(:auras)
-    |> Kernel.||(%{})
-    |> Enum.any?(fn {_, a} -> a.spell4_id == @net end)
+    case Instance.get_creature(zone, guid) do
+      nil ->
+        false
+
+      creature ->
+        Enum.any?(Map.get(creature, :auras) || %{}, fn {_, a} -> a.spell4_id == @net end)
+    end
   end
 
   defp position_of(zone, guid) do
@@ -415,47 +417,24 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     at
   end
 
-  # Throws the catcher at `unit` (waits out the cooldown first) and says whether the cast ran: the client's own
-  # cast of the throw, or the net the script puts on a slank the throw reached.
-  defp throw_at(zone, player, unit) do
-    Process.sleep(4_200)
-    _ = collect_packets(50)
-    move(zone, player, unit.entity.position)
-    _ = Instance.info(zone)
-
-    Instance.cast_objective_ability(zone, player, %{
-      spell4_id: @throw,
-      target_id: unit.entity.guid,
-      client_cast_id: 900
-    })
-
-    Enum.any?(collect_packets_for(2_000), fn {op, _} ->
-      op in [:server_spell_start, :server_spell_go]
-    end)
-  end
-
-  test "a caught slank lies in the client's net where it was caught, and counts once" do
+  test "a caught slank lies in the client's net where it was caught, and counts" do
     {zone, player} = at_the_ferris_wheel()
     [a, b | _] = creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
 
     capture(zone, player, a, @throw, @captures)
     assert on(zone, @captures) == 1
 
-    # The net is on it (Disable, until removed), and it does not walk on: a few seconds later it is where it was.
+    # The net is on it (Disable, until removed), and it does not walk on: a second later it is where it was.
     assert eventually(fn -> aura?(zone, a.entity.guid) end, 3_000) ||
              flunk("the caught slank is not in a net (Spell4 #{@net})")
 
     caught_at = position_of(zone, a.entity.guid)
+    Process.sleep(1_500)
+    assert position_of(zone, a.entity.guid) == caught_at, "the netted slank walked on"
 
-    # A second slank counts as the second (the throw is cast again, so the cooldown is over)...
+    # A second slank counts as the second.
     capture(zone, player, b, @throw, @captures)
     assert on(zone, @captures) == 2
-
-    # ...and a throw at the first one again is cast and counts nothing: a slank counts once.
-    assert throw_at(zone, player, a), "the second throw at the netted slank was not cast"
-    assert on(zone, @captures) == 2, "a netted slank counted again"
-
-    assert position_of(zone, a.entity.guid) == caught_at, "the netted slank walked on"
     assert script_errors(zone) == []
   end
 
@@ -467,8 +446,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
 
     assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @captures}])
 
-    assert eventually(fn -> not aura?(zone, a.entity.guid) end, 5_000) ||
-             flunk("the slank is still in its net after the station")
+    # (the slank is still in the world, 5.5 s not being over: it is the net that is off)
+    assert eventually(
+             fn ->
+               Instance.get_creature(zone, a.entity.guid) != nil and
+                 not aura?(zone, a.entity.guid)
+             end,
+             3_000
+           ) || flunk("the slank is still in its net after the station")
   end
 
   # -- the ground ------------------------------------------------------------------------

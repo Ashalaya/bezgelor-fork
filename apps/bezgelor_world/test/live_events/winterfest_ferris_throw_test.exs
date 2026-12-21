@@ -200,13 +200,18 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
 
   defp slanks(zone), do: creatures_of(zone, @festive, {0.0, 0.0, 0.0}, 100_000.0)
 
+  # (a slank that is gone is in no net)
   defp aura?(zone, guid) do
-    zone
-    |> Instance.get_creature(guid)
-    |> Map.get(:auras)
-    |> Kernel.||(%{})
-    |> Enum.any?(fn {_, a} -> a.spell4_id == @net end)
+    case Instance.get_creature(zone, guid) do
+      nil ->
+        false
+
+      creature ->
+        Enum.any?(Map.get(creature, :auras) || %{}, fn {_, a} -> a.spell4_id == @net end)
+    end
   end
+
+  defp gone?(zone, guid), do: Enum.all?(slanks(zone), &(&1.entity.guid != guid))
 
   defp where(zone, guid) do
     [%{entity: %{position: at}}] = Enum.filter(slanks(zone), &(&1.entity.guid == guid))
@@ -373,5 +378,104 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisThrowTest do
     throw_at(zone, player, point)
     refute eventually(fn -> on(zone, @captures) != @takes end, 1_500)
     assert Enum.sort(netted(zone)) == Enum.sort(nearest)
+  end
+
+  # -- the net: how long a caught slank lies in it ---------------------------------------
+
+  # Recording B of the Ferris Wheel Heights (3:24 to about 3:30): the net lasts 5 to 6 s, then the slank is gone.
+  @net_ms 5_500
+
+  test "a caught slank lies in its net for 5.5 s, then it is gone, and does not come back in this run" do
+    {zone, player} = at_the_ferris_wheel()
+    all = length(slanks(zone))
+    [a | _] = slanks(zone)
+    guid = a.entity.guid
+
+    client_throw(zone, player, a, 3.0)
+    caught = System.monotonic_time(:millisecond)
+
+    # Held at the end of 4 s: still there, in its net.
+    Process.sleep(4_000)
+    assert aura?(zone, guid), "the net is off after 4 s"
+    refute gone?(zone, guid), "the slank is gone after 4 s"
+
+    assert eventually(fn -> gone?(zone, guid) end, 3_000) ||
+             flunk(
+               "the caught slank is still there #{System.monotonic_time(:millisecond) - caught} ms after"
+             )
+
+    elapsed = System.monotonic_time(:millisecond) - caught
+    assert elapsed in (@net_ms - 500)..(@net_ms + 1_000), "the slank went after #{elapsed} ms"
+
+    # Not back in this run: the others stand, and this one does not return.
+    Process.sleep(3_000)
+    assert length(slanks(zone)) == all - 1
+    assert gone?(zone, guid)
+    assert on(zone, @captures) == 1
+    assert script_errors(zone) == []
+  end
+
+  test "a second run has all its slanks again, and they walk" do
+    {zone, player} = at_the_ferris_wheel()
+    all = length(slanks(zone))
+    [a, b | _] = slanks(zone)
+    client_throw(zone, player, a, 3.0)
+    Process.sleep(4_100)
+    client_throw(zone, player, b, 3.0)
+
+    assert eventually(fn -> gone?(zone, a.entity.guid) and gone?(zone, b.entity.guid) end, 8_000) ||
+             flunk("the caught slanks are still there")
+
+    assert length(slanks(zone)) == all - 2
+
+    # The next run's gather opens.
+    assert :ok =
+             trigger(zone, "FerrisSlanks", :on_public_event_objective, [
+               @event,
+               @gather,
+               :active,
+               0
+             ])
+
+    assert eventually(fn -> length(slanks(zone)) == all end, 5_000) ||
+             flunk("#{length(slanks(zone))} slanks at the second run, not #{all}")
+
+    # Asked again, nothing doubles.
+    assert :ok =
+             trigger(zone, "FerrisSlanks", :on_public_event_objective, [
+               @event,
+               @gather,
+               :active,
+               0
+             ])
+
+    _ = Instance.info(zone)
+    assert length(slanks(zone)) == all
+
+    # ...and they walk about, the new ones with the rest.
+    before = Map.new(slanks(zone), &{&1.entity.guid, &1.entity.position})
+    Process.sleep(4_000)
+    after_ = Map.new(slanks(zone), &{&1.entity.guid, &1.entity.position})
+    assert Enum.count(after_, fn {guid, at} -> Map.get(before, guid) != at end) > all / 2
+    assert script_errors(zone) == []
+  end
+
+  test "a netted slank counts once: a throw at it within the net's time counts nothing more" do
+    {zone, player} = at_the_ferris_wheel()
+    [a | _] = slanks(zone)
+    client_throw(zone, player, a, 3.0)
+
+    # The catcher's cooldown is 4 s; the net lasts until 5.5 s.
+    Process.sleep(4_100)
+    _ = collect_packets(50)
+    throw_at(zone, player, where(zone, a.entity.guid))
+
+    assert Enum.any?(collect_packets_for(700), fn {op, _} ->
+             op in [:server_spell_start, :server_spell_go]
+           end),
+           "the second throw was not cast"
+
+    assert on(zone, @captures) == 1
+    assert script_errors(zone) == []
   end
 end
