@@ -3,7 +3,8 @@ defmodule BezgelorData.SemanticsTest do
   The semantic registry (docs/design/semantic-registry.md,
   `priv/semantics/*.json`): every entry is well formed, every special case in
   the quest-objective, prerequisite, spell-effect and public-event code (and the content scripts' references to event objectives) is registered with an issue, and
-  `docs/community/semantic-registry.md` is current. The checks live in
+  `docs/community/semantic-registry.md` is current (that last one only on main, batch branches and tags: see
+  `BezgelorData.PageChecks`). The checks live in
   `tools/semantics/report.py --check` (one implementation for the report and
   the test); this runs it.
   """
@@ -102,7 +103,18 @@ defmodule BezgelorData.SemanticsTest do
     end
   end
 
-  test "report.py --check: entries well formed, special cases registered, page current" do
+  test "report.py --check: entries well formed, special cases registered" do
+    if python() do
+      {out, status} = run(["--check", "--no-page"])
+      assert status == 0, "tools/semantics/report.py --check --no-page failed:\n" <> out
+    else
+      IO.puts("python3 not found: skipping the semantic registry check")
+    end
+  end
+
+  # The page is regenerated once for each batch of merged pull requests: see BezgelorData.PageChecks.
+  @tag skip: BezgelorData.PageChecks.skip_reason()
+  test "report.py --check: the page is current" do
     if python() do
       {out, status} = run(["--check"])
       assert status == 0, "tools/semantics/report.py --check failed:\n" <> out
@@ -118,7 +130,7 @@ defmodule BezgelorData.SemanticsTest do
       nowhere = Path.join(System.tmp_dir!(), "bezgelor-no-client-tables")
 
       {out, status} =
-        System.cmd(python(), ["-I", @report, "--check"],
+        System.cmd(python(), ["-I", @report, "--check", "--no-page"],
           stderr_to_stdout: true,
           cd: @root,
           env: [{"BEZGELOR_DATA_DIR", nowhere}, {"XDG_DATA_HOME", nowhere}]

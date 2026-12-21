@@ -7,6 +7,8 @@
                                                    # per-id code path the registry doesn't list
                                                    # (both also run without the extracted client
                                                    # tables, and then say what they left out)
+    python3 -I tools/semantics/report.py --check --no-page   # the same without the page comparison: entries
+                                                   # well formed, special cases registered
     python3 -I tools/semantics/report.py --lint FILE   # the lint's findings for one file (JSON)
     python3 -I tools/semantics/report.py --lint-objectives FILE   # the content-script lint (event objective ids) for one file
 
@@ -481,6 +483,7 @@ def main():
         print(json.dumps([{"line": n, "kind": k, "text": t, "ids": i} for n, k, t, i in lint_objective_file(path, event_of)]))
         return
     check = "--check" in sys.argv
+    compare_page = "--no-page" not in sys.argv
     regs = {sub: load(sub + ".json") for sub in SUBSYSTEMS}
     for sub in SUBSYSTEMS:
         if objective_event_map(regs[sub]) is None:
@@ -496,7 +499,7 @@ def main():
             sub, f["file"], f["line"], f["kind"], f["text"]) for f in findings if not f["issue"]]
     page = render(regs, cov, lints)
     if check:
-        if not os.path.exists(OUT) or open(OUT).read() != page:
+        if compare_page and (not os.path.exists(OUT) or open(OUT).read() != page):
             problems.append("docs/community/semantic-registry.md is stale: run `python3 -I tools/semantics/report.py` and commit the page "
                             "(it needs only this repository)")
         for p in problems:
