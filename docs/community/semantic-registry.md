@@ -1050,9 +1050,9 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape/volatility_lattice.ex:37` | event objective id in a content script `@power_objective 1817` | 1817 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/datascape/volatility_lattice.ex:189` | event objective id in a content script `{[{:despawn, {:spawned, tag}}, {:signal, :map, :challenge_failed, %{objective: 2522, why: ""}}] ++ fallen,` | 2522 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:49` | event objective id in a content script `@dont_get_hit 4942` | 4942 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:55` | event objective id in a content script `@hall_step 4921` | 4921 | #2560 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:56` | event objective id in a content script `@bridge_step 4923` | 4923 | #2560 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:64` | event objective id in a content script `@returned 4927` | 4927 | #2560 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:58` | event objective id in a content script `@hall_step 4921` | 4921 | #2560 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:59` | event objective id in a content script `@bridge_step 4923` | 4923 | #2560 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex:67` | event objective id in a content script `@returned 4927` | 4927 | #2560 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:58` | event objective id in a content script `@seal %{56_174 => 2388, 56_106 => 2389, 54_935 => 2390, 55_066 => 2391}` | 2388, 2389, 2390, 2391 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:62` | event objective id in a content script `"" => {410, [2702], 2572},` | 410, 2702, 2572 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex:63` | event objective id in a content script `"" => {412, [2498], 2573},` | 412, 2498, 2573 | #242 |
