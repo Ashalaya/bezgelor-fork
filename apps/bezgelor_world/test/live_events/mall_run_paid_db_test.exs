@@ -549,6 +549,54 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  # AutoMania (4526) is not finished in the definition: this test opens it for itself (`OpenStation`, restored
+  # on exit). A run draws its stations afresh when a zone starts, so the zone is started again until the run
+  # has AutoMania among the stations it drew.
+  @automania 4526
+
+  defp zone_drawing(station, tries) do
+    zone = zone()
+    drawn = if running(zone), do: Stations.drawn_in_zone(zone), else: []
+
+    cond do
+      station in drawn ->
+        zone
+
+      tries <= 1 ->
+        flunk("no run in #{tries} starts drew station #{station}")
+
+      true ->
+        _ = InstanceSupervisor.stop_instance(@mall, 4_303)
+        zone_drawing(station, tries - 1)
+    end
+  end
+
+  test "an AutoMania run pays its medal in the database, and leaving does not change it",
+       %{character: character} do
+    original = BezgelorWorld.OpenStation.open([@automania])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+
+    id = character.id
+    zone = zone_drawing(@automania, 8)
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
+             flunk("the AutoMania run paid #{cold_cash(id)} in the database, not #{pay}")
+
+    leave(zone, player)
+    assert cold_cash(id) == pay, "leaving changed ColdCash to #{cold_cash(id)}"
+    assert script_errors(zone) == []
+  end
+
   # The zone is stopped and started again as a server restart does: its run, its objectives and its
   # stations are the zone's own memory, and the instance comes back with nothing running.
   defp restart(_zone) do
