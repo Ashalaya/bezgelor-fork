@@ -231,7 +231,10 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
   describe "in a zone instance" do
     setup do
       instance_id = 900 + rem(System.unique_integer([:positive]), 90_000)
-      {:ok, _} = InstanceSupervisor.start_instance(22, instance_id, %{id: 22, name: "Test"})
+      {:ok, pid} = InstanceSupervisor.start_instance(22, instance_id, %{id: 22, name: "Test"})
+      # The instance answers once it has loaded Olyssian's spawns; the first load of a run can take
+      # longer than the 10 s an `Instance` call waits.
+      GenServer.call(pid, :info, 50_000)
       MemoryStore.reset(@character_id)
 
       on_exit(fn ->
