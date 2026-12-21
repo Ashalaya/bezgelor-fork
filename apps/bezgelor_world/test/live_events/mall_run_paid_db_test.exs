@@ -1232,9 +1232,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
     play_until_showroom_with(zone, a, [b])
 
-    # B dies during the Main Event, before its last kill, and stays in the zone (lying dead, not dropped). The
-    # gather that starts the Main Event counts only the members standing in its area: a dead member is not
-    # counted there (2 members, 1 counted), so B dies after that gather is done.
+    # Both players stand at the showroom for its gather (the stations leave B at the last station, which the
+    # gather counts as absent: the gather would wait out its 60 s patience). B dies during the Main Event,
+    # before its last kill, and stays in the zone (lying dead, not dropped).
+    move(zone, b, wl(@showroom))
     play_main_event(zone, a, fn -> damage(zone, b, b, 10_000_000) end)
     {_medal, pay} = Stations.medal_pay(zone)
 
