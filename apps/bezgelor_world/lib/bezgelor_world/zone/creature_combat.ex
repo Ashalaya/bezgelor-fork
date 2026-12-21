@@ -1101,12 +1101,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp stand_facing(c, _ability, _target, _now), do: c
 
-  # How far from its target a creature fights: its attack's range, but one that shoots comes as near as its
-  # shortest-ranged ability needs, or it would never cast it (`CreatureAbilityRotation.pick/5`): an unscripted one by its
-  # abilities, a scripted one that swings its model's attack by those its encounter casts at its target (the script flag
-  # `standoff_range`, `EncounterSpec.standoff_range/1`), whose casts miss beyond their range (`Spell.Caster`). Not one
-  # that is held in place: a root or its post keeps it where it is, and a tether lets it go only so far. (`level?/3` and
-  # the flyers go by the attack's own range.)
+  # How far from its target a creature fights: its attack's range, but one that shoots comes within the range of its
+  # shortest-ranged ability: an unscripted one by its abilities, or it would never cast them
+  # (`CreatureAbilityRotation.pick/5`), and a scripted one that swings its model's attack by those its encounter casts
+  # at its target (the script flag `standoff_range`, `EncounterSpec.standoff_range/1`), whose casts can miss beyond
+  # their range (`Spell.Caster`). Not one that is held in place: a root or its post keeps it where it is, and a tether
+  # lets it go only so far. (`level?/3` and the flyers go by the attack's own range.)
   # Designed (docs/design/designed-values.md, Combat: creatures).
   defp standoff(_c, %{range: range}, _cc, _flags, _now) when range <= @melee_range, do: range
 

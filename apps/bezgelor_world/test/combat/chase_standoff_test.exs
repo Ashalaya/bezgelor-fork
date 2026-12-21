@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.{AI, Entity}
-  alias BezgelorWorld.Script.EncounterSpec
+  alias BezgelorWorld.Script.{Context, Encounter, EncounterSpec}
   alias BezgelorWorld.Zone.CreatureCombat
 
   @snowstalker 11_441
@@ -188,6 +188,12 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       {abs(x - cx), spells}
     end
 
+    # Stew-Shaman Tugga's encounter (Skullcano).
+    defp tugga do
+      EncounterSpec.load_instance_encounters()
+      |> Enum.find_value(fn {_key, spec} -> if spec.creature_id == 24_493, do: spec end)
+    end
+
     test "comes as near as it needs to cast them" do
       {gap, spells} = casts(gunmancer(), 22.0, 20_000)
       assert Enum.any?(spells, &(&1 in @abilities)), "it only shot: #{inspect(spells)}"
@@ -217,20 +223,56 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       assert gap == 22.0
     end
 
+    # (10 m: nearer than its own abilities' 15 m, so that the flag and not its list decides)
     test "a script's creature comes as near as the abilities its encounter casts at its target need" do
-      {gap, _spells} = casts(gunmancer(%{script_flags: %{standoff_range: 15.0}}), 22.0, 6_000)
-      assert gap <= 15.0 + @contact and gap > 8.0, "it stands #{gap} m off"
+      {gap, _spells} = casts(gunmancer(%{script_flags: %{standoff_range: 10.0}}), 22.0, 6_000)
+      assert gap <= 10.0 + @contact and gap > 5.0, "it stands #{gap} m off"
 
       # Stew-Shaman Tugga: his staff shoots from 25 m, his Fire Bolt (36097) reaches 12; one whose script names its own
       # attacks, or turns its swings off, gets no such flag
-      tugga =
-        EncounterSpec.load_instance_encounters()
-        |> Enum.find_value(fn {_key, spec} -> if spec.creature_id == 24_493, do: spec end)
-
+      tugga = tugga()
       assert tugga.auto_attack == true
       assert EncounterSpec.standoff_range(tugga) == 12.0
       assert EncounterSpec.standoff_range(%{tugga | auto_attack: [65_717]}) == nil
       assert EncounterSpec.standoff_range(%{tugga | auto_attack: false}) == nil
+
+      # the least range of those cast at the target: one more of 25 m (the rifle's attack) does not raise it, and one
+      # of range 0 (the Voreth Darkwitch's Dread, 40708) does not bring it to contact
+      fire_bolt = Enum.find(tugga.abilities, &(&1.spell4_id == 36_097))
+
+      for extra <- [2_764, 40_708] do
+        spec = %{tugga | abilities: tugga.abilities ++ [%{fire_bolt | spell4_id: extra}]}
+        assert EncounterSpec.standoff_range(spec) == 12.0, "with #{extra}"
+      end
+    end
+
+    test "the encounter's setup gives its creature the stand-off flag" do
+      {actions, _state} = Encounter.on_load(%Context{args: tugga(), z: %{zone_data: %{}}})
+      assert [flags] = for({:set_flags, :self, flags} <- actions, do: flags)
+      assert flags.standoff_range == 12.0
+    end
+
+    test "a script's creature with the flag shoots from where it is held" do
+      rooted = %{1 => %{cc_state: 2, expires_at: nil}}
+      tether = %{anchor_id: 2, anchor_position: {0.0, 0.0, 0.0}, length: 2.0}
+      tethered = %{1 => %{cc_state: 20, expires_at: nil, tether: tether}}
+      flag = %{standoff_range: 10.0}
+
+      for {what, c} <- [
+            rooted: gunmancer(%{auras: rooted, script_flags: flag}),
+            tethered: gunmancer(%{auras: tethered, script_flags: flag}),
+            stationary: gunmancer(%{script_flags: Map.put(flag, :stationary, true)})
+          ] do
+        {gap, spells} = casts(c, 22.0, 10_000)
+        assert 2_764 in spells, "#{what}: it did not shoot"
+        assert gap > 19.0, "#{what}: it walked to #{gap} m"
+      end
+    end
+
+    test "a flag beyond its attack's range does not keep a script's creature off" do
+      {gap, spells} = casts(gunmancer(%{script_flags: %{standoff_range: 40.0}}), 35.0, 8_000)
+      assert 2_764 in spells, "it did not shoot"
+      assert gap <= 25.0 + @contact, "it stands #{gap} m off"
     end
   end
 

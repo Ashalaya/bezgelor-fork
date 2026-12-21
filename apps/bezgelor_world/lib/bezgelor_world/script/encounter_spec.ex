@@ -208,7 +208,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   @doc """
   How close (units) a creature that swings its model's attack (`auto_attack: true`) comes when that attack shoots
   farther: the least Spell4 `max_range` of the abilities it casts at its current target, as `engage_range/1`. Its
-  script casts them on their timers with no test of range, and a cast beyond it misses (`Spell.Caster`): Stew-Shaman
+  script casts them on their timers with no test of range, and a cast beyond it can miss (`Spell.Caster`): Stew-Shaman
   Tugga's staff shoots from 25 m and his Fire Bolt reaches 12. nil when it casts none at its target with a range, or
   names its own attacks (`Zone.CreatureCombat` `standoff/5`; designed, docs/design/designed-values.md).
   """

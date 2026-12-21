@@ -2047,8 +2047,10 @@ Within each area the most gameplay-relevant entries come first.
   - A model can play an attack when it has the animation (`plays` in ModelEvents.json), not when that has a Hit later than
     0 ms: a rifle's shot hits as it starts. One that cannot play its weapon's attack takes the first it can of: for a gun,
     the rifle's, the pistols', then as for the rest, the two-handed swing, the one-handed, the fists. Designed.
-  - 1,936 of the 14,521 kinds of creatures with a spawn hold a weapon. A family's own attack stays (the falkrin's), and
-    a creature with a psyblade strikes with its fists as before.
+  - 1,941 of the 14,583 kinds of creatures that the spawn files name (every `creature_id` in creature_spawns.json,
+    creature_spawns_jabbithole.json, designed_spawns.json and designed_scenery.json) hold a weapon: their Creature2
+    `itemIdDisplayItemRight` has an `itemweapons` row. A family's own attack stays (the falkrin's), and a creature with a
+    psyblade strikes with its fists as before.
   - Needs a ModelEvents.json extracted since (`tools/extract/extract_all.py --client-dir`): with an older one a creature
     holds nothing, as before.
   Where: `Zone.CreatureCombat` `playable_attack/3`, `Store.held_weapon/1`, `Store.model_plays?/2`,
@@ -2241,14 +2243,16 @@ Within each area the most gameplay-relevant entries come first.
   player; Gromka, who is stationary, attacked no one beyond it. An unscripted
   creature whose attack reaches farther than 8 m comes as close as its
   shortest-ranged ability needs, so that it still casts it, and a scripted one
-  that swings its model's attack comes as close as the shortest-ranged ability
-  its encounter casts at its target needs (a script flag), so that the ability
-  lands. Neither comes nearer while a root, a tether or its post holds it. One
+  that swings its model's attack and shoots farther than 8 m comes as near as
+  the Spell4 range of the shortest-ranged ability its encounter casts at its
+  target (a script flag). Neither comes nearer while a root, a tether or its post holds it. One
   whose script names its own attacks does not come nearer for its abilities, and
-  an ability cast round the creature itself does not draw it in. Basis
-  (scripted): with its rifle the Darkspur Commando (49213) stood 22 m from the
-  player, and its Shell Storm (51828, 15 m) missed. Where: `fight/3`, `standoff/5`,
-  `attack_range/2`. Status: designed (the ranges are the client's).
+  an ability its encounter casts on the creature itself (`"target": "self"`) does
+  not draw a scripted one in. Basis (scripted): a script casts the abilities it
+  aims at its target on their timers, whether or not the target is within their
+  range (`Script.Encounter`), and a cast at a player beyond its range can miss
+  (`Spell.Caster`). Where: `fight/3`, `standoff/5`, `attack_range/2`,
+  `Script.EncounterSpec.standoff_range/1`, script flag `standoff_range`. Status: designed (the ranges are the client's).
 - **A creature whose swings are off engages at its abilities' range:** with
   `auto_attack: false` a scripted creature comes as close as the shortest
   Spell4 maximum range of the abilities it casts at its target. Basis: the
