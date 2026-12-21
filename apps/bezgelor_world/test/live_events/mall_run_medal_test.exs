@@ -328,12 +328,47 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
             do: (sum -> sum + e.objectives[id].def.medal_points)
 
       assert e.objectives[@main].def.medal_points == 300
-      gold = 300 + div(bonus * 80, 100)
-      assert e.thresholds == [300 + div(bonus * 20, 100), 300 + div(bonus * 60, 100), gold]
+      gold = 300 + ceil_share(bonus, 80)
+      assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), gold]
       assert PublicEvent.tier(e, gold) == 3
       assert PublicEvent.tier(e, gold - 1) == 2
       assert PublicEvent.tier(e, 300) == 0, "the Main Event alone is no medal"
     end
+  end
+
+  # A share of a pool, rounded up (`PublicEvent.run_thresholds/1`).
+  defp ceil_share(bonus, percent), do: div(bonus * percent + 99, 100)
+
+  test "a share of a pool that is not a whole number of points rounds up, not down" do
+    drawn = Run.draw(definition(), hd(@seeds))
+    {e, _out} = PublicEvent.new(BezgelorData.PublicEvents.template(@event), drawn, 0)
+
+    # One point more on a drawn bonus goal makes the pool 1 point past a multiple of 5, so 20% is not whole:
+    # 20% of 26 is 5.2 (rounds up to 6, floors to 5).
+    [id | _] = for id <- Run.scoring_ids(drawn), id != @main, do: id
+
+    e = %{
+      e
+      | objectives:
+          Map.update!(e.objectives, id, fn o ->
+            %{o | def: %{o.def | medal_points: o.def.medal_points + 1}}
+          end)
+    }
+
+    bonus =
+      for id <- Run.scoring_ids(drawn),
+          id != @main,
+          reduce: 0,
+          do: (sum -> sum + e.objectives[id].def.medal_points)
+
+    assert rem(bonus * 20, 100) != 0,
+           "the pool #{bonus} is whole at 20%, the case does not differ"
+
+    [bronze, silver, gold] = PublicEvent.run_thresholds(e)
+    assert bronze == 300 + ceil_share(bonus, 20)
+    assert bronze == 300 + div(bonus * 20, 100) + 1
+    assert silver == 300 + ceil_share(bonus, 60)
+    assert gold == 300 + ceil_share(bonus, 80)
   end
 
   # A station's goals are in the pool when the station is drawn (its own goals, and the ones it alongside or

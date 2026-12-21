@@ -18726,8 +18726,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     "You've earned Gold rewards!" with 30 and "You've earned Silver rewards!" with 20, all at once when the last boss
     dies, nothing per station. **Bronze 10 is the owner's decision** (no recording shows a bronze run), with the bronze pack below.
   - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
-    a guess. Paid as account currency 6 (`{:account_currency, 6, 1, 679}`); its log line names "quest 679", the reward
-    path's source name, which is not a quest.
+    a guess. Paid as account currency 6 with the source `{:public_event, 679}`: the ledger's reason is "public_event"
+    and its details name public event 679 (`public_event_id`), not a quest.
   - **Bags: gold the Winterfest Bonus Bag (Item2 85134), silver and bronze the Winterfest Promotional Pack (85133), one each.**
     Gold and silver are **seen** in the recordings with those medals. Bronze gives the Promotional Pack: the owner's
     decision, not retail. Basis: the pack's client text, "For your participation in our fabulous holiday!", where the
@@ -18748,10 +18748,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     and at or below 1,700 of a 1,800 maximum); that bracket is not checked against the current pool. Silver 60 and
     bronze 20 are not from the rows. A run that finishes every drawn station and the Main Event with no bonus goal is at
     least bronze on every draw (`mall_run_medal_test.exs`).
-  A **station** is a group of steps, not a step (the 679 entry's `run.stations`), and it is **won** when every objective
-  of its last step succeeds and the station's time goal (`run.time_goals`) has not failed; a station whose minutes ran out
-  is closed so the run goes on, and is not won. The pay is for the run, not for a station: a station won, lost or left
-  pays nothing by itself. Someone who arrives for the Main Event is paid the run's medal; someone who left before the end
+  A **station** is a group of steps, not a step (the 679 entry's `run.stations`). Its goals add their medal points to
+  the run's points when they succeed; a station whose minutes (`run.time_goals`) ran out is closed so the run goes on,
+  and its time goal scores nothing. The pay is for the run, not for a station: a station's points, or its absence, change
+  the medal and pay nothing by themselves. Someone who arrives for the Main Event is paid the run's medal; someone who left before the end
   is paid nothing; a run that is lost, reset or abandoned pays nothing. A step in the middle of a station, a station's
   optional objectives and a Main Event stage on their own pay nothing, and a kill is progress, never a win. A second
   completed run pays again, and a server restart mid-run ends it unpaid. Paying at the end keeps a group from winning one

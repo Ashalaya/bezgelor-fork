@@ -18,7 +18,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"silver": 85133, "gold": 85134}}
+        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"bronze": 85133, "silver": 85133, "gold": 85134}}
       }
 
   A station is a list of steps: a group of `sequence` steps that belongs together (the Deals step and
