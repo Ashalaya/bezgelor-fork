@@ -8680,9 +8680,24 @@ defmodule BezgelorWorld.Zone.Instance do
   # Focus changed (a paid cost, a spell, regeneration): the holder's procs on it, trigger 150 on any change and
   # 152 when it went down (`Spell.Procs`: Fury, Desperation). Only for a player whose auras listen, so the
   # regeneration tick costs one scan of the auras.
-  defp focus_procs(state, _guid, same, same), do: state
+  #
+  # The regeneration tick (`recheck: true`) also fires 150 when Focus did not change: a player at full Focus
+  # who has just chosen Fury, logged in or been revived holds neither of its buffs until Focus moves, and
+  # Focus does not move for a class that spends none (designed). A buff already on is not cast again
+  # (`Spell.Procs` casts on 150 only what changes something).
+  defp focus_procs(state, guid, before, after_, opts \\ [])
 
-  defp focus_procs(state, guid, before, after_) do
+  defp focus_procs(state, guid, same, same, opts) do
+    with true <- Keyword.get(opts, :recheck, false),
+         %{auras: auras} when map_size(auras) > 0 <- state.player_info[guid],
+         true <- Procs.watches?(auras, :focus_changed) do
+      fire_player_procs(state, guid, :focus_changed, nil)
+    else
+      _ -> state
+    end
+  end
+
+  defp focus_procs(state, guid, before, after_, _opts) do
     case state.player_info[guid] do
       %{auras: auras} when map_size(auras) > 0 ->
         state =
@@ -8930,7 +8945,7 @@ defmodule BezgelorWorld.Zone.Instance do
         # when Overdrive has just ended at zero energy.
         state
         |> check_builder_watchers(guid, info)
-        |> focus_procs(guid, focus_before, Vital.value(info, Vital.focus()))
+        |> focus_procs(guid, focus_before, Vital.value(info, Vital.focus()), recheck: true)
       end
     end)
   end

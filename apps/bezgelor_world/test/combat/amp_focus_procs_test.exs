@@ -163,6 +163,19 @@ defmodule BezgelorWorld.Combat.AmpFocusProcsTest do
     )
   end
 
+  test "Fury: with Focus unchanged, the regeneration tick still puts on the buff for the current Focus", ctx do
+    slinger = holder(ctx, 1035, @spellslinger, @fury)
+
+    # No Focus change at all: a player who has just chosen the AMP (full Focus, no Focus spells cast).
+    eventually(
+      fn -> has?(ctx, slinger, @fury_intensity) or has?(ctx, slinger, @fury_recovery) end,
+      3_000,
+      "Fury put on no buff without a Focus change; auras: #{inspect(ids(ctx, slinger))}"
+    )
+
+    refute has?(ctx, slinger, @fury_intensity) and has?(ctx, slinger, @fury_recovery)
+  end
+
   test "Desperation: Focus dropping below 15% starts the Focus regeneration and its cooldown", ctx do
     slinger = holder(ctx, 1032, @spellslinger, @desperation)
 
