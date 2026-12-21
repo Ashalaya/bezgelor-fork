@@ -21,8 +21,8 @@ and gives the nearest spot where a player can stand. Run it after every change t
 
 4. Read `report.md` in the `--out` directory. `report.json` holds every unit with its verdict.
 
-Exit 0 means nothing is wrong. Exit 1 means at least one unit is wrong. Exit 2 means a control point failed
-or the check could not run.
+Exit 0 means no new finding. Exit 1 means at least one unit is wrong and not listed in `baseline.json`. Exit 2
+means a control point failed or the check could not run.
 
 `--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
@@ -33,8 +33,24 @@ Git.
 ## When to run it
 
 Run it after every merge that adds or moves units, such as a daily batch or a content pull request. Use
-`--changed-since` with the commit the batch started from. Treat a new unit that is wrong like a failing test:
-correct its position, or record why it is meant to stand there.
+`--changed-since` with the commit the batch started from. Treat a new finding like a failing test: correct the
+unit's position, or record why it is meant to stand there.
+
+## Known findings
+
+`baseline.json` lists the findings that are already known, each by the unit's source file, world, creature,
+position and verdict. A finding listed there does not fail the check; the report still lists it, and its
+"New findings" section lists only the others. The file holds only our own data and the verdicts, no number
+read from the client's map files.
+
+After a unit is fixed, or after a reviewed batch of findings is accepted, write the baseline again for the
+worlds concerned. It replaces the entries of those worlds only:
+
+```sh
+python3 -I tools/placement_check/placement_check.py --world 51 --write-baseline --out .tmp/placement
+```
+
+`--write-baseline` needs whole worlds (`--world` or `--all`). It writes nothing when a control point fails.
 
 ## What it checks
 
@@ -59,6 +75,7 @@ written except the report.
 | floating | The unit is more than 1.0 m above that surface. |
 | sunk | The unit is more than 0.4 m below that surface. |
 | inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
+| inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
 | unknown | The archive could not be read there. |
 

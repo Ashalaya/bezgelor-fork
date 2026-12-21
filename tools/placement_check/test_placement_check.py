@@ -38,10 +38,10 @@ def box(lo, hi, src):
     return [list(t) for t in tris], [src] * 12
 
 
-def patch(*parts):
+def patch(*parts, names=None):
     faces = np.array([t for f, _ in parts for t in f], float)
     ids = np.array([i for _, s in parts for i in s], np.int64)
-    return Patch(faces, ids, {7: 'Art/Prop/crate.m3'})
+    return Patch(faces, ids, names or {7: 'Art/Prop/crate.m3'})
 
 
 def judge(p, pos):
@@ -73,6 +73,15 @@ class Verdicts(unittest.TestCase):
         self.assertIn('crate.m3', why)
         spot = spots(p, (0.0, 0.0, 0.0))[0]
         self.assertGreater(spot[0], 1.0, 'the nearest free spot is off the crate, more than a metre away')
+
+    def test_a_unit_inside_an_invisible_collision_volume_is_told_apart_from_a_prop(self):
+        names = {7: 'Art/Prop/Collision/collision_cube_equal_000.m3', 8: 'Art/Prop/crate.m3'}
+        alone = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7), names=names)
+        self.assertEqual(judge(alone, (0.0, 0.0, 0.0))[0], 'inside a collision volume')
+        both = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7), box((-0.5, 0, -0.5), (0.5, 1, 0.5), 8), names=names)
+        v, why = judge(both, (0.0, 0.0, 0.0))
+        self.assertEqual(v, 'inside a prop', 'a visible prop around the unit still counts as a prop')
+        self.assertIn('crate.m3', why)
 
     def test_a_unit_on_a_crate_floats_over_nothing_but_stands_on_its_top(self):
         p = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7))
@@ -119,6 +128,37 @@ class Units(unittest.TestCase):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0]}
         self.assertEqual(units.key(a), units.key(dict(a, pos=[1.001, 2.0, 3.0])))
         self.assertNotEqual(units.key(a), units.key(dict(a, pos=[1.0, 2.5, 3.0])))
+
+
+class Baseline(unittest.TestCase):
+    def result(self, world, verdict, pos=(1.0, 2.0, 3.0)):
+        return {'source': 'designed_spawns', 'world': world, 'creature': 5, 'pos': list(pos), 'verdict': verdict,
+                'judged': True}
+
+    def test_a_finding_in_the_baseline_is_known_and_a_new_one_is_not(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, 'baseline.json')
+            pc.write_baseline(path, [self.result(51, 'floating'), self.result(51, 'fine', (9, 9, 9))], {51})
+            known = pc.load_baseline(path)
+            self.assertIn(pc.baseline_key(self.result(51, 'floating', (1.001, 2.0, 3.0))), known)
+            self.assertNotIn(pc.baseline_key(self.result(51, 'sunk')), known, 'another verdict is a new finding')
+            self.assertNotIn(pc.baseline_key(self.result(51, 'floating', (1.0, 2.5, 3.0))), known, 'a moved unit')
+            self.assertEqual(len(known), 1, 'a fine unit is not recorded')
+
+    def test_writing_replaces_only_the_worlds_checked(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, 'baseline.json')
+            pc.write_baseline(path, [self.result(51, 'floating'), self.result(22, 'sunk')], {51, 22})
+            pc.write_baseline(path, [], {51})
+            self.assertEqual({k[1] for k in pc.load_baseline(path)}, {22})
+
+    def test_the_baseline_holds_only_our_unit_ids_and_verdicts(self):
+        path = os.path.join(HERE, 'baseline.json')
+        if not os.path.exists(path):
+            self.skipTest('no baseline.json yet')
+        for f in json.load(open(path))['findings']:
+            self.assertEqual(set(f), {'source', 'world', 'creature', 'position', 'verdict'}, f)
+            self.assertIn(f['verdict'], set(pc.VERDICTS) - {'fine'}, f)
 
 
 class Controls(unittest.TestCase):

@@ -103,8 +103,8 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
 * **Placement of units.** After every merge that adds or moves units (a daily batch, a content pull request), run
   `python3 -I tools/placement_check/placement_check.py --changed-since <the commit the batch started from>`. It checks
   every unit we place against the client's floors, walls and props ([tools/placement_check/README.md](tools/placement_check/README.md)).
-  A new unit it reports as wrong counts as a failing test. It needs your own client files (`WILDSTAR_CLIENT_INDEX`),
-  so it does not run on CircleCI.
+  A finding that is not in its baseline (`tools/placement_check/baseline.json`, the known findings) counts as a
+  failing test. It needs your own client files (`WILDSTAR_CLIENT_INDEX`), so it does not run on CircleCI.
 * **Test-only time scale.** `BezgelorCore.TimeScale.scale_ms(:respawn, ms)` shortens creature respawn delays (and
   the period a used quest unit stays used, and a harvest node's respawn) by a factor. It is off by default, it can
   only be above 1 in a `MIX_ENV=test` build, and nothing else is scaled: cast times, combat, cooldowns and

@@ -8,8 +8,9 @@ floats over it, is sunk or stands inside a prop, and the nearest free standing s
 controls.json run first, in every world checked that has some; a world whose control points do not all come out
 as listed is reported as not trusted, and its units are not judged. Writes report.md and report.json in --out.
 
-It says where a player can stand, not whether a player can walk there. Exit 0: nothing wrong; 1: a unit is
-wrong; 2: a control point failed or the check could not run.
+A finding counts only when it is not in baseline.json (the findings already known, by unit and verdict);
+--write-baseline records the findings of the worlds checked there. It says where a player can stand, not
+whether a player can walk there. Exit 0: no new finding; 1: a new finding; 2: a control point failed.
 """
 
 import argparse
@@ -37,7 +38,9 @@ NEAR_SPOT = 0.35
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
-VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'no surface')
+VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')
+# The client's invisible blocking volumes (collision_cube_*, collision_sphere_*): no model a player sees.
+COLLISION_VOLUME = re.compile(r'^collision_', re.I)
 
 
 def suspect(unit, seen):
@@ -51,7 +54,10 @@ def verdict(unit, seen, spot):
     """('fine' | a fault, why): one unit's verdict from what is under it (geometry.look) and its nearest spot."""
     solid = [(n, h) for n, h in seen['inside'] if h >= SLAB]
     if solid and (spot is None or spot[0] > NEAR_SPOT):
-        return 'inside a prop', 'inside %s' % ', '.join(sorted({n for n, _ in solid}))
+        names = sorted({n for n, _ in solid})
+        if all(COLLISION_VOLUME.search(n) for n in names):
+            return 'inside a collision volume', 'inside the invisible %s' % ', '.join(names)
+        return 'inside a prop', 'inside %s' % ', '.join(names)
     floor = seen['floor']
     if floor is None:
         # A heightmap vertex the client flags as empty leaves no triangle; ground lies within reach.
@@ -155,6 +161,34 @@ def _one_world(job):
     return world, run, got
 
 
+def baseline_key(r):
+    """What a known finding is known by: the unit's source file, world, creature, position and verdict (all our
+    own data; nothing read from the client's map files)."""
+    return (r['source'], r['world'], r['creature'], tuple(round(v, 2) for v in r['pos']), r['verdict'])
+
+
+def load_baseline(path):
+    if not os.path.exists(path):
+        return set()
+    return {(f['source'], f['world'], f['creature'], tuple(f['position']), f['verdict'])
+            for f in json.load(open(path))['findings']}
+
+
+def write_baseline(path, results, worlds):
+    """The findings of `results` in `worlds`, replacing the baseline's entries of those worlds."""
+    keep = [k for k in load_baseline(path) if k[1] not in worlds]
+    found = [baseline_key(r) for r in results if r['judged'] and r['verdict'] != 'fine']
+    rows = [{'source': s, 'world': w, 'creature': c, 'position': list(p), 'verdict': v}
+            for s, w, c, p, v in sorted(set(keep) | set(found), key=lambda k: (k[1], k[0], k[2] or 0, k[3], k[4]))]
+    comment = ('Known findings of tools/placement_check, by unit (our own source file, world, creature and position) '
+               'and verdict: a finding listed here does not fail the check. Written by --write-baseline; an entry '
+               'whose unit is fixed is dropped at the next write.')
+    with open(path, 'w') as f:
+        f.write('{"_comment": %s,\n "findings": [\n' % json.dumps(comment))
+        f.write(',\n'.join('  ' + json.dumps(r, sort_keys=True) for r in rows))
+        f.write('\n]}\n')
+
+
 def render(results, control_runs, worlds, mapped, seconds, scope):
     """The Markdown report."""
     lines = ['# Placement check', '',
@@ -162,7 +196,7 @@ def render(results, control_runs, worlds, mapped, seconds, scope):
              'It shows where a player can stand, not whether a player can walk there. Doors are left out. '
              'A unit whose description says it is invisible, a light, a sign, an arrow, a marker or a flyer is '
              'counted but not judged.', '', '## Worlds', '',
-             '| world | units | judged | wrong | unknown | control points |', '|---|---|---|---|---|---|']
+             '| world | units | judged | wrong | of them new | unknown | control points |', '|---|---|---|---|---|---|---|']
     by = collections.defaultdict(list)
     for r in results:
         by[r['world']].append(r)
@@ -175,9 +209,9 @@ def render(results, control_runs, worlds, mapped, seconds, scope):
             ctl = '%d of %d as expected%s' % (sum(c['passed'] for c in cs), len(cs), '' if ok else ': NOT TRUSTED')
         else:
             ctl = 'none: not checked against control points'
-        lines.append('| %d | %d | %d | %d | %d | %s |' % (
+        lines.append('| %d | %d | %d | %d | %d | %d | %s |' % (
             w, len(rs), sum(r['judged'] for r in rs), sum(r['judged'] and r['verdict'] != 'fine' for r in rs),
-            sum(r['verdict'] == 'unknown' for r in rs), ctl))
+            sum(bool(r.get('new')) for r in rs), sum(r['verdict'] == 'unknown' for r in rs), ctl))
     failed = [c for _, cs in control_runs.values() for c in cs if not c['passed']]
     if failed:
         lines += ['', '## Control points that failed', '', '| world | control | expected | got | why |',
@@ -185,7 +219,11 @@ def render(results, control_runs, worlds, mapped, seconds, scope):
         lines += ['| %d | %s | %s | %s | %s |' % (c['world'], c['label'], c['expect'], c['verdict'], c.get('why', ''))
                   for c in failed]
     wrong = [r for r in results if r['judged'] and r['verdict'] != 'fine']
-    lines += ['', '## Units that are wrong (%d)' % len(wrong), '']
+    new = [r for r in wrong if r.get('new')]
+    lines += ['', '## New findings (%d, not in baseline.json)' % len(new), '']
+    lines += ['- world %d, %s, %s %s at %.2f, %.2f, %.2f: %s: %s' % (r['world'], r['id'], r['creature'], r['name'][:50],
+                                                                *r['pos'], r['verdict'], r['why']) for r in new] or ['None.']
+    lines += ['', '## Units that are wrong (%d, known ones included)' % len(wrong), '']
     if wrong:
         lines += ['| world | unit | creature | position (x, y, z) | what is wrong | nearest free spot (x, y, z), distance |',
                   '|---|---|---|---|---|---|']
@@ -217,7 +255,12 @@ def main(argv=None):
     ap.add_argument('--controls', default=os.path.join(HERE, 'controls.json'))
     ap.add_argument('--out', default='.', help='directory for report.md and report.json')
     ap.add_argument('--jobs', type=int, default=1, help='worlds checked at once, one process each (default 1)')
+    ap.add_argument('--baseline', default=os.path.join(HERE, 'baseline.json'))
+    ap.add_argument('--write-baseline', action='store_true',
+                    help="record this run's findings as known (replaces the baseline's entries of the worlds checked)")
     args = ap.parse_args(argv)
+    if args.write_baseline and args.changed_since:
+        ap.error('--write-baseline needs whole worlds (--world or --all), not --changed-since')
     if not args.index or not os.path.exists(args.index):
         ap.error('--index (or WILDSTAR_CLIENT_INDEX): the client ClientData.index of build 16042 is needed')
 
@@ -253,6 +296,9 @@ def main(argv=None):
         results += [dict(u, name=names.get(u['creature'], ''), verdict='unknown', judged=False,
                          why='the client has no map of world %d' % w) for u in todo if u['world'] == w]
     seconds = time.monotonic() - started
+    known = load_baseline(args.baseline)
+    for r in results:
+        r['new'] = bool(r['judged'] and r['verdict'] != 'fine' and baseline_key(r) not in known)
 
     os.makedirs(args.out, exist_ok=True)
     report = render(results, control_runs, worlds, mapped, seconds, scope_text)
@@ -261,11 +307,14 @@ def main(argv=None):
                'controls': {str(w): cs for w, (_, cs) in control_runs.items()}},
               open(os.path.join(args.out, 'report.json'), 'w'), indent=1, default=float)
     wrong = sum(r['judged'] and r['verdict'] != 'fine' for r in results)
+    new = sum(r['new'] for r in results)
     failed = any(not ok for ok, _ in control_runs.values())
-    print('%d units in %d worlds, %d wrong, %d unknown; control points %s; %.0f s; %s' % (
-        len(results), len(worlds), wrong, sum(r['verdict'] == 'unknown' for r in results),
+    if args.write_baseline and not failed:
+        write_baseline(args.baseline, results, mapped)
+    print('%d units in %d worlds, %d wrong (%d new), %d unknown; control points %s; %.0f s; %s' % (
+        len(results), len(worlds), wrong, new, sum(r['verdict'] == 'unknown' for r in results),
         'failed' if failed else 'passed' if control_runs else 'none', seconds, os.path.join(args.out, 'report.md')))
-    return 2 if failed else 1 if wrong else 0
+    return 2 if failed else 1 if new and not args.write_baseline else 0
 
 
 if __name__ == '__main__':
