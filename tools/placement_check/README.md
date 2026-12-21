@@ -1,0 +1,97 @@
+# Placement check
+
+Checks the units the project places itself against the client's own floors, walls and props. For each unit it
+reports whether the unit floats over its floor, is sunk into it, stands inside a prop or has no surface under it,
+and gives the nearest spot where a player can stand. Run it after every change that places units. See
+[When to run it](#when-to-run-it).
+
+## Run it
+
+1. Use Python 3.11 or newer with NumPy (`tools/traversal/requirements.txt`).
+2. Point `WILDSTAR_CLIENT_INDEX` at the `ClientData.index` of your own build 16042 client. The matching
+   `ClientData.archive` must be beside it.
+3. Check one world, several worlds, or all of them:
+
+   ```sh
+   export WILDSTAR_CLIENT_INDEX="$XDG_DATA_HOME/bezgelor/client/Patch/ClientData.index"
+   python3 -I tools/placement_check/placement_check.py --world 51 --out .tmp/placement
+   python3 -I tools/placement_check/placement_check.py --all --jobs 6 --out .tmp/placement
+   python3 -I tools/placement_check/placement_check.py --changed-since origin/main --out .tmp/placement
+   ```
+
+4. Read `report.md` in the `--out` directory. `report.json` holds every unit with its verdict.
+
+Exit 0 means nothing is wrong. Exit 1 means at least one unit is wrong. Exit 2 means a control point failed
+or the check could not run.
+
+`--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
+two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
+
+The check needs the client files, so it cannot run on CircleCI. Keep the client files and the reports out of
+Git.
+
+## When to run it
+
+Run it after every merge that adds or moves units, such as a daily batch or a content pull request. Use
+`--changed-since` with the commit the batch started from. Treat a new unit that is wrong like a failing test:
+correct its position, or record why it is meant to stand there.
+
+## What it checks
+
+It reads these units:
+
+* `designed_spawns.json`
+* `designed_scenery.json`
+* every event of `designed_live_event_spawns.json`
+* the new positions in `designed_spawn_moves.json`
+* every unit with a creature and a position in `instances/*.json`, such as spawns, doors, entrances and totems
+
+It does not read the captured world (`creature_spawns.json`) or the client's own rows.
+
+For each unit it reads the scene around the unit from the client archive, using the readers of
+`tools/traversal`. The scene holds the terrain, the collision mesh of every placed prop and every sector of
+every placed building. Doors are left out, because their open and shut states differ. Nothing is extracted or
+written except the report.
+
+| Verdict | Meaning |
+|---|---|
+| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it. |
+| floating | The unit is more than 1.0 m above that surface. |
+| sunk | The unit is more than 0.4 m below that surface. |
+| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
+| no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
+| unknown | The archive could not be read there. |
+
+A free standing spot is a surface of at most 45 degrees, not inside a prop, with 1.8 m of headroom, within
+6 m of the unit.
+
+A unit is counted but not judged when its Creature2 description says it is invisible, a trigger, a light, a
+sign, an arrow, a marker, a barrier, a hologram projector, flying or hovering.
+
+## Control points
+
+`controls.json` lists positions of our own units with the verdict the check must give for each. In every world
+the check covers, the control points of that world run first. If any comes out differently, the world is
+reported as not trusted and none of its units are judged. The report lists which worlds were checked against
+control points and which were not.
+
+The file holds only positions from our own data and the expected verdicts. It holds no number read from the
+client's map files. To add a control point, take a unit whose verdict is known, for example from a position
+that was fixed after a report from a test, and add both its old and its new position.
+
+## Limits
+
+* A free spot shows where a player can stand, not that a player can walk there. `tools/traversal/world_trace.py`
+  checks a walk.
+* Units meant to float, such as a balloon or a flying creature, are reported as floating unless their
+  description says so.
+* A prop with an open collision mesh can give a wrong inside or outside answer.
+* Several worlds share a map. The check reads the map of the unit's world.
+
+## Tests
+
+```sh
+python3 -I -m unittest discover -s tools/placement_check -v
+```
+
+Without `WILDSTAR_CLIENT_INDEX`, only the control-point test is skipped.

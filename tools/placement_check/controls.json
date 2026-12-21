@@ -1,0 +1,22 @@
+{
+  "_comment": "Control points of tools/placement_check: positions of units of our own data with the verdict the check must give there (fine, floating, sunk, inside a prop, no surface). A world is trusted only when all of its control points come out as listed. Only our own positions and the expected verdicts are kept here, no number read from the client's map files.",
+  "controls": [
+    {"world": 51, "creature": 67511, "label": "Thayd, Home Delivery Clerk before 86eb37b8b", "position": [3745.33, -837.962, -1654.21], "expect": "floating"},
+    {"world": 51, "creature": 70909, "label": "Thayd, Snowblower Stoppage receiver before 86eb37b8b", "position": [3739.52, -835.906, -1632.87], "expect": "floating"},
+    {"world": 51, "creature": 70902, "label": "Thayd, Snowblower suit (Illium's id) before 86eb37b8b", "position": [3738.8, -836.456, -1630.93], "expect": "floating"},
+    {"world": 51, "creature": 72523, "label": "Thayd, Snowblower suit before 86eb37b8b", "position": [3732.8, -836.456, -1630.93], "expect": "floating"},
+    {"world": 51, "creature": 72417, "label": "Thayd, Plushie Department Manager before 86eb37b8b", "position": [3727.24, -835.623, -1631.52], "expect": "floating"},
+    {"world": 51, "creature": 72264, "label": "Thayd, Cheer Coordinator before 86eb37b8b", "position": [3710.53, -834.616, -1637.32], "expect": "floating"},
+    {"world": 51, "creature": 72518, "label": "Thayd, Potential Customer Acquisitor before 86eb37b8b", "position": [3700.11, -834.357, -1643.55], "expect": "floating"},
+    {"world": 51, "creature": 67507, "label": "Thayd, Brox before 86eb37b8b", "position": [3744.45, -837.42, -1661.4], "expect": "floating"},
+    {"world": 51, "creature": 67865, "label": "Thayd, Sweet Tooth Sinsira as captured, before her move", "position": [3745.176, -835.6817, -1640.167], "expect": "floating"},
+    {"world": 51, "creature": 67511, "label": "Thayd, Home Delivery Clerk since 86eb37b8b", "position": [3745.33, -840.5, -1654.21], "expect": "fine"},
+    {"world": 51, "creature": 70909, "label": "Thayd, Snowblower Stoppage receiver since 86eb37b8b", "position": [3739.52, -838.598, -1632.87], "expect": "fine"},
+    {"world": 51, "creature": 72523, "label": "Thayd, Snowblower suit since 86eb37b8b", "position": [3732.8, -838.483, -1630.93], "expect": "fine"},
+    {"world": 51, "creature": 72417, "label": "Thayd, Plushie Department Manager since 86eb37b8b", "position": [3727.24, -838.267, -1631.52], "expect": "fine"},
+    {"world": 51, "creature": 72264, "label": "Thayd, Cheer Coordinator since 86eb37b8b", "position": [3710.53, -837.448, -1637.32], "expect": "fine"},
+    {"world": 51, "creature": 72518, "label": "Thayd, Potential Customer Acquisitor since 86eb37b8b", "position": [3700.11, -837.929, -1643.55], "expect": "fine"},
+    {"world": 51, "creature": 67507, "label": "Thayd, Brox since 86eb37b8b", "position": [3744.45, -840.656, -1661.4], "expect": "fine"},
+    {"world": 51, "creature": 67865, "label": "Thayd, Sweet Tooth Sinsira after her move", "position": [3745.176, -839.33, -1640.167], "expect": "fine"}
+  ]
+}

@@ -1,0 +1,272 @@
+"""Check the units the project places against the client's own floors, walls and props.
+
+usage: python -I tools/placement_check/placement_check.py --index ClientData.index
+           (--world N ... | --all | --changed-since REF) [--out DIR]
+
+For every unit of ours (tools/placement_check/units.py) in the chosen worlds: the floor under it, whether it
+floats over it, is sunk or stands inside a prop, and the nearest free standing spot. The control points of
+controls.json run first, in every world checked that has some; a world whose control points do not all come out
+as listed is reported as not trusted, and its units are not judged. Writes report.md and report.json in --out.
+
+It says where a player can stand, not whether a player can walk there. Exit 0: nothing wrong; 1: a unit is
+wrong; 2: a control point failed or the check could not run.
+"""
+
+import argparse
+import collections
+import json
+import math
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import units as placed  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TILE = 128.0
+MARGIN = 14.0
+# Heights over the floor that count: floating above FLOAT, sunk below -SUNK; a prop thinner than SLAB is a floor
+# piece (a rug, a path), not a solid; a unit within NEAR_SPOT of a free spot is not inside anything.
+FLOAT = 1.0
+SUNK = 0.4
+SLAB = 0.6
+NEAR_SPOT = 0.35
+# Units that are not meant to stand on anything, by the words of their Creature2 description.
+NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
+                        r'\bmarker\b|flying|hover', re.I)
+VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'no surface')
+
+
+def suspect(unit, seen):
+    """Whether a unit needs its nearest free spot: one inside a solid, with no floor, or off its floor."""
+    floor = seen['floor']
+    return (any(h >= SLAB for _, h in seen['inside']) or floor is None
+            or not -SUNK <= unit['pos'][1] - floor <= FLOAT)
+
+
+def verdict(unit, seen, spot):
+    """('fine' | a fault, why): one unit's verdict from what is under it (geometry.look) and its nearest spot."""
+    solid = [(n, h) for n, h in seen['inside'] if h >= SLAB]
+    if solid and (spot is None or spot[0] > NEAR_SPOT):
+        return 'inside a prop', 'inside %s' % ', '.join(sorted({n for n, _ in solid}))
+    floor = seen['floor']
+    if floor is None:
+        # A heightmap vertex the client flags as empty leaves no triangle; ground lies within reach.
+        if spot and spot[0] <= 1.7 and abs(spot[2] - unit['pos'][1]) <= 1.2:
+            return 'fine', 'the ground under it is not readable; a standing spot lies %.1f m away' % spot[0]
+        return 'no surface', 'no surface under it within %.1f m above its feet or anywhere below' % 0.6
+    diff = unit['pos'][1] - floor
+    under = 'a prop top' if (seen['floor_source'] or 0) > 0 else 'the floor'
+    if diff > FLOAT:
+        return 'floating', '%.2f m above %s' % (diff, under)
+    if diff < -SUNK:
+        return 'sunk', '%.2f m below %s' % (-diff, under)
+    return 'fine', ''
+
+
+def check_world(geo, world, todo, names):
+    """[result] for the units (or control points) of one world: each with its verdict."""
+    from geometry import Patch, R, look, spots
+    out = []
+    buckets = collections.defaultdict(list)
+    for u in todo:
+        buckets[(math.floor(u['pos'][0] / TILE), math.floor(u['pos'][2] / TILE))].append(u)
+    for (bx, bz), us in sorted(buckets.items()):
+        ys = [u['pos'][1] for u in us]
+        lower = [bx * TILE - MARGIN, min(ys) - 40, bz * TILE - MARGIN]
+        upper = [(bx + 1) * TILE + MARGIN, max(ys) + 40, (bz + 1) * TILE + MARGIN]
+        try:
+            scene, sources, bad = geo.scene(world, lower, upper)
+        except Exception as e:  # the archive could not be read here: every unit of the box is unknown
+            scene, sources, bad = None, {}, [('scene', repr(e))]
+        for u in us:
+            r = dict(u, name=names.get(u['creature'], ''))
+            if scene is None:
+                out.append(dict(r, verdict='unknown', why='no geometry read: %s' % (bad[:1] or 'empty')))
+                continue
+            x, _, z = u['pos']
+            near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
+                    & (scene.low[:, 2] <= z + R) & (scene.high[:, 2] >= z - R))
+            if not near.any():
+                out.append(dict(r, verdict='unknown', why='no geometry within %.0f m' % R))
+                continue
+            patch = Patch(scene.faces[near], scene.ids[near], sources)
+            seen = look(patch, u['pos'])
+            spot = None
+            if suspect(u, seen):
+                found = spots(patch, u['pos'])
+                spot = found[0] if found else None
+            v, why = verdict(u, seen, spot)
+            if bad and v in ('floating', 'sunk', 'no surface'):
+                # a building piece of this box could not be read: the floor under the unit may be the missing one
+                why = 'would be %s (%s), but part of the scene could not be read: %s' % (v, why, bad[0][0].split('/')[-1])
+                v = 'unknown'
+            out.append(dict(r, verdict=v, why=why, floor=seen['floor'], inside=seen['inside'],
+                            spot=[round(c, 2) for c in spot[1:]] if spot else None,
+                            spot_distance=round(spot[0], 2) if spot else None))
+    for r in out:
+        if NOT_JUDGED.search(r.get('name') or '') and r['verdict'] != 'unknown':
+            r['judged'] = False
+        else:
+            r['judged'] = r['verdict'] != 'unknown'
+    return out
+
+
+def creature_names():
+    """Creature2 descriptions from the extracted tables, if there are any (names only make the report readable)."""
+    data = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
+        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
+    path = os.path.join(data, 'creatures.json')
+    if not os.path.exists(path):
+        return {}
+    rows = json.load(open(path))
+    rows = rows.get('creatures', rows) if isinstance(rows, dict) else rows
+    return {r.get('id', r.get('ID')): r.get('description') or '' for r in rows}
+
+
+def run_controls(geo, controls, worlds, names):
+    """{world: (passed, [result])} for the worlds checked that have control points."""
+    out = {}
+    for world in sorted(worlds):
+        mine = [dict(c, id='control:%s' % c['label'], world=world, creature=c.get('creature'), pos=c['position'])
+                for c in controls if c['world'] == world]
+        if not mine:
+            continue
+        results = check_world(geo, world, mine, names)
+        for r in results:
+            r['passed'] = r['verdict'] == r['expect']
+        out[world] = (all(r['passed'] for r in results), results)
+    return out
+
+
+def _one_world(job):
+    """(world, control run or None, results) of one world, in its own reader (a worker process)."""
+    from geometry import Geometry
+    index, world, mine, controls, names = job
+    with Geometry(index) as geo:
+        run = run_controls(geo, controls, {world}, names).get(world)
+        got = check_world(geo, world, mine, names)
+    if run is not None and not run[0]:
+        for r in got:
+            r['judged'] = False
+    return world, run, got
+
+
+def render(results, control_runs, worlds, mapped, seconds, scope):
+    """The Markdown report."""
+    lines = ['# Placement check', '',
+             'Scope: %s. %d units in %d worlds, %.0f s.' % (scope, len(results), len(worlds), seconds), '',
+             'It shows where a player can stand, not whether a player can walk there. Doors are left out. '
+             'A unit whose description says it is invisible, a light, a sign, an arrow, a marker or a flyer is '
+             'counted but not judged.', '', '## Worlds', '',
+             '| world | units | judged | wrong | unknown | control points |', '|---|---|---|---|---|---|']
+    by = collections.defaultdict(list)
+    for r in results:
+        by[r['world']].append(r)
+    for w in sorted(worlds):
+        rs = by[w]
+        if w not in mapped:
+            ctl = 'no map in the client'
+        elif w in control_runs:
+            ok, cs = control_runs[w]
+            ctl = '%d of %d as expected%s' % (sum(c['passed'] for c in cs), len(cs), '' if ok else ': NOT TRUSTED')
+        else:
+            ctl = 'none: not checked against control points'
+        lines.append('| %d | %d | %d | %d | %d | %s |' % (
+            w, len(rs), sum(r['judged'] for r in rs), sum(r['judged'] and r['verdict'] != 'fine' for r in rs),
+            sum(r['verdict'] == 'unknown' for r in rs), ctl))
+    failed = [c for _, cs in control_runs.values() for c in cs if not c['passed']]
+    if failed:
+        lines += ['', '## Control points that failed', '', '| world | control | expected | got | why |',
+                  '|---|---|---|---|---|']
+        lines += ['| %d | %s | %s | %s | %s |' % (c['world'], c['label'], c['expect'], c['verdict'], c.get('why', ''))
+                  for c in failed]
+    wrong = [r for r in results if r['judged'] and r['verdict'] != 'fine']
+    lines += ['', '## Units that are wrong (%d)' % len(wrong), '']
+    if wrong:
+        lines += ['| world | unit | creature | position (x, y, z) | what is wrong | nearest free spot (x, y, z), distance |',
+                  '|---|---|---|---|---|---|']
+        for r in sorted(wrong, key=lambda r: (r['world'], r['id'])):
+            spot = r.get('spot')
+            lines.append('| %d | %s | %s %s | %.2f, %.2f, %.2f | %s: %s | %s |' % (
+                r['world'], r['id'], r['creature'], r['name'][:50], *r['pos'], r['verdict'], r['why'],
+                '%.2f, %.2f, %.2f (%.1f m)' % (*spot, r['spot_distance']) if spot else 'none within 6 m'))
+    else:
+        lines.append('None.')
+    unknown = [r for r in results if r['verdict'] == 'unknown']
+    if unknown:
+        lines += ['', '## Units the check could not read (%d)' % len(unknown), '']
+        lines += ['- world %d, %s (%s): %s' % (r['world'], r['id'], r['creature'], r['why']) for r in unknown[:50]]
+        if len(unknown) > 50:
+            lines.append('- and %d more (report.json)' % (len(unknown) - 50))
+    return '\n'.join(lines) + '\n'
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--index', default=os.environ.get('WILDSTAR_CLIENT_INDEX'),
+                    help='ClientData.index of build 16042 (default: WILDSTAR_CLIENT_INDEX)')
+    scope = ap.add_mutually_exclusive_group(required=True)
+    scope.add_argument('--world', type=int, nargs='+', help='the worlds to check')
+    scope.add_argument('--all', action='store_true', help='every world we place units in')
+    scope.add_argument('--changed-since', metavar='REF',
+                       help='only the units added or moved since git commit REF (a batch: the main it started from)')
+    ap.add_argument('--controls', default=os.path.join(HERE, 'controls.json'))
+    ap.add_argument('--out', default='.', help='directory for report.md and report.json')
+    ap.add_argument('--jobs', type=int, default=1, help='worlds checked at once, one process each (default 1)')
+    args = ap.parse_args(argv)
+    if not args.index or not os.path.exists(args.index):
+        ap.error('--index (or WILDSTAR_CLIENT_INDEX): the client ClientData.index of build 16042 is needed')
+
+    from geometry import Geometry
+    started = time.monotonic()
+    every = placed.collect(placed.working_tree())
+    if args.changed_since:
+        before = {placed.key(u) for u in placed.collect(placed.at_commit(args.changed_since))}
+        todo = [u for u in every if placed.key(u) not in before]
+        scope_text = 'units added or moved since %s' % args.changed_since
+    elif args.all:
+        todo, scope_text = every, 'every unit we place'
+    else:
+        todo = [u for u in every if u['world'] in args.world]
+        scope_text = 'worlds %s' % ', '.join(map(str, args.world))
+    worlds = set(args.world or []) | {u['world'] for u in todo}
+    controls = json.load(open(args.controls))['controls']
+    names = creature_names()
+
+    with Geometry(args.index) as geo:
+        mapped = {w for w in worlds if geo.mapped(w)}
+    jobs = [(args.index, w, [u for u in todo if u['world'] == w], [c for c in controls if c['world'] == w], names)
+            for w in sorted(mapped, key=lambda w: -sum(u['world'] == w for u in todo))]
+    if args.jobs > 1 and len(jobs) > 1:
+        import multiprocessing
+        with multiprocessing.get_context('spawn').Pool(min(args.jobs, len(jobs))) as pool:
+            done = pool.map(_one_world, jobs, chunksize=1)
+    else:
+        done = [_one_world(job) for job in jobs]
+    control_runs = {w: run for w, run, _ in done if run is not None}
+    results = [r for _, _, got in done for r in got]
+    for w in sorted(worlds - mapped):
+        results += [dict(u, name=names.get(u['creature'], ''), verdict='unknown', judged=False,
+                         why='the client has no map of world %d' % w) for u in todo if u['world'] == w]
+    seconds = time.monotonic() - started
+
+    os.makedirs(args.out, exist_ok=True)
+    report = render(results, control_runs, worlds, mapped, seconds, scope_text)
+    open(os.path.join(args.out, 'report.md'), 'w').write(report)
+    json.dump({'scope': scope_text, 'seconds': round(seconds, 1), 'results': results,
+               'controls': {str(w): cs for w, (_, cs) in control_runs.items()}},
+              open(os.path.join(args.out, 'report.json'), 'w'), indent=1, default=float)
+    wrong = sum(r['judged'] and r['verdict'] != 'fine' for r in results)
+    failed = any(not ok for ok, _ in control_runs.values())
+    print('%d units in %d worlds, %d wrong, %d unknown; control points %s; %.0f s; %s' % (
+        len(results), len(worlds), wrong, sum(r['verdict'] == 'unknown' for r in results),
+        'failed' if failed else 'passed' if control_runs else 'none', seconds, os.path.join(args.out, 'report.md')))
+    return 2 if failed else 1 if wrong else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
