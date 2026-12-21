@@ -253,6 +253,19 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
 
         assert Creatures.engaged(cull) == Creatures.engaged_walk(walk), "engaged differs at tick #{n}"
 
+        # Void Slip asks the fighters only (`Creatures.forget/2`): nobody else has a threat list.
+        listed = for {g, c} <- cull.creatures, c.ai.threat_table != %{}, do: {g, c.ai}
+
+        for {g, ai} <- listed, not Map.has_key?(cull.active, g) do
+          flunk("creature #{g} (#{ai.state}) has a threat list and is no fighter at tick #{n}")
+        end
+
+        units = for {_, ai} <- listed, {unit, _} <- ai.threat_table, uniq: true, do: unit
+
+        for unit <- units do
+          assert_forgotten(cull, unit, "at tick #{n}")
+        end
+
         # The input of this tick, before it: its indexes are what a rebuild gives (checked every tick: the
         # divergence first shows at a tick the periodic check skips).
         assert Creatures.index_consistent?(sts.cull), "the culled set's input index differs from a rebuild at tick #{n}"
@@ -313,6 +326,17 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     simulate(String.to_integer(System.get_env("TICK_SIM_SECONDS", "3600")))
   end
 
+  # Dropping `unit` from the fighters' threat lists leaves every creature as dropping it from everyone's does
+  # (a set without the fighters' index is walked), and nobody keeps it.
+  defp assert_forgotten(cs, unit, at) do
+    forgotten = Creatures.forget(cs, unit)
+    walked = Creatures.forget(%{cs | active: nil, autonomous: nil}, unit)
+    assert forgotten.creatures == walked.creatures, "dropping #{unit} differs from a walk #{at}"
+    on_list? = fn {_, c} -> Map.has_key?(c.ai.threat_table, unit) end
+    refute Enum.any?(forgotten.creatures, on_list?), "#{unit} is still on a list #{at}"
+    forgotten
+  end
+
   # One creature standing, one player at `distance` metres along x.
   defp one_pair(distance, player_extra \\ %{}) do
     cs = Creatures.new(@world)
@@ -369,6 +393,61 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
         walk = Creatures.tick(cs, players, t, idle: true, mode: :walk, seed: true)
         cull = Creatures.tick(cs, players, t, idle: true, mode: :relevant, seed: true)
         assert elem(walk, 0).creatures == elem(cull, 0).creatures, "differs at offset #{offset}"
+      end
+    end
+  end
+
+  describe "the threat lists (Void Slip, a threat transfer)" do
+    # A fighter with players 1 and 2 on its list, one with player 2 only, one on its way home that still
+    # lists player 1, and one that stands.
+    defp four do
+      now = System.monotonic_time(:millisecond)
+
+      {cs, [both, other, home, idle]} =
+        Enum.reduce(0..3, {Creatures.new(@world), []}, fn n, {cs, guids} ->
+          {{:ok, guid}, cs} = Creatures.spawn(cs, 1, {3000.0 + n * 50.0, 0.0, 3000.0})
+          {cs, guids ++ [guid]}
+        end)
+
+      cs =
+        for {guid, player} <- [{both, 1}, {both, 2}, {other, 2}, {home, 1}], reduce: cs do
+          cs -> Creatures.damage(cs, guid, player, 1, now) |> elem(1)
+        end
+
+      cs = Creatures.update(cs, home, &%{&1 | ai: AI.start_evade(&1.ai)})
+      {cs, %{both: both, other: other, home: home, idle: idle}}
+    end
+
+    defp listed(cs, guid), do: cs.creatures[guid].ai.threat_table |> Map.keys() |> Enum.sort()
+
+    test "a player is dropped from every list, a fighter's and that of one on its way home" do
+      {cs, at} = four()
+      assert {listed(cs, at.both), listed(cs, at.other)} == {[1, 2], [2]}
+      assert {listed(cs, at.home), listed(cs, at.idle)} == {[1], []}
+
+      forgotten = assert_forgotten(cs, 1, "with four creatures")
+      assert {listed(forgotten, at.both), listed(forgotten, at.other)} == {[2], [2]}
+      assert {listed(forgotten, at.home), listed(forgotten, at.idle)} == {[], []}
+      assert Creatures.index_consistent?(forgotten)
+
+      # Nobody lists player 3: nothing changes.
+      assert Creatures.forget(cs, 3) == cs
+    end
+
+    test "a threat transfer reaches a creature that fights, not one that stands or was killed by the hit" do
+      {cs, at} = four()
+      now = System.monotonic_time(:millisecond)
+      threat = cs.creatures[at.other].ai.threat_table[2]
+
+      cs = Creatures.transfer_threat(cs, at.other, 3, 25, now)
+      cs = Creatures.transfer_threat(cs, at.other, 2, 25, now)
+      assert cs.creatures[at.other].ai.threat_table == %{2 => threat + 25, 3 => 25}
+
+      {{:ok, :killed, _}, cs} = Creatures.damage(cs, at.both, 1, 100_000_000, now)
+
+      for guid <- [at.both, at.idle] do
+        assert Creatures.transfer_threat(cs, guid, 3, 25, now) == cs
+        assert listed(cs, guid) == []
       end
     end
   end
