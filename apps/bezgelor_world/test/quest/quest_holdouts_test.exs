@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
-  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.{CreatureViewers, DesignedSpawns}
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
@@ -129,6 +129,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       assert %{initial_spawn_time: 3_000, max_time_between_waves: 35_000, max_event_time: 180_000} =
                QuestHoldouts.get(@dusk_step)
+    end
+
+    test "the unit a holdout is started with stands in its world: captured, or placed by the generator" do
+      for %{start: {how, starter}} = h <- QuestHoldouts.all(), how in [:use, :talk] do
+        captured =
+          case Store.get_creature_spawns(h.world) do
+            {:ok, zone} ->
+              Enum.any?(
+                Map.get(zone, :creature_spawns, []) ++ Map.get(zone, :object_spawns, []),
+                &(&1.creature_id == starter)
+              )
+
+            :error ->
+              false
+          end
+
+        assert captured or
+                 Enum.any?(DesignedSpawns.for_world(h.world), &(&1.creature_id == starter)),
+               "#{h.name}: #{starter} stands nowhere in world #{h.world}"
+      end
     end
 
     test "every world with a holdout runs the script" do
