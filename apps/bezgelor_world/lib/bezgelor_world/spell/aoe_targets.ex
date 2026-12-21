@@ -57,8 +57,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   A spell with no row, or a count of 0, takes every unit as before.
 
-  A spell whose base names an AoE TargetGroup of factions is for the units of those
-  (`@aoe_groups`), whatever its mechanic's flags.
+  A spell whose base names an AoE TargetGroup (of factions, of creatures, or of groups) is for the units
+  of those (`@aoe_groups`), whatever its mechanic's flags.
 
   A cast placed at a point with no telegraph (a ground cast, the casts it proxies at its point, a
   trap's spell: the cast's `ground_position`) takes its telegraph targets from the constraints
@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @target_type_self 2
 
   # Spell4 => the TargetGroup its Spell4Base `targetGroupIdAoeGroup` names. The extracted Spell4Base has no
-  # such column (`tools` prints it from the client's table), so the ones read here are written out. A group is
+  # such column (read from the client's Spell4Base table), so the ones read here are written out. A group is
   # of Creature2 ids (type 1), of Faction2 ids (type 3) or of other groups (type 11).
   #   * Plushie Cannon 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088):
   #     group 2329, the Ascendancy factions; its ally mechanic would leave them out.
@@ -138,11 +138,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   @typedoc "Whom an area spell's limit counts."
   @type disposition ::
-          :foes
-          | :allies
-          | :any
-          | {:factions, [non_neg_integer()]}
-          | {:group, [non_neg_integer()], [non_neg_integer()]}
+          :foes | :allies | :any | {:group, [non_neg_integer()], [non_neg_integer()]}
 
   @doc """
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
@@ -244,7 +240,6 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     do: SupportEffects.healable?(unit, caster) or Prerequisite.met?(11_463, unit)
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
-  defp for?({:factions, ids}, unit, _caster, _can_hurt), do: Map.get(unit, :faction) in ids
 
   defp for?({:group, factions, creatures}, unit, _caster, _can_hurt),
     do: Map.get(unit, :faction) in factions or Map.get(unit, :creature_id) in creatures

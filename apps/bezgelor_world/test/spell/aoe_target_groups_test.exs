@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Spell.AoeTargetGroupsTest do
     {78_059, @players, []},
     {80_273, @players, []},
     {83_443, @players, [68_922]},
-    {83_380, @players, []}
+    {83_380, @players, []},
+    # Plushie Cannon (Creative Marketing): the Ascendancy's factions, as before.
+    {31_757, [819, 820, 821, 881], []}
   ]
 
   test "each of the mall's listed spells is for the members of its group" do

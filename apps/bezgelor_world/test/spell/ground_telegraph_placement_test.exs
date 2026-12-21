@@ -186,8 +186,47 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
       for {row, position} <- placed do
         at_point? = Bitwise.band(flags(row), 0xA) != 0 or flags(row) == 0 or reticle?(row)
         expected = if at_point?, do: point, else: @pos
-        assert position == expected, "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
+
+        assert position == expected,
+               "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
       end
     end
+  end
+
+  test "the warplot Orbital Laser's three circles are at the point, none at the caster" do
+    {:ok, laser} = Store.get(:spells, 40_557)
+    thrower = player(0x2000_0001, 1, @pos)
+    point = at(60.0)
+
+    telegraphs = Caster.telegraphs(laser, thrower, point)
+    assert length(telegraphs) == 3
+
+    assert Enum.all?(telegraphs, &(&1.position == point)),
+           inspect(Enum.map(telegraphs, & &1.position))
+  end
+
+  test "a unit in several circles of one ground cast at the point is hit once" do
+    caster = player(0x2000_0001, 1, @pos)
+    target = creature(0x4000_0021, at(15.0), @hostile, 22_373)
+
+    for id <- [32_640, 40_557] do
+      {state, actions} = run(id, caster, [target], at(15.0))
+      all = actions ++ later_actions(state, actions, caster, [target])
+
+      hits =
+        Enum.count(all, fn
+          {:impact, _ms, guid, _effects, _} -> guid == target.guid
+          {:damage, guid, _, _} -> guid == target.guid
+          _ -> false
+        end)
+
+      assert hits <= 1, "Spell4 #{id}: #{hits} hits on one unit"
+    end
+  end
+
+  defp later_actions(state, actions, caster, units) do
+    for {:schedule, ms, id} <- actions,
+        action <- elem(Caster.execute(state, id, caster, 1_000 + ms, world([caster | units])), 1),
+        do: action
   end
 end

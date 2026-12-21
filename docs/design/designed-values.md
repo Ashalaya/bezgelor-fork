@@ -9667,6 +9667,14 @@ stated.
   among them the thrown potions 35169 to 35182, the soldier grenades 60793 and 60832, Rotten Egg Toss 72383
   and 72636, Voidspring 39134 and Tether Mine 38860). Where: `Spell.Caster.telegraphs/3`. Status: client
   (the grouping), designed (where a row the client does not place hits; the reticle's rows at the point).
+  The evidence for the reticle rule beyond the potions: the warplot Orbital Laser strikes (40557, 40615,
+  44121 and their tiers, range 100 m) have three 39 m circles, rows 2568 (flags 0x120, target flag 1), 2569
+  and 2570 (target flag 2), so only the reticle row lay at the caster and the strike also covered the 39 m
+  round whoever fired it; "Q6265 throw red ember grenade" 32640 has the same pairing, 11022 (0x100, flag 1)
+  and 11136 (flag 8), both 10 m. Not settled: Eldan Beacon (56441, 56456, 56457, 56460 to 56465) has a
+  single 40 m reticle row and a 40 m range, so its circle could also be a range ring; it follows the general
+  rule here. 242 of the 281 spells with such a row are ground spells (target type 4), and 117 of those
+  change place.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
