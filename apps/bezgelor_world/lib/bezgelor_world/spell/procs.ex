@@ -77,6 +77,9 @@ defmodule BezgelorWorld.Spell.Procs do
   | 50 | the holder took a critical direct hit (fired with 146, `Zone.Instance`) | "Taking critical damage restores ? Dash Token" (Reflexive Actions, direct hits: group 333). Only it listens (`@took_critical_damage_amps`); a deprecated Spellslinger row and a Stalker milestone stay off |
   | 115 | a hit took the holder's last shield (`Zone.Instance`, a player's shield going from above 0 to 0; the other unit is the attacker) | the internal names: "Stalker - Explosive Shields - Milestone", the item specials "Resurgence" and "Counterlash"; the AMP's tooltip: "When your shields become depleted, you apply a ... Snare to ? foes within ?m" (Feedback). Only it listens (`@shield_depleted_amps`) |
   | 103 | the holder spent its class resource (fired for a paid Actuator cost, `Zone.Instance`; the source is the spell that paid) | the internal names: Esper "Concentration", Spellslinger "Surge Engine", Engineer "Primal Conduit" and "Disequilibrium" milestones (all deprecated or old); the AMP's tooltip: "Consuming an Actuator grants an Empower" (Core Damage). Only it listens (`@actuators_consumed_amps`). Running on Empty's row stays off: its effect is ModifySpell rows the server does not run yet |
+  | 150 / 152 | the holder's Focus changed / went down (`Zone.Instance`: a paid cost, a spell's change, regeneration) | every row on them reads Focus (vital 15) in its conditions: the rune specials "Life Force" (150, Focus at least / below 30%) and "Reserve Capacitor" (150, below 30%), the crafted item specials on 152 (Focus between 70-75%, 45-50%, 20-25%: a drop through the band), the Medic and Spellslinger Insight rows (152, Focus below 100%); the AMPs' tooltips: "While at or above ? Focus gain 5% Intensity. While below ? Focus gain 0.1% Focus Recovery" (Fury: two rows on 150, Focus at least / below 50%, each buff lasting while its caster persistence holds), "When your Focus drops below ?, generate 150 Focus every ?s for 8s. Can only occur every 120s" (Desperation, 152: Focus below 15% and not under its 120 s cooldown 61168). Only the two AMPs listen (`@focus_changed_amps`, `@focus_spent_amps`); a Fury buff already on or one its own persistence would take off at once is not cast again (as on trigger 40) |
+  | 95 | the holder's Resource1 went up through a spell (`Zone.Instance`): the Esper's Psi Points, the Warrior's Kinetic Energy | the AMPs' tooltips: "Building Kinetic Energy grants you an Empower and a Defense for 5s" (Kinetic Amplifier, its row's 1 s window being the "Can only occur every" of the tooltip), True Sight (Esper). Only these two AMPs listen |
+  | 29 | the holder gained an aura (`Zone.Instance`, any caster; the source is the aura's spell) | Void Stone's tooltip: "Entering the Void or casting Gather Focus conjures a Void Stone" (row 138494, filter group 739: exactly the Void Slip and Gather Focus buffs of Spell4Aura); the old Esper Bulwark milestone names Phantasmal Armor's group 244. Only Void Stone listens (`@aura_gained_amps`); the Esper rune set and the deprecated milestone stay off |
   | 2 | the holder (or its pet) killed a player (`Zone.Instance`; a duel's defeat is none) | the AMPs' tooltips: "Killing a player grants an Empower" (Antigen Isolation), "Killing an enemy player restores 10 Spell Power" (Headhunter); the PvP item set "BEAX" and the crafted shoulder specials. Only the two AMPs listen (`@killed_player_amps`) |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
@@ -173,6 +176,9 @@ defmodule BezgelorWorld.Spell.Procs do
   @shield_depleted 115
   @actuators_consumed 103
   @killed_player 2
+  @focus_changed 150
+  @focus_spent 152
+  @aura_gained 29
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -498,6 +504,21 @@ defmodule BezgelorWorld.Spell.Procs do
     # Spellslinger, Headhunter: "Killing an enemy player restores 10 Spell Power" (row 136386)
     56_655
   ]
+  @focus_changed_amps [
+    # Spellslinger, Fury: "While at or above ? Focus gain 5% Intensity. While below ? Focus gain 0.1% Focus
+    # Recovery" (rows 208443 -> 57779 at Focus >= 50%, 228895 -> 87506 below 50%)
+    57_772
+  ]
+  @focus_spent_amps [
+    # Spellslinger, Desperation: "When your Focus drops below ?, generate 150 Focus every ?s for 8s. Can only
+    # occur every 120s" (row 148806 -> 61166, Focus below 15%, not under the cooldown fluff 61168)
+    56_703
+  ]
+  @aura_gained_amps [
+    # Spellslinger, Void Stone: "Entering the Void or casting Gather Focus conjures a Void Stone" (row 138494
+    # -> 57817, which gives the item 35236 unless the player has one; filter group 739)
+    57_803
+  ]
   @only_spells %{
     @attack_deflected => @deflected_amps,
     @took_crit => @took_crit_amps,
@@ -531,7 +552,12 @@ defmodule BezgelorWorld.Spell.Procs do
     @shield_depleted => @shield_depleted_amps,
     @actuators_consumed => @actuators_consumed_amps,
     @killed_player => @killed_player_amps,
-    @resource_gained => [57_786],
+    @focus_changed => @focus_changed_amps,
+    @focus_spent => @focus_spent_amps,
+    @aura_gained => @aura_gained_amps,
+    # True Sight (Esper) and Kinetic Amplifier (Warrior: "Building Kinetic Energy grants you an Empower and a
+    # Defense for 5s", row 141706 -> 60877)
+    @resource_gained => [57_786, 59_051],
     @moved => [57_745],
     @stopped => [57_745]
   }
@@ -651,6 +677,9 @@ defmodule BezgelorWorld.Spell.Procs do
       shield_depleted: @shield_depleted,
       actuators_consumed: @actuators_consumed,
       killed_player: @killed_player,
+      focus_changed: @focus_changed,
+      focus_spent: @focus_spent,
+      aura_gained: @aura_gained,
       heal_landed: @spell_landed
     }
 
@@ -734,7 +763,9 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.filter(&(Auras.proc_ready?(&1, now) and source_matches?(trigger, &1.proc, source)))
     |> Enum.reject(&source_excluded?(&1, source))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
-    |> Enum.filter(&(trigger != :health_changed or worth_casting?(&1, auras, holder, other, met?, now)))
+    |> Enum.filter(
+      &(trigger not in [:health_changed, :focus_changed] or worth_casting?(&1, auras, holder, other, met?, now))
+    )
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
 
@@ -890,8 +921,9 @@ defmodule BezgelorWorld.Spell.Procs do
   def proc_target(%{proc: %{target: t}}, _holder, other) when t in @targets_other and is_integer(other), do: other
   def proc_target(_aura, holder, _other), do: holder
 
-  # A health proc casts its spell only when that changes something (designed; the client tables say
-  # nothing about how often the server ran these checks):
+  # A health or Focus proc casts its spell only when that changes something (designed; the client tables
+  # say nothing about how often the server ran these checks). Fury's two buffs (57779, 87506) last until
+  # their caster persistence (Focus at least / below 50%) fails, like the health buffs below:
   #
   #   * not while the holder already has the spell's lasting aura (no end) from the same caster.
   #     Superiority (57013), Brutality Mastery (60812), Energy Pulse's pulse (79284) and the Series A4

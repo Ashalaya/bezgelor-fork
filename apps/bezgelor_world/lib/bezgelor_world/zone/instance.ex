@@ -5334,6 +5334,7 @@ defmodule BezgelorWorld.Zone.Instance do
         end)
         |> psi_charge_landed(guid, target_guid, aura)
         |> buff_procs(guid, target_guid, aura)
+        |> aura_gained_procs(guid, target_guid, aura)
     end
   end
 
@@ -8659,15 +8660,41 @@ defmodule BezgelorWorld.Zone.Instance do
       %{vitals: _} = info ->
         class = Map.get(info.character, :class)
         before = Vital.value(info, @kinetic_energy)
+        focus_before = Vital.value(info, Vital.focus())
         {info, outbound} = PlayerResources.modify_vital(info, guid, vital, delta, class)
         deliver(state, guid, outbound)
         state = put_in(state.player_info[guid], info)
 
-        if Vital.value(info, @kinetic_energy) != before,
-          do: check_builder_watchers(state, guid, info),
-          else: state
+        state =
+          if Vital.value(info, @kinetic_energy) != before,
+            do: check_builder_watchers(state, guid, info),
+            else: state
+
+        focus_procs(state, guid, focus_before, Vital.value(info, Vital.focus()))
 
       nil ->
+        state
+    end
+  end
+
+  # Focus changed (a paid cost, a spell, regeneration): the holder's procs on it, trigger 150 on any change and
+  # 152 when it went down (`Spell.Procs`: Fury, Desperation). Only for a player whose auras listen, so the
+  # regeneration tick costs one scan of the auras.
+  defp focus_procs(state, _guid, same, same), do: state
+
+  defp focus_procs(state, guid, before, after_) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        state =
+          if Procs.watches?(auras, :focus_changed),
+            do: fire_player_procs(state, guid, :focus_changed, nil),
+            else: state
+
+        if after_ < before and Procs.watches?(state.player_info[guid].auras, :focus_spent),
+          do: fire_player_procs(state, guid, :focus_spent, nil),
+          else: state
+
+      _ ->
         state
     end
   end
@@ -8782,6 +8809,20 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The player gained an aura (any caster, itself too): its procs on that (`Spell.Procs` trigger 29, the aura's
+  # spell as the source; Void Stone on the Void Slip and Gather Focus buffs).
+  defp aura_gained_procs(state, caster, target, aura) do
+    with %{auras: held} when map_size(held) > 0 <- state.player_info[target],
+         true <- Map.has_key?(held, aura.effect_unique_id),
+         true <- Procs.watches?(held, :aura_gained) do
+      fire_player_procs(state, target, :aura_gained, caster,
+        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
+      )
+    else
+      _ -> state
+    end
+  end
+
   # Crowd control from another unit on the player (`Spell.Procs` triggers 41 and 46 for the states that
   # interrupt, 159 for a Root, 197 for a Snare; the other unit is the CC's caster). A state the player
   # put on itself (a vehicle's Disable) is not crowd control done to it.
@@ -8872,6 +8913,7 @@ defmodule BezgelorWorld.Zone.Instance do
         state
       else
         in_combat? = MapSet.member?(state.players_in_combat, guid)
+        focus_before = Vital.value(info, Vital.focus())
 
         {info, outbound} =
           PlayerResources.regen(
@@ -8886,7 +8928,9 @@ defmodule BezgelorWorld.Zone.Instance do
         state = put_in(state.player_info[guid], info)
         # Passive drain can cross the cutoff. Recheck even without a delta
         # when Overdrive has just ended at zero energy.
-        check_builder_watchers(state, guid, info)
+        state
+        |> check_builder_watchers(guid, info)
+        |> focus_procs(guid, focus_before, Vital.value(info, Vital.focus()))
       end
     end)
   end
