@@ -1103,6 +1103,65 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
+  test "the closed pad is closed in another zone too: no station runs there, so a run across it gives no boost",
+       %{id: id} do
+    zone = zone(4_348)
+    player = enter_player(zone, id)
+    greet(zone, player)
+    watch_pad_crossings()
+
+    {pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    Process.sleep(800)
+
+    refute_received {:pad_crossed, _},
+                    "a pad in a zone with no station counted a crossing: the station's gate is not per zone"
+
+    refute boost_of(zone, player),
+           "a pad in a zone with no station boosted: #{inspect(auras(zone, player))}"
+
+    refute pad_aura?(zone, pad.entity.guid, @speed_aura),
+           "a pad in a zone with no station carries its aura"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a full shopper's refused press stays in its zone: a light press in a second zone is cast",
+       %{id: id} do
+    zone_a = zone(4_349)
+    full = enter_player(zone_a, id)
+    open_shop(zone_a, full)
+
+    # Six heavy (18), two normal (4) and three light (3): 25 units, the meter's 100%.
+    assert pick_up_some(zone_a, full, @heavy, 6) == 6
+    assert pick_up_some(zone_a, full, @normal, 2) == 2
+    assert pick_up_some(zone_a, full, @light, 3) == 3
+    collect_packets(500)
+
+    [light_a | _] = floor(zone_a, @light)
+    move(zone_a, full, light_a.entity.position)
+    Instance.activate_unit(zone_a, full, light_a.entity.guid, :cast)
+
+    refute Enum.any?(collect_packets(1_000), fn {op, _} -> op == :server_spell_start end),
+           "the full shopper's press in its own zone started a cast"
+
+    # A second zone, its own station open, a shopper with an empty load: the same press is cast.
+    zone_b = zone(4_350)
+    {_id_b, other} = another_player(zone_b, 1)
+    open_shop(zone_b, other)
+    collect_packets(500)
+
+    [light_b | _] = floor(zone_b, @light)
+    move(zone_b, other, light_b.entity.position)
+    Instance.activate_unit(zone_b, other, light_b.entity.guid, :cast)
+
+    assert Enum.any?(collect_packets(1_000), fn {op, _} -> op == :server_spell_start end),
+           "a light press in the second zone was refused: a full shopper in another zone refused it"
+
+    assert script_errors(zone_a) == []
+    assert script_errors(zone_b) == []
+  end
+
   # An effect that should last is checked after time has passed, not right after it starts.
   test "the boost holds for its 5 s: on at 1 s and at 4 s, and gone once the 5 s have run", %{
     id: id
