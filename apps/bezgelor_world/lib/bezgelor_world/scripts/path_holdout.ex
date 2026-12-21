@@ -337,7 +337,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_signal(_name, _data, _ctx), do: :ok
 
   # The scripts were reloaded (`ScriptHooks.reloaded/2` unloads a run, which is no map binding): it ends here, or its
-  # units would stay and a quest's next run would start beside them. Nothing for a run that is over.
+  # units would stay and a quest's next run would start beside them. A run that is over is not ended again.
   # Its defenders go with it: at its end, after their run-off, or at once on a reload whatever its plan says (the timers
   # of a run-off go with the script).
   @impl true

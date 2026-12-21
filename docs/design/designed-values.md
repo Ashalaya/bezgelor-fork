@@ -5875,8 +5875,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   hurt ("We Built This Sentry": a construct's plate at 18k, then 17.9k, of 21k in the first wave), but here the
   attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
   are not hurt.
-  Where: `BezgelorData.QuestHoldouts` (`defenders`), `Scripts.PathHoldout` (`defenders/2`, `defenders_go/2`). Status:
-  designed.
+  Where: `BezgelorData.QuestHoldouts` (`defenders`), `Scripts.PathHoldout` (`defenders/2`, `defenders_go/2`,
+  `on_unload/1`). Status: designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

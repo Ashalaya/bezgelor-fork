@@ -121,7 +121,6 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
            zone: zone
          } do
       {guid, unit} = ready(zone, id)
-      started = System.monotonic_time(:millisecond)
       run(zone, record(), guid)
       units = await_defenders(zone, 3)
       plan = QuestHoldouts.from_record(record())
@@ -134,8 +133,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       end
 
       # (the status that lists them comes before the first wave, 7 s later: the one sent as it starts lists nobody)
-      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF} = window()
-      assert System.monotonic_time(:millisecond) - started < 3_000
+      # (its clock, the time the run has run, says when the server sent it: 1 ms after the start)
+      assert %{units: in_window, mode: 2, wave: 0xFFFFFFFF, clock: clock} = window()
+      assert clock < 1_000, "sent #{clock} ms after the start"
       assert Enum.sort(in_window) == Enum.sort(for d <- units, do: d.entity.guid)
 
       # (each of them at the unit, 0.5 s after the start, then again as the cast ends)
@@ -186,7 +186,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert ending() == {@event, @success}
 
       # (still there after the end, and the run with them)
-      assert length(defenders(zone)) == 3
+      assert length(defenders(zone, 40.0)) == 3
       assert script(zone, "PathHoldout") != nil
 
       offs =
@@ -218,7 +218,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
     end
 
-    test "a script reload takes them away at once, while it runs and while they run off", %{
+    test "a script reload takes them away at once, while it runs and during their run-off", %{
       id: id,
       zone: zone
     } do
@@ -230,15 +230,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert ending() == {@event, @script_cancel}
       assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
 
-      run(zone, record(%{"leave" => leave}), guid)
+      # (a run-off that would keep them 30 s after the end: gone within 10 s, the reload took them)
+      run(zone, record(%{"leave" => %{leave | "after_ms" => 30_000}}), guid)
       await_defenders(zone, 3)
       win(zone, guid)
       assert ending() == {@event, @success}
-      reloaded = System.monotonic_time(:millisecond)
+      assert length(defenders(zone, 40.0)) == 3
       reload(zone)
-      # (well before they would go after their run-off, 7 s after the end)
-      assert eventually(fn -> defenders(zone, 40.0) == [] end, @patience)
-      assert System.monotonic_time(:millisecond) - reloaded < 3_000
+      assert eventually(fn -> defenders(zone, 40.0) == [] end, 10_000)
     end
   end
 
@@ -370,9 +369,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
     {:ok, _beacon, r} = PacketReader.read_bits(r, 32)
     {:ok, _boss, r} = PacketReader.read_bits(r, 1)
     {:ok, mode, r} = PacketReader.read_bits(r, 32)
-    {:ok, _clock, r} = PacketReader.read_bits(r, 32)
+    {:ok, clock, r} = PacketReader.read_bits(r, 32)
     {:ok, wave, _} = PacketReader.read_bits(r, 32)
-    if units == [], do: window(), else: %{units: units, mode: mode, wave: wave}
+    if units == [], do: window(), else: %{units: units, mode: mode, wave: wave, clock: clock}
   end
 
   # {caster, primary target} of a ServerSpellStart
