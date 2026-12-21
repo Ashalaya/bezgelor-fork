@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerCCStateStunDirection,
     ServerEntityCCTetherUnit,
     ServerEntityStatUpdateInteger,
+    ServerPlaneVisibility,
     ServerUnitStealth
   }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
@@ -263,7 +264,26 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         _ -> []
       end
 
-    {info, packets ++ stealth ++ armor, changes}
+    {info, packets ++ stealth ++ armor ++ plane_change(before, after_auras), changes}
+  end
+
+  # The holder's client draws the Void's sky while it is told that it sees plane 4
+  # (ServerPlaneVisibility), so it hears of every change, however the aura ended.
+  defp plane_change(before, after_auras) do
+    planes = Auras.planes(after_auras)
+    if planes == Auras.planes(before), do: [], else: [planes_packet(planes)]
+  end
+
+  @doc "ServerPlaneVisibility (0x0172) for `{seen_in, sees}` (`planes/1`), to the player itself."
+  @spec planes_packet({non_neg_integer(), non_neg_integer()}) :: {:to_player, atom(), binary()}
+  def planes_packet({seen_in, sees}) do
+    {:ok, writer} =
+      ServerPlaneVisibility.write(
+        %ServerPlaneVisibility{seen_in: seen_in, planes_seen: sees},
+        PacketWriter.new()
+      )
+
+    {:to_player, ServerPlaneVisibility.opcode(), PacketWriter.to_binary(writer)}
   end
 
   # Keep one prompt for the newest timed Stun. If it goes away, restart input

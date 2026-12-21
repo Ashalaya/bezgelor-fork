@@ -64,7 +64,7 @@ CLASSES = [
     ('content_type', '`data` 1, 2 or 3 with flag 0x400: a content type, not a TargetGroup ("Complete Expeditions anywhere '
      'across Nexus": 1 a PvP match, 2 a dungeon, 3 an expedition; TargetGroups 2 and 3 hold only a test unit and a '
      'missing creature)',
-     'no rule: the server reports a finished instance (`instance.completed`) but nothing links it to the objective'),
+     'server: done when the public event of an instance of that kind succeeds (`Quest.ContentSteps`)'),
     ('unit_group', '`data` is a TargetGroup of units',
      'server: activating, killing or talking to a member (`ObjectiveRules.matches?/3`)'),
     ('other_quest_group', '`data` reads as a TargetGroup labelled for another quest',
@@ -101,11 +101,12 @@ CLASSES = [
      'needs retail evidence'),
 ]
 # The classes the server completes (or the quest completes without).
-HANDLED = {'spell', 'hidden', 'optional', 'unit_group', 'direction', 'volume_direction', 'scripted', 'equip'}
+HANDLED = {'spell', 'hidden', 'optional', 'content_type', 'unit_group', 'direction', 'volume_direction', 'scripted', 'equip'}
 NOT_CONTENT = {'untitled', 'internal'}
 # The three verdicts of the summary: the server completes the row by an event of its own, another step of the quest
 # completes it (or the quest completes without it), or no completing event exists in the data.
-SERVER, ANOTHER_STEP = {'spell', 'unit_group', 'direction', 'volume_direction', 'scripted', 'equip'}, {'hidden', 'optional'}
+SERVER = {'spell', 'content_type', 'unit_group', 'direction', 'volume_direction', 'scripted', 'equip'}
+ANOTHER_STEP = {'hidden', 'optional'}
 # Levelling-scope rows the owner left open on purpose, with their tracker issue: objective id -> issue. The --check
 # guard fails on any other levelling-scope row with no completing event (classify it, fix it, or list it here).
 KNOWN_OPEN = {11557: 'bez-tnhn', 18048: 'bez-ugtw'}
@@ -116,8 +117,6 @@ PROPOSALS = {
                       'is deferred (bez-ugtw), 9299 is level 50 imbuement content.',
     'instance_result': 'Level 50 adventure, dungeon, battleground, warplot and holiday-challenge results filed at level '
                        '1: leave until those results are served, then credit from the result the text names.',
-    'content_type': 'Credit on `instance.completed` for an instance of that kind (3 expedition, 2 dungeon, 1 PvP '
-                    'match); holiday and housing tasks, out of the levelling path.',
     'reputation': 'Read the faction from the text ("the Bloodied") into the reputation objective rule; level 50 '
                   'imbuement content.',
     'follow_up': 'Holiday rows (the Winterfest SuperMall) or steps after ones nothing completes (Frontal Siege, '

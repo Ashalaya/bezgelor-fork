@@ -556,27 +556,36 @@ defmodule BezgelorProtocol.TaxiFlight do
   end
 
   # The flying unit's commands. The player's own unit: its client directly and
-  # the other players through the zone. The taxi: everyone through the zone, so
-  # they follow the taxi's creation there.
+  # the players who have it through the zone. The taxi: all of them through the
+  # zone, so they follow the taxi's creation there, which goes to the same players.
   defp entity_command(taxi, commands) do
     payload = CreatureMovement.encode(taxi.unit, commands)
 
     if taxi.vehicle do
-      broadcast(taxi, {:server_entity_command, payload})
+      relay(taxi, &BezgelorWorld.Zone.Instance.relay_flight(&1, taxi.guid, payload))
       nil
     else
-      broadcast(taxi, {:server_entity_command, payload, taxi.guid})
+      relay(
+        taxi,
+        &BezgelorWorld.Zone.Instance.relay_from_player(
+          &1,
+          taxi.guid,
+          :server_entity_command,
+          payload
+        )
+      )
+
       {:server_entity_command, payload}
     end
   end
 
-  defp broadcast(%{world_id: world_id} = taxi, message) when not is_nil(world_id) do
-    BezgelorWorld.Zone.Instance.broadcast({world_id, taxi.instance_id}, message)
+  defp relay(%{world_id: world_id} = taxi, send_to_zone) when not is_nil(world_id) do
+    send_to_zone.({world_id, taxi.instance_id})
   catch
     :exit, _ -> :ok
   end
 
-  defp broadcast(_taxi, _message), do: :ok
+  defp relay(_taxi, _send_to_zone), do: :ok
 
   # -- legs ------------------------------------------------------------------------
 

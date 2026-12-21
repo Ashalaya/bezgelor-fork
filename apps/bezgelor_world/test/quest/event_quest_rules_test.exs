@@ -40,6 +40,17 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
+    # The numbers are holdouts' and only happen to be open-world events of other worlds too.
+    test "an open-world event of another world: Breaking and Entering, Here They Come, Bubble Blockade, Overlord - Delta" do
+      for {quest, event} <- [{5078, 100}, {5655, 163}, {8889, 548}, {9487, 593}] do
+        assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
+        o = event_objective(quest, event)
+        assert ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
+        assert ObjectiveRules.location_objective?(o)
+        refute ObjectiveRules.paired_event?(o)
+      end
+    end
+
     test "an open-world event above the quest's level: Sample the Brew (38) names Aggregor the Dust Eater (45)" do
       assert BezgelorWorld.PublicEvent.Definitions.get(588).id == 588
       assert ObjectiveRules.event_stand_in?(event_objective(7913, 588))
@@ -101,13 +112,11 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
   end
 
   describe "waits for the run" do
-    test "open-world events at or above the quest's level run for it: Experiment Extermination (35), Bubble Blockade (50)" do
-      for {quest, event} <- [{8914, 553}, {8889, 548}] do
-        o = event_objective(quest, event)
-        assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
-        refute ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
-        refute ObjectiveRules.paired_event?(o)
-      end
+    test "an open-world event of the quest's own world, at its level: Experiment Extermination (35)" do
+      o = event_objective(8914, 553)
+      assert BezgelorWorld.PublicEvent.Definitions.get(553).id == 553
+      refute ObjectiveRules.event_stand_in?(o)
+      refute ObjectiveRules.paired_event?(o)
     end
   end
 

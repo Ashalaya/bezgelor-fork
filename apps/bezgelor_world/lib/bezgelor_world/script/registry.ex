@@ -229,7 +229,7 @@ defmodule BezgelorWorld.Script.Registry do
   def reload do
     {reloaded, skipped} =
       script_code_modules()
-      |> Enum.filter(&changed_on_disk?/1)
+      |> changed_on_disk()
       |> Enum.reduce({[], []}, fn module, {ok, skipped} ->
         case reload_module(module) do
           :ok -> {[module | ok], skipped}
@@ -268,13 +268,10 @@ defmodule BezgelorWorld.Script.Registry do
         do: module
   end
 
-  defp changed_on_disk?(module) do
-    case :code.is_loaded(module) do
-      {:file, path} when is_list(path) -> module in :code.modified_modules()
-      false -> false
-      _ -> false
-    end
-  end
+  # The loaded ones among `modules` whose beam file differs. Only these files are read:
+  # `:code.modified_modules/0` reads the file of every module loaded in the server.
+  defp changed_on_disk(modules),
+    do: for({module, :modified} <- :code.module_status(modules), do: module)
 
   defp reload_module(module) do
     if :code.soft_purge(module) do

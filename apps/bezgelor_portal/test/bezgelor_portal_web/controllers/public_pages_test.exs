@@ -369,7 +369,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 15, 2026."
+      assert text =~ "Draft of December 19, 2026."
+
+      # what bezgelor.com keeps of the chat: 30 days in the game, and an archive with no end date
+      assert text =~ "chat lines 30 days in the game. A copy of each day's lines, whispers included, also goes to an archive"
+      assert text =~ "Chat lines: 30 days in the game; no fixed limit in the chat archive."
+      refute text =~ "Chat lines: 7 days"
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
