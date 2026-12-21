@@ -1270,16 +1270,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
     assert eventually(fn -> running(zone) == nil end, 10_000) || flunk("the run did not end")
   end
 
-  # The stations the drawn run plays from AutoMania's on (what a member present at AutoMania's start
-  # is paid the run's medal).
-  defp drawn_stations(zone), do: length(running(zone).run.stations)
-
-  defp stations_from_automania(zone) do
-    stations = running(zone).run.stations
-    index = Enum.find_index(stations, fn st -> @displays in List.flatten(st) end)
-    length(stations) - index
-  end
-
   setup do
     for id <- [7_701], do: MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(7_701) end)

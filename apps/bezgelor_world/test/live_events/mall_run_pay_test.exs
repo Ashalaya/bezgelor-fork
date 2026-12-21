@@ -319,69 +319,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
     assert pays(out) == [paid(@a.guid, @a.character_id, Stations.actions(two, :bronze))]
   end
 
-  # The run with its timed station `lost` lost on time as the game plays it (the registry plays the
-  # loss: `MallRunStations.lose/2`), every other step of the run succeeded in order as a group would.
-  defp lost_on_time({e, out}, lost) do
-    group =
-      Enum.find(e.definition.run.stations, &(Run.station_id(e.definition, &1) == lost)) ||
-        flunk("station #{lost} was not drawn")
-
-    own = List.flatten(group)
-
-    {acc, _lost?} =
-      (steps_before_main(e) -- [@main | @stages])
-      |> Enum.reduce({{e, out}, false}, fn id, {acc, done?} ->
-        cond do
-          id not in own -> {step(acc, id), done?}
-          done? -> {acc, true}
-          true -> {Stations.lose(acc, lost), true}
-        end
-      end)
-
-    acc
-  end
-
-  test "a station that ran out of time is not won: the run pays the Main Event and the other stations" do
-    {seed, lost} = Stations.seed_with_timed_station(definition())
-    {e, out} = start(seed, [@a]) |> lost_on_time(lost)
-
-    goal = Run.time_goal(definition(), lost)
-    assert e.objectives[goal].status == :failed
-
-    drawn = Stations.drawn_ids(definition(), Run.draw(definition(), seed))
-
-    last =
-      definition().run.stations
-      |> Enum.find(&(Run.station_id(definition(), &1) == lost))
-      |> List.flatten()
-      |> List.last()
-
-    assert e.objectives[last].status == :succeeded, "the run did not move on"
-
-    assert Enum.sort(Enum.to_list(e.run_wins[@a.character_id] || [])) ==
-             Enum.sort(drawn -- [lost]),
-           "a lost station was counted as won: #{inspect(e.run_wins)}"
-
-    {e, out} = finale({e, out}, @a.guid)
-
-    # The run pays the medal it reaches without the lost station: that medal's amount, to the member.
-    medal = PublicEvent.medal_tier(e, 0)
-    assert medal >= 1, "the run without the lost station reached no medal (#{PublicEvent.medal_points(e)} points)"
-    assert e.status == :success
-    assert pays(out) == [paid(@a.guid, @a.character_id, Stations.actions(definition(), medal_name(medal)))]
-  end
-
-  test "running out of time does not hand over the bobbleheads' medal points" do
-    {e, _out} = start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) |> finale(@a.guid)
-
-    refute e.objectives[4572].status == :succeeded,
-           "4572 (five bobbleheads) succeeded with none found"
-
-    # (the run pinned to the Basement and the Ferris Wheel) The Main Event's 300 and the Ferris Wheel's capture step (100): nothing from the lost Basement
-    # or the bobbleheads.
-    assert PublicEvent.medal_points(e) == 400
-    assert PublicEvent.medal_tier(e, 0) == 1
-  end
+  # No station of the definition has a time goal now (`run.time_goals` is empty), so a run cannot lose a station by
+  # its clock, and the tests that played that loss (a missed clock costs the bonus and nothing else; the bobbleheads
+  # found after a lost clock score nothing) are removed. The rule is covered where a station is played: the
+  # Doorbuster's clock costs only its bonus and the station is won either way (`winterfest_doorbuster_test.exs`,
+  # "the clock costs its bonus points and nothing else"), and AutoMania's gate costs only its 100 points
+  # (`winterfest_automania_test.exs`, the run whose gate ran out: 700 points, bronze, paid its medal).
 
   describe "the end the client shows" do
     # The end packet (`ServerPublicEventEnd`, the scoreboard's "You've earned ... rewards!") carries the reward
@@ -458,21 +401,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunPayTest do
       {PublicEvent.medal_points(e), PublicEvent.medal_tier(e, 0)}
     end
 
-    test "each goal moves the medal as the thresholds say, and a lost Basement is not gold" do
+    test "each goal moves the medal as the thresholds say (the Basement and the Ferris Wheel pinned)" do
       in_time = fn -> start(424_242, [@a], two_stations()) |> stations_only() end
-      lost = fn -> start(424_242, [@a], two_stations()) |> lost_on_time(@bargain) end
 
       assert {500, 1} = medal_after(in_time.(), [])
       assert {600, 2} = medal_after(in_time.(), [4572])
       assert {600, 2} = medal_after(in_time.(), [4488])
       assert {700, 3} = medal_after(in_time.(), [4572, 4488])
       assert {800, 3} = medal_after(in_time.(), [4572, 4488, 4489])
-
-      # A Basement that ran out of time scores nothing: the Main Event's 300 and the Ferris Wheel's
-      # capture step are 400, and the Ferris Wheel's two optional goals and the bobbleheads (found
-      # after the time ran out) are not enough for gold.
-      assert {400, 1} = medal_after(lost.(), [])
-      assert {600, 2} = medal_after(lost.(), [4488, 4489])
     end
 
     test "a longer run has higher thresholds, and finishing alone is no medal at any length" do

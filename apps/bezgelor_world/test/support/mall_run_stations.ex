@@ -665,13 +665,6 @@ defmodule BezgelorWorld.MallRunStations do
       )
   end
 
-  defp count(zone, id) do
-    case running(zone) do
-      nil -> nil
-      e -> (Enum.find(e.objective_states, &(&1.id == id)) || %{})[:count]
-    end
-  end
-
   defp alive(zone, creature) do
     zone
     |> creatures_of(creature, {0.0, 0.0, 0.0}, 100_000.0)

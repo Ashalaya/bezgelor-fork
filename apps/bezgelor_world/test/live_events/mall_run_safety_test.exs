@@ -46,9 +46,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
   # The portal's Yes/No cast, "Exit Mall".
   @exit_spell 78_057
 
-  # AutoMania's 210 s gate and the Doorbuster's clock: goals whose clock costs only the bonus.
-  @automania 4526
-  @automania_gate 4527
+  # The Doorbuster's clock: a goal whose clock costs only the bonus.
   @doorbuster 4537
   @doorbuster_clock 4559
 
@@ -474,8 +472,9 @@ defmodule BezgelorWorld.LiveEvents.MallRunSafetyTest do
       assert script_errors(zone) == []
     end
 
+    # AutoMania is not a finished station, so a run does not draw it and its gate is not played here (its gate
+    # test is in `winterfest_automania_test.exs`, which opens the station itself). The Doorbuster is drawn.
     for {station, clock, name} <- [
-          {@automania, @automania_gate, "AutoMania's 210 s gate"},
           {@doorbuster, @doorbuster_clock, "the Doorbuster's clock"}
         ] do
       test "#{name} ran out with the count unfinished: the station goes on, is won, and the run reaches the Main Event",
