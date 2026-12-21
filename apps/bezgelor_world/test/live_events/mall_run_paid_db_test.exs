@@ -1213,7 +1213,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
 
   test "a player lying dead at the last kill is paid once, with the partner who finished the run",
        %{character: character} do
-    {_acc, char_b} = account_with_character(%{})
+    {acc_b, char_b} = account_with_character(%{})
+    make_free(acc_b)
     zone = zone()
 
     a =
