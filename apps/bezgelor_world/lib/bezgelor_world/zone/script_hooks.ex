@@ -762,7 +762,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     Enum.any?(
       for({:public_event, _, module} = key <- Map.keys(s.instances),
-          function_exported?(module, :refuses_use?, 3),
+          Code.ensure_loaded?(module) and function_exported?(module, :refuses_use?, 3),
           do: {module, key}),
       fn {module, key} ->
         case Scripts.get(s, key) do

@@ -625,27 +625,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a speed pad's boost is given within its 1 m reach (Spell4 78054's range): a shopper 5 m away gets none",
-       %{id: id} do
-    zone = zone_with_pads(4_323)
-    player = enter_player(zone, id)
-    open_shop(zone, player)
-
-    [pad | _] = floor(zone, @speed_pad)
-    {px, py, pz} = pad.entity.position
-    # Far from the pad first (the shopper stands at the marker, which may be within a reach already),
-    # so that the next step crosses into the reach or stays out of it.
-    move(zone, player, {px + 10.0, py, pz})
-    Process.sleep(300)
-    move(zone, player, {px + 5.0, py, pz})
-    Process.sleep(800)
-
-    refute @speed_boost in auras(zone, player),
-           "a shopper 5 m from the pad was boosted: #{inspect(auras(zone, player))}"
-
-    assert script_errors(zone) == []
-  end
-
   test "drawn as one of the run's stations, the Shop is played and the run goes on after it", %{
     id: id
   } do
@@ -783,13 +762,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
   # -- the Carrying Weight meter, the collecting cast and the speed pads ----------------------
 
-  # The zone with the speed pads' script bound to their creature: a pad's aura is part of the station.
-  defp zone_with_pads(instance_id),
-    do:
-      zone(instance_id, [
-        {:creature, [@speed_pad], BezgelorWorld.Scripts.Winterfest.ShopSpeedPad, nil}
-      ])
-
   # The meter values the client is sent for a shopper, in order (ServerHazardList of Hazard 249).
   defp meter_values(zone, guid) do
     for {_hook, {:packet, ^guid, %ServerHazardList{hazards: [%{hazard_id: @meter} = h]}}} <-
@@ -878,43 +850,6 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a speed pad gives its Speed Boost Aura (80273) to a shopper within its 1 m reach, and takes it off when the shopper steps out",
-       %{id: id} do
-    zone = zone_with_pads(4_312)
-    player = enter_player(zone, id)
-    open_shop(zone, player)
-
-    [pad | _] = floor(zone, @speed_pad)
-    move(zone, player, pad.entity.position)
-    await_aura(zone, player, @speed_aura)
-
-    move(zone, player, wl(@entry))
-
-    assert eventually(fn -> @speed_aura not in auras(zone, player) end, 5_000),
-           "the speed aura stayed on a shopper who left the pad: #{inspect(auras(zone, player))}"
-
-    assert script_errors(zone) == []
-  end
-
-  test "the speed aura ends with the station: a shopper still on a pad when the station ends has it taken off",
-       %{id: id} do
-    zone = zone_with_pads(4_313)
-    player = enter_player(zone, id)
-    open_shop(zone, player)
-
-    [pad | _] = floor(zone, @speed_pad)
-    move(zone, player, pad.entity.position)
-    await_aura(zone, player, @speed_aura)
-
-    # The station's count fails, which ends the event: the Shop's script unloads with the shopper still on the pad.
-    trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
-
-    assert eventually(fn -> @speed_aura not in auras(zone, player) end, 5_000),
-           "the speed aura outlived the station: #{inspect(auras(zone, player))}"
-
-    assert script_errors(zone) == []
-  end
-
   test "the load's slow is the client's move-speed modifier: 0.85 with a heavy gift, 0.95 with a light one",
        %{id: id} do
     zone = zone(4_319)
@@ -935,21 +870,120 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a speed pad's boost: a shopper who steps into the pad's reach gets the client's Speed Boost (78054), 1.5 move speed",
-       %{id: id} do
-    zone = zone_with_pads(4_315)
+  # -- the speed pads: the crossing, the client's aura on the pad, the other events ----------
+
+  # The boost a shopper holds: Spell4 78054's modifier (property 100, the move-speed multiplier), or nil.
+  defp boost_of(zone, guid), do: modifier_of(zone, guid, @speed_boost)
+
+  # The pad's aura (80273) as the creature holds it: the zone's own record of the creature.
+  defp pad_aura?(zone, guid, spell) do
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+
+    pid
+    |> :sys.get_state()
+    |> get_in([:zone_creatures, Access.key(:creatures), guid, :auras])
+    |> Kernel.||(%{})
+    |> Map.values()
+    |> Enum.any?(&(&1.spell4_id == spell))
+  end
+
+  # The pad's centre and the two ends of a straight run past it, along x (`side` metres off the pad along z).
+  defp run_past(zone, player, side, reach) do
+    [pad | _] = floor(zone, @speed_pad)
+    {px, py, pz} = pad.entity.position
+    from = {px - reach, py, pz + side}
+    to = {px + reach, py, pz + side}
+    move(zone, player, from)
+    {pad, from, to}
+  end
+
+  test "a shopper running across a pad in one movement step gets the boost: 78054 at 1.5 move speed", %{
+    id: id
+  } do
+    zone = zone(4_331)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    refute boost_of(zone, player), "boosted before the crossing"
+
+    # One movement packet from 5 m before the pad to 5 m behind it: the segment crosses the pad.
+    move(zone, player, to)
+
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) ||
+      flunk("a run across the pad gave no boost: #{inspect(auras(zone, player))}")
+
+    modifier = boost_of(zone, player)
+    assert modifier.property == 100
+    assert_in_delta modifier.percentage, 1.5, 0.001
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper passing 2 m beside a pad gets no boost", %{id: id} do
+    zone = zone(4_332)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    {_pad, _from, to} = run_past(zone, player, 2.0, 5.0)
+    move(zone, player, to)
+    Process.sleep(800)
+
+    refute boost_of(zone, player), "boosted 2 m from the pad: #{inspect(auras(zone, player))}"
+    assert script_errors(zone) == []
+  end
+
+  test "a second crossing gives the boost again, once the first has run out", %{id: id} do
+    zone = zone(4_333)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no first boost")
+
+    assert eventually(fn -> boost_of(zone, player) == nil end, 8_000),
+           "the boost did not run out after its 5 s"
+
+    # Back across the pad: the second crossing gives it again.
+    [pad | _] = floor(zone, @speed_pad)
+    {px, py, pz} = pad.entity.position
+    move(zone, player, {px + 5.0, py, pz})
+    move(zone, player, {px - 5.0, py, pz})
+
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) ||
+      flunk("the second crossing gave no boost: #{inspect(auras(zone, player))}")
+
+    assert script_errors(zone) == []
+  end
+
+  test "an open station's pad carries the Speed Boost Aura (80273) itself; the shopper never has it", %{
+    id: id
+  } do
+    zone = zone(4_334)
     player = enter_player(zone, id)
     open_shop(zone, player)
 
     [pad | _] = floor(zone, @speed_pad)
-    move(zone, player, pad.entity.position)
-    await_aura(zone, player, @speed_boost)
 
-    # Spell4 78054 (Speed Boost - KLW): a percentage 1.5 on property 100, for its 5 s.
-    modifier = modifier_of(zone, player, @speed_boost)
-    assert modifier.property == 100,
-           "the boost does not modify the move speed: #{inspect(modifier)}"
-    assert_in_delta modifier.percentage, 1.5, 0.001
+    assert eventually(fn -> pad_aura?(zone, pad.entity.guid, @speed_aura) end, 3_000),
+           "the open station's pad has no Speed Boost Aura"
+
+    {_pad, _from, to} = run_past(zone, player, 0.0, 5.0)
+    move(zone, player, to)
+    eventually(fn -> boost_of(zone, player) != nil end, 3_000) || flunk("no boost")
+
+    refute @speed_aura in auras(zone, player), "the shopper holds the pad's aura"
+    assert script_errors(zone) == []
+  end
+
+  test "a pad gives nothing while its station is closed: a run across it gives no boost", %{id: id} do
+    zone = zone(4_335)
+    player = enter_player(zone, id)
+    greet(zone, player)
+
+    # Before the gather opens the Shop's gifts and pads are not on the floor.
+    assert floor(zone, @speed_pad) == []
     assert script_errors(zone) == []
   end
 end
