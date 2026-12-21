@@ -408,6 +408,7 @@ defmodule BezgelorWorld.MallRunStations do
   @doorbuster_gather 4537
   @doorbuster_marker 48_965
   @doorbuster_clock 4559
+  @first_store 4502
   # Each store's step, its door and its presents, in the order they open.
   @doorbuster_stores [
     {4502, 68_250, 68_190},
@@ -553,6 +554,13 @@ defmodule BezgelorWorld.MallRunStations do
 
     for {step, door, present} <- @doorbuster_stores do
       await_status(zone, step, :active)
+
+      # The clock opens eight seconds after the first store does, while a store is open (the script's own
+      # timer, `Scripts.Winterfest.Doorbuster`): a player meets it there, so the run waits for it too. The late
+      # variant has its clock failed already, so it does not wait.
+      if step == @first_store and not late?,
+        do: await_status(zone, @doorbuster_clock, :active, 15_000)
+
       for unit <- alive(zone, door), do: break(zone, player, unit)
 
       presents = alive(zone, present)
