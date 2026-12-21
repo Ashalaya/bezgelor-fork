@@ -5839,9 +5839,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Each wave comes as a pack from another of WorldLocation2 27403 to 27407, five rows in a row 26 to 48 m from the rock:
     derived (the directions compared in the client).
   - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
-    holdout); which way the assistant faces; that the canimid go for the players only (in the recording they hurt the
-    assistant a little, and nothing came of it); that a lost holdout waits for him to be talked to again: standing on the
-    rock does not start it, as for Holt in "Gallow's Departed".
+    holdout); which way the assistant faces; that he comes back 60 s after a death (`respawn_time_ms` in
+    `designed_scenery.json`; a talk target of the designed spawns does not come back); that the canimid go for the
+    players only (in the recording they hurt the assistant a little, and nothing came of it); that a lost holdout waits
+    for him to be talked to again: standing on the rock does not start it, as for Holt in "Gallow's Departed".
   Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `BezgelorWorld.Path.Holdout` `@abreast_m` (2.5 m), the
   rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
