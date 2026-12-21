@@ -192,7 +192,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
   defp load_slows(zone, guid), do: Enum.filter(auras(zone, guid), &(&1 in @load_slows))
 
-  # The modifier an aura of the player carries (a UnitPropertyModifier's property and percentage), or nil.
+  # The modifier of the player's aura of this spell (its UnitPropertyModifier row: property and percentage), or nil.
   defp modifier_of(zone, guid, spell) do
     {world, instance} = zone
     pid = GenServer.whereis(Instance.via_tuple(world, instance))
@@ -202,11 +202,7 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     |> get_in([:player_info, guid, :auras])
     |> Kernel.||(%{})
     |> Map.values()
-    |> Enum.find(&(&1.spell4_id == spell))
-    |> case do
-      nil -> nil
-      aura -> aura.modifier
-    end
+    |> Enum.find_value(fn aura -> if aura.spell4_id == spell, do: Map.get(aura, :modifier) end)
   end
 
   # A pickup's slow is applied a moment after the gift leaves the floor: wait for it.
