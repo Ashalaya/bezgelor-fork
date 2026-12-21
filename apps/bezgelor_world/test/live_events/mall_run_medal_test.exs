@@ -424,14 +424,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
 
     assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), 300 + ceil_share(bonus, 80)]
 
-    # The sixth finished station was not drawn, so none of its steps is scored. Its group comes from the definition's
-    # stations by its first id (Run.station_id/2), not from scoring_ids' own pool.
+    # The sixth finished station was not drawn, so none of its steps is scored. Run.pool/1 gives the finished
+    # stations of the whole pool, each as a group of steps; the undrawn one is the group whose id is not drawn.
     drawn_ids = for group <- drawn.run.stations, do: Run.station_id(drawn, group)
 
     undrawn =
-      for group <- drawn.run.pool,
+      for group <- Run.pool(drawn),
           id = Run.station_id(drawn, group),
-          id in six and id not in drawn_ids,
+          id not in drawn_ids,
           do: group
 
     assert length(undrawn) == 1, "the sixth finished station is not in the definition's stations: #{inspect(undrawn)}"
