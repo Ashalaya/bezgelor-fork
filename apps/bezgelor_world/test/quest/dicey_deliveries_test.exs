@@ -322,7 +322,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
 
     for unit <- units do
       {x, y, z} = unit.entity.position
-      at = {x + 2.0, floor_of(zone, unit.entity.creature_id), z}
+      at = {x + 2.0, floor_of(zone, unit.entity.creature_id, {x, y, z}), z}
 
       assert :ok =
                BezgelorWorld.Zone.ReachLog.check(
@@ -345,14 +345,17 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
            "eight deliveries: #{inspect(objectives(id, quest))}"
   end
 
-  # Where the design placed the first unit of `creature_id` in this zone: the floor a player
-  # reaches that creature's units on (a top-up copies its height, `live_event_top_ups.py`).
-  defp floor_of(zone, creature_id) do
-    [%{position: [_, y, _]} | _] =
+  # Where the design placed the unit of `creature_id` standing at `position`: the floor a player reaches it
+  # on. The city's captured places put the same recipient on several storeys (Illium's streets and plazas
+  # differ by up to 34 m), so each unit has its own floor, found by its own spawn row. (The check that a
+  # top-up copy keeps its source's height is `apps/bezgelor_data/test/live_event_spawns_test.exs`.)
+  defp floor_of(zone, creature_id, {x, _y, z}) do
+    %{position: [_, y, _]} =
       zone
       |> zone_world()
       |> LiveEvents.spawn_defs()
       |> Enum.filter(&(&1.creature_id == creature_id))
+      |> Enum.min_by(fn %{position: [px, _, pz]} -> (px - x) * (px - x) + (pz - z) * (pz - z) end)
 
     y
   end
