@@ -970,6 +970,102 @@
      ],
      "issue": "#966",
      "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@holiday_expeditions",
+     "ids": [
+      597,
+      679
+     ],
+     "issue": "#2734",
+     "reason": "Public events that count as an expedition for \"any expedition\" steps although their type is a holiday: Shade's Eve (Holiday Expedition: Quiet Downs) and Protostar Winterfest! (SuperMall-in-the-Sky)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@first_halves",
+     "ids": [
+      213
+     ],
+     "issue": "#2734",
+     "reason": "Expedition: Rage Logic (event 213) is the first half of a two-part run; the Positron (214) follows it, so only the second half counts the run as finished."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@expeditions",
+     "ids": [
+      21216,
+      21368,
+      21521,
+      21522
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for any expedition: Lend a Hand (quests 10504, 10537) and Architectural Data (10632, 10633)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@prime_expeditions",
+     "ids": [
+      21220,
+      21219,
+      21535,
+      21536,
+      18890
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for an expedition on Prime (veteran) difficulty: Experience Expeditions (10493, 10494), Architectural Data (10642, 10643), Troubleshooter (9894)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@dungeons",
+     "ids": [
+      21218,
+      21370
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for any dungeon: Dungeon Master (quests 10506, 10539)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@key_dungeons",
+     "ids": [
+      21228,
+      21227
+     ],
+     "issue": "#2734",
+     "reason": "Attuning the Key (quests 10500, 10501): a Prime run of one of the four dungeons the step names."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@key_dungeon_worlds",
+     "ids": [
+      382,
+      1336,
+      1263,
+      1271
+     ],
+     "issue": "#2734",
+     "reason": "The worlds of the four dungeons Attuning the Key names (Stormtalon's Lair, Ruins of Kel Voreth, Skullcano, Sanctuary of the Swordmaiden), from the step's text."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@medal_dungeons",
+     "ids": [
+      18948
+     ],
+     "issue": "#2734",
+     "reason": "Dungeon Delver (quest 9929): a Prime dungeon with at least a Bronze medal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@veteran_adventures",
+     "ids": [
+      21202,
+      21203,
+      18923
+     ],
+     "issue": "#2734",
+     "reason": "The objectives that ask for an adventure: A Thirst for Adventure (10495, 10497) and Going On an Adventure! (9910)."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -2051,7 +2147,9 @@
      "note": "2 rows, data 0"
     }
    ],
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Quest.FinishedQuestSteps.counts?/2"
+   ],
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
@@ -2260,6 +2358,11 @@
    "apps/bezgelor_world/lib/bezgelor_world/tradeskills/quest_hooks.ex"
   ],
   "allow": [
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/unserved_dailies.ex",
+    "match": "@quests",
+    "reason": "quests whose accept is refused because they cannot be finished here; no objective rule"
+   },
    {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
     "match": "@quest_player_factions",
