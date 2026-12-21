@@ -2397,6 +2397,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 &launched_by_spout(&1, guid, &2)
               )
               |> inert_units_moved(guid, entity.position, position)
+              # (a scripted unit touched in passing: `sweep: true`, a Whirlwind's crystal)
+              |> ScriptHooks.player_moved(guid, entity.position, position, &script_effect/2)
               |> primal_energy_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
             else: state

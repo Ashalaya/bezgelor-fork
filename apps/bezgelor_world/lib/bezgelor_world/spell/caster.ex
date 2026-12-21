@@ -2088,7 +2088,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         infos =
           target_infos(
-            empty_point_target(targets, cast),
+            targets |> empty_point_target(cast) |> visual_target(cast),
             spell4,
             unit.guid,
             Map.get(cast, :go_shift, 0),
@@ -3545,6 +3545,8 @@ defmodule BezgelorWorld.Spell.Caster do
       taxi_node: Map.get(request, :taxi_node),
       # (a cast for its visuals alone, `visual_only: true`: a staged scene's; no effect row runs)
       visual_only: Map.get(request, :visual_only, false),
+      # (and its target listed in the Go, `visual_target: true`: `visual_target/2`)
+      visual_target: Map.get(request, :visual_target, false),
       started_at: now,
       # How much earlier than the effect delay a player's Go went out (`start/6`): what the
       # effects, the proxies and the Finish add back.
@@ -7135,6 +7137,19 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp empty_point_target(targets, _cast), do: targets
+
+  # A cast for its visuals alone that names its target (`visual_target: true`, a script's
+  # `{:visual, who, spell4_id, as_target: true}`): no effect reaches the target, so it would be left
+  # out of the Go, and the client plays a spell's target visuals (Spell4Visual targetTypeFlags 2) only
+  # on a unit the Go lists with 0x4 (`target_info_flags/3`). It is listed with no effect.
+  defp visual_target(targets, %{visual_only: true, visual_target: true, target_id: id}) do
+    Enum.map(targets, fn
+      %{unit: %{guid: ^id}} = t -> Map.put(t, :target_shown, true)
+      t -> t
+    end)
+  end
+
+  defp visual_target(targets, _cast), do: targets
 
   # The targets ServerSpellGo leaves out because every effect on them was dropped, when one of
   # those was deflected: 0x07FB names them for the cast with miss reason 0 (Dodge), which the
