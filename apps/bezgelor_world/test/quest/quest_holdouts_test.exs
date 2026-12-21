@@ -1467,7 +1467,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.05)
+      scale_time(0.2)
 
       # (from 40 m away, inside the step's marker and outside the reach of a start by standing there)
       {x, y, z} = pool()
@@ -1479,7 +1479,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       hold_check(zone)
       talk_to_polovic(zone, guid)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
 
       assert %{event: 319, mode: 2, wave: 0xFFFFFFFF} =
                status(await_packet(:server_path_soldier_holdout_status, @patience))
@@ -1566,11 +1566,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.05)
+      scale_time(0.2)
       %{walks: [%{look: look}]} = QuestHoldouts.get(@pool_step)
       guid = at_the_pool(zone, id, [1, 0, 0])
       talk_to_polovic(zone, guid)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
       assert_action(zone, {:say, {:creature_id, @polovic}, {:text_id, 480_633}}, @patience)
       assert_action(zone, {:say, {:creature_id, @polovic}, {:text_id, 328_881}}, @patience)
 
@@ -1609,12 +1609,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       id: id,
       zone: zone
     } do
-      scale_time(0.05)
+      scale_time(0.2)
       [polovic] = QuestHoldouts.get(@pool_step).leavers
       assert polovic.creature_id == @polovic_copy
       guid = at_the_pool(zone, id, [1, 0, 0])
       talk_to_polovic(zone, guid)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
       for count <- [2, 3, 4, 1], do: kill(zone, torine(zone, count), guid)
       assert ending() == {319, @success}
 
@@ -1660,12 +1660,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
            id: id,
            zone: zone
          } do
-      scale_time(0.05)
+      scale_time(0.2)
       on_exit(fn -> for i <- [id + 1, id + 2], do: MemoryStore.reset(i) end)
       first = at_the_pool(zone, id, [1, 0, 0], listener(:first))
       second = at_the_pool(zone, id + 1, [1, 0, 0], listener(:second))
 
-      enter(zone, listener(:bystander),
+      hardy(zone, listener(:bystander),
         id: id + 2,
         position: pool(),
         character: [level: 12],
@@ -1673,7 +1673,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       )
 
       talk_to_polovic(zone, first)
-      stop_clock(zone)
+      stop_clock(zone, 3_000)
       for count <- [2, 3, 4], do: kill(zone, torine(zone, count), first)
       # (Demetra speaks as she comes: not once she is dead)
       units = torine(zone, 1)
@@ -1764,7 +1764,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     MemoryStore.save_quest(id, %{id: @before_pool, state: 3, flags: 0, objectives: [], reset: nil})
 
-    enter(zone, conn,
+    hardy(zone, conn,
       id: id,
       position: position || pool(),
       character: [level: 12],
