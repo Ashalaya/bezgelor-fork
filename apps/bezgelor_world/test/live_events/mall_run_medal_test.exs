@@ -423,6 +423,18 @@ defmodule BezgelorWorld.LiveEvents.MallRunMedalTest do
       for id <- Run.scoring_ids(drawn), id != @main, reduce: 0, do: (sum -> sum + e.objectives[id].def.medal_points)
 
     assert e.thresholds == [300 + ceil_share(bonus, 20), 300 + ceil_share(bonus, 60), 300 + ceil_share(bonus, 80)]
+
+    # The sixth finished station was not drawn, so none of its steps is scored. (Independent of scoring_ids'
+    # own pool: the undrawn groups come from the finished pool minus the drawn stations.)
+    undrawn =
+      finished6
+      |> Run.pool()
+      |> Enum.reject(&(&1 in drawn.run.stations))
+      |> List.flatten()
+      |> List.flatten()
+
+    assert length(undrawn) > 0
+    assert Enum.all?(undrawn, &(&1 not in Run.scoring_ids(drawn))), "an undrawn station scores: #{inspect(undrawn)}"
   end
 
   test "a run's thresholds are 20, 60 and 80 percent of its drawn stations' points over the Main Event's 300" do
