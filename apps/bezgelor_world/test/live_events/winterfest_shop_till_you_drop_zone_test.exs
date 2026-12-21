@@ -545,6 +545,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_count}])
 
+    assert eventually(fn -> script_took_slow_off?(zone, player) end, 3_000),
+           "the station ended and the script took no load slow off the shopper: #{inspect(actions(zone))}"
+
     assert eventually(fn -> length(floor(zone, @light)) == 12 end, 8_000) ||
              flunk(
                "the gifts did not come back to the floor: #{length(floor(zone, @light))} of 12"
@@ -576,6 +579,9 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
 
     trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, @target}])
     await_status(zone, @shop_count, :succeeded)
+
+    assert eventually(fn -> script_took_slow_off?(zone, player) end, 3_000),
+           "the count met and the script took no load slow off the shopper: #{inspect(actions(zone))}"
 
     assert eventually(fn -> load_slows(zone, player) == [] end, 3_000),
            "the met count left a load slow on a shopper: #{inspect(auras(zone, player))}"
@@ -939,6 +945,15 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     )
 
     on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
+  # The script's own removal of a load's slow from the shopper (its actions, as the zone logged them).
+  # The prerequisite would drop the slow too once 4587 ends, so the removal is checked where the script makes it.
+  defp script_took_slow_off?(zone, guid) do
+    Enum.any?(actions(zone), fn
+      {"ShopTillYouDrop", {:remove_aura, ^guid, spell}} -> spell in @load_slows
+      _ -> false
+    end)
   end
 
   defp pad_aura?(zone, guid, spell) do
