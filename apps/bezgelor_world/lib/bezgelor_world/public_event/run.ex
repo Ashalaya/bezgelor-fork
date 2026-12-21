@@ -40,7 +40,8 @@ defmodule BezgelorWorld.PublicEvent.Run do
   the event present at that moment: the pay of the run's medal (`run.reward`, read by `payout/2`): ColdCash
   by medal, one OmniBit, and a bag (gold the Winterfest Bonus Bag 85134, silver the Winterfest Promotional
   Pack 85133). The retail ColdCash amounts are gold 30 and silver 20, seen on the recorded scoreboards with
-  their bags; the bronze 10 without a bag is a guess (no recording shows a bronze pay). The medal is the run's group medal points
+  their bags. Bronze pays 10 and the Promotional Pack (85133): the owner's decision, not retail (no recording
+  shows a bronze run). The medal is the run's group medal points
   against the definition's thresholds, so nobody wins a quick station, leaves and starts over for it.
   `payout/2` reads the amount; someone who arrives for the Main Event is paid the same amount, and
   someone who is not in the event when it completes is paid nothing, and neither is anyone in a run
@@ -440,7 +441,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
     * `bronze` / `silver` / `gold`: ColdCash (`currency`) by medal;
     * `omnibits`: OmniBits (account currency 6) by medal;
-    * `items`: item ids by medal (the bags, `85134` gold, `85133` silver).
+    * `items`: item ids by medal (the bags: `85134` gold; `85133` silver and bronze, the owner's decision for bronze).
 
   A medal with no entry in a map pays nothing of that kind.
   """

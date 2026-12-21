@@ -313,7 +313,7 @@
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"silver": 85133, "gold": 85134}},
+        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"bronze": 85133, "silver": 85133, "gold": 85134}},
         "units": {"4526": [68266, 68286, 72461, 72464, 72468, 68270, 68507, 68508, 68509, 68510, 68511, 68513], "4562": [70760, 68546], "4616": [68823, 68922], "4575": [68311, 68335, 68338, 68947], "4573": [68946], "4618": [68308], "4615": [68214, 68245, 68150]}
       }
     },

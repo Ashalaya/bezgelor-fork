@@ -12724,13 +12724,12 @@ Nexus Survival Kit, had been salvaged into materials).
   dump's `item_containers` or `item_salvages`. Recorded retail openings would
   help establish the actual pools, quantities and odds.
 
-- **Winterfest Promotional Pack (85133, silver), Winterfest Bonus Bag
+- **Winterfest Promotional Pack (85133, silver and bronze), Winterfest Bonus Bag
   (85134, gold) and Proto-Bow Collection (85108) give one item per
   opening.** One roll per bag, one kind of item, no currency: no opening
   seen in the recordings (7 packs, 4 bags) paid ColdCash, gold or any
   other currency. `Crafting.LootBags.roll_pick/3` picks a group by weight,
-  then one alternative of the group with equal chance. Bronze has no bag:
-  none was seen.
+  then one alternative of the group with equal chance. The silver and bronze medals give the Promotional Pack (bronze is the owner's decision, not retail).
 
   | Bag | Group | Weight | Mark |
   |---|---|---|---|
@@ -18708,13 +18707,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   actions and the zone hands them to the ordinary reward path. No daily limit; nothing is stored.
   - **ColdCash by medal, gold 30, silver 20, bronze 10.** A run pays the medal it ends with (the group's points). Gold 30 and silver 20 are **seen**: the recorded runs show
     "You've earned Gold rewards!" with 30 and "You've earned Silver rewards!" with 20, all at once when the last boss
-    dies, nothing per station. **Bronze 10 is a guess**: no recording shows a bronze run.
+    dies, nothing per station. **Bronze 10 is the owner's decision** (no recording shows a bronze run), with the bronze pack below.
   - **OmniBit: 1 for every medal.** **Seen** in each recorded run that shows it (gold and silver). The bronze OmniBit is
     a guess. Paid as account currency 6 (`{:account_currency, 6, 1, 679}`); its log line names "quest 679", the reward
     path's source name, which is not a quest.
-  - **Bags: gold the Winterfest Bonus Bag (Item2 85134), silver the Winterfest Promotional Pack (85133), one each.**
-    **Seen** in the recordings with those medals. What a bag holds is ours ("Winterfest Promotional Pack" above). Bronze
-    gives none: a guess.
+  - **Bags: gold the Winterfest Bonus Bag (Item2 85134), silver and bronze the Winterfest Promotional Pack (85133), one each.**
+    Gold and silver are **seen** in the recordings with those medals. Bronze gives the Promotional Pack: the owner's
+    decision, not retail. Basis: the pack's client text, "For your participation in our fabulous holiday!", where the
+    Bonus Bag's is "for excelling". What a bag holds is ours ("Winterfest Promotional Pack" above).
   - **Renown: not paid by the run.** One recorded silver run (E, two players) shows 7 Renown and F (three players) some;
     no run played alone shows any, so it is read as the group's own Renown and not as the run's pay.
   - **Signature accounts: 25% more ColdCash, rounded down** (20 gives 25, 30 gives 37, both seen): `Run.signature/1`,
