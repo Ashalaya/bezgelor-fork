@@ -425,6 +425,85 @@ defmodule BezgelorWorld.LiveEvents.MallRunPaidDbTest do
     assert script_errors(zone) == []
   end
 
+  test "a member who leaves for another zone with full bags gets the bonus bag by mail, once, and nothing vanishes",
+       %{account: account, character: character} do
+    id = character.id
+    zone = zone()
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    fill_bags(id)
+    probe = gold_until_probe(zone, player)
+
+    # The session is in another instance of the mall when the last kill finishes the run.
+    other =
+      start_zone(
+        world_id: @mall,
+        instance_id: 4_304,
+        scripts: [],
+        instance: %{kind: :expedition, difficulty: 0, defeated: []}
+      )
+
+    session = connection()
+
+    _ =
+      enter(other, session,
+        id: id,
+        position: wl(@entry),
+        character: [level: 20, account_id: character.account_id]
+      )
+
+    :ok = BezgelorWorld.WorldManager.register_session(account.id, id, character.name, session)
+    :ok = BezgelorWorld.WorldManager.update_session_zone(id, @mall, 4_304)
+    on_exit(fn -> BezgelorWorld.WorldManager.unregister_session(account.id, session) end)
+
+    kill(zone, player, probe)
+    assert {:ok, _entity} = Instance.leave(zone, player)
+
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the live member was paid #{cold_cash(id)} ColdCash, not 30")
+
+    # The bags are full: the bonus bag is mailed to the member, and it is not in the bags.
+    mail =
+      eventually(
+        fn ->
+          Enum.find(BezgelorDb.Mail.list_all(id), fn m ->
+            Enum.any?(m.attachments, &(&1.item_id == @bonus_bag))
+          end)
+        end,
+        5_000
+      ) ||
+        flunk(
+          "the live member's bonus bag was not mailed: #{inspect(BezgelorDb.Mail.list_all(id))}"
+        )
+
+    assert bag_count(id) == 0, "a full bag holds the bonus bag as well as the mail"
+
+    assert Enum.count(BezgelorDb.Mail.list_all(id), fn m ->
+             Enum.any?(m.attachments, &(&1.item_id == @bonus_bag))
+           end) == 1
+
+    assert eventually(fn -> omnibits(account.id) == gold_omnibits() end, 5_000) ||
+             flunk("the live member has #{omnibits(account.id)} OmniBits")
+
+    # Paid once: nothing more after two ticks in the other instance.
+    Process.sleep(2_100)
+    assert cold_cash(id) == 30, "the live member was paid twice: #{cold_cash(id)}"
+    assert bag_count(id) == 0
+
+    assert Enum.count(BezgelorDb.Mail.list_all(id), fn m ->
+             Enum.any?(m.attachments, &(&1.item_id == @bonus_bag))
+           end) == 1
+
+    assert omnibits(account.id) == gold_omnibits()
+    assert script_errors(zone) == []
+  end
+
   # The OmniBit (account currency) id of the run's reward, and what a gold run grants of it.
   @omnibits 6
   defp omnibits(account_id), do: BezgelorDb.AccountCurrencies.balance(account_id, @omnibits)
