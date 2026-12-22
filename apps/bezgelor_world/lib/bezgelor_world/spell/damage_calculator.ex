@@ -316,7 +316,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    if success?(max(deflect - strikethrough, 0.0), random) do
+    if success?(max(deflect - strikethrough, 0.0), random) or
+         extra_roll?(victim, :deflect, random) do
       :deflect
     else
       base =
@@ -992,7 +993,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if forced? or (rate > 0 and success?(rate, random)) do
+    if forced? or (rate > 0 and success?(rate, random)) or extra_roll?(attacker, :crit, random) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)
@@ -1000,6 +1001,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {round(damage * (1.0 + bonus)), @critical}
     else
       {damage, @hit}
+    end
+  end
+
+  # An "additional opportunity" at a crit or a deflect (the Stalker's Preparation buff,
+  # `Spell.ForcedAction.extra_rolls/2`): a second roll at its own chance when the usual one failed.
+  # Neither Strikethrough nor the victim's crit avoidance lowers it (designed).
+  defp extra_roll?(unit, kind, random) do
+    case unit do
+      %{extra_rolls: %{^kind => chance}} -> success?(chance, random)
+      _ -> false
     end
   end
 

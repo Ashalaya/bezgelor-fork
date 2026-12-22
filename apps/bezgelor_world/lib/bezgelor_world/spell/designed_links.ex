@@ -46,6 +46,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       2015-05-05 notes speak of a Pounce where "no enemies are hit"), so this is
       designed. Issue 1001 expects the leap with no enemy target.
 
+    * Preparation (Spell4Base 32921, Stalker; issue 2050): its tooltips (463323 and one per tier)
+      say "At the end of the channel, gain an Empower and a Defense for
+      `$(eff=119526.durationMS)`s", the rows of "Preparation - Proxy Buff" (Spell4Base 32954, the
+      same tiers), which no row casts. Cast on the caster when the whole channel has run; one
+      ended before its time gives nothing (designed).
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -72,10 +78,23 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4)
+    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ channel_end_buff(spell4)
   end
 
   def on_finish(_spell4), do: []
+
+  # Spell4Base of a channel => the Spell4Base of the buff its end gives, tier for tier.
+  @channel_end_buffs %{32_921 => 32_954}
+
+  defp channel_end_buff(%{base_spell_id: base} = spell4)
+       when is_map_key(@channel_end_buffs, base) do
+    case Store.get_spell4_for_tier(@channel_end_buffs[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp channel_end_buff(_spell4), do: []
 
   # -- False Retreat's marker ---------------------------------------------------------------
 

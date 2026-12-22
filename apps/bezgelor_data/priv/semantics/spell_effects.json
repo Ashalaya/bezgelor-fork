@@ -5896,6 +5896,7 @@
       ],
       "tests": [
         "apps/bezgelor_world/test/spell/crit_procs_test.exs",
+        "apps/bezgelor_world/test/spell/preparation_buffs_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
@@ -5905,6 +5906,13 @@
           "ids": [146910],
           "issue": "#237",
           "reason": "Build 16042 Lethal tooltip and stealth proc identify the first eligible direct attack. Other ForcedAction rows do not use this rule."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
+          "match": "@preparation_buffs",
+          "ids": [50237, 60148, 60149, 60150, 60151, 60152, 60153, 60154, 60155],
+          "issue": "#2050",
+          "reason": "Build 16042 tooltips 463323 and 514962-514976 describe these rows: an additional critical hit (dataBits00 1, dataBits02 0) or deflect (0, 1) opportunity with a chance of dataBits03. Rows with a limited number of hits (dataBits01) need the rule for when one is spent."
         }
       ],
       "next_experiment": "Resolve when Sentinel spends a deflect across travel, multieffect attacks and ordinary deflection. Identify Rive's trigger 6 event before enabling its follow-up.",
@@ -6255,6 +6263,16 @@
           ],
           "issue": "#238",
           "reason": "Pulse Blast and Volatile Injection cast spells only their tooltips name (42148, 78061); a rule casting a tooltip's unreachable effects would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@channel_end_buffs",
+          "ids": [
+            32921,
+            32954
+          ],
+          "issue": "#2050",
+          "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full, which only its tooltips say (463323, 514962-514976); no row casts it"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",

@@ -1976,6 +1976,25 @@ Within each area the most gameplay-relevant entries come first.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
   comes after eating). Where: `spell/food_buffs.ex`, `spell/designed_links.ex`
   `on_finish/1`. Status: derived, designed.
+- **Preparation gives its buff when its whole channel has run** (issue 2050).
+  The Stalker's Preparation (Spell4Base 32921) promises an Empower and
+  a Defense "at the end of the channel" (texts 463323, 514962-514976). Both are effects of
+  one buff, also named Preparation: the two ForcedAction rows of
+  "Preparation - Proxy Buff" (Spell4Base 32954: Spell4 50237, tiers 2-9
+  60148-60155; 8% for 4 s, 1% and 0.5 s more a tier), which no client row casts.
+  The same tier is cast on the caster when the channel's last pulse executes.
+  Retail combat logs show the buff up for 4.0 s and 5.5 s, the rows of tiers 1 and
+  4. A channel ended before its time (stopped by the player, crowd control, death)
+  gives none: the tooltip names only the end, and the logs do not show when a
+  channel starts, so they neither prove nor rule out a buff for a shorter one.
+  Each is a second roll at its own chance when the usual critical hit
+  or deflect roll failed (the tooltips: "an additional Critical Hit opportunity
+  with a 8% chance"); neither Strikethrough nor the victim's crit avoidance lowers
+  it (no evidence). The critical hit effect also applies to heals, which use the same critical hit
+  roll. Where: `spell/designed_links.ex` `on_finish/1`, `spell/forced_action.ex`
+  `extra_rolls/2`, `spell/damage_calculator.ex` `extra_roll?/3`. Status: derived
+  (the link, chances and durations), designed (the second roll as the reading of
+  "additional opportunity", a channel ended early, what lowers the rolls).
 - **Crowd control in the combat log (CombatLogCCState) carries two values of
   ours.** An entry for a state that goes is sent with removed set and
   CCStateApplyRulesResult 10: the client's enum ends at 9
