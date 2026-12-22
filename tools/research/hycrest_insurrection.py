@@ -1402,8 +1402,13 @@ def population():
         out.append(spawn_entry('hyc-map-%03d' % (n + 1), CITIZENS[i % len(CITIZENS)], 'Hycrest Citizen', list(place), yaw,
                                seen + 'which of the rows of that name it is' + (', that it sits (the video shows citizens sitting on the square)' if sits else '') + ' and its facing: guess',
                                role='npc', phase=0, **({'stand_state': 1} if sits else {})))
-    return out
+    # 005 would stand where All Aboard's last fight is
+    return [s for s in out if s['id'] != 'hyc-map-005']
 
+
+# All Aboard's train runs down the road over Miller's Hill, on which a Suppressionbot walks and a Tracking Lizard stands (client test: they went through each
+# other). The adventure's last stage takes both kinds from the map; whether retail's were there then is not known (guess).
+STAGES[432]['triggers'][0]['do'] += [{'despawn_creature': 18211}, {'despawn_creature': 18517}]
 
 def on_the_square(place):
     """The town square, where the video shows the citizens sitting (StandState 1, the client's /sit)."""

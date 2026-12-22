@@ -14839,6 +14839,12 @@
         "invulnerable": true,
         "dx": 2,
         "dz": 2
+       },
+       {
+        "despawn_creature": 18211
+       },
+       {
+        "despawn_creature": 18517
        }
       ]
      },

@@ -459,6 +459,21 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> Instance.get_creature(zone, tracker.entity.guid).ai.state == :combat end, 8_000), "the tracker let the player pass"
     end
 
+    # (client test: the patrols walked through the train)
+    test "All Aboard takes the patrols off the train's road" do
+      zone =
+        start_zone(
+          world_id: 1149,
+          scripts: [{:map, :all, Adventure, nil}],
+          instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      assert eventually(fn -> length(live(zone, 18_211)) == 2 and length(live(zone, 18_517)) == 3 end, 3_000)
+      stage(zone, 432)
+      assert eventually(fn -> live(zone, 18_211) == [] and live(zone, 18_517) == [] end, 3_000)
+      assert live(zone, 18_516) != [], "the rest of the map stays"
+    end
+
     # (client test: the last assassin fell, the exit vanished with the stage and the player was locked in the basement)
     test "The Thresher Initiative: the exit still leads out once the stage is done, the entrances are gone" do
       zone = adventure_zone()
