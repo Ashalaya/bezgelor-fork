@@ -861,6 +861,36 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert run_state(zone).rooms |> length() == 6
     end
 
+    # GitHub #2640: /c stuck put a player in the lobby, outside the run, with no way back into the room.
+    test "during a run, /c stuck and the Holo-Crypt bring a player to the start of the room under way" do
+      zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
+      {world, instance} = zone
+      zone_state = fn -> GenServer.call(Instance.via_tuple(world, instance), :get_state) end
+
+      # Before the run: the instance's own start (the lobby).
+      assert BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1) == nil
+
+      room(zone, 1)
+      [x, y, z] = doc()["routes"]["rooms"]["bev_o_rage"]["start"]
+
+      assert {:ok, %{world_id: 2980, position: {^x, ^y, ^z}}, _label} =
+               BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1)
+
+      checkpoint = BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1)
+
+      assert {:ok, %{position: {^x, ^y, ^z}}, :instance_start, _} =
+               BezgelorWorld.Stuck.destination(%{
+                 world_id: 2980,
+                 checkpoint: checkpoint,
+                 position: {0.0, 0.0, 0.0},
+                 faction_id: 166,
+                 bind: nil
+               })
+
+      # After the run: nil again (the exit portal stands in the last room).
+      assert Dungeon.checkpoint(%{run_state(zone) | complete: true}) == nil
+    end
+
     test "the Elemental Hospital: five waves, one after the other, then the Master; the rules resolve; the score" do
       zone = dungeon_zone(["elemental_hospital", "petting_zoo", "hms_phineas"])
       player = join(zone, position: {0.0, 0.0, 0.0})
