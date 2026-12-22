@@ -172,23 +172,44 @@ BASIS[418] = ('Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s Timed
               'are in this order by their flags (2113 initial, 189 completes) (derived). The drop ship interior has no anchor: Dawson stands at the barn (guess).')
 
 # 420 The Farmer's Daughter ---------------------------------------------------------------------------------------------------------
+# Where the archived Jabbithole database saw the two captives and who holds them (reference): Millithea once at each of three places, each with a
+# cluster of Predator Drones round it; Prema (84 sightings) round three others, each time with the Shatterforce Responsebot (74 sightings). So each is
+# at one of three places a run. The heights are the client's terrain. (captive, [guards]) per place.
+MILLITHEA_AT = [
+    ([-2479.0, -923.4, -1375.0], [[-2483.0, -923.8, -1368.0], [-2473.0, -923.5, -1379.0], [-2475.0, -923.6, -1366.0]]),
+    ([-2473.0, -929.2, -1579.0], [[-2477.0, -929.9, -1573.0], [-2469.0, -929.6, -1572.0], [-2476.0, -929.4, -1585.0]]),
+    ([-2290.0, -924.9, -1500.0], [[-2294.0, -924.6, -1494.0], [-2291.0, -924.9, -1489.0], [-2299.0, -924.2, -1493.0]]),
+]
+PREMA_AT = [
+    ([-2512.0, -930.8, -1518.0], [[-2505.0, -931.2, -1512.0]]),
+    ([-2362.0, -929.9, -1629.0], [[-2370.0, -929.5, -1626.0]]),
+    ([-2258.0, -928.8, -1652.0], [[-2262.0, -928.0, -1660.0]]),
+]
+
+
+def held(trigger, captive, guard, places):
+    """One of `places` at random: the captive there from the start, cowering (the client's Priority00 animation while 201 is open), and her guards."""
+    return [tr('%s_%d' % (trigger, i + 1), 'signal:%s_%d' % (trigger, i + 1), [
+        npc(captive, 's420_' + trigger, None, spots=[at]), sp(guard, 's420_%s_guards' % trigger, spots=guards)]) for i, (at, guards) in enumerate(places)]
+
+
 STAGES[420] = {
     'name': "The Farmer's Daughter", 'rally': 1775,
     'triggers': [
         tr('farmer', 'start', [npc(17773, 's420_farmer', 24811, dx=-5, dz=5)]),
-        tr('sites', 'done:1731', [
-            sp([17857, 17858], 's420_a_guards', wl=13111, dx=6, dz=-8, n=2, ring=5, aggro=False),
-            sp(51026, 's420_b_guards', wl=13130, dx=-8, dz=8, n=2, ring=5),
-            sp(18509, 's420_b_guards', wl=13130, dx=0, dz=0),
-        ]),
-        tr('prema', 'cleared:s420_a_guards', [npc(17772, 's420_prema', 13111, dx=0, dz=0)]),
-        tr('millithea', 'cleared:s420_b_guards', [npc(49490, 's420_millithea', 13130, dx=0, dz=-3)]),
+        tr('sites', 'done:1731', [{'signal': ['%s_%d' % (who, i) for i in (1, 2, 3)]} for who in ('millithea', 'prema')]),
+        *held('millithea', 49490, 51026, MILLITHEA_AT),
+        *held('prema', 17772, 18509, PREMA_AT),
+        tr('millithea_free', 'cleared:s420_millithea_guards', [adv(201)]),
+        tr('prema_free', 'cleared:s420_prema_guards', [adv(201)]),
     ],
 }
-DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}}
+DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}, 'script_only': [201]}
 BASIS[420] = ('Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). '
               'The guides: "finding the farmer and his daughter and saving them. You\'ll have to fight enemies at their locations and a giant robot" (' + GS + '); the Shatterforce Responsebot, 43k health, is the largest '
-              'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811); the two captives are held at two silos of the fields (WL13111 and WL13130, guess) and appear when their guards are down (guess).')
+              'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811). Each captive is at one of three places at random, where the archived Jabbithole database saw them: Millithea among Predator Drones, Prema by the Responsebot '
+              '(reference). They stand there while the fight goes on and thank the group when it is won (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=97, https://youtu.be/B48tvnxukb0?t=214). '
+              'The client offers no press for Prema (no activate spell, no prerequisite: derived), so a captive counts when her guards are down and not by a talk (guess); three drones a place is guess.')
 
 # 421 The Science of Revenge ----------------------------------------------------------------------------------------------------------
 STAGES[421] = {
@@ -936,11 +957,7 @@ def kits():
 ON_THE_FLOOR = {
     '418/dawson/i_dawson/0': [[-2528.9, -925.82, -1187.4]],
     '418/dawson/i_vesna/1': [[-2524.3, -925.82, -1186.9]],
-    '420/sites/s420_a_guards/0': [[-2468.3, -928.16, -1445.8], [-2473.3, -928.02, -1440.8], [-2479.6, -925.2, -1445.1], [-2473.3, -928.93, -1450.8]],
     '420/farmer/s420_farmer/0': [[-2511.3, -918.51, -1678.2]],
-    '420/sites/s420_b_guards/1': [[-2271.9, -924.67, -1371.5], [-2281.9, -924.76, -1371.0]],
-    '420/sites/s420_b_guards/2': [[-2268.9, -924.81, -1379.0]],
-    '420/millithea/s420_millithea/0': [[-2268.9, -924.81, -1382.0]],
     '421/lab/s421_scientists/0': [[-2368.9, -925.03, -1463.5], [-2386.87, -923.87, -1455.11], [-2386.9, -924.07, -1474.4]],
     '422/parts/s422_patrol_b/3': [[-2358.84, -923.58, -1294.67], [-2362.84, -923.71, -1290.67], [-2366.84, -923.31, -1294.67], [-2361.8, -923.05, -1298.7]],
     '423/start/s423_miller/2': [[-2340.0, -927.24, -1502.9], [-2340.5, -927.24, -1501.4], [-2342.0, -927.24, -1502.9], [-2340.5, -927.24, -1504.4]],
@@ -1070,7 +1087,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'succeed_with'):
+        for key in ('may_fail', 'retry', 'succeed_with', 'script_only'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):

@@ -7470,84 +7470,24 @@
       "on": "done:1731",
       "do": [
        {
-        "spawn": [
-         17857,
-         17858
-        ],
-        "group": "s420_a_guards",
-        "aggro": false,
-        "spots": [
-         [
-          -2468.3,
-          -928.16,
-          -1445.8
-         ],
-         [
-          -2473.3,
-          -928.02,
-          -1440.8
-         ],
-         [
-          -2479.6,
-          -925.2,
-          -1445.1
-         ],
-         [
-          -2473.3,
-          -928.93,
-          -1450.8
-         ]
+        "signal": [
+         "millithea_1",
+         "millithea_2",
+         "millithea_3"
         ]
        },
        {
-        "spawn": 51026,
-        "group": "s420_b_guards",
-        "spots": [
-         [
-          -2271.9,
-          -924.67,
-          -1371.5
-         ],
-         [
-          -2281.9,
-          -924.76,
-          -1371.0
-         ]
-        ]
-       },
-       {
-        "spawn": 18509,
-        "group": "s420_b_guards",
-        "spots": [
-         [
-          -2268.9,
-          -924.81,
-          -1379.0
-         ]
+        "signal": [
+         "prema_1",
+         "prema_2",
+         "prema_3"
         ]
        }
       ]
      },
      {
-      "id": "prema",
-      "on": "cleared:s420_a_guards",
-      "do": [
-       {
-        "spawn": 17772,
-        "group": "s420_prema",
-        "wl": 13111,
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "dx": 0,
-        "dz": 0
-       }
-      ]
-     },
-     {
-      "id": "millithea",
-      "on": "cleared:s420_b_guards",
+      "id": "millithea_1",
+      "on": "signal:millithea_1",
       "do": [
        {
         "spawn": 49490,
@@ -7558,11 +7498,230 @@
         "invulnerable": true,
         "spots": [
          [
-          -2268.9,
-          -924.81,
-          -1382.0
+          -2479.0,
+          -923.4,
+          -1375.0
          ]
         ]
+       },
+       {
+        "spawn": 51026,
+        "group": "s420_millithea_guards",
+        "spots": [
+         [
+          -2483.0,
+          -923.8,
+          -1368.0
+         ],
+         [
+          -2473.0,
+          -923.5,
+          -1379.0
+         ],
+         [
+          -2475.0,
+          -923.6,
+          -1366.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "millithea_2",
+      "on": "signal:millithea_2",
+      "do": [
+       {
+        "spawn": 49490,
+        "group": "s420_millithea",
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "spots": [
+         [
+          -2473.0,
+          -929.2,
+          -1579.0
+         ]
+        ]
+       },
+       {
+        "spawn": 51026,
+        "group": "s420_millithea_guards",
+        "spots": [
+         [
+          -2477.0,
+          -929.9,
+          -1573.0
+         ],
+         [
+          -2469.0,
+          -929.6,
+          -1572.0
+         ],
+         [
+          -2476.0,
+          -929.4,
+          -1585.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "millithea_3",
+      "on": "signal:millithea_3",
+      "do": [
+       {
+        "spawn": 49490,
+        "group": "s420_millithea",
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "spots": [
+         [
+          -2290.0,
+          -924.9,
+          -1500.0
+         ]
+        ]
+       },
+       {
+        "spawn": 51026,
+        "group": "s420_millithea_guards",
+        "spots": [
+         [
+          -2294.0,
+          -924.6,
+          -1494.0
+         ],
+         [
+          -2291.0,
+          -924.9,
+          -1489.0
+         ],
+         [
+          -2299.0,
+          -924.2,
+          -1493.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "prema_1",
+      "on": "signal:prema_1",
+      "do": [
+       {
+        "spawn": 17772,
+        "group": "s420_prema",
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "spots": [
+         [
+          -2512.0,
+          -930.8,
+          -1518.0
+         ]
+        ]
+       },
+       {
+        "spawn": 18509,
+        "group": "s420_prema_guards",
+        "spots": [
+         [
+          -2505.0,
+          -931.2,
+          -1512.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "prema_2",
+      "on": "signal:prema_2",
+      "do": [
+       {
+        "spawn": 17772,
+        "group": "s420_prema",
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "spots": [
+         [
+          -2362.0,
+          -929.9,
+          -1629.0
+         ]
+        ]
+       },
+       {
+        "spawn": 18509,
+        "group": "s420_prema_guards",
+        "spots": [
+         [
+          -2370.0,
+          -929.5,
+          -1626.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "prema_3",
+      "on": "signal:prema_3",
+      "do": [
+       {
+        "spawn": 17772,
+        "group": "s420_prema",
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "spots": [
+         [
+          -2258.0,
+          -928.8,
+          -1652.0
+         ]
+        ]
+       },
+       {
+        "spawn": 18509,
+        "group": "s420_prema_guards",
+        "spots": [
+         [
+          -2262.0,
+          -928.0,
+          -1660.0
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "millithea_free",
+      "on": "cleared:s420_millithea_guards",
+      "do": [
+       {
+        "advance": 201
+       }
+      ]
+     },
+     {
+      "id": "prema_free",
+      "on": "cleared:s420_prema_guards",
+      "do": [
+       {
+        "advance": 201
        }
       ]
      }

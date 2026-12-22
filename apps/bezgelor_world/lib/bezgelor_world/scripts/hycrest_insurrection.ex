@@ -732,6 +732,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
 
+  defp verb(%{"signal" => [_ | _] = names}, s, event, ctx, actor, depth), do: verb(%{"signal" => Enum.random(names)}, s, event, ctx, actor, depth)
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 
   defp verb(%{"cast" => group, "spell" => spell} = v, s, _event, _ctx, _actor, _depth) do
