@@ -6248,9 +6248,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Personal Defense Unit's caster-targeted proxy delivers mitigation whose effect rows
   # target the child's primary unit, not its caster. All of its ranks use this layout.
+  # So does the Medic's Restrictor (Spell4Base 22861) at its eighth tier (GitHub #2588): its
+  # caster-aimed row 179953 casts "Restrictor - T8" (70663), whose one row (179829, aimed at the
+  # primary target) is the Deflect the tier text grants the Medic ("Grants a Defense for 4s.
+  # Defense: Increases Deflect Chance by ...", Spell4 60010's LAS tier text).
+  @self_proxy_bases [28_614, 22_861]
+
   defp self_proxy?(%{targetFlags: @target_caster}, _target, %{type: :player}, %{
-         base_spell_id: 28_614
-       }),
+         base_spell_id: base
+       })
+       when base in @self_proxy_bases,
        do: true
 
   # A creature's explicitly self-targeted Primary proxy passes itself on as the target
