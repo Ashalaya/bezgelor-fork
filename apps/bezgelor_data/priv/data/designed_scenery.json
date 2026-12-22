@@ -3251,6 +3251,58 @@
    "role": "exit",
    "basis": "'Enigma Chamber Door - Illium - Exit from Reception' (objective_teleports.json), on the Reception's one outer door, 1 m from WorldLocation2 45974. No capture has this unit; it stands in place of the map's own prop of its model, turned as the captured units on props are (docs/design/designed-values.md, \"The Arkship Heist and the way into the Enigma Chamber\").",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 73126,
+   "entity_type": 0,
+   "position": [
+    3749.153,
+    -1108.4,
+    -1251.007
+   ],
+   "rotation": [
+    -0.848754,
+    0.0,
+    0.0
+   ],
+   "area_id": 4368,
+   "display_info": 29337,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10498,
+   "role": "receiver",
+   "basis": "'Genesis Key Questline - Thayd - Drusera', who takes in The Genesis Key (10498) and hands over the key, at WorldLocation2 45986, the place the quest's direction leads to, turned as that marker is. No capture has her. The marker is 1.2 m under the deck the captured units beside it stand on, so she stands on the deck (docs/design/designed-values.md, \"Drusera and the Genesis Key\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 73125,
+   "entity_type": 0,
+   "position": [
+    -3248.215,
+    -1026.83,
+    -1827.337
+   ],
+   "rotation": [
+    2.128622,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 29337,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10499,
+   "role": "receiver",
+   "basis": "'Genesis Key Questline - Illium - Drusera', who takes in The Genesis Key (10499) and hands over the key, at WorldLocation2 46200, the place the quest's direction leads to, turned as that marker is. No capture has her. The marker is 0.1 m above the platform, so she stands on the platform (docs/design/designed-values.md, \"Drusera and the Genesis Key\").",
+   "provenance": "derived"
   }
  ]
 }

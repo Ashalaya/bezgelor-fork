@@ -7767,6 +7767,26 @@ Chamber. `apps/bezgelor_data/priv/data/instances/the-arkship-heist.json` is the 
   places them), the glowing pattern itself (59856, 59871), and Avra Darkos (59986) and Axis Pheydra (59987), who wait by
   the teleporters. Status: not done.
 
+## Drusera and the Genesis Key (quests 10498 and 10499)
+
+Drusera calls every level 50 player to five quests that end with the Genesis Key worn and a Prime dungeon done (Just the
+Beginning 10491 / 10492 to Attuning the Key 10500 / 10501). The fourth, The Genesis Key, is handed in to her in person,
+and no capture has her there, so the key could not be received.
+
+- **She stands at the end of the quest's direction**: Creature2 73126 in the Secret Ops Center under Thayd (WorldLocation2
+  45986), 73125 in the Enigma Chamber under Illium (46200), turned as the marker is (captured NPCs that stand on a marker
+  have its yaw). Basis: the QuestDirections 2150 and 2151, the units' names and their quest columns. Status: derived.
+- **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
+  beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
+  Status: derived.
+- **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
+  level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
+  quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
+  (`Zone.VisibilityGates`), and a level or a bag is not in it, so the unit stays in view, as for every such gate.
+  What she offers and takes is checked as for any quest. Status: known difference.
+- **"If you ever lose it, you can return here to recover it"**: The Key to Nexus (10507 Exile, 10508 Dominion), once a day,
+  for a player with neither of the newer keys (83765, 83766). The client's rule, unchanged. Status: reference.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking
