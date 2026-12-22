@@ -381,8 +381,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670): the target of Rocket Barrage 36177's
   #     damage row 74589, three times the target's maximum health. Unchecked, the quest bike killed any enemy in
   #     Galeras with one shot (GitHub #2820). No other row names it.
+  #   * 16168 (33837, 37200 or 56485) and 26327 (56485 or 56575), the Kel Voreth fleas and Bloodspawn, through
+  #     26328 / 33535 (OtherPrerequisite): Bone Clamp 40784's rows, 1000% of the target's health for a flea and
+  #     20% (normal) / 35% (veteran) for anyone else. Unchecked, the flea row landed on players too and a cage
+  #     killed them (a community tester's in-game report).
   @type_is_creature 38
-  @checked_is_creature [36_882, 26_653]
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
