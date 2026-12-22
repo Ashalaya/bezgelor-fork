@@ -24,8 +24,8 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
 
   @mall 3094
   @thayd 51
-  # WorldLocation2 49203, where the Thayd teleporter stands.
-  @pad {3717.8, -834.3, -1650.9}
+  # WorldLocation2 49203 on the city's ground, where the Thayd teleporter stands.
+  @pad {3717.8, -839.7, -1650.9}
 
   setup do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}

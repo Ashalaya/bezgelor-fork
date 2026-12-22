@@ -93,13 +93,13 @@
    "world_location_id": 49203,
    "position": [
     3717.78,
-    -834.297,
+    -839.71,
     -1650.86
    ],
    "yaw": 165.1,
    "dialog": false,
    "provenance": "derived",
-   "basis": "Creature2 68654 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49203 (designed_live_event_spawns.json), position and facing (yaw 165.1 degrees) from that row."
+   "basis": "Creature2 68654 names InstancePortal 181 (type 1, levels 10-50); the unit stands at WorldLocation2 49203 (designed_live_event_spawns.json), place and facing (yaw 165.1 degrees) from that row. Its height is not the marker's -834.297 but the city's ground there, -839.71 (the server's terrain reads -839.705): the marker stands on the holiday ground of Shindig Hollow, which the city does not show, and the teleporter hung 5.4 m in the air. Back to -834.297 when that ground is shown. An Exile leaving the expedition with no return location of their own is sent here."
   },
   {
    "kind": "exit_portal",

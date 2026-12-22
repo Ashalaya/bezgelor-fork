@@ -13,7 +13,7 @@ Of the **29,061** pieces of generated data on this page, **5,531** (19.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,807 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,723 | 33.5% |
 
-Besides the data, 2,795 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 684 of them are guesses or still to be tuned.
+Besides the data, 2,796 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 684 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,026 |
-| **All** | 5,531 | 13,807 | 9,723 | 33.5% | 684 / 2,795 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,027 |
+| **All** | 5,531 | 13,807 | 9,723 | 33.5% | 684 / 2,796 |
 
 ## Combat and classes
 
@@ -7760,7 +7760,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,026 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 554 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,027 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 555 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7822,7 +7822,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The Hycrest Insurrection (adventure, Level 1 and 2) | 25 | 11 | 13 | 0 | 1 |
 | The Malgrave Trail (adventure, Level 1 and 2) | 27 | 18 | 8 | 0 | 1 |
 | The Siege of Tempest Refuge (adventure, Level 1 and 2) | 26 | 19 | 2 | 0 | 5 |
-| The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 7 | 0 | 7 | 0 | 0 |
+| The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 8 | 0 | 8 | 0 | 0 |
 | The Winterfest Chain Store (the SuperMall's station, 1.2.7) | 9 | 0 | 9 | 0 | 0 |
 | The level-50 rule in the SuperMall (Winterfest 1.2.7) | 10 | 1 | 9 | 0 | 0 |
 | The vista and challenge trampolines | 1 | 1 | 0 | 0 | 0 |
