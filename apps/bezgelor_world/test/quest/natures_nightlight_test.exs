@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.NaturesNightlightTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.Challenge
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, PrimalLifeEnergy}
   alias BezgelorWorld.Zone.SpeedPads
 
@@ -28,6 +29,9 @@ defmodule BezgelorWorld.Quest.NaturesNightlightTest do
   # Summon spells: the hoverboard Flux (in Spell4Group 638) and the ground mount Equivar.
   @flux 38_544
   @equivar 2823
+  # "Chasing Fireflies" and the zone it is played in (its `worldZoneIdRestriction`), Thistlewood Thicket.
+  @challenge 493
+  @thicket 1557
 
   describe "the step" do
     test "is its unit's, not a place's" do
@@ -128,6 +132,37 @@ defmodule BezgelorWorld.Quest.NaturesNightlightTest do
     end
   end
 
+  describe "Chasing Fireflies (493)" do
+    test "counts a swarm, and the first one starts it" do
+      assert %{labelled: [@fireflies], tiers: [6 | _]} = Challenge.info(@challenge)
+    end
+
+    test "starts at 1 with the first swarm the player jumps through" do
+      zone =
+        start_zone(
+          world_id: @world,
+          instance_id: 840_000 + System.unique_integer([:positive]),
+          load_timeout: 180_000
+        )
+
+      id = 74_000 + System.unique_integer([:positive])
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: beside(@swarm),
+          character: [level: 6, world_zone_id: @thicket]
+        )
+
+      activity(zone, {:challenge, guid, :unlock, @challenge, 0})
+      assert counted(zone, guid) == :none
+      jump_through(zone, guid, @swarm)
+
+      assert eventually(fn -> counted(zone, guid) == 1 end, 5_000),
+             "not started: #{inspect(counted(zone, guid))}"
+    end
+  end
+
   # -- helpers --------------------------------------------------------------------------------
 
   defp objective do
@@ -159,6 +194,13 @@ defmodule BezgelorWorld.Quest.NaturesNightlightTest do
     for c <- creatures_of(zone, @fireflies, position, 2.0),
         not Map.get(c, :despawned, false),
         do: c
+  end
+
+  defp counted(zone, guid) do
+    case activity(zone, {:player_challenges, guid}) do
+      %{challenges: %{active: %{@challenge => %{count: n}}}} -> n
+      _ -> :none
+    end
   end
 
   defp accept(id),

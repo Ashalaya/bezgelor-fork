@@ -7954,7 +7954,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # launch is the activation of its unit, as a press of it is, so the quest credit is the same one
   # ("Use the Big Waterspout to get to the floating islands", 13659, TargetGroup 7664 = 34306).
   # Through `use_unit/3`, as a press is: the spout must be in the rider's view (`@quest_view_range`).
-  defp launched_by_spout(state, guid, %{guid: unit_guid}), do: use_unit(state, guid, unit_guid)
+  # The player's challenges count the use too, as they do a unit passed through (Chasing Fireflies 493).
+  defp launched_by_spout(state, guid, %{guid: unit_guid}),
+    do: state |> use_unit(guid, unit_guid) |> pass_through_activity(guid, unit_guid)
 
   # An Eldan Teleporter's effect on the player it carries (Zone.TeleporterHooks), cast as a
   # speed pad's boost is.

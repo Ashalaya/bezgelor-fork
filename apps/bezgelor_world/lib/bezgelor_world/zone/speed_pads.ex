@@ -107,7 +107,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     * the Fireflies of Nature's Nightlight (30974, quest 6680): a player who jumps through a swarm
       casts Firefly Flourish (35740) at it (`targets_unit`). The spell's own rows give the player 15 s
       of JumpHeight and MoveSpeedMultiplier (not a hoverboard rider, prerequisite 38811) and take the swarm away 250 ms later (DespawnUnit on the
-      target); `activates` counts the swarm for the quest.
+      target); `activates` counts the swarm for the quest and for the challenge Chasing Fireflies (493).
   """
 
   require Logger

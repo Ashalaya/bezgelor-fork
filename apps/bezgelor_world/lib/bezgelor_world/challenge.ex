@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Challenge do
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
       Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
-      labelled with it (Dig Site Security's lights; `labelled_creatures/1`), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
+      labelled with it (Dig Site Security's lights; `labelled_creatures/1`) or chosen for it (Chasing Fireflies'
+      swarms; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
+      uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -407,7 +409,14 @@ defmodule BezgelorWorld.Challenge do
     |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
 
-  # The labelled units a General challenge counts (`labelled_creatures/1`): only when nothing else in its
+  # Chasing Fireflies (493), "Collect Fireflies near Celestial Falls", count 6: its row names nothing to count (target
+  # 0, no reward pane) and its unit, the Fireflies 30974, carries the label of the quest of the same place (Q6680), not
+  # the challenge's. In recordings the first swarm jumped through starts it at 1/6
+  # (docs/design/designed-values.md, Challenges). A swarm is used by moving through it (`Zone.SpeedPads`).
+  @designed_units %{493 => [30_974]}
+
+  # The units a General challenge counts by their label (`labelled_creatures/1`) or by our choice
+  # (`@designed_units`): only when nothing else in its
   # row says what counts. Not a time-tiered one, nor one whose first tier is 0, with a reward pane, a
   # target that is a list of creatures or one that is a unit's activate spell (Radish Pull 521).
   defp labelled_units(%{challengeTypeEnum: @type_general} = c, [goal | _]) when goal > 0 do
@@ -416,7 +425,7 @@ defmodule BezgelorWorld.Challenge do
     if (c.challengeFlags &&& @flag_time_tiered) == 0 and c.targetGroupIdRewardPane in [0, nil] and
          not (target > 0 and Map.has_key?(activate_index(), target)) and
          not creature_group?(target),
-       do: labelled_creatures(c.id),
+       do: labelled_creatures(c.id) ++ Map.get(@designed_units, c.id, []),
        else: []
   end
 
@@ -1613,7 +1622,8 @@ defmodule BezgelorWorld.Challenge do
   defp reached?(%{id: @careful_descent}, %{fall_pending?: true}), do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
-  # counts touches of its NPCs or uses of its reward pane's units.
+  # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a
+  # pane (`pane_counts?/1`).
   defp reached?(%{touch: [_ | _]}, _ctx), do: false
 
   defp reached?(%{type: @type_general, target: 0, indicator: loc} = info, %{
@@ -1644,7 +1654,8 @@ defmodule BezgelorWorld.Challenge do
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
   # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
-  # A challenge with no pane that counts the units labelled with it stands here as if they were its pane.
+  # A challenge with no pane that counts the units labelled with it or chosen for it stands here as if they
+  # were its pane.
   defp pane_counts?(%{labelled: [_ | _]}), do: true
 
   defp pane_counts?(
