@@ -3406,6 +3406,13 @@ table or NF data has drop rates) and **to tune**.
   first row works; heals do not fire trigger 27, so the second does not yet. Where: `BezgelorWorld.Spell.Procs`
   (`@only_spells`). Status:
   designed (trigger reading), client (spells, effects).
+- **Critical Priority** (2026-12-22, GitHub #2911). The Medic AMP 718 (Spell4 58984) puts the mark 79899 on the foe;
+  the mark's Proc row 210907 names trigger 252 and casts the Empower 79900 at the event's other unit. We read 252 as
+  a Multi-Hit taken by the holder, the counterpart of 251 (a Multi-Hit dealt). The attacker must be the mark's owner
+  or in the owner's group (a raid counts), from the tooltip as quoted in #2911; no client table read here states it.
+  The row's prerequisite 39937 names effect 221103, the Empower's 1 s Fluff, and is read as that effect alone, so
+  the 8 s Empower can be renewed after 1 s. Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`
+  `multi_hit_taken_procs/4`. Status: designed (trigger reading, group rule), client (spells, effects, times).
 
 - **Focus pool: 1000** for Esper, Medic and Spellslinger, regenerating 1.1%
   of the pool per second in and out of combat (UnitProperty2 default 0.011 for
