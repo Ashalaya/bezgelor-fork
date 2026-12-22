@@ -189,3 +189,94 @@ defmodule BezgelorWorld.Spell.SpellModificationTest do
     assert spell_mods_after(70_549, stalker([])) == []
   end
 end
+
+defmodule BezgelorWorld.Spell.UnfairAdvantageTest do
+  @moduledoc """
+  GitHub #2517: the Stalker AMP Unfair Advantage (865, Spell4 59400), "Attacks that consume Suit Power when
+  used from Stealth cost 8 less Suit Power". Entering stealth (proc trigger 217, row 142276) puts on
+  60985, whose ModifySpell row 148126 takes 8 off the Suit Power cost of spell group 327, not below 1,
+  while the Stalker is stealthed (target persistence 8127).
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties, Procs, SpellModification, Vital}
+
+  defp stalker(stealthed?, spell_mods) do
+    %{
+      guid: 0x2000_0001,
+      type: :player,
+      entity_type: 20,
+      position: {100.0, 0.0, 100.0},
+      rotation: {0.0, 0.0, 0.0},
+      hit_radius: 1.0,
+      faction: 166,
+      level: 50,
+      health: 10_000,
+      max_health: 10_000,
+      shield: 0,
+      max_shield: 0,
+      properties: PlayerProperties.base(5, 50),
+      alive?: true,
+      class: 5,
+      stealthed?: stealthed?,
+      vitals: %{},
+      abilities: [],
+      action_set: [],
+      auras: [],
+      spell_mods: spell_mods
+    }
+  end
+
+  defp self_auras(spell4_id, unit) do
+    world = %{
+      units_near: fn _position, _radius -> [unit] end,
+      unit: fn guid -> if guid == unit.guid, do: unit end,
+      random: fn _low, high -> high end,
+      effect_id: fn -> System.unique_integer([:positive]) end
+    }
+
+    {c, actions} =
+      Caster.cast(
+        Caster.new(),
+        %{spell4_id: spell4_id, user_initiated: false, target_id: unit.guid},
+        unit,
+        0
+      )
+
+    actions =
+      Enum.reduce(for({:schedule, d, id} <- actions, do: {d, id}), actions, fn {d, id}, acc ->
+        {_c, more} = Caster.execute(c, id, unit, d, world)
+        acc ++ more
+      end)
+
+    Enum.reduce(
+      for({:apply_aura, guid, aura} <- actions, guid == unit.guid, do: aura),
+      %{},
+      fn aura, acc ->
+        {acc, _} = Auras.add(acc, aura, 0)
+        acc
+      end
+    )
+  end
+
+  defp suit_power(spell4_id, unit),
+    do: spell4_id |> Vital.costs(unit) |> Enum.find(&(&1.vital == 8)) |> Map.get(:amount)
+
+  test "entering stealth puts on the discount" do
+    {_auras, _events, casts} =
+      Procs.fire(self_auras(59_400, stalker(true, [])), :entered_stealth, 0x2000_0001, nil, 0,
+        met?: fn _, _, _ -> true end
+      )
+
+    assert 60_985 in for({_, %{spell4_id: id}} <- casts, do: id)
+  end
+
+  test "from stealth, Impale costs 8 less Suit Power" do
+    mods = SpellModification.auras(Map.values(self_auras(60_985, stalker(true, []))))
+    assert [{148_126, 1}] = mods
+    assert suit_power(38_779, stalker(true, [])) == 35
+    assert suit_power(38_779, stalker(true, mods)) == 27
+    # Out of stealth the row no longer holds.
+    assert suit_power(38_779, stalker(false, mods)) == 35
+  end
+end

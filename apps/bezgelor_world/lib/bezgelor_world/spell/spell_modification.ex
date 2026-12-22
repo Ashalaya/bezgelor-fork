@@ -66,6 +66,10 @@ defmodule BezgelorWorld.Spell.SpellModification do
     # Spellslinger, AMP 277 (57796): "Decreases the cooldown on your Path action by
     # $(smod=425.mod0pctSub)" (17%), on spell group 458.
     148_947,
+    # Stalker, AMP 865 Unfair Advantage (59400): "Attacks that consume Suit Power when used from Stealth
+    # cost $(spell=59400.lasdata00) less Suit Power" (8, not below 1, group 327). Its On Start row 142276
+    # (trigger 217, entering stealth) puts on 60985, whose row holds while the Stalker is stealthed (8127).
+    148_126,
     # The class tier buffs (Spell.Procs), each named by its icon text: Engineer "$(spell=41341) is now
     # instant" (69557, Bio Shell, group 478, -3000 ms) and "$(spell=41429) is now instant" (70521,
     # Ricochet, group 494, -1250 ms); Esper "$(spell=36821) is now instant" (78231, Pyrokinetic Flame,
@@ -184,7 +188,7 @@ defmodule BezgelorWorld.Spell.SpellModification do
         mod_id in @effect_rows,
         {:ok, mod} <- [Store.get(:spell4_effects, mod_id)],
         {:ok, type_filter} <- [selects_effect(mod, row)],
-        Prerequisite.met?(Map.get(mod, :prerequisiteIdCasterPersistence, 0) || 0, unit),
+        persists?(mod, unit),
         modification <- Store.get_spell4_effect_modifications(mod_id),
         type_filter == :any or Map.get(modification, :effectTypeEnum) == type_filter,
         stack <- 1..stacks,
@@ -290,7 +294,7 @@ defmodule BezgelorWorld.Spell.SpellModification do
         row_id in @rows,
         {:ok, row} <- [Store.get(:spell4_effects, row_id)],
         selects?(row, spell4_id),
-        Prerequisite.met?(Map.get(row, :prerequisiteIdCasterPersistence, 0) || 0, unit),
+        persists?(row, unit),
         modification <- Store.get_spell4_modifications(row_id),
         Map.get(modification, :modificationParameterEnum) in @params,
         stack <- 1..stacks,
@@ -298,6 +302,13 @@ defmodule BezgelorWorld.Spell.SpellModification do
   end
 
   defp for_spell(_spell4_id, _unit), do: []
+
+  # The row's persistence prerequisites: its aura is on its own caster, so the caster's and the
+  # target's are both the unit's.
+  defp persists?(row, unit) do
+    Prerequisite.met?(Map.get(row, :prerequisiteIdCasterPersistence, 0) || 0, unit) and
+      Prerequisite.met?(Map.get(row, :prerequisiteIdTargetPersistence, 0) || 0, unit)
+  end
 
   # Each further stack folds after the ones before it, as a priority of its own, so a row's bound holds
   # for the stacks together (designed: how the client counts a stacked aura is not established).
