@@ -1815,6 +1815,8 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast(:live_events_changed, state) do
     {state, added} = LiveEventHooks.sync(state)
+    # The units it leaves for a hand-in go from the view of everyone else, before any is sent.
+    state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
     Enum.each(added, &introduce_creature(state, &1))
     {:noreply, state}
   end
@@ -2151,7 +2153,9 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, state}
 
       info ->
-        target = if target_guid > 0, do: target_guid
+        target =
+          if target_guid > 0 and not kept_from?(state, guid, target_guid), do: target_guid
+
         # A creature in a fight: its threat list now, which the client did not keep while it
         # was not the target.
         with %{} = creature <- Map.get(state.zone_creatures.creatures, target),
@@ -2599,6 +2603,12 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:entity_interact, guid, unit_id}, state) do
     log_reach(state, guid, unit_id, :interact)
 
+    if kept_from?(state, guid, unit_id),
+      do: {:noreply, state},
+      else: handle_cast({:interact_with, guid, unit_id}, state)
+  end
+
+  def handle_cast({:interact_with, guid, unit_id}, state) do
     {:noreply,
      update_quests(state, guid, fn info, entity ->
        case visible_creature_id(state, entity, unit_id) do
@@ -2771,7 +2781,7 @@ defmodule BezgelorWorld.Zone.Instance do
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :plain)
 
-    if hidden_datacube?(state, guid, unit_id) do
+    if hidden_datacube?(state, guid, unit_id) or kept_from?(state, guid, unit_id) do
       {:noreply, state}
     else
       quests = quests_before_use(state, guid)
@@ -2805,7 +2815,7 @@ defmodule BezgelorWorld.Zone.Instance do
     log_unknown_unit(state, guid, unit_id, :cast)
 
     cond do
-      hidden_datacube?(state, guid, unit_id) ->
+      hidden_datacube?(state, guid, unit_id) or kept_from?(state, guid, unit_id) ->
         {:noreply, state}
 
       Creatures.busy?(state.zone_creatures, unit_id, guid) ->
@@ -3483,6 +3493,7 @@ defmodule BezgelorWorld.Zone.Instance do
     entering =
       for {guid, unit} <- entering,
           BezgelorProtocol.CreatureView.shown_to?(unit, viewer),
+          not kept_from?(state, viewer, guid),
           do: {guid, Creatures.view_state(unit)}
 
     # The vehicle a player sits in stays in their view: the client keeps the seat until the server
@@ -9640,6 +9651,7 @@ defmodule BezgelorWorld.Zone.Instance do
     visible =
       state.zone_creatures
       |> Creatures.in_range(entity.position, @quest_view_range, true, now())
+      |> Enum.reject(&kept_from?(state, entity.guid, &1.entity.guid))
       |> Enum.map(&creature_id_of/1)
       |> Enum.reject(&is_nil/1)
 
@@ -11112,7 +11124,8 @@ defmodule BezgelorWorld.Zone.Instance do
       state.zone_creatures
       |> Creatures.in_range(position, @emote_reach, false, now())
       |> Enum.filter(fn %{entity: %Entity{guid: unit_id, creature_id: creature_id}} ->
-        is_integer(creature_id) and creature_id > 0 and not MapSet.member?(hidden, unit_id)
+        is_integer(creature_id) and creature_id > 0 and not MapSet.member?(hidden, unit_id) and
+          not kept_from?(state, info.guid, unit_id)
       end)
 
     targeted = Enum.find(candidates, &(&1.entity.guid == target_id))
@@ -11834,6 +11847,7 @@ defmodule BezgelorWorld.Zone.Instance do
         |> MapSet.union(
           VisibilityGates.faction_hidden(Map.get(state, :faction_limited, %{}), faction)
         )
+        |> MapSet.union(VisibilityGates.hand_in_hidden(Map.get(state, :event_hand_ins, %{}), log))
         |> MapSet.union(
           VisibilityGates.datacube_hidden(
             Map.get(state, :datacube_gates, %{}),
@@ -11933,6 +11947,16 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp gated?(info, unit_id),
     do: MapSet.member?(Map.get(info, :gated_units, MapSet.new()), unit_id)
+
+  # A unit a live event that is off leaves standing for a hand-in (`Zone.LiveEventHooks`) and that this
+  # player does not see: whatever their client asks of it, nothing comes of it.
+  defp kept_from?(state, guid, unit_id) do
+    is_map_key(Map.get(state, :event_hand_ins, %{}), unit_id) and
+      case state.player_info[guid] do
+        %{gated_units: hidden} -> MapSet.member?(hidden, unit_id)
+        _ -> true
+      end
+  end
 
   # A unit is the player's to see again (its gate opened, a script showed it, its use no longer keeps
   # it from them): when it is in their view it is sent to them now (`introduce_creature/3`), not at
