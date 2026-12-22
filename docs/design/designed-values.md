@@ -2781,14 +2781,17 @@ Within each area the most gameplay-relevant entries come first.
   BreathDecay, default 0.8, which 20 spell effects change) and not the numbers:
   the decay is read as 0.8 points a second (125 s of air), the meter refills at
   25 points a second (4 s), and an empty meter costs 5 % of the maximum health
-  each second (20 s to die). A swimmer counts as submerged for as long as the
-  client reports the Swim movement mode, at the surface or below: the server
-  has no water surface heights, so diving and floating are not told apart.
+  each second (20 s to die). A swimmer (the client reports the Swim movement mode)
+  is submerged while their feet are more than 2.5 m under the water's surface,
+  which the client's map files give (`BezgelorData.Water`, 2026-12-20, GitHub
+  #2476). The 2.5 m is designed: over the height of the tallest races, so that
+  nobody loses breath with the head out of the water. Where the files know no
+  water, a swimmer counts as submerged, at the surface or below, as before.
   A mounted rider, a vehicle's pilot or passenger, a taxi passenger, a ghost and
   a dead player are exempt; a modifier of BreathDecay that brings it to 0 (the
   "Permanent Breath" spells) needs no air, and the Explorer's Enduring Breath
   (x0.7, x0.55, x0.4) slows the drain. No game-master flag exists to exempt.
-  Where: `BezgelorCore.Breath` (`@refill_per_second`, `@damage_fraction`).
+  Where: `BezgelorCore.Breath` (`@refill_per_second`, `@damage_fraction`), `Zone.Breath` (`@head_depth`).
   Checked by `bezgelor_core/test/breath_test.exs`. Status: designed, to tune.
 
 ## Death, corpses, respawn
