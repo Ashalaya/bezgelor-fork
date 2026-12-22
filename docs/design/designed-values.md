@@ -450,7 +450,16 @@ Within each area the most gameplay-relevant entries come first.
   now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
   57747's Empower, each with its On Start or AMP proc row enabled in `spell/procs.ex` and its rank
   gate read in `spell/prerequisite.ex`). "Next Mortar Strike is free" lasts its 5 s: no row
-  removes it when Mortar Strike is cast. Nano Field's and Barrier's rows keep their own handling. Where:
+  removes it when Mortar Strike is cast. Nano Field's and Barrier's rows keep their own handling.
+  ModifySpellEffect (type 56) through `Spell4EffectModification` folds the same way (delta
+  0x1403d6f20, rebuild 0x1403d4910) on the effect rows its row selects (0x1405d8ea1: dataBits00 an
+  effect row or dataBits01 an effect group, every modification row; with dataBits04 set, dataBits02
+  a Spell4Base or dataBits03 a spell group, the modification rows of each effect's type);
+  parameters read: 4 the duration, 6 to 15 dataBits00 to 09, read as SpellEffectType says. A
+  further stack folds after the ones before it, so a row's bound holds for the stacks together
+  (our choice). Verified rows: Void Touch's buff, Combat Tactics, Can't Stop, Won't Stop and
+  Smackdown's tier 8 Kinetic Energy drain cut, the Engineer's Hardened Armor, Provocation Boost
+  and Empowered Eradication, the Electro-Drill, Atomic Slash and Mind Burst Empowers. Where:
   `spell/spell_modification.ex`, `spell/vital.ex`, `spell/caster.ex`. Status: designed (the
   formula is the client's; the row list and the rounding are ours).
 - **ModifySpellCooldown** modes and selectors, as the client applies the effect

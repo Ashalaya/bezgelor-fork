@@ -4795,6 +4795,7 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1
+        |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit))
