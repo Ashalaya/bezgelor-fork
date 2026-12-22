@@ -201,19 +201,27 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp scene(_plan, _position), do: []
 
-  # The lines of a quest's holdout that go with `on` (`BezgelorData.QuestHoldouts`), each at its time.
+  # The lines of a quest's holdout that go with `on` (`BezgelorData.QuestHoldouts`), each at its time and on a timer of
+  # its own: two lines of one text (or by one speaker) in the same wave are both said.
   defp lines(%{lines: lines}, on),
-    do: for(%{on: ^on} = line <- lines, do: {:timer, {:line, line.text_id}, Holdout.scale(line.at_ms), line})
+    do:
+      for(
+        {%{on: ^on} = line, i} <- Enum.with_index(lines),
+        do: {:timer, {:line, i}, Holdout.scale(line.at_ms), line}
+      )
 
   defp lines(_plan, _on), do: []
 
   # What is said as a wave's last attacker dies.
-  defp cleared_lines(%{plan: %{lines: lines}, wave: wave}) do
+  defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s) do
     cleared = {:cleared, wave - 1}
-    for %{on: ^cleared} = line <- lines, do: QuestHoldouts.say(line)
+    for %{on: ^cleared} = line <- lines, do: say(line, s)
   end
 
   defp cleared_lines(_s), do: []
+
+  # A line said, or a Datachron call (`message`) to those who take part now.
+  defp say(line, s), do: QuestHoldouts.say(Map.put(line, :to, MapSet.to_list(s.participants)))
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
   # there, not the default 40 m, and farther by the distance from the place to the farthest point they come from
@@ -250,7 +258,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     do: if(Holdout.quest?(s.plan), do: [{:engage, {:spawned, :wave}, MapSet.to_list(s.participants)}], else: [])
 
   @impl true
-  def on_timer({:line, _text_id}, line, _ctx), do: [QuestHoldouts.say(line)]
+  def on_timer({:line, _index}, line, ctx), do: [say(line, state(ctx))]
 
   def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
 

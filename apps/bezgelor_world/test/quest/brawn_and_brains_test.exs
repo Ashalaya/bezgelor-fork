@@ -1,0 +1,467 @@
+defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
+  @moduledoc """
+  "Brawn and Brains" (9183, Dominion, The Defile, #1470, report 1390): its two steps, "Activate the Portable Generator
+  and defend Epsilon Squad scientists at the fourth resonance pillar" (17859) and the Gamma Squad's at the fifth (17860),
+  name the Defend events 581 and 582. Nothing of them was spawned and each step's marker did it on arrival. A recording
+  of the retail quest (Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36, 2018) shows a holdout at each pillar
+  (`BezgelorData.QuestHoldouts`): using the generator starts it, the squad's three scientists beam in round it and are
+  the window's health rings, three waves come, the scientists cry out as they come and cheer at the victory, then run
+  off. The Exile version (9177: the Alpha Team at the second pillar, 16615, and the Beta Team at the third, 16616) has
+  no recording; its records mirror the Dominion ones.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.{QuestHoldouts, Store}
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Path.Holdout
+  alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.PlayerQuests
+
+  @world 1061
+
+  # {quest, step, event, generator, its marker, the squad, the attackers' rows (none: they beam in at the place), the waves}
+  @fourth {9183, 17_859, 581, 56_101, 44_195, [57_218, 57_220, 57_213], [],
+           [
+             %{56_382 => 1, 62_742 => 1},
+             %{62_742 => 1, 62_741 => 2},
+             %{56_382 => 1, 62_741 => 2}
+           ]}
+  @fifth {9183, 17_860, 582, 56_102, 44_194, [57_216, 57_219, 57_221], [44_174, 44_175, 44_176],
+          [
+            %{63_755 => 1, 63_756 => 1},
+            %{63_755 => 1, 63_759 => 1},
+            %{63_754 => 1, 63_759 => 1}
+          ]}
+  @second {9177, 16_615, 574, 56_099, 43_349, [57_191, 57_192, 57_194], [],
+           [
+             %{56_382 => 1, 62_742 => 1},
+             %{62_742 => 1, 62_741 => 2},
+             %{56_382 => 1, 62_741 => 2}
+           ]}
+  @third {9177, 16_616, 575, 56_100, 49_907, [57_190, 57_193, 57_196], [43_359, 43_360, 43_361],
+          [
+            %{62_744 => 1, 62_743 => 1},
+            %{62_743 => 1, 65_130 => 1},
+            %{63_724 => 1, 65_130 => 1}
+          ]}
+  @steps [@fourth, @fifth, @second, @third]
+
+  # Who calls on the Datachron, the prerequisite that shows the generators, and the player's faction, per quest
+  @caller %{9183 => 55_078, 9177 => 54_823}
+  @shown %{9183 => 26_699, 9177 => 25_966}
+  @faction %{9183 => 166, 9177 => 167}
+
+  @success 9
+  @patience 30_000
+
+  describe "the data" do
+    test "each step is a holdout started at its pillar's generator, not its marker" do
+      for {quest, step, event, generator, marker, _, _, _} <- @steps do
+        {:ok, info} = Info.get(quest)
+        objective = Enum.find(info.objectives, &(&1.id == step))
+        assert %{type: 25, data: ^event} = objective
+        refute ObjectiveRules.event_stand_in?(objective)
+
+        h = QuestHoldouts.get(step)
+        assert h.start == {:use, generator}
+        assert h.at_marker?
+        assert distance(h.position, marker(marker)) < 0.1
+      end
+    end
+
+    test "walking to the pillars does not do the steps" do
+      for {quest, markers} <- [{9183, [44_195, 44_194]}, {9177, [43_349, 49_907]}] do
+        player = %{
+          character: %{id: nil, level: 50, race: 1, class: 1, faction_id: @faction[quest]},
+          quests: QuestLog.new([%{id: quest, state: 1, flags: 2, objectives: [0, 0], reset: nil}])
+        }
+
+        player =
+          Enum.reduce(markers, player, fn m, p ->
+            elem(PlayerQuests.moved(p, @world, marker(m)), 0)
+          end)
+
+        assert player.quests
+               |> QuestLog.active()
+               |> Enum.find(&(&1.id == quest))
+               |> Map.fetch!(:objectives) == [0, 0]
+      end
+    end
+
+    test "the generators stand at the markers, shown to who is on the quest and has not done it" do
+      for {quest, _, _, generator, marker, _, _, _} <- @steps do
+        assert [%{position: [x, y, z]}] =
+                 for(s <- DesignedSpawns.for_world(@world), s.creature_id == generator, do: s)
+
+        assert distance({x, y, z}, marker(marker)) < 0.5
+        # (prerequisite 26699 or 25966: the quest accepted, and not achieved)
+        shown = @shown[quest]
+        assert {:ok, %{prerequisiteIdVisibility: ^shown}} = Store.get_creature_full(generator)
+      end
+    end
+
+    test "the squad is the step's reward pane group less its generator, at the rows round it" do
+      for {_, step, _, generator, marker, squad, _, _} <- @steps do
+        h = QuestHoldouts.get(step)
+        {:ok, objective} = Store.get(:quest_objectives, step)
+        {:ok, pane} = Store.get_target_group(objective.targetGroupIdRewardPane)
+        {:ok, people} = Store.get_target_group(pane.data0)
+        members = for k <- 0..6, id = Map.get(people, :"data#{k}"), id != 0, do: id
+
+        assert h.defend == squad
+        assert Enum.sort([generator | squad]) == Enum.sort(members)
+
+        for at <- h.defend_at, do: assert(distance(at, marker(marker)) < 5.0)
+      end
+    end
+
+    test "the attackers are the step's reward pane group of foes: the constructs beam in at the generator, the others run in from rows 15 to 22 m off" do
+      for {_, step, _, _, _, _, rows, waves} <- @steps do
+        h = QuestHoldouts.get(step)
+        {:ok, objective} = Store.get(:quest_objectives, step)
+        {:ok, pane} = Store.get_target_group(objective.targetGroupIdRewardPane)
+        {:ok, foes} = Store.get_target_group(pane.data1)
+        group = for k <- 0..6, id = Map.get(foes, :"data#{k}"), id != 0, do: id
+
+        assert for(w <- h.waves, do: counts(w.spawns)) == waves
+        for w <- h.waves, {c, _} <- w.spawns, do: assert(c in group)
+
+        points = for row <- rows, do: marker(row)
+
+        for w <- h.waves, from <- w.from do
+          case {rows, from} do
+            {[], nil} ->
+              :ok
+
+            {[_ | _], {x, z}} ->
+              assert Enum.any?(points, &(flat_distance(&1, {x, 0.0, z}) < 0.1)),
+                     "#{step}: #{inspect({x, z})}"
+
+              d = flat_distance({x, 0.0, z}, h.position)
+              assert d > 15.0 and d < 22.5, "#{step}: #{d} m"
+          end
+        end
+      end
+    end
+
+    test "the constructs come 1.25, 0.75 and 0.5 s after their wave is announced, the others as it is" do
+      for step <- [17_859, 16_615],
+          do:
+            assert(
+              for(i <- 0..2, do: Holdout.wave_delay_ms(QuestHoldouts.get(step), i)) == [
+                1_250,
+                750,
+                500
+              ]
+            )
+
+      for step <- [17_860, 16_616],
+          do:
+            assert(
+              for(i <- 0..2, do: Holdout.wave_delay_ms(QuestHoldouts.get(step), i)) == [0, 0, 0]
+            )
+    end
+
+    test "each line is one of the squad's, or the quest giver's Datachron call as the step is won" do
+      for {quest, step, _, _, _, squad, _, _} <- @steps do
+        h = QuestHoldouts.get(step)
+
+        for line <- h.lines do
+          case line do
+            %{message: id} when is_integer(id) ->
+              assert line.on == :won
+              {:ok, row} = Store.get(:communicator_messages, id)
+              assert row.creatureId == @caller[quest] and row.delay == 2_000
+
+            %{creature_id: c, text_id: t} ->
+              assert c in squad
+              assert {:ok, _} = BezgelorData.get_text(t)
+          end
+        end
+      end
+    end
+
+    test "the times: the first wave 5 s (fourth), 4 s (fifth), 4.5 s (Exile) after the start, each next one 9 s after the last died" do
+      assert %{initial_spawn_time: 5_000, clear_pause_ms: 9_000} = QuestHoldouts.get(17_859)
+      assert %{initial_spawn_time: 4_000, clear_pause_ms: 9_000} = QuestHoldouts.get(17_860)
+      assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_615)
+      assert %{initial_spawn_time: 4_500, clear_pause_ms: 9_000} = QuestHoldouts.get(16_616)
+    end
+  end
+
+  describe "a run" do
+    setup do
+      id = 86_000 + 10 * System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+
+      scripts =
+        for {module, args} <- Registry.lookup(:map, @world), do: {:map, :all, module, args}
+
+      zone =
+        start_zone(
+          world_id: @world,
+          instance_id: 880_000 + System.unique_integer([:positive]),
+          scripts: scripts
+        )
+
+      {:ok, id: id, zone: zone}
+    end
+
+    # (four holdouts with two characters: about 21 s of it no time scale shortens, the 1.5 s casts and the run-offs, and
+    # 106 s on one loaded core)
+    @tag timeout: 180_000
+    test "using a generator starts its holdout: the squad in the window, three waves, the last death does the step",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+
+      # (a Dominion and an Exile character, each on their quest)
+      MemoryStore.reset(id + 1)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+
+      for {first, second, character} <- [{@fourth, @fifth, id}, {@second, @third, id + 1}],
+          quest = elem(first, 0),
+          guid = on_the_quest(zone, character, quest, elem(first, 1)),
+          {{_, step, event, generator, _, squad, _, waves}, done} <- [
+            {first, [1, 0]},
+            {second, [1, 1]}
+          ] do
+        h = QuestHoldouts.get(step)
+        Instance.player_moved(zone, guid, near(h), nil)
+        use_generator(zone, guid, generator, h)
+        run = stop_clock(zone)
+
+        people = await_squad(zone, squad, h)
+
+        for {c, at} <- Enum.zip(squad, h.defend_at) do
+          [d] = for p <- people, p.entity.creature_id == c, do: p
+          assert distance(d.entity.position, at) < 0.5
+        end
+
+        assert Enum.sort(window_units(event)) == Enum.sort(for p <- people, do: p.entity.guid)
+
+        for {expected, wave} <- Enum.with_index(waves) do
+          assert next_wave() == {event, wave}
+          units = attackers(zone, h, expected |> Map.values() |> Enum.sum())
+          assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+          # (the run-off after the victory takes its own time: the timers from here on run)
+          if wave == length(waves) - 1, do: release_timers(zone, run)
+          for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
+        end
+
+        assert ending() == {event, @success}
+        assert eventually(fn -> objectives(character, quest) == done end, @patience)
+        # (the run unloads once its squad has run off, so the next step's run is the only one)
+        assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+      end
+
+      assert script_errors(zone) == []
+    end
+
+    test "the scientists cry out as the waves come and cheer at the victory, then run off and go",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      guid = on_the_quest(zone, id, 9183, 17_859)
+      {_, step, event, generator, _, squad, _, waves} = @fourth
+      h = QuestHoldouts.get(step)
+      Instance.player_moved(zone, guid, near(h), nil)
+      use_generator(zone, guid, generator, h)
+      run = stop_clock(zone)
+      people = await_squad(zone, squad, h)
+
+      for {expected, wave} <- Enum.with_index(waves) do
+        assert next_wave() == {event, wave}
+
+        for %{on: {:wave, ^wave}} = line <- h.lines,
+            do:
+              assert(eventually(fn -> said?(zone, line.creature_id, line.text_id) end, @patience))
+
+        units = attackers(zone, h, expected |> Map.values() |> Enum.sum())
+        # (the run-off after the victory takes its own time: the timers from here on run)
+        if wave == length(waves) - 1, do: release_timers(zone, run)
+        for c <- units, do: damage(zone, c.entity.guid, guid, 100_000_000)
+      end
+
+      assert ending() == {event, @success}
+      # (Professor Stephanus' Datachron call, whose row the client delays 2 s)
+      assert await_call(7_189)
+
+      for %{on: :won, creature_id: c} = line <- h.lines,
+          is_integer(c),
+          do: assert(eventually(fn -> said?(zone, line.creature_id, line.text_id) end, @patience))
+
+      # (each of them off the place, then gone)
+      assert eventually(
+               fn ->
+                 Enum.all?(people, fn p ->
+                   case Enum.find(
+                          squad_units(zone, squad, h, 60.0),
+                          &(&1.entity.guid == p.entity.guid)
+                        ) do
+                     nil ->
+                       true
+
+                     now ->
+                       flat_distance(now.entity.position, h.position) >
+                         flat_distance(p.entity.position, h.position) + 5.0
+                   end
+                 end)
+               end,
+               @patience
+             )
+
+      assert eventually(fn -> squad_units(zone, squad, h, 60.0) == [] end, @patience)
+      assert script_errors(zone) == []
+    end
+  end
+
+  # A level 50 player of the quest's faction on it, at the first pillar.
+  defp on_the_quest(zone, id, quest, step) do
+    MemoryStore.save_quest(id, %{
+      id: quest,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0],
+      checklist: %{},
+      reset: nil
+    })
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: near(QuestHoldouts.get(step)),
+        character: [level: 50, faction_id: @faction[quest]],
+        health: 5_000_000
+      )
+
+    :ok = BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    guid
+  end
+
+  defp near(%{position: {x, y, z}}), do: {x + 2.0, y, z + 2.0}
+
+  defp use_generator(zone, guid, generator, h) do
+    [unit] =
+      eventually(
+        fn ->
+          match?([_], creatures_of(zone, generator, h.position, 3.0)) and
+            creatures_of(zone, generator, h.position, 3.0)
+        end,
+        @patience
+      )
+
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  defp squad_units(zone, squad, h, range \\ 10.0),
+    do: for(c <- squad, u <- creatures_of(zone, c, h.position, range), u.entity.health > 0, do: u)
+
+  defp await_squad(zone, squad, h) do
+    assert eventually(fn -> length(squad_units(zone, squad, h)) == 3 end, @patience),
+           inspect(squad_units(zone, squad, h))
+
+    squad_units(zone, squad, h)
+  end
+
+  # The living attackers of a pillar, once all `count` are there.
+  defp attackers(zone, h, count) do
+    ids = for w <- h.waves, {c, _} <- w.spawns, uniq: true, do: c
+
+    living = fn ->
+      for(id <- ids, c <- creatures_of(zone, id, h.position, 40.0), c.entity.health > 0, do: c)
+    end
+
+    assert eventually(fn -> length(living.()) == count end, @patience),
+           "#{length(living.())} of #{count}"
+
+    living.()
+  end
+
+  defp said?(zone, creature_id, text_id),
+    do:
+      Enum.any?(
+        actions(zone),
+        &match?({_, {:say, {:creature_id, ^creature_id}, {_, ^text_id}}}, &1)
+      )
+
+  # A ServerCommunicatorMessage of the row (15 bits, then whether the client checks its conditions).
+  defp await_call(id) do
+    {:ok, row, _} =
+      PacketReader.read_bits(
+        PacketReader.new(await_packet(:server_communicator_message, @patience)),
+        15
+      )
+
+    row == id or await_call(id)
+  end
+
+  defp objectives(id, quest),
+    do: Enum.find_value(MemoryStore.load(id), &(&1.id == quest && &1.objectives))
+
+  defp marker(id) do
+    {:ok, m} = Store.get_world_location(id)
+    {m.position0, m.position1, m.position2}
+  end
+
+  # A wave's spawns as counts per creature (a creature can come from more than one point).
+  defp counts(spawns),
+    do: Enum.reduce(spawns, %{}, fn {c, n}, acc -> Map.update(acc, c, n, &(&1 + n)) end)
+
+  defp scale_time(scale) do
+    Application.put_env(:bezgelor_world, :holdout_time_scale, scale)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+  end
+
+  # From here on the run starts no timer of a second or more: the next wave comes a pause after the one before it is
+  # dead (as in quest_holdouts_test.exs).
+  defp stop_clock(zone, min_ms \\ 1_000) do
+    run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+    assert run, "no holdout runs"
+    hold_timers(zone, run.id, min_ms)
+    run.id
+  end
+
+  defp next_wave(timeout \\ @patience) do
+    r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, timeout))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, wave, _} = PacketReader.read_bits(r, 32)
+    {event, wave}
+  end
+
+  defp ending(timeout \\ @patience) do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, timeout))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, reason, _} = PacketReader.read_bits(r, 32)
+    {event, reason}
+  end
+
+  # The units of the first status that names some (the one sent as the run starts comes before they are there).
+  defp window_units(event) do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_status, @patience))
+    {:ok, ^event, r} = PacketReader.read_bits(r, 14)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+
+    {units, _} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, unit, r} = PacketReader.read_bits(r, 32)
+        {:ok, _value, r} = PacketReader.read_bits(r, 32)
+        {unit, r}
+      end)
+
+    if units == [], do: window_units(event), else: units
+  end
+
+  defp flat_distance({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+end
