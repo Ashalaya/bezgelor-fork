@@ -3,7 +3,7 @@
   "controls": [
     {"world": 51, "creature": 67511, "label": "Thayd, Home Delivery Clerk before the Thayd height fix", "position": [3745.33, -837.962, -1654.21], "expect": "floating"},
     {"world": 51, "creature": 70909, "label": "Thayd, Snowblower Stoppage receiver before the Thayd height fix", "position": [3739.52, -835.906, -1632.87], "expect": "floating"},
-    {"world": 51, "creature": 70902, "label": "Thayd, Snowblower suit (Illium's id) before the Thayd height fix", "position": [3738.8, -836.456, -1630.93], "expect": "floating"},
+    {"world": 51, "creature": 70902, "label": "Thayd, Snowblower suit (Illium's id) before the Thayd height fix: 1.8 m over the terrain, onto which the client lowers it", "position": [3738.8, -836.456, -1630.93], "expect": "fine"},
     {"world": 51, "creature": 72523, "label": "Thayd, Snowblower suit before the Thayd height fix", "position": [3732.8, -836.456, -1630.93], "expect": "floating"},
     {"world": 51, "creature": 72417, "label": "Thayd, Plushie Department Manager before the Thayd height fix", "position": [3727.24, -835.623, -1631.52], "expect": "floating"},
     {"world": 51, "creature": 72264, "label": "Thayd, Cheer Coordinator before the Thayd height fix", "position": [3710.53, -834.616, -1637.32], "expect": "floating"},

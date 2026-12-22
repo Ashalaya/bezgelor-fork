@@ -33,7 +33,7 @@ MARGIN = 14.0
 # terrain under it unless the server sends it at its own height, which counts up to SETTLE; a prop thinner than SLAB is a floor
 # piece (a rug, a path), not a solid; a unit within NEAR_SPOT of a free spot is not inside anything.
 FLOAT = 1.0
-SETTLE = 2.0
+SETTLE = 2.0  # the client's own limit (docs/research/2026-10-09-client-error-logs.md, "Floating")
 # Terrain further than this over a unit says nothing: halls and caves lie under it (the SuperMall, by 37 m).
 UNDERGROUND = 10.0
 SUNK = 0.4

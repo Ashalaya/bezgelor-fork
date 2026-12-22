@@ -91,9 +91,10 @@ written except the report.
 A free standing spot is a surface of at most 45 degrees, not inside a prop, with 1.8 m of headroom, within
 6 m of the unit.
 
-The client lowers a unit onto the terrain under it, so a unit up to 2.0 m above the terrain counts as fine. This
-does not hold for a unit sent at its own height (`keep_height`, or a museum's `display`), nor above a prop or a
-building's floor.
+The client lowers a unit onto the terrain under it, by at most 2.0 m (the client's own limit,
+`docs/research/2026-10-09-client-error-logs.md`), so a unit up to 2.0 m above the terrain counts as fine.
+This does not hold for a unit sent at its own height (`keep_height`, or a museum's `display`), nor above a
+prop or a building's floor.
 
 A unit is counted but not judged when it is drawn in place of a prop of the client's own map
 (`active_prop_id`), or when its Creature2 description says it is invisible, a trigger, a light, a
