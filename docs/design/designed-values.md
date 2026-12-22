@@ -174,11 +174,12 @@ Within each area the most gameplay-relevant entries come first.
   Designed: a sequence with variants (the client picks one at random per cast,
   by weight) uses the weighted mean of their times; a player's weapon is the
   class's (each class has one weapon type); swimming, hovering, flying and
-  seats (ModelSequenceByMode, BySeatPosture) do not swap the sequence; a
-  humanoid creature's weapon is the first weapon among its display's
-  itemDisplayIds. Where: `spell/hit_timing.ex` `@class_weapons`,
-  `tools/tbl_extractor/model_events.py` `hit_times/5`. Status: derived (timing),
-  designed (variants, mode and seat swaps, creature weapons).
+  seats (ModelSequenceByMode, BySeatPosture) do not swap the sequence. A
+  creature's weapon is the one its Creature2 row gives it
+  (`itemIdDisplayItemRight`, an ItemDisplay; `Store.held_weapon/1`): derived.
+  Where: `spell/hit_timing.ex` `@class_weapons`,
+  `tools/tbl_extractor/model_events.py` `hit_times/5`. Status: derived (timing,
+  creature weapons), designed (variants, mode and seat swaps).
 - **A cast blocked only by the global cooldown is queued** (one slot per
   channel) rather than rejected. NF rejects. Where: `spell/caster.ex`
   `queue/4`. Status: NF deviation.
@@ -2042,15 +2043,43 @@ Within each area the most gameplay-relevant entries come first.
   the realm's creature damage multiplier. A player's parameterless row still deals 0. Where:
   `Spell.DamageCalculator.calculate/4`, `auto_attack_damage/2`. Status: designed.
 
+- **An armed humanoid strikes with its weapon (2026-12-20).** A creature holds what its Creature2 row names in
+  `itemIdDisplayItemRight`, an ItemDisplay; no Creature2DisplayInfo has a weapon. Read from the display, every armed
+  humanoid counted as holding nothing, and most struck with their fists, the weapon gone from their hand meanwhile.
+  Its shared humanoid attack goes by the weapon's Item2Type now: one-handed weapons 5960 (59, and 47 by choice: no
+  list names a shared attack for a holder of 47); greatswords and hammers 32867; the hammers of the Osun and the
+  Triton Guards 28998; staves, polearms and scythes 34062, except that the staves and polearms (Item2Type 50) of the
+  Osun men and the Triton Guards give 35385 (by choice also for the Ulgar Overlord 62019, whose row says staff, and the Battlesworn Overseer 30558, whose row says two-handed sword), and a
+  holder of one whose own list names the melee staff attack 30756 and not 34062 takes that one; rifles and heavy guns
+  2764; pistols 27545; claws 2605; resonators 33432.
+  - Basis: the archived ability lists (`creature_abilities.json`: retail captures and Jabbithole's pages). 414 creatures
+    with a model info hold a weapon and have a shared attack in their list: 385 strike with the kind of weapon it names,
+    not always with the same spell or reach; 22 (skeech, falkrin, nerids) keep their family's own attack; 7 strike with
+    another kind. Derived.
+  - The shared pistol attack reaches 15 m, the rifle's and the ranged staff's 25 m, as their Spell4 rows say: a creature
+    that strikes with one of them no longer walks up to punch. One that holds a gun or a staff can still fight up close:
+    its family has its own attack, its model cannot play its staff's attack or either gun's, its staff attack is a melee one, its
+    script names a melee attack, or its shortest-ranged ability needs it.
+  - A model can play an attack when it has the animation (`plays` in ModelEvents.json), not when that has a Hit later than
+    0 ms: a rifle's shot hits as it starts. One that cannot play its weapon's attack takes the first it can of: for a gun,
+    the rifle's, the pistols', then as for the rest, the two-handed swing, the one-handed, the fists. Designed.
+  - 1,941 of the 14,583 kinds of creatures that the spawn files name (every `creature_id` in creature_spawns.json,
+    creature_spawns_jabbithole.json, designed_spawns.json and designed_scenery.json) hold a weapon: their Creature2
+    `itemIdDisplayItemRight` has an `itemweapons` row. A family's own attack stays (the falkrin's), and a creature with a
+    psyblade strikes with its fists as before.
+  - Needs a ModelEvents.json extracted since (`tools/extract/extract_all.py --client-dir`): with an older one a creature
+    holds nothing, as before.
+  Where: `Zone.CreatureCombat` `playable_attack/3`, `Store.held_weapon/1`, `Store.model_plays?/2`,
+  `tools/tbl_extractor/model_events.py` (`itemweapons`, `plays`). Status: derived, designed (Item2Type 47, the polearm attack for 62019 and 30558,
+  and what stands in for an attack a model cannot play).
 - **A humanoid creature swings an attack its model can animate (2026-12-02).** Humanoid NPC models get the
   shared humanoid one-handed sword auto-attack (5960) from the extraction, but many models have no
   animation for it: the Granok Mercenaries (model 7) and the Crash Survivors (models 8, 9) hit players with no
-  swing on screen (player report). When the sequence the attack plays (`Store.spell_sequence/2`, for the
-  display's model and weapon) has no Hit event in the model (`Store.model_event_ms/3`), the creature takes the
-  first shared humanoid attack that has one, in the order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764,
-  Unarmed 5649, Claws 2605 (both models above: the 2H attack, Hit at 633 / 634 ms). A family's own attack,
-  a model with none of them and an unknown display are left as they were. Where:
-  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/2`). Status: designed.
+  swing on screen (player report). A creature that holds nothing takes the unarmed attack 5649 when its
+  model has an animation for it (`Store.model_plays?/2`), else the first shared humanoid attack it has one for, in the
+  order 1H Sword 5960, 2H 32867, Pistol 27545, Rifle 2764, Claws 2605. A family's own attack and a model with none of
+  them are left as they were, and so is a creature that holds nothing and whose display is unknown. Where:
+  `Zone.CreatureCombat.auto_attacks/2` (`playable_attack/3`). Status: designed.
 - **Staged fights: creatures placed squaring off spar while no player is involved (2026-12-02).** The
   Northern Wilds Landing Site's Crash Survivors (11172 / 11173, Friendly To All 219) and the Yeti Snowstalkers
   made for them (51126 "... - Survivor", faction 1208, Beloved towards 219 by Faction2Relationship 2363, so
@@ -2227,8 +2256,19 @@ Within each area the most gameplay-relevant entries come first.
   GM's override, give the range (the least of their Spell4 maximum ranges) in
   place of the model's attack. Basis: Iruki Boldbeard's auto-attack (Spell4
   76263, range 200) was fired only from the model's 5 m, so he ran at the
-  player; Gromka, who is stationary, attacked no one beyond it. Where:
-  `attack_range/2`. Status: designed (the ranges are the client's).
+  player; Gromka, who is stationary, attacked no one beyond it. An unscripted
+  creature whose attack reaches farther than 8 m comes as close as its
+  shortest-ranged ability needs, so that it still casts it, and a scripted one
+  that swings its model's attack and shoots farther than 8 m comes as near as
+  the Spell4 range of the shortest-ranged ability its encounter casts at its
+  target (a script flag). Neither comes nearer while a root, a tether or its post holds it. One
+  whose script names its own attacks does not come nearer for its abilities, and
+  an ability its encounter casts on the creature itself (`"target": "self"`) does
+  not draw a scripted one in. Basis (scripted): a script casts the abilities it
+  aims at its target on their timers, whether or not the target is within their
+  range (`Script.Encounter`), and a cast at a player beyond its range can miss
+  (`Spell.Caster`). Where: `fight/3`, `standoff/5`, `attack_range/2`,
+  `Script.EncounterSpec.standoff_range/1`, script flag `standoff_range`. Status: designed (the ranges are the client's).
 - **A creature whose swings are off engages at its abilities' range:** with
   `auto_attack: false` a scripted creature comes as close as the shortest
   Spell4 maximum range of the abilities it casts at its target. Basis: the
@@ -2500,7 +2540,7 @@ Within each area the most gameplay-relevant entries come first.
   A display that draws an object makes it an object, except a
   summoned unit, which still joins its summoner's fight. The link was
   checked against the rows that name both: 31,449 of 33,947 (92.6 %) give the
-  same attack. Which creatures retail armed is not in the client tables. Its run
+  same attack. Which creatures retail gave an attack is not in the client tables. Its run
   speed stays the 7.0 default. Where: `transform_creature_display_attacks`,
   `Zone.CreatureCombat.appearance_attack/1`; checked by
   `test/bezgelor_world/zone/model_less_creatures_test.exs`. Status: designed.
