@@ -46,8 +46,9 @@ defmodule BezgelorWorld.Scripts.LogicalSecurity do
   @doc "The questions in order: `{Spell4 id, :yes | :no}`, the right answer."
   def questions, do: @questions
 
-  # State: player guid => `%{left: questions, quest: id, until: ms}`, or `:out` (failed or closed the window: asked
-  # again only after leaving).
+  # State: player guid => `%{left: questions, quest: id, until: ms}`, or `:out` (failed, or out of the window's range
+  # before it opened: asked again only after leaving). Closing the window with its X is a no: the client sends the
+  # same answer for both (ui_addons CSI.lua, the close button of a yes/no window).
   @impl true
   def on_load(_ctx), do: {[{:timer, :tick, @tick_ms}], %{}}
 
@@ -70,7 +71,14 @@ defmodule BezgelorWorld.Scripts.LogicalSecurity do
         {guid, %{left: @questions, quest: quest, until: now(ctx) + @limit_ms}}
       end)
 
+    # A stun or another interruption closes the window without an answer: the same question is asked again.
+    again =
+      for {guid, %{left: [{spell4_id, _right} | _] = left}} <- asked,
+          not Context.interaction_open?(ctx, guid, spell4_id),
+          do: ask(guid, left)
+
     {[{:timer, :tick, @tick_ms}] ++
+       again ++
        Enum.flat_map(late, &annihilate(ctx, &1)) ++ Enum.flat_map(new, &open/1),
      Map.merge(asked, quizzes)}
   end

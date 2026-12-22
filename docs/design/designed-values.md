@@ -6018,8 +6018,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   back from halfway round is a quarter of the way round); the six orders, yes (the Eldan museum's quest names them);
   "Are you a god?", yes (no client text says; a search engine's summary of the quest's Jabbithole page gives these same
   five answers, the page itself could not be opened). Also ours (guess): the questions begin within 10 m of the marker,
-  stop without a penalty beyond 30 m or when the window is cancelled, and begin again from the first on coming back. Not
-  built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
+  stop without a penalty beyond 30 m, and begin again from the first on coming back. Closing a window with its X counts
+  as a no, because the client sends the same answer for both; a question whose window an interruption closed is asked
+  again. Not built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
   the hold during the questions (72905). Where: `scripts/logical_security.ex`. Test:
   `test/bezgelor_world/script/logical_security_test.exs`. Status: designed, not checked in a client.
 - **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
