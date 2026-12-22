@@ -64,6 +64,7 @@ defmodule BezgelorWorld.Zone.Pets do
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
       A bot also goes when its summon leaves the active action set or ability book.
+      The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
 
   A **companion** (`companion/4`) is a creature a quest gives the player for a while (the dagun freed in
   "Release the Hounds", `BezgelorWorld.Scripts.ReleaseTheHounds`). It lives here for a pet's following and
@@ -882,7 +883,7 @@ defmodule BezgelorWorld.Zone.Pets do
           do: show_slot(left, owner, @bot_slot)
 
         info = drop_summon_auras(left, owner, gone, kept, opts[:replacing_with])
-        state = put_in(state.player_info[owner], info)
+        state = state |> put_in([:player_info, owner], info) |> drop_bot_buffs(owner, gone)
 
         if Keyword.get(opts, :sync_limiter, true) and Enum.any?(gone, fn {_guid, pet} -> pet[:counts_as_bot?] end),
           do: sync_bot_limiter(state, owner),
@@ -901,16 +902,39 @@ defmodule BezgelorWorld.Zone.Pets do
         {info, outbound, _changes} =
           PlayerAuras.set_stack_count(info, owner, @bot_limiter, live_bot_count(state, owner))
 
-        for {:to_all, opcode, data} <- outbound,
-            {_guid, %{connection: connection}} <- state.player_info do
-          Connection.send_packet(connection, opcode, data)
-        end
-
+        send_to_all(state, outbound)
         put_in(state.player_info[owner], info)
 
       _ ->
         state
     end
+  end
+
+  # The buff a bot's Tier 4 put on its owner (`Spell.DesignedLinks.bot_buff/1`) goes with the bot,
+  # also when a new one replaces it: the new bot's summon casts it again, and a cast on top of the
+  # old one would stack. The bot's own went with the bot.
+  defp drop_bot_buffs(state, owner, gone) do
+    buffs =
+      for {_, p} <- gone, buff = BezgelorWorld.Spell.DesignedLinks.bot_buff(p.spell4_id), do: buff
+
+    if buffs == [] do
+      state
+    else
+      {info, outbound, changes} =
+        PlayerAuras.remove(state.player_info[owner], owner, &(&1.spell4_id in buffs), :removed)
+
+      send_to_all(state, outbound)
+      properties = Map.get(changes, :properties, [])
+      # The zone works out a player's properties (Zone.Instance).
+      if properties != [], do: send(self(), {:bot_buff_ended, owner, properties})
+      put_in(state.player_info[owner], info)
+    end
+  end
+
+  defp send_to_all(state, outbound) do
+    for {:to_all, opcode, data} <- outbound,
+        {_guid, %{connection: connection}} <- state.player_info,
+        do: Connection.send_packet(connection, opcode, data)
   end
 
   @doc """

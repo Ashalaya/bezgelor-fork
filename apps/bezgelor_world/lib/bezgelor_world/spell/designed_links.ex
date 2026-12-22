@@ -247,7 +247,44 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(%{id: @assassinate_tier_8} = spell4),
     do: [@assassinate_refill | on_finish(spell4)]
 
-  def reachable(spell4), do: on_finish(spell4) ++ on_start(spell4)
+  def reachable(spell4),
+    do: List.wrap(bot_buff_of(spell4)) ++ on_finish(spell4) ++ on_start(spell4)
+
+  # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
+
+  # A bot's summon (Spell4Base) => the buff its displayed Tier 4 gives the Engineer and the bot.
+  @bot_buffs %{
+    # Artillerybot, text 491666: "Grant yourself and your Artillerybot an Empower.
+    # $(spell=56265.cTooltip)".
+    27_002 => 56_265,
+    # Bruiserbot, text 491706: "Grant yourself and $(spell=56313) a $(spell=56308.cTooltip)".
+    27_082 => 56_308,
+    # Repairbot, text 491774: "Grant yourself and Repairbot increased Shield Mitigation by
+    # $(eff=133304.data03pct)", the row of 55852.
+    26_998 => 55_852
+  }
+  # The displayed Tier 4 is Spell4 tier index 5 (index 1 is the untiered ability).
+  @bot_buff_tier_index 5
+
+  @doc """
+  The Spell4 that the Engineer and the new bot each cast on themselves when `summon_spell4_id`
+  summons a bot, or nil. The client names the three spells "Engineer - <Bot> - Tier 4"; each has
+  one row, a property modifier on its own caster until removed, and no row of a summon casts it.
+  Higher tiers keep it, as they keep every tier's bonus. Designed (docs/design/designed-values.md):
+  the link, and that the Engineer's buff ends with the bot (`Zone.Pets`).
+  """
+  @spec bot_buff(non_neg_integer()) :: non_neg_integer() | nil
+  def bot_buff(summon_spell4_id) do
+    case Store.get(:spells, summon_spell4_id) do
+      {:ok, spell4} -> bot_buff_of(spell4)
+      :error -> nil
+    end
+  end
+
+  defp bot_buff_of(%{base_spell_id: base, tier_index: tier}) when tier >= @bot_buff_tier_index,
+    do: Map.get(@bot_buffs, base)
+
+  defp bot_buff_of(_spell4), do: nil
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []

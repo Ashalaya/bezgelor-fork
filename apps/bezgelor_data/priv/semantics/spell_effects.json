@@ -14457,6 +14457,20 @@
           ],
           "issue": "#238",
           "reason": "False Retreat's marker (Creature2 35444, summoned by the first press) holds its spot and attacks nothing instead of following as a class pet (designed; player reports 672, 1715); no column of the SummonPet row tells a marker from a pet"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@bot_buffs",
+          "ids": [
+            27002,
+            56265,
+            27082,
+            56308,
+            26998,
+            55852
+          ],
+          "issue": "#2911",
+          "reason": "The summon of a Tier 4 Artillerybot, Bruiserbot or Repairbot gives the Engineer and the bot the buff only the tier's text names (491666, 491706, 491774); no row of a summon casts it, so a rule would need the client's link"
         }
       ],
       "next_experiment": "Read the 9 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
