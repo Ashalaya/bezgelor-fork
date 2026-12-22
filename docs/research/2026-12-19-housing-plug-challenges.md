@@ -360,6 +360,24 @@ into the maw without killing all the Slippery Jabbits". Banner texts: 611546 to 
   Enhanced Snowfield (68827) 1.334 times larger for 60 s, 10 stacks at most: "At 10 stacks the Enhanced Snowfield may be
   detonated to create snowfall". The Detonator (68837) is a 0.5 s use at 2 m; Explode is 77923.
 
+### Blasted Landscape Onslaught! (985, 987) and Trench Battlefield (746, 978): the client tables
+
+* **Blasted Landscape Onslaught!** has 6 to reach. The Exile Beacon (40309) is seen by Exiles (prerequisite 19) and the
+  Dominion Beacon (40307) by Dominion players (18); their icon over the unit asks that 985 or 987 is not on cooldown
+  (19688, 19923). The event of 2014 is still there: PublicEvent 596 and 598, 6 to reach in 240 000 ms. The invaders are
+  level 14 to 99, of Faction2 218. The challenges' target group, 5597, is Trench Battlefield's and holds none of them.
+* **Trench Battlefield** has 15 to reach in the target group 5597: a Trench Yeti (42335 on the Dominion plug, 47121 on
+  the Exile one) or an Explosive Mammodin (42385), level 41 to 61. The Start Control (42357, 47122) is a 1 s use at 5 m,
+  a Turret (46530, 47124) a 3 s use at 5 m, an Explosive (46421, 47123) a rapid-tap window (Spell4 45242,
+  ClientSideInteraction 856, 10 s) at 4 m. The challenges' start locations (WorldLocation2 34374, 38536) are at the
+  big cannon, the Dominion one inside its base. A turret's shot is Blast (42807: 1 s, 30 m); an invader leaves with Teleport Out (45792, 1.5 s). Texts:
+  437548 at the start, 437590 all turrets active, 437543 all turrets down, 437578 an explosive placed, 437727 one
+  disarmed, 437570 the trench about to be overrun, 437581 overrun.
+* The beacons' Creature2 rows have a `prerequisiteIdAnimState`, as other units with an icon over them do; the Start
+  Controls, the Turrets and the Explosives have none, and the client shows them only the use prompt.
+* The cells draw three turrets (`PRP_Turret_ImperiumMilitary_000`, the Turret unit's own model, on the Dominion plug;
+  `PRP_Turret_DefianceTripod_000` on the Exile one) and two explosives.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -385,11 +403,12 @@ Frames of these public recordings were read one to six times a second around eac
 | Give 'Em the Boot (1096) | ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI | Use the Box of Sweet Kicks beside the maw | 2:45, 6 in 2014 | Four banners, about a second apart: "Kick the corrupted jabbits into the maw!", "You know you want to...", "...but not the normal jabbits.", "That would be mean." A bar with three kicks. Six waves, each +1, with the banners "Kick the corrupted jabbits into the maw!", "Kick the chasing jabbits into the maw!" and "Kick all 12 corrupted jabbits into the maw!" twice in turn. |
 | Tower Defender (971) | https://www.youtube.com/watch?v=_PpvJmkbHUY; https://www.youtube.com/watch?v=MB_pkF-I9nw | Use the Book of Elements by the southern forge | 4:15 (4:14 on the first frame), 5 | Osun walk from three portals, one to the north-west and two to the east, up the foundry's ramps. The count rises by the clock, the same in both runs: 1/5 with 3:24 left, 2/5 with 2:39, 3/5 with 1:54, 4/5 with 1:09, "Complete!" at 0:00. "Warning: the Osun are escaping!" three times in the first run, which completed. Acolytes and Warhounds first, Hammerlords from about 2:48 left. Some towers' damage is lower than this client's (a Flame Tower about 4% of an Acolyte). |
 | Making It Snow (1119) | https://www.youtube.com/watch?v=TelxURzP04k | Pick up the Ice Crystal Translocator by a fir | 2:45, 3 | Snow vacuumed from piles in groups, blown at one ball in the middle, which grows to about 3 m in radius; the Detonator, by the same fir, explodes it, +1, and more snow falls after each. The three in 54, 64 and 43 s. Red snowblowers walk about. |
+| Blasted Landscape Onslaught! (987; 985) | https://www.youtube.com/watch?v=IkxpF_gFRaQ (a Dominion player); https://www.youtube.com/watch?v=u2x1Li9m-UQ (an Exile one) | Use the beacon of the own faction by the ruin's north wall | 4:00, 6 | Waves: each counts when all of it is dead. The first comes 8 s after the start, the next 7 to 9 s after a wave ends. The invaders arrive in blue beams about the player, level 14 with level 50 players: a Sergeant or a Commander with one or two soldiers, then a Warbot of the player's own faction. |
 
 A recording titled as a challenge of the Strain Maw shows no run, only the Maw (62586) dealing periodic damage, "Touch of
 the Maw", to a player standing on it. No recording was found for the two
-Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Blasted Landscape (https://www.youtube.com/watch?v=IkxpF_gFRaQ) and, on the test server, Super Brawl!
-(https://www.youtube.com/watch?v=BfLi7E_T30g) are played as public events there, not as challenges.
+Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Super Brawl!, on the test server (https://www.youtube.com/watch?v=BfLi7E_T30g), is
+played as a public event there, not as a challenge.
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
 "Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
@@ -514,6 +533,14 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Making It Snow: the Translocator starts it and gives the player the bar of Vacuum Snow and Blow Snow. A pile vacuumed
   up is one Snow Storage, is gone at once, and comes back 8 s later; Blow Snow uses one a second on the ball and stops with the last. The
   Detonator, offered only while the ball is full, explodes it, which counts one; another ball lies there 4 s later, and the snow falls thicker.
+* Blasted Landscape Onslaught!: the beacon starts it. Six waves arrive in beams of light and attack; a wave counts when
+  all of it is dead, and the next comes 8 s later. The sixth is a Warbot of the player's own faction, as recorded.
+* Trench Battlefield: the Start Control starts it. Invaders walk from the north, each past one of the three turrets, into
+  the trench. A yeti a player hits fights them and sets out again afterwards; at an active turret it stops and strikes it
+  until it is out. A mammodin goes on whatever hits it, and blows up beside an active turret. A turret the player
+  activates shoots a beam from its muzzle at the nearest invader in front of it and offers no use until it is knocked out. An explosive that is not disarmed in 20 s counts as an invader
+  through, and the fifth through fails the run. Everything but the units, the goal, the lines and the places the client
+  gives is a guess (docs/design/designed-values.md).
 * A tower is the unit its spell's base names (`creature2IdPositionalAoe`: Frost 46712, Flame 46778, Lightning 46779),
   an ordinary creature whose model is the ice, the fire or the discharge the player sees, twice its size for the first
   two; the spells have no visual of their own at the point. It stands where it was aimed for the 21 s of its cast.
@@ -581,6 +608,12 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   takes the place of the last cast, and the client took the size of all its stacks off for a size it drew once. A
   stacked size is now set back to one stack before its cast is removed, and the challenge sends the ball's and the
   piles' size itself.
+* Blasted Landscape Onslaught! (985) was completed by an Exile: one beacon was shown, the invaders came in beams of
+  light, and the sixth wave completed it 1:06 after the start. The Dominion beacon's run (987) was not tried.
+* Trench Battlefield was played on both plugs, for up to a minute and a half at a time: the Start Control starts it, the
+  turrets can be reached, activated and shoot, yetis strike them, and an Explosive can be disarmed. No run was played to
+  its end, won or lost. The Dominion Start Control first stood at its start location and was half inside the cannon's
+  base; it is now in front of it.
 
 ## Known differences and open questions
 
@@ -691,6 +724,12 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   being offered are guesses. In TelxURzP04k its use appears between 1:08.5 and 1:08.8, in an unchanged view, as the
   ball takes its last breath of snow; here the Detonator is shown in use until then. The client grows the ball by Inflate's own effect; that ten stacks draw it as large as the
   recording shows is to be checked in the client.
+* Blasted Landscape Onslaught!: the client has Invisible Spawn Points for the invaders, whose places are not known; the
+  three spots here are ours.
+* Trench Battlefield: no recording was found, so its clock, its pace, the invaders' ways, what knocks a turret out, what
+  an explosive left alone does and when the trench is overrun are guesses. How an active turret looked is not
+  known. The guns are scenery of the cell and do not turn to their target; a unit drawn as the gun over them showed twice
+  in the client, and one bound to the prop was not drawn at all. The Start Control shows no icon over it, as its client row asks for none.
 * With more than one player on a plot, every housing challenge here is shared: the units are the plot's, not a
   player's, and a failure by the units (the last Slippery Jabbit, Anachronondax's death, the fourth Osun) is every
   run's on the plot. No recording read for this note shows two players running one together; it is a guess.

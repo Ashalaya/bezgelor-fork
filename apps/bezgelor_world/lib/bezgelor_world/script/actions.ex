@@ -71,7 +71,9 @@ defmodule BezgelorWorld.Script.Actions do
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
       a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
-      the script applies the effect itself, the System Daemons' System Restore) and `keep_aura_open: true` (an
+      the script applies the effect itself, the System Daemons' System Restore; with `visual_target: true` its Go
+      names its target, without which the client draws no beam to it and no impact on it: Trench Battlefield's
+      turrets) and `keep_aura_open: true` (an
       Aura-method spell it casts or proxies stays open for its duration, its telegraphs drawn,
       even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its

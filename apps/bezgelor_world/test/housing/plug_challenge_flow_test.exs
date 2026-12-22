@@ -41,7 +41,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   starts Tower Defender at its book, with a bar of four powers; the Osun walk up whatever hits them, the
   waves count by the clock, the fourth Osun at the top fails the run, and one that holds completes. The
   Protostar Snowfield on plot 2 starts Making It Snow at its Translocator; piles vacuumed up are snow to
-  blow at the ball, and a full ball detonated counts.
+  blow at the ball, and a full ball detonated counts. The Blasted Landscape on plot 1 shows its player their
+  own faction's beacon, which starts Blasted Landscape Onslaught!; a wave counts when all of it is dead. The
+  Trench Battlefield on plot 1 starts at its Start Control; the invaders walk by the turrets into the trench,
+  a turret shoots and is knocked out, an explosive is disarmed or blows, and the fifth through fails the run.
   """
   use BezgelorDb.DataCase
 
@@ -57,6 +60,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Scripts.Housing.{
     Anachronondax,
     BathtubHooch,
+    BlastedLandscape,
     CrackingTheCode,
     DumpDiving,
     EvasiveManeuvers,
@@ -77,6 +81,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     ThatsTheSpirit,
     TopOfTheWorld,
     TowerDefender,
+    TrenchBattlefield,
+    TrenchInvader,
     WhenCubigsFly
   }
 
@@ -142,6 +148,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @boot 1096
   @defender 971
   @snow 1119
+  @onslaught 987
+  @trench 746
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -479,15 +487,15 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     end
   end
 
-  defp go_entry(id, guid) do
+  defp go_entry(id, guid, within \\ 1_000) do
     receive do
       {:"$gen_cast", {:send_packet, :server_spell_go, bin}} ->
         case SpellPacketDecode.go(bin) do
-          %{server_unique_id: ^id, targets: targets} -> Enum.find(targets, &(&1.unit_id == guid))
-          _ -> go_entry(id, guid)
+          %{server_unique_id: ^id, targets: targets} -> Enum.find(targets, &(&1.unit_id in List.wrap(guid)))
+          _ -> go_entry(id, guid, within)
         end
     after
-      1_000 -> nil
+      within -> nil
     end
   end
 
@@ -2834,5 +2842,486 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
              end,
              2_000
            )
+  end
+
+  # -- the Blasted Landscape and the Trench Battlefield ------------------------------------
+
+  # The states of the scripts of unit `unit` go through `fun`.
+  defp script_states(key, unit, fun) do
+    in_zone(key, fn state ->
+      update_in(state, [Access.key(:scripts), Access.key(:instances)], fn instances ->
+        Map.new(instances, fn
+          {{:creature, ^unit, _} = k, %{state: %{} = s} = i} -> {k, %{i | state: fun.(s)}}
+          other -> other
+        end)
+      end)
+    end)
+  end
+
+  defp kill(key, guid, unit),
+    do: assert({:ok, :killed, _} = Instance.damage_creature(key, unit, guid, 100_000_000))
+
+  test "the Blasted Landscape: the player's own beacon starts the onslaught, a wave counts when all of it is dead, the sixth is a robot of the player's faction",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "313", "2"], state)
+    [mine, other] = BlastedLandscape.beacons()
+    assert BlastedLandscape.faction(mine) == owner.faction_id
+    assert wait_until(fn -> length(units(key, mine) ++ units(key, other)) == 2 end, 5_000)
+    %{1 => %{area: area, challenges: ids}} = HousingPlugs.challenge_plots(zone_state(key))
+    assert Enum.sort(ids) == [985, @onslaught]
+    [beacon] = units(key, mine)
+    [theirs] = units(key, other)
+    {x, y, z} = position(beacon)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @onslaught) end, 3_000)
+    assert wait_until(fn -> hidden?(key, guid, theirs) end, 2_000)
+    refute hidden?(key, guid, beacon)
+
+    # The other faction's beacon does nothing for this player.
+    trigger(key, "BlastedLandscapeBeacon", :on_activate, [
+      %{guid: guid, faction: 167},
+      beacon.entity,
+      :activate
+    ])
+
+    Process.sleep(200)
+    assert challenges(key, guid).challenges.active == %{}
+
+    use_unit(key, guid, beacon)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @onslaught)) end, 5_000)
+    assert running(key, guid, @onslaught).duration == 240_000
+    foes = BlastedLandscape.invaders(mine)
+
+    # Nobody for 8 s, then the first two, which attack.
+    Process.sleep(BlastedLandscape.pause_ms() - 2_000)
+    assert alive_units(key, foes) == []
+
+    for {wave, i} <- Enum.with_index(BlastedLandscape.waves(mine)) do
+      if i > 0 do
+        Process.sleep(2 * BlastedLandscape.watch_ms())
+        assert alive_units(key, foes) == []
+        # (the pause is over)
+        script_states(key, beacon.entity.guid, &%{&1 | at: System.monotonic_time(:millisecond)})
+      end
+
+      assert wait_until(fn -> length(alive_units(key, foes)) == length(wave) end, 4_000)
+      out = alive_units(key, foes)
+      assert out |> Enum.map(& &1.entity.creature_id) |> Enum.sort() == Enum.sort(wave)
+
+      for %{entity: e} = c <- out do
+        assert e.level == BlastedLandscape.level()
+        assert PlugChallenges.inside?(area, position(c))
+      end
+
+      if i == 0 do
+        assert wait_until(
+                 fn -> Enum.any?(alive_units(key, foes), &(&1.ai.state == :combat)) end,
+                 5_000
+               )
+
+        # One dead is no wave.
+        kill(key, guid, hd(out).entity.guid)
+        Process.sleep(3 * BlastedLandscape.watch_ms())
+        assert match?(%{count: 0}, running(key, guid, @onslaught))
+      end
+
+      for unit <- guids(alive_units(key, foes)), do: kill(key, guid, unit)
+
+      if i < 5,
+        do:
+          assert(
+            wait_until(
+              fn -> match?(%{count: n} when n == i + 1, running(key, guid, @onslaught)) end,
+              2_000
+            )
+          )
+    end
+
+    assert wait_until(fn -> running(key, guid, @onslaught) == nil end, 2_000)
+    assert completed?(key, guid, @onslaught)
+    assert wait_until(fn -> script_state(key, "BlastedLandscapeBeacon") == nil end, 2_000)
+  end
+
+  test "Blasted Landscape Onslaught!: the invaders are gone when the run ends", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "313", "2"], state)
+    [mine, _] = BlastedLandscape.beacons()
+    assert wait_until(fn -> length(units(key, mine)) == 1 end, 5_000)
+    [beacon] = units(key, mine)
+    {x, y, z} = position(beacon)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @onslaught) end, 3_000)
+    use_unit(key, guid, beacon)
+    assert wait_until(fn -> running(key, guid, @onslaught) != nil end, 5_000)
+    foes = BlastedLandscape.invaders(mine)
+    assert wait_until(fn -> length(alive_units(key, foes)) == 2 end, 11_000)
+
+    clock_on(key, guid, @onslaught, 240_000)
+    assert wait_until(fn -> running(key, guid, @onslaught) == nil end, 3_000)
+    refute completed?(key, guid, @onslaught)
+    assert wait_until(fn -> alive_units(key, foes) == [] end, 2_000)
+  end
+
+  @control 42_357
+
+  # Trench Battlefield started at its Start Control on plot 1: `{key, guid, area, the control's unit}`.
+  defp trench(state, owner) do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "365"], state)
+    assert wait_until(fn -> length(units(key, @control)) == 1 end, 5_000)
+    %{1 => %{area: area, challenges: [@trench]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [control] = units(key, @control)
+    {x, y, z} = position(control)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @trench) end, 3_000)
+    use_unit(key, guid, control)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @trench)) end, 5_000)
+    assert banner(TrenchBattlefield.text(:start), 2_000)
+    assert wait_until(fn -> script_state(key, "TrenchControl") != nil end, 2_000)
+    {key, guid, area, control.entity.guid}
+  end
+
+  defp trench_foes(key), do: alive_units(key, TrenchBattlefield.invaders(@control))
+
+  # The next invader is on its way: its unit. (Those that walk already stay.)
+  defp next_invader(key, control) do
+    before = guids(trench_foes(key))
+    assert wait_until(fn -> script_state(key, "TrenchControl") != nil end, 2_000)
+    script_states(key, control, &%{&1 | next: System.monotonic_time(:millisecond)})
+    assert wait_until(fn -> guids(trench_foes(key)) -- before != [] end, 2_000)
+    [unit] = guids(trench_foes(key)) -- before
+    unit
+  end
+
+  # An invader stands at the end of the part of its way it is on.
+  defp at_the_end(key, unit) do
+    test = self()
+
+    script_states(key, unit, fn s ->
+      send(test, {:last, List.last(s.left)})
+      %{s | left: [List.last(s.left)]}
+    end)
+
+    assert_receive {:last, spot}
+    place(key, unit, spot)
+  end
+
+  defp foe(key, unit),
+    do: Enum.find(units_of(key), &(&1.entity.guid == unit))
+
+  defp units_of(key), do: BezgelorWorld.Zone.Creatures.list(zone_state(key).zone_creatures)
+
+  # A turret of the plot, used.
+  defp raise_turret(key, guid, area, n) do
+    at = PlugChallenges.place(TrenchBattlefield.turrets(@control)[n], area)
+
+    turret =
+      Enum.find(
+        units(key, TrenchBattlefield.turret(@control)),
+        &(BezgelorWorld.Script.Context.distance(position(&1), at) < 0.5)
+      )
+
+    use_unit(key, guid, turret)
+    assert wait_until(fn -> n in script_state(key, "TrenchControl").up end, 5_000)
+    turret.entity.guid
+  end
+
+  # What shoots at the muzzle of turret `n`.
+  defp muzzle(key, area, n) do
+    at = PlugChallenges.place(elem(TrenchBattlefield.muzzles(@control)[n], 0), area)
+
+    key
+    |> units(TrenchBattlefield.muzzle())
+    |> Enum.find(&(BezgelorWorld.Script.Context.distance(position(&1), at) < 0.1))
+  end
+
+  # The next cast of `spell4_id` by `caster` within 6 s: its Go's entry for `target` (or one of them), or nil.
+  defp shot(caster, spell4_id, target, until \\ System.monotonic_time(:millisecond) + 6_000) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        case SpellPacketDecode.start(bin) do
+          %{spell4_id: ^spell4_id, caster_id: ^caster, server_unique_id: id} ->
+            # (a turret's shot has a cast of 1 s)
+            go_entry(id, target, 3_000)
+
+          _ ->
+            shot(caster, spell4_id, target, until)
+        end
+    after
+      max(until - System.monotonic_time(:millisecond), 0) -> nil
+    end
+  end
+
+  test "the Trench Battlefield: the Start Control starts it; an invader walks on without a fight, and its death counts one and gives no experience to a weak player",
+       %{owner: owner, state: state} do
+    {key, guid, area, control} = trench(state, owner)
+    assert running(key, guid, @trench).duration == 300_000
+    assert length(units(key, TrenchBattlefield.turret(@control))) == 3
+
+    unit = next_invader(key, control)
+    yeti = foe(key, unit)
+    assert yeti.entity.creature_id == TrenchBattlefield.yeti(@control)
+    # (the player is level 20)
+    assert yeti.entity.level == 41
+    now = fn -> System.monotonic_time(:millisecond) end
+    at = fn -> CreatureCombat.current_position(foe(key, unit), now.()) end
+    assert PlugChallenges.inside?(area, at.())
+
+    # Its way leads south, at its walking pace, and nobody near it makes it fight.
+    {x, y, z} = from = at.()
+    Instance.player_moved(key, guid, {x + 2.0, y, z}, nil)
+    Process.sleep(3_000)
+    walked = BezgelorWorld.Script.Context.distance(from, at.())
+    assert_in_delta walked / 3, TrenchInvader.speed(), 0.5
+    assert elem(at.(), 2) > z
+    refute BezgelorCore.AI.in_combat?(foe(key, unit).ai)
+
+    xp = zone_state(key).player_info[guid].character.total_xp
+    kill(key, guid, unit)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @trench)) end, 2_000)
+    Process.sleep(300)
+    assert match?(%{count: 1}, running(key, guid, @trench))
+    assert zone_state(key).player_info[guid].character.total_xp == xp
+  end
+
+  test "the Trench Battlefield: a yeti a player hits fights them, and sets out again when the fight is over",
+       %{owner: owner, state: state} do
+    {key, guid, _area, control} = trench(state, owner)
+    unit = next_invader(key, control)
+    {x, y, z} = position(foe(key, unit))
+    Instance.player_moved(key, guid, {x + 3.0, y, z}, nil)
+    {:ok, _, _} = Instance.damage_creature(key, unit, guid, 10)
+
+    assert wait_until(
+             fn ->
+               match?(%{ai: %{state: :combat, target_guid: ^guid}}, foe(key, unit))
+             end,
+             2_000
+           )
+
+    # (a fight of some looks at its way)
+    Process.sleep(3 * TrenchInvader.watch_ms())
+    refute match?(%{walking?: true}, unit_state(key, unit))
+
+    # The player is gone from the fight: it goes back and sets out again.
+    in_zone(key, fn state ->
+      update_in(state.zone_creatures.creatures[unit].ai, &BezgelorCore.AI.start_evade(&1))
+    end)
+
+    assert wait_until(
+             fn -> match?(%{leg: :turret, walking?: true}, unit_state(key, unit)) end,
+             8_000
+           )
+
+    refute BezgelorCore.AI.in_combat?(foe(key, unit).ai)
+  end
+
+  test "the Trench Battlefield: an active turret shoots the invaders, and its kill counts; a yeti that reaches it knocks it out",
+       %{owner: owner, state: state} do
+    {key, guid, area, control} = trench(state, owner)
+    [one, _, _] = for n <- 1..3, do: raise_turret(key, guid, area, n)
+    two = muzzle(key, area, 2).entity.guid
+    assert banner(TrenchBattlefield.text(:turrets_up), 2_000)
+
+    # An active one offers its use no more.
+    assert in_use?(one, true, 1_000)
+
+    # (a yeti for turret 1)
+    script_states(key, control, &%{&1 | sent: 3})
+    unit = next_invader(key, control)
+    at_the_end(key, unit)
+
+    # It strikes the turret, which holds until the last blow.
+    assert shot(unit, TrenchInvader.maul(), one) != nil
+    assert 1 in script_state(key, "TrenchControl").up
+    assert %{leg: :smash} = unit_state(key, unit)
+
+    assert wait_until(
+             fn -> 1 not in script_state(key, "TrenchControl").up end,
+             TrenchBattlefield.smashes() * TrenchBattlefield.smash_ms() + 2_000
+           )
+
+    assert Enum.sort(script_state(key, "TrenchControl").up) == [2, 3]
+    assert in_use?(one, false, 1_000)
+    assert wait_until(fn -> match?(%{leg: :trench}, unit_state(key, unit)) end, 2_000)
+
+    # The other two shoot it as it goes on, and it fights nobody.
+    full = foe(key, unit).entity.max_health
+    assert wait_until(fn -> foe(key, unit).entity.health < full end, 8_000)
+    assert_in_delta rem(full - foe(key, unit).entity.health, round(full * 0.06)) / full, 0.0, 0.01
+    refute BezgelorCore.AI.in_combat?(foe(key, unit).ai)
+
+    # A shot names its target, the invader nearest to the gun, or the client would draw no beam to it.
+    # (the test's player was put on the plot, so its client was not shown the gun: AGENTS.md, "Moving a player")
+    BezgelorWorld.CreatureViewers.add(two, self())
+    foes = guids(trench_foes(key))
+    assert shot(two, 42_807, foes) != nil
+
+    # And as it goes off, the muzzle flash.
+    assert shot(two, TrenchBattlefield.flash(), foes) != nil
+
+    count = running(key, guid, @trench).count
+
+    for foe <- guids(trench_foes(key)),
+        do: in_zone(key, &put_in(&1.zone_creatures.creatures[foe].entity.health, 1))
+
+    assert wait_until(
+             fn -> match?(%{count: n} when n > count, running(key, guid, @trench)) end,
+             8_000
+           )
+
+    # All down.
+    for n <- [2, 3],
+        do:
+          trigger(key, "TrenchControl", :on_signal, [
+            :blown_up,
+            %{unit: 0, turret: n, plot: 1, mammodin?: true}
+          ])
+
+    assert script_state(key, "TrenchControl").up == []
+    assert banner(TrenchBattlefield.text(:turrets_down), 2_000)
+  end
+
+  test "the Trench Battlefield: a yeti drawn off the turret it strikes leaves it up", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, control} = trench(state, owner)
+    turret = raise_turret(key, guid, area, 1)
+    script_states(key, control, &%{&1 | sent: 3})
+    unit = next_invader(key, control)
+    at_the_end(key, unit)
+    assert shot(unit, TrenchInvader.maul(), turret) != nil
+    {x, y, z} = position(foe(key, unit))
+    Instance.player_moved(key, guid, {x + 2.0, y, z}, nil)
+    {:ok, _, _} = Instance.damage_creature(key, unit, guid, 10)
+
+    assert wait_until(
+             fn -> match?(%{ai: %{state: :combat, target_guid: ^guid}}, foe(key, unit)) end,
+             2_000
+           )
+
+    Process.sleep(TrenchBattlefield.smashes() * TrenchBattlefield.smash_ms())
+    assert 1 in script_state(key, "TrenchControl").up
+  end
+
+  test "the Trench Battlefield: a mammodin blows up beside an active turret, and does not pass", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, control} = trench(state, owner)
+    raise_turret(key, guid, area, 3)
+    script_states(key, control, &%{&1 | sent: 2})
+    unit = next_invader(key, control)
+    assert foe(key, unit).entity.creature_id == TrenchBattlefield.mammodin()
+    {:ok, _, _} = Instance.damage_creature(key, unit, guid, 10)
+    refute BezgelorCore.AI.in_combat?(foe(key, unit).ai)
+
+    at_the_end(key, unit)
+    assert wait_until(fn -> match?(%{leg: :asked}, unit_state(key, unit)) end, 2_000)
+    assert 3 in script_state(key, "TrenchControl").up
+
+    assert wait_until(
+             fn -> script_state(key, "TrenchControl").up == [] end,
+             TrenchInvader.detonation_ms() + 2_000
+           )
+
+    assert wait_until(fn -> unit not in guids(trench_foes(key)) end, 2_000)
+    assert script_state(key, "TrenchControl").passed == 0
+    assert match?(%{count: 0}, running(key, guid, @trench))
+  end
+
+  test "the Trench Battlefield: an invader through leaves, the third warns and the fifth fails the run",
+       %{owner: owner, state: state} do
+    {key, guid, area, control} = trench(state, owner)
+    turret = raise_turret(key, guid, area, 3)
+    unit = next_invader(key, control)
+    at_the_end(key, unit)
+    assert wait_until(fn -> match?(%{leg: :trench}, unit_state(key, unit)) end, 2_000)
+    assert script_state(key, "TrenchControl").passed == 0
+    at_the_end(key, unit)
+    assert wait_until(fn -> script_state(key, "TrenchControl").passed == 1 end, 2_000)
+    assert wait_until(fn -> unit not in guids(trench_foes(key)) end, 4_000)
+    assert match?(%{count: 0}, running(key, guid, @trench))
+
+    pass = fn plot ->
+      trigger(key, "TrenchControl", :on_signal, [
+        :passed,
+        %{unit: 0, turret: 1, plot: plot, mammodin?: false}
+      ])
+    end
+
+    # (another plot's invader is none of this one's)
+    pass.(6)
+    assert script_state(key, "TrenchControl").passed == 1
+    pass.(1)
+    refute banner(TrenchBattlefield.text(:nearly_overrun), 300)
+    pass.(1)
+    assert banner(TrenchBattlefield.text(:nearly_overrun), 2_000)
+    pass.(1)
+    assert running(key, guid, @trench) != nil
+    last = next_invader(key, control)
+    pass.(1)
+    assert banner(TrenchBattlefield.text(:overrun), 2_000)
+    assert wait_until(fn -> running(key, guid, @trench) == nil end, 2_000)
+    refute completed?(key, guid, @trench)
+    assert wait_until(fn -> last not in guids(trench_foes(key)) end, 2_000)
+    # The turret is down again, and free to use.
+    assert in_use?(turret, false, 1_000)
+  end
+
+  test "the Trench Battlefield: an explosive disarmed is no invader through, one left to blow is", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, control} = trench(state, owner)
+    c4 = fn -> units(key, TrenchBattlefield.explosive(@control)) end
+    due = fn -> script_states(key, control, &%{&1 | explosive: System.monotonic_time(:millisecond)}) end
+    assert wait_until(fn -> script_state(key, "TrenchControl") != nil end, 2_000)
+    assert c4.() == []
+
+    due.()
+    assert wait_until(fn -> length(c4.()) == 1 end, 2_000)
+    assert banner(TrenchBattlefield.text(:explosive_placed), 2_000)
+    [explosive] = c4.()
+    assert PlugChallenges.inside?(area, position(explosive))
+
+    # Its use is the client's rapid-tap window (ClientSideInteraction 856): lost, nothing happens.
+    for {answer, left} <- [{0, 1}, {1, 0}] do
+      use_unit(key, guid, explosive)
+      cast_id = spell_start(45_242, explosive.entity.guid, 2_000)
+      assert is_integer(cast_id)
+      Instance.client_side_interaction(key, guid, cast_id, 3)
+      Instance.client_side_interaction(key, guid, cast_id, answer)
+      if left == 1, do: refute(banner(TrenchBattlefield.text(:explosive_disarmed), 1_000))
+    end
+
+    assert banner(TrenchBattlefield.text(:explosive_disarmed), 5_000)
+    assert wait_until(fn -> c4.() == [] end, 2_000)
+    assert match?(%{passed: 0, fuse: nil}, script_state(key, "TrenchControl"))
+
+    # The next one is at the other place; nobody disarms it.
+    due.()
+    assert wait_until(fn -> length(c4.()) == 1 end, 2_000)
+    [other] = c4.()
+
+    assert BezgelorWorld.Script.Context.distance(position(other), position(explosive)) > 5.0
+    script_states(key, control, &%{&1 | fuse: System.monotonic_time(:millisecond)})
+    assert wait_until(fn -> c4.() == [] end, 2_000)
+    assert match?(%{passed: 1, fuse: nil}, script_state(key, "TrenchControl"))
+  end
+
+  defp unit_state(key, unit) do
+    Enum.find_value(zone_state(key).scripts.instances, fn
+      {{:creature, ^unit, _}, %{state: s}} -> s
+      _ -> nil
+    end)
   end
 end
