@@ -57,6 +57,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  # What the text says of who or what starts a holdout: the first words when it is the quest's first step.
+  defp starts_text({:use, _creature}), do: ~r/Using .+ starts them\.|They come once you have used .+\./
+  defp starts_text({:talk, _creature}), do: ~r/Talking to .+ starts them\.|They come once you have talked to .+\./
+  defp starts_text(_accepted_or_step), do: nil
+
   test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
     {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
     assert result.answer == :nothing_wrong
@@ -87,9 +92,24 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert inspect(first_step(result)) =~ counts_on, holdout.name
 
-      # (standing at the memorial starts nothing: the text names who does)
+      # (standing at the place starts nothing before that: the text names who or what does)
       counts = inspect(first_step(result), printable_limit: :infinity)
-      assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+
+      starts =
+        case holdout.objective_id do
+          5281 -> "Using Chronicler Holt starts them."
+          6751 -> "They come once you have used Exo-Lab Door Control Console 1."
+          6852 -> "They come once you have used Exo-Lab Door Control Console 2."
+          7260 -> nil
+          8314 -> "They come once you have used Plagued Hycrest Guard."
+          12_725 -> "They come once you have talked to Alchemist Polovic."
+          12_928 -> "They come once you have used Chernobog's Last Charge."
+          _ -> starts_text(holdout.start)
+        end
+
+      if starts,
+        do: assert(counts =~ starts, "#{holdout.name}: #{counts}"),
+        else: refute(counts =~ ~r/starts them|They come once/, holdout.name)
 
       assert counts =~ "Talking to Assistant Jr. Field Marketing Agent starts them" == (holdout.quest_id == 7166),
              holdout.name

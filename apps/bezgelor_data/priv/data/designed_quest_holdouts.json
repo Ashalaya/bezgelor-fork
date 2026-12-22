@@ -617,6 +617,161 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 8314,
+   "quest_id": 5630,
+   "name": "Gruesome Secrets",
+   "start": {
+    "on": "use",
+    "creature_id": 24398
+   },
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "northeast": [-2654.468, -1744.957],
+    "southeast": [-2649.351, -1716.612],
+    "northwest": [-2681.825, -1741.974],
+    "southwest": [-2676.808, -1718.604]
+   },
+   "waves": [
+    {
+     "delay_ms": 1000,
+     "spawns": [[24367, 1, "northeast"], [24367, 1, "southeast"], [24368, 1, "southwest"]]
+    },
+    {
+     "delay_ms": 750,
+     "spawns": [[24367, 1, "northeast"], [24368, 1, "southeast"], [24368, 1, "northwest"]]
+    },
+    {
+     "delay_ms": 500,
+     "spawns": [[24367, 1, "northeast"], [24367, 1, "southeast"], [24368, 1, "southwest"], [24368, 1, "northwest"]]
+    },
+    {
+     "delay_ms": 500,
+     "spawns": [[24368, 1, "northeast"], [24367, 1, "southeast"], [24369, 1, "northwest"]]
+    }
+   ],
+   "lines": [
+    {
+     "on": "approach",
+     "creature_id": 24351,
+     "text_id": 204836,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "creature_id": 24351,
+     "text_id": 618054,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "creature_id": 24351,
+     "text_id": 618055,
+     "at_ms": 4000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 2,
+     "creature_id": 24351,
+     "text_id": 217869,
+     "at_ms": 1000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 24351,
+     "text_id": 217872,
+     "at_ms": 250
+    },
+    {
+     "on": "won",
+     "creature_id": 13028,
+     "text_id": 120400,
+     "at_ms": 12750
+    },
+    {
+     "on": "won",
+     "creature_id": 24369,
+     "text_id": 219352,
+     "at_ms": 13600
+    }
+   ],
+   "leavers": [
+    {
+     "creature_id": 24369,
+     "appear_ms": 3500,
+     "body": 24369,
+     "body_within_m": 22,
+     "emote": 101,
+     "at": [-2666.7, -880.46, -1727.0],
+     "look": [-2666.133, -880.46, -1729.59],
+     "faction": 219,
+     "leave_ms": 2800,
+     "path": [{"to": [-2663.4, -880.46, -1732.4], "wait_ms": 8900}, [-2650.4, -880.46, -1739.9]],
+     "speed": 3.0
+    },
+    {
+     "creature_id": 13028,
+     "appear_ms": 10300,
+     "at": [-2677.0, -880.46, -1733.8],
+     "faction": 219,
+     "leave_ms": 100,
+     "path": [
+      {"to": [-2670.2, -880.46, -1729.9], "speed": 5.0, "wait_ms": 5900},
+      [-2663.4, -880.46, -1733.4],
+      [-2650.4, -880.46, -1739.9]
+     ],
+     "speed": 3.0
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [24367, 24368],
+     "text_ids": [303389, 303390, 303391, 303392],
+     "chance": 40
+    },
+    {
+     "on": "death",
+     "creature_ids": [24367, 24368],
+     "text_ids": [303393, 303394, 303395, 303396],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [24367, 24368],
+     "text_ids": [303397, 303398, 303399, 303400],
+     "chance": 60
+    },
+    {
+     "on": "fight",
+     "creature_ids": [24369],
+     "text_ids": [303401],
+     "chance": 100
+    },
+    {
+     "on": "kill",
+     "creature_ids": [24369],
+     "text_ids": [303402],
+     "chance": 100
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "reference",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "guess",
+    "cries": "reference",
+    "leavers": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, dizzarian, Let's Play Wildstar ep 12 - Hycrest Plague (2016), https://www.youtube.com/watch?v=qeV2-fD3NKg&t=510 (8:30 to 10:16), read at 4 to 5 frames a second: using the corpse of the Plagued Hycrest Guard starts it; the attackers of each of the four waves and the side each comes from; 4.85, 5.0 and 5.0 s from a wave's last kill to the next wave; 0.4 to 1.1 s from \"Incoming!\" to the attackers; Agent Marcus's lines, their times and which of them are in the chat. The points are WorldLocation2 17939, 17940, 17941 and 17942, which nothing else uses; three of them lie under attackers on the recording's minimap, and none can be made out at 17942. What the attackers shout, and how often, is Creature2ActionText 227 and 228. In the recording Master Rodaeus comes about a second after the two others of his wave; here they come together. After the victory Master Rodaeus lies there for 3.5 s, then stands, goes to a place beside the player and waits; a Dominion Guard runs up at 10.3 s; each says a line in the chat, and they walk off about 18 s after the victory. Their places are read off the picture, to about 3 m; how far they go before they are gone is our choice. Of the client's ten rows named Dominion Guard it is 13028 here, by its armour, helmet and rifle and as the guard of another quest in Hycrest, at level 12. The prisoner is the attacker's own row, 24369: his \"Escort Creature\" row, 25713, lies on its back wherever it stops. Emote 101 (Default_Stand_Wounded) is the bent stance he waits in. In the recording his hands are empty and he walks bent as well; here he has his claws and walks upright. Both have the faction of Prisoner Rodaeus (25337), the same man in the next quest, 219, friendly to all: the prisoner's own row's, 218, attacks players, and the guard's, 170, Exiles. The prisoner gets up turned to Agent Marcus, our choice, and at a place of our own (`at`) when the body lies more than 22 m from where he waits: he would come late for his line. The recording does not show how near a player has to come for Marcus to speak. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 13251,
    "quest_id": 7166,
    "name": "Hazard Pay",

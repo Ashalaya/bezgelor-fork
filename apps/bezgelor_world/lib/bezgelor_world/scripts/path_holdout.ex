@@ -26,6 +26,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
+    * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
+      the last one alive, the living attackers are removed at once);
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
     * the creatures its plan hides are out of its players' view while it runs;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
@@ -34,7 +36,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       from its place to the farthest point its attackers come from;
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * the status before the first wave names no wave (`wave_index/1`);
-    * the dead attackers stay as corpses when it ends;
+    * the dead attackers stay as corpses when it ends (those a leaver's `body` names go `appear_ms` after a victory);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
       can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
@@ -74,6 +76,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       participants: MapSet.new(participants),
       wave: 0,
       killed: MapSet.new(),
+      # (the attackers who had their turn to shout as they came)
+      cried: [],
       defend_dead: MapSet.new(),
       started_at: now,
       wave_at: now,
@@ -276,12 +280,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # A wave comes: kept near, sent at the players, and with the spell each of them appears with (a moment later, when
   # they are there to cast it).
-  defp come(s, spawns, ctx), do: spawns ++ leash(s.plan) ++ engage(s) ++ arrive(s.plan, ctx)
+  defp come(s, spawns, ctx), do: spawns ++ leash(s.plan) ++ engage(s) ++ arrive(s.plan, ctx) ++ shout(s.plan)
 
   defp arrive(%{arrival: arrival}, ctx) when map_size(arrival) > 0,
     do: [{:timer, :arrival, 0, Context.spawned(ctx, :wave)}]
 
   defp arrive(_plan, _ctx), do: []
+
+  # (and what they say as they come: `on_timer(:cries, ...)`)
+  defp shout(%{cries: [_ | _]}), do: [{:timer, :cries, 1}]
+  defp shout(_plan), do: []
 
   # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in (the town's
   # bank is nearer to the north point of "Gallow's Departed" than the coffin). One with nobody left to fight (dead,
@@ -346,6 +354,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         %{creature_id: creature_id} <- [Context.creature(ctx, guid)],
         spell = arrival[creature_id],
         do: {:apply_aura, guid, spell}
+  end
+
+  # The wave's attackers are there: each that has something to say when it comes says it. (A wave can come while an
+  # earlier one still lives: those have had their turn.)
+  def on_timer(:cries, _data, ctx) do
+    s = state(ctx)
+    new = Context.spawned(ctx, :wave) -- s.cried
+    cries = for guid <- new, %{alive?: true} = c <- [Context.creature(ctx, guid)], a <- cry(s, :fight, c), do: a
+    {cries, %{s | cried: new ++ s.cried}}
   end
 
   def on_timer(:time_up, _data, ctx) do
@@ -456,13 +473,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
-  def on_unit_death(%{type: :player, guid: guid}, _killer, ctx) do
+  def on_unit_death(%{type: :player, guid: guid}, killer, ctx) do
     s = state(ctx)
 
     if MapSet.member?(s.participants, guid) and not s.done do
       death =
         for p <- s.participants,
             do: {:packet, p, %ServerPathSoldierHoldoutDeath{path_soldier_event_id: s.plan.event}}
+
+      death = death ++ killers_cry(s, killer, ctx)
 
       alive =
         Enum.any?(s.participants, fn p ->
@@ -480,7 +499,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  def on_unit_death(%{guid: guid}, _killer, ctx) do
+  def on_unit_death(%{guid: guid} = unit, _killer, ctx) do
     s = state(ctx)
 
     cond do
@@ -496,28 +515,47 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       guid in Context.spawned(ctx, :wave) ->
         s = %{s | killed: MapSet.put(s.killed, guid)}
+        last_words = cry(s, :death, unit)
         cleared? = wave_cleared?(s, ctx)
         last? = s.wave >= Holdout.wave_count(s.plan) and not Holdout.repeats?(s.plan)
 
         cond do
           # (a timed holdout is won by its time; a quest's brings its next wave on a clear, `Holdout.repeats?/1`)
           not cleared? or (Holdout.timed?(s.plan) and not Holdout.repeats?(s.plan)) ->
-            {[], s}
+            {last_words, s}
 
           last? ->
             # (before the step is done: the client can hide who says it then)
             {ending, s} = finish(s, :success, ctx)
-            {cleared_lines(s) ++ ending, s}
+            {last_words ++ cleared_lines(s) ++ ending, s}
 
           true ->
             # (never later than the window's clock says)
             now = now(ctx)
             pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
-            {cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
+            {last_words ++ cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
         end
 
       true ->
         :ok
+    end
+  end
+
+  # What an attacker shouts at a moment of its record's (`QuestHoldouts`, `cries`), as a bubble over it.
+  defp cry(%{plan: %{cries: cries}}, on, %{guid: guid, creature_id: creature}) do
+    for %{on: ^on} = c <- cries,
+        creature in c.creature_ids,
+        :rand.uniform(100) <= c.chance,
+        do: {:say, guid, {:line, Enum.random(c.text_ids)}}
+  end
+
+  defp cry(_s, _on, _creature), do: []
+
+  defp killers_cry(s, killer, ctx) do
+    with true <- killer in Context.spawned(ctx, :wave), %{} = c <- Context.creature(ctx, killer) do
+      cry(s, :kill, c)
+    else
+      _ -> []
     end
   end
 

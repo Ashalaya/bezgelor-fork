@@ -4399,7 +4399,7 @@
     -1729.59
    ],
    "rotation": [
-    0.0,
+    -0.611484,
     0.0,
     0.0
    ],
@@ -4411,7 +4411,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5630,
    "role": "giver",
-   "basis": "quest 5630 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17937), after quest 3751",
+   "basis": "quest 5630 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17937), after quest 3751; corrected by hand: faces as WorldLocation2 17937 says, to the Plagued Hycrest Guard beside him, as a recording of the quest shows (#2062)",
    "provenance": "derived"
   },
   {

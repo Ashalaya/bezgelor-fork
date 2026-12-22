@@ -43,6 +43,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @memorial 4023
   @memorial_step 5281
 
+  # "Gruesome Secrets" (5630): `BezgelorWorld.Quest.GruesomeSecretsTest`
+  @secrets 5630
+  @secrets_step 8314
+
   @soldier 19_174
   @cadet 19_694
   @ghoul 33_741
@@ -114,6 +118,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @pool_step,
             @morale_step,
             @stake_step,
+            @secrets_step,
             @terminated_step,
             @dusk_step,
             @karaoke_step

@@ -6,8 +6,8 @@ defmodule BezgelorData.QuestHoldouts do
 
   That `data` is a PathSoldierEvent and not a PublicEvent rests on the client's tables and on recordings: of the 141
   events the type 25 steps name, 138 are PathSoldierEvent rows (467, 471 and 474 are not) and 97 are PublicEvent rows;
-  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout", "Q4853 - Holdout"; and
-  the recordings show those events' waves and times in the holdout window.
+  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout", "Q4853 - Holdout"
+  (those of 5630 name the quest only); and the recordings show those events' waves and times in the holdout window.
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
   marker, a WorldLocation2, unless the record has a place of its own). From `priv/data/designed_quest_holdouts.json`,
@@ -44,9 +44,14 @@ defmodule BezgelorData.QuestHoldouts do
     * `walks` lists who goes to a place of their own when it starts (`creature_id`, `at_ms`, `to` `[x, y, z]`, `speed`,
       and `look`, the point they turn to there): they go back to where they stood `back_ms` after the end, and turn as
       they stood there;
-    * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
-      `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+    * `leavers` lists who appears after the victory, for each player of it alone, and goes off (`creature_id`, `at`
+      `[x, y, z]`, turned to `look` where it is given; `leave_ms` after appearing, along `path` at `speed`): a quest's
+      "Personal" copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server
+      applies), or somebody the scene brings in. One can come `appear_ms` after the victory; where an attacker fell
+      (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
+      `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
+      of an `emote` (an Emotes row that changes the stand state) where it stands. A point of the `path` can be
+      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there;
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
@@ -67,7 +72,10 @@ defmodule BezgelorData.QuestHoldouts do
       and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
       (`distance`), and go when they are there; meanwhile no new run of it starts, so a record with `leave` has no
       `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
-      there.
+      there;
+    * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
+      when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
+      the chances are the client's Creature2ActionText rows, which the extracted tables do not have.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -158,8 +166,16 @@ defmodule BezgelorData.QuestHoldouts do
             %{
               creature_id: pos_integer(),
               at: {float(), float(), float()},
+              appear_ms: non_neg_integer(),
+              body: pos_integer() | nil,
+              body_within_m: float() | nil,
+              emote: pos_integer() | nil,
+              faction: pos_integer() | nil,
               leave_ms: non_neg_integer(),
-              path: [{float(), float(), float()}],
+              path: [
+                {float(), float(), float()}
+                | %{to: {float(), float(), float()}, speed: float(), wait_ms: non_neg_integer()}
+              ],
               speed: float(),
               look: {float(), float(), float()} | nil
             }
@@ -172,6 +188,14 @@ defmodule BezgelorData.QuestHoldouts do
               creature_id: pos_integer(),
               text_ids: [pos_integer()],
               every_ms: {pos_integer(), pos_integer()}
+            }
+          ],
+          cries: [
+            %{
+              on: :fight | :death | :kill,
+              creature_ids: [pos_integer()],
+              text_ids: [pos_integer()],
+              chance: 0..100
             }
           ],
           provenance: String.t(),
@@ -293,6 +317,7 @@ defmodule BezgelorData.QuestHoldouts do
         arrival: Map.new(r["arrival"] || [], fn [creature, spell] -> {creature, spell} end),
         hidden: r["hidden"] || [],
         chatter: Enum.map(r["chatter"] || [], &chatter/1),
+        cries: Enum.map(r["cries"] || [], &cry/1),
         provenance: r["provenance"],
         basis: r["basis"]
       }
@@ -351,12 +376,22 @@ defmodule BezgelorData.QuestHoldouts do
     %{
       creature_id: l["creature_id"],
       at: place(l["at"]),
+      appear_ms: l["appear_ms"] || 0,
+      body: l["body"],
+      body_within_m: l["body_within_m"] && l["body_within_m"] / 1,
+      emote: l["emote"],
+      faction: l["faction"],
       leave_ms: l["leave_ms"],
-      path: Enum.map(l["path"], &place/1),
+      path: Enum.map(l["path"], &leg(&1, l["speed"])),
       speed: l["speed"] / 1,
       look: l["look"] && place(l["look"])
     }
   end
+
+  defp leg(%{"to" => to} = leg, speed),
+    do: %{to: place(to), speed: (leg["speed"] || speed) / 1, wait_ms: leg["wait_ms"] || 0}
+
+  defp leg(to, _speed), do: place(to)
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
@@ -399,6 +434,13 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
+
+  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance}),
+    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance}
+
+  defp moment("fight"), do: :fight
+  defp moment("death"), do: :death
+  defp moment("kill"), do: :kill
 
   defp line(l) do
     %{
