@@ -147,6 +147,37 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     end
   end
 
+  test "the delivery bar and another floating bar: the last one put on shows, and the other comes back" do
+    # Show and Tell's bar (26722, set 138) and the uniform's (76240, set 1574) share the floating slot (7).
+    other = %{shortcut_set: 7, set_id: 138}
+    uniform = %{shortcut_set: 7, set_id: 1_574}
+
+    for {{first, first_bar}, {second, second_bar}} <- [
+          {{26_722, other}, {76_240, uniform}},
+          {{76_240, uniform}, {26_722, other}}
+        ] do
+      {info, out, _} =
+        PlayerAuras.apply(info(), @guid, aura(first, 1, %{action_bar: first_bar}), 0)
+
+      assert bars(out) == [{7, first_bar.set_id, @guid}]
+
+      {both, out, _} =
+        PlayerAuras.apply(info, @guid, aura(second, 2, %{action_bar: second_bar}), 0)
+
+      assert bars(out) == [{7, second_bar.set_id, @guid}]
+
+      # The one on show ends: the other is sent again. The other ends: the one on show stays.
+      {info, out, _} = PlayerAuras.remove(both, @guid, {:spell4, second}, :removed)
+      assert bars(out) == [{7, first_bar.set_id, @guid}]
+      {_, out, _} = PlayerAuras.remove(both, @guid, {:spell4, first}, :removed)
+      assert bars(out) == [{7, second_bar.set_id, @guid}]
+
+      # Both gone: nothing is left in the slot.
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, first}, :removed)
+      assert bars(out) == [{7, 0, 0}]
+    end
+  end
+
   test "an ActionBarSet aura shows its bar to the holder and hides it when it ends" do
     # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409 in the pet bar slot (1).
     {:ok, spell4} = BezgelorData.Store.get(:spells, 44_469)
@@ -187,6 +218,9 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
       assert :ok = ClientOracle.accepts?(:server_show_action_bar, hidden)
     end
   end
+
+  defp bars(outbound),
+    do: for({:to_player, :server_show_action_bar, bin} <- outbound, do: bits(bin))
 
   defp bits(bin) do
     r = BezgelorProtocol.PacketReader.new(bin)

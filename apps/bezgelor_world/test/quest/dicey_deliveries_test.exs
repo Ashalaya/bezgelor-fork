@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.{HolidayDailies, MemoryStore, QuestLog}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.Pets
 
   @exile_quest 9758
   @dominion_quest 9759
@@ -349,6 +350,199 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     end
   end
 
+  for {side, quest, world, faction, race, steps, uniform, uniform_at, bar, recipients, clerk_at} <-
+        [
+          {"Exile", @exile_quest, @thayd, @exile, 1, {21_177, 18_733}, @exile_uniform,
+           @exile_uniform_at, @exile_bar, @thayd_recipients, @clerk_at_thayd},
+          {"Dominion", @dominion_quest, @illium, @dominion, 35, {21_178, 18_730},
+           @dominion_uniform, @dominion_uniform_at, @dominion_bar, @illium_recipients,
+           @clerk_at_illium}
+        ] do
+    test "#{side}: a quest held since before the bar worked goes on without being taken again" do
+      quest = unquote(quest)
+      uniform_at = unquote(Macro.escape(uniform_at))
+      zone = start_zone(world_id: unquote(world), instance_id: 1, scripts: scripts())
+      {id, _} = setup_character(zone)
+
+      # The uniform's steps are ticked and six deliveries counted; the uniform is recorded as used a
+      # moment ago, in a life of it that ended with the server's restart. No uniform is worn.
+      {ux, uy, uz} = uniform_at
+      {first_step, last_step} = unquote(Macro.escape(steps))
+      life = {unquote(uniform), [ux, uy, uz, -1]}
+      now = System.system_time(:millisecond)
+
+      MemoryStore.save_quest(id, %{
+        id: quest,
+        state: 1,
+        flags: 2,
+        objectives: [1, @deliveries - 2, 1],
+        reset: nil,
+        used_units: [{first_step, life, now}, {last_step, life, now}]
+      })
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: uniform_at,
+          character: [level: 12, faction_id: unquote(faction), race: unquote(race)]
+        )
+
+      collect_packets(300)
+      assert press(zone, guid, 0, 0) == :none
+
+      [unit] = creatures_of(zone, unquote(uniform), uniform_at, 2.0)
+      shown = bars(press_with_csi(zone, guid, unit.entity.guid))
+      assert bar_payload(unquote(bar), guid) in shown
+
+      # (two recipients, so that no gift is on cooldown)
+      [one, two | _] = unquote(recipients)
+
+      for {creature_id, count} <- [{one, @deliveries - 1}, {two, @deliveries}] do
+        recipient = zone |> recipients([creature_id]) |> hd()
+        stand_by(zone, guid, recipient)
+        give(zone, guid, id, quest, recipient, count)
+      end
+
+      assert eventually(fn -> quest_state(id, quest) == 2 end, 5_000), "achieved"
+      {x, y, z} = unquote(Macro.escape(clerk_at))
+      Instance.player_moved(zone, guid, {x + 2.0, y, z}, nil)
+      Instance.quest_complete(zone, guid, quest, 0, false)
+      assert eventually(fn -> quest_state(id, quest) == 3 end, 8_000), "handed in"
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "the delivery bar beside what else shows a bar" do
+    # An empty zone is enough: the uniform's spell is cast at the player, as its prop does.
+    setup do
+      {id, zone} = setup_character(start_zone(scripts: scripts()))
+      {:ok, id: id, zone: zone}
+    end
+
+    test "an engineer's bot bar stays in its slot, with the uniform on and off", %{
+      id: id,
+      zone: zone
+    } do
+      guid = enter(zone, connection(), id: id, character: [level: 20, class: 2])
+      # Artillerybot: ActionBarShortcutSet 299 in the pet bar slot (1).
+      cast(zone, guid, 42_814)
+      assert eventually(fn -> Pets.shown_bar(info(zone, guid), 1) == 299 end, 5_000), "a bot"
+      assert Enum.any?(shown(collect_packets(500)), &match?({1, 299, _}, &1))
+
+      cast(zone, guid, @exile_uniform_spell)
+      assert shown(collect_packets(1_000)) == [{7, @exile_bar, guid}]
+      assert Pets.shown_bar(info(zone, guid), 1) == 299
+
+      assert press(zone, guid, @remove_button, 0) == :cast
+      assert shown(collect_packets(1_000)) == [{7, 0, 0}]
+      assert Pets.shown_bar(info(zone, guid), 1) == 299
+
+      # The bot bar's fourth button (Go To, 41693) is still read from it.
+      assert bar_button(zone, guid, 1, 3, 0) == :cast
+      assert script_errors(zone) == []
+    end
+
+    # Equivar (a mount) and the Mark IX Rocket Bike (a vehicle with a bar of its own, in slot 0).
+    for {ride, spell} <- [{"a mount", 2_823}, {"a vehicle with its own bar", 39_310}] do
+      test "#{ride} leaves the delivery bar where it is", %{id: id, zone: zone} do
+        guid = enter(zone, connection(), id: id, character: [level: 20])
+        cast(zone, guid, @exile_uniform_spell)
+        assert {7, @exile_bar, guid} in shown(collect_packets(1_000))
+
+        cast(zone, guid, unquote(spell))
+        assert eventually(fn -> info(zone, guid)[:mount] != nil end, 6_000), "aboard"
+        Instance.dismount(zone, guid)
+        assert eventually(fn -> info(zone, guid)[:mount] == nil end, 6_000), "off again"
+
+        refute Enum.any?(shown(collect_packets(500)), &match?({7, _, _}, &1))
+        assert press(zone, guid, @remove_button, 0) == :cast
+        assert {7, 0, 0} in shown(collect_packets(1_000))
+      end
+    end
+
+    test "a player who goes to another zone with the uniform on has neither there", %{
+      id: id,
+      zone: zone
+    } do
+      guid = enter(zone, connection(), id: id, character: [level: 20])
+      cast(zone, guid, @exile_uniform_spell)
+      assert {7, @exile_bar, guid} in shown(collect_packets(1_000))
+
+      assert {:ok, _, _} = Instance.transfer_out(zone, guid)
+      collect_packets(300)
+      other = start_zone(scripts: scripts())
+      ^guid = enter(other, connection(), id: id, character: [level: 20])
+      packets = collect_packets(1_000)
+
+      assert shown(packets) == []
+      refute worn?(packets, guid)
+      refute wearing?(other, guid, @exile_uniform_spell)
+      assert press(other, guid, 0, 0) == :none
+    end
+
+    for {side, spell, bar} <- [
+          {"Exile", @exile_uniform_spell, @exile_bar},
+          {"Dominion", @dominion_uniform_spell, @dominion_bar}
+        ] do
+      test "#{side}: Remove the Outfit ends the uniform, its outfit and its bar", %{
+        id: id,
+        zone: zone
+      } do
+        guid = enter(zone, connection(), id: id, character: [level: 20])
+        cast(zone, guid, unquote(spell))
+        packets = collect_packets(2_000)
+        assert {7, unquote(bar), guid} in shown(packets)
+        assert worn?(packets, guid)
+
+        assert press(zone, guid, @remove_button, 0) == :cast
+        packets = collect_packets(2_000)
+        assert shown(packets) == [{7, 0, 0}]
+        refute wearing?(zone, guid, unquote(spell))
+
+        # The player's look is sent again, without the outfit's head and chest.
+        assert Enum.any?(packets, &match?({:server_entity_visual_update, _}, &1))
+        refute worn?(packets, guid)
+        assert script_errors(zone) == []
+      end
+    end
+  end
+
+  defp cast(zone, guid, spell4_id),
+    do:
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: spell4_id,
+        target_id: guid,
+        user_initiated: false
+      })
+
+  defp info(zone, guid), do: :sys.get_state(zone_pid(zone)).player_info[guid]
+
+  defp wearing?(zone, guid, spell4_id),
+    do: Enum.any?(Map.values(info(zone, guid)[:auras] || %{}), &(&1.spell4_id == spell4_id))
+
+  # Does a ServerEntityVisualUpdate of the player show the outfit (Creature2OutfitInfo 10465)?
+  defp worn?(packets, guid) do
+    Enum.any?(packets, fn
+      {:server_entity_visual_update, data} ->
+        {unit, visuals} = visual_update(data)
+        unit == guid and ({3, 7_921, 0, 0} in visuals or {4, 7_922, 0, 0} in visuals)
+
+      _ ->
+        false
+    end)
+  end
+
+  # Each ServerShowActionBar as `{slot, set, unit}`.
+  defp shown(packets) do
+    for data <- bars(packets) do
+      reader = PacketReader.new(data)
+      {:ok, slot, reader} = PacketReader.read_bits(reader, 4)
+      {:ok, set, reader} = PacketReader.read_bits(reader, 14)
+      {:ok, unit, _reader} = PacketReader.read_bits(reader, 32)
+      {slot, set, unit}
+    end
+  end
+
   # The scripts the game binds to the bar's spells, as a running world has them.
   defp scripts do
     for spell <- @bar_spells, {module, args} <- Registry.lookup(:spell, spell) do
@@ -359,9 +553,11 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   defp bars(packets), do: for({:server_show_action_bar, data} <- packets, do: data)
 
   # ClientGameCommand: the button `index` (from 0) of the delivery bar, aimed at `target`.
-  defp press(zone, guid, index, target) do
+  defp press(zone, guid, index, target), do: bar_button(zone, guid, @bar_slot, index, target)
+
+  defp bar_button(zone, guid, slot, index, target) do
     Instance.bar_button(zone, guid, %{
-      set: @bar_slot,
+      set: slot,
       index: index,
       target: target,
       position: nil,
