@@ -200,12 +200,39 @@ defmodule BezgelorWorld.Spell.Vital do
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
     # second press's base (23531), and the zone's aura view excludes expired auras.
-    if nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) do
-      Enum.reject(costs, &(&1.vital == 8))
-    else
-      costs
+    cond do
+      nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) ->
+        Enum.reject(costs, &(&1.vital == 8))
+
+      emission_free?(spell4, unit) ->
+        Enum.reject(costs, &(&1.vital == @focus))
+
+      true ->
+        costs
     end
   end
+
+  # Emission at its fourth tier (GitHub #2588): "No Focus cost while below 2 Actuators" (build 16042
+  # tooltip 514929, the LAS tier text of Spell4 60115). The client's data does it with the Medic's On
+  # Start passive: on a vital change it casts "Emission - T4 Cost Modifier" (70574, a ModifySpell on
+  # spell group 499) while Actuators < 2 (Prerequisite 43682) and removes it (70575) while they are > 1
+  # (43681). Group 499 holds only Emission's tiers 5-9 and their second channel. Read here directly
+  # from the caster's Actuators (Resource1) when the cost is taken: the passive's vital-change rows
+  # are not read (Spell.Procs), and a cast's own Actuator debit fires no vital change.
+  @emission_t4_group 499
+  @emission_free_below 2
+
+  defp emission_free?(spell4, unit) do
+    id = spell4_id(spell4)
+
+    is_integer(id) and Map.get(unit, :class) == 4 and
+      @emission_t4_group in Store.get_spell4_groups(id) and
+      (Map.get(Map.get(unit, :vitals) || %{}, resource1()) || 0) < @emission_free_below
+  end
+
+  defp spell4_id(%{id: id}), do: id
+  defp spell4_id(id) when is_integer(id), do: id
+  defp spell4_id(_spell4), do: nil
 
   defp nano_field_contract?(%{base_spell_id: base}), do: base == 23_531
 
