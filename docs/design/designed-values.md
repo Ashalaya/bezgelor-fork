@@ -16522,7 +16522,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Groups placed 8 to 60 m from an anchor out of doors stand on the terrain under their own point, not at the anchor's height.** Basis: derived (the
   client's area files). Where: `ring/5` and `GROUND` in the generator; the position itself stays guess.
 - **Walkers: the families 3.4 m/s, the freed farmers 3.2 m/s, Lysion 3.6 m/s; each waits while no player is within 30-40 m.** Basis: guess (a
-  running player is about 7 m/s). Where: `walk` verbs.
+  running player is about 7 m/s). Lysion's way to the Warblimp controls goes through the places where the archived Jabbithole database saw him
+  (reference; their order is ours), on the client's terrain (derived). Where: `walk` verbs, `LYSIONS_WAY` in the generator.
 - **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
   not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. The jetpack puts the player 24 m above the
   platform's anchor (a push). Status: guess.

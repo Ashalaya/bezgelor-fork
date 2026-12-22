@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
+      (a list of positions in the path is one stretch, walked without a stop; with `"wait"` the group stops at the end of
+      each until a player is that near)
     * `{"cast": "guards", "spell": 1234, "target": "players" | "self" | "random"}`
     * `{"hazard": "rocks", "on": true}` - a ground telegraph that falls on random players while it is on
     * `{"hurt": "players", "amount": 100}`, `{"push": "players", "wl": 38945}`, `{"push": "actor", "wl": 49634}`
@@ -85,6 +87,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
   end
 
   def position(wl) when is_integer(wl), do: anchor(wl) || raise(ArgumentError, "no anchor #{wl}")
+
+  @doc "One stretch of a walker's path as positions: a list of positions, or the one position it is."
+  def stretch([[_ | _] | _] = points), do: Enum.map(points, &position/1)
+  def stretch(point), do: [position(point)]
 
   @doc "Where a spawn verb puts its creatures: a list of positions (one per creature)."
   def positions(%{"spots" => spots}), do: Enum.map(spots, &position/1)

@@ -737,7 +737,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"walk" => group, "path" => path} = v, s, event, ctx, _actor, _depth) do
     id = v["id"] || group
-    walker = %{event: event, group: group, path: Enum.map(path, &Stage.position/1), speed: (v["speed"] || 4.0) / 1, wait: v["wait"], leg: 0}
+    walker = %{event: event, group: group, path: Enum.map(path, &Stage.stretch/1), speed: (v["speed"] || 4.0) / 1, wait: v["wait"], leg: 0}
     s = %{s | walkers: Map.put(s.walkers, id, walker)}
     walk_leg(s, id, ctx)
   end
@@ -808,20 +808,27 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # -- walkers: the escorted and the following ---------------------------------------------------------------------------
 
-  # Move the group to the next point of its path; check back when it should be there.
+  # Move the group along the next stretch of its path; check back when it should be at the end of it.
   defp walk_leg(s, id, ctx) do
     w = s.walkers[id]
-    target = Enum.at(w.path, w.leg)
+    points = Enum.at(w.path, w.leg)
     ref = {:spawned, Stage.tag(w.group)}
 
     from =
       case Context.spawned(ctx, Stage.tag(w.group)) |> List.first() |> then(&(&1 && Context.creature(ctx, &1))) do
         %{position: p} -> p
-        _ -> target
+        _ -> hd(points)
       end
 
-    ms = Stage.walk_ms(Context.distance(from, target), w.speed)
-    {[{:move_to, ref, target, w.speed}, {:timer, {:walk, id}, ms}], s}
+    length = [from | points] |> Enum.zip(points) |> Enum.map(fn {a, b} -> Context.distance(a, b) end) |> Enum.sum()
+
+    move =
+      case points do
+        [target] -> {:move_to, ref, target, w.speed}
+        _ -> {:move_path, ref, points, w.speed}
+      end
+
+    {[move, {:timer, {:walk, id}, Stage.walk_ms(length, w.speed)}], s}
   end
 
   defp walk_step(s, id, ctx) do
