@@ -3973,7 +3973,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   until it is decided to offer them again), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
   have nobody to hand them in to. The player is told so; a quest already in the log stays. Where:
   `quest/unserved_dailies.ex`. A test fails for a quest
-  whose reason no longer holds. Status: designed, each to be taken out then.
+  whose reason no longer holds, except the ten veteran adventures, which a holder can finish. Status: designed, each to be taken out then.
 
 - **A rotation essence quest reward (Quest2Reward type 10, the 86 level 50 dailies and weeklies: `objectId` 0,
   `objectAmount` 24, 40 or 240) pays the amount in the essence of the day, chosen by `rem(quest day, essences)` over
@@ -5828,8 +5828,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **"Expedition: Evil from the Ether!" (10114) and "Expedition: Rage Logic" (6837) are done by their expedition's
   event succeeding, on either difficulty** (2026-12-22). Their steps (19332, 12547) are ActivateEntity rows with no
   marker whose `data` is Creature2 32326, Axiom, the normal boss of Rage Logic, whom nobody can use; 10114's expedition
-  does not hold him at all. Both quests are of type 7 in their giver's WorldZone (203, Southern Whitevale), so no
-  zone leads to the event, but Quest2's title is PublicEvent's name word for word (781; 213 and 214). Of Rage Logic's two
+  does not hold him at all. Both quests are of type 7 and in WorldZone 203 (Southern Whitevale), not their event's, so no
+  zone leads to it, but Quest2's title is PublicEvent's name word for word (781; 213 and 214). Of Rage Logic's two
   events the one that ends the run is 214, the only one with a RewardRotationContent, so the vehicle choice (213) does
   nothing. On veteran difficulty Axiom's death also does 12547, as before (69099 is in its TargetGroup 6143). No
   retail script survives: that the success did it is our reading, as for the other expeditions. Where:

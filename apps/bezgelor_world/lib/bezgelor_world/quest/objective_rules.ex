@@ -2109,7 +2109,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
   CompleteEvent.
 
-  Two more expedition quests are of type 7 and in the WorldZone of their giver (Southern Whitevale, 203), so no
+  Two more expedition quests are of type 7 and in WorldZone 203 (Southern Whitevale), not their event's, so no
   zone leads to their event; their title does, word for word: "Expedition: Evil from the Ether!" (10114, step 19332,
   event 781) and "Expedition: Rage Logic" (6837, step 12547). Both steps name Creature2 32326, Axiom, the normal boss of
   Rage Logic, as the Prime quests all name a unit of Stormtalon's Lair: a placeholder that no player can use. Rage

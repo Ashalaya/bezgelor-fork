@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
     end
   end
 
-  # The quests given in Southern Whitevale, whose step names Axiom (Creature2 32326), Rage Logic's normal boss.
+  # The quests of WorldZone 203, whose step names Axiom (Creature2 32326), Rage Logic's normal boss.
   describe "Expedition: Evil from the Ether! (10114) and Expedition: Rage Logic (6837)" do
     test "each is done by the event that ends its own expedition, and by no other" do
       for {quest, own, others} <- [{10_114, 781, [213, 214, 680]}, {6837, 214, [213, 781, 680]}] do

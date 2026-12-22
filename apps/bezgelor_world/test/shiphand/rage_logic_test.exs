@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   defp held(quest_id), do: MemoryStore.dump(7_701).quests[quest_id]
 
   test "the vehicle choice begins the assault; the assault ends with Axiom; gold with every optional objective" do
-    # "Expedition: Rage Logic" (6837), and the same giver's "Expedition: Evil from the Ether!" (10114), whose step
+    # "Expedition: Rage Logic" (6837), and "Expedition: Evil from the Ether!" (10114), whose step
     # names the same placeholder unit.
     hold(6837)
     hold(10_114)
