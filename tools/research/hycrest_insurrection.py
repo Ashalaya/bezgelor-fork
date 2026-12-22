@@ -215,26 +215,33 @@ SHIELD_PARTS = [
     [-2430, -922.2, -1402], [-2441, -922.9, -1403], [-2436, -922.1, -1388], [-2374, -923.4, -1293], [-2362, -923.8, -1290],
     [-2435, -922.9, -1405], [-2299, -923.5, -1345], [-2305, -923.0, -1357],
 ]
+# The six places it saw the "Rebel Farmer" at, two in each of three buildings (x, z to a metre: reference), on the floor there (derived).
+GRANARIES = [
+    [-2479.5, -925.46, -1439.5], [-2488.5, -925.2, -1442.5], [-2289.4, -922.53, -1262.4], [-2281.5, -922.71, -1263.3],
+    [-2447.5, -924.7, -1224.5], [-2436.5, -924.56, -1222.5],
+]
+# The client offers no press for a unit with neither an activate spell nor a `prerequisiteIdAnimState` in its Creature2 row (derived), and sends
+# nothing for it. A trigger on such a unit fires for a player who has come this near (m; guess, the 5 m of the quest steps of the same kind).
+REACH = 5.0
 STAGES[422] = {
     'name': 'Leveling the Field', 'rally': 1774,
     'triggers': [
         tr('parts', 'start', [
             sp(PILE, 's422_parts', spots=SHIELD_PARTS, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(50713, 's422_rebels', wl=13111, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(50713, 's422_rebels', wl=13130, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(50713, 's422_rebels', wl=38895, dx=0, dz=4, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(50713, 's422_rebels', spots=GRANARIES, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp([17857, 17858], 's422_patrol_a', spots=ring(13115, 4, 4, 40, -30)),
             sp([17857, 17859], 's422_patrol_b', spots=ring(13115, 4, 4, -45, 35)),
             sp([17858, 17857], 's422_patrol_c', spots=ring(13115, 4, 4, -10, -60)),
         ]),
         tr('steal', 'activated:%d' % PILE, [{'aura': 'actor', 'spell': 57748}], repeat=True, needs='not_carrying', sets='carrying', despawn=True, returns_ms=30000),
-        tr('give', 'activated:50713', [adv(1732), {'unaura': 'actor', 'spell': 57748}], repeat=True, needs='carrying', clears='carrying'),
+        tr('give', 'activated:50713', [adv(1732), {'unaura': 'actor', 'spell': 57748}], repeat=True, needs='carrying', clears='carrying', reach=REACH),
     ],
 }
 DEFS[422] = {'sequence': [], 'counts': {}, 'credit': {}, 'succeed_with': {'1732': [191]}}
 BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion\'s men in the granaries; both initial, 1732 completes) (derived). The client offers a part only while 191 is active (Prerequisite 22044 of its Creature2 row), so 191 succeeds with 1732 and not at the first part (derived). '
-              '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the silos and farmhouse of the Sunripe Fields '
-              '(WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess).')
+              'The client offers no press for the Rebel Farmer 50713 (no activate spell, no prerequisite: derived; a client log shows none arriving), so a carrier who comes within 5 m of one has handed the part over (guess). '
+              '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the buildings the same database saw the Rebel Farmers in, two in each '
+              '(reference; near WL13111, WL38895 and WL13099); one part per trip (guess).')
 
 # 423 The Great Escape ---------------------------------------------------------------------------------------------------------------------
 # The three families live in the farmhouses of WL13099, WL13100 and WL13101 (derived: the client's rows stand in them). The archived Jabbithole
@@ -273,7 +280,7 @@ for k, f in FAMILIES.items():
             {'walk': 's423_' + k, 'id': 's423_' + k, 'path': f['way'], 'speed': 3.4, 'wait': 30},
             {'flags': 's423_' + k, 'set': {'stationary': False}},
             sp([17857, 17858], 's423_%s_road' % k, spots=f['road'], aggro=True),
-        ]),
+        ], reach=REACH),
         tr(k + '_home', 'walked:s423_' + k, [sp([17857, 17857, 17859], 's423_%s_end' % k, spots=f['ambush'], aggro=True)]),
         tr(k + '_safe', 'cleared:s423_%s_end' % k, [adv(203), {'despawn': 's423_' + k}]),
     ]
@@ -468,8 +475,8 @@ STAGES[429] = {
             sp([48434, 50805], 's429_farmers', wl=39184, dx=0, dz=0, n=4, ring=12, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp([50378, 50834], 's429_reinforcements', wl=39184, dx=20, dz=-14, n=2, ring=5, aggro=True),
         ]),
-        tr('scan', 'activated:48434', [adv(1923)], repeat=True, despawn=True),
-        tr('scan2', 'activated:50805', [adv(1923)], repeat=True, despawn=True),
+        tr('scan', 'activated:48434', [adv(1923)], repeat=True, despawn=True, reach=REACH),
+        tr('scan2', 'activated:50805', [adv(1923)], repeat=True, despawn=True, reach=REACH),
     ],
 }
 DEFS[429] = {'sequence': [[541, 1923], [2167]], 'counts': {'1923': 6}, 'credit': {}}
@@ -623,12 +630,12 @@ STAGES[434] = {
             sp(48613, 's434_rhadman', wl=SQUARE, dx=0, dz=0, aggro=False),
             sp([17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133], 's434_citizens', spots=ring(SQUARE, 9, 16), passive=True, stationary=True, invulnerable=True, no_attack=True),
         ]),
-        tr('incite', 'activated:17733', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
-        tr('incite2', 'activated:17734', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
-        tr('incite3', 'activated:17735', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
-        tr('incite4', 'activated:17736', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
-        tr('incite5', 'activated:17737', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
-        tr('incite6', 'activated:17738', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True),
+        tr('incite', 'activated:17733', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
+        tr('incite2', 'activated:17734', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
+        tr('incite3', 'activated:17735', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
+        tr('incite4', 'activated:17736', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
+        tr('incite5', 'activated:17737', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
+        tr('incite6', 'activated:17738', [{'timer': 'rebels', 'ms': 1500}], repeat=True, despawn=True, reach=3.0),
         tr('fire', 'timer:rebels', [{'hurt_pct': 48613, 'pct': 1.5}], repeat=True),
         tr('find', 'done:1827', [sp(48617, 's434_feraakh', wl=FERAAKH, dx=0, dz=0, aggro=False), npc(51122, 's434_guard', FIND, dx=0, dz=0)]),
     ],
@@ -1032,10 +1039,7 @@ ON_THE_FLOOR = {
     '420/sites/s420_b_guards/2': [[-2268.9, -924.81, -1379.0]],
     '420/millithea/s420_millithea/0': [[-2268.9, -924.81, -1382.0]],
     '421/lab/s421_scientists/0': [[-2368.9, -925.03, -1463.5], [-2386.87, -923.87, -1455.11], [-2386.9, -924.07, -1474.4]],
-    '422/parts/s422_rebels/1': [[-2479.8, -927.21, -1434.7]],
-    '422/parts/s422_rebels/2': [[-2268.9, -924.81, -1375.0]],
-    '422/parts/s422_rebels/3': [[-2289.4, -922.53, -1262.4]],
-    '422/parts/s422_patrol_b/5': [[-2358.84, -923.58, -1294.67], [-2362.84, -923.71, -1290.67], [-2366.84, -923.31, -1294.67], [-2361.8, -923.05, -1298.7]],
+    '422/parts/s422_patrol_b/3': [[-2358.84, -923.58, -1294.67], [-2362.84, -923.71, -1290.67], [-2366.84, -923.31, -1294.67], [-2361.8, -923.05, -1298.7]],
     '423/start/s423_miller/2': [[-2340.0, -927.24, -1502.9], [-2340.5, -927.24, -1501.4], [-2342.0, -927.24, -1502.9], [-2340.5, -927.24, -1504.4]],
     '423/start/s423_thatcher/0': [[-2397.82, -925.2, -1219.2], [-2399.32, -925.25, -1217.7], [-2400.6, -925.33, -1218.8], [-2399.32, -925.38, -1220.7]],
     '423/start/s423_bell/1': [[-2262.16, -924.81, -1332.6], [-2263.7, -924.81, -1331.6], [-2265.16, -924.81, -1332.6], [-2263.66, -924.81, -1334.1]],
