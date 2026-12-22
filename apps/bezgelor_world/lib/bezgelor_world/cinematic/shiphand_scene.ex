@@ -6,17 +6,13 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
   (7832, played by VisualEffect 45237) runs each of them through the whole cinematic, and the camera model's attachments 7, 8, 9
   and so on are its shots. The scene fades in from black and out to black, and may be skipped.
 
-  A prop of the map that would stand in the picture is taken out of it for as long as the scene runs: an actor of Creature2 34156
-  "Generic Unit - Cinematic Active Prop Controller 1", which has no model to see, is bound to the prop (ActivePropId).
+  A cinematic hides the world's units, not the props of its map. A prop that would stand in the picture needs a unit bound to
+  it (ActivePropId): Creature2 34156 "Generic Unit - Cinematic Active Prop Controller 1", among the instance's spawns.
   """
   import BezgelorWorld.Cinematic
 
   @whole_sequence 45_237
   @mute_game_audio 21_853
-  @prop_controller 34_156
-
-  @doc "The unseen Creature2 that takes a map prop out of the picture."
-  def prop_controller, do: @prop_controller
 
   @doc """
   Builds one. `scene`:
@@ -28,7 +24,6 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
     * `:fade` - `{in, out}` (ms)
     * `:texts` - `[{LocalizedText, from, until}]`, the subtitles
     * `:effects` - `[{VisualEffect, options}]` on the viewer
-    * `:hidden_props` - `[{map prop, position}]`
   """
   def build(viewer, %{duration: duration, fade: {fade_in, fade_out}} = scene) do
     c =
@@ -43,11 +38,6 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
           add_actor(c, actor(creature, 0x6, :math.pi(), scene.origin), [
             visual_effect(@whole_sequence)
           ])
-      end
-
-    c =
-      for {prop, position} <- scene.hidden_props, reduce: c do
-        c -> add_actor(c, actor(@prop_controller, 0x6, nil, position, prop: prop))
       end
 
     c =

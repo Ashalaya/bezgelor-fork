@@ -11,7 +11,8 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Departure do
     * the actors, Creature2 70337 (camera), 70338 (ship), 70339 (the terminite) and 70340 (title), and their sequence's 28.667 s;
     * the camera's attachments 7 and 8 are its two shots, the second from 16.5 s;
     * where it stands: WorldLocation2 49672, which nothing else names. It is the place of the parked shuttle the map has as prop
-      1250626, beside the ladder. That prop is out of the picture meanwhile;
+      1250626, beside the ladder. A unit bound to that prop (`outpost-m-13.json`) keeps it out of the picture
+      meanwhile;
     * the sound, VisualEffect 48261 (Play_GC179_M13_Departure_FullMix), and the subtitles, LocalizedText 721293 to 721295.
 
   From the recording: the subtitles' times, the second and a half it fades in and out over, and that it is in colour until 11.6 s
@@ -38,9 +39,7 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Departure do
       # "what else lies hidden within the asteroid's darkest core?"
       {721_295, 15_400, 21_600}
     ],
-    effects: [{46_875, [delay: 11_600, duration: @duration - 11_600]}],
-    # PRP_Ship_SmugglerFighter_RustBrown_000, the parked shuttle
-    hidden_props: [{1_250_626, {-414.2351, -487.49, 109.5437}}]
+    effects: [{46_875, [delay: 11_600, duration: @duration - 11_600]}]
   }
 
   @impl true

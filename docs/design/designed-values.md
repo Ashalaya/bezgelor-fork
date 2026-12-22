@@ -15662,7 +15662,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   reports it).** Basis: derived (the actors, their sequences and cuts, the places, WorldLocation2 49828 and 49672, the sounds
   and the subtitles' texts from the client data), retail footage (https://www.youtube.com/watch?v=UXxj9Q5NgyA&t=234s and
   &t=1002s: when they play, the subtitles' times, the black and white and the fades), guess (VisualEffects 46873 and 46875 for
-  the black and white; Creature2 34156 bound to the landed ship and the parked shuttle to keep them out of the picture; that a
+  the black and white; two units of Creature2 34156, as the capture has them on other maps' arrival props, bound to the
+  landed ship 1050346 and the parked shuttle 1250626: a cinematic hides units, not map props; that a
   returning player does not see the arrival again), designed (the 5 s of grace). Where: `Cinematic.OutpostM13Arrival`,
   `Cinematic.OutpostM13Departure`, `Cinematic.ShiphandScene`, `Scripts.OutpostM13`. Status: guess.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at

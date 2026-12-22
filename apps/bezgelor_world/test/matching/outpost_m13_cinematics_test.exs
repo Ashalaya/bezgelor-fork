@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Matching.OutpostM13CinematicsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Cinematic.{OutpostM13Arrival, OutpostM13Departure}
   alias BezgelorWorld.Instances
   alias BezgelorWorld.Script
@@ -88,6 +89,28 @@ defmodule BezgelorWorld.Matching.OutpostM13CinematicsTest do
 
     other = landed(zone, 7_912)
     assert_action(zone, {:cinematic, ^other, OutpostM13Arrival}, 3_000)
+  end
+
+  # A cinematic hides the world's units, not the map's props: each parked ship is bound to a unit.
+  test "the two parked ships are bound to a unit that a cinematic hides, at the props' places and facings" do
+    zone = m13()
+
+    for {prop, at, yaw} <- [
+          {1_050_346, {-103.514, -526.743, -165.36}, 1.9387},
+          {1_250_626, {-414.235, -487.49, 109.544}, 1.4443}
+        ] do
+      assert [ship] = creatures_of(zone, 34_156, at, 0.01)
+      create = ServerEntityCreate.from_creature(ship)
+      assert create.active_prop_id == prop
+      assert create.entity_type == 10
+      assert_in_delta elem(ship.entity.rotation, 0), yaw, 0.001
+      assert_in_delta elem(ship.entity.position, 1), elem(at, 1), 0.001
+    end
+
+    guid = landed(zone, 7_918)
+    assert_action(zone, {:cinematic, ^guid, OutpostM13Arrival}, 3_000)
+    # (unit 0: every unit of the world)
+    assert <<0::little-32, 0::little-32, 1>> = await_packet(:server_cinematic_actor_visibility)
   end
 
   test "no arrival in the ship, nor for a player who comes into the map elsewhere" do
