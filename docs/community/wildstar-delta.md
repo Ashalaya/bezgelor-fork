@@ -13,7 +13,7 @@ Of the **29,071** pieces of generated data on this page, **5,534** (19.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,820 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,717 | 33.4% |
 
-Besides the data, 2,788 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
+Besides the data, 2,789 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 683 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -124,14 +124,14 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 319 | 233 | 27.8% | 44 / 315 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 586 | 2,430 | 941 | 23.8% | 57 / 290 |
-| [Instances and bosses](#instances-and-bosses) | 1,896 | 10,499 | 6,809 | 35.5% | 46 / 265 |
+| [Instances and bosses](#instances-and-bosses) | 1,896 | 10,499 | 6,809 | 35.5% | 47 / 266 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 466 | 41 | 1,587 | 75.8% | 26 / 207 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,020 |
-| **All** | 5,534 | 13,820 | 9,717 | 33.4% | 682 / 2,788 |
+| **All** | 5,534 | 13,820 | 9,717 | 33.4% | 683 / 2,789 |
 
 ## Combat and classes
 
@@ -6233,7 +6233,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-265 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 177 designed with a stated basis, 13 deviations from NexusForever, 29 taken from the client.
+266 entries in the [designed-values register](../design/designed-values.md): 47 guess or to tune, 177 designed with a stated basis, 13 deviations from NexusForever, 29 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6241,7 +6241,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 30 | 2 | 16 | 4 | 8 |
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
-| Matching (group finder) and expeditions | 63 | 14 | 38 | 4 | 7 |
+| Matching (group finder) and expeditions | 64 | 15 | 38 | 4 | 7 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 41 | 1 | 38 | 0 | 2 |
 | Zone scripting (F3) and encounters | 50 | 7 | 35 | 5 | 3 |
 
@@ -6288,6 +6288,7 @@ The guesses and the values still to tune:
 | Matching (group finder) and expeditions | Katja Zarkhov: two phases, the second at 50% health ("turned ravenous" with the client's text 690850 and Spell4 81706, Scale x1.4); phase 1 Etheric Burst eve... | designed (to tune) |
 | Matching (group finder) and expeditions | "Ransacker" Rorgh uses the kit the retail captures saw on him: Double Strike (first 2 s, then every 12 s), Onslaught (6 s, 16 s), Hack and Slash (11 s, 16 s)... | designed (to tune the cadence) |
 | Matching (group finder) and expeditions | The Hive Queen casts Creeping Poison (first 4 s, every 14 s, at a random player), Sticky Spit (9 s, 15 s, at her target) and Royal Offense (14 s, 20 s, at he... | designed (to tune) |
+| Matching (group finder) and expeditions | Outpost M-13's arrival cinematic (GC176) plays once to each player who lands on the surface, its departure (GC179) to a player who uses the shuttle's ladder;... | guess |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | Medals by points, like the other dungeons (`medal: "points"`): thresholds bronze 4250, silver 6750, gold 8350. | designed (to tune with the client's medal window) |
 | Zone scripting (F3) and encounters | Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieve... | guess (the timings and the two shots), NF deviation (the credit) |
 | Zone scripting (F3) and encounters | The Sim-Turrets (73494 Exile lane, 74862 Dominion lane): aggro range 30 m (their Charging telegraph's length), a charge 1 s after aggro and every 10 s (8 s c... | guess |

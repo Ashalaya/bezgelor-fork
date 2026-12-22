@@ -21,7 +21,9 @@ defmodule BezgelorWorld.CinematicTest do
     NoviceTutorialCombatProjector,
     NoviceTutorialOnEnter,
     OpeningDoorsGenesis,
-    OpeningDoorsRescue
+    OpeningDoorsRescue,
+    OutpostM13Arrival,
+    OutpostM13Departure
   }
 
   @cinematics [
@@ -34,7 +36,9 @@ defmodule BezgelorWorld.CinematicTest do
     ElderootAwakens,
     ElderootBurns,
     OpeningDoorsGenesis,
-    OpeningDoorsRescue
+    OpeningDoorsRescue,
+    OutpostM13Arrival,
+    OutpostM13Departure
   ]
   @exile %{guid: 0x2000_0042, position: {4100.0, -660.0, -5140.0}, faction: 167, race: 1}
   @dominion %{guid: 0x2000_0043, position: {40.0, -852.0, -530.0}, faction: 166, race: 4}
@@ -179,6 +183,56 @@ defmodule BezgelorWorld.CinematicTest do
     assert Enum.any?(packets, &match?(%World.ServerCinematicPlatformAdd{attachment_id: 71}, &1))
     assert Enum.any?(packets, &match?(%World.ServerCinematicCamera{delay: 8500, flags: 0}, &1))
     assert Enum.any?(packets, &match?(%World.ServerCinematicScaleTransition{type: 2}, &1))
+  end
+
+  test "Outpost M-13: each at the place the client's table has for it, cut as its camera is, the map's own ship out of the picture" do
+    for {module, location, actors, shots, duration, sound, prop, texts} <- [
+          {OutpostM13Arrival, 49_828, Enum.to_list(70_287..70_292),
+           [{7, 0}, {8, 3_900}, {9, 7_567}, {10, 12_233}], 34_000, 48_260, 1_050_346,
+           [721_284, 721_286, 721_287]},
+          {OutpostM13Departure, 49_672, Enum.to_list(70_337..70_340), [{7, 0}, {8, 16_500}],
+           28_667, 48_261, 1_250_626, [721_293, 721_294, 721_295]}
+        ] do
+      packets = packets(module, @exile)
+      assert module.duration_ms() == duration
+      assert %World.ServerCinematicNotify{delay: ^duration} = hd(packets)
+
+      {models, [ship]} =
+        Enum.split(for(%World.ServerCinematicActorAdd{} = a <- packets, do: a), length(actors))
+
+      assert Enum.map(models, & &1.creature2_id) == actors
+      {:ok, at} = BezgelorData.get_world_location(location)
+      assert at.worldId == 1319
+
+      for %{position: {x, y, z}} <- models do
+        assert_in_delta x, at.position0, 0.001
+        assert_in_delta y, at.position1, 0.001
+        assert_in_delta z, at.position2, 0.001
+      end
+
+      # The landed ship the map draws: bound to a unit without a model.
+      assert %{creature2_id: 34_156, active_prop_id: ^prop} = ship
+
+      camera = hd(models).unit_id
+
+      assert shots ==
+               for(
+                 %World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = c <- packets,
+                 do: {c.attach_id, c.delay}
+               )
+
+      # Every model runs its whole sequence; the sound is the viewer's.
+      effects =
+        for %World.ServerCinematicVisualEffectAdd{} = e <- packets,
+            do: {e.visual_effect_id, e.unit_id}
+
+      for %{unit_id: id} <- models, do: assert({45_237, id} in effects)
+      assert {sound, @exile.guid} in effects
+
+      lines = for %World.ServerCinematicText{} = t <- packets, do: {t.delay, t.localized_text_id}
+      assert texts == for({_, id} <- lines, id != 0, do: id)
+      assert lines == Enum.sort(lines) and Enum.all?(lines, fn {delay, _} -> delay < duration end)
+    end
   end
 
   test "Opening Doors keeps projectiles on cinematic actors and removes them before the end" do
