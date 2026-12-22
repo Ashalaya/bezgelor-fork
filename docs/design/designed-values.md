@@ -19339,7 +19339,7 @@ Hoverboard speed pads and holorings (bez-wb7). The pads are ordinary captured cr
 spell, and the client has no touch/collide message, so the server detects the crossing, as retail did for the
 Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 `apps/bezgelor_data/priv/data/speed_pads.json`, `BezgelorWorld.Zone.SpeedPads`,
-`Zone.Instance` (`speed_pad_cast/3`); tests `test/bezgelor_world/zone/speed_pads_test.exs` and
+`Zone.Instance` (`speed_pad_cast/4`); tests `test/bezgelor_world/zone/speed_pads_test.exs` and
 `speed_pads_zone_test.exs`.
 
 - **The New Player Experience pads' boost lasts 3000 ms, not the client's 1000 ms (a guess).** Spell4 85424's
@@ -19382,6 +19382,26 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   counts for 7140 through the general reading of a `data` that is a TargetGroup. Where: `speed_pads.json`,
   `SpeedPads`, `ObjectiveRules`; test `bezgelor_world/test/quest/power_converter_jump_test.exs`. Status: derived (the
   units, the spell, the radius), designed (the crossing), not checked in a client.
+- **A swarm of Fireflies is collected by jumping through it** (Nature's Nightlight 6680, Celestion; 2026-12-22, report
+  1275, #1451). QuestObjective 10491, "Collect Fireflies by jumping through them" (count 6), names no unit: no `data`,
+  no TargetGroup, three markers of 80 to 160 m. It was read as a place, so the first movement inside a marker filled the
+  count (`PlayerQuests.moved/3` repeats the credit).
+  An ActivateEntity whose text says to move through its target is no longer a place (`ObjectiveRules.
+  location_objective?/1`, `pass_through_text?/1`); of the client's quests that changes this one step. Its unit is
+  Creature2 30974 "Q6680 - Fireflies ... (Quest Target)" (36 captured spawns), an on-foot pad of Spell4 35740 "Q6680 -
+  Firefly Flourish", cast at the swarm (`targets_unit`): JumpHeight x6, MoveSpeedMultiplier x1.25 and property 180 x2.5
+  for 15 s on the player, and DespawnUnit on the swarm after 250 ms. The buff and the spell's Disembark row ask for a
+  player who is under no spell of Spell4Group 638 (prerequisite 38811), so a rider on a hoverboard of that group keeps
+  the board and gets no buff (the 2016 recording at 0:45: counted, still on the board, no new buff icon); any other
+  mount is lost to the Disembark row and its rider gets the buff. A living player
+  who moves through a swarm sets it off, with the quest or without it, and it goes for everybody (our choice). Two
+  recordings (one uploaded on 2014-05-13, before the launch, and one of 2016, linked in the record) show the burst, the
+  15 s buff, one sixth per swarm and the swarm gone. The trigger, 3 m round the spawn point,
+  is the hit radius plus the 2 m of the pass-through units; in the 2016 recording the bursts start 0 to 3 m from the
+  player. The swarm is back after a random 45 to 75 s, the default range of `Zone.Respawn` (its spawn's 300 s is the
+  importer's placeholder); no recording shows the time. Where: `speed_pads.json`,
+  `SpeedPads`, `ObjectiveRules`; test `bezgelor_world/test/quest/natures_nightlight_test.exs`. Status: derived (the unit,
+  the spell), designed (the radius, the return).
 - **Celestion's Jumpshrooms give a player on foot their jump spell** (2026-12-02, reports 302, 370): Creature2
   37703 "Jumpshroom - Celestion - Tract 1, Tract 2, Tract 3 - KMS" -> Spell4 40649 "Jumpshroom Spell - Celestion -
   Tract 1, Tract 2, Tract 3 - KMS" (the shared tag: derived), GravityMultiplier x0.5 and MoveSpeedMultiplier x2.0
@@ -19417,12 +19437,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   it logs `[SpeedPad] <guid> near miss <creature> at <distance> m (radius <r>)` at debug level, once per the
   pad's cooldown per player, so a client test can tune a radius from the log. Where:
   `SpeedPads.near_misses/3`, `SpeedPads.moved/5`. Status: designed.
-- **The pad's spell is cast by the rider on itself, not by the pad.** The boosts' rows target the caster
+- **The pad's spell is cast by the rider on itself, or at the pad's unit when the record says `targets_unit`, not by
+  the pad.** The boosts' rows target the caster
   (targetFlags 1: 82500, 88618, the holoring's tiers) or the caster as primary target (targetFlags 2: 85424), so
-  the rider is the caster; the cast goes through the ordinary path (no global cooldown, no dismount, since it
-  is not user initiated) and its MountSpeedMultiplier modifier lands as an aura the client sees as the usual
+  the rider is the caster; the cast goes through the ordinary path (no global cooldown, and the
+  cast itself takes nobody off a mount, since it is not user initiated; a Disembark row of the spell still can) and its MountSpeedMultiplier modifier lands as an aura the client sees as the usual
   property update. A cast that names its own caster as the primary target lets targetFlags 2 rows land on it
-  (`Spell.Caster.select_targets/4`). Where: `SpeedPads.moved/5`, `Zone.Instance.speed_pad_cast/3`. Status:
+  (`Spell.Caster.select_targets/4`). Where: `SpeedPads.moved/5`, `Zone.Instance.speed_pad_cast/4`. Status:
   designed.
 - **A pad fires at most once per the boost's own duration per player, at least 1 s.** The cooldown is the
   longest Spell4Effects duration of the pad's spell (85424 1 s, 82500 3 s, 88618 5 s), so stopping on a pad

@@ -892,6 +892,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            Enum.map([23_739, 23_741, 23_742], &{[:activate], &1})
                          )
 
+  # "Collect Fireflies by jumping through them" (Nature's Nightlight 6680, 10491): an ActivateEntity with neither
+  # `data` nor TargetGroup, count 6. Its unit is Creature2 30974 "Q6680 - Fireflies ... (Quest Target)", 36 captured
+  # spawns, half of them inside its three markers, each an on-foot pad of Spell4 35740 "Q6680 - Firefly Flourish"
+  # (`speed_pads.json`, `activates`). Each swarm counts one, as in two recordings; being in the markers does not
+  # (`location_objective?/1`). Report 1275, #1451.
+  @designed_credit_units Map.put(@designed_credit_units, 10_491, [{[:activate], 30_974}])
+
   # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
   # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
   # on this server. The way in is the Unstable Ground 36236 on the step's marker (activate spell 64956 "Opening
@@ -1657,7 +1664,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   Neither is a step a tutorial credits from a unit (`BezgelorWorld.Tutorial.unit_objective?/1`: the
   NPE's Bigger Explosive Sim-Mine, 21340, a data-less ActivateEntity whose marker is the mine), nor a hidden
-  step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations).
+  step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations), nor an ActivateEntity
+  that says to move through its target (`pass_through_text?/1`): "Collect Fireflies by jumping through them"
+  (Nature's Nightlight 6680, 10491) has no `data`, and its 80 to 160 m markers only show where some of the
+  fireflies are.
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
@@ -1682,7 +1692,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          (objective.type == @enter_zone and destination_zone(objective) == nil) or
          (objective.type == @activate_entity and
             (objective.data == 0 or Map.get(objective, :volume_area, false)) and
-            Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective)) or
+            Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective) and
+            not pass_through_text?(Map.get(objective, :id))) or
          event_stand_in?(objective) or trail?(objective) or marker_step?(objective) or
          Map.get(objective, :stand_in, false))
   end
