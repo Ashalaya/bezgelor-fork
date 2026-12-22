@@ -77,6 +77,7 @@ import argparse
 import collections
 import gzip
 import json
+import math
 import re
 from pathlib import Path
 
@@ -140,6 +141,36 @@ def choose(candidates, jh, needed=frozenset()):
     return min(candidates, key=lambda c: (bool(c.get("looks_veteran")), c["id"] not in needed,
                                           not c.get("level_matches_jh"), c.get("creationTypeEnum") != want,
                                           not c.get("display_infos"), c["id"]))
+
+
+# The two sides' factions (Faction2: Dominion, Exile).
+SIDES = (170, 171)
+# How far a side's twin looks for the camp it stands in (see `side_twin`).
+SIDE_RADIUS = 150.0
+
+
+def side_twins(candidates, chosen, jh, needed=frozenset()):
+    """The other side's row of `chosen`, when the two tie in `choose` but for the id: a Dominion and an Exile row
+    of one name ("Dominion - Scanbot - Flavor - NWPC" 62315 and "Exile - Scanbot - Flavor - NWPC" 62316, GitHub
+    #2639). {faction: row} for both, or None."""
+    if chosen.get("factionId") not in SIDES:
+        return None
+    want = JH_CREATION_TYPE.get(jh.get("creature_type"), -1)
+
+    def rank(c):
+        return (bool(c.get("looks_veteran")), c["id"] not in needed, not c.get("level_matches_jh"),
+                c.get("creationTypeEnum") != want, not c.get("display_infos"))
+
+    twins = [c for c in candidates if rank(c) == rank(chosen) and c.get("factionId") in SIDES
+             and c.get("factionId") != chosen.get("factionId")]
+    return {chosen["factionId"]: chosen, twins[0]["factionId"]: min(twins, key=lambda c: c["id"])} if twins else None
+
+
+def side_at(point, camps):
+    """The side of the nearest unit of one side (`camps`: (x, z, faction)) within SIDE_RADIUS of `point`, or None."""
+    near = [(math.hypot(point[0] - x, point[2] - z), f) for x, z, f in camps]
+    near = [n for n in near if n[0] <= SIDE_RADIUS]
+    return min(near)[1] if near else None
 
 
 def d2(a, b):
@@ -212,6 +243,15 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
             continue
         seen[s["location_id"]].append((float(s["x"]), s["y"] - HEIGHT_CUT, float(s["z"])))
 
+    # The units of one side whose row has no twin of the other side: the camps a twin's place is read from.
+    camps = []
+    for jh_id in sorted(seen):
+        if jh_id not in matched:
+            continue
+        chosen = choose(matched[jh_id]["candidates"], jh[jh_id], needed)
+        if chosen.get("factionId") in SIDES and not side_twins(matched[jh_id]["candidates"], chosen, jh[jh_id], needed):
+            camps += [(x, z, chosen["factionId"]) for x, _y, z in seen[jh_id]]
+
     creature_spawns, object_spawns, skipped = [], [], []
     taken = set()
     for jh_id in sorted(seen):
@@ -226,7 +266,11 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
                                world_id))
             continue
         etype = entity_type(candidate)
+        twins = side_twins(matched[jh_id]["candidates"], candidate, c, needed)
+        chosen = candidate
         for p in places(seen[jh_id], NODE_SPACING if etype in NODE_TYPES else SPACING):
+            # A unit with a Dominion and an Exile row stands as the row of the camp it is seen in.
+            candidate = twins.get(side_at(p, camps), chosen) if twins else chosen
             key = (candidate["id"], p)
             if key in taken:  # two archive rows of one Creature2 seen at one place
                 continue
