@@ -877,9 +877,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # starting only (`aggro_candidates/4`). A spell that means to shed a fight says so: Tactical
   # Retreat and "Clear Aggro" drop threat with a ThreatModification row, "Gadget - Vanish" 52608
   # drops combat, and Void Slip's plane change drops the threat as it lands (`Spell.AuraEffects`).
+  # (A script that hides a creature it keeps in the fight sets its `vanished` flag: Drokk gone through his gate in
+  # the Ruins of Kel Voreth. Its players stay live while they no longer see it.)
   defp live_players(c, players, position) do
+    vanished? = Map.get(Map.get(c, :script_flags, %{}), :vanished, false) == true
+
     for {guid, %{alive?: true} = p} <- players,
-        Sight.in_view?(p, guid(c), position),
+        vanished? or Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
         do: guid
   end

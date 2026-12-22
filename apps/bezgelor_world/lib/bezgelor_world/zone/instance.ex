@@ -2397,6 +2397,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 &launched_by_spout(&1, guid, &2)
               )
               |> inert_units_moved(guid, entity.position, position)
+              # (a scripted unit touched in passing: `sweep: true`, a Whirlwind's crystal)
+              |> ScriptHooks.player_moved(guid, entity.position, position, &script_effect/2)
               |> primal_energy_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
             else: state
@@ -4178,6 +4180,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:housing, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.info(state, msg)}
 
+  # The plots with plug challenges changed: their units are spawned or removed with their scripts.
+  def handle_info(:housing_challenge_units, state),
+    do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
+
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
@@ -5151,40 +5157,33 @@ defmodule BezgelorWorld.Zone.Instance do
     do: BezgelorWorld.Zone.HousingPlugs.plant(state, planter, ground, plant)
 
   defp apply_state_action(state, _guid, {:summon_creature, owner, summon}) do
-    if BezgelorWorld.Zone.Scripts.creature_keys(ScriptHooks.scripts(state), owner) != [] do
-      Logger.debug(
-        "[Summons] #{owner} is scripted: creature #{summon.creature_id} is left to its script"
-      )
+    cond do
+      BezgelorWorld.Zone.Scripts.creature_keys(ScriptHooks.scripts(state), owner) != [] ->
+        Logger.debug(
+          "[Summons] #{owner} is scripted: creature #{summon.creature_id} is left to its script"
+        )
 
-      state
-    else
-      now = now()
+        state
 
-      opts =
-        case {Map.get(state.player_info, owner), Map.get(state.entities, owner)} do
-          {%{character: character}, %Entity{} = entity} ->
-            [faction: Map.get(character, :faction_id), level: entity.level, passive: true]
+      skipped_summon?(state, summon.creature_id) ->
+        Logger.debug(
+          "[Summons] creature #{summon.creature_id} is not summoned at this difficulty (skip_summons)"
+        )
 
-          _ ->
-            case Creatures.get(state.zone_creatures, owner, now) do
-              %{entity: entity, ai: ai} = creature ->
-                {faction, _} = ServerEntityCreate.creature_factions(creature)
-                target = if ai.state == :combat, do: ai.target_guid
-                [faction: faction, level: entity.level, target: target]
+        state
 
-              _ ->
-                []
-            end
-        end
-
-      {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
-      Enum.each(guids, &introduce_creature(state, &1))
-      Summons.send_off(state, guids, summon, now)
+      true ->
+        summon_creatures(state, owner, summon)
     end
   end
 
   defp apply_state_action(state, _guid, {:despawn_unit, unit_id, delay_ms}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
+      # A script's `no_despawn_unit` flag: the script removes the unit itself, when it is done with it (Kel Voreth's
+      # fireball marks: Fireball 51976 despawns its target 1 s on, and the fireball still in the air vanished with it).
+      %{script_flags: %{no_despawn_unit: true}} ->
+        state
+
       # A Wurm Tunnel's activate spell (Spelunker 39229) despawns it before its Activate effect,
       # which would find no unit and take nobody in: the tunnel goes when it takes its owner in
       # (`OreWurms.tunnel_used/3`).
@@ -6350,6 +6349,12 @@ defmodule BezgelorWorld.Zone.Instance do
       {:modify_cooldown_of, _, _, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
+      # A creature's heal (an Enslaved Augmentor's Rejuvenate on its Slaver): it was dropped here, so the channel ran,
+      # the icon showed and no health came back (a community tester, in game). The heal lands as a player's does
+      # (`apply_state_action/3`: a player's health, or the friendly creature's).
+      {:heal, _target, _amount} = action, state ->
+        apply_state_action(state, guid, action)
+
       _other, state ->
         state
     end)
@@ -7237,9 +7242,25 @@ defmodule BezgelorWorld.Zone.Instance do
       # Moment of Opportunity an interrupt earlier in the same execution started) goes on.
       caster ->
         case Caster.interrupt_under_way(caster, @cast_result_cc_interrupt) do
-          {_caster, _actions, stopped} when map_size(stopped) == 0 -> state
-          {caster, _actions, stopped} -> creature_cast_interrupted(state, guid, caster, stopped)
+          {_caster, _actions, stopped} when map_size(stopped) == 0 ->
+            aura_interrupted(state, guid)
+
+          {caster, _actions, stopped} ->
+            creature_cast_interrupted(state, guid, caster, stopped)
         end
+    end
+  end
+
+  # No cast bar under way: an ability that runs as an aura on the creature ends when its own Moment of
+  # Opportunity takes that aura off (`Zone.CombatHooks.aura_interrupted/3`).
+  defp aura_interrupted(state, guid) do
+    creature = Map.get(state.zone_creatures.creatures, guid) || %{}
+    moo_spell = get_in(creature, [Access.key(:script_flags, %{}), :moo_spell])
+    held = BezgelorWorld.Spell.Auras.spell_ids(Map.get(creature, :auras) || %{})
+
+    case BezgelorWorld.Zone.CombatHooks.aura_interrupted(guid, moo_spell, held) do
+      nil -> state
+      moo -> cast_for(state, guid, moo, now())
     end
   end
 
@@ -8349,6 +8370,42 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
     # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
     |> Map.put(:creature_near?, creature_near_fun(state))
+  end
+
+  defp summon_creatures(state, owner, summon) do
+    now = now()
+
+    opts =
+      case {Map.get(state.player_info, owner), Map.get(state.entities, owner)} do
+        {%{character: character}, %Entity{} = entity} ->
+          [faction: Map.get(character, :faction_id), level: entity.level, passive: true]
+
+        _ ->
+          case Creatures.get(state.zone_creatures, owner, now) do
+            %{entity: entity, ai: ai} = creature ->
+              {faction, _} = ServerEntityCreate.creature_factions(creature)
+              target = if ai.state == :combat, do: ai.target_guid
+              [faction: faction, level: entity.level, target: target]
+
+            _ ->
+              []
+          end
+      end
+
+    {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
+    Enum.each(guids, &introduce_creature(state, &1))
+    Summons.send_off(state, guids, summon, now)
+  end
+
+  # (an instance's `skip_summons`: `Spell.Summons.skipped?/3`)
+  defp skipped_summon?(state, creature_id) do
+    case state |> Map.get(:zone_data, %{}) |> Kernel.||(%{}) |> Map.get(:instance) do
+      %{difficulty: d} when is_integer(d) ->
+        BezgelorWorld.Spell.Summons.skipped?(state.zone_id, d, creature_id)
+
+      _ ->
+        false
+    end
   end
 
   # The difficulty of the instance the player is in (0 normal, 1 veteran), for Prerequisite type 143 when
@@ -12120,6 +12177,11 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # A script started, advanced or failed a player's challenge (`{:challenge, player, op, id}`: a
+  # housing plug's minigame).
+  defp script_effect(state, {:challenge, player, op, id}),
+    do: BezgelorWorld.Zone.PlayerChallenges.scripted(state, player, op, id, &script_effect/2)
 
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)
