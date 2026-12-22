@@ -243,10 +243,13 @@ defmodule BezgelorWorld.Spell.Auras do
   end
 
   # The applications the new one competes with: grouped spells by stack group
-  # (per caster when not shared), ungrouped ones by spell and caster.
+  # (per caster when not shared), ungrouped ones by spell and caster. A proc an ally's passive keeps on
+  # the unit (`placed`, `Zone.AllyListeners`) is not a copy of the unit's own passive of that spell:
+  # two Medics with Emergency (stack group 2218, cap 1) would take each other's AMP off.
   defp scope(auras, aura, rule) do
     Enum.filter(Map.values(auras), fn a ->
       a.cast_key != aura.cast_key and
+        Map.get(a, :placed, false) == Map.get(aura, :placed, false) and
         if rule.grouped do
           rule(a.spell4_id).group == rule.group and (rule.shared or a.caster_guid == aura.caster_guid)
         else

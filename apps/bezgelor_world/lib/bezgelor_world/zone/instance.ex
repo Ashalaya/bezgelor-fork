@@ -1717,6 +1717,8 @@ defmodule BezgelorWorld.Zone.Instance do
       zone_creatures: Creatures.new(zone_id),
       creature_casters: %{},
       players_in_combat: MapSet.new(),
+      # The units that carry a proc of an ally's passive (Zone.AllyListeners).
+      ally_listeners: MapSet.new(),
       # The zone's hoverboard speed pads and holorings (Zone.SpeedPads), indexed
       # once its spawns are loaded.
       speed_pads: [],
@@ -6083,6 +6085,7 @@ defmodule BezgelorWorld.Zone.Instance do
       # Before the persistence check, which takes a stopped rider's trail.
       |> settle_board_riders()
       |> expire_player_auras(now)
+      |> BezgelorWorld.Zone.AllyListeners.tick(now, ally_listener_ops(now))
       |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
@@ -6812,6 +6815,26 @@ defmodule BezgelorWorld.Zone.Instance do
   defp recover_weapon(state, guid) do
     mask = Bitwise.bsl(1, SubdueHooks.cc_state())
     change_player_auras(state, guid, &PlayerAuras.remove(&1, guid, {:cc_mask, mask}, :removed))
+  end
+
+  # Zone.AllyListeners' view of the zone.
+  defp ally_listener_ops(now) do
+    %{
+      unit: &unit_of(&1, &2, now),
+      world: &spell_world/1,
+      add: fn state, guid, aura ->
+        apply_state_action(state, aura.caster_guid, {:apply_aura, guid, aura})
+      end,
+      remove: fn state, guid, aura ->
+        selector = {:effect_unique_id, aura.effect_unique_id}
+
+        aura_action(
+          state,
+          guid,
+          {:remove_auras, guid, selector, :removed, [whole_application: false]}
+        )
+      end
+    }
   end
 
   # Zone.TetherAnchors' view of the zone: the caster still fights, the player is alive, and the end
