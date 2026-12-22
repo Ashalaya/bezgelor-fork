@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   - `sync/1`: an event began or ended (`:live_events_changed`), and once a second, which is when a
     player who comes near on foot, on a mount or by taxi gets them.
 
-  Who stands where a plug puts something solid as it comes is taken to the nearest free place first
+  Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
   (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there.
   """
 
@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
         entity = state.entities[guid]
 
         Logger.info(
-          "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug's props are there"
+          "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
         )
 
         location = %{world_id: state.zone_id, position: spot, rotation: entity.rotation}

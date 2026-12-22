@@ -321,7 +321,7 @@
   "designed_live_event_safe_spots.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
-   "basis": "The walkable places of a capital that a live event's plug fills or raises the ground over, each with the nearest place that is free with and without the plug: computed from the shapes of the client's props and its ground heights, in cells of 2 m. Positions only; that a player is moved there is our rule."
+   "basis": "The walkable places of a capital that a live event's plug fills or walls in, each with the nearest place that is free with and without the plug and has a way on foot to the capital's arrival point (that point itself where none is within 60 m): computed from the shapes of the client's props and its ground heights, in cells of 2 m. Positions only; that a player is moved there is our rule."
   },
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",

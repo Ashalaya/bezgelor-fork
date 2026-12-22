@@ -187,7 +187,7 @@ Two things belong to a plug's row and hold only while the plug is there:
   row taken out of the list leaves every unit where it was. The plug of Papa Phineas's plaza in Illium (2293) takes the place of the
   twelve trial decorations round him.
 - **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
-  beds above all, each with the nearest free place. Who logs in on one, or arrives there from elsewhere, comes in at the free place;
+  beds above all, or walls in, each with the nearest free place (within 60 m, else the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
   who stands on one when the event begins is moved there behind a loading screen, before the plug comes
   (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. Somebody dead or on a
   taxi cannot be moved: a dead player is once it lives again there.

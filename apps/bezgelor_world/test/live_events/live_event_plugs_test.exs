@@ -14,6 +14,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.LiveEvents.SafeSpots
 
   @event "winterfest"
   @inside {3700.0, 0.0, -1650.0}
@@ -235,12 +236,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
         }
       }
 
-    defp bed(world, flags),
-      do:
-        put_rows(
-          %{@event => [row(world, 1976, 3245, 63, {3520, -1760, 3776, -1568})]},
-          spots(flags)
-        )
+    defp bed(world, flags, area \\ {3520, -1760, 3776, -1568}),
+      do: put_rows(%{@event => [row(world, 1976, 3245, 63, area)]}, spots(flags))
 
     test "is taken to the free place when the event begins, before the plug comes; who stands beside it stays",
          %{world: world} do
@@ -266,6 +263,18 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       refute_received {:beside, :moved, _}
     end
 
+    test "is taken there from outside the district too: the list alone decides", %{world: world} do
+      # The place is 10 m east of the district; its props hang over it.
+      bed(world, 63, {3520, -1760, 3690, -1568})
+      zone = start_zone(world_id: world)
+      enter(zone, client(:in), id: 7_731, position: @in_the_bed)
+      :ok = LiveEvents.override(@event, :on)
+      assert_receive {:in, :moved, %{world_id: ^world, position: @spot}}, 3_000
+
+      saved = %{world_id: world, zone_id: 1, position: @in_the_bed, rotation: {0.0, 0.0, 0.0}}
+      assert %{position: @spot} = SafeSpots.arrival(saved)
+    end
+
     test "is taken there with everybody else on it, each once", %{world: world} do
       bed(world, 63)
       zone = start_zone(world_id: world)
@@ -283,7 +292,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
     test "and is dead: once it lives again there, and not before", %{world: world} do
       bed(world, 63)
       zone = start_zone(world_id: world)
-      BezgelorWorld.Wallet.set_memory(7_733, 1_000_000)
+      BezgelorWorld.Ability.Wallet.set_memory(7_733, 1_000_000)
       player = enter(zone, client(:in), id: 7_733, position: @in_the_bed)
       assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
       :ok = LiveEvents.override(@event, :on)
