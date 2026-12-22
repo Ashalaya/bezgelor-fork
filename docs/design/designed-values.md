@@ -13563,7 +13563,9 @@ are not listed.
   spawned hostile (Faction2 218; their rows' 1078 is at peace with players, and a kick moves only what its caster can
   fight) and take no damage. No bar of the client holds the kick: the aura shows ActionBarShortcutSet **1532**, one button
   with another kick (71680, "Cosmic Kick"), whose press casts 72335 for a player under These Kicks. The challenge runs
-  **2:45**. Basis: a retail recording of 2014 (the start, the banners, the kinds of wave and their order; it counts six
+  **2:45**. The jabbits belong to the plot, one pool for everyone there: two players who run it together share them, and
+  the last Slippery Jabbit one of them kicks ends both runs. What retail did with two players is unknown; the recordings
+  show one. Basis: a retail recording of 2014 (the start, the banners, the kinds of wave and their order; it counts six
   waves and has three kicks, where this client has one kick and a goal of 20); the client's units, spells, objective and
   texts; the pit's shape in the cell's terrain. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.GiveEmTheBoot`
   (`BoxOfSweetKicks`, `JabbitKick`), `Spell.AuraEffects:@weapon_bars` and `bar_spell/2`, `Zone.Instance` (the button),
