@@ -1518,7 +1518,36 @@ Within each area the most gameplay-relevant entries come first.
   own (a ground cast keeps the point the client named): 26 of the client's
   spells. The same reading for every row type would turn on 8,837 spells,
   damage and heal proxies among them, and waits for a survey, as the creature
-  rule does. Where: `spell/caster.ex` `round_caster/2`. Status: designed.
+  rule does (the next entry reads a part of them). Where: `spell/caster.ex`
+  `round_caster/2`. Status: designed.
+- **A cast the server makes for a player at the player, of a spell whose area
+  starts at its caster, takes its AoE target constraints circle round the
+  player** (2026-12-21, GitHub #2911). From the Grave's heal 57807, Final
+  Salvo's absorb 61169, Meltdown 60796, Urgency's 41704 and 41705, My Turn's
+  Stun 41021 and Rejuvenating Rain's heal 43206 have no Spell4Telegraph row,
+  a 360 degree Spell4AoeTargetConstraints circle and rows aimed at telegraph
+  targets (0x4), so with no point they reached nobody but the caster. Their
+  Spell4TargetMechanics row is the caster itself (targetType 2), and the
+  tooltips that give a count or a radius print that row's ("$(spell=41704.aoeTc)
+  foes within $(spell=41704.aoeMax)m"). Applies to a cast that is not a press, at the
+  player or at no unit, of a spell with that mechanic whose telegraph rows all
+  harm, heal, set a crowd control state or overload the shield: 1,302 of the
+  client's spells. Not read: a spell with a telegraph row of its own, also
+  in a phase that has none; Proxy and other rows (False Retreat's return
+  39252 looks for one unit within 100 m, and the Spell4Base column that names
+  it is not extracted), a spell with an AoE target prerequisite, and a
+  mechanic that counts the caster (0x20: Companionship 42223, the Engineer's
+  57469). The caster is not one of the count: "restore ... health to self and
+  $(spell=43206.aoeTc) allies" is the Engineer and 2 allies. Where:
+  `spell/aoe_targets.ex` `starts_at_caster?/1`, `spell/caster.ex`
+  `round_caster/2`. Status: derived (the mechanic, the rows and the tooltips);
+  which row types are read is designed.
+- **The on-death spell of a player who is not held goes off before the death**
+  (2026-12-21, GitHub #2911). Final Salvo's DelayDeath (56710, mode 2) has no
+  hold time, so its spell started and the death that followed at once ended it
+  with every other cast in progress. An instant one now executes before the
+  hit is taken. Where: `zone/instance.ex` `last_cast/4`. Status: derived
+  ("Taking damage that kills you will grant a ... Absorb Shield").
 - **AggroImmune (Spell4Effects type 77):** while a player holds the aura, an
   idle creature does not start a fight with it. As with stealth, a fight under
   way goes on (the player stays on the threat lists it is on), and the holder

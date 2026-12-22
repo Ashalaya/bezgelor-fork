@@ -4079,9 +4079,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # ("Stalker - Drop Threat for Tactical Retreat": a 10 m circle of 10 units) and the Engineer's Code
   # Red 41602 with its tiers. The client's press names no unit, and without a point no telegraph target
   # was taken, so the row landed on nobody and Tactical Retreat dropped no threat at all (GitHub #2509).
-  # The units come from `AoeTargets.select/4`, as for any cast placed at a point. Only threat rows: of
-  # the client's spells, 26 have this shape, against 8,837 with any rows (damage and heal proxies
-  # among them) that wait for a survey, as the creature rule above does.
+  # The units come from `AoeTargets.select/4`, as for any cast placed at a point. Of the client's spells,
+  # 26 have only threat rows. Of the others only a server-made cast of a spell that starts its area at the
+  # caster and harms, heals or controls the units in it does this (GitHub #2911: From the Grave 57807, My
+  # Turn's Stun 41021, Urgency 41704 / 41705); the rest wait for a survey, as the creature rule above does.
   defp round_caster(
          %{ground_position: nil, target_id: id, spell4: spell4} = cast,
          %{type: :player, guid: guid, position: {_, _, _} = at}
@@ -4089,10 +4090,19 @@ defmodule BezgelorWorld.Spell.Caster do
        when id in [0, nil, guid] do
     constraints = Store.spell4_aoe_target_constraints(spell4.id)
 
-    if threat_rows_only?(spell4) and is_number(constraints && constraints.maxRange) and
-         constraints.maxRange > 0,
-       do: Map.put(cast, :ground_position, at),
-       else: cast
+    cond do
+      threat_rows_only?(spell4) and is_number(constraints && constraints.maxRange) and
+          constraints.maxRange > 0 ->
+        Map.put(cast, :ground_position, at)
+
+      # A cast the server makes for the player (a proc, a proxy, an on-death spell) of a spell whose own
+      # target mechanic starts the area at the caster (`AoeTargets.starts_at_caster?/1`).
+      not Map.get(cast, :user_initiated, true) and AoeTargets.starts_at_caster?(spell4) ->
+        circle_of_constraints(cast, at) || cast
+
+      true ->
+        cast
+    end
   end
 
   defp round_caster(cast, _unit), do: cast

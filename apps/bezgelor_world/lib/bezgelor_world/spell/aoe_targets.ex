@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its
   circle is taken round them: Tactical Retreat's 34298 ("Stalker - Drop Threat for Tactical
   Retreat"), the Engineer's Code Red 41602. The press names no unit and such a spell places no
-  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509).
+  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509). So is a
+  cast the server makes for a player, at the player or at no unit, of a spell whose area starts at its
+  caster (`starts_at_caster?/1`, GitHub #2911): From the Grave's heal 57807, My Turn's Stun 41021.
 
   `targetSelection` is the client's `Spell.CodeEnumAOESelectionType` (registered by
   WildStar64.exe 0x1405e8230 as Lua numbers: None 0, Closest 1, Furthest 2, Random 3,
@@ -96,6 +98,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @heal_effects [0x0A, 0x1D, 0x76]
   @effect_proxy 0x1A
   @proxy_depth 3
+  # What `starts_at_caster?/1` takes: those, and CCStateSet and ShieldOverload.
+  @area_effects @harm_effects ++ @heal_effects ++ [0x04, 0x40]
 
   # Spell4TargetMechanics flags: 0x10 on 11,187 of the 11,359 area spells whose effects only
   # harm, 0x8 on 1,269 of the 1,288 whose effects only heal (the bits' names are not in the
@@ -287,6 +291,40 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   def counts_caster(_spell4, _caster), do: false
+
+  @doc """
+  Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself
+  (Spell4TargetMechanics targetType 2), and every row aimed at its telegraph targets (0x4) harms, heals or controls
+  them (`@area_effects`): From the Grave 57807, Final Salvo 61169, Meltdown 60796. `false` for a spell with a
+  telegraph, also in a phase that has none, and for what would need a rule this module does not have for a
+  player's cast:
+
+    * a row of another type, a Proxy above all: "finders" such as False Retreat's return 39252 (100 m) look for one
+      unit of the caster's, named by a Spell4Base column that is not extracted (`@aoe_faction_groups`);
+    * an AoE target prerequisite (`required_prerequisite/2` reads it for creatures only);
+    * a mechanic that counts the caster among the units taken (0x20, `counts_caster/2`).
+  """
+  @spec starts_at_caster?(map()) :: boolean()
+  def starts_at_caster?(%{id: id, base_spell_id: base}) do
+    with [] <- Store.get_spell4_telegraphs(id),
+         {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
+         {:ok, %{targetType: @target_type_self, flags: flags}} <-
+           Store.get(:spell4_target_mechanics, mechanic_id),
+         0 <- band(flags, @mechanic_counts_caster),
+         nil <- Store.spell4_aoe_target_prerequisite(id) do
+      rows =
+        Enum.filter(
+          Store.get_spell4_effects(id),
+          &(band(Map.get(&1, :targetFlags, 0) || 0, @target_telegraph) != 0)
+        )
+
+      rows != [] and Enum.all?(rows, &(Map.get(&1, :effectType) in @area_effects))
+    else
+      _ -> false
+    end
+  end
+
+  def starts_at_caster?(_spell4), do: false
 
   @doc """
   `units` in a `targetSelection`'s order (Spell.CodeEnumAOESelectionType): Closest (1) and
