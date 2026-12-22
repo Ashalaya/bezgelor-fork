@@ -269,11 +269,23 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # tour's sights does not count it.
   defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
+      not passed_over?(objective_id, event) and
       (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
   defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # Kill objectives of which one unit of the TargetGroup counts alone: objective id => creature id.
+  # "WANTED: Bashing the Beastlord" (8110), "Kill Beastlord Renkel and his pets" (14657, count 1): TargetGroup 5232 is
+  # Renkel 40736 and his pets 40737 and 40738. In a retail recording both pets die and the quest stays open until
+  # Renkel's death (docs/design/designed-values.md, Quests; GitHub #1926).
+  @sole_kill_units %{14_657 => 40_736}
+
+  defp passed_over?(objective_id, {:kill, creature_id}),
+    do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id
+
+  defp passed_over?(_objective_id, _event), do: false
 
   # -- units used in a set order ------------------------------------------------------
 

@@ -6553,6 +6553,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   300 s, so forty of them at level 25 is a long fight: a value to tune if retail's squash was a single blow. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
   (no switch: the step is otherwise impossible, and the text asks for the squash). Status: designed, not checked in a client. Open for the
   owner: whether the egg should also be credited by a use, if the client has one.
+- **WANTED: Bashing the Beastlord (8110): only Beastlord Renkel's death counts** (2026-12-22, GitHub #1926). Objective
+  14657 "Kill Beastlord Renkel and his pets" is a KillTargetGroup with count 1 whose TargetGroup 5232 holds Renkel 40736
+  and his pets Pain 40737 and Suffering 40738, so by the table alone any one kill completes it. In a retail recording
+  (<https://www.youtube.com/watch?v=5OqyEEUaorU>, July 2014) both pets die at 0:30 and the quest stays open; it completes
+  at 1:29 with Renkel's death. The pets were dead by then, so the recording does not show whether Renkel's death is
+  enough while they live. Our reading is that it is: the count is 1, and the quest's text and completed summary name only
+  him. Where: `quest/objective_rules.ex` (`@sole_kill_units`). Status: the quest staying open after
+  the pets' deaths is reference; Renkel alone being enough is a guess.
 - **Hunter and Gatherer (5067): a successful Frozen Plant pull counts as one Tundra Tuber.** Objective 7250
   asks for tubers from Frozen Plants, but its TargetGroup 7549 holds only Tundra Tuber 20192. Frozen Plant
   20191 is tied to the same quest and objective index in Creature2 and its Pull Plant spell (28672) runs a
