@@ -104,8 +104,7 @@ oracle_status="NO - client or oracle workspace not found; :client_oracle tests a
 if [ "$use_oracle" = "no" ]; then
   export WILDSTAR_ORACLE_DIR=/nonexistent-oracle-dir
   oracle_status="skipped (--no-oracle)"
-elif [ -f "$oracle_exe" ] && [ -x "$oracle_dir/venv/bin/python" ] \
-  && [ -f "$oracle_dir/scripts/unicorn_oracle.py" ] && [ -f "$oracle_dir/message_table.csv" ]; then
+elif [ -f "$oracle_exe" ] && [ -x "$oracle_dir/venv/bin/python" ] && [ -f "$oracle_dir/message_table.csv" ]; then
   oracle_status="yes ($oracle_exe)"
 fi
 

@@ -30,8 +30,10 @@ The output tables and text are the game's, so keep the result to yourself as you
 With `--client-dir` the command first runs `tools/archive/unpack.py` into a temporary directory, then
 runs the extractors on that, and removes the directory at the end. `--keep-unpacked` keeps the unpacked
 `DB/*.tbl` and `lang/en-US.bin` instead, in `$WILDSTAR_DATA` (default `$XDG_DATA_HOME/bezgelor/client-data`),
-where the generators and tool tests in `tools/` read them; `--keep-unpacked DIR` names another directory. It looks for `ClientData.index` and `ClientDataEN.index` next to each
-other; the matching `.archive` files must be beside them. If `ClientDataEN` is missing it says so and
+where the generators and tool tests in `tools/` read them; `--keep-unpacked DIR` names another directory.
+
+The command looks for `ClientData.index` and `ClientDataEN.index` next to each other; the matching
+`.archive` files must be beside them. If `ClientDataEN` is missing it says so and
 stops, because it cannot build `texts.json`; unpack the language archive or pass `--lang-file`.
 
 You can also unpack separately and then use `--db-dir`/`--lang-file`:

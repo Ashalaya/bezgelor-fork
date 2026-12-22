@@ -234,6 +234,8 @@ def main():
                              "without it they go to a temporary directory that is removed")
     args = parser.parse_args()
 
+    if args.keep_unpacked is not None and not args.client_dir:
+        parser.error("--keep-unpacked keeps what --client-dir unpacks; with --db-dir nothing is unpacked")
     out_dir = Path(os.path.abspath(args.out or default_out()))
     work = None
     db_dir = args.db_dir
