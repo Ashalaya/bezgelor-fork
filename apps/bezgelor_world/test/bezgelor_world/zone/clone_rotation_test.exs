@@ -202,7 +202,14 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
       zone_creatures: Creatures.new(1),
       creature_casters: %{},
       entities: %{@owner => entity},
-      player_info: %{@owner => %{connection: self(), character: %{faction_id: 166}, pets: %{}}}
+      # The clone wears its owner's look (`Pets.mimic/2`), so the owner has an id and a class.
+      player_info: %{
+        @owner => %{
+          connection: self(),
+          character: %{id: 1, class: 5, faction_id: 166},
+          pets: %{}
+        }
+      }
     }
 
     spec = %{effect: %{dataBits00: creature_id, durationTime: 60_000}, spell4_id: summon}
