@@ -18660,6 +18660,35 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   and the speed but no launch. It now gets the spell's own launch: arc 30 m, 60 m at its GravityMultiplier of 0.5.
   Status: derived (the rows), designed (the player as caster), not checked in a client.
 
+## The rings of Resonance Runner
+
+- **53 Holorings stand along the race Resonance Runner** (challenge 1079 of Running for Research, 9968, from the Nursery
+  Trading Post in Blighthaven to the Defile; GitHub #2723, 2026-12-20). Creature2 56509 "Holoring - C1079 Challenge
+  Ring" is in no capture. Where: `designed_scenery.json`; test `resonance_runner_test.exs`.
+  - **Places.** Two retail recordings show the race from start to finish (youtube JsCkrOdEydY, 2015-08-17, and
+    rLtFAZT1oQc, 2018-11-13): upright rings on the ground along the whole way, and a boost at each one crossed. The
+    runner's way was followed on the recording's minimap and fitted to the start (WorldLocation2 43678) and the goal
+    (43677). A ring stands where a runner crossed one; a ring both crossed is placed once, and so are two within 22 m.
+    The two ways lie mostly within 20 m of each other, so a place is good to about 15 m. Rings neither runner crossed
+    are missing. Height: the terrain file's. Facing: the way the runner ran. Status: derived, not checked in a client.
+  - **Boost.** A ring casts Spell4 63132 "Speed Boost - C1079" on whoever runs through it: speed x1.4 for 4 s, up to
+    five at a time (its stack group). The ring's aura 63126 would do it in retail; its telegraph is 10 m wide, so the
+    trigger is a sphere of 6 m, 3 m up. One ring boosts a player once in 4 s. Where: `speed_pads.json`. Status: derived.
+  - **Only for a racer.** Prerequisite 26261 (challenge 1079 is running) is the ring's visibility prerequisite and the
+    aura's target condition, so a pad record may name a prerequisite (`prerequisite_id`, `Zone.SpeedPads`). The client
+    hides the rings from everyone else by the same row. Status: reference (the row), designed (the check).
+
+## Quest steps a challenge does
+
+- **A completed challenge advances the quest steps that ask for it** (GitHub #1187, #2723, 2026-12-20). The steps name no
+  challenge the server can read: 19024 "Complete the Resonance Runner challenge" is an ActivateEntity step with `data`
+  63568, the same as another race's, and 18882 "Complete 5 Challenges" has `data` 0. The pairs are read from the texts:
+  1079 does 19024, 1094 does 18174, 1134 does 21134 and 21138; any challenge counts for 18882, 21212 and 21367; one of
+  zone 1630 (Housing) for 21525 and 21526; a gold medal in zone 4762 (Arcterra) for 21139 and 21140. A challenge counts
+  when it is completed with at least a bronze medal, and again each time it is repeated. Where:
+  `BezgelorWorld.Challenge.QuestCredit`; tests `challenge_quest_credit_test.exs`, `resonance_runner_test.exs`. Status:
+  derived (the pairs), designed (repeats count).
+
 ## The vista and challenge trampolines
 
 - **The jump pads of A View of Thayd and the Airbooms of Explosive Ascent launch any player who steps on one**

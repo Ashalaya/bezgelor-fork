@@ -77,6 +77,11 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   "Eldan Power Converters" of If It Ain't Broke, Break It (4908), which give the quest's jump boost
   (27050) and do its step 7140. Every other pad needs a mount.
 
+  **Only for some players.** A record's `prerequisite_id` is a Prerequisite the player must meet
+  for the pad to fire. The Holorings of the race Resonance Runner (Creature2 56509, challenge 1079)
+  carry the race's own, 26261: shown to a racer, they boost a racer. Each adds a stack of Spell4 63132
+  (4 s, up to five).
+
   A pad fires at most once per `cooldown/1` per player, so one crossing casts
   once (a player who stops on a pad doesn't get a cast per movement packet).
 
@@ -104,8 +109,9 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   alias BezgelorCore.AI
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.{Creatures, Discoveries}
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Spell.{Prerequisite, Unit}
+  alias BezgelorWorld.Zone.{Creatures, Discoveries, PlayerChallenges}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -131,6 +137,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           moving: boolean(),
           despawn: boolean(),
           path: String.t() | nil,
+          prerequisite_id: non_neg_integer() | nil,
           center_height: float(),
           activates: boolean()
         }
@@ -390,7 +397,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     with [_ | _] = pads <- near(state, from, to),
          %{ghost: nil} = info <- Map.get(state.player_info, guid),
          now = System.monotonic_time(:millisecond),
-         [_ | _] = pads <- for_player(state, pads, info, now) do
+         [_ | _] = pads <- for_player(state, guid, pads, info, now) do
       measured = measure(pads, from, to)
       state = log_near_misses(state, guid, info, nearly(measured), to, now)
       info = state.player_info[guid]
@@ -409,13 +416,22 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   # The pads that fire for this player, each where it is now: a hoverboard pad or holoring for a
   # mounted rider, a touch pickup for anyone, an Explorer's marker for an Explorer.
-  defp for_player(state, pads, info, now) do
+  defp for_player(state, guid, pads, info, now) do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
         path_matches?(Map.get(pad, :path), info),
+        meets?(Map.get(pad, :prerequisite_id), state, guid, info),
         located = located(state, pad, now),
         located != nil,
         do: located
+  end
+
+  # The record's `prerequisite_id`, read from the player's quests and challenges.
+  defp meets?(nil, _state, _guid, _info), do: true
+
+  defp meets?(id, state, guid, info) do
+    unit = Map.put(PlayerChallenges.unit_view(state, guid), :quests, Map.get(info, :quests) || QuestLog.new())
+    Prerequisite.met?(id, unit)
   end
 
   defp path_matches?(nil, _info), do: true
@@ -546,6 +562,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         moving: Map.get(record, :moving) == true,
         despawn: Map.get(record, :despawn) == true,
         path: Map.get(record, :path),
+        prerequisite_id: Map.get(record, :prerequisite_id),
         center_height: height,
         activates: Map.get(record, :activates) == true
       }
