@@ -210,6 +210,64 @@ defmodule BezgelorDb.Release do
     result
   end
 
+  @doc """
+  Exchange the first Genesis Keys (42222, 42223), which no vendor sells any more, for the later key
+  of their owner's side (`BezgelorDb.GenesisKeys`). Once, for a server that sold them. Without
+  `:run` it only prints what it would do.
+
+      bin/bezgelor eval "BezgelorDb.Release.swap_genesis_keys()"
+      bin/bezgelor eval "BezgelorDb.Release.swap_genesis_keys(:run)"
+
+  Run it while the game is stopped: `eval` is a process of its own, and a running game keeps the bags
+  of the characters who are online in memory. It prints each row it changed (no names) and the
+  command that undoes it. A second run changes nothing.
+  """
+  @spec swap_genesis_keys(:dry_run | :run) :: :ok | {:error, term()}
+  def swap_genesis_keys(mode \\ :dry_run) when mode in [:dry_run, :run] do
+    load_app()
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo ->
+        %{changes: changes, left: left} = BezgelorDb.GenesisKeys.plan()
+        for {id, reason} <- left, do: IO.puts("item row #{id}: left alone (#{reason})")
+        if mode == :run, do: BezgelorDb.GenesisKeys.swap(), else: {:ok, changes}
+      end)
+
+    print_key_swap(result, mode)
+  end
+
+  @doc "Undo `swap_genesis_keys/1` with the list it printed: `{item row, old key, new key}`."
+  @spec undo_genesis_keys([{integer(), integer(), integer()}]) :: :ok | {:error, term()}
+  def undo_genesis_keys(rows) when is_list(rows) do
+    load_app()
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo -> BezgelorDb.GenesisKeys.undo(rows) end)
+
+    print_key_swap(result, :undo)
+  end
+
+  defp print_key_swap({:ok, changes}, mode) do
+    for %{id: id, from: from, to: to, place: {container, bag, slot}} <- changes,
+        do: IO.puts("item row #{id}: #{from} -> #{to} (#{container} #{bag}/#{slot})")
+
+    IO.puts(
+      "#{length(changes)} Genesis Key(s) #{if mode == :dry_run, do: "would change", else: "changed"}"
+    )
+
+    if mode == :run and changes != [] do
+      rows = inspect(Enum.map(changes, &{&1.id, &1.from, &1.to}), limit: :infinity)
+      IO.puts("Undo: BezgelorDb.Release.undo_genesis_keys(#{rows})")
+    end
+
+    :ok
+  end
+
+  defp print_key_swap({:error, reason}, _mode) do
+    IO.puts("Genesis Keys: nothing changed: #{inspect(reason)}")
+    {:error, reason}
+  end
+
   defp upsert_realm do
     alias BezgelorDb.Repo
     alias BezgelorDb.Schema.Realm

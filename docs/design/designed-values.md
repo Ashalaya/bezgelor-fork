@@ -9785,6 +9785,16 @@ stated.
   data. A character that already bought or learned 19183 keeps it and can sell it back. Where:
   `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`, applied to every record when `vendor_stock.json` is
   generated; the basis of each record that lost the item says so. Status: designed.
+- **No vendor sells the first Genesis Keys** (42222, 42223; 2026-12-21). The archived pages of the four Elder Gem
+  vendors (55030, 55031, 70007, 70008) list them, last seen in Drop 5. Later patch notes replace the key and end the
+  sale: "The Genesis Key will be updated to a new version" (post of 2015-09-28) and "The Genesis Key will no longer be
+  available for purchase from the Elder Gems vendors. The Genesis Key will now be acquired through a quest line"
+  (post of 2016-03-30, Destination Arcterra). The client marks both items as deprecated (Item2 flag 0x4000). No vendor
+  page from after the change was found. Where: `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`. Status:
+  reference (patch notes).
+- **An owned first Genesis Key becomes the later key of the owner's side** (Exile 83766, Dominion 83765, as quests
+  10498 and 10499 give them), once, by a command the server's operator runs (`BezgelorDb.GenesisKeys`,
+  `Release.swap_genesis_keys/1`). Retail exchanged the keys too, but how it did so is not known. Status: designed.
 - **The U-Craft vendbots also sell the reagents of tiers 1 to 5** (wiring,
   framework, composite and thread of every tier, items 81866-81885, and the
   catalysts 84010-84014), all twenty-five at every U-Craft vendbot (Creature2
