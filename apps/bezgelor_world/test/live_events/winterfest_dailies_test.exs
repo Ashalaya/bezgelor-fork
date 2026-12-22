@@ -264,23 +264,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
         assert needed != [], "world #{world} places none of the dailies' units"
 
         key = start_zone(world_id: world, instance_id: 1)
-        LiveEvents.override("winterfest", :off)
-        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) == 0)) end, 30_000)
 
-        for id <- needed,
-            do:
-              assert(
-                Map.get(standing(key), id, 0) == 0,
-                "creature #{id} stands with the event off"
-              )
+        # One look at the zone per check: each copies the whole capital.
+        shown = fn ->
+          units = standing(key)
+          Enum.filter(needed, &is_map_key(units, &1))
+        end
+
+        LiveEvents.override("winterfest", :off)
+        eventually(fn -> shown.() == [] end, 30_000)
+        assert shown.() == [], "these stand in world #{world} with the event off"
 
         LiveEvents.override("winterfest", :on)
-        eventually(fn -> Enum.all?(needed, &(Map.get(standing(key), &1, 0) > 0)) end, 30_000)
+        eventually(fn -> shown.() == needed end, 30_000)
 
-        for id <- needed do
-          assert Map.get(standing(key), id, 0) > 0,
-                 "creature #{id} is in world #{world}'s spawn data and the zone spawned none of it"
-        end
+        assert needed -- shown.() == [],
+               "these are in world #{world}'s spawn data and the zone spawned none of them"
 
         LiveEvents.override("winterfest", :off)
       end
