@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `"active:1731"`, `"done:1731"`, `"failed:1731"`, `"count:1768:3"` - an objective became active, succeeded,
       failed, or reached that count; `"retry:1758"` - its time ran out with something counted, and it starts again (the event
       definition's `retry`)
-    * `"cleared:guards"` - every creature spawned into the group `guards` is down
+    * `"cleared:guards"` - every creature spawned into the group `guards` is down; `"fell:guards"` - one of them died
     * `"killed:23503"` - a creature of that Creature2 id died (with `"times": 3`: the third)
     * `"scanned:48434"` - a Securitybot's scan found a creature of that id (`SecurityClearance`)
     * `"activated:48056"` - a player activated a creature of that id (`"needs": "carrying"` only while that player
