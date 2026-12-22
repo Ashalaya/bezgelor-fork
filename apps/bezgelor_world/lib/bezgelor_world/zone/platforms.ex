@@ -152,10 +152,26 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   @doc "A rider's position relative to the platform as the zone's (as `Zone.Lifts.to_world/3`)."
   @spec to_world(t(), integer(), vec()) :: vec()
-  def to_world(%{yaw: yaw} = platform, now, {rx, ry, rz}) do
-    {px, py, pz} = position(platform, now)
+  def to_world(%{yaw: yaw} = platform, now, relative) do
+    from_platform(position(platform, now), yaw, relative)
+  end
+
+  defp from_platform({px, py, pz}, yaw, {rx, ry, rz}) do
     {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
     {px + rx * cos + rz * sin, py + ry, pz - rx * sin + rz * cos}
+  end
+
+  @doc """
+  A rider's position relative to a Platform unit that stands still (a creature spawned as one, Hycrest's Chua Warblimp)
+  as the zone's: `{:ok, position}`, or `:error` when `unit_id` is no such unit. The client sends the position of a player
+  on any Platform unit relative to it, moving or not.
+  """
+  @spec still_to_world(map(), non_neg_integer(), vec()) :: {:ok, vec()} | :error
+  def still_to_world(state, unit_id, relative) do
+    case state.zone_creatures.creatures[unit_id] do
+      %{spawn_def: %{entity_type: @platform}, entity: %{position: place, rotation: {yaw, _, _}}} -> {:ok, from_platform(place, yaw, relative)}
+      _ -> :error
+    end
   end
 
   @doc "The platform of unit `unit_id`, or nil."

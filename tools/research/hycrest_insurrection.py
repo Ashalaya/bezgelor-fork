@@ -172,23 +172,44 @@ BASIS[418] = ('Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s Timed
               'are in this order by their flags (2113 initial, 189 completes) (derived). The drop ship interior has no anchor: Dawson stands at the barn (guess).')
 
 # 420 The Farmer's Daughter ---------------------------------------------------------------------------------------------------------
+# Where the archived Jabbithole database saw the two captives and who holds them (reference): Millithea once at each of three places, each with a
+# cluster of Predator Drones round it; Prema (84 sightings) round three others, each time with the Shatterforce Responsebot (74 sightings). So each is
+# at one of three places a run. The heights are the client's terrain. (captive, [guards]) per place.
+MILLITHEA_AT = [
+    ([-2479.0, -923.4, -1375.0], [[-2483.0, -923.8, -1368.0], [-2473.0, -923.5, -1379.0], [-2475.0, -923.6, -1366.0]]),
+    ([-2473.0, -929.2, -1579.0], [[-2477.0, -929.9, -1573.0], [-2469.0, -929.6, -1572.0], [-2476.0, -929.4, -1585.0]]),
+    ([-2290.0, -924.9, -1500.0], [[-2294.0, -924.6, -1494.0], [-2291.0, -924.9, -1489.0], [-2299.0, -924.2, -1493.0]]),
+]
+PREMA_AT = [
+    ([-2512.0, -930.8, -1518.0], [[-2505.0, -931.2, -1512.0]]),
+    ([-2362.0, -929.9, -1629.0], [[-2370.0, -929.5, -1626.0]]),
+    ([-2258.0, -928.8, -1652.0], [[-2262.0, -928.0, -1660.0]]),
+]
+
+
+def held(trigger, captive, guard, places):
+    """One of `places` at random: the captive there from the start, cowering (the client's Priority00 animation while 201 is open), and her guards."""
+    return [tr('%s_%d' % (trigger, i + 1), 'signal:%s_%d' % (trigger, i + 1), [
+        npc(captive, 's420_' + trigger, None, spots=[at]), sp(guard, 's420_%s_guards' % trigger, spots=guards)]) for i, (at, guards) in enumerate(places)]
+
+
 STAGES[420] = {
     'name': "The Farmer's Daughter", 'rally': 1775,
     'triggers': [
         tr('farmer', 'start', [npc(17773, 's420_farmer', 24811, dx=-5, dz=5)]),
-        tr('sites', 'done:1731', [
-            sp([17857, 17858], 's420_a_guards', wl=13111, dx=6, dz=-8, n=2, ring=5, aggro=False),
-            sp(51026, 's420_b_guards', wl=13130, dx=-8, dz=8, n=2, ring=5),
-            sp(18509, 's420_b_guards', wl=13130, dx=0, dz=0),
-        ]),
-        tr('prema', 'cleared:s420_a_guards', [npc(17772, 's420_prema', 13111, dx=0, dz=0)]),
-        tr('millithea', 'cleared:s420_b_guards', [npc(49490, 's420_millithea', 13130, dx=0, dz=-3)]),
+        tr('sites', 'done:1731', [{'signal': ['%s_%d' % (who, i) for i in (1, 2, 3)]} for who in ('millithea', 'prema')]),
+        *held('millithea', 49490, 51026, MILLITHEA_AT),
+        *held('prema', 17772, 18509, PREMA_AT),
+        tr('millithea_free', 'cleared:s420_millithea_guards', [adv(201)]),
+        tr('prema_free', 'cleared:s420_prema_guards', [adv(201)]),
     ],
 }
-DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}}
+DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}, 'script_only': [201]}
 BASIS[420] = ('Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). '
               'The guides: "finding the farmer and his daughter and saving them. You\'ll have to fight enemies at their locations and a giant robot" (' + GS + '); the Shatterforce Responsebot, 43k health, is the largest '
-              'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811); the two captives are held at two silos of the fields (WL13111 and WL13130, guess) and appear when their guards are down (guess).')
+              'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811). Each captive is at one of three places at random, where the archived Jabbithole database saw them: Millithea among Predator Drones, Prema by the Responsebot '
+              '(reference). They stand there while the fight goes on and thank the group when it is won (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=97, https://youtu.be/B48tvnxukb0?t=214). '
+              'The client offers no press for Prema (no activate spell, no prerequisite: derived), so a captive counts when her guards are down and not by a talk (guess); three drones a place is guess.')
 
 # 421 The Science of Revenge ----------------------------------------------------------------------------------------------------------
 STAGES[421] = {
@@ -308,10 +329,13 @@ BASIS[424] = ('Objectives 209 (activate the Encryption Codes 48129, TG6731, at W
 
 # 425 Jailbreak ------------------------------------------------------------------------------------------------------------------------------
 BLIMP = 49634
-# The four places the archived Jabbithole database saw the Balance Stabilizers at (reference).
-STABILIZERS = sp(18235, 's425_stabilizers', spots=[[-2646.5, -826.2, -1738.5], [-2633.5, -825.9, -1750.5], [-2644.5, -826.2, -1750.5], [-2632.5, -826.4, -1739.5]],
-                 passive=True, stationary=True, invulnerable=True, no_attack=True)
-DECK = dict(wl=BLIMP, dx=0, dz=0, dy=24.3)   # the platform's model (a Warblimp) with its deck under the Balance Stabilizers' places
+# The Warblimp's hull is a balloon with a flat top, 27 to 29 m above the model's origin, and the group stands on that top. The archived Jabbithole
+# database saw the four Balance Stabilizers and the Navigation Array on it (reference, whole metres): with the model over the event's anchor, only
+# one height (-854.25) and one facing put the top under all five (derived: the client's collision mesh). It is a Platform unit (CreationTypeEnum 11):
+# sent as an ordinary unit it is not solid, and whoever rockets up falls through it.
+DECK = dict(at=[-2639.12, -854.25, -1744.27], type=11, keep_height=True)
+STABILIZERS = sp(18235, 's425_stabilizers', spots=[[-2646.5, -827.05, -1738.5], [-2633.5, -825.95, -1750.5], [-2644.5, -825.95, -1750.5], [-2632.5, -826.95, -1739.5]],
+                 passive=True, stationary=True, invulnerable=True, no_attack=True, keep_height=True)
 # The freed farmers' way from the cells to the gate, through places where the archived Jabbithole database saw the Hycrest Farmers (reference;
 # their order is ours), round what stands in the yard (derived: the client's map).
 FARMERS_WAY = [
@@ -319,12 +343,23 @@ FARMERS_WAY = [
     [[-2666.0, -880.9, -1745.0], [-2659.0, -881.0, -1740.0], [-2657.0, -881.0, -1741.0], [-2653.0, -881.0, -1747.0]],
     [[-2651.4, -880.9, -1754.0], [-2650.0, -880.5, -1760.4], [-2648.4, -880.9, -1766.0], [-2646.5, -880.8, -1774.5], [-2634.5, -880.8, -1786.5]],
 ]
-# Dominion Shocktroopers were seen by the way (reference): a group for each stretch.
+# "Get the farmers past the guards": patrols. The archive saw a Soldier, a Shocktrooper and a Techsmith at the same places along these three lines
+# (reference), which are read as three patrols that walk them back and forth (guess); the heights and the free way are the client's map (derived).
 FARMERS_GUARDS = [
-    [[-2671.5, -881.0, -1748.5], [-2673.5, -881.0, -1746.5], [-2668.5, -881.0, -1739.5], [-2664.5, -881.0, -1735.5]],
-    [[-2649.5, -881.0, -1748.5], [-2647.5, -881.0, -1742.5], [-2641.5, -881.0, -1739.5], [-2643.5, -881.0, -1741.5]],
-    [[-2631.5, -881.0, -1788.5], [-2626.5, -879.5, -1797.5], [-2618.5, -879.5, -1798.5], [-2608.5, -881.0, -1776.5]],
+    [[-2672.5, -880.8, -1753.5], [-2672.5, -880.9, -1747.5], [-2670.5, -880.9, -1739.5], [-2665.5, -881.0, -1737.5]],
+    [[-2653.5, -880.8, -1759.5], [-2652.5, -880.9, -1750.5], [-2649.5, -881.0, -1745.5], [-2647.5, -881.0, -1742.5], [-2641.5, -881.0, -1739.5]],
+    [[-2635.5, -879.3, -1802.5], [-2626.5, -879.1, -1797.5], [-2629.5, -880.2, -1791.5], [-2620.5, -879.8, -1790.5]],
 ]
+
+
+def patrol(group, way):
+    """Three guards who walk `way` one behind the other: they start 2.5 m apart on its first stretch."""
+    (x0, y0, z0), (x1, y1, z1) = way[:2]
+    length = math.dist((x0, z0), (x1, z1))
+    spots = [[round(a + (b - a) * 2.5 * i / length, 2) for a, b in ((x0, x1), (y0, y1), (z0, z1))] for i in range(3)]
+    return sp([17857, 17858, 17859], group, spots=spots, patrol=way)
+
+
 STILL = dict(PROP, no_attack=True)
 STAGES[425] = {
     'name': 'Jailbreak', 'rally': 1776,
@@ -332,24 +367,24 @@ STAGES[425] = {
     'triggers': [
         tr('cells', 'start', [
             npc([17992, 17993, 17994, 17995], 's425_farmers', 13108, n=1, ring=3),
-            sp(48141, 's425_panels', at=[-2669.5, -880.9, -1771.5], **STILL),
-            sp([17858, 17857], 's425_guards0', wl=13108, dx=-10, dz=10, n=2, ring=4),
+            sp(48141, 's425_panels', at=[-2669.79, -878.5, -1771.37], yaw=180, keep_height=True, **STILL),   # on the front of the wall's brace
+            sp([49122, 17859, 17858], 's425_guards0', spots=[[-2677.5, -880.9, -1765.5], [-2675.5, -880.8, -1761.5], [-2671.5, -880.9, -1757.5], [-2667.5, -880.9, -1763.5]]),
         ]),
         tr('freed', 'done:208', [
             {'despawn': 's425_farmers'},
             npc([18236, 18237, 18238, 18239, 18240], 's425_rebels', 13108, n=1, ring=3),
             {'walk': 's425_rebels', 'id': 's425_march', 'path': FARMERS_WAY[:1], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards1', spots=FARMERS_GUARDS[0], aggro=True),
+            patrol('s425_guards1', FARMERS_GUARDS[0]),
         ]),
         tr('p1', 'cleared:s425_guards1', [adv(1736)]),
         tr('p2', 'count:1736:1', [
             {'walk': 's425_rebels', 'id': 's425_march2', 'path': FARMERS_WAY[1:2], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards2', spots=FARMERS_GUARDS[1], aggro=True),
+            patrol('s425_guards2', FARMERS_GUARDS[1]),
         ]),
         tr('p2_down', 'cleared:s425_guards2', [adv(1736)]),
         tr('p3', 'count:1736:2', [
             {'walk': 's425_rebels', 'id': 's425_march3', 'path': FARMERS_WAY[2:], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards3', spots=FARMERS_GUARDS[2], aggro=True),
+            patrol('s425_guards3', FARMERS_GUARDS[2]),
         ]),
         tr('p3_down', 'cleared:s425_guards3', [adv(1736)]),
         tr('blimp', 'done:1736', [
@@ -360,7 +395,7 @@ STAGES[425] = {
             sp(48254, 's425_jetpacks', spots=[[-2636.5, -881.0, -1780.5], [-2630.5, -881.0, -1778.5], [-2640.5, -881.0, -1775.5], [-2629.5, -880.8, -1788.5]], **STILL),
             sp(48255, 's425_rocketeers', spots=[[-2637.5, -881.0, -1775.5], [-2643.5, -881.0, -1774.5]], aggro=True),
         ]),
-        tr('rocket', 'activated:48254', [{'push': 'actor', 'wl': BLIMP, 'dy': 26}], repeat=True),
+        tr('rocket', 'activated:48254', [{'push': 'actor', 'wl': BLIMP, 'dy': 29}], repeat=True),
         tr('again', 'retry:1758', [{'despawn': 's425_stabilizers'}, STABILIZERS], repeat=True),
         tr('overload', 'activated:18235', [adv(1758, 4), {'kill': 's425_blimp'}, adv(1737), {'despawn': 's425_stabilizers'}],
            window={'need': 4, 'ms': 11000}),
@@ -371,7 +406,7 @@ BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center C
               '1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). "Free the imprisoned farmers (hack the control panel); get the farmers past the guards (follow Hycrest Farmers and '
               'protect them from incoming 4k health Dominion Shocktroopers); destroy the Chua War Blimp by overloading the Balance Stabilizer - grab one of the jetpacks, wait for the others on top, interact with four stabilizers by tapping the key four times in 10 seconds" (' + ML + '). '
               'The client offers the one panel only while 208 is active and the stabilizers only while 1758 is (Prerequisites 19667 and 20749), so 1758 opens with the blimp and its 11 s start again when they run out, with new stabilizers if some had been used (guess); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). '
-              'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the Shocktroopers and the farmers\' way are where the archived Jabbithole database saw them (reference); the blimp is at WL49634 (derived), at the height that puts its deck under the stabilizers (derived: its model).')
+              'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the guards and the farmers\' way are where the archived Jabbithole database saw them (reference); that three guards walk each of the three lines of sightings as a patrol is a guess. The blimp is over WL49634 (derived), at the height that puts the top of its hull under the stabilizers, and a Platform unit, which one can stand on (derived: its model).')
 
 # 426 Breach of Protocol ------------------------------------------------------------------------------------------------------------------------
 STAGES[426] = {
@@ -693,6 +728,8 @@ def call(line, by, ms=None):
 
 
 SAID = {  # stage -> trigger -> what it says besides what it does
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=97s (Millithea), t=214s (Prema), t=216s (Ayita)
+    420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), call(444044, AYITA, 2500)]},
     425: {'blimp': [call(456354, LYSION)], 'overload': [call(456355, LYSION)]},
     426: {'ambush': [say(466975, 48373, 1200)]},
     427: {'perpetrators': [say([465496, 465498], 27148, 1500), say([465499, 465501], 27148, 9000)]},
@@ -1053,11 +1090,7 @@ def kits():
 ON_THE_FLOOR = {
     '418/dawson/i_dawson/0': [[-2528.9, -925.82, -1187.4]],
     '418/dawson/i_vesna/1': [[-2524.3, -925.82, -1186.9]],
-    '420/sites/s420_a_guards/0': [[-2468.3, -928.16, -1445.8], [-2473.3, -928.02, -1440.8], [-2479.6, -925.2, -1445.1], [-2473.3, -928.93, -1450.8]],
     '420/farmer/s420_farmer/0': [[-2511.3, -918.51, -1678.2]],
-    '420/sites/s420_b_guards/1': [[-2271.9, -924.67, -1371.5], [-2281.9, -924.76, -1371.0]],
-    '420/sites/s420_b_guards/2': [[-2268.9, -924.81, -1379.0]],
-    '420/millithea/s420_millithea/0': [[-2268.9, -924.81, -1382.0]],
     '421/lab/s421_scientists/0': [[-2368.9, -925.03, -1463.5], [-2386.87, -923.87, -1455.11], [-2386.9, -924.07, -1474.4]],
     '422/parts/s422_patrol_b/3': [[-2358.84, -923.58, -1294.67], [-2362.84, -923.71, -1290.67], [-2366.84, -923.31, -1294.67], [-2361.8, -923.05, -1298.7]],
     '423/start/s423_miller/2': [[-2340.0, -927.24, -1502.9], [-2340.5, -927.24, -1501.4], [-2342.0, -927.24, -1502.9], [-2340.5, -927.24, -1504.4]],
@@ -1067,8 +1100,6 @@ ON_THE_FLOOR = {
     '424/agent/s424_fia/0': [[-2400.0, -868.12, -1992.3]],
     '424/w2/s424_w2/1': [[-2393.72, -868.11, -1997.02], [-2404.7, -868.14, -1990.7], [-2404.22, -868.26, -2003.08]],
     '424/w1/s424_w1/1': [[-2393.72, -868.11, -1997.02], [-2404.7, -868.14, -1990.7], [-2404.22, -868.26, -2003.08]],
-    '425/cells/s425_guards0/2': [[-2677.03, -880.8, -1759.21], [-2681.03, -880.81, -1755.21], [-2685.03, -880.75, -1759.21], [-2680.3, -880.86, -1764.5]],
-    '425/p3/s425_guards3/1': [[-2631.5, -880.56, -1788.5], [-2626.5, -879.12, -1797.5], [-2618.5, -878.5, -1798.5], [-2608.5, -881.0, -1776.5]],
     '425/cells/s425_farmers/0': [[-2668.03, -880.88, -1769.21], [-2671.03, -880.88, -1766.21], [-2674.03, -880.88, -1769.21], [-2669.7, -880.88, -1773.0]],
     '425/freed/s425_rebels/1': [[-2668.03, -880.88, -1769.21], [-2671.0, -880.87, -1765.9], [-2673.46, -880.88, -1767.45], [-2673.46, -880.88, -1770.97],
         [-2670.1, -880.88, -1772.6]],
@@ -1187,7 +1218,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'succeed_with'):
+        for key in ('may_fail', 'retry', 'succeed_with', 'script_only'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):

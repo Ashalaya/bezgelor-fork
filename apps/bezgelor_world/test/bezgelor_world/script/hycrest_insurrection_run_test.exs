@@ -69,6 +69,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp running?(zone, id), do: match?(%{status: :active}, event(zone, id))
   defp live(zone, id), do: zone |> creatures_of(id, @barn, 3_000.0) |> Enum.filter(&(&1.ai.state != :dead))
   defp kill_all(zone, player, id), do: for(c <- live(zone, id), do: damage(zone, c.entity.guid, player, @sturdy))
+  defp distance({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
   defp go_to(zone, guid, pos), do: Instance.update_entity(zone, guid, &%{&1 | position: pos})
   defp mount_of({world, instance}, guid), do: get_in(:sys.get_state(Instance.via_tuple(world, instance)).player_info, [guid, :mount])
   defp stage(zone, ev), do: Instance.scripts(zone, {:signal_maps, "stage", %{event: ev}})
@@ -164,6 +165,48 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
         first = Enum.at(Stage.stage(ev)["triggers"], 0)
         if first["on"] == "start", do: assert(eventually(fn -> creatures_of(zone, hd(List.wrap(hd(first["do"])["spawn"])), @barn, 3_000.0) != [] end, 3_000), "stage #{ev} spawned nothing")
+      end
+    end
+
+    # The client offers no press for Prema (no activate spell, no prerequisite), so a captive counts when her guards are down.
+    test "The Farmer's Daughter: each captive stands among her guards at one of three places, and is free when they are down" do
+      zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 420)
+      assert eventually(fn -> status_of(zone, 420, 1731) == :active end, 3_000)
+      assert live(zone, 49_490) == [] and live(zone, 17_772) == []
+      adv(zone, 420, 1731)
+      assert eventually(fn -> status_of(zone, 420, 201) == :active end, 3_000)
+
+      for {captive, guard, guards} <- [{49_490, 51_026, 3}, {17_772, 18_509, 1}] do
+        assert eventually(fn -> length(live(zone, captive)) == 1 and length(live(zone, guard)) == guards end, 3_000), "#{captive}: #{inspect(script_errors(zone), limit: 3)}"
+        [at] = positions_of(zone, captive)
+        for g <- positions_of(zone, guard), do: assert(distance(at, g) < 12.0, "the guards of #{captive} stand elsewhere")
+      end
+
+      # a talk to her while the guards stand frees nobody
+      [maid] = live(zone, 49_490)
+      go_to(zone, player, maid.entity.position)
+      Instance.entity_interact(zone, player, maid.entity.guid)
+      Instance.activate_unit(zone, player, maid.entity.guid, :plain)
+      Process.sleep(200)
+      assert count_of(zone, 420, 201) == 0
+
+      kill_all(zone, player, 51_026)
+      assert eventually(fn -> count_of(zone, 420, 201) == 1 end, 3_000)
+      assert length(live(zone, 49_490)) == 1 and status_of(zone, 420, 201) == :active
+      kill_all(zone, player, 18_509)
+      assert eventually(fn -> running?(zone, 445) end, 3_000), "the stage did not end: #{inspect(script_errors(zone), limit: 3)}"
+    end
+
+    test "The Farmer's Daughter: every place of a captive has its guards, away from the houses" do
+      triggers = Stage.stage(420)["triggers"]
+      drawn = for %{"on" => "done:1731", "do" => verbs} <- triggers, %{"signal" => names} <- verbs, do: names
+      assert Enum.map(drawn, &length/1) == [3, 3]
+
+      for names <- drawn, name <- names do
+        assert [%{"do" => [%{"spots" => [at]}, %{"spots" => guards}]}] = Stage.matching(420, "signal:" <> name)
+        for g <- guards, do: assert(distance(List.to_tuple(at), List.to_tuple(g)) >= 3.0 and distance(List.to_tuple(at), List.to_tuple(g)) < 12.0)
       end
     end
 
@@ -435,7 +478,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       stage(zone, 425)
       assert eventually(fn -> length(live(zone, 48_141)) == 1 and length(live(zone, 17_992)) == 1 end, 3_000)
       assert offered?(zone, player, 48_141)
-      for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+      for id <- [17_858, 17_859, 49_122], do: kill_all(zone, player, id)
 
       adv(zone, 425, 208)
       assert eventually(fn -> status_of(zone, 425, 208) == :succeeded and live(zone, 18_236) != [] end, 3_000)
@@ -445,8 +488,10 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       refute offered?(zone, player, 48_141)
 
       for n <- 1..3 do
-        assert eventually(fn -> length(live(zone, 17_857) ++ live(zone, 17_858)) == 4 end, 3_000), "guards #{n}"
-        for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+        guards = fn -> Enum.flat_map([17_857, 17_858, 17_859], &live(zone, &1)) end
+        assert eventually(fn -> length(guards.()) == 3 end, 3_000), "guards #{n}"
+        assert Enum.all?(guards.(), &(length(&1.ai.patrol_waypoints) >= 4)), "patrol #{n} walks"
+        for id <- [17_857, 17_858, 17_859], do: kill_all(zone, player, id)
         assert eventually(fn -> count_of(zone, 425, 1736) == n end, 3_000), "group #{n} does not count: #{count_of(zone, 425, 1736)}"
       end
 
@@ -455,6 +500,16 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> length(live(zone, 18_235)) == 4 and live(zone, 18_214) != [] and length(live(zone, 48_254)) == 4 end, 3_000), "the blimp stands: #{inspect(script_errors(zone), limit: 2)}"
       used(zone, player, 48_254)
       assert_action(zone, {:push, ^player, {_, _, _}})
+      [{bx, y, bz}] = for {_, {:push, ^player, to}} <- actions(zone), do: to
+
+      # The blimp is a Platform, and the client sends the position of a player who stands on it relative to it.
+      [blimp] = live(zone, 18_214)
+      assert blimp.spawn_def.entity_type == 11 and blimp.spawn_def.keep_height
+      {_, by, _} = blimp.entity.position
+      assert {:ok, {wx, wy, wz}} = Instance.platform_to_world(zone, blimp.entity.guid, {0.0, 28.9, 0.0})
+      assert_in_delta wy, by + 28.9, 0.01
+      assert abs(wx - bx) < 0.1 and abs(wz - bz) < 0.1 and y > wy, "the jetpack ends above the hull"
+      assert Instance.platform_to_world(zone, hd(live(zone, 18_235)).entity.guid, {0.0, 0.0, 0.0}) == :error
 
       assert status_of(zone, 425, 1758) == :active
       [s1, s2, s3, s4] = Enum.map(live(zone, 18_235), & &1.entity.guid)

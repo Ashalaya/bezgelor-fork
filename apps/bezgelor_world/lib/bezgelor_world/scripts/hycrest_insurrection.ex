@@ -700,7 +700,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: [])
+        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ sent_as(v)
         {:spawn, id, pos, Map.new(opts)}
       end)
 
@@ -714,7 +714,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
         (if flags == %{}, do: [], else: [{:set_flags, ref, flags}]) ++
           (if v["hp"], do: [{:set_max_health, ref, v["hp"]}], else: []) ++
           (if v["scale"], do: [{:set_damage_scale, ref, v["scale"] / 1}], else: []) ++
-          (if v["no_attack"], do: [{:auto_attack, ref, false}], else: [])
+          (if v["no_attack"], do: [{:auto_attack, ref, false}], else: []) ++
+          (if way = v["patrol"], do: [{:patrol, ref, Enum.map(way, &Stage.position/1), mode: :back_and_forth}], else: [])
       else
         []
       end
@@ -757,6 +758,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"line" => _, "ms" => ms} = v, s, event, _ctx, _actor, _depth), do: {[{:timer, {:line, event, v}, ms}], s}
   defp verb(%{"line" => _} = v, s, _event, ctx, _actor, _depth), do: {Council.speak(v, ctx), s}
 
+  defp verb(%{"signal" => [_ | _] = names}, s, event, ctx, actor, depth), do: verb(%{"signal" => Enum.random(names)}, s, event, ctx, actor, depth)
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 
   defp verb(%{"cast" => group, "spell" => spell} = v, s, _event, _ctx, _actor, _depth) do
@@ -826,6 +828,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # A spawn's turn, in degrees in the data. `pitch` tips the unit: a door that leans with the wall it is set into.
   defp turn(v), do: for({key, opt} <- [{"yaw", :yaw}, {"pitch", :pitch}], do: {opt, (v[key] || 0) * :math.pi() / 180})
+
+  # A unit that is not set down on the ground (`keep_height`), and a platform one can stand on (`type` 11).
+  defp sent_as(v), do: if(v["keep_height"], do: [keep_height: true], else: []) ++ if(v["type"], do: [entity_type: v["type"]], else: [])
 
   defp log(s, event, what) do
     Logger.debug("[Adventure] #{event}: #{what}")
