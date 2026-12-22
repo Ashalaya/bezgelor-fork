@@ -27536,7 +27536,7 @@
    "not_built": [
     "proto_plunge"
    ],
-   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as Bev-O-Rage, Slimy Feast and Hut-Hut and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn.",
+   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as the boss rooms with Hut-Hut last; Bev-O-Rage and Slimy Feast come in either order (reference, a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA: Elemental Hospital, Slimy Feast, the Prototentiary, Bev-O-Rage at 23:46, the Petting Zoo, Hut-Hut at 35:26) and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn.",
    "provenance": "guess"
   },
   "lobby": {
@@ -27563,6 +27563,7 @@
   "transfer": {
    "loot_ms": 20000,
    "arrive_ms": 6000,
+      "ring_m": 10,
    "turnstiles": [
     3271,
     3272,
@@ -27571,7 +27572,7 @@
     3275
    ],
    "provenance": "guess",
-   "basis": "Between rooms the retail group clicked a Protogames Teleporter (Creature2 62475) or a Teleporter Pad (67928) for \"Go to the Next Event!\" (the turnstile objectives 3271-3281, derived); neither is captured. After a room is done and the loot is taken (20 s) the script puts the group at the next room's start and begins it 6 s later (guess, the same as Protogames Academy)"
+   "basis": "Between rooms the retail group clicked a Protogames Teleporter (Creature2 62475) or a Teleporter Pad (67928) for \"Go to the Next Event!\" (the turnstile objectives 3271-3281, derived); neither is captured. After a room is done and the loot is taken (20 s) the script puts the group at the next room's start (guess). The room begins when a living player steps out of the starter ring (reference: \"someone ran out of the circle and started it\", a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44; the ring is also in the 2015-03-03 patch notes, \"Players now respawn inside of the starter ring upon a wipe\"), checked from 6 s after arrival (guess); the ring's 10 m radius (`ring_m`) is a guess"
   },
   "exit_ms": 15000
  },

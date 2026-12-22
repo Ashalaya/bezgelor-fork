@@ -16953,13 +16953,17 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
 - **Damage scale 0.08.** Basis: #169. Status: designed.
 - **Soft enrage after 10 minutes (damage scale x3) on every boss.** Basis: guess (no source; the longest optional time of a
   room is Chronophobia's 10 minutes). Where: `enrage`. Status: guess.
-- **The run: rooms 2, 4, 6 are Bev-O-Rage, Slimy Feast and Hut-Hut; rooms 1, 3, 5 are three distinct draws from the seven
-  built event rooms; Proto-Plunge is not drawn.** Basis: reference for "6 rooms, 1/3/5 random" and "randomly selected event
-  rooms" ([D4]), derived for the three boss slots ("Boss 1/2/3 Medal Holder", 4660-4662), reference for Hut-Hut being the
-  final boss; the assignment is a guess. Where: `routes.order`, `Scripts.UltimateProtogames.plan/1`. Status: guess.
-- **Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room), the room
-  begins 6 s later; the turnstile objectives 3271-3275 count the transfers.** Basis: guess (the teleporters are not
-  captured; the same as the Academy). Where: `routes.transfer`. Status: guess.
+- **The run: rooms 2 and 4 are Bev-O-Rage and Slimy Feast in either order, room 6 is Hut-Hut; rooms 1, 3, 5 are three
+  distinct draws from the seven built event rooms; Proto-Plunge is not drawn.** Basis: reference for "6 rooms, 1/3/5 random"
+  and "randomly selected event rooms" ([D4]), derived for the three boss slots ("Boss 1/2/3 Medal Holder", 4660-4662),
+  reference for Hut-Hut being the final boss, reference for Slimy Feast before Bev-O-Rage in one run (a 2016 run,
+  https://www.youtube.com/watch?v=eZsj02Rm_NA, Bev-O-Rage at 23:46); that the two are drawn is a guess. Where: `routes.order`, `Scripts.UltimateProtogames.plan/1`. Status: guess.
+- **Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room); the room
+  begins when a living player steps out of the starter ring (10 m around the start), checked from 6 s after arrival; the
+  turnstile objectives 3271-3275 count the transfers.** Basis: reference for the ring starting the room ("someone ran out
+  of the circle and started it", https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44), guess for the rest (the
+  teleporters are not captured; the 10 m radius). Where: `routes.transfer`, `Scripts.UltimateProtogames.left_ring?/2`.
+  Status: guess.
 - **A room that fails (the Derby's 180 s, the marauders' 300 s) does not end the run; it gives no points.** Basis: guess.
   Status: guess.
 - **A wipe: the group is put back at the room's start 15 s after the last player died.** Basis: reference for the rule

@@ -8103,8 +8103,8 @@ The guesses and the values still to tune:
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | Vindicator Cyros (22461, level 24) stands 12.8 m in front of the Harbinger, and one group of three Truthbound (Initiate 23381, Vindicator 23383, Evocator 233... | guess |
 | Ultimate Protogames (dungeon, Level 1 and 2) | Boss health (one difficulty): Hut-Hut 2,400,000; Bev-O-Rage 2,538,856; Slimy Feast 2,500,014; Elemental Master 1,302,657; Warden 830,314; Mondo's Monstrosity... | reference / guess (untuned: Level 3, #250) |
 | Ultimate Protogames (dungeon, Level 1 and 2) | Soft enrage after 10 minutes (damage scale x3) on every boss. | guess |
-| Ultimate Protogames (dungeon, Level 1 and 2) | The run: rooms 2, 4, 6 are Bev-O-Rage, Slimy Feast and Hut-Hut; rooms 1, 3, 5 are three distinct draws from the seven built event rooms; Proto-Plunge is not ... | guess |
-| Ultimate Protogames (dungeon, Level 1 and 2) | Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room), the room begins 6 s later; the turnstile objectiv... | guess |
+| Ultimate Protogames (dungeon, Level 1 and 2) | The run: rooms 2 and 4 are Bev-O-Rage and Slimy Feast in either order, room 6 is Hut-Hut; rooms 1, 3, 5 are three distinct draws from the seven built event r... | guess |
+| Ultimate Protogames (dungeon, Level 1 and 2) | Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room); the room begins when a living player steps out of... | guess |
 | Ultimate Protogames (dungeon, Level 1 and 2) | A room that fails (the Derby's 180 s, the marauders' 300 s) does not end the run; it gives no points. | guess |
 | Ultimate Protogames (dungeon, Level 1 and 2) | A wipe: the group is put back at the room's start 15 s after the last player died. | guess |
 | Ultimate Protogames (dungeon, Level 1 and 2) | Medal points: room 1000, boss room 1500, optional 500, challenge 250; bronze 6500, silver 10000, gold 14000. | guess |
