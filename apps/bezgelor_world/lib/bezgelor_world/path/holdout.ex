@@ -155,6 +155,18 @@ defmodule BezgelorWorld.Path.Holdout do
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
   end
 
+  @doc """
+  Where a wave's attackers without a point of their own come in round (`positions/4`): one of the points its record
+  names for the whole wave, drawn each time it is asked, else the holdout's place.
+  """
+  @spec entrance(map(), non_neg_integer(), {number(), number(), number()}) :: {number(), number(), number()}
+  def entrance(plan, wave_index, place) do
+    case Enum.at(plan.waves, wave_index) do
+      %{one_of: [_ | _] = points} -> Enum.random(points)
+      _ -> place
+    end
+  end
+
   @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
   def wave_delay_ms(plan, wave_index) do
     case Enum.at(plan.waves, wave_index) do

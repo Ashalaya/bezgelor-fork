@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
     * the plan's ring lies on the ground and its lines are said while it runs;
-    * its attackers can come from points of their own, and a while after their wave is announced;
+    * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
+      (`Holdout.entrance/3`), and a while after their wave is announced;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
@@ -181,8 +182,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # in at the place).
   defp farthest_point(%{position: {px, _, pz}, waves: waves}) do
     for(
-      %{from: from} <- waves,
-      point <- from,
+      %{from: from} = wave <- waves,
+      point <- from ++ Map.get(wave, :one_of, []),
       point != nil,
       {x, z} <- on_ground(point),
       do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
@@ -396,7 +397,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       now = now(ctx)
       row = Holdout.row(s.plan, s.wave)
       attackers = for {c, _} = a <- Holdout.attackers(s.plan, row), attackable?(c, s, ctx), do: a
-      ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
+      entrance = Holdout.entrance(s.plan, row, s.position)
+      ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
       spawns =
         for {{creature, point}, place} <- Enum.zip(attackers, ring),
@@ -458,7 +460,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     {:spawn, creature, {x, y, z}, own_level(%{tag: :wave, ground: true}, creature)}
   end
 
-  # (a quest's come in beside its place, at its height: the terrain can lie under the floor of a building)
+  # (a quest's come in beside its place, or the point drawn for the wave, at its height: the terrain can lie under the
+  # floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
     {:spawn, creature, place, own_level(%{tag: :wave, aggro: soldier?, ground: soldier?}, creature)}

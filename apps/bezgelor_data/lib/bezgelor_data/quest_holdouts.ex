@@ -18,10 +18,13 @@ defmodule BezgelorData.QuestHoldouts do
   In a record:
 
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
-      (4853) are fought round the consoles they start with, the marker is the building's entrance;
+      (4853) are fought round the consoles they start with, the marker is the building's entrance. A step without a
+      marker ("Terminated!", 5696) has its `world` in the record too;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
-      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A wave's `one_of` names
+      points one of which is drawn when it comes: all its attackers without a point of their own come in round that one
+      ("Terminated!": each wave whole from one of ten);
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -53,7 +56,8 @@ defmodule BezgelorData.QuestHoldouts do
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
   wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place). `at_marker?`: is the place the one the step marks on the map?
+  ground) or `{x, y, z}`, or nil (at the place, or at the point drawn from the wave's `one_of` when that is not empty).
+  `at_marker?`: is the place the one the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -76,6 +80,7 @@ defmodule BezgelorData.QuestHoldouts do
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
               from: [{float(), float()} | {float(), float(), float()} | nil],
+              one_of: [{float(), float(), float()}],
               delay_ms: non_neg_integer()
             }
           ],
@@ -191,8 +196,8 @@ defmodule BezgelorData.QuestHoldouts do
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
          {:ok, event} <- Store.get(:path_soldier_events, objective.data),
-         {:ok, marker} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
-      [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
+         {:ok, marked_world, marked_place} <- marker(objective, r) do
+      [x, y, z] = r["place"] || marked_place
 
       %{
         objective_id: objective_id,
@@ -203,7 +208,7 @@ defmodule BezgelorData.QuestHoldouts do
         initial_spawn_time: event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
         max_event_time: event.maxEventTime,
-        world: marker.worldId,
+        world: marked_world,
         position: {x / 1, y / 1, z / 1},
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
@@ -225,6 +230,15 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
+  # The world and the place of the step's marker; the record's own for a step without one.
+  defp marker(objective, r) do
+    case Store.get_world_location(objective.worldLocationsIdIndicator00) do
+      {:ok, m} -> {:ok, m.worldId, [m.position0, m.position1, m.position2]}
+      _ when is_map_key(r, "world") and is_map_key(r, "place") -> {:ok, r["world"], r["place"]}
+      _ -> nil
+    end
+  end
+
   defp wave(spawns, i, points) when is_list(spawns), do: wave(%{"spawns" => spawns}, i, points)
 
   defp wave(%{"spawns" => spawns} = wave, i, points) do
@@ -233,6 +247,7 @@ defmodule BezgelorData.QuestHoldouts do
       boss: false,
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
       from: for([_creature, count | point] <- spawns, _ <- 1..count//1, do: point(point, points)),
+      one_of: for(name <- wave["one_of"] || [], do: point([name], points)),
       delay_ms: wave["delay_ms"] || 0
     }
   end

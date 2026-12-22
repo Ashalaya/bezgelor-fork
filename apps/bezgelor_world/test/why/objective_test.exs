@@ -78,11 +78,12 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
 
-      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
+      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles, and nothing for "Terminated!")
       place =
         case holdout.objective_id do
           6751 -> "at Exo-Lab Door Control Console 1."
           6852 -> "at Exo-Lab Door Control Console 2."
+          8494 -> "at Eldan Power Controller."
           _ -> "at the place marked on your map."
         end
 

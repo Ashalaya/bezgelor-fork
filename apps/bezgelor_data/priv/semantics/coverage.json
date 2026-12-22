@@ -4937,8 +4937,8 @@
       "handled": 151,
       "routes": {
         "event": 1,
-        "public_event": 136,
-        "quest_script": 12,
+        "public_event": 135,
+        "quest_script": 13,
         "spell_effect": 1,
         "undriven": 1
       },

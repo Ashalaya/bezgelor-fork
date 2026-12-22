@@ -2065,9 +2065,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `unserved?/1` below); the marker stands in then.
 
   A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous Dusk",
-  "Gallow's Departed", the two of "Last One In, Shut the Door", "The Lifeblood Pool" and "Striking Morale") has no
-  stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name a holdout
-  (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have a record.
+  "Gallow's Departed", the two of "Last One In, Shut the Door", "The Lifeblood Pool", "Striking Morale" and
+  "Terminated!") has no stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most
+  likely name a holdout (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here
+  until they have a record.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
@@ -2229,10 +2230,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   would begin. Objectives with a marker keep `event_stand_in?/1`, which asks
   only for a definition: a quest outside a dungeon that names the dungeon's
   event (20 of the 24 defined ones) is completed by the run, not by walking
-  to its entrance.
+  to its entrance. A holdout the server runs (`BezgelorData.QuestHoldouts`,
+  "Terminated!") is not one either: lasting it does the step.
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id)) and
       event_use_units(objective) == [] and not event_runs_for_quest?(objective)
   end
 

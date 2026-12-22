@@ -4264,7 +4264,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and the connection keeps it in a hidden set the creature view sync honours,
   only while nothing can use it: no unfinished objective in their log, no open
   path mission target, no quest it gives that they have not taken, no unfinished
-  quest holdout that starts with it (the consoles of 4853, the charge of 6900), and no active
+  quest holdout that starts with it (the consoles of 4853, the charge of 6900), no console of
+  "Terminated!" (5696, `PlayerQuests.kept_when_used?/1`: they stay in the recording), and no active
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
@@ -5889,6 +5890,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the quest is achieved.
   Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `designed_scenery.json`. Status: designed
   (the designed points), the rest from the client and the recording.
+- **Quest holdout "Terminated!" (2026-12-22, #1479):** the defence of the Eldan Power Controller in Exo-Lab 79 (5696, step
+  8494, event 172, Deradune) runs as the quest holdouts above. The step has no marker, and using the controller did it
+  together with its own step until then (`ObjectiveRules.paired_event?/1`): no enemy came.
+  - From the client: the kind (Timed: won by lasting 120 s), the first wave's delay (4 s), the time between waves (20 s),
+    the one wave row, and the looks of the two consoles once done (Creature2 24931, gate 8346; 24934, gate 12091):
+    reference.
+  - From the recording ([PrimevalWolf, WildStar Beta part 26, 2014-05-19](https://www.youtube.com/watch?v=34LijLN-4-A&t=1405),
+    23:25 to 25:30, the beta, read at 4 frames a second): using the controller starts it; the clock runs 2:00 and it ends
+    in "VICTORY! You defended yourself for 2:00"; nine waves of four Hillscourge Pests of level 9 with 1.1k health, the
+    next one 7.75 to 8.5 s after the last attacker of the one before died, eight times (the pause is 8 s): reference.
+  - The Pest is 24232, described "Q5695 Holdout": 5695 is the quest before this one and has no holdout, and no other row
+    of that name is described as one here: derived. The place is the captured flag unit 41162 in the middle of the hall,
+    1 m from WorldLocation2 18489: derived.
+  - Each wave comes whole from one point. On the recording's minimap the nine waves come from 18501, 18499, 18499, 18502,
+    18484, 18500, 18501, 18481 and 18480, rows of WorldLocation2 round the controller that no other table names (0.7 to
+    7.7 m off, which is what the reading allows): derived. One point comes twice in a row, and another player's defence
+    in the same recording (13:17 to 14:08) has another order, so the point is taken as drawn. In a record: a wave's
+    `one_of`.
+  - Designed: that each of the ten rows (18480 to 18484, 18498 to 18502) is as likely as the others at every wave, the
+    three not seen (18482, 18483, 18498) among them.
+  - The two consoles stay in view once used, as the recording shows (`PlayerQuests.kept_when_used?/1`): reference.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the draw),
+  the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

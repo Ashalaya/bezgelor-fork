@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
-  who walks to the root and works there while it is fought, and runs off afterwards.
+  who walks to the root and works there while it is fought, and runs off afterwards. "Terminated!" (5696, Deradune,
+  #1479) has no marker: it is fought at the console that starts it, and each wave comes whole from one of ten points.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -66,12 +67,22 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @guardian 33_230
   @demetra 33_061
   # Attackers whose own row names no quest, and where the client's tables name them in that quest
-  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  @described_elsewhere %{
+    {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
+    {5696, 24_232} => "Creature2 24232, Q5695 Holdout: the quest before it, which has no holdout"
+  }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  # "Terminated!": the Eldan Power Controller that starts it, the Eldan Fail-Safe after it, the Hillscourge Pest
+  @terminated 5696
+  @terminated_step 8494
+  @controller 24_931
+  @fail_safe 24_934
+  @pest 24_232
+
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -96,6 +107,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @morale_step,
+               @terminated_step,
                @pool_step,
                @dusk_step
              ]
@@ -151,6 +163,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                type: 2
              } =
                QuestHoldouts.get(@morale_step)
+
+      assert %{
+               initial_spawn_time: 4_000,
+               max_time_between_waves: 20_000,
+               max_event_time: 120_000,
+               type: 2,
+               at_marker?: false,
+               world: 22
+             } =
+               QuestHoldouts.get(@terminated_step)
     end
 
     test "every world with a holdout runs the script" do
@@ -254,6 +276,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # further off than that.
       kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
       assert next_wave() == {85, 0}
+
       # (5 s here; the clock's 15 s are held, so nothing else brings it, and the kill has 10 s before the clock's
       # next wave would shorten the pause)
       assert_action(zone, {:timer, :wave, 5_000}, @patience)
@@ -953,6 +976,129 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert ending() == {107, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
       assert next_wave() == {107, 0}
+    end
+  end
+
+  describe "Terminated!" do
+    setup context, do: zone(context, 22)
+
+    # The recording (PrimevalWolf, part 26, from 23:25): the controller did the fight's step with its own before.
+    test "using the controller does its own step only and starts a holdout of 120 s of four Pests again and again",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = in_broodlab(zone, id)
+      controller = console(zone, @controller)
+      Instance.activate_unit(zone, guid, controller.entity.guid)
+      stop_clock(zone, 3_000)
+      assert %{event: 172} = status(await_packet(:server_path_soldier_holdout_status, @patience))
+      assert eventually(fn -> objectives(id, @terminated) == [1, 0, 0] end, @patience)
+
+      # (the event has one wave: its number is sent each time)
+      for _ <- 1..4 do
+        assert next_wave() == {172, 0}
+        kill(zone, pests(zone), guid)
+        assert objectives(id, @terminated) == [1, 0, 0]
+      end
+
+      assert Holdout.max_time_ms(QuestHoldouts.get(@terminated_step)) == 24_000
+      trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
+      assert ending() == {172, @success}
+      assert eventually(fn -> objectives(id, @terminated) == [1, 1, 0] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "each wave comes whole from one of the ten points, drawn as it comes" do
+      h = QuestHoldouts.get(@terminated_step)
+      assert Holdout.timed?(h) and Holdout.repeats?(h)
+      assert Holdout.clear_pause_ms(h) == 8_000
+
+      # (WorldLocation2 18480 to 18484 and 18498 to 18502, which no table names)
+      points =
+        for id <- Enum.concat(18_480..18_484, 18_498..18_502) do
+          {:ok, row} = Store.get_world_location(id)
+          assert row.worldId == h.world
+          {row.position0, row.position1, row.position2}
+        end
+
+      assert [%{one_of: from, spawns: [{@pest, 4}]}] = h.waves
+      assert length(from) == 10
+      for {a, b} <- Enum.zip(from, points), do: assert(distance(a, b) < 0.2)
+
+      drawn = for _ <- 1..500, uniq: true, do: Holdout.entrance(h, 0, h.position)
+      assert Enum.sort(drawn) == Enum.sort(from)
+
+      # (a wave without such points comes in at the place)
+      gate = QuestHoldouts.get(@gate_step)
+      assert Holdout.entrance(gate, 0, gate.position) == gate.position
+    end
+
+    test "a wave's four Pests come in together, at the point's height", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = in_broodlab(zone, id)
+      Instance.activate_unit(zone, guid, console(zone, @controller).entity.guid)
+      stop_clock(zone, 3_000)
+      [%{one_of: points}] = QuestHoldouts.get(@terminated_step).waves
+
+      for _ <- 1..3 do
+        assert next_wave() == {172, 0}
+        units = pests(zone)
+        radius = Holdout.spawn_radius(QuestHoldouts.get(@terminated_step)) + 0.5
+
+        assert Enum.any?(points, fn point ->
+                 Enum.all?(units, &(distance(&1.spawn_position, point) < radius))
+               end),
+               inspect(for u <- units, do: u.spawn_position)
+
+        kill(zone, units, guid)
+      end
+    end
+
+    test "both consoles stay in view once used", %{id: id, zone: zone} do
+      save(id, @terminated, 1, [1, 1, 0])
+      place = QuestHoldouts.get(@terminated_step).position
+
+      guid =
+        hardy(zone, connection(),
+          id: id,
+          position: place,
+          character: [level: 9, faction_id: 166],
+          health: 5_000_000
+        )
+
+      fail_safe = console(zone, @fail_safe)
+      Instance.player_moved(zone, guid, fail_safe.entity.position, nil)
+      Instance.activate_unit(zone, guid, fail_safe.entity.guid)
+      assert eventually(fn -> objectives(id, @terminated) == [1, 1, 1] end, @patience)
+      refute fail_safe.entity.guid in Instance.hidden_units(zone, guid)
+      refute console(zone, @controller).entity.guid in Instance.hidden_units(zone, guid)
+    end
+
+    test "the controller stays in view while and after its holdout is fought", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = in_broodlab(zone, id)
+      controller = console(zone, @controller)
+      Instance.activate_unit(zone, guid, controller.entity.guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {172, 0}
+      refute controller.entity.guid in Instance.hidden_units(zone, guid)
+      trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
+      assert eventually(fn -> objectives(id, @terminated) == [1, 1, 0] end, @patience)
+      refute controller.entity.guid in Instance.hidden_units(zone, guid)
+    end
+
+    test "a lost one starts again at the controller for who has used it", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = in_broodlab(zone, id)
+      Instance.activate_unit(zone, guid, console(zone, @controller).entity.guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {172, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {172, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      assert next_wave() == {172, 0}
     end
   end
 
@@ -2039,6 +2185,30 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     )
   end
 
+  # A Dominion player of "Terminated!" at the Eldan Power Controller, which they have not used.
+  defp in_broodlab(zone, id) do
+    save(id, @terminated, 1, [0, 0, 0])
+
+    hardy(zone, connection(),
+      id: id,
+      position: QuestHoldouts.get(@terminated_step).position,
+      character: [level: 9, faction_id: 166],
+      health: 5_000_000
+    )
+  end
+
+  defp console(zone, creature) do
+    [unit] = creatures_of(zone, creature, QuestHoldouts.get(@terminated_step).position, 60.0)
+    unit
+  end
+
+  # The four Pests of a wave, once all are there.
+  defp pests(zone) do
+    at = QuestHoldouts.get(@terminated_step).position
+    assert eventually(fn -> length(alive(zone, [@pest], at)) == 4 end, @patience)
+    alive(zone, [@pest], at)
+  end
+
   # The living attackers of the flag, once all `count` are there.
   defp morale_units(zone, count) do
     ids = [@conscript, @ensign, @cavalier, @heavy_ensign]
@@ -2311,16 +2481,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end)
   end
 
-  defp zone(_context) do
+  defp zone(_context, world \\ 51) do
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # The map scripts of world 51 as production binds them.
-    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+    # The map scripts of the world as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
     zone =
       start_zone(
-        world_id: 51,
+        world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: scripts
       )
