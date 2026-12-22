@@ -19339,7 +19339,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   fails while its step is open, the step succeeds (`Scripts.Winterfest.Batteries`), so the
   run moves on; `run.time_goals` makes a station whose goal failed not won. This is the Chain Store's
   pattern too (its count succeeds as 4539 fails). In the recordings a station whose clock ran out went on and lost only
-  its bonus, as all five stations a run draws now do (AutoMania, the Shop, the Doorbuster, the Bargain Basement; the
+  its bonus, as the four stations a run draws now do (the Shop, the Doorbuster, the Bargain Basement; the
   Ferris Wheel's clocks are its optional goals').
 - **Batteries Not Included (4581, 22 toybots)**. From the client: the 22 toybots (Creature2 68226), the Recharging
   Beam (Spell4 80344) and its caster's prerequisite "Battery Boost" (Spell4 80343), the toybots' recharged look
