@@ -2064,8 +2064,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   quest's, or an open-world event whose level is above the quest's (see
   `unserved?/1` below); the marker stands in then.
 
-  A step whose `data` is a holdout the server runs (one with a record in `BezgelorData.QuestHoldouts`, as "Defend the
-  Gate" has) has no stand-in:
+  A step whose `data` is a holdout the server runs (one with a record in `BezgelorData.QuestHoldouts`, as "Gallow's
+  Departed", "Ravenous Dusk" and "The Lifeblood Pool" have) has no stand-in:
   `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name a holdout
   (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have a record.
   """

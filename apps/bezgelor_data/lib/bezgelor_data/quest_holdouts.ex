@@ -20,10 +20,13 @@ defmodule BezgelorData.QuestHoldouts do
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
       (4853) are fought round the consoles they start with, the marker is the building's entrance;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
-      on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
+      on the terrain where that is at most 10 m from the place's height, else at the place's height; or `[x, y, z]`, at
+      its own `y`), else close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
+    * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`). With `"goes": true`
-      the unit used goes from the view of those who used it at the victory, else it stays;
+      the unit used can go from the view of those who used it at the victory, by the rule of every used unit; else it
+      stays;
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
@@ -67,7 +70,8 @@ defmodule BezgelorData.QuestHoldouts do
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
   wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place). `at_marker?`: is the place the one the step marks on the map?
+  terrain, or at the place's height where that is not near it) or `{x, y, z}`, or nil (at the place). `at_marker?`: is
+  the place the one the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -85,6 +89,7 @@ defmodule BezgelorData.QuestHoldouts do
           starter_goes?: boolean(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
+          levels: {pos_integer(), pos_integer()} | nil,
           waves: [
             %{
               wave: non_neg_integer(),
@@ -256,6 +261,7 @@ defmodule BezgelorData.QuestHoldouts do
         starter_goes?: r["start"]["goes"] == true,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
+        levels: levels(r["levels"]),
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         defend: defenders.creatures,
         defend_at: defenders.at,
@@ -377,6 +383,9 @@ defmodule BezgelorData.QuestHoldouts do
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
   defp on(%{"on" => "cleared", "wave" => wave}), do: {:cleared, wave - 1}
   defp on(l) when not is_map_key(l, "on"), do: :start
+
+  defp levels([lowest, highest]), do: {lowest, highest}
+  defp levels(nil), do: nil
 
   defp start(%{"on" => "accept"}), do: :accept
   defp start(%{"on" => "use", "creature_id" => creature_id}), do: {:use, creature_id}

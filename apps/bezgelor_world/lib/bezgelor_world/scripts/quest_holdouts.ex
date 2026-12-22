@@ -3,9 +3,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
   "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
-  "Recognition of Faith" when the Provisions are collected. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Recognition of Faith" when the Provisions are collected. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a
+  step at a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and
+  does the step for them when the last wave has come and every attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
@@ -234,7 +234,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # A point 10 m in front of a place, as a yaw faces (`CreatureCombat.script_face/4` takes it back to the yaw).
   defp front({x, y, z}, {yaw, _pitch, _roll}), do: {x - 10 * :math.sin(yaw), y, z - 10 * :math.cos(yaw)}
 
-  # Each line on a timer of its own (two of one text are both said); `to` are the players a Datachron call goes to.
+  # Each line on a timer of its own (two of one text are both said); `to` are the players a call or a panel goes to.
   defp lines(h, on, to) do
     for {%{on: ^on} = line, i} <- Enum.with_index(h.lines),
         do: {:timer, {:line, h.objective_id, i}, Holdout.scale(line.at_ms), Map.put(line, :to, to)}

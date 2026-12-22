@@ -160,8 +160,8 @@ defmodule BezgelorWorld.Script.Actions do
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
       guardian smashed)
-    * `{:spent, player, unit}` - the unit goes from the player's view when they used it and it has nothing left for
-      them, as it does at a use (a step done since then can have been the last)
+    * `{:spent, player, unit}` - the unit can go from the player's view, by the rule of a use: they used it, that use
+      still counts and it has nothing left for them (a step done since then can have been the last)
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)

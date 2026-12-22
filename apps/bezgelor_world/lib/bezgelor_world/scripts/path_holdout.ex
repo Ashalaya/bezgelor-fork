@@ -226,7 +226,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp cleared_lines(_s), do: []
 
-  # A line said, or a Datachron call (`message`) to those who take part now.
+  # A line said, or a Datachron call (`message`) or story panel (`panel`) to those who take part now.
   defp say(line, s), do: QuestHoldouts.say(Map.put(line, :to, MapSet.to_list(s.participants)))
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
@@ -533,20 +533,27 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # From its record's point.
-  defp spawn_attacker(_s, creature, {_x, _y, _z} = point, _place),
-    do: {:spawn, creature, point, own_level(%{tag: :wave}, creature)}
+  defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place),
+    do: {:spawn, creature, point, attacker_level(%{tag: :wave}, creature, s.plan)}
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
   defp spawn_attacker(s, creature, {x, z}, _place) do
     {_, y, _} = s.position
-    {:spawn, creature, {x, y, z}, own_level(%{tag: :wave, ground: true}, creature)}
+    {:spawn, creature, {x, y, z}, attacker_level(%{tag: :wave, ground: true}, creature, s.plan)}
   end
 
   # (a quest's come in beside its place, at its height: the terrain can lie under the floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
-    {:spawn, creature, place, own_level(%{tag: :wave, aggro: soldier?, ground: soldier?}, creature)}
+    opts = %{tag: :wave, aggro: soldier?, ground: soldier?}
+    {:spawn, creature, place, attacker_level(opts, creature, s.plan)}
   end
+
+  # In the levels a quest's record gives its attackers, else in those of their rows.
+  defp attacker_level(opts, _creature, %{levels: {lowest, highest}}),
+    do: Map.put(opts, :level, Enum.random(lowest..highest))
+
+  defp attacker_level(opts, creature, _plan), do: own_level(opts, creature)
 
   # Can a participant attack the creature? The data tags a wave's creatures by the mission's description, and
   # some are the faction's own people (mission 662's only attacker, "Tempest Refuge Militia", is an Exile NPC

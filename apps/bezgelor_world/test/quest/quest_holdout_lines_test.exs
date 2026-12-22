@@ -43,8 +43,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
 
   setup do
     id = 99_000 + 10 * System.unique_integer([:positive])
-    MemoryStore.reset(id)
-    on_exit(fn -> MemoryStore.reset(id) end)
+    for i <- 0..1, do: MemoryStore.reset(id + i)
+    on_exit(fn -> for i <- 0..1, do: MemoryStore.reset(id + i) end)
     world_id = 975_000 + System.unique_integer([:positive])
     zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Starter, nil}])
     Application.put_env(:bezgelor_world, :holdout_time_scale, 0.05)
@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     zone: zone
   } do
     guid = ready(zone, id)
-    run(zone, record(), guid)
+    run(zone, record(), [guid])
 
     for speaker <- [@first, @second] do
       assert eventually(fn -> said?(zone, speaker, @assistance) end, @patience), "#{speaker}"
@@ -76,15 +76,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
   end
 
   test "a CommunicatorMessages row is the Datachron call to who takes part", %{id: id, zone: zone} do
-    guid = ready(zone, id)
-    run(zone, record(), guid)
+    both = Enum.sort([ready(zone, id), ready(zone, id + 1)])
+    run(zone, record(), both)
     assert await_call(@call)
-    assert Enum.any?(actions(zone), &match?({_, {:talking_head, [^guid], {:message, @call}}}, &1))
+    assert [to] = for({_, {:talking_head, to, {:message, @call}}} <- actions(zone), do: to)
+    assert Enum.sort(to) == both
   end
 
   test "a story panel is shown to who takes part, for 5 s", %{id: id, zone: zone} do
-    guid = ready(zone, id)
-    run(zone, record(), guid)
+    both = Enum.sort([ready(zone, id), ready(zone, id + 1)])
+    run(zone, record(), both)
     reader = PacketReader.new(await_packet(:server_story_panel_custom_show, @patience))
 
     # the text, a random line, no actors, a sound; then the window (1: Default), its time and its style
@@ -96,7 +97,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
 
     assert fields == [@panel, 0, 0, 0, 1, 5_000, 0]
 
-    assert Enum.any?(actions(zone), &match?({_, {:packet, [^guid], %{text_id: @panel}}}, &1))
+    assert [to] = for({_, {:packet, to, %{text_id: @panel}}} <- actions(zone), do: to)
+    assert Enum.sort(to) == both
+  end
+
+  test "the attackers come at the levels of the record, else at those of their rows", %{
+    id: id,
+    zone: zone
+  } do
+    # (a level its row cannot give)
+    assert BezgelorWorld.CreatureProperties.level(@attacker) > 3
+    guid = ready(zone, id)
+    run(zone, Map.put(record(), "levels", [3, 3]), [guid])
+    came = fn -> List.first(creatures_of(zone, @attacker, @place)) end
+    assert %{entity: %{level: 3}} = eventually(came, @patience)
+    assert QuestHoldouts.from_record(record()).levels == nil
   end
 
   defp record do
@@ -157,12 +172,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     guid
   end
 
-  defp run(zone, record, guid) do
+  defp run(zone, record, guids) do
     [%{id: starter}] = for s <- script_list(zone), s.name == "LinesTestStarter", do: s
 
     Instance.scripts(
       zone,
-      {:trigger, starter, :on_signal, [{:run, QuestHoldouts.from_record(record), [guid]}, nil]}
+      {:trigger, starter, :on_signal, [{:run, QuestHoldouts.from_record(record), guids}, nil]}
     )
 
     assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
