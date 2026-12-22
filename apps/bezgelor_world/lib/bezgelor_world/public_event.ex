@@ -1611,10 +1611,18 @@ defmodule BezgelorWorld.PublicEvent do
     end)
   end
 
+  # When the time of an objective began: now, or with the definition's `same_clock` when that of the other one did.
+  defp clock_start(e, id, now) do
+    with other when is_integer(other) <- Map.get(Map.get(e.definition, :same_clock, %{}), id),
+         %{activated_at: at} when is_integer(at) <- e.objectives[other],
+         do: at,
+         else: (_ -> now)
+  end
+
   defp then_activate({e, out}, id, now) do
     case e.objectives[id] do
       %{status: :inactive} = o ->
-        o = %{o | status: :active, activated_at: now}
+        o = %{o | status: :active, activated_at: clock_start(e, id, now)}
         o = %{o | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)}
         o = case Map.get(Map.get(e.definition, :counts, %{}), id) do
           n when is_integer(n) -> %{o | dynamic_max: n}

@@ -678,7 +678,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> live(zone, 48_032) != [] end, 3_000)
       adv(zone, 432, 1975)
       # (the way to the farmers is no task of its own: the train leaves as soon as Ayita has spoken)
-      assert eventually(fn -> status_of(zone, 432, 190) == :active and status_of(zone, 432, 1887) == :active end, 4_000), "the train: #{inspect(script_errors(zone), limit: 2)}"
+      assert eventually(fn -> status_of(zone, 432, 190) == :active end, 4_000), "the train: #{inspect(script_errors(zone), limit: 2)}"
       assert eventually(fn -> length(live(zone, 17_742)) == 4 and length(live(zone, 26_360)) == 2 end, 3_000)
       assert live(zone, 25_992) == [], "an Exile Warbot of Levian Bay"
       assert length(live(zone, 48_971)) == 2 and length(live(zone, 48_972)) == 2 and live(zone, 19_110) != []
@@ -692,8 +692,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> distance(hd(live(zone, 17_741)).entity.position, start) > 2.0 end, 6_000), "the train stands still"
       assert distance(hd(live(zone, 17_742)).entity.position, guard) > 1.0, "the guards stay behind"
 
-      # The lever takes the shields of the cabin's doors down, for a while.
+      # The lever takes the shields of the cabin's doors down, for a while. They stand in the doorways, 5.6 m to each side of the car's middle.
       assert length(live(zone, 48_890)) == 2
+      assert Enum.sort(for(c <- live(zone, 48_890), do: c.aboard.at)) == [{-5.6, 4.4, 0.0}, {5.6, 4.4, 0.0}]
       activated(zone, player, 50_775)
       assert eventually(fn -> live(zone, 48_890) == [] end, 3_000)
       timer(zone, {:stage, 432, "s432_shields_up"})
@@ -704,7 +705,18 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert offered?(zone, player, 17_939) and offered?(zone, player, 50_775)
       {world, instance} = zone
       assert BezgelorWorld.Zone.PublicEvents.crediting(:sys.get_state(Instance.via_tuple(world, instance)), :activate, 17_939) == [190]
-      adv(zone, 432, 190)
+      # The charge is planted as the client does it, by a player who rides along; the wait for the trap comes after it, under the same clock.
+      assert status_of(zone, 432, 1887) == :inactive
+      assert BezgelorWorld.PublicEvent.Definitions.get(432).same_clock == %{1887 => 190}
+      state = fn -> :sys.get_state(Instance.via_tuple(world, instance)) end
+      at = BezgelorWorld.Zone.Platforms.to_world(state.().platforms[lead.entity.guid], System.monotonic_time(:millisecond), {0.0, 3.9, -2.0})
+      go_to(zone, player, at)
+      Instance.player_platform(zone, player, lead.entity.guid)
+      Instance.activate_unit(zone, player, hd(live(zone, 17_939)).entity.guid, :cast, 1)
+      Process.sleep(500)
+      assert status_of(zone, 432, 190) == :active, "planting takes its 2 s"
+      assert eventually(fn -> status_of(zone, 432, 190) == :succeeded end, 5_000), "the charge does not count"
+      assert eventually(fn -> status_of(zone, 432, 1887) == :active end, 3_000)
       assert eventually(fn -> live(zone, 48_890) == [] end, 3_000)
       adv(zone, 432, 1887)
       assert_action(zone, {:halt_platform, {:spawned, :hy_s432_lead}})
