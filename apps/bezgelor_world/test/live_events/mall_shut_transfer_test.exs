@@ -13,7 +13,7 @@ defmodule BezgelorWorld.LiveEvents.MallShutTransferTest do
     * the client is loading (and one that gives up and logs in again);
     * the client has loaded and the zone stops while it takes the player in;
     * a group: one is inside, the other loads or arrives in the two seconds before the zone stops;
-    * a player who is inside and loads the mall again (the wake at the Holo-Crypt);
+    * a player who is inside and loads the mall again (the wake at the Holo-Crypt), or lies dead there;
     * the click after the shut.
 
   A moment inside the server's work is held from outside: a process that is suspended (`:sys.suspend/1`), or the
@@ -234,6 +234,18 @@ defmodule BezgelorWorld.LiveEvents.MallShutTransferTest do
     shut()
     wait_until(fn -> zone_pid(key) == nil end, 10_000)
     p |> loaded() |> sent_home()
+  end
+
+  test "a player who lies dead inside when the mall is shut is sent home alive", ctx do
+    p = ctx.port |> log_in("Corpse") |> go_in() |> loaded()
+    key = session(p).zone_key
+    guid = EntityId.player(p.character.id)
+    {:ok, :killed} = Instance.death_admin(key, guid, :kill)
+    assert {:ok, %{health: 0}} = Instance.get_entity(key, guid)
+    shut()
+    sent_home(p)
+    assert {:ok, %{health: health}} = Instance.get_entity(@city, guid)
+    assert health > 0
   end
 
   # -- the end every one of them must have ---------------------------------------------------------
