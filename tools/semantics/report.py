@@ -144,7 +144,7 @@ def lint_file(path):
 
 
 EVENT_DECL = re.compile(r"(?:@\w*event\w*|@ritual|\bpublic_event:|\bevent:)\s+(\d{2,})")
-OBJECTIVE_LITERAL = re.compile(r"(?<![\w.])(\d[\d_]{2,})\b")
+OBJECTIVE_LITERAL = re.compile(r"(?<![\w.])(\d[\d_]{2,})\b(?!\.\d)")  # not the whole part of a decimal (a position)
 OBJECTIVE_KIND = "event objective id in a content script"
 # Durations are not ids: `{:timer, :tick, 500}` (one nested tuple allowed) and `@poll_ms 500`.
 TIMER_CONTEXT = re.compile(r"\{:timer,(?:[^{}]|\{[^{}]*\})*\}|@\w*_ms\b[^,\n]*|\b\w+_ms:\s*[\d_]+")

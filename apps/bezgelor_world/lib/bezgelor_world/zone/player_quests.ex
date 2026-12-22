@@ -904,16 +904,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The player has Item2 `item_ids` equipped: the objectives whose text asks to equip one of them ("Equip the
   $(item=12631)", the Novice's Laser Pickaxe of Celestion Mining Expedition 9031;
-  `BezgelorWorld.Quest.ObjectiveRules.equip_item/1`) are done. Pure; `equipment_changed/1` reads the equipment.
+  `BezgelorWorld.Quest.ObjectiveRules.equips?/2`) are done. Pure; `equipment_changed/1` reads the equipment.
   """
   @spec equipped(map(), [non_neg_integer()]) :: {map(), outbound()}
   def equipped(info, item_ids) do
-    match? = fn _quest_id, o ->
-      case ObjectiveRules.equip_item(o) do
-        nil -> false
-        item_id -> item_id in item_ids
-      end
-    end
+    match? = fn _quest_id, o -> ObjectiveRules.equips?(o, item_ids) end
 
     run(info, :equip, 0, QuestLog.objective_update_matching(log(info), match?, 1))
   end
