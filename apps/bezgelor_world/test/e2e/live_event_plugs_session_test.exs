@@ -314,7 +314,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {c, change} = TestClient.expect(c, :server_change_world, 60_000)
     assert near?(change_position(change), @free)
     {c, with_entry, later} = entry(c)
-    assert {Enum.uniq(ups(with_entry)), later} == {@thayd_rows, []}
+    assert {ups(with_entry), later} == {@thayd_rows, []}
     assert near?(standing(three), @free)
 
     # The event begins behind the loading screen of a player on its way to that place.
@@ -366,6 +366,66 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert near?(standing(one), @free)
     TestClient.close(a)
   end
+
+  # The zone is busy for a moment, so its word of the event's change is on its way to the client when the
+  # teleport takes the player off the map: it waits behind it in the connection.
+  test "the event begins, or ends, as a player leaves for elsewhere: only the plugs of where it is, once, and none left at the end",
+       %{port: port} do
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, [], []} = port |> login(one) |> entry()
+
+    # It begins on the way to the other capital.
+    {a, 22} = a |> leaving(51, @illium, :on) |> change_world()
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), later} == {@illium_rows, []}
+    illium = guids(with_entry)
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, gone} = seen(a, illium ++ thayd_guids())
+    assert {ups(gone), downs(gone)} == {[], illium}
+
+    # On the way back, and it ends on the next way out: nothing is there on arrival, or comes after.
+    {a, 51} = a |> leaving(22, @back, :on) |> change_world()
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+    {a, 22} = a |> leaving(51, @illium, :off) |> change_world()
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), ups(later)} == {[], []}
+
+    # It begins on the way into an instance, which has none, and as the player loads its way out of one.
+    {a, world} = a |> leaving(22, "!house", :on) |> change_world()
+    assert world not in @capitals
+    {a, with_entry, later} = entry(a)
+    refute Enum.any?(ups(with_entry) ++ ups(later), &(&1 in @thayd_rows or &1 in @illium_rows))
+
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, 51} = a |> chat(@back) |> change_world()
+    {a, []} = map_entry(a)
+    :ok = LiveEvents.override("winterfest", :on)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
+    {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
+    {a, come} = seen(a, [])
+    assert ups(come) == @thayd_rows
+
+    # Every plug it has goes at the end.
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, gone} = seen(a, thayd_guids())
+    assert {ups(gone), downs(gone)} == {[], thayd_guids()}
+    TestClient.close(a)
+  end
+
+  defp leaving(client, world, command, mode) do
+    {:ok, pid} = InstanceSupervisor.get_or_start_instance(world, 1)
+    :ok = :sys.suspend(pid)
+    :ok = LiveEvents.override("winterfest", mode)
+    client = client |> TestClient.clear() |> chat(command)
+    Process.sleep(700)
+    :ok = :sys.resume(pid)
+    client
+  end
+
+  defp thayd_guids,
+    do: Enum.sort(for {socket, _, _} <- @thayd_rows, do: LiveEvents.Plugs.guid(socket))
 
   defp moves?({op, _}), do: op in [:server_loading_screen, :server_change_world]
 end
