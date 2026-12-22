@@ -225,19 +225,6 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
     end
   end
 
-  @doc """
-  Whether the room can begin: a living player stands outside the starter ring (`routes.transfer.ring_m` around the room's
-  start), or no living player is in the zone. "Someone ran out of the circle and started it" (a 2016 run of Hut-Hut,
-  https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44).
-  """
-  def left_ring?(%{"start" => [x, y, z]}, ctx) do
-    ring = routes()["transfer"]["ring_m"] || 10
-    living = ctx |> Context.players() |> Enum.filter(& &1.alive?)
-    living == [] or Enum.any?(living, &(Context.distance(&1.position, {x / 1, y / 1, z / 1}) > ring))
-  end
-
-  def left_ring?(_cfg, _ctx), do: true
-
   def on_timer({:next, index}, _data, ctx), do: transfer(state(ctx), ctx, index)
   def on_timer({:wave, index, n}, _data, ctx), do: guard(state(ctx), index, &spawn_wave(&1, ctx, n))
   def on_timer({:next_boss, index}, _data, ctx), do: guard(state(ctx), index, &spawn_boss(&1, ctx))
@@ -260,6 +247,19 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @doc """
+  Whether the room can begin: a living player stands outside the starter ring (`routes.transfer.ring_m` around the room's
+  start), or no living player is in the zone. "Someone ran out of the circle and started it" (a 2016 run of Hut-Hut,
+  https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44).
+  """
+  def left_ring?(%{"start" => [x, y, z]}, ctx) do
+    ring = routes()["transfer"]["ring_m"] || 10
+    living = ctx |> Context.players() |> Enum.filter(& &1.alive?)
+    living == [] or Enum.any?(living, &(Context.distance(&1.position, {x / 1, y / 1, z / 1}) > ring))
+  end
+
+  def left_ring?(_cfg, _ctx), do: true
 
   # A timer of a room that is over does nothing.
   defp guard(%{index: i, room: %{done: false}} = s, i, fun), do: fun.(s)
