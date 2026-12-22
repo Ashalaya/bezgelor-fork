@@ -478,13 +478,13 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
             Enum.find(source, &(&1.index == item.index)) != item,
             do: {creature, item.item_id}
 
-      # Goods priced in credits (`page_priced_goods_test.exs`) are sold by other vendors.
-      {credits, own} =
+      # The trade goods priced in credits (`schematic_prices_test.exs`) are sold by many vendors.
+      {trade_goods, own} =
         Enum.split_with(changed, fn {_creature, item} ->
           match?({:ok, {1, _}}, BezgelorData.Store.designed_vendor_price(item))
         end)
 
-      assert credits != []
+      assert trade_goods != []
 
       assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
              "window entries that differ from the shop's stock: #{inspect(own)}"

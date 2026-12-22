@@ -206,6 +206,15 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   @doc "A script's `{:public_event, op, ...}` action (`BezgelorWorld.Script.Actions`)."
+  def script_op(state, :start, id, :stays, effect) do
+    state = elem(start(state, id, :script, effect), 0)
+    pe = get(state)
+
+    if Map.has_key?(pe.events, id),
+      do: put(state, %{pe | meta: Map.update!(pe.meta, id, &Map.put(&1, :stays, true))}),
+      else: state
+  end
+
   def script_op(state, :start, id, _arg, effect), do: elem(start(state, id, :script, effect), 0)
 
   def script_op(state, :advance, id, {objective_id, amount}, effect),
@@ -520,10 +529,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events).
   defp enter_zones(definition), do: Map.get(definition, :enter_zones, %{})
 
+  # An event whose script keeps it (`{:public_event, :start, id, :stays}`: a world boss's) has no idle time.
   defp idle_check(state, id, now, effect) do
     pe = get(state)
 
-    case pe.events[id] do
+    case not match?(%{stays: true}, pe.meta[id]) && pe.events[id] do
+      false ->
+        state
+
       %PublicEvent{members: members} = event when map_size(members) == 0 ->
         since = Map.get(pe.empty_since, id, now)
         idle = Map.get(event.definition, :idle_reset_ms, 180_000)

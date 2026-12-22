@@ -4116,6 +4116,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `zone/instance.ex` (`items_changed`). Audit: docs/design/quest-objective-coverage.md (class `equip`). Status:
   derived from the text; client check: equip the Novice's Laser Pickaxe with Celestion Mining Expedition (9031)
   taken and see the step tick.
+- **An "Equip the $(item=N)" step also counts another item of the same name** (2026-12-21), so any of the four
+  Genesis Keys does "Equip the Genesis Key" of Attuning the Key (10500, 10501). The step's text links Item2 42223.
+  Four items have that name: 42222 and 42223 (the first attunement) and 83765 and 83766, given by quests 10498, 10499,
+  10507 and 10508. Attuning the Key follows 10498 and 10499, so its players hold the later key and the linked item
+  alone would never match. Which of the four retail's check accepted is not in the client data. The other twelve
+  quests with such a step name a tool that is the only item of its name. Where: `quest/objective_rules.ex`
+  `equips?/2`. Status: designed; client check: equip the key that 10498 or 10499 gives with Attuning the Key taken
+  and see the step tick.
 - **A quest foe the player's own side cannot fight turns hostile while its kill objective is active**
   (bez-wcfo, 2026-10-23). While a player has a quest of one side (Quest2 `questPlayerFactionEnum` 0 or 1) whose
   kill objective (types 2, 8, 15, 16, 46) is active (Accepted, unfinished, no sequential step before it
@@ -6770,6 +6778,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   line of sight". The server refuses no use by distance (`Zone.ReachLog` logs, with a reach of at least 5 m), so the
   refusal was the client's, by distance or line of sight into the wreck; the new spot is within 0.6 m (3D) of each
   reporting player. Status: designed, not checked in a client.
+- **Two Grimvault quest props stand at the nearest spot a player can stand** (2026-12-21). The top-up ring of "Science
+  Without Bounds" (9003, objective 16514) stood a Golden Jabbit 3.26 m over the floor, 0.5 m beside the edge of a
+  surface at its height, and the ring of "From Genesis to Revelations" (9014, objective 16300) stood a Holographic
+  Recording Panel inside a control panel and a floor-circuit cap. The placement check (`tools/placement_check`) found
+  both and lists the nearest spot where a player can stand: 0.5 m sideways for the jabbit, 0.37 m up for the panel.
+  `CORRECTED_PLACES` stands each there, so the unit's use (an activate unit with the client's 5 m reach) is
+  unchanged. The exact spots are ours, not the client's. Status: designed, not checked in a client.
 - **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
   Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
   the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
@@ -8541,6 +8556,22 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `eldan_teleporters.json` (`conduit-beta:in`, `:out`, `conduit-gamma:in`, `:out`, rule designed),
   `test/bezgelor_world/zone/conduit_teleport_pads_test.exs`. Status: derived (the pods, the zone) / guess (which pod is
   whose).
+- **The Nursery Tower (Blighthaven): its door opens, and its teleporter leads to Scorchwing's Landing and back**
+  (2026-12-21, report 1377 on "Scorched Wings" 9229). The step "Use the teleporter in the Nursery Tower" (18150) has its
+  marker, WorldLocation2 45553, on a teleporter pod of the client's map (prp_floor_pod_teleport_002, prop 5679191, with the
+  teleporter sign prp_sign_pod_teleport_002). WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing on a
+  second pod with the same sign (props 5697883 and 5697917), in the cave south-east of the plateau where Scorchwing lands
+  (43606). A [recording of the live game](https://www.youtube.com/watch?v=1979HuSXo3M&t=80s) shows the arrival on that pad
+  and the walk through the cave, past hostile creatures, to the plateau. No unit was captured on either pod, so the pods
+  are the triggers, with the usual radius. The walk out is on the client's own floors, and the yetis in the cave are
+  captured ("Scorchwing Breakfast" 54670, "Scorchwing Lunch" 54669): nothing is placed. The way back is read from the
+  second pod and its sign; no recording of it was found. The Eldan Door of the teleporter room (Creature2 54035, prop
+  3524396) is spawned shut now and opens when its own activation succeeds (spell 35174, prompt "Opening"): in the
+  client's collision data the shut prop blocks the way in and its open state does not. Our choice: it stays open 10
+  minutes (`NurseryTowerDoor.open_ms/0`), renewed by every use, as the Grimveil cage doors. When Scorchwing comes is
+  unchanged. Where: `eldan_teleporters.json` (`nursery-tower:in`, `:out`, rule designed), `scripts/nursery_tower_door.ex`,
+  `test/bezgelor_world/zone/nursery_tower_test.exs`. Status: reference (the arrival and the walk) / derived (the pods, the
+  door, the way back) / designed (the door's 10 minutes). Not tried in a client.
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from
@@ -9222,8 +9253,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
     62121, the arrival and the way back);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
-    59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step); Scorched Wings
-    (9229 / 18150: the Nursery Tower teleporter, its landing in Scorchwing's Landing 77 m up, and the way back).
+    59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step). Scorched Wings
+    (9229 / 18150) closed on 2026-12-21 (above, "The Nursery Tower").
   Status: open.
 - **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02). An exit unit
   has one entry per quest now (`ObjectiveTeleports` keys them by unit and quest): the entry of a quest in the
@@ -9868,6 +9899,20 @@ stated.
   shows the price of the other nine, which we take. Where: `priv/data/designed_vendor_stock.json`, `prices` (each
   with its pages), read where the client's row names no currency (`BezgelorWorld.Vendor.buy_price/1`). The sell
   price is not changed. Status: reference; not seen in a real client.
+- **Twenty-five trade goods are sold at, or near, the price the archived vendor pages show.** The goods are the
+  farming herbs (cat 104), woods (110), Omni-Plasms and Eldan parts (107) that tradeskill schematics use as
+  materials. The client gives them no buy price and prices them from their value, which is far below what the
+  archived Jabbithole pages show (Primal Hardwood 4s 55c against 1g 32s 51c, Honeywheat 20c against 9s 13c). Eighteen
+  take the one price every page shows for them (provenance `reference`). Two herbs (15482, 15771) appear on
+  pages with no price; they take the price of the nearest herb below them that has one, Goldleaf (15624), 14 silver
+  48 copper (provenance `derived`). Five herbs have a price of ours (provenance `guess`): Octopod (12815) and
+  Mourningstar (15632) 23s 85c, Faerybloom (15628) and Flamefrond (15642) 15s 95c, which have no page price, and
+  Yellowbell (14426) 2s 14c against 2s 10c on its page. They are set by us to fit the archived prices of the
+  other goods used with them. Where: `priv/data/designed_vendor_stock.json`, `prices`, read where the client's row
+  names no currency (`BezgelorWorld.Vendor.buy_price/1`, `BezgelorData.Store.designed_vendor_price/1`); the vendor
+  window shows it as the first extra cost of the slot, a currency entry in credits (WildStar64 `0x14047aba0`).
+  A test (`schematic_prices_test.exs`) covers these prices. Status: reference for the eighteen, designed for
+  the seven; not seen in a real client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
@@ -10022,6 +10067,13 @@ stated.
   plausible rather than empty. Where: `tools/vendor_inventory_generator.py`,
   `vendor_stock.json` (provenance guess), `vendor.ex` `stock/1`. Status:
   guess (replaced vendor by vendor as pages are found).
+- **Twelve goods are left out of the generated (guess) vendor lists.** Twelve cooking and tradeskill goods
+  (items 4081, 4082, 4083, 4085, 4086, 4088, 4089, 4473 and 4601 to 4604) have no client buy price and are sold in
+  stacks of 20. A guessed list no longer offers such a row; 40 vendor lists lose these twelve rows and nothing else
+  changes. No page shows that retail sold them at those vendors: the lists are our own guess. Vendors with an
+  archived page, the captured vendor and the designed additions are not filtered. Where:
+  `tools/vendor_inventory_generator.py`, `vendor_stock.json`; checked by `vendor_stock_rows_test.exs` over every
+  vendor and item. Status: designed (guess).
 - **Archived stock carries no categories**: the page names none, so the window
   gets no tabs and the client files every item under "General" (the client's
   `Vendor:ArrangeGroups` puts an item with an unknown group there). Where:
@@ -11622,12 +11674,18 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `The invulnerable script flag refuses damage entirely (no health loss, no threat)` — a boss's shield phase; WildStar shows "Invulnerable" — `Zone.Creatures.damage/5` — designed
 - `A spell's damage on a unit with the invulnerable script flag is dropped before the Go, so no number shows; the spell still takes the unit and its other effects (an interrupt) land` — a tester on the client, 2026-12-08: Invulnotron and Gromka showed numbers behind Shield and Destroy that the zone then refused; no combat-log line is sent for it — `Spell.Caster.damage_target/6` — designed
 - `Creatures spawned by scripts don't respawn and leave the zone once their corpse despawns` — adds and world bosses come back through their scripts, not respawn timers — `Zone.Creatures.spawn_dynamic/2`, `despawn_corpse/2` — designed
-- `World boss natural respawn: uniformly 24-48 h after the zone instance starts or after the last kill` — "1-2 days" (official 2015 post); the zone keeps no persistent timer, so a restart starts a new wait — `Scripts.WorldBoss` (`natural_respawn_hours` in world-bosses.json) — designed (reference-based)
+- `World boss natural respawn: uniformly 24-48 h after the first start of the server with a schedule, after the last kill, or after the boss left` — "1-2 days" (official 2015 post) — `Scripts.WorldBoss` (`natural_respawn_hours` in world-bosses.json) — designed (reference-based)
+- `A restart keeps a world boss's schedule: the next arrival is drawn once and saved as a date and time, and so is the end of a week that has begun; a boss who was up is up again at full health with the rest of the week and the event` — how the live game kept them through its restarts is not known — `WorldBoss.Store`, `BezgelorDb.WorldBosses` (table `world_boss_schedules`) — designed
+- `An arrival that was due while the server was down comes one minute after the start, then its usual countdown; a week that ended meanwhile starts a new 24-48 h wait` — players need a moment to get back in — `Scripts.WorldBoss:@overdue_ms` — designed
+- `A world boss's reset fight does not start the week again` — the week runs from the arrival — `Scripts.WorldBoss` (`leaves_at`) — designed
+- `A schedule that cannot be read gives a normal wait and is not overwritten by it` — the next start can still read it — `Scripts.WorldBoss.on_load/1` — designed
 - `World boss arrival: the public event starts, then the countdown objective's timer (Kraggar 120 s) before the boss spawns` — PublicEventObjective type 13 "... is reforming!" / "is coming" — `Scripts.WorldBoss` — derived timer, designed sequence
 - `A wiped world boss despawns and reforms after the same countdown, at full health` — objective 507 "$(creature) is reforming!" suggests it; retail behaviour unconfirmed — `Script.Encounter` (`despawn_on_reset`), `Scripts.WorldBoss` (`boss_reset`) — guess
 - `A wipe (evade) puts an encounter boss back as it spawned: flags (invulnerable, passive off), leash, auto-attacks, interrupt armor, no hold` — an encounter module's shield or Air Shift phase must not survive a wipe — `Script.Encounter.on_evade/1` — designed
 - `Encounter tuning applies when the boss spawns: maximum health (BaseHealth sent in ServerEntityPropertiesUpdate) and a damage scale on its damage-dealt multipliers (properties 141-143, read as 140 + damageType)` — the client's CreatureLevel x difficulty health (217,381 for every level-20 Group Prime) is far from the documented boss health; per-difficulty values in the JSON — `Script.Encounter` (`tuning`), `Zone.ScriptHooks` (`set_max_health`, `set_damage_scale`) — designed
 - `World supervisor race: starting an instance retries up to 5 times, 20 ms apart, when the world's supervisor stopped between lookup and start` — its registry entry can outlive it briefly; seen when one instance of a world stops and another starts at once — `Zone.InstanceSupervisor.start_instance/3` — designed
+- `A world boss nobody defeats stands for a week, then goes and the 24-48 h wait starts again; one in a fight when the week is over gets another 10 minutes` — "he will remain up until defeated or 1 week has passed at which time he will reset" (the 1.0.9 patch notes of 2014-06-26, about Kraggar) — `Scripts.WorldBoss:@stays_ms, @fight_ms` — reference for Kraggar's week, derived for the other twelve; the 10 minutes and the new wait are designed
+- `A world boss's public event stays from the arrival until the boss is defeated or gone, however long nobody is near` — the boss stays up, and an event that ends after 3 minutes without players left whoever came later without credit and reward — `{:public_event, :start, id, :stays}`, `Scripts.WorldBoss` — derived from the same patch note
 - `World boss announcements ("is coming", "has arrived", "has been defeated") are System chat lines to the zone` — the public event UI comes with the public events feature — `Scripts.WorldBoss.announce/1` — designed, placeholder
 - `Kraggar's thresholds (75/50/25%), its phase openers (Tectonic Fracture) and ability cadences` — no published cadence; see the script block's basis — `world-bosses.json` (`kraggar.script`) — guess
 - `Portal reload and trigger hook need server.reload_data` — both change live zone behaviour; viewing needs server.view_logs — `Admin.ScriptsLive` — designed
@@ -11660,7 +11718,8 @@ it is designed.
 - `Gear from the loot framework: silver 25% a good (3) item, gold a good item with 20% chance of excellent (4)` — open-world drops near the level, usable by the class — `PublicEvent.Rewards:@event_gear` — designed
 - `Experience with ExpReason 17 (PublicEvent)` — the client's CodeEnumExpReason order counted from Load = 0, as Cheat 1, KillCreature 2, Quest 3 are — `PublicEvent.Rewards:@exp_reason_public_event` — derived
 - `Cooldown after an event ends: 60 s by default (5-10 min for the village, arena and Pikefall events)` — keeps a proximity event from restarting at once — definition `cooldown_ms` — designed
-- `An event nobody is in ends quietly after 3 minutes (units despawned)` — open-world events must not run forever; NF finishes an event when its last member leaves — definition `idle_reset_ms` — designed (NF deviation)
+- `An event nobody is in ends quietly after 3 minutes (units despawned); a world boss's does not` — open-world events must not run forever; NF finishes an event when its last member leaves — definition `idle_reset_ms` — designed (NF deviation)
+- `The event of an instance nobody is in ends quietly after one hour` — the empty instance itself unloads after ten minutes (`Instances.Rules.empty_unload_ms/0`) and a relog comes back into it until then; with the three minutes of the open world a player alone in an expedition who lost the connection for longer came back to an instance without its event — definition `idle_reset_ms`, its default for `scope` instance (the value the adventures' definitions already gave) — designed
 - `Timer events: Marauders every 20-30 min (first after 10), Crushing Waves every 30-40 min (first after 15), only with players in the world` — no client data on schedules — definitions 147, 437 — designed
 - `Winterfest's Snowtron Smash (733 Illium, 776 Thayd) starts on a 30-minute timer (first after 5 minutes) only while Winterfest is on` — the client row is `publicEventTypeEnum` 21 (NonCombatEvent), whose link to a holiday (`liveEventIdLifetime`) is 0, and the tables carry no schedule or trigger; the definition names its live event (`live_event`) so no GM start or timer starts it with the festival off — definitions 733/776 `start`, `live_event`, `Zone.PublicEvents.live_event_on?/1` — designed
 - `The Snowtron Smash's area is 80 m round the event's WorldLocation2, and the Snowtron (Creature2 70852/70853) and the Snowtron Ice Field (70816) stand at its anchor` — the rows have no captured spawn; the radius is the location's 40 doubled as for every definition, and the units are placed at the anchor with a zero offset so they stand in the ring (designed_live_event_spawns.json places the same two creatures while Winterfest is on and no event runs) — definitions 733/776 `anchor`, `radius`, `spawns`; `designed_live_event_spawns.json` — guess
