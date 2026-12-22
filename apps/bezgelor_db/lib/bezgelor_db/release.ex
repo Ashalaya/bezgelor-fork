@@ -218,9 +218,16 @@ defmodule BezgelorDb.Release do
       bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys()'
       bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys(:run)'
 
-  `bezgelor-release` (deploy/bin) runs it in the current release with the instance's settings;
-  `bin/bezgelor` alone does not have them. So, in a shell on the server: activate the release that
-  has this function, stop the game, run it without `:run`, then with it, start the game.
+  Two ways, both in a shell on the server and with the game stopped for `:run`:
+
+    * once a release that has this function is active, as above: `bezgelor-release` (deploy/bin) runs
+      it in the current release with the instance's settings;
+    * before it is active, with that release's own `bin/bezgelor eval`, by its full path, as the
+      service's user and with the instance's settings loaded first (`bin/bezgelor` alone does not have
+      them). It needs no migration or seed: it reads and writes the characters and the inventory.
+
+  The printed undo is for the first way. After going back to a release without this function, run
+  the same expression the second way, with the newer release's `bin/bezgelor`.
 
   Run it while the game is stopped: `eval` is a process of its own, and a running game keeps the bags
   of the characters who are online in memory. It prints each row it changed (no names) and the
