@@ -10201,6 +10201,19 @@ stated.
 
 ## Mounts
 
+- **A mount's vehicle is its creature's; the summoning spell's is the fallback** (2026-12-22). A UnitVehicle
+  carries its rider's posture (pilotPosture00: 3 on a bike, 4 on a board, 6 on a spider-rider, 0 on an animal). Both the SummonMount effect (dataBits01) and the summoned Creature2 (unitVehicleId) name one, and in the
+  client's tables they disagree on the posture for 56 spells, each time with the creature's the one that fits the
+  model: 53 bikes, hoverbikes and spider-riders whose spell names vehicle 1, which has no posture (the Grinder, Spell4
+  18990: creature 11085 names 167), and three animals whose spell names 167, a bike's (the Pumera 84083, the Girroks
+  84093 and 84100). NF takes the effect's first, as we did; a player reported a Grinder's rider not holding the
+  handlebars. The same rule serves SummonVehicle, where no row changes posture. Seen in the client 2026-12-22 (Grinder,
+  Pumera, Protostar Spider-Rider). Where: `zone/mounts.ex` `vehicle_id/2`. Status: derived (the rows), NF deviation (the order).
+- **Mount flair is shown as NF shows it** (2026-12-22, GitHub #2638): the four flair slots are ItemSlots 66 to 69,
+  on the mount, or on the pilot of a hoverboard. The client's tables agree: the Item2Type of each PetFlair display has
+  that slot, and only the right side uses itemDisplayId01. A change made while riding shows at once
+  (ServerEntityVisualUpdate). The client names the mount by its Spell4 id. Where:
+  `zone/mounts.ex` `mount_visuals/1`, `pilot_visuals/1`. Status: derived.
 - **Dismount when hit by a creature** (stands in for retail's Daze CC; creature
   abilities aren't in any table), with a CombatLogMount "dismounted" entry.
   Where: `zone/instance.ex` `damage_player/5` (`dismount_player(..., dismounted_by_damage: true)`),
