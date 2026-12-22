@@ -98,7 +98,7 @@ defmodule BezgelorWorld.LogicalSecurityTest do
   end
 
   # The "pass" step takes the Caretaker who asks (57123) out of the player's view and brings the one who takes the quest
-  # in (63232). A line of a unit the player's client is not sent does not reach them (`Zone.ScriptHooks`).
+  # in (63232), so he says the line: the client is not sent the first one any more.
   @tag timeout: 180_000
   test "the player hears that access is granted, from the Caretaker they see then" do
     zone =
