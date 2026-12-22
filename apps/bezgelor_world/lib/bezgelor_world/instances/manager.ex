@@ -261,7 +261,10 @@ defmodule BezgelorWorld.Instances.Manager do
       })
       {:noreply, %{state | dir: dir, monitors: Map.put(state.monitors, ref, {key, character_id})}}
     else
-      Logger.warning("[Instance] character #{character_id} entered unknown instance #{inspect(key)}")
+      # Reset while the player was loading into it: they were no occupant yet, so the reset sent nobody a way
+      # out, and the zone has stopped or is about to.
+      Logger.warning("[Instance] character #{character_id} entered unknown instance #{inspect(key)}, sending them out")
+      exit_player(connection, character_id, :reset)
       {:noreply, state}
     end
   end
