@@ -4111,8 +4111,8 @@
    "creature_id": 56509,
    "entity_type": 0,
    "position": [
-    3172.0,
-    -1003.5,
+    3180.0,
+    -1003.7,
     -5572.4
    ],
    "rotation": [
@@ -4128,7 +4128,7 @@
    "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Holoring 30 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube JsCkrOdEydY (2015-08-17).",
+   "basis": "Holoring 30 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube JsCkrOdEydY (2015-08-17). Moved 8 m east of the place read: that place lies in a rock wall (tools/placement_check).",
    "provenance": "derived"
   },
   {
