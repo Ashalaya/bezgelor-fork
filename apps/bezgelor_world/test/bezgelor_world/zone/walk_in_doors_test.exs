@@ -132,6 +132,56 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     end
   end
 
+  # {mission, faction, world, zone, entrance, where it stands}: door missions whose surface entrance is walked into.
+  @door_missions [
+    {1335, 166, 22, 36, 26_599, {-1823.964, -889.121, -2156.129}},
+    {884, 166, 51, 137, 23_183, {1311.156, -990.099, -41.255}},
+    {789, 167, 51, 29, 57_037, {5087.67, -902.94, -2418.98}}
+  ]
+
+  for {mission, faction, world, zone_id, entrance, at} <- @door_missions do
+    test "walking into door #{entrance} completes Explorer mission #{mission}", %{id: id} do
+      {x, y, z} = unquote(Macro.escape(at))
+      BezgelorWorld.Path.MemoryStore.reset(id)
+      on_exit(fn -> BezgelorWorld.Path.MemoryStore.reset(id) end)
+
+      zone =
+        start_zone(
+          world_id: unquote(world),
+          instance_id: 840_000 + System.unique_integer([:positive])
+        )
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x - 12.0, y, z},
+          character: [
+            level: 30,
+            faction_id: unquote(faction),
+            active_path: 3,
+            world_zone_id: unquote(zone_id)
+          ],
+          health: 1_000_000
+        )
+
+      collect_packets(200)
+      door = unit(zone, unquote(entrance), {x, y, z})
+      walk(zone, guid, [{x - 12.0, y, z}, {x - 8.0, y, z}])
+      refute completed?(id, unquote(mission))
+
+      walk(zone, guid, [{x - 1.0, y, z}])
+      assert_receive {:connection_message, {:use_portal, ^door}}, 3_000
+      assert eventually(fn -> completed?(id, unquote(mission)) end, 3_000)
+    end
+  end
+
+  defp completed?(id, mission) do
+    match?(
+      %{missions: %{^mission => %{completed: true}}},
+      BezgelorWorld.Path.MemoryStore.dump(id)
+    )
+  end
+
   test "the doors walked into are exactly the exit units for anyone that a client cannot press" do
     doors =
       for {{creature_id, nil}, _} <- ObjectiveTeleports.all().units,

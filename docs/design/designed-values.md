@@ -9333,7 +9333,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   PathExplorerDoorEntrance are written now, both ways: 52 and 53 (the Reinforced Chua Tunnels 57037 and 57048 of
   Galeras, and the ladders out), 17 and 18 (the Abandoned Cache of Whitevale: door 21165, ladder 22186, hatches 21912
   and 21201), 22 (the hatch 23183 of Deadrock Prison into Cragshank Passage) and 55 (the barn cellar 26599 of Cubig Farms into
-  Protostar Deep Storage). A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
+  Protostar Deep Storage). Walking into a door is the use of its unit: it completes an Explorer's door mission as a press
+  does (`PortalPads.moved/5`), these and the thirteen of the next entry. A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
   23182, whose row has no surface marker) and the rows whose units have no capture. Status: derived (which doors,
   where they lead) / designed (walking in). Where: `tools/objective_teleports/generate.py`,
   `objective_teleports.json`, `Zone.WalkInDoorsTest`.
