@@ -7863,6 +7863,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # 0 on the caster, group 1 on the target, group 3 at the field position (call at 0x1405423a2). A
   # row with none of the flags is in no group, so the client places it nowhere.
   @telegraph_at_field 0x8
+  # TelegraphDamage.telegraphDamageFlags 0x100: the ground reticle, the shape the client shows while the player
+  # aims a ground-targeted spell. The client draws each such row of the spell at the ground point under the mouse
+  # (0x14053a210: the traced point, kept at +0x6D10, is the place it gives every row with 0x100 and not 0x40, and
+  # the point it sends with the cast) and reads neither the row's targetTypeFlags nor its size there. No cast
+  # draws the row afterwards (0x140542d90). 117 ground spells have one with targetTypeFlags 1, the caster.
+  @telegraph_ground_reticle 0x100
   @target_type_ground_spell 4
 
   @doc """
@@ -7873,7 +7879,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   For a ground-targeted spell (target type 4) placed at a point, the rows the client draws at the
   field position (0x8) are at that point too, and so are the rows it draws nowhere (no flag; designed:
-  a ground cast's shape is where it was aimed). The Mark IX Rocket Bike's Rocket Barrage (36177, row
+  a ground cast's shape is where it was aimed) and the rows of the ground reticle (telegraphDamageFlags
+  0x100, whatever their target flag: the client shows them at the aimed point while the player aims).
+  The Mark IX Rocket Bike's Rocket Barrage (36177, row
   9327: no flag, a 5 m circle) landed under the pilot instead of where it was aimed.
   """
   @spec telegraphs(map(), map()) :: [BezgelorCore.Telegraph.t()]
@@ -7890,11 +7898,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
       if target_position != nil and
            (Bitwise.band(flags, @telegraph_at_target) != 0 or
-              (at_point? and (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0))),
+              (at_point? and
+                 (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
+                    ground_reticle?(td)))),
          do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
+
+  defp ground_reticle?(td),
+    do: Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_ground_reticle) != 0
 
   # A proxy a creature or a player casts at a unit its spell hit: where that unit stands
   # (for telegraphs placed on the target).
