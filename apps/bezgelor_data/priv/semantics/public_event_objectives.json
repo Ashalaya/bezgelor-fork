@@ -1518,6 +1518,37 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the medbay attack (4698) done, the script opens the medbay door again."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_grond [450",
+     "ids": [
+      450,
+      456,
+      453,
+      847
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 450 (type 0, Optional), 456 (type 4, Optional), 453 (type 0, Optional), 847 (type 5, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_grond_veteran [448",
+     "ids": [
+      448,
+      447
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 448 (type 0, Optional), 447 (type 0, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@osun_elimination 846",
+     "ids": [
+      846
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 846 (type 0, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "",
@@ -2304,6 +2335,16 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: the lockdown activates the breaches objective (1007) and takes Find the Medical Bay off the tracker while the breaches hold the group (a community tester on retail)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
+     "match": "@after_drokk [451",
+     "ids": [
+      451,
+      461
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objectives 451 (type 4, Optional), 461 (type 4, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     }
    ],
    "next_experiment": "Send a bitmask count for types 4 and 18 and see whether the tracker ticks the entries; decompile the status apply function at the point it tests types 4/18.",

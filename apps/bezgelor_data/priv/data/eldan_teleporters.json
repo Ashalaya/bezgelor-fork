@@ -2124,6 +2124,98 @@
    "to_marker": 40998
   },
   {
+   "basis": "The step \"Use the teleporter in the Nursery Tower\" (Scorched Wings 9229, objective 18150) has its map marker, WorldLocation2 45553, on a teleporter pod of the client's own map (prp_floor_pod_teleport_002, prop 5679191, with the teleporter sign prp_sign_pod_teleport_002, prop 5697878) in the Nursery Tower. WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing (WorldZone 4152) on a second pod with the same sign (props 5697883 and 5697917) in the cave south-east of the plateau where Scorchwing (43606) lands. A recording of the live game shows the arrival there: https://www.youtube.com/watch?v=1979HuSXo3M&t=80s. No captured unit stands on either pod, so the markers are the triggers.",
+   "from": {
+    "position": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "rotation": [
+     -2.1205,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2857
+   },
+   "from_marker": 45553,
+   "id": "nursery-tower:in",
+   "name": "The Nursery Tower: to Scorchwing's Landing",
+   "provenance": "derived",
+   "quests": [
+    9229
+   ],
+   "reverse": "nursery-tower:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "position": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "rotation": [
+     0.2736,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4152
+   },
+   "to_marker": 45554
+  },
+  {
+   "basis": "The step \"Use the teleporter in the Nursery Tower\" (Scorched Wings 9229, objective 18150) has its map marker, WorldLocation2 45553, on a teleporter pod of the client's own map (prp_floor_pod_teleport_002, prop 5679191, with the teleporter sign prp_sign_pod_teleport_002, prop 5697878) in the Nursery Tower. WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing (WorldZone 4152) on a second pod with the same sign (props 5697883 and 5697917) in the cave south-east of the plateau where Scorchwing (43606) lands. A recording of the live game shows the arrival there: https://www.youtube.com/watch?v=1979HuSXo3M&t=80s. The way back is read from the pair of pods and their signs; no recording of it was found.",
+   "from": {
+    "position": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "rotation": [
+     0.2736,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4152
+   },
+   "from_marker": 45554,
+   "id": "nursery-tower:out",
+   "name": "The Nursery Tower: back from Scorchwing's Landing",
+   "provenance": "derived",
+   "quests": [
+    9229
+   ],
+   "reverse": "nursery-tower:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "position": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "rotation": [
+     -2.1205,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2857
+   },
+   "to_marker": 45553
+  },
+  {
    "basis": "QuestDirection 2286, 2313 lists a door (WorldLocation2 38354, zone 137 Whitevale) after the entries of Sim Core N-12; WorldZone 2532 exits at WorldLocation2 38353 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. The door marker stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\", which makes it a door though no objective of these directions names a teleporter. A player arrives on its map marker.",
    "from": {
     "position": [

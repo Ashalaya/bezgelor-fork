@@ -9221,6 +9221,15 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisite 36882 (68096 or 71209, Super-Invulnotron) is checked: it gates Electrical Field 78985's Proxy row, Pillar Explosion 76981, which despawns the Energized Generator; unchecked, any unit in the 8 m field set it off (bot run D3, vm1 r32c). Type 38 stays out of the handled types (919 prerequisites named by 982 damage, proxy and aura rows); checking the type everywhere would remove the entry.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      26653
+     ],
+     "issue": "#2820",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisite 26653 (22374, 22373 or 61710, the Murgh of \"Storm the Gates\" 4670) is checked: it gates Rocket Barrage 36177's damage row 74589, three times the target's maximum health; unchecked, the quest bike killed any enemy with one shot. No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",

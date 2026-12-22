@@ -4,16 +4,38 @@ defmodule BezgelorWorld.Zone.OutfitAuras do
   over the player's gear while it lasts, slot by slot (`BezgelorData.Store.outfit_visuals/1`): Fragment Zero's Space Helmet
   (Spell4 77905 and 78215, outfit 9286: AMR_Helm_ShipHand_Bubble_Head in ArmorHead).
 
+  The ItemDisplay an aura names in dataBits01 (`:weapon_display`) is held as the main weapon (WeaponPrimary, slot 20): every
+  one of the 210 effect rows that name one names a display whose Item2Type goes in that slot (21 of them name an outfit as
+  well). The Bone Pit's Spirit Zapper (Spell4 46317 and 40716, display 2332, a two-handed rifle) and the Galeras rocket
+  launchers ("Rocket Launcher Equipped", 29104, display 594) are such auras.
+
+  While such a weapon is held, the gathering tool (WeaponTool, slot 7) is not shown: the Spirit Zapper's beam
+  (Spell4ClientMissile 5216, the laser pickaxe's beam) starts from the WeaponTool slot, and the client drew no beam
+  while a stowed tool was there and drew it once the slot was empty (client test, 2026-12-20). The tool is a visual
+  slot by our choice (`BezgelorProtocol.EquippedSlot`, report 1340); it comes back when the aura goes.
+
   The client is told with ServerEntityVisualUpdate when such an aura comes or goes (`aura_events/3`), and every later
   create and visual update of the player carries it (`overlay/2`).
   """
 
   alias BezgelorWorld.EquipmentRefresh
 
+  # ItemSlot WeaponPrimary: where Item2Type puts each display a DisguiseOutfit names in dataBits01.
+  @weapon_slot 20
+  # ItemSlot WeaponTool: the gathering tool, left out while a DisguiseOutfit's weapon is held.
+  @tool_slot 7
+
   @doc "The visuals `{slot, display_id, colour_set_id, dye_data}` with the outfits of the player's DisguiseOutfit auras over them."
   @spec overlay([tuple()], map() | nil) :: [tuple()]
   def overlay(visuals, info) do
-    Enum.reduce(outfit_visuals(info), visuals, fn {slot, display, colour}, acc ->
+    outfit = outfit_visuals(info)
+
+    visuals =
+      if List.keymember?(outfit, @weapon_slot, 0),
+        do: List.keydelete(visuals, @tool_slot, 0),
+        else: visuals
+
+    Enum.reduce(outfit, visuals, fn {slot, display, colour}, acc ->
       visual = {slot, display, colour, 0}
 
       if List.keymember?(acc, slot, 0),
@@ -25,12 +47,23 @@ defmodule BezgelorWorld.Zone.OutfitAuras do
   @doc "The item visuals of the player's DisguiseOutfit auras, oldest aura first."
   @spec outfit_visuals(map() | nil) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
   def outfit_visuals(%{auras: auras}) do
-    for aura <- aura_list(auras), id = Map.get(aura, :outfit_info), is_integer(id) and id > 0,
-        visual <- BezgelorData.Store.outfit_visuals(id),
-        do: visual
+    for aura <- aura_list(auras), visual <- aura_visuals(aura), do: visual
   end
 
   def outfit_visuals(_info), do: []
+
+  defp aura_visuals(aura) do
+    outfit =
+      case Map.get(aura, :outfit_info) do
+        id when is_integer(id) and id > 0 -> BezgelorData.Store.outfit_visuals(id)
+        _ -> []
+      end
+
+    case Map.get(aura, :weapon_display) do
+      display when is_integer(display) and display > 0 -> outfit ++ [{@weapon_slot, display, 0}]
+      _ -> outfit
+    end
+  end
 
   @doc "A DisguiseOutfit aura came or went: the zone sees the player's visuals again."
   @spec aura_events(map(), non_neg_integer(), list()) :: map()
@@ -44,7 +77,10 @@ defmodule BezgelorWorld.Zone.OutfitAuras do
   defp outfit_event?({:removed, aura, _reason}), do: outfit?(aura)
   defp outfit_event?(_event), do: false
 
-  defp outfit?(aura), do: is_map(aura) and (Map.get(aura, :outfit_info) || 0) > 0
+  defp outfit?(aura),
+    do:
+      is_map(aura) and
+        ((Map.get(aura, :outfit_info) || 0) > 0 or (Map.get(aura, :weapon_display) || 0) > 0)
 
   defp aura_list(auras) when is_map(auras), do: auras |> Map.values() |> List.flatten() |> Enum.filter(&is_map/1)
   defp aura_list(auras) when is_list(auras), do: auras |> List.flatten() |> Enum.filter(&is_map/1)

@@ -190,11 +190,11 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         |> File.read!()
         |> Jason.decode!()
         |> Map.fetch!("prices")
+        |> Enum.filter(&(&1["currency_type_id"] == @cold_cash))
 
       assert Enum.sort(Enum.map(prices, & &1["item_id"])) == Enum.sort(@own_stock)
 
       for price <- prices do
-        assert price["currency_type_id"] == @cold_cash
         assert price["amount"] == Map.fetch!(@own_prices, price["item_id"])
         assert price["provenance"] == "guess"
         assert price["basis"] =~ "ColdCash"
@@ -459,7 +459,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
       end
     end
 
-    test "across every vendor, exactly these two entries differ from the stock the shop is made of" do
+    test "across every vendor, only the goods with a designed price differ from the stock the shop is made of" do
       creatures =
         for table <- [:vendor_inventories, :entity_vendors],
             vendor <- BezgelorData.Store.list(table),
@@ -478,8 +478,16 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
             Enum.find(source, &(&1.index == item.index)) != item,
             do: {creature, item.item_id}
 
-      assert Enum.sort(changed) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
-             "window entries that differ from the shop's stock: #{inspect(changed)}"
+      # The trade goods priced in credits (`schematic_prices_test.exs`) are sold by many vendors.
+      {trade_goods, own} =
+        Enum.split_with(changed, fn {_creature, item} ->
+          match?({:ok, {1, _}}, BezgelorData.Store.designed_vendor_price(item))
+        end)
+
+      assert trade_goods != []
+
+      assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
+             "window entries that differ from the shop's stock: #{inspect(own)}"
     end
 
     test "another vendor's packet is byte for byte the one its stock gives" do
