@@ -249,7 +249,9 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       refute_received {:in, :moved, _}
 
       :ok = LiveEvents.override(@event, :on)
-      assert_receive {:in, :moved, %{world_id: ^world, position: @spot}}, 1_000
+      assert_receive {:in, :moved, %{world_id: ^world, position: @spot} = move}, 1_000
+      # By the full world change, as at a login, not in place (`Teleport.in_world?/2`).
+      assert move[:world_change] == true
       assert ups(plugs(sent(:in, 500))) == [{1976, 3245, 63}]
       # The other one had its plugs, so its place was looked at too.
       assert ups(plugs(sent(:beside, 0))) == [{1976, 3245, 63}]
@@ -289,7 +291,10 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       end
     end
 
-    test "and is dead: once it lives again there, and not before", %{world: world} do
+    # The in-place move right after a wake crashed the real client (`BezgelorWorld.Zone.DeathHooks`).
+    test "and is dead: once it lives again there, by a whole world change, and not before", %{
+      world: world
+    } do
       bed(world, 63)
       zone = start_zone(world_id: world)
       BezgelorWorld.Ability.Wallet.set_memory(7_733, 1_000_000)
@@ -301,7 +306,48 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       assert ups(plugs(drain(:in))) == [{1976, 3245, 63}]
 
       Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
-      assert_receive {:in, :moved, %{position: @spot}}, 3_000
+      assert_receive {:in, :moved, %{position: @spot} = move}, 3_000
+      assert move[:world_change] == true
+      # Asked for again (this connection moves nobody), it is still the whole one.
+      assert_receive {:in, :moved, %{position: @spot} = again}, 5_000
+      assert again[:world_change] == true
+    end
+
+    test "and dies there before its move went through: then by a whole world change too", %{
+      world: world
+    } do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      BezgelorWorld.Ability.Wallet.set_memory(7_734, 1_000_000)
+      player = enter(zone, client(:in), id: 7_734, position: @in_the_bed)
+      :ok = LiveEvents.override(@event, :on)
+      assert_receive {:in, :moved, %{position: @spot} = move}, 1_000
+      assert move[:world_change] == true
+
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+      Process.sleep(4_500)
+      refute_received {:in, :moved, _}
+
+      Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
+      assert_receive {:in, :moved, %{position: @spot} = move}, 3_000
+      assert move[:world_change] == true
+    end
+
+    test "and woke a moment before the event began: by a whole world change, asked for once", %{
+      world: world
+    } do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      BezgelorWorld.Ability.Wallet.set_memory(7_735, 1_000_000)
+      player = enter(zone, client(:in), id: 7_735, position: @in_the_bed)
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+      Process.sleep(1_500)
+      Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
+      :ok = LiveEvents.override(@event, :on)
+      assert_receive {:in, :moved, %{position: @spot} = move}, 1_000
+      assert move[:world_change] == true
+      Process.sleep(1_500)
+      refute_received {:in, :moved, _}
     end
 
     test "and rides a taxi: not during the flight, and not where it landed", %{world: world} do
@@ -377,6 +423,40 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       :ok = LiveEvents.override(@event, :off)
       assert {login.(saved), come.(saved)} == {@in_the_bed, @in_the_bed}
     end
+  end
+
+  test "a wrong row in the file of safe spots stops no zone and no login: the rest of it holds",
+       %{
+         world: world
+       } do
+    whole = [-825, 1850, 1850, -1.0, 0.5, 0]
+
+    put_rows(%{@event => [row(world, 1976, 3245, 63, {3520, -1760, 3776, -1568})]}, %{
+      "cell" => 2,
+      "sockets" => %{
+        "x" => %{},
+        "1976" => %{
+          "flags" => 63,
+          "targets" => [[3718.5, 0.0, -1685.5]],
+          "places" => [[-825, 1860, 1860, -1.0, 0.5, 99_999], whole]
+        }
+      }
+    })
+
+    zone = start_zone(world_id: world)
+    enter(zone, client(:a), position: @inside)
+    :ok = LiveEvents.override(@event, :on)
+    assert ups(plugs(sent(:a, 500))) == [{1976, 3245, 63}]
+
+    saved = %{
+      world_id: world,
+      zone_id: 1,
+      position: {3700.5, 0.0, -1649.0},
+      rotation: {0.0, 0.0, 0.0}
+    }
+
+    {spawn, _} = BezgelorWorld.Instances.login_spawn(%{id: 1, name: "One"}, saved)
+    assert spawn.position == {3718.5, 0.0, -1685.5}
   end
 
   test "only the event that owns the rows brings them", %{world: world} do

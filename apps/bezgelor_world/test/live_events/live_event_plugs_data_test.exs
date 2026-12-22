@@ -6,6 +6,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
   """
   use ExUnit.Case, async: true
 
+  import ExUnit.CaptureLog, only: [with_log: 1]
+
   alias BezgelorData.Store
   alias BezgelorProtocol.{ClientOracle, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
@@ -136,6 +138,98 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
         assert other == [],
                "socket #{socket}: #{inspect(target)} is itself a listed place of #{inspect(other)}"
+      end
+    end
+  end
+
+  describe "a wrong entry of the safe spots" do
+    # Socket 1967 is whole: a run of three cells, and one of one cell to the second target.
+    @whole %{
+      "flags" => 62,
+      "targets" => [[10.0, 1.0, 20.0], [30.0, 1.0, 40.0]],
+      "places" => [[5, 1, 3, -1.0, 0.5, 0], [6, 1, 1, -1.0, 0.5, 1]]
+    }
+    @whole_places %{
+      {1, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
+      {2, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
+      {3, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
+      {1, 6} => [{-1.0, 0.5, {30.0, 1.0, 40.0}}]
+    }
+
+    defp list(sockets), do: %{"cell" => 2, "sockets" => Map.put(sockets, "1967", @whole)}
+
+    # The list read, and its lines in the log.
+    defp read_list(json) do
+      {spots, log} = with_log(fn -> SafeSpots.parse(json) end)
+      {spots, for(line <- String.split(log, "\n"), line =~ "safe spots", do: line)}
+    end
+
+    test "a whole list says nothing, and the committed one is whole" do
+      assert {%{cell: 2, sockets: sockets}, []} = read_list(list(%{}))
+      assert sockets == %{1967 => %{flags: 62, places: @whole_places}}
+
+      assert {%{sockets: sockets}, []} = read_list(read("designed_live_event_safe_spots.json"))
+      assert map_size(sockets) > 0
+      # No file (said where it is read): no spots.
+      assert {%{sockets: none}, []} = read_list(%{})
+      assert none == %{}
+    end
+
+    test "a wrong place is left out with one line that names it; every other place stays" do
+      for {what, wrong} <- [
+            {"a target that is not there", [5, 7, 7, -1.0, 0.5, 2]},
+            {"a target below 0", [5, 7, 7, -1.0, 0.5, -1]},
+            {"a target that is a broken one", [5, 7, 7, -1.0, 0.5, 1]},
+            {"five numbers", [5, 7, 7, -1.0, 0.5]},
+            {"no list", "x"},
+            {"a cell that is no whole number", [5, 7.5, 8, -1.0, 0.5, 0]},
+            {"a row of cells that is none", [nil, 7, 7, -1.0, 0.5, 0]},
+            {"a run backwards", [5, 8, 7, -1.0, 0.5, 0]},
+            {"a run across the world", [5, 0, 1_000_000_000, -1.0, 0.5, 0]},
+            {"a height that is text", [5, 7, 7, "-1", 0.5, 0]},
+            {"heights the wrong way round", [5, 7, 7, 0.5, -1.0, 0]}
+          ] do
+        socket = %{
+          "flags" => 62,
+          "targets" => [[1.0, 2.0, 3.0], [4.0, 5.0]],
+          "places" => [[5, 4, 4, -1.0, 0.5, 0], wrong, [5, 9, 9, -1.0, 0.5, 0]]
+        }
+
+        {spots, lines} = read_list(list(%{"2293" => socket}))
+
+        assert Map.keys(spots.sockets[2293].places) |> Enum.sort() == [{4, 5}, {9, 5}], what
+        assert spots.sockets[1967].places == @whole_places, what
+        assert [line] = lines, "#{what}: #{inspect(lines)}"
+        assert line =~ "2293" and line =~ inspect(wrong), "#{what}: #{line}"
+      end
+    end
+
+    test "a wrong socket is left out with one line that names it; the others stay" do
+      for {what, id, socket} <- [
+            {"no number", "x", @whole},
+            {"a number and more", "2293b", @whole},
+            {"no flags", "2293", Map.delete(@whole, "flags")},
+            {"flags out of range", "2293", %{@whole | "flags" => 64}},
+            {"no targets", "2293", Map.delete(@whole, "targets")},
+            {"no places", "2293", Map.delete(@whole, "places")},
+            {"no object", "2293", 7}
+          ] do
+        {spots, lines} = read_list(list(%{id => socket}))
+        assert spots.sockets == %{1967 => %{flags: 62, places: @whole_places}}, what
+        assert [line] = lines, "#{what}: #{inspect(lines)}"
+        assert line =~ id, "#{what}: #{line}"
+      end
+    end
+
+    test "a list whose cells have no size, or that is none, moves nobody and says so" do
+      for wrong <- [
+            %{list(%{}) | "cell" => 0},
+            Map.delete(list(%{}), "cell"),
+            %{list(%{}) | "sockets" => []},
+            []
+          ] do
+        assert {%{sockets: none}, [_line]} = read_list(wrong)
+        assert none == %{}
       end
     end
   end

@@ -77,19 +77,9 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
 
     with %{off_the_plug: asked_at} <- info,
          {_, _, _} = spot <- spot(state, guid, rows) do
-      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms) do
-        entity = state.entities[guid]
-
-        Logger.info(
-          "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
-        )
-
-        location = %{world_id: state.zone_id, position: spot, rotation: entity.rotation}
-        send(info.connection, {:teleport_to, location})
-        due(state, guid, now())
-      else
-        state
-      end
+      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms),
+        do: move(state, guid, info, spot),
+        else: state
     else
       nil ->
         %{state | player_info: Map.put(state.player_info, guid, Map.delete(info, :off_the_plug))}
@@ -97,6 +87,27 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
       _nothing_due ->
         state
     end
+  end
+
+  # The full world change, also for the living: the way every login and every arrival from another map takes. The
+  # in-place move (`BezgelorProtocol.Teleport.in_world?/2`) crashed the real client right after a wake
+  # (`BezgelorWorld.Zone.DeathHooks`), and this one can go out right after a wake or a loading screen.
+  defp move(state, guid, info, spot) do
+    entity = state.entities[guid]
+
+    Logger.info(
+      "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
+    )
+
+    location = %{
+      world_id: state.zone_id,
+      position: spot,
+      rotation: entity.rotation,
+      world_change: true
+    }
+
+    send(info.connection, {:teleport_to, location})
+    due(state, guid, now())
   end
 
   defp spot(state, guid, rows) do

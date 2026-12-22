@@ -177,6 +177,7 @@ No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leav
 | The rows | `designed_live_event_plugs.json`: event, world, socket, plug, flags, the socket's rectangle, provenance and basis. A row that misses a value is refused and logged; there is no default |
 | Who switches them | the live event and nothing else (`LiveEvents.active?/1`). `/c holiday winterfest off` takes them away at once, with no restart |
 | Who gets them | a player in the open world, at its map entry (login, teleport), before the client says it has loaded; one inside when the event goes on; one who comes within 1,536 m, once a second. Never a player of another world or of an instance |
+| Sent as the player leaves | a plug's create that waits in the connection while a teleport is handled is dropped (`BezgelorProtocol.Connection`): it is the left map's, and the map entry brings the new one's |
 | How long | until the event ends or the player leaves the world: a player who walks off and back does not load them again |
 | Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which), `BezgelorWorld.LiveEvents.SafeSpots` |
 
@@ -188,9 +189,11 @@ Two things belong to a plug's row and hold only while the plug is there:
   twelve trial decorations round him.
 - **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
   beds above all, or walls in, each with the nearest free place (within 60 m, else the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
-  who stands on one when the event begins is moved there behind a loading screen, before the plug comes
-  (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. Somebody dead or on a
-  taxi cannot be moved: a dead player is once it lives again there.
+  who stands on one when the event begins is moved there by a full world change (ServerChangeWorld), as at a login, whose map entry brings the plugs
+  (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. A
+  wrong entry is left out and logged, a line for each; the rest of the list holds. Somebody dead or on a
+  taxi cannot be moved: a dead player is once it lives again there. The in-place move of a teleport within a world is not used: right
+  after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
 Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
 
