@@ -18158,6 +18158,11 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **The Suppressionbot Mk. II is the third wave and fights alone under the dome, while the Battlecruiser fires on the field: three Orbital Strike Cannons
   (49944) every 15 to 23 s, one Pulse (49969) every 22 to 30 s.** Basis: reference (the same video, 755 s to 870 s, and 103 archived sightings of the
   Battlecruiser's unit on the field), guess for the counts and the cadence. Where: `STAGES[432]['hazards']`.
+- **Who says what between the stages and in them.** The client has the adventure's lines as LocalizedText rows (455474-466829), but no table names
+  their speaker or their moment. Vesna, Ayita and Lysion stand at the rally points where the archived Jabbithole database saw them (reference), argue
+  for their missions while a vote is open (a line every 7 s, the last before the 45 s are over) and leave 12 s after the stage began; the stages, the
+  scene after each finale and the Caretaker's verdict speak at moments read from the words. Where: `routes.council`, the `line` verb,
+  `Scripts.HycrestInsurrection.Council`. Status: the words derived, speakers, order and pace guess, but for All Aboard's (reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=526s to 905 s).
 - **Hide in Crowds: within 10 m of a Hycrest Citizen a player has "Hide Players - Hycrest Citizen"; while every living player does, the Watchman, Vanguards,
   Trooper and Enforcer do not notice the group.** Basis: derived (the tooltip, the "Hide in Crowds" tags) and reference (Wildstar Life's tip); the rule
   is guess. Where: `Scripts.HycrestInsurrection.Crowd`.

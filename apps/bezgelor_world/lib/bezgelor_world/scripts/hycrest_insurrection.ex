@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     5. The finale's end completes the adventure (`instance.completed`, the achievements, the group finder's match, an exit
        portal where the finale ended).
 
+  Between the stages Vesna, Ayita and Lysion stand at the rally point and talk (`...Council`).
+
   ## What this module does
 
   The branch table, the votes, the regroups, the medal clocks (a carrier objective of event 419 per medal that is
@@ -36,7 +38,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.Script.{Context, Encounter}
-  alias BezgelorWorld.Scripts.HycrestInsurrection.Stage
+  alias BezgelorWorld.Scripts.HycrestInsurrection.{Council, Stage}
 
   @world 1149
   @intro 418
@@ -93,6 +95,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       main_at: nil,
       live: MapSet.new([@intro]),
       event: nil,
+      rally: nil,
       stage_no: 0,
       path: [],
       choices: %{},
@@ -174,7 +177,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = %{s | choices: Map.put(s.choices, vote_id, event)}
     {a1, s} = carrier_progress(s)
     {a2, s} = start_stage(s, event, ctx)
-    {a1 ++ a2, s}
+    # (a little later: a stage that starts with the speaker has just spawned them)
+    {a1 ++ Council.hush(vote_id) ++ a2 ++ later(Council.sent(event), 1_500), s}
   end
 
   def on_public_event_vote(_event, _vote, _winner, _ctx), do: :ok
@@ -218,7 +222,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp begin_main(s, ctx) do
     Logger.info("[Adventure] Hycrest Insurrection: the intro is over, the adventure begins", zone_id: @world)
-    s = %{s | main_at: now(ctx), live: MapSet.put(s.live, @main)}
+    rally = Stage.routes()["council"]["first_rally"]
+    s = %{s | main_at: now(ctx), live: MapSet.put(s.live, @main), rally: rally}
     medals = Stage.routes()["medals"]
 
     actions =
@@ -227,7 +232,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           {:timer, :silver_clock, medals["silver_ms"]},
           {:timer, :gold_clock, medals["gold_ms"]},
           {:timer, {:first_vote}, 4_000}
-        ]
+        ] ++ [{:despawn, {:spawned, Stage.tag("i_vesna")}}] ++ Council.gather(rally, s.path)
 
     {actions, s}
   end
@@ -244,12 +249,16 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:reach, event}, _data, ctx), do: reached(state(ctx), event, ctx)
   def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
+  def on_timer({:council, vote, i}, _data, ctx), do: Council.speak(Council.line(vote, i), ctx)
+  def on_timer({:council_leaves}, _data, _ctx), do: Council.dismiss()
+  def on_timer({:line, line}, _data, ctx), do: Council.speak(line, ctx)
+  def on_timer({:line, event, line}, _data, ctx), do: if(MapSet.member?(state(ctx).live, event), do: Council.speak(line, ctx), else: :ok)
   def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
-  defp ask(s, 1, _ctx), do: {[{:public_event, :vote, @main, {45, 0}}], %{s | stage_no: 0}}
-  defp ask(s, 2, _ctx), do: {[{:public_event, :vote, @main, {46, 0}}], s}
+  defp ask(s, 1, _ctx), do: {open_vote(45), %{s | stage_no: 0}}
+  defp ask(s, 2, _ctx), do: {open_vote(46), s}
 
   defp ask(s, 3, ctx) do
     event = third(s.choices[45], s.choices[46])
@@ -258,13 +267,19 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   end
 
   defp ask(s, 4, _ctx) do
-    vote = fourth_vote(s.path |> hd())
-    {[{:public_event, :vote, @main, {vote, 0}}], s}
+    {open_vote(fourth_vote(s.path |> hd())), s}
   end
 
   defp ask(s, 5, ctx) do
     start_stage(s, finale(s.path |> hd()), ctx)
   end
+
+  # The vote, and the council's talk while it is open.
+  defp open_vote(vote), do: [{:public_event, :vote, @main, {vote, 0}}] ++ Council.talk(vote)
+
+  # A line of the council after `ms` (it may outlive its stage), or nothing.
+  defp later(nil, _ms), do: []
+  defp later(line, ms), do: [{:timer, {:line, line}, ms}]
 
   # The medal carriers of event 419 that are earned by finishing: one stage done is one of the three "stage" objectives.
   defp carrier_progress(s), do: {[], s}
@@ -278,7 +293,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     {actions, s} = start_event(s, event, ctx)
 
     Bezgelor.Events.emit(:expedition_phase, %{event_id: event, phase: stage_no, world_id: @world, instance_id: instance_id(ctx)})
-    {actions, s}
+    {Council.make_way(event, s.rally) ++ actions ++ [{:timer, {:council_leaves}, Council.leave_ms()}], s}
   end
 
   defp instance_id(ctx), do: elem(Context.zone(ctx), 1)
@@ -304,7 +319,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       {cleanup ++ more, s}
     else
       {a, s} = regroup(s, event)
-      {cleanup ++ a, s}
+      {cleanup ++ a ++ later(Council.done(event), 1_500), s}
     end
   end
 
@@ -346,8 +361,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp regroup(s, event) do
     rally = rally(event)
     mechanic("regroup", "stage #{event}")
-    s = %{s | live: MapSet.put(s.live, @regroup)}
-    {[{:public_event, :start, @regroup}, {:public_event, :activate, @regroup, rally}], s}
+    s = %{s | live: MapSet.put(s.live, @regroup), rally: rally}
+    council = [{:cancel_timer, {:council_leaves}}] ++ Council.gather(rally, s.path)
+    {[{:public_event, :start, @regroup}, {:public_event, :activate, @regroup, rally}] ++ council, s}
   end
 
   defp next_stage(s, _ctx) do
@@ -404,7 +420,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.info("[Adventure] Hycrest Insurrection finished: #{result}, medal #{medal} (#{points} points) in #{elapsed_s} s, #{s.deaths} deaths", zone_id: world)
     awards = if result == :success, do: for(id <- achievements(s, medal, elapsed_s), do: {:award, :players, id}), else: []
     match = {:match, :finish, if(result == :success, do: :success, else: :failure)}
-    {awards ++ [match, {:cancel_timers}], %{s | complete: true}}
+
+    closing =
+      if result == :success,
+        do: Council.dismiss() ++ Council.ending(List.first(s.path)) ++ Enum.flat_map(Council.closing(s.path, medal), &later(&1, &1["ms"])),
+        else: []
+
+    {awards ++ [match, {:cancel_timers}] ++ closing, %{s | complete: true}}
   end
 
   @doc """
@@ -751,6 +773,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
+
+  defp verb(%{"line" => _, "ms" => ms, "after_stage" => true} = v, s, _event, _ctx, _actor, _depth), do: {[{:timer, {:line, v}, ms}], s}
+  defp verb(%{"line" => _, "ms" => ms} = v, s, event, _ctx, _actor, _depth), do: {[{:timer, {:line, event, v}, ms}], s}
+  defp verb(%{"line" => _} = v, s, _event, ctx, _actor, _depth), do: {Council.speak(v, ctx), s}
 
   # `in_turn`: which signal it is goes by how often that turn came before in the stage ("name_1", then "name_2").
   defp verb(%{"in_turn" => turn, "signal" => name}, s, event, ctx, actor, depth) do

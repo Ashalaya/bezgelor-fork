@@ -805,6 +805,140 @@ RALLIES = {420: 1775, 421: 1775, 422: 1775, 423: 1772, 424: 1773, 425: 1776, 426
 for k, v in RALLIES.items():
     STAGES[k]['rally'] = v
 
+# -- what is said -------------------------------------------------------------------------------------------------------------------------------------
+# The client has the adventure's lines as LocalizedText rows (455474-466829); all but two of them are named by no table, so retail's server sent
+# them, and the tables name neither the speaker nor the moment. A line's words are derived. Its speaker and its moment are read from the words
+# ("Father, ..." is Ayita, "took out my barn" is Lysion: the client calls it Sinnatus's Barn) and from its neighbours: guess.
+VESNA, AYITA, LYSION, ARSENAX, CARETAKER = 17778, 48032, 17777, 17928, 53455
+
+
+def say(line, by, ms=None):
+    """`by` says the line in the world (a list: one line, or one speaker, at random)."""
+    return {'line': line, 'by': by, **({'ms': ms} if ms else {})}
+
+
+def call(line, by, ms=None):
+    """The line on everybody's communicator, with the portrait of `by`."""
+    return dict(say(line, by, ms), head=True)
+
+
+SAID = {  # stage -> trigger -> what it says besides what it does
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=97s (Millithea), t=214s (Prema), t=216s (Ayita)
+    420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), dict(call(444044, AYITA, 2500), after_stage=True)]},
+    425: {'blimp': [call(456354, LYSION)], 'overload': [call(456355, LYSION)]},
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=338s (Ayita, Arsenax), t=366s, t=395s
+    426: {'ambush': [say(458771, 56411, 300), say(458781, 48373, 2500)], 'duel': [say(458676, 48373, 300)],
+          'boss_left': [say(440673, 48373, 200), dict(call(458881, AYITA, 6000), after_stage=True)]},
+    427: {'perpetrators': [say([465496, 465498], 27148, 1500), say([465499, 465501], 27148, 9000)]},
+    428: {'parts': [call(457990, LYSION, 1000), call(457991, LYSION, 9000)], 'ammo': [say(464275, 21647, 500)]},
+    429: {'reinforcements': [say([466689, 466691, 466692, 466693], [48434, 50805], 2000), say([466690, 466694, 466698], [48434, 50805], 8000),
+                      say([466695, 466696, 466697], [48434, 50805], 14000)],
+          'approved': [say(466812, [48434, 50805], 500), say(466815, [48434, 50805], 7000)]},
+    430: {'vesna': [call(458084, LYSION, 8000)],
+          # (what Vesna says goes by the first skiff and the first group that is down, wherever it is)
+          **{'left_%d' % d: [{'signal': 'skiff', 'in_turn': 'skiff'}] for d, *_ in SKIFFS},
+          **{'attack_%d_2' % a: [say([463564, 463566], 49118, 3000)] for _, a, *_ in SKIFFS}, **{'attack_%d_3' % a: [say(463565, 17949, 3000)] for _, a, *_ in SKIFFS}},
+    431: {'cellar': [call(464269, LYSION, 9000)], 'agents': [call(464392, LYSION, 500)]},
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0 (t=526 in the house, 550 the train, 672 the lever, 686 planted, 696 the blast, 706 to 716
+    # the Battlecruiser, 762 to 845 its strikes); which of Arsenax's cries comes when is ours
+    432: {'road': [say(444080, AYITA, 500)], 'train': [call(461071, AYITA, 15000)], 'lever': [call(461072, AYITA, 500)], 'planted': [call(461073, AYITA, 2000)],
+          'trap': [call(461076, AYITA, 7000), call(461082, VESNA, 17000), call(461084, ARSENAX, 21000), call(461092, AYITA, 27500)],
+          'boss': [call(461080, AYITA, 500), *[call([461056, 461057, 461058, 461059, 461060, 461061, 461062], ARSENAX, ms) for ms in (7000, 15000, 29000, 55000, 75000, 90000)]]},
+}
+SPOKEN = {  # triggers that only speak
+    430: [tr('trackers', 'done:205', [say(458086, VESNA, 500), say(458096, VESNA, 7500)]),
+          # reference: https://www.youtube.com/watch?v=sJxeHRUsXWs&t=934s, t=958s
+          tr('first_skiff', 'signal:skiff_1', [call(459342, VESNA, 500)]), tr('first_down', 'signal:down_1', [call(459345, VESNA, 2000)]),
+          *[tr('down_%d' % a, 'done:%d' % a, [{'signal': 'down', 'in_turn': 'down'}]) for _, a, *_ in SKIFFS]],
+    # reference: https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1147s (the controls, in the order they are switched off), t=1224s (Vesna), t=1322s (the
+    # rebel), t=1350s (Arsenax); that Vesna reports the controls is a guess
+    433: [tr('briefing', 'start', [call(466372, VESNA, 3000)]),
+          *[tr('control_%d' % n, 'count:1969:%d' % n, [call(line, VESNA, 300)]) for n, line in ((1, 466373), (2, 466374))],
+          tr('control_3', 'done:1969', [call(466382, VESNA, 300), call(466383, VESNA, 5000)]),
+          tr('go', 'done:780', [say(285062, 32047, 500)]),
+          tr('speech', 'active:2177', [say(465698, ARSENAX, 500), say(465699, ARSENAX, 7500), say(466029, ARSENAX, 14500)])],
+}
+for ev, by_trigger in SAID.items():
+    for tid, lines in by_trigger.items():
+        next(t for t in STAGES[ev]['triggers'] if t['id'] == tid)['do'] += lines
+for ev, triggers in SPOKEN.items():
+    STAGES[ev]['triggers'] += triggers
+
+
+def facing(at, to):
+    """The yaw (degrees) with which a unit at `at` looks at `to`; forward is -Z at yaw 0."""
+    return round(math.degrees(math.atan2(at[0] - to[0], at[2] - to[2])), 1)
+
+
+def standing(creature, at, to, **kw):
+    return dict({'spawn': creature, 'at': at, 'yaw': facing(at, to)}, **dict(STILL, **kw))
+
+
+# The archived Jabbithole database saw Vesna, Ayita and Lysion at the five rally points (whole metres), and Tarquim Arcwulff at two of them and
+# Prema at one (reference); the heights are the floors of the client's map under those places (derived). It did not see Vesna at the third
+# (1774): she stands with the others there (guess).
+RALLY_AT = {
+    1772: (24803, {VESNA: [-2527.9, -925.82, -1190.0], AYITA: [-2523.5, -923.21, -1190.5], LYSION: [-2522.5, -925.82, -1193.5], 51048: [-2498.7, -928.41, -1205.5]}),
+    1773: (24804, {VESNA: [-2477.5, -877.62, -1974.0], AYITA: [-2473.3, -876.54, -1973.5], LYSION: [-2474.5, -877.62, -1976.5]}),
+    1774: (24806, {VESNA: [-2260.2, -924.81, -1328.5], AYITA: [-2258.5, -924.81, -1329.5], LYSION: [-2258.5, -924.81, -1332.5]}),
+    1775: (24808, {VESNA: [-2394.5, -926.28, -1530.5], AYITA: [-2389.5, -923.58, -1528.5], LYSION: [-2392.5, -926.28, -1524.5]}),
+    1776: (24811, {VESNA: [-2510.5, -918.54, -1680.5], AYITA: [-2506.5, -918.47, -1679.5], LYSION: [-2508.5, -918.48, -1678.5], 51048: [-2509.5, -918.54, -1686.5],
+                   51047: [-2505.5, -917.42, -1687.5]}),
+}
+
+
+def council():
+    rallies = {}
+    for objective, (wl, members) in RALLY_AT.items():
+        rallies[str(objective)] = [standing(c, at, A(wl), **({'after': 420} if c == 51047 else {})) for c, at in members.items()]
+    church, square, dome = [-2320.5, -868.4, -1885.0], [-2320.0, -869.8, -1950.5], [-2318.0, -924.1, -1433.0]
+    rebel_f, rebel_m, officer, guard = 51281, 51095, 51097, 51122
+    return {
+        'provenance': 'guess',
+        'basis': ('Vesna, Ayita and Lysion stand at each rally point where the archived Jabbithole database saw them (reference), before every vote. What they say is the client\'s LocalizedText '
+                  '(derived): for each vote they argue for the missions it offers, and whose mission is chosen sends the group off. Who says which line, their order and pace are read from the words (guess). '
+                  'After a finale: the captured officers and their guards in the church are the "Tactical End" rows (51119-51122) where the archive saw a Lieutenant Feraakh, three Captured Guards and Vesna (reference); '
+                  'Mayor Lysion (51094) and the farmers of the "Militant End" rows stand where the exit is (guess), as do the farmers after All Aboard (guess).'),
+        'twins': {str(LYSION): [LYSION, 21647], str(AYITA): [AYITA, 56411], str(VESNA): [VESNA]},
+        'first_rally': 1772, 'first_ms': 2000, 'gap_ms': 7000, 'leave_ms': 12000,
+        'rallies': rallies,
+        'votes': {
+            '45': [say(464075, AYITA), say(464076, LYSION), say(464079, VESNA), say(464083, LYSION), say(464084, AYITA), say(464089, VESNA)],
+            '46': [say(464175, LYSION), say(464191, VESNA), say(464213, AYITA), say(464234, VESNA), say(464254, AYITA), say(464259, LYSION)],
+            '47': [say(464268, VESNA), say(464271, LYSION), say(464272, AYITA), say(464277, LYSION)],
+            '48': [say(464274, VESNA), say(464280, AYITA), say(464278, VESNA), say(464285, AYITA), say(464292, VESNA)],
+            '49': [say(464301, LYSION), say(464331, VESNA), say(464333, LYSION), say(464340, VESNA)],
+        },
+        'sent': {
+            '420': say(465550, AYITA), '421': say(465551, VESNA), '422': say(465552, LYSION),
+            '423': say(465556, AYITA), '424': say(465557, VESNA), '425': say(465558, LYSION),
+            '429': say(465559, AYITA), '430': say(465560, VESNA), '431': say(465561, LYSION),
+        },
+        'done': {'426': call(461016, VESNA), '427': call(461021, AYITA), '428': call(461022, LYSION), '430': call(464399, VESNA)},
+        'ends': {
+            '432': {'stand': [standing(AYITA, [-2308.5, -924.7, -1428.0], dome), standing(48434, [-2306.0, -924.83, -1430.0], dome),
+                              standing(50805, [-2306.5, -924.83, -1425.5], dome), standing(48434, [-2304.0, -924.83, -1428.0], dome), standing(50805, [-2309.5, -924.2, -1424.5], dome)],
+                    'verdict_ms': 38000,  # the Caretaker waits for them
+                    # (reference: the same video, t=865, 884 and 905; the farmers' two lines after them are guess)
+                    'say': [call(466392, ARSENAX, 500), call(466500, 48613, 14000), call(466307, AYITA, 30000), say(466306, 48434, 40000), say(466308, 48434, 47000)]},
+            '433': {'stand': [standing(VESNA, [-2315.0, -868.19, -1884.0], church), standing(51120, [-2320.5, -868.32, -1885.5], [-2315.0, -868.2, -1884.0]),
+                              standing(51119, [-2322.5, -868.39, -1887.0], [-2315.0, -868.2, -1884.0]), standing(51121, [-2324.5, -868.39, -1888.5], [-2315.0, -868.2, -1884.0]),
+                              standing(guard, [-2328.5, -868.29, -1888.5], church), standing(guard, [-2327.5, -868.39, -1890.5], church), standing(guard, [-2331.5, -868.29, -1889.5], church),
+                              standing(rebel_f, [-2325.5, -868.39, -1885.5], church)],
+                    'say': [say(465700, VESNA, 1500), say(465707, VESNA, 9500), say(465713, VESNA, 17500)]},
+            '434': {'stand': [standing(51094, [-2314.5, -870.75, -1951.5], square), standing(rebel_m, [-2311.5, -871.12, -1949.0], square), standing(rebel_f, [-2311.8, -870.83, -1953.5], square),
+                              standing(rebel_m, [-2309.5, -870.66, -1956.0], square), standing(rebel_f, [-2309.0, -871.31, -1947.0], square),
+                              standing(officer, [-2316.5, -869.72, -1957.0], square), standing(officer, [-2318.5, -869.44, -1958.0], square)],
+                    'say': [say(465520, 51094, 1500), say(465521, 51094, 8500), say([466824, 466825, 466828], [rebel_m, rebel_f], 15500), say([466826, 466827], [rebel_m, rebel_f], 21500)]},
+        },
+        # The Caretaker's verdict on the simulation: the medal, the third mission and the finale are named by the words (derived), the order is ours.
+        'verdict': {
+            'by': CARETAKER, 'first_ms': 4000, 'gap_ms': 10000,
+            'medals': {'1': 455476, '2': 455475, '3': 455474}, 'third': {'426': 455508, '427': 455509, '428': 455510}, 'finales': {'432': 455499, '433': 455500, '434': 455507},
+        },
+    }
+
+
 # -- the encounters -----------------------------------------------------------------------------------------------------------------------------------
 HAZARD = 56572          # "Suppression Field" invisible unit: a caster that stands where a telegraph must be (Kel Voreth, Protogames)
 HOSTILE = 691
@@ -1242,6 +1376,7 @@ def main():
                   'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says "Standing near this crowd of citizens will hide you from guards"; the guards tagged the same way are the Watchman 17929, '
                             'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). "In the northern part of the map, when you approach a group of NPCs, they will transform your character into one of them ... you can pass by enemies without being noticed" (' + ML + '). '
                             'The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)')},
+        'council': council(),
         'stages': {str(ev): st for ev, st in STAGES.items()},
     }
     doc['routes']['branches'].pop('votes')

@@ -50,6 +50,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
+    * `{"line": 458086, "by": 17778, "ms": 500, "head": true}` - a line of the client's texts (`...Council`);
+      with `"after_stage": true` it is said although the stage has ended meanwhile
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
       (a list of positions in the path is one stretch, walked without a stop; with `"wait"` the group stops at the end of
       each until a player is that near)
