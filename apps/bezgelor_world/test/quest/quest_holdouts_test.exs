@@ -1785,7 +1785,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert_action(zone, {:cast, {:spawned, ^tag}, @binding, {:creature_id, ^stone}}, @patience)
       [%{entity: %{guid: kaiya}}] = kaiyas(zone, east)
 
-      for _ <- 1..2, do: kill(zone, bonerazers(zone, east), guid)
+      kill(zone, bonerazers(zone, east), guid)
+      units = bonerazers(zone, east)
+      # (the victory cuts off a line that is still to come)
+      assert eventually(fn -> length(said_by(zone, kaiya)) == 3 end, @patience)
+      kill(zone, units, guid)
       assert_action(zone, {:cast, {:spawned, ^tag}, @level_up_and_leave, {:spawned, ^tag}}, @patience)
       assert_action(zone, {:stop_casting, {:spawned, ^tag}}, @patience)
       # (the last one 0.3 s after the victory, and she is gone 1.1 s after it)
@@ -1836,6 +1840,31 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       [%{entity: %{guid: kaiya}}] = eventually(fn -> one_kaiya(zone, south) end, @patience)
       assert {:ok, :killed} = Instance.death_admin(zone, loser, :kill)
       assert goes_off_first(:loser, kaiya, @leave)
+    end
+
+    test "a script reload during the fight takes Kaiya away at once", %{id: id, zone: zone} do
+      scale_time(0.2)
+      [east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      bonerazers(zone, east)
+      assert one_kaiya(zone, east)
+      send(GenServer.whereis(via(zone)), :scripts_reloaded)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      refute going_later?(zone, east)
+    end
+
+    test "a lost one whose record has no spell for it takes Kaiya away at once", %{id: id, zone: zone} do
+      scale_time(0.2)
+      change_records(fn h -> %{h | leavers: for(l <- h.leavers, do: put_in(l.casts.lost, nil))} end)
+      [east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      bonerazers(zone, east)
+      assert one_kaiya(zone, east)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      refute going_later?(zone, east)
     end
 
     test "nobody can hurt Kaiya, she binds the stone, and a use during the fight leaves her there", %{id: id, zone: zone} do
@@ -1891,13 +1920,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "attackers whose chance is 0 say nothing", %{id: id, zone: zone} do
       scale_time(0.2)
       always_cry(0)
-      [{_, _, event, _, _} = east | _] = @stones
+      [{_, _, _, lines, _} = east | _] = @stones
       guid = at_the_stone(zone, id, east, listener(:player))
       use_stone(zone, guid, east)
       stop_clock(zone, 3_000)
-      for _ <- 1..2, do: kill(zone, bonerazers(zone, east), guid)
+      kill(zone, bonerazers(zone, east), guid)
+      units = bonerazers(zone, east)
+      # (the victory cuts off a line that is still to come)
+      assert eventually(fn -> Enum.at(lines, 2) in bubbles(:player) end, @patience)
+      kill(zone, units, guid)
       # (Kaiya's last line comes after all of theirs would)
-      {_, _, ^event, lines, _} = east
       assert eventually(fn -> List.last(lines) in bubbles(:player) end, @patience)
       assert Enum.sort(bubbles(:player)) == Enum.sort(lines)
     end
@@ -2091,12 +2123,19 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # Every attacker shouts with this chance (in percent), from the next run on.
-  defp always_cry(chance) do
+  defp always_cry(chance),
+    do: change_records(fn h -> %{h | cries: for(c <- h.cries, do: %{c | chance: chance})} end)
+
+  # Was a timer set for Kaiya to go after a while?
+  defp going_later?(zone, {step, _, _, _, _}),
+    do: Enum.any?(actions(zone), &match?({_, {:timer, {:leaver, ^step, @kaiya, _}, _, _}}, &1))
+
+  defp change_records(change) do
     key = {QuestHoldouts, :index}
     QuestHoldouts.all()
     %{all: all} = index = :persistent_term.get(key)
     on_exit(fn -> :persistent_term.put(key, index) end)
-    all = for h <- all, do: %{h | cries: for(c <- h.cries, do: %{c | chance: chance})}
+    all = Enum.map(all, change)
     :persistent_term.put(key, %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1})})
   end
 

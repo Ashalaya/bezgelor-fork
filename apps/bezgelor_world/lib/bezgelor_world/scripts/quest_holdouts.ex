@@ -252,18 +252,22 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   defp go_off(leaver, tag, spell) do
     who = {:spawned, tag}
-    held = if leaver.casts.start, do: [{:stop_casting, who}], else: []
     last = if spell, do: [{:cast, who, spell, who}], else: []
-    held ++ last ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
+    end_held(leaver, tag) ++ last ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
 
   # A holdout that is lost: they go at once, or after the spell they have for it (not when the scripts are reloaded).
   defp gone(h, result) do
-    for {leaver, tag} <- onlookers(h),
-        lost = if(result != :script_cancel, do: leaver.casts.lost),
-        action <- if(lost, do: go_off(leaver, tag, lost), else: [{:despawn, {:spawned, tag}}]),
-        do: action
+    for {leaver, tag} <- onlookers(h), action <- gone(leaver, tag, result), do: action
   end
+
+  defp gone(%{casts: %{lost: spell}} = leaver, tag, result) when spell != nil and result != :script_cancel,
+    do: go_off(leaver, tag, spell)
+
+  defp gone(leaver, tag, _result), do: end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
+
+  defp end_held(%{casts: %{start: nil}}, _tag), do: []
+  defp end_held(_leaver, tag), do: [{:stop_casting, {:spawned, tag}}]
 
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})

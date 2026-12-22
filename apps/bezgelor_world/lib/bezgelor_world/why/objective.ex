@@ -41,7 +41,10 @@ defmodule BezgelorWorld.Why.Objective do
   @max_units 4
   @kinds [kill: "defeat", activate: "use", interact: "talk to"]
 
-  @doc "The creatures a quest's steps (or one step) count: what the snapshot should count."
+  @doc """
+  The creatures a quest's steps (or one step) count, and the unit a holdout starts with where its step is the use of
+  that unit: what the snapshot should count.
+  """
   @spec creature_ids(non_neg_integer(), non_neg_integer() | nil, keyword()) :: [non_neg_integer()]
   def creature_ids(quest_id, index, opts \\ []) do
     case Info.get(quest_id) do

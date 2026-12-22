@@ -3905,10 +3905,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # the effects, waits for the earliest effect's delay; effects with later
   # delays aren't staggered further.
   #
-  # A spell whose rows only take a unit away (DespawnUnit) goes off at once: the zone waits those
-  # rows' delay itself (`Spell.UnitEffects`), and the visuals of the leaving play from the Go.
-  # "Level Up and Leave" (35262, Tender Kaiya) glows for the 5 s before its caster is gone; held
-  # back as well, its Go came as she should have been away.
+  # A spell whose rows only take a unit away (DespawnUnit) does not wait for their delay: the zone
+  # waits it out (`Spell.UnitEffects`), and the client plays the Go-stage visuals at the Go. "Level
+  # Up and Leave" (35262, Tender Kaiya) has a burst of light then, and a golden light with a start
+  # delay of its own, 5 s, as she goes. Held back as well, its Go would come 5 s late.
   #
   # A player's ServerSpellGo no longer waits (`early_go?/2`): the client plays
   # the spell's Go visuals (the weapon trail, the swing sound) when the Go

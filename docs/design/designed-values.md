@@ -123,9 +123,10 @@ Within each area the most gameplay-relevant entries come first.
 - **Effect timing:** effects run at the earliest effect `delayTime`, so blows
   land with the animation (Kick 166 ms, Relentless Strikes 266 ms). NF ignores
   delayTime. Later delays are not staggered further. A spell whose rows are all
-  DespawnUnit goes off at once, and its unit leaves after the row's delay: its
-  visuals play until then ("Level Up and Leave", 35262: 5 s); the delay counted
-  twice before. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
+  DespawnUnit does not wait for their delay: the zone counts it from the
+  ServerSpellGo ("Level Up and Leave", 35262: 5 s), on which the client plays the
+  Go-stage visuals. A cast that waited for it as well would count the delay
+  twice. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
 - **A player's ServerSpellGo goes out when the cast goes off**, not after the effect delay.
   The client plays a spell's Go-stage visuals (the weapon trail, the swing sound) when
   ServerSpellGo arrives, while ServerSpellConfirmCast had already started the animation, so a
