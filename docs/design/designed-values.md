@@ -6061,6 +6061,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (ServerUnitInUse; the charge of "Ravenous Dusk" too).
   Where: as above. Status: designed (the last two points and when 17752 stands
   up), the rest from the client and the recording.
+- **Quest holdout "The Underground Evil" (2026-12-20, #1406):** "Vanquish the underground evil" of 7145 (step 13187, event
+  348) runs as the quest holdouts above. Standing at the Thumper did the step until then, with nothing to fight.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (180 s), the four
+    waves, the boss (Vile Mineral 34802, "Q7145 ... Holdout Boss"), the Thumper that pounds meanwhile (its own animation
+    follows the quest): reference.
+  - From a recording ([Kirsti, 2015](https://www.youtube.com/watch?v=hT6By_uK4Sc&t=385), read at 2 to 20 frames a second):
+    using the Thumper (34831) starts it; three Rockshell Skitters; a Blitzer and a Skitter; a Blitzer and two Skitters;
+    Vile Mineral, a Blitzer and two Skitters; the next wave 5 s after a wave is dead, three times: reference. The
+    Rockshells are Creature2 34721 and 34720, whose health is the one on the recording's plates: derived. (The rows
+    "... Spawns from Sandstone", 34962 and 34961, would look and fight the same: which of the two pairs it was is ours.)
+  - The first wave runs in from the west, WorldLocation2 27154, 34 m off: derived (one recording, the direction compared
+    in the client). The others appear within 3 m of the step's marker (WorldLocation2 27398, 1.7 m from the Thumper), as
+    in the quest holdouts above; for this quest that is ours: on the recording they come up out of the ground 5 to 8 m
+    from the player by the Thumper. That the first three stand 2.5 m apart is ours, and so is the ring (Creature2
+    16585): a green circle lies round the foot of the Thumper, which the recording does not show to be the holdout's
+    ring.
+  - Not the server's: the recording's whole screen turns red for half a second three times after "Holdout starting!", 2.5 s
+    apart, and twice with every wave, as "Incoming!" appears and 2 s later. Those are the times of the holdout window's own messages (`PathSoldierMissions.lua`,
+    `IncomingWarning`, which ends with the sound `PlayUISoldierHoldoutScreenFlashes`): the interface of 2015 flashed there,
+    the last client's only makes the sound.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "Last One In, Shut the Door" (2026-12-17, #929):** the two defences of 4853 (steps 6751 and 6852, events
   97 and 98) run as the quest holdouts above. They were two waves of a script of their own since 2026-12-12; the waves and
   most of their units stay as they were found for it.
