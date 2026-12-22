@@ -36,7 +36,9 @@ defmodule BezgelorData.QuestHoldouts do
       they stood there;
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies),
+      a copy of the unit itself, or a rival who comes for the scene. Who comes running first has `come`, the points on
+      the way to `at`: they appear at the first of them (Dorian Walker in "Artemis Pinned");
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -113,6 +115,7 @@ defmodule BezgelorData.QuestHoldouts do
           leavers: [
             %{
               creature_id: pos_integer(),
+              come: [{float(), float(), float()}],
               at: {float(), float(), float()},
               leave_ms: non_neg_integer(),
               path: [{float(), float(), float()}],
@@ -275,6 +278,7 @@ defmodule BezgelorData.QuestHoldouts do
   defp leaver(l) do
     %{
       creature_id: l["creature_id"],
+      come: Enum.map(l["come"] || [], &place/1),
       at: place(l["at"]),
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"], &place/1),

@@ -2,17 +2,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Artemis Pinned" when her datachron is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
+  loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
+  them when the last wave has come and every attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
   shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
-  ("Gallow's Departed"), only using it again starts one.
+  ("Gallow's Departed", "Artemis Pinned"), only using it again starts one.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -24,9 +24,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Context
@@ -54,11 +55,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @spec on_step?(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: boolean()
   def on_step?(ctx, guid, holdout), do: active?(ctx, guid, holdout, step(holdout))
 
-  @doc "The action that says a line of a holdout: in the chat and over the head, or the bubble alone."
-  def say(%{bubble: true} = line),
-    do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}
+  @doc """
+  The action that says a line of a holdout: in the chat and over the head, or the bubble alone. Every
+  living unit of its creature, or the units it names (`by`: the winners' copies), says it.
+  """
+  def say(%{bubble: true} = line), do: {:say, speaker(line), {:line, line.text_id}}
+  def say(line), do: {:say, speaker(line), {:text_id, line.text_id}}
 
-  def say(line), do: {:say, {:creature_id, line.creature_id}, {:text_id, line.text_id}}
+  defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
   @impl true
   def on_load(ctx) do
@@ -162,6 +166,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       else: [{:face, {:creature_id, creature_id}, front}]
   end
 
+  # The next leg of who comes up after a victory; there they turn to their `look`.
+  def on_timer({:comer, objective_id, creature_id, player} = tag, {leaver, from, [to | way]}, _ctx) do
+    who = {:spawned, {:leaver, objective_id, creature_id, player}}
+    ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
+    [{:move_to, who, to, leaver.speed}, {:timer, tag, ms, {leaver, to, way}}]
+  end
+
+  def on_timer({:comer, objective_id, creature_id, player}, {leaver, _from, []}, _ctx) do
+    # (at the height they stand at: `CreatureCombat.script_face/4` tilts a unit to a point higher or lower)
+    for %{look: {x, _, z}, at: {_, y, _}} <- [leaver],
+        do: {:face, {:spawned, {:leaver, objective_id, creature_id, player}}, {x, y, z}}
+  end
+
   # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
@@ -178,7 +195,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx) do
     state = state(ctx)
     h = QuestHoldouts.get(objective_id)
-    lines = if result == :success, do: lines(h, :won), else: []
+    lines = if result == :success, do: h |> by_copies(players) |> lines(:won), else: []
 
     rise =
       for pose <- h.poses,
@@ -194,15 +211,37 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
-  # prerequisite for them: somebody else there would see them beside the one they stand for).
+  # The holdout with the victory's lines of who appears for each winner said by those copies: only their player sees and
+  # hears them. The unit of theirs in the world would say them to everybody else.
+  defp by_copies(h, players) do
+    copied = for leaver <- h.leavers, do: leaver.creature_id
+
+    lines =
+      for line <- h.lines do
+        if line.on == :won and line.creature_id in copied,
+          do: Map.put(line, :by, for(p <- players, do: {:spawned, {:leaver, h.objective_id, line.creature_id, p}})),
+          else: line
+      end
+
+    %{h | lines: lines}
+  end
+
+  # Who appears at a victory for a player, comes up where they have a way to (`come`), turns to their `look` and goes off.
+  # Each is spawned for that player alone (`only_for`): others there could see them too otherwise. They fight nobody and
+  # cannot be hurt: some are the other faction's (Dorian Walker in "Artemis Pinned").
   defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
     for leaver <- leavers,
         tag = {:leaver, objective_id, leaver.creature_id, player},
+        comer = {:comer, objective_id, leaver.creature_id, player},
+        [from | way] = leaver.come ++ [leaver.at],
+        opts = %{tag: tag, only_for: player, level: CreatureProperties.level(leaver.creature_id)},
+        front = if(way == [], do: leaver, else: %{at: from, look: hd(way)}),
         action <- [
           {:despawn, {:spawned, tag}},
-          {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag, only_for: player}, facing(leaver))},
-          {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+          {:spawn, leaver.creature_id, from, Map.merge(opts, facing(front))},
+          {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+          {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}},
+          if(way == [], do: {:cancel_timer, comer}, else: {:timer, comer, 1, {leaver, from, way}})
         ],
         do: action
   end

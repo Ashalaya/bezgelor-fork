@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
-  who walks to the root and works there while it is fought, and runs off afterwards.
+  who walks to the root and works there while it is fought, and runs off afterwards. "Artemis Pinned" (6271, Wilderrun,
+  #1441) has a rival run up at the victory, and its last attacker shouts as she comes and dies.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -18,7 +19,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
-  alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests}
+  alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests, VisibilityGates}
 
   @gate 4954
   @gate_step 7260
@@ -53,13 +54,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @before_pool 6955
   @guardian 33_230
   @demetra 33_061
-  # Attackers whose own row names no quest, and where the client's tables name them in that quest
-  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  # Attackers whose own row names no quest, and what names them in that quest
+  @described_elsewhere %{
+    {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
+    {6271, 27_527} =>
+      "the only Creature2 row named Torine Fastpaw, the attackers' name in the recording"
+  }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  @pinned 6271
+  @pinned_step 9574
+  # The Torine who attack in Wilderrun: Fastpaws (a row that names no quest), and a Sister at the end (the row of 6271)
+  @fastpaw 27_527
+  @pinned_sister 29_863
+  @artemis 27_988
+  @artemis_cambots [59_253, 59_254]
+  @artemis_datachron 47_595
+  @rival_dorian 29_580
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -83,6 +97,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @pinned_step,
                @pool_step,
                @dusk_step
              ]
@@ -103,11 +118,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
     end
 
-    test "the attackers are the rows the client's tables describe as the quest's holdout" do
+    test "an attacker's row names the quest, or something else names the attacker there" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
         assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+                 row.description =~ ~r/Q\(?#{h.quest_id}\)?.*Holdout/i or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
@@ -232,6 +248,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # further off than that.
       kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
       assert next_wave() == {85, 0}
+
       # (5 s here; the clock's 15 s are held, so nothing else brings it, and the kill has 10 s before the clock's
       # next wave would shorten the pause)
       assert_action(zone, {:timer, :wave, 5_000}, @patience)
@@ -1628,7 +1645,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       {lx, _, lz} = polovic.look
       assert_in_delta yaw, :math.atan2(-(lx - ax), -(lz - az)), 1.0e-6
 
-      assert_action(zone, {:say, {:creature_id, @polovic_copy}, {:text_id, 328_856}}, @patience)
+      assert_action(
+        zone,
+        {:say, [{:spawned, {:leaver, _, @polovic_copy, _}}], {:text_id, 328_856}},
+        @patience
+      )
 
       last = List.last(polovic.path)
 
@@ -1687,7 +1708,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       copies = creatures_of(zone, @polovic_copy, pool(), 20.0)
       assert Enum.sort(for(c <- copies, do: c.spawn_def.only_for)) == Enum.sort([first, second])
-      assert_action(zone, {:say, {:creature_id, @polovic_copy}, {:line, 328_857}}, @patience)
+      assert_action(zone, {:say, [{:spawned, _}, {:spawned, _}], {:line, 328_857}}, @patience)
 
       # (Polovic's lines and the copy's 328856 in the chat, its 328857 as a bubble)
       heard = Enum.sort([text(328_856) | Enum.map(@polovic_lines, &text/1)])
@@ -1706,7 +1727,278 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  @tag :terrain
+  test "nobody who comes to a victory or goes off runs under the ground" do
+    for h <- QuestHoldouts.all(),
+        leaver <- h.leavers,
+        way = leaver.come ++ [leaver.at | leaver.path],
+        {{ax, ay, az}, {bx, by, bz}} <- Enum.zip(way, tl(way)),
+        t <- Enum.map(0..20, &(&1 / 20)),
+        {x, y, z} = {ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t},
+        ground = BezgelorData.Terrain.height_at(h.world, x, z) do
+      assert y > ground - 1.0,
+             "#{h.name}: #{leaver.creature_id} at #{inspect({x, y, z})}, ground #{ground}"
+    end
+  end
+
+  describe "Artemis Pinned" do
+    setup context, do: zone(Map.put(context, :world, 22))
+
+    # The recording (FlamingGnats, part 36, from 4:51). Being at the marker, 12 m from Artemis Zin who gives the quest,
+    # did the step at once.
+    test "taking the quest beside Artemis neither does the step nor starts it; using her datachron does, and four come one by one",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      # (a marker is looked at as the player moves)
+      guid = at_the_datachron(zone, id, @pinned_step, [0, 0, 0], connection(), 6.0)
+      Instance.player_moved(zone, guid, QuestHoldouts.get(@pinned_step).position, nil)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert hd(objectives(id, @pinned)) == 0
+
+      use_datachron(zone, guid, @artemis_datachron, @pinned_step)
+      stop_clock(zone, 3_000)
+
+      assert %{event: 234, mode: 2, wave: 0xFFFFFFFF} =
+               status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+      for {wave, creature} <-
+            Enum.with_index([@fastpaw, @fastpaw, @fastpaw, @pinned_sister], &{&2, &1}) do
+        assert next_wave() == {234, wave}
+        [unit] = assailants(zone, @pinned_step, 1)
+        assert unit.entity.creature_id == creature
+        assert hd(objectives(id, @pinned)) == 0
+        kill(zone, [unit], guid)
+      end
+
+      assert ending() == {234, @success}
+      assert eventually(fn -> hd(objectives(id, @pinned)) == 1 end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "the times are the client's, 9 s after a kill the next one comes, by turns from the north and the north-east" do
+      h = QuestHoldouts.get(@pinned_step)
+
+      assert %{event: 234, world: 22, start: {:use, @artemis_datachron}, clear_pause_ms: 9_000} =
+               h
+
+      assert %{initial_spawn_time: 5_000, max_time_between_waves: 45_000, max_event_time: 180_000} =
+               h
+
+      {px, _, pz} = h.position
+
+      assert [[-1, -26], [9, -19], [-1, -26], [9, -19]] ==
+               for(%{from: [{x, z}]} <- h.waves, do: [round(x - px), round(z - pz)])
+    end
+
+    # Creature2ActionText 48 of the Sister's row, which the extracted tables do not have.
+    test "what the Sister shouts, and how often, is the client's" do
+      assert for(
+               c <- QuestHoldouts.get(@pinned_step).cries,
+               do: {c.on, c.creature_ids, c.chance, c.text_ids}
+             ) == [
+               {:fight, [@pinned_sister], 40, [258_849, 258_850, 258_851, 258_852]},
+               {:death, [@pinned_sister], 50, [253_528, 253_529, 258_853, 372_296]},
+               {:kill, [@pinned_sister], 60, [253_530, 258_854, 372_308, 372_903]}
+             ]
+    end
+
+    test "the Sister speaks in the chat, and shouts in a bubble as she comes and as she dies", %{
+      id: id,
+      zone: zone
+    } do
+      # (every chance certain)
+      %{cries: cries} =
+        change_plan(@pinned_step, fn h ->
+          %{h | cries: for(c <- h.cries, do: %{c | chance: 100})}
+        end)
+
+      shouts = fn on -> Enum.find(cries, &(&1.on == on)).text_ids end
+      scale_time(0.2)
+      guid = at_the_datachron(zone, id, @pinned_step, [0, 0, 0], listener(:player))
+      use_datachron(zone, guid, @artemis_datachron, @pinned_step)
+      stop_clock(zone, 3_000)
+      for _ <- 1..3, do: kill(zone, assailants(zone, @pinned_step, 1), guid)
+      [sister] = assailants(zone, @pinned_step, 1)
+      assert_action(zone, {:say, {:creature_id, @pinned_sister}, {:text_id, 450_691}}, @patience)
+      # (hers alone: the Fastpaws have no such row)
+      unit = sister.entity.guid
+
+      shouted = fn on ->
+        for {_, {:say, who, {:line, t}}} <- actions(zone), t in shouts.(on), do: who
+      end
+
+      assert eventually(fn -> shouted.(:fight) == [unit] end, @patience)
+      assert shouted.(:death) == []
+      kill(zone, [sister], guid)
+      assert eventually(fn -> shouted.(:death) == [unit] end, @patience)
+      assert Enum.any?(shouts.(:death), &(&1 in bubbles(:player)))
+      for t <- shouts.(:death), do: refute(text(t) in chat_texts(:player))
+      assert text(450_690) in chat_texts(:player)
+      # (the datachron's, over it)
+      assert 437_374 in bubbles(:player)
+      assert script_errors(zone) == []
+    end
+
+    test "Dorian Walker runs up at the victory; Artemis stands there still for its player and both run off after their words",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      %{leavers: leavers, position: place} = QuestHoldouts.get(@pinned_step)
+      guid = at_the_datachron(zone, id, @pinned_step, [0, 0, 0], listener(:player))
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+
+      hardy(zone, listener(:bystander),
+        id: other,
+        position: place,
+        character: [level: 38, faction_id: 166],
+        health: 5_000_000
+      )
+
+      [artemis] = creatures_of(zone, @artemis, place, 30.0)
+      use_datachron(zone, guid, @artemis_datachron, @pinned_step)
+      stop_clock(zone, 3_000)
+      for _ <- 1..4, do: kill(zone, assailants(zone, @pinned_step, 1), guid)
+
+      dorian = Enum.find(leavers, &(&1.creature_id == @rival_dorian))
+      [first | _] = dorian.come
+      assert distance(first, dorian.at) > 25.0
+      assert_action(zone, {:spawn, @rival_dorian, ^first, _}, @patience)
+      at = dorian.at
+
+      assert_action(
+        zone,
+        {:move_to, {:spawned, {:leaver, _, @rival_dorian, _}}, ^at, _},
+        @patience
+      )
+
+      # (her unit in the world goes from the view of who has done the step; the copy for them is not kept from them)
+      assert eventually(fn -> unseen?(zone, guid, artemis.entity.guid) end, @patience)
+
+      copies = fn ->
+        for creature <- [@rival_dorian, @artemis | @artemis_cambots],
+            copy = own_copy(zone, creature, guid, place),
+            do: copy
+      end
+
+      assert eventually(fn -> length(copies.()) == 4 end, @patience)
+      mine = copies.()
+      assert Enum.all?(mine, &harmless?/1)
+
+      # (the gates are read again when the player's log changes: another quest taken while the scene runs)
+      assert {:ok, {:added, @gate, _}} = Instance.quest_command(zone, guid, {:add, @gate})
+      hidden = Instance.hidden_units(zone, guid)
+      assert artemis.entity.guid in hidden
+      for copy <- mine, do: refute(copy.entity.guid in hidden)
+
+      said = [252_552, 252_554, 252_555, 243_780]
+
+      assert eventually(
+               fn ->
+                 chat_texts(:player) |> Enum.count(&(&1 in Enum.map(said, fn t -> text(t) end))) ==
+                   4
+               end,
+               @patience
+             )
+
+      # (who is not in it hears nothing of the talk, not from the Artemis they still see either)
+      assert for(t <- said, text(t) in chat_texts(:bystander), do: t) == []
+
+      for creature <- [@rival_dorian, @artemis | @artemis_cambots],
+          do:
+            assert(
+              eventually(fn -> own_copy(zone, creature, guid, place) == nil end, @patience),
+              "#{creature}"
+            )
+
+      assert script_errors(zone) == []
+    end
+
+    test "Artemis and her cambots are there until the step is done", %{zone: zone} do
+      place = QuestHoldouts.get(@pinned_step).position
+
+      for creature <- [@artemis | @artemis_cambots],
+          do: assert([_] = creatures_of(zone, creature, place, 30.0))
+
+      log = QuestLog.new()
+
+      for creature <- [@artemis | @artemis_cambots],
+          do: assert(VisibilityGates.shown?(VisibilityGates.gate(creature), log))
+
+      {:ok, accepted, _} = QuestLog.force_accept(log, @pinned)
+      {:ok, achieved, _} = QuestLog.achieve(accepted, @pinned)
+
+      for creature <- [@artemis | @artemis_cambots] do
+        assert VisibilityGates.shown?(VisibilityGates.gate(creature), accepted)
+        refute VisibilityGates.shown?(VisibilityGates.gate(creature), achieved)
+      end
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
+
+  # A player of the quest's own faction on the first step of a quest of Wilderrun, at its marker, or as far east of it as
+  # told.
+  defp at_the_datachron(zone, id, step, progress, conn, off \\ 0.0) do
+    %{position: {x, y, z}} = h = QuestHoldouts.get(step)
+    save(id, h.quest_id, 1, progress)
+    faction = if step == @pinned_step, do: 166, else: 167
+
+    hardy(zone, conn,
+      id: id,
+      position: {x + off, y, z},
+      character: [level: 38, faction_id: faction],
+      health: 5_000_000
+    )
+  end
+
+  # A step's plan changed for one test.
+  defp change_plan(step, change) do
+    plan = change.(QuestHoldouts.get(step))
+    key = {QuestHoldouts, :index}
+    index = :persistent_term.get(key)
+    on_exit(fn -> :persistent_term.put(key, index) end)
+
+    :persistent_term.put(key, %{
+      all: [plan | Enum.reject(index.all, &(&1.objective_id == step))],
+      by_objective: Map.put(index.by_objective, step, plan)
+    })
+
+    plan
+  end
+
+  # Neither fights nor can be hurt (a rival is of the other faction).
+  defp harmless?(copy), do: match?(%{script_flags: %{passive: true, invulnerable: true}}, copy)
+
+  defp use_datachron(zone, guid, datachron, step) do
+    [unit] = creatures_of(zone, datachron, QuestHoldouts.get(step).position, 5.0)
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  # The living attackers of a holdout, once all `count` are there.
+  defp assailants(zone, step, count) do
+    %{position: at} = h = QuestHoldouts.get(step)
+    ids = for(%{spawns: spawns} <- h.waves, {creature, _} <- spawns, uniq: true, do: creature)
+
+    mine = fn ->
+      for c <- alive(zone, ids, at), c.spawn_def[:respawn_time_ms] in [nil, 0], do: c
+    end
+
+    assert eventually(fn -> length(mine.()) == count end, @patience),
+           "#{length(mine.())} of #{count}"
+
+    mine.()
+  end
+
+  # The unit of a creature that was spawned for the player alone.
+  defp own_copy(zone, creature, guid, place),
+    do: Enum.find(creatures_of(zone, creature, place, 200.0), &(&1.spawn_def[:only_for] == guid))
+
+  # Is the unit kept from the player's view by its gate?
+  defp unseen?({world, instance}, guid, unit) do
+    state = GenServer.call(Instance.via_tuple(world, instance), :get_state)
+    Instance.unseen?(state.player_info[guid], unit)
+  end
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
   defp two_on_the_step(zone, id) do
@@ -2021,16 +2313,17 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end)
   end
 
-  defp zone(_context) do
+  defp zone(context) do
+    world = Map.get(context, :world, 51)
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # The map scripts of world 51 as production binds them.
-    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+    # The map scripts of the world as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
     zone =
       start_zone(
-        world_id: 51,
+        world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: scripts
       )

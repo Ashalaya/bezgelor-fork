@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers whose Creature2 row names the quest; each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -254,6 +254,176 @@
    },
    "provenance": "guess",
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 9574,
+   "quest_id": 6271,
+   "name": "Artemis Pinned",
+   "start": {
+    "on": "use",
+    "creature_id": 47595
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "north": [1364.7, -2657.5],
+    "northeast": [1374.9, -2650.7]
+   },
+   "waves": [
+    [[27527, 1, "north"]],
+    [[27527, 1, "northeast"]],
+    [[27527, 1, "north"]],
+    [[29863, 1, "northeast"]]
+   ],
+   "lines": [
+    {
+     "creature_id": 47595,
+     "text_id": 437374,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 29863,
+     "text_id": 450690,
+     "at_ms": 1000
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 29863,
+     "text_id": 450691,
+     "at_ms": 5000
+    },
+    {
+     "on": "won",
+     "creature_id": 27988,
+     "text_id": 252552,
+     "at_ms": 7000
+    },
+    {
+     "on": "won",
+     "creature_id": 29580,
+     "text_id": 252554,
+     "at_ms": 12000
+    },
+    {
+     "on": "won",
+     "creature_id": 27988,
+     "text_id": 252555,
+     "at_ms": 16000
+    },
+    {
+     "on": "won",
+     "creature_id": 27988,
+     "text_id": 243780,
+     "at_ms": 21500
+    }
+   ],
+   "leavers": [
+    {
+     "creature_id": 29580,
+     "come": [
+      [1391.0, -783.0, -2574.0],
+      [1384.0, -783.88, -2582.0],
+      [1380.0, -784.62, -2600.0]
+     ],
+     "at": [1379.0, -775.0, -2625.0],
+     "look": [1378.155, -774.211, -2630.088],
+     "leave_ms": 16500,
+     "path": [
+      [1379.5, -776.0, -2621.0],
+      [1374.0, -784.62, -2599.0],
+      [1362.0, -785.31, -2595.0],
+      [1346.0, -783.06, -2595.0],
+      [1338.0, -782.12, -2589.0],
+      [1330.0, -782.0, -2581.0],
+      [1324.0, -781.3, -2573.0]
+     ],
+     "speed": 8.5
+    },
+    {
+     "creature_id": 27988,
+     "at": [1378.155, -774.211, -2630.088],
+     "look": [1378.155, -774.211, -2640.088],
+     "leave_ms": 24000,
+     "path": [
+      [1379.0, -775.0, -2625.0],
+      [1374.0, -784.62, -2599.0],
+      [1362.0, -785.31, -2595.0],
+      [1346.0, -783.06, -2595.0],
+      [1338.0, -782.12, -2589.0],
+      [1330.0, -782.0, -2581.0],
+      [1324.0, -781.3, -2573.0]
+     ],
+     "speed": 8.5
+    },
+    {
+     "creature_id": 59253,
+     "at": [1380.7, -772.9, -2630.6],
+     "look": [1378.155, -774.211, -2630.088],
+     "leave_ms": 24000,
+     "path": [
+      [1380.5, -773.5, -2625.5],
+      [1375.5, -783.12, -2600.0],
+      [1363.5, -783.81, -2596.0],
+      [1347.5, -781.56, -2596.0],
+      [1339.5, -780.62, -2590.0],
+      [1331.5, -780.5, -2582.0],
+      [1325.5, -779.8, -2574.0]
+     ],
+     "speed": 8.5
+    },
+    {
+     "creature_id": 59254,
+     "at": [1380.2, -772.7, -2627.9],
+     "look": [1378.155, -774.211, -2630.088],
+     "leave_ms": 24000,
+     "path": [
+      [1378.0, -773.5, -2624.0],
+      [1373.0, -783.12, -2598.0],
+      [1361.0, -783.81, -2594.0],
+      [1345.0, -781.56, -2594.0],
+      [1337.0, -780.62, -2588.0],
+      [1329.0, -780.5, -2580.0],
+      [1323.0, -779.8, -2572.0]
+     ],
+     "speed": 8.5
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [29863],
+     "text_ids": [258849, 258850, 258851, 258852],
+     "chance": 40
+    },
+    {
+     "on": "death",
+     "creature_ids": [29863],
+     "text_ids": [253528, 253529, 258853, 372296],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [29863],
+     "text_ids": [253530, 258854, 372308, 372903],
+     "chance": 60
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "guess",
+    "cries": "reference",
+    "leavers": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 36 (2018), https://www.youtube.com/watch?v=KmENzJVhUa0&t=291 (4:51 to 6:35), read at 4 frames a second: using the datachron starts it; its bubble (437374, one of the four texts of its GossipSet 1147) comes up just before \"Holdout starting!\", and two others of the four are seen earlier (437379 and 437373); one attacker a wave, three Torine Fastpaws and a Torine Sister; 9.1, 8.9 and 9.3 s from a kill to the next wave (9 s here); the ring; the Sister's two lines in the chat and her last words over her head; Dorian Walker's coming at the victory, the four lines and their times, and that he leaves about 16.5 s after it, Artemis Zin and her two cambots 24 s after it. The client has these texts several times over (the Sister's 241549, 450680 and 450690; 450688 and 450691): which of them the row says is not known, the words are the same. What she shouts as she comes, dies or kills, and how often, is Creature2ActionText 48; the recording has the first of its four death lines. The attackers' points are WorldLocation2 21459 and 21458, rows no other table names: on the recording's minimap the first and third are first seen due north, the second and fourth to the north-east. Dorian is first seen about 22 m from WorldLocation2 21461. The way off is read from the minimap to about 5 m, the places on the rock and the cambots' beside Artemis from the picture to 2 m, Dorian's and Artemis's heights off the rock from the client's terrain, the cambots' 1.5 m above it, our choice; 8.5 m/s is our choice between the 8 to 10 read."
   },
   {
    "objective_id": 12725,
