@@ -115,9 +115,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088), whose ally
   # mechanic would leave out the Ascendancy it is for.
   @aoe_faction_groups %{31_757 => 2329}
+  # The same column naming a TargetGroup of creatures (type 1): Security Clearance 46792 (base 30764) scans
+  # Hycrest's two Fleeing Farmers, whom its ally mechanic would leave out.
+  @aoe_creature_groups %{46_792 => 6786}
 
   @typedoc "Whom an area spell's limit counts."
-  @type disposition :: :foes | :allies | :any | {:factions, [non_neg_integer()]}
+  @type disposition :: :foes | :allies | :any | {:factions, [non_neg_integer()]} | {:creatures, [non_neg_integer()]}
 
   @doc """
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
@@ -220,6 +223,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
   defp for?({:factions, ids}, unit, _caster, _can_hurt), do: Map.get(unit, :faction) in ids
+  defp for?({:creatures, ids}, unit, _caster, _can_hurt), do: Map.get(unit, :creature_id) in ids
   defp for?(:any, _unit, _caster, _can_hurt), do: true
 
   # The Creature2 ids the spell's rows aimed at its telegraph targets name: a row whose target
@@ -315,11 +319,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Whom a spell's AoE limit counts: `:foes` when its rows aimed at telegraph targets (and the
   rows aimed at the primary target of the spells they proxy) only harm, `:allies` when they only
   heal, else by its base's target mechanic flags (0x10 foes, 0x8 allies), else `:any`. A spell of
-  `@aoe_faction_groups` is for the units of its group's factions.
+  `@aoe_faction_groups` is for the units of its group's factions, one of `@aoe_creature_groups` for its
+  group's creatures.
   """
   @spec disposition(map()) :: disposition()
   def disposition(%{id: id}) when is_map_key(@aoe_faction_groups, id),
     do: {:factions, aoe_factions(id)}
+
+  def disposition(%{id: id}) when is_map_key(@aoe_creature_groups, id),
+    do: {:creatures, group_ids(@aoe_creature_groups[id])}
 
   def disposition(spell4) do
     case effect_kinds(spell4.id, @target_telegraph, 0) do
@@ -331,8 +339,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_faction_groups`); `[]` for any other."
   @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]
-  def aoe_factions(spell4_id) do
-    case Store.get_target_group(Map.get(@aoe_faction_groups, spell4_id, 0)) do
+  def aoe_factions(spell4_id), do: group_ids(Map.get(@aoe_faction_groups, spell4_id, 0))
+
+  defp group_ids(target_group) do
+    case Store.get_target_group(target_group) do
       {:ok, group} -> for(i <- 0..6, id = Map.get(group, :"data#{i}") || 0, id > 0, do: id)
       :error -> []
     end

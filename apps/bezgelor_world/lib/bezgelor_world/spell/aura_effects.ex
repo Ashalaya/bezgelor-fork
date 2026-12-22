@@ -296,9 +296,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
   holder? Only with an end: 51 of the 67 rows last 1 to 60 s (and 62737 has its spell's
   10 s). The other 16 last until removed, and their removers are other spells (the
-  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle the server has no
-  model of (Hycrest's "Piloting Security Bot" 49814, which the adventure's script applies
-  and nothing takes off): live, they would leave a player ignored by every creature until a
+  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle's end (Hycrest's
+  "Piloting Security Bot" 49814, which `Zone.Mounts.aggro_immune?/1` stands in for): live, they would leave a player ignored by every creature until a
   zone change. Designed (docs/design/designed-values.md, "AggroImmune").
   """
   @spec aggro_immune_row?(map()) :: boolean()

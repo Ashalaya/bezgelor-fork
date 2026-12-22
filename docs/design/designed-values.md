@@ -1612,9 +1612,9 @@ Within each area the most gameplay-relevant entries come first.
   "Aggro Immune - Cinematic", the holoring boosts); the two that mean to end
   a fight carry ThreatModification (46) beside it (75768, "Clear Aggro"
   75992), which the server already runs; the until-removed rows end by other
-  spells (SpellForceRemove 31284, 75769) or with a vehicle the server does
-  not model (Hycrest's "Piloting Security Bot" 49814, applied by the
-  adventure's script and never removed), so live they would leave a player
+  spells (SpellForceRemove 31284, 75769) or with a vehicle (Hycrest's
+  "Piloting Security Bot" 49814: its pilot is left alone while the ride lasts,
+  `Zone.Mounts.aggro_immune?/1`), so live they would leave a player
   ignored until a zone change. Players only: rows aimed at creatures do
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
@@ -5188,7 +5188,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   ClientActivateUnitCast arrives): the Activate effect (0x07) of a player's
   spell on a creature credits it, whichever way the spell was cast (the
   activate packet, a ClientSideInteraction, an item). An activation cast also
-  credits at its first execution when no Activate row names the unit. Such a
+  credits at its first execution when no Activate row names the unit, unless it opens
+  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts. Such a
   cast ignores the global cooldown, and a re-press replaces the cast in
   flight. Where: `spell/caster.ex`. Status: designed.
 - **A 3-kill objective completes on the third kill** (progress
@@ -18067,39 +18068,102 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Every stage and regroup event pays the top reward tier to any contribution (thresholds 1 / 1 / 1).** Basis: Wildstar Life, "blue gear at each
   regroup"; our reward tier 3 is the open-world gear roll, not a fixed blue. Where: events 420-434. Status: guess.
 - **The rally point after each stage**: where the stage's own last objective names one (Great Escape and Midnight Counterstrike: the barn, Keymaster:
-  the tavern, Jailbreak, Raid Warning, The Underground: Arcwulff Farm, Clearance: the Bell Farmhouse) or the nearest (Farmer's Daughter: Arcwulff,
-  Science of Revenge: Sinnatus's Barn, Leveling the Field: Bell, Breach and Thresher: Arcwulff). Basis: derived anchors, guess for the assignment.
-  Where: `routes.stages[].rally`. Status: guess.
+  the tavern, Jailbreak, Raid Warning, The Underground: Arcwulff Farm, Clearance: the Bell Farmhouse) or where the retail videos meet (the first three
+  missions: Sinnatus's Barn, https://youtu.be/B48tvnxukb0?t=218; Breach: Arcwulff Farm, https://youtu.be/B48tvnxukb0?t=400; Thresher: Ayita's Tavern).
+  Basis: derived anchors, reference for the videos' ones, guess for The Science of Revenge (as the other two first missions). Where: `routes.stages[].rally`. Status: guess.
 - **Pauses: the first vote 4 s after the adventure begins, the next step 3 s after a regroup, a failed stage starts again after 8 s.** Basis: guess.
   Where: `Scripts.HycrestInsurrection`. Status: guess.
 - **A failed stage event (All Aboard's explosives not planted within 180 s) starts again from its beginning.** Basis: guess (retail unknown).
 - **Positions: an anchor of the client (WorldLocation2) plus an offset or ring, or the middle of two anchors.** Basis: derived anchors, guess offsets.
   Where: `routes.stages[].triggers[].do[]`. The captured positions of the archived Jabbithole pages (a single map point each) agree with the
   anchors they sit by (the Field Intelligence Agent at WL13106, the ICI agents at the basement, the Vanguards by the church).
-- **Counts and sizes: twelve Shield Parts on a ring of 55 m round WL13115 (ten are needed, one carried at a time); six fleeing farmers scanned;
-  three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; three ambushers per family
-  on the road and at the barn; seven weapon parts for five; three land mines along the run home.** Basis: guess. Where: stage data.
+- **Counts and sizes: one Shield Part carried at a time; forty-two Fleeing Farmers scanned
+  (reference: the count of a retail video's tracker, https://youtu.be/B48tvnxukb0?t=446; 47 stand there);
+  three wave members per Intelligence Recovery Agent leader; two Guardbots and two Shocktroopers in each of All Aboard's two waves; two soldiers per family
+  on the road and three where its way ends; three land mines along the run home.** Basis: guess. Where: stage data.
+- **Thirteen Shield Parts and nine Piles of Parts, and the Security Controls at WL40077-40079.** Basis: reference: every place the archived Jabbithole
+  database saw one, at the terrain's height there (derived). Where: `SHIELD_PARTS`, `WEAPON_PARTS`, `SYSTEMS` in the generator.
+- **Groups placed 8 to 60 m from an anchor out of doors stand on the terrain under their own point, not at the anchor's height.** Basis: derived (the
+  client's area files). Where: `ring/5` and `GROUND` in the generator; the position itself stays guess.
+- **Where an NPC's place was off the floor or inside a wall, it stands at the nearest place with a floor and room for it (56 groups).** Basis: derived (the
+  collision of the client's own map, `tools/traversal`, a body of 0.5 m radius); which group stands where stays as before. Where: `ON_THE_FLOOR` in the generator.
 - **Walkers: the families 3.4 m/s, the freed farmers 3.2 m/s, Lysion 3.6 m/s; each waits while no player is within 30-40 m.** Basis: guess (a
-  running player is about 7 m/s). Where: `walk` verbs.
-- **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
-  not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. The jetpack puts the player 24 m above the
-  platform's anchor (a push). Status: guess.
-- **The Underground: the cellar door sends the group to the tunnel anchor WL13112, the datadisk lies at the end (WL38835), the bunker door brings them back; two
-  Falling Rocks (46833) fall on random players every 6 s (+0-1.5 s) within 160 m while they are below; two collapsing mines.** Basis: derived
-  anchors (WorldZone 2605-2607 "Sinnatus's Armory"); the rest guess.
-- **Leveling the Field's granaries are the silos and the farmhouse of the Raid Warning skiffs.** Basis: the objective text "in the nearby granaries"
-  and the zone names; guess.
-- **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
-  turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
+  running player is about 7 m/s). Lysion's way to the Warblimp controls and the families' ways from their farmhouses (WL13099-13101) to WL45919-45921 go through the
+  places where the archived Jabbithole database saw them (reference; the order of the places is ours), round the walls, trees and fences between them and on the ground of
+  the client's map (derived); so does the freed farmers' way out of the Detention Center. Where: `walk` verbs, `LYSIONS_WAY`, `FAMILIES` and `FARMERS_WAY` in the generator.
+- **An objective stays active as long as the client offers its units only then: 191 (steal Shield Parts) succeeds with 1732, 541 (hack the Securitybot) opens with 1923,
+  1758 (the stabilizers) opens with the blimp.** Basis: derived (`prerequisiteIdAnimState` of Creature2 48056, 48438 and 18235: 22044, 20789 and 20749; without it the client
+  adds no activation to the unit). Where: `succeed_with`, `sequence` and `retry` of events 422, 425 and 429.
+- **Jailbreak: the farmers get past the guards when each of the three patrols on their way is down: a Dominion Soldier, a Shocktrooper and a Techsmith who walk back and
+  forth.** Basis: reference for the places (the archived Jabbithole database saw the three kinds along the same three lines), guess that those are patrols and that each
+  counts (1736 is a script objective with a count of three; the
+  client's only panel, 48141, is offered while 208 is active and no longer).
+- **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; each counts when
+  the client's rapid-tap minigame is won.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. When the time runs out it starts again (`retry`), with new
+  stabilizers if some had been used, as a used one is spent for its player (guess). The stabilizers are where the archived Jabbithole database saw them (reference) and the platform
+  is at the height that puts the top of its hull under them (derived: its model), sent as a Platform so that the client lets players stand on it (its positions are
+  relative to it then: `Platforms.still_to_world/3`); the jetpack puts the player over that top (a push). Status: guess.
+- **The Underground: the Cellar Door sends the player who uses it to the tunnel's near end (WL38835, beside the Bunker Door at WL40635), the Datadisk
+  lies at the far end (WL13112), the Bunker Door brings them back; both doors work as often as they are used; two Falling Rocks (46833) fall on random
+  players every 6 s (+0-1.5 s) within 200 m while the group is below; two collapsing mines.** Basis: reference for the doors and the disk (where the
+  archived Jabbithole database saw them), derived for the tunnel (WL38848-38892 are strung along it from the Bunker Door to the disk); the rest guess.
+- **The Thresher Initiative: three Bloodstained Daggers (two count), the Basement Entrance at all four of its places in the town (WL38789-38792), one Basement Exit that leads back to WL38789 and,
+  like the Bunker Door of The Underground, stays when the stage is done, so that nobody is locked in below;
+  each player uses the doors for themselves, as often as they like.** Basis: reference (the daggers and four entrances are where the archived Jabbithole
+  database saw them); that all four are open at once is guess.
+- **The Farmer's Daughter: Millithea is at one of three places among three Predator Drones, Prema at one of three others by the Shatterforce
+  Responsebot, drawn each time the stage starts. They stand there during the fight; once their guards are down a player talks to each, she thanks the group and is gone 4 s later.**
+  Basis: reference for the places and who guards them (the archived Jabbithole database: each captive was seen at three places, always with those
+  enemies), for their being there during the fight (https://youtu.be/B48tvnxukb0?t=82), and for the talk and the thanks ("Talk to Millithea", https://youtu.be/B48tvnxukb0?t=95;
+  Prema, https://youtu.be/B48tvnxukb0?t=213); guess for the even chance, three drones, the 4 s (the video: 2 to 4) and that a talk before the guards are down does not count. Where: `MILLITHEA_AT` and `PREMA_AT` of the generator, stage 420, `script_only` of event 420. Status: guess.
+- **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
+  carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
+- **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the
+  texts of 3347-3352 and 4684-4686); that a better medal gives the lower ones too is guess, after the public event achievements (type 57), which count
+  a medal of at least their tier. The 25 minutes run from the end of the intro, as the gold medal's do. Where: `routes.achievements`.
+- **A group that walks in the adventure goes in single file, 1.4 m apart.** Basis: guess: on one line at one speed the four of a family walked inside each
+  other (client test). Retail's families went as a loose group. Where: `@file_gap` of the director. Status: guess.
+- **Coming near is using, for the units of the stages the client offers no press for: 5 m for the Rebel Farmers (a carrier hands the part over), the
+  three fathers, 3 m for the citizens of the last fight.** Basis: their Creature2 rows have neither an activate spell nor a
+  `prerequisiteIdAnimState`, so the client sends nothing for them (derived); that nearness stands in, and the distances, are guess (5 m as for the
+  quest steps "on units the client offers nothing on"). Where: `reach` of the triggers.
+- **The Securitybot is ridden: a player who uses a parked one rides one of their own (a mount on its UnitVehicle 486) with ActionBarShortcutSet 440, whose
+  one spell is the scan 46792; creatures that are idle leave its pilot alone; a parked bot that was used is back after 30 s; the riders get off when the
+  farmers are scanned.** Basis: derived (the vehicle, the spell in sets 440 and 1572, the scan's cone and its area group of the two farmers, the AggroImmune row
+  of 49814); the farmers in its cone at 1 s (derived: the only phase its telegraph and its row for them share) count when the 2 s bar is full (guess, a client test);
+  set 440 rather than 1572, the 30 s and the end of the ride are guess. A pilot who sat in the parked unit itself was set down after 5 s
+  and the bot stayed where the server had it. Where: `Zone.Mounts` `@vehicle_bars`, `aggro_immune?/1`; `Zone.Instance.ride_parked/4`;
+  `Scripts.HycrestInsurrection.SecurityClearance`.
+- **Arsenax Severus (ambush) stands by at the mill's door, untouched, until his 24 ambushers are down; they come six at a time from the field outside;
+  he leaves at half his health and also dies if killed; the end boss does not leave.** Basis: reference for the
+  count (25 with him), where he stands and when he fights and leaves (https://youtu.be/B48tvnxukb0?t=352 to 395) and for the ambushers' places
+  (Jabbithole sightings); the waves of six are a guess. Status: guess.
+- **Raid Warning: the three skiffs are open at once; the attackers go by the order they are disarmed in (Tracker and two Lizards, Officer and two
+  Guardbots, three Officers) and stand at their objective's WorldLocation2.** Basis: derived (the anchors 40215-40217, the count of three), reference for the
+  order (https://www.youtube.com/watch?v=sJxeHRUsXWs&t=850s, t=940, t=996, t=1030), guess for the third Officer and the 2 to 3 m between them. The client's waits
+  2148-2150 stay unused. Where: `ATTACKERS` in the generator, `in_turn` of the stage script. Status: guess.
+- **Priority Target: the Security Controls are two desks and a panel of the client's map (`prop`), two Shatterforce Troopers at each; the Church Door force
+  field closes the church's open front until the third is off; after the 21 s speech (2177) two Vanguards attack, and Arsenax once they are down.** Basis:
+  derived (the props, the opening, the door's model), reference (Jabbithole sightings of the controls and the Troopers;
+  https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1228 "Interior Force Field Generators: DISABLED", t=1350 "[3 remaining]" with Arsenax still
+  friendly), guess for where the force field stands and that the three are the two Vanguards and he. Where: `STAGES[433]` in the generator. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
-- **The Suppressionbot Mk. II: Suppressionbots and the Forcefield Lever at 66% and 33%; pulling the lever hurts it by 4% and destroys the Suppressionbots.**
-  Basis: the spells and units exist (T5 Mercy, derived); their use is guess ("defeat mobs that appear during the fight").
+- **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; planting (190) and the wait
+  for the trap (1887) share those 180 s (`same_clock`, the same video at 556 s and 684 s); the lever keeps the
+  cabin's shields down for 30 s; the first wave comes 30 s after the blast.** Basis: derived (units and splines of PE432: the lead car's takes 179.7 s, the
+  others start 49 and 101 m behind), reference for the course and the 31 s (https://www.youtube.com/watch?v=B48tvnxukb0&t=535s to 720 s), guess for the 30 s
+  of the shields, the places aboard to the metre, the visual of the blast (VisualEffect 912) and that guards alive at the blast count as killed. The guards'
+  Suppressing Flames 32258 and Snipe 27324 are their archived abilities (reference), the cadence is guess. Where: `STAGES[432]` in the generator, `Zone.Platforms`.
+- **The Suppressionbot Mk. II is the third wave and fights alone under the dome, while the Battlecruiser fires on the field: three Orbital Strike Cannons
+  (49944) every 15 to 23 s, one Pulse (49969) every 22 to 30 s.** Basis: reference (the same video, 755 s to 870 s, and 103 archived sightings of the
+  Battlecruiser's unit on the field), guess for the counts and the cadence. Where: `STAGES[432]['hazards']`.
 - **Hide in Crowds: within 10 m of a Hycrest Citizen a player has "Hide Players - Hycrest Citizen"; while every living player does, the Watchman, Vanguards,
   Trooper and Enforcer do not notice the group.** Basis: derived (the tooltip, the "Hide in Crowds" tags) and reference (Wildstar Life's tip); the rule
   is guess. Where: `Scripts.HycrestInsurrection.Crowd`.
-- **The exit: Creature2 36869 "Exit Simulation" (entity type 14, the Kel Voreth portal display 22237) beside the start and, after the finale, 6 m east of Arcwulff Farm.**
-  Basis: derived creature, guess positions and display (as the other dungeons).
+- **The exit: Creature2 36869 "Exit Simulation" (entity type 14, the Kel Voreth portal display 22237) beside the start and, after the finale, where
+  the finale ended: by the church (Priority Target), the checkpoint (All Aboard), Feraakh's yard (Coup de Grace).** Basis: derived creature, reference for
+  the church (the archived Jabbithole database saw it there), guess for the other positions and the display.
 - **The medal clocks, deaths and wipes: a wipe is the last living player dying; a death fails the deathless carrier (5239), a wipe the gold carrier (5238).**
   Basis: guess. Where: `on_unit_death/3`.
 - **Public event definitions may give an objective a WorldLocation2 (`locations`).** Basis: objective 1962 ("Go into the Basement") has no anchor in the table

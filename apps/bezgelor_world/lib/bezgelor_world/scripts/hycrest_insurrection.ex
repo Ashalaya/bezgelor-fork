@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
        (vote 47, 48 or 49: Clearance, Raid Warning, The Underground) and **stage 5**, the finale, follows from stage 4
        (Raid Warning: Priority Target; The Underground: Coup de Grace; Clearance: All Aboard).
     4. After each stage the group **regroups** (event 445) at a rally point; the stage's reward is the event's.
-    5. The finale's end completes the adventure (`instance.completed`, an exit portal).
+    5. The finale's end completes the adventure (`instance.completed`, the achievements, the group finder's match, an exit
+       portal where the finale ended).
 
   ## What this module does
 
@@ -101,6 +102,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       carrying: MapSet.new(),
       carry_auras: %{},
       walkers: %{},
+      leaving: MapSet.new(),
+      scans: %{},
       hazards: MapSet.new(),
       deaths: 0,
       wipes: 0,
@@ -144,6 +147,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           :active -> ["count:#{objective}:#{count}"]
           :succeeded -> ["done:#{objective}"]
           :failed -> ["failed:#{objective}"]
+          :retry -> ["retry:#{objective}"]
           _ -> []
         end
 
@@ -236,8 +240,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer(:gold_clock, _data, ctx), do: lose(state(ctx), :gold_obj, "the 25 minutes are over")
   def on_timer({:stage, event, name}, _data, ctx), do: from_timer(state(ctx), event, name, ctx)
   def on_timer({:walk, id}, _data, ctx), do: walk_step(state(ctx), id, ctx)
+  def on_timer({:in_file, id, leg, move}, _data, ctx), do: in_file(state(ctx), id, leg, move)
+  def on_timer({:reach, event}, _data, ctx), do: reached(state(ctx), event, ctx)
+  def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
-  def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -279,7 +286,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # `{:public_event, :start}` and the event's start triggers.
   defp start_event(s, event, ctx) do
     {actions, s} = fire(s, event, ["start"], ctx, nil) |> normalize(s)
-    {[{:public_event, :start, event}] ++ actions, s}
+    {[{:public_event, :start, event}] ++ reach_timer(event) ++ actions, s}
   end
 
   defp normalize({actions, s}, _old), do: {actions, s}
@@ -290,7 +297,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.info("[Adventure] Hycrest Insurrection: #{Stage.stage(event)["name"]} (#{event}) done after #{div(now(ctx) - (s.main_at || s.started_at), 1000)} s", zone_id: @world)
     mechanic("stage #{event}", "done")
     s = %{s | live: MapSet.delete(s.live, event), path: [event | s.path]}
-    cleanup = cleanup(event, s)
+    cleanup = cleanup(event, s, Stage.staying_groups(event))
 
     if s.stage_no >= 5 do
       {more, s} = finish(s, ctx)
@@ -322,12 +329,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp reset_stage(s, event) do
     keep = fn {{ev, _}, _} -> ev != event end
     fired = s.fired |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
-    %{s | fired: fired, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
+    leaving = s.leaving |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
+    %{s | fired: fired, leaving: leaving, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
   end
 
-  # Everything a finished (or failed) stage spawned goes, the hazards stop.
-  defp cleanup(event, s) do
-    despawns = for g <- Stage.groups(event), do: {:despawn, {:spawned, Stage.tag(g)}}
+  # Everything a finished (or failed) stage spawned goes, but for the groups `kept` and those on their way out
+  # (`leave`), the hazards stop.
+  defp cleanup(event, s, kept \\ []) do
+    despawns = for g <- Stage.groups(event), g not in kept, not MapSet.member?(s.leaving, {event, g}), do: {:despawn, {:spawned, Stage.tag(g)}}
     cancels = for {ev, id} <- s.hazards, ev == event, do: {:cancel_timer, {:hazard, ev, id}}
     walkers = for {id, w} <- s.walkers, w.event == event, do: {:cancel_timer, {:walk, id}}
     despawns ++ cancels ++ walkers
@@ -358,7 +367,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.info("[Adventure] Hycrest Insurrection cleared in #{div(elapsed, 1000)} s (#{s.deaths} deaths, #{s.wipes} wipes)", zone_id: @world)
     routes = Stage.routes()
     exit = routes["exit"]
-    {x, y, z} = Stage.position(%{"wl" => exit["wl"], "dx" => exit["dx"] || 0, "dz" => exit["dz"] || 0})
+    {x, y, z} = Stage.position(exit["by_finale"][to_string(hd(s.path))])
 
     actions = [
       {:public_event, :advance, @main, routes["medals"]["main_obj"], 1},
@@ -393,7 +402,27 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     end
 
     Logger.info("[Adventure] Hycrest Insurrection finished: #{result}, medal #{medal} (#{points} points) in #{elapsed_s} s, #{s.deaths} deaths", zone_id: world)
-    {[{:cancel_timers}], %{s | complete: true}}
+    awards = if result == :success, do: for(id <- achievements(s, medal, elapsed_s), do: {:award, :players, id}), else: []
+    match = {:match, :finish, if(result == :success, do: :success, else: :failure)}
+    {awards ++ [match, {:cancel_timers}], %{s | complete: true}}
+  end
+
+  @doc """
+  The achievements of a finished run: the medal and those below it, the finale played, under 25 minutes, no deaths, both.
+  `run` has `path` (the stages done, the last first) and `deaths`.
+  """
+  def achievements(run, medal, elapsed_s) do
+    a = Stage.routes()["achievements"]
+    medals = for tier <- 1..3, tier <= medal, do: a["medals"][to_string(tier)]
+    finale = a["finales"][to_string(List.first(run.path))]
+    fast? = elapsed_s * 1000 < Stage.routes()["medals"]["gold_ms"]
+    deathless? = run.deaths == 0
+
+    medals ++
+      List.wrap(finale) ++
+      if(fast?, do: [a["speedster"]], else: []) ++
+      if(deathless?, do: [a["survivalist"]], else: []) ++
+      if(fast? and deathless?, do: [a["master"]], else: [])
   end
 
   # -- medals -----------------------------------------------------------------------------------------------------------
@@ -427,8 +456,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     Enum.reduce(MapSet.to_list(s.live), {[], s}, fn event, {acc, s} ->
       kills = if cid in Stage.kill_ids(event), do: ["killed:#{cid}"], else: []
-      cleared = for g <- Stage.groups(event), cleared?(ctx, g, guid), do: "cleared:#{g}"
-      {more, s} = fire(s, event, kills ++ cleared, ctx, nil) |> normalize(s)
+      groups = Stage.groups(event)
+      fell = for g <- groups, guid in Context.spawned(ctx, Stage.tag(g)), do: "fell:#{g}"
+      cleared = for g <- groups, cleared?(ctx, g, guid), do: "cleared:#{g}"
+      {more, s} = fire(s, event, kills ++ fell ++ cleared, ctx, nil) |> normalize(s)
       {acc ++ more, s}
     end)
   end
@@ -454,10 +485,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @impl true
   def on_activate(player, %{creature_id: cid} = unit, _kind, ctx) when is_integer(cid) do
     s = state(ctx)
+    live = for event <- s.live, t <- Stage.matching(event, "activated:#{cid}"), do: {event, t}
+    # (a way out outlives its stage: `after_stage`)
+    after_stage = for event <- s.path, event not in s.live, t <- Stage.matching(event, "activated:#{cid}"), t["after_stage"] == true, do: {event, t}
 
-    Enum.reduce(MapSet.to_list(s.live), {[], s}, fn event, {acc, s} ->
-      triggers = Stage.matching(event, "activated:#{cid}")
-      {more, s} = Enum.reduce(triggers, {[], s}, &activation(&1, &2, event, player, unit, ctx))
+    Enum.reduce(live ++ after_stage, {[], s}, fn {event, t}, {acc, s} ->
+      {more, s} = activation(t, {[], s}, event, player, unit, ctx)
       {acc ++ more, s}
     end)
   end
@@ -470,6 +503,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     cond do
       t["repeat"] != true and MapSet.member?(s.fired, key) ->
+        {acc, s}
+
+      t["after"] != nil and Enum.any?(Context.spawned(ctx, Stage.tag(t["after"])), &match?(%{alive?: true}, Context.creature(ctx, &1))) ->
         {acc, s}
 
       t["needs"] == "carrying" and not carrying?(s, guid, ctx) ->
@@ -502,13 +538,58 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
                 s
             end
 
-          unit_actions = if t["despawn"], do: [{:despawn, unit.guid}], else: []
+          unit_actions = if t["despawn"], do: [{:despawn, unit.guid}] ++ return_timer(t, event, unit), else: []
           {more, s} = run_trigger(t, s, event, ctx, guid)
           {acc ++ unit_actions ++ more, s}
         else
           {acc, s}
         end
     end
+  end
+
+  # `reach`: units the client offers no press for (no activate spell, no `prerequisiteIdAnimState`: the Rebel Farmers
+  # of "Leveling the Field", the fathers, the Fleeing Farmers, the citizens) never send an activation, so a live
+  # player who has come within that many metres of one counts as having used it. Looked at again and again rather
+  # than on arrival, because what the trigger `needs` can come later (a part taken beside the farmer).
+  @reach_ms 500
+
+  defp reach_timer(event), do: if(Stage.reach_triggers(event) == [], do: [], else: [{:timer, {:reach, event}, @reach_ms}])
+
+  defp reached(s, event, ctx) do
+    if MapSet.member?(s.live, event) do
+      # (the stage's own units only: the same citizens stand about the map in every stage)
+      own = for group <- Stage.groups(event), guid <- Context.spawned(ctx, Stage.tag(group)), into: MapSet.new(), do: guid
+
+      met =
+        for {creature_id, t} <- Stage.reach_triggers(event),
+            t["repeat"] == true or not MapSet.member?(s.fired, {event, t["id"]}),
+            unit <- Context.creatures(ctx, creature_id),
+            unit.guid in own,
+            player <- Context.players_in_range(ctx, unit.position, t["reach"]),
+            do: {t, unit, player}
+
+      # (one use per unit and look: two players at a farmer who then leaves scan them once)
+      met = Enum.uniq_by(met, fn {t, unit, player} -> if t["despawn"], do: unit.guid, else: {t["id"], unit.guid, player.guid} end)
+
+      Enum.reduce(met, {reach_timer(event), s}, fn {t, unit, player}, {acc, s} ->
+        {more, s} = activation(t, {[], s}, event, player, unit, ctx)
+        {acc ++ more, s}
+      end)
+    else
+      :ok
+    end
+  end
+
+  # `returns_ms`: a unit that was taken is back at its place after a while. A stage that needs ten of
+  # thirteen parts could otherwise never be finished once four were lost with the players who carried them.
+  defp return_timer(%{"returns_ms" => ms}, event, %{creature_id: cid, position: {_, _, _} = position}),
+    do: [{:timer, {:returned, event, cid, position}, ms}]
+
+  defp return_timer(_t, _event, _unit), do: []
+
+  defp returned(s, event, creature_id, position, ctx) do
+    verb = MapSet.member?(s.live, event) && Stage.respawn(event, creature_id, position)
+    if verb, do: verb(verb, s, event, ctx, nil, 0), else: :ok
   end
 
   # A player carries a part while the buff the pick-up gave them (the trigger's `aura` verb for the actor)
@@ -606,7 +687,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: [])
+        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ sent_as(v)
         {:spawn, id, pos, Map.new(opts)}
       end)
 
@@ -620,7 +701,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
         (if flags == %{}, do: [], else: [{:set_flags, ref, flags}]) ++
           (if v["hp"], do: [{:set_max_health, ref, v["hp"]}], else: []) ++
           (if v["scale"], do: [{:set_damage_scale, ref, v["scale"] / 1}], else: []) ++
-          (if v["no_attack"], do: [{:auto_attack, ref, false}], else: [])
+          (if v["no_attack"], do: [{:auto_attack, ref, false}], else: []) ++
+          (if way = v["patrol"], do: [{:patrol, ref, Enum.map(way, &Stage.position/1), mode: :back_and_forth}], else: [])
       else
         []
       end
@@ -630,12 +712,22 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"despawn" => group}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:spawned, Stage.tag(group)}}], s}
   # (creatures another script spawned, such as the adds of a boss, are named by their Creature2 id)
+  # They go a moment later, the end of the stage or not (its last captive still says her thanks).
+  defp verb(%{"leave" => group, "ms" => ms}, s, event, _ctx, _actor, _depth) do
+    {[{:timer, {:gone, Stage.tag(group)}, ms}], %{s | leaving: MapSet.put(s.leaving, {event, group})}}
+  end
+
   defp verb(%{"despawn_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:creature_id, cid}}], s}
   defp verb(%{"kill_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:creature_id, cid}}], s}
   defp verb(%{"kill" => group}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:spawned, Stage.tag(group)}}], s}
 
   defp verb(%{"flags" => group, "set" => flags}, s, _event, _ctx, _actor, _depth),
     do: {[{:set_flags, {:spawned, Stage.tag(group)}, Map.new(flags, fn {k, v} -> {String.to_atom(k), v} end)}], s}
+
+  defp verb(%{"engage" => group}, s, _event, _ctx, _actor, _depth) do
+    ref = {:spawned, Stage.tag(group)}
+    {[{:set_flags, ref, %{passive: false, stationary: false, invulnerable: false}}, {:settle, ref}], s}
+  end
 
   defp verb(%{"faction" => group, "to" => faction} = v, s, _event, _ctx, _actor, _depth) do
     ref = {:spawned, Stage.tag(group)}
@@ -660,6 +752,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
 
+  # `in_turn`: which signal it is goes by how often that turn came before in the stage ("name_1", then "name_2").
+  defp verb(%{"in_turn" => turn, "signal" => name}, s, event, ctx, actor, depth) do
+    key = {event, "turn:" <> turn}
+    n = Map.get(s.counters, key, 0) + 1
+    fire(%{s | counters: Map.put(s.counters, key, n)}, event, ["signal:#{name}_#{n}"], ctx, actor, depth + 1)
+  end
+
+  defp verb(%{"signal" => [_ | _] = names}, s, event, ctx, actor, depth), do: verb(%{"signal" => Enum.random(names)}, s, event, ctx, actor, depth)
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 
   defp verb(%{"cast" => group, "spell" => spell} = v, s, _event, _ctx, _actor, _depth) do
@@ -683,6 +783,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     end
   end
 
+  defp verb(%{"dismount" => vehicle}, s, _event, ctx, _actor, _depth),
+    do: {for(%{guid: guid} <- Context.players(ctx), Context.mounted(ctx, guid) == vehicle, do: {:dismount, guid}), s}
+
   defp verb(%{"unaura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:remove_aura, guid, spell}], s}
@@ -701,7 +804,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"walk" => group, "path" => path} = v, s, event, ctx, _actor, _depth) do
     id = v["id"] || group
-    walker = %{event: event, group: group, path: Enum.map(path, &Stage.position/1), speed: (v["speed"] || 4.0) / 1, wait: v["wait"], leg: 0}
+    walker = %{event: event, group: group, path: Enum.map(path, &Stage.stretch/1), speed: (v["speed"] || 4.0) / 1, wait: v["wait"], leg: 0}
     s = %{s | walkers: Map.put(s.walkers, id, walker)}
     walk_leg(s, id, ctx)
   end
@@ -717,12 +820,30 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     {hits, s}
   end
 
+  # A platform spawned with `rail` stops where it is.
+  defp verb(%{"halt" => group}, s, _event, _ctx, _actor, _depth), do: {[{:halt_platform, {:spawned, Stage.tag(group)}}], s}
+  defp verb(%{"visual" => group, "effect" => id}, s, _event, _ctx, _actor, _depth), do: {[{:visual_effect, {:spawned, Stage.tag(group)}, id}], s}
+
   defp verb(%{"log" => text}, s, event, _ctx, _actor, _depth), do: {[{:log, :info, "[Adventure] #{event}: #{text}"}], s}
 
   defp verb(other, s, event, _ctx, _actor, _depth) do
     Logger.warning("[Adventure] Hycrest Insurrection: stage #{event} has a verb nothing runs: #{inspect(other)}", zone_id: @world)
     {[], s}
   end
+
+  # A spawn's turn, in degrees in the data. `pitch` tips the unit: a door that leans with the wall it is set into.
+  defp turn(v), do: for({key, opt} <- [{"yaw", :yaw}, {"pitch", :pitch}], do: {opt, (v[key] || 0) * :math.pi() / 180})
+
+  # A unit that is not set down on the ground (`keep_height`), one of another entity type (11: a platform one can stand on)
+  # and one that stands for a prop of the client's own map (`prop`).
+  defp sent_as(v) do
+    for({key, opt} <- [{"keep_height", :keep_height}, {"type", :entity_type}, {"prop", :active_prop_id}], v[key], do: {opt, v[key]}) ++ on_rails(v)
+  end
+
+  # A platform that runs a spline of the client's, and what stands on such a one (its positions are relative to it).
+  defp on_rails(%{"rail" => spline}), do: [rail: spline]
+  defp on_rails(%{"aboard" => group}), do: [aboard: {:spawned, Stage.tag(group)}]
+  defp on_rails(_v), do: []
 
   defp log(s, event, what) do
     Logger.debug("[Adventure] #{event}: #{what}")
@@ -761,6 +882,25 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     start_stage(s, event, ctx)
   end
 
+  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`). The spell runs in phases at 0, 1, 2 and 2.45 s and
+  # reports each. Its cone and its row for the farmers share one phase, the second: whom that one finds counts when the
+  # 2 s bar is full, the third. A scan broken off before counts nobody.
+  @scan_ms 1_900
+  @scan_over_ms 3_000
+
+  def on_signal("scanned", %{guid: player, units: units}, ctx) do
+    s = state(ctx)
+    now = now(ctx)
+
+    case s.scans[player] do
+      {began, _} when now - began >= @scan_over_ms -> {[], begin_scan(s, player, now)}
+      nil -> {[], begin_scan(s, player, now)}
+      {_began, :done} -> {[], s}
+      {began, seen} when now - began >= @scan_ms -> found(put_in(s.scans[player], {began, :done}), player, seen, ctx)
+      {began, _} -> {[], put_in(s.scans[player], {began, units})}
+    end
+  end
+
   def on_signal(name, _data, ctx) when is_binary(name) or is_atom(name) do
     s = state(ctx)
 
@@ -770,22 +910,54 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     end)
   end
 
+  defp begin_scan(s, player, now), do: put_in(s.scans[player], {now, []})
+
+  defp found(s, player, units, ctx) do
+    found =
+      for guid <- units,
+          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
+          event <- s.live,
+          t <- Stage.matching(event, "scanned:#{id}"),
+          do: {event, t, unit}
+
+    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
+  end
+
   # -- walkers: the escorted and the following ---------------------------------------------------------------------------
 
-  # Move the group to the next point of its path; check back when it should be there.
+  # Move the group along the next stretch of its path; check back when it should be at the end of it. They go in
+  # single file, `@file_gap` m apart, behind the first of them: on one line at one speed they would walk inside
+  # each other. So each stops that much short of the one before, and sets out late if it stands too near to it.
+  @file_gap 1.4
+
   defp walk_leg(s, id, ctx) do
     w = s.walkers[id]
-    target = Enum.at(w.path, w.leg)
-    ref = {:spawned, Stage.tag(w.group)}
+    points = Enum.at(w.path, w.leg)
+    walking = for guid <- Context.spawned(ctx, Stage.tag(w.group)), %{position: p} <- [Context.creature(ctx, guid)], do: {guid, p}
+    first = hd(points)
 
     from =
-      case Context.spawned(ctx, Stage.tag(w.group)) |> List.first() |> then(&(&1 && Context.creature(ctx, &1))) do
-        %{position: p} -> p
-        _ -> target
+      case walking do
+        [{_, p} | _] -> p
+        [] -> first
       end
 
-    ms = Stage.walk_ms(Context.distance(from, target), w.speed)
-    {[{:move_to, ref, target, w.speed}, {:timer, {:walk, id}, ms}], s}
+    moves =
+      for {{guid, p}, n} <- Enum.with_index(walking) do
+        move = {:move_path, guid, Stage.short_of([from | points], n * @file_gap), w.speed}
+        late = n * @file_gap - (Context.distance(p, first) - Context.distance(from, first))
+        if late > 0.1, do: {:timer, {:in_file, id, w.leg, move}, trunc(late / w.speed * 1000)}, else: move
+      end
+
+    {moves ++ [{:timer, {:walk, id}, Stage.walk_ms(Stage.way_length([from | points]), w.speed)}], s}
+  end
+
+  # One who waited for the one before to be ahead sets out, unless the stage is over.
+  defp in_file(s, id, leg, move) do
+    case s.walkers[id] do
+      %{leg: ^leg} -> [move]
+      _ -> :ok
+    end
   end
 
   defp walk_step(s, id, ctx) do
@@ -833,9 +1005,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           tag = String.to_atom("hy_hz_#{n}")
 
           [
-            {:spawn, @hazard_caster, p.position, %{tag: tag, level: @level, faction: @hazard_faction}},
+            {:spawn, h["caster"] || @hazard_caster, p.position, Map.merge(%{tag: tag, level: @level, faction: @hazard_faction}, hazard_turn(h))},
             {:cast, {:spawned, tag}, h["spell"], :self},
-            {:timer, {:hazard_gone, tag}, h["linger_ms"] || 3_000}
+            {:timer, {:gone, tag}, h["linger_ms"] || 3_000}
           ]
         end
 
@@ -844,6 +1016,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       :ok
     end
   end
+
+  # A telegraph with a direction (`turned`: a line that runs on from its caster) comes from anywhere.
+  defp hazard_turn(%{"turned" => true}), do: %{yaw: 2 * :math.pi() * :rand.uniform()}
+  defp hazard_turn(_hazard), do: %{}
 
   # -- helpers ----------------------------------------------------------------------------------------------------------------
 
