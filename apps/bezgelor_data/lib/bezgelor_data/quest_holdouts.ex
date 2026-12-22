@@ -21,7 +21,9 @@ defmodule BezgelorData.QuestHoldouts do
       (4853) are fought round the consoles they start with, the marker is the building's entrance;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
-      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A list of points in place
+      of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
+      same while there are enough;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -49,11 +51,15 @@ defmodule BezgelorData.QuestHoldouts do
 
   @file_name "designed_quest_holdouts.json"
 
+  @typedoc "Where an attacker comes in: on the ground there, or at that height."
+  @type point :: {float(), float()} | {float(), float(), float()}
+
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
   wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place). `at_marker?`: is the place the one the step marks on the map?
+  ground) or `{x, y, z}`, `{:any, points}` (one of them) or nil (at the place). `at_marker?`: is the place the one the
+  step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -75,7 +81,7 @@ defmodule BezgelorData.QuestHoldouts do
               wave: non_neg_integer(),
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
-              from: [{float(), float()} | {float(), float(), float()} | nil],
+              from: [point() | {:any, [point()]} | nil],
               delay_ms: non_neg_integer()
             }
           ],
@@ -238,6 +244,7 @@ defmodule BezgelorData.QuestHoldouts do
   end
 
   defp point([], _points), do: nil
+  defp point([names], points) when is_list(names), do: {:any, for(name <- names, do: point([name], points))}
 
   defp point([name], points) do
     case Map.fetch!(points, name) do
