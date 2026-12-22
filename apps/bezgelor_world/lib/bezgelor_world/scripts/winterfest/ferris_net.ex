@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisNet do
 
   The net lasts 5 to 6 s in the recording (3:24 to about 3:30, recording B), and then the slank is gone: the
   slank is despawned @net_ms after the catch (ours: 5.5 s, the recording's reading, plus or minus 0.5 s). It
-  does not come back in this run (20 of the 52 are enough); the next run's gather puts them all back
+  does not come back while the nests' time runs; after it, and at the next run's gather, the placed ones do
   (`BezgelorWorld.Scripts.Winterfest.FerrisSlanks`), which also takes the nets off at the station's end.
   The slank casts the spell on itself, so its SetBusy row lands too: the slank is busy for as long as it is in
   the net (a zone test reads it) (`docs/design/designed-values.md`).
