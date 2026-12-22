@@ -6776,7 +6776,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Recording Panel inside a control panel and a floor-circuit cap. The placement check (`tools/placement_check`) found
   both and lists the nearest spot where a player can stand: 0.5 m sideways for the jabbit, 0.37 m up for the panel.
   `CORRECTED_PLACES` stands each there, so the unit's use (an activate unit with the client's 5 m reach) is
-  unchanged. The exact spots are ours, not the client's. Status: designed.
+  unchanged. The exact spots are ours, not the client's. Status: designed, not checked in a client.
 - **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
   Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
   the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
