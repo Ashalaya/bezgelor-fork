@@ -1,25 +1,27 @@
 defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
-  accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to. The run is
+  accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, "Trial of
+  Strength" when the sword is grasped. The run is
   `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`: it
   takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  attacker is beaten (dead, or gone after it gave up).
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
-  from the place). For "Ravenous Dusk" that player must have armed the charge. Neither quest's recording shows such a start:
-  that is designed, as is the range. Where nothing before the step says that its unit was used ("Gallow's Departed"),
-  only using it again starts one.
+  from the place). For "Ravenous Dusk" that player must have armed the charge. The recordings of "Defend the Gate" and
+  "Ravenous Dusk" do not show such a start: that is designed, as is the range. Where nothing before the step says that its unit was used ("Gallow's Departed",
+  "Trial of Strength"), only using it again starts one.
 
-  It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines to a player on the step who comes
-  within that range (`retry_ms/0` after they were last said at the earliest), and those after the victory, and the
+  It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines at the accept, the lines to a player
+  on the step who comes within that range (`retry_ms/0` after they were last said at the earliest), and those after the
+  victory, and the
   people of the scene leaving their poses.
 
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorWorld.Path.Holdout
@@ -69,8 +71,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   @impl true
   def on_quest_state_change(%{guid: guid}, quest_id, @accepted, _old, ctx) do
-    for %{quest_id: ^quest_id, start: :accept} = h <- QuestHoldouts.in_world(ctx.world_id),
-        action <- start(ctx, h, guid),
+    for %{quest_id: ^quest_id} = h <- QuestHoldouts.in_world(ctx.world_id),
+        action <- lines(h, :accept) ++ if(h.start == :accept, do: start(ctx, h, guid), else: []),
         do: action
   end
 

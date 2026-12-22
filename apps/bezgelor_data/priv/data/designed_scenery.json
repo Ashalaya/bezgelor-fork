@@ -3143,6 +3143,32 @@
    "role": "scenery",
    "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 48936,
+   "entity_type": 10,
+   "position": [
+    1296.751,
+    -722.606,
+    -1830.524
+   ],
+   "rotation": [
+    -0.341955,
+    0.0,
+    0.0
+   ],
+   "area_id": 1404,
+   "display_info": 26265,
+   "outfit_info": 9078,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6340,
+   "role": "scenery",
+   "basis": "Hologram of Varonia Cazalon for \"Trial of Strength\" (quest 6340, GitHub #1398): Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:57 to 39:05) shows her on the Dominion Holotable beside Vicina from the accept on. Creature2 48936 is \"Varonia Cazalon - Q6340 Hologram - Wilderrun\", shown only while the quest's step is the player's (prerequisite 20017). No capture has her; the captures have her table (48939), \"Dominion Holotable - Q6340 Trial of Strength\". She stands at its place and faces its way, 1.5 m above it, as most captured holograms on the same table stand (1.4 to 1.8 m): derived",
+   "provenance": "derived"
   }
  ]
 }

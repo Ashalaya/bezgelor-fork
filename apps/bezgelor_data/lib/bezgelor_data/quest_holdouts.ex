@@ -11,7 +11,7 @@ defmodule BezgelorData.QuestHoldouts do
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
   marker, a WorldLocation2). From `priv/data/designed_quest_holdouts.json`, per step, with its provenance: what starts
-  it, the attackers of each wave, the pause after a wave is dead, the ring on the ground and the lines said. A
+  it, the attackers of each wave, the pause after a wave is beaten, the ring on the ground and the lines said. A
   quest without a record here keeps what it had (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
 
   In a record:
@@ -19,8 +19,14 @@ defmodule BezgelorData.QuestHoldouts do
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground), else close together at the marker; or `{"delay_ms", "spawns"}` when its attackers come that long
       after the wave is announced;
-    * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
-      `wave` (the first is 1), or the victory (`won`); `bubble` keeps it out of the chat;
+    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
+      `approach` before it, a `wave` (the first is 1), or the victory (`won`); `bubble` keeps it out of the chat;
+    * `cries` are texts the attackers call out as they come in, over their heads only; the attackers of a wave
+      call out different ones, at random;
+    * `yields` lists the attackers who give up instead of dying, `{"creature_id", "below_pct", "lines"}`: at the hit that
+      leaves one below that share of its health it kneels and says one of the lines (the first to give up after a wave has
+      come the first of them, the others any other), then it turns to the record's
+      `friendly_faction` and walks towards its `exit` (`[x, y, z]`) and is gone;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182), and each stands up again `ms`
       after the end.
@@ -63,7 +69,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend: [],
           lines: [
             %{
-              on: :start | :approach | {:wave, non_neg_integer()} | :won,
+              on: :accept | :start | :approach | {:wave, non_neg_integer()} | :won,
               creature_id: pos_integer(),
               text_id: pos_integer(),
               at_ms: non_neg_integer(),
@@ -71,6 +77,10 @@ defmodule BezgelorData.QuestHoldouts do
             }
           ],
           poses: [{pos_integer(), pos_integer(), non_neg_integer()}],
+          cries: [pos_integer()],
+          yields: %{pos_integer() => %{below_pct: number(), lines: [pos_integer()]}},
+          exit: {float(), float(), float()} | nil,
+          friendly_faction: pos_integer() | nil,
           provenance: String.t(),
           basis: String.t()
         }
@@ -151,6 +161,15 @@ defmodule BezgelorData.QuestHoldouts do
         defend: [],
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: for([creature, spell, ms] <- r["poses"] || [], do: {creature, spell, ms}),
+        cries: r["cries"] || [],
+        yields:
+          for(
+            y <- r["yields"] || [],
+            into: %{},
+            do: {y["creature_id"], %{below_pct: y["below_pct"], lines: y["lines"]}}
+          ),
+        exit: exit_point(r["exit"]),
+        friendly_faction: r["friendly_faction"],
         provenance: r["provenance"],
         basis: r["basis"]
       }
@@ -188,6 +207,10 @@ defmodule BezgelorData.QuestHoldouts do
     }
   end
 
+  defp exit_point([x, y, z]), do: {x / 1, y / 1, z / 1}
+  defp exit_point(nil), do: nil
+
+  defp on(%{"on" => "accept"}), do: :accept
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}

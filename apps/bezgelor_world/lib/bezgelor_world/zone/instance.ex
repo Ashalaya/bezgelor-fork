@@ -5490,6 +5490,12 @@ defmodule BezgelorWorld.Zone.Instance do
              creature
            )}
 
+        # (it gave up: what it was casting stops; no kill, so nothing is earned with it)
+        {{:ok, _, %{yielded: true}} = result, zone_creatures} ->
+          state = stop_dead_creature_casts(%{state | zone_creatures: zone_creatures}, target_guid)
+          BezgelorWorld.Zone.CreatureCombat.clear_threat_list(target_guid, state.player_info)
+          {result, state}
+
         {{:ok, _, _} = result, zone_creatures} ->
           {result, tag(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)}
 

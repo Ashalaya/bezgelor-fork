@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       ServerEntityAggroSwitch to the targeted player (`CreatureEntity.SetTarget`).
     * **Threat list**: its top five go to the players who target the creature
       (ServerEntityThreatListUpdate), after a combat tick that changed them, and
-      empty once it evades or dies.
+      empty once it evades, gives up or dies.
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
@@ -647,7 +647,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def show_threat_list(_c, _connection), do: :ok
 
   @doc """
-  Creature `unit_id` left its fight without another tick (it died): send an empty threat list to
+  Creature `unit_id` left its fight without another tick (it died or gave up): send an empty threat list to
   the players of `players` who target it.
   """
   @spec clear_threat_list(non_neg_integer(), players()) :: :ok
@@ -687,9 +687,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   @doc """
-  Creature `c` died: its viewers' clients forget every player it held threat against (a 0x090A
-  with 0 for each, NexusForever `ThreatManager.ClearThreatList` on death), so it is not hostile to
-  them when it comes back to life (a respawn reuses the client's unit).
+  Creature `c` died or gave up: its viewers' clients forget every player it held threat against (a 0x090A
+  with 0 for each, NexusForever `ThreatManager.ClearThreatList` on death), so this threat no longer
+  makes it hostile to them, while it leaves or when it comes back to life (a respawn reuses the client's unit).
   """
   @spec clear_hostility(map()) :: map()
   def clear_hostility(c) do
@@ -1816,33 +1816,51 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # -- evade ------------------------------------------------------------------------
 
   defp start_evade(c, position, now) do
+    c = c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1)
+    home = Map.get(c, :leash_position) || c.spawn_position
+
+    if distance(position, home) < 0.5,
+      do: arrive(c, home),
+      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+  end
+
+  @doc """
+  It gives up (`Zone.Creatures.damage/5` with a spawn's `yields_at`): out of the fight where it stands, and from now
+  on nobody can hurt it and it starts no fight. What it does next is its script's business (`on_unit_yield`).
+  """
+  @spec yield(map(), integer()) :: map()
+  def yield(c, now) do
+    flags = %{yielded: true, invulnerable: true, passive: true}
+
+    c
+    |> end_fight()
+    |> clear_hostility()
+    |> Map.update!(:ai, &AI.exit_combat/1)
+    |> Map.put(:leash_position, nil)
+    |> Map.update(:script_flags, flags, &Map.merge(&1, flags))
+    |> script_stop(now)
+  end
+
+  # Out of combat, for its viewers and for itself; where it goes is the caller's.
+  defp end_fight(c) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
     send_threat(c, 0, 0)
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: false})
     combat_stance(c, false)
     pre_fight_look(c, true)
 
-    ai = %{AI.start_evade(c.ai) | threat_table: %{}, combat_participants: MapSet.new()}
-
-    c =
-      %{c | ai: ai}
-      |> Map.put(:announced_target, nil)
-      |> Map.put(:next_attack_at, nil)
-      # "All cooldowns on NPC's should now be properly being cleared on evasion" (PN-09/29/2015).
-      |> Map.delete(:ability_ready)
-      |> Map.delete(:ability_last_at)
-      |> Map.put(:casting_until, nil)
-      |> Map.delete(:facing_held)
-      |> Map.delete(:cc_facing)
-      |> Map.delete(:threat_seen)
-      |> Map.delete(:hit_at)
-      |> Map.delete(:progress_mark)
-
-    home = Map.get(c, :leash_position) || c.spawn_position
-
-    if distance(position, home) < 0.5,
-      do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+    %{c | ai: %{c.ai | threat_table: %{}, combat_participants: MapSet.new()}}
+    |> Map.put(:announced_target, nil)
+    |> Map.put(:next_attack_at, nil)
+    # "All cooldowns on NPC's should now be properly being cleared on evasion" (PN-09/29/2015).
+    |> Map.delete(:ability_ready)
+    |> Map.delete(:ability_last_at)
+    |> Map.put(:casting_until, nil)
+    |> Map.delete(:facing_held)
+    |> Map.delete(:cc_facing)
+    |> Map.delete(:threat_seen)
+    |> Map.delete(:hit_at)
+    |> Map.delete(:progress_mark)
   end
 
   defp evade(c, now) do
