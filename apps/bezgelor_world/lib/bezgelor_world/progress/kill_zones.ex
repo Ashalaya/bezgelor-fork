@@ -39,9 +39,9 @@ defmodule BezgelorWorld.Progress.KillZones do
         place
 
       :error ->
-        case Store.get_zone(id) do
+        case Store.get(:zones, id) do
           {:ok, row} -> zone_place(Map.get(row, :parent_zone_id), depth + 1)
-          _ -> nil
+          :error -> nil
         end
     end
   end
