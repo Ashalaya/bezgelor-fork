@@ -5,7 +5,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   A plug with flag 1 raises the ground under everybody's feet, by up to 19 m, and the server keeps the city's
   heights. So whoever stands on the city's ground there must not be left under it: a player who logged out, one
   who is there when the event begins, a unit. When the event ends the ground is gone again: whoever stands on it
-  falls, and that must cost nothing.
+  falls, and that must cost no health.
 
   The places are walkable ones of the plain city under each district's raised ground, and of the decorated city
   over the plain one, read from the client's maps.
@@ -152,60 +152,103 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
-  # Somebody who comes back after the event, on foot or mounted, has no grace: only the height counts.
-  test "the fall from the raised ground onto the city's takes no health of who logs in after the event" do
+  # Over the deepest raise (18.7 m): a fall that costs a player at full health 60 %.
+  @high {1.0, 40.0, 1.0}
+
+  test "the ground goes from under a player with the event: that fall costs nothing, on foot or mounted, however little health it has" do
+    world = 980_000 + System.unique_integer([:positive])
+
+    for {flags, free?} <- [{63, true}, {62, false}],
+        info <- [%{}, %{mount: %{}}],
+        health <- [1000, 1] do
+      row = %{
+        world_id: world,
+        socket_id: 1976,
+        plug_id: 3245,
+        flags: flags,
+        area: {0, 0, 64, 64},
+        units: []
+      }
+
+      put_rows(%{@event => [row]})
+      :ok = LiveEvents.override(@event, :on)
+      held = info |> state(health, world) |> LiveEventPlugs.sync()
+      assert held.player_info[7].live_plugs == [row]
+
+      # While the ground is there a fall costs what it costs, and can kill.
+      assert fallen(held, @high, 0.0) in 1..health
+
+      :ok = LiveEvents.override(@event, :off)
+      without = LiveEventPlugs.sync(held)
+      assert without.player_info[7].live_plugs == []
+      taken = fallen(without, @high, 0.0)
+
+      if free?,
+        do: assert(taken == 0, "the fall cost #{taken} of #{health}, #{inspect(Map.keys(info))}"),
+        # A plug that left the city's ground as it is took none away.
+        else: assert(taken in 1..health)
+    end
+  end
+
+  test "only who is in a raised district when the ground goes falls free: elsewhere in the city a fall a second later costs health" do
+    world = 980_000 + System.unique_integer([:positive])
+
+    row = %{
+      world_id: world,
+      socket_id: 1976,
+      plug_id: 3245,
+      flags: 63,
+      area: {0, 0, 64, 64},
+      units: []
+    }
+
+    flat = %{row | socket_id: 1970, flags: 62, area: {100, 0, 164, 64}}
+    put_rows(%{@event => [row, flat]})
+
+    for {{x, z}, free?} <- [
+          {{1.0, 1.0}, true},
+          {{-9.0, 1.0}, false},
+          {{1.0, 90.0}, false},
+          {{110.0, 1.0}, false}
+        ] do
+      at = {x, 20.0, z}
+      :ok = LiveEvents.override(@event, :on)
+
+      held =
+        %{}
+        |> state(1000, world)
+        |> put_in([:entities, 7, Access.key!(:position)], at)
+        |> LiveEventPlugs.sync()
+
+      assert [_, _] = held.player_info[7].live_plugs
+      :ok = LiveEvents.override(@event, :off)
+      taken = held |> LiveEventPlugs.sync() |> fallen(at, 0.0, 1_000)
+
+      if free?,
+        do: assert(taken == 0, "the fall in the district cost #{taken}"),
+        else: assert(taken in 1..999, "a fall at #{inspect(at)} after the event cost nothing")
+    end
+  end
+
+  # Who logged out up there and comes in after the event has no grace: the first 15 m are free, then it is 2.5 % of
+  # the health a metre (`BezgelorCore.Fall`). Every place here that a player walks to is lower than that.
+  test "the fall of who logged out on the raised ground and comes in after the event takes no health" do
     for {socket, %{over: places}} <- @raised,
         {{x, y, z}, metres} <- places,
-        info <- [%{}, %{mount: %{}}] do
+        info <- [%{}, %{mount: %{}}],
+        health <- [1000, 1] do
+      %{world_id: world} = row!(socket)
       ground = y - metres
+      player = state(info, health, world)
 
-      assert fallen(state(info), {x, y, z}, ground) == 0,
+      assert fallen(player, {x, y, z}, ground) == 0,
              "#{socket}: #{metres} m from #{inspect({x, y, z})}"
 
       # The same fall from higher up does: it is found, and it is the height that makes it free.
       higher = ground + Fall.safe_drop() + 5.0
 
-      assert fallen(state(info), {x, higher, z}, ground) in 1..999,
+      assert fallen(player, {x, higher, z}, ground) in 1..health,
              "#{socket}: a longer fall there was not found"
-    end
-  end
-
-  test "the ground goes from under a player with the event: that fall costs nothing, however deep, on foot or mounted" do
-    world = 980_000 + System.unique_integer([:positive])
-    area = {0, 0, 64, 64}
-
-    [raised, flat] =
-      for flags <- [63, 62],
-          do: %{
-            world_id: world,
-            socket_id: 1976,
-            plug_id: 3245,
-            flags: flags,
-            area: area,
-            units: []
-          }
-
-    for info <- [%{}, %{mount: %{}}], {row, free?} <- [{raised, true}, {flat, false}] do
-      put_rows(%{@event => [row]})
-      :ok = LiveEvents.override(@event, :on)
-      connection = spawn(fn -> Process.sleep(:infinity) end)
-
-      held =
-        info
-        |> Map.merge(%{connection: connection, character: %{}})
-        |> state(%{instance_id: 1, zone_id: world})
-        |> LiveEventPlugs.sync()
-
-      assert held.player_info[7].live_plugs == [row]
-
-      # While the ground is there a fall costs what it costs.
-      assert fallen(held, {1.0, 40.0, 1.0}, 0.0) > 0
-
-      :ok = LiveEvents.override(@event, :off)
-      without = LiveEventPlugs.sync(held)
-      assert without.player_info[7].live_plugs == []
-      taken = fallen(without, {1.0, 40.0, 1.0}, 0.0)
-      if free?, do: assert(taken == 0, "the fall cost #{taken} of 1000"), else: assert(taken > 0)
     end
   end
 
@@ -260,34 +303,34 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   defp place([x, y, z]), do: {x, y, z}
   defp place({_, _, _} = place), do: place
 
-  # A zone with one player of 1,000 health, as far as the plugs and the falls read it.
-  defp state(info, zone \\ %{zone_id: 22}) do
-    player = %Entity{
-      guid: 7,
-      type: :player,
-      position: {1.0, 40.0, 1.0},
-      health: 1000,
-      max_health: 1000
-    }
+  # A zone with one player on foot or mounted (`info`), as far as the plugs and the falls read it.
+  defp state(info, health, world) do
+    player = %Entity{guid: 7, type: :player, position: @high, health: health, max_health: 1000}
+    connection = spawn(fn -> Process.sleep(:infinity) end)
 
-    Map.merge(zone, %{entities: %{7 => player}, player_info: %{7 => info}})
+    %{
+      instance_id: 1,
+      zone_id: world,
+      entities: %{7 => player},
+      player_info: %{7 => Map.merge(%{connection: connection, character: %{}}, info)}
+    }
   end
 
   # What a free fall from the place onto flat ground takes of the health: 10 m in the first second, a position
   # every 100 ms.
-  defp fallen(state, {x, y, z}, ground) do
-    now = System.monotonic_time(:millisecond)
+  defp fallen(state, {x, y, z}, ground, later \\ 0) do
+    now = System.monotonic_time(:millisecond) + later
     steps = Stream.map(0..1_000, &max(y - 0.1 * &1 * &1, ground))
     down = Enum.take_while(steps, &(&1 > ground)) ++ [ground]
 
-    state =
+    after_it =
       down
       |> Enum.with_index()
       |> Enum.reduce(state, fn {height, i}, state ->
         FallDamage.moved(state, 7, {x, height, z}, now + i * 100, fn _, _ -> ground end)
       end)
 
-    1000 - state.entities[7].health
+    state.entities[7].health - after_it.entities[7].health
   end
 
   # A player's connection, named by the place it stands on: its move with the plugs it had been sent before, its
