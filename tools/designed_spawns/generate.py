@@ -643,7 +643,9 @@ ACTIVATE_GROUP = (14, 23)
 # Mission (reports 219, 423). The server counts the real units (`ObjectiveRules`, designed credit units).
 # The security questions of Logical Security (17753 of 9282, 18821 of 9839): `data` 8582 is a placeholder Skeledroid
 # Production Unit, which stood between the Caretakers (#2744; the questions are `Scripts.LogicalSecurity`).
-NOT_UNIT_DATA = {16585, 16586, 16587, 17753, 18821}
+# "The Game's Afoot" (9185, GitHub #2742): "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874) has `data`
+# 8701, the placeholder "[PH] Warmaster Vek"; the step is done in the tower (designed_quest_areas.json).
+NOT_UNIT_DATA = {16585, 16586, 16587, 17753, 17874, 18821}
 
 # The same for ActivateEntity and type 10 objectives whose `data` is the number of a nameless "[PH]" creature or a test unit:
 # objective -> the TargetGroup of its units, or None when nothing is to be placed.
