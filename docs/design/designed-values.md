@@ -9859,19 +9859,21 @@ stated.
   Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
   point the cast was aimed at), and so are the ground reticle's rows (telegraphDamageFlags 0x100, whatever
   their targetTypeFlags). The client shows a reticle row at the ground point under the mouse while the
-  player aims (0x14053a210: the traced point, kept at +0x6D10, is the place of every row with 0x100 and
-  without 0x40; the row's targetTypeFlags, size and the spell's range do not move it), sends that point
+  player aims (0x14053a210; the loop over the rows at 0x14053a600 gives every row with 0x100 and without
+  0x40 the traced point, kept at +0x6D10, as its place; the row's targetTypeFlags, size and the spell's
+  range do not move it, so a circle as wide as the range is no range ring), sends that point
   with the cast, and draws the row for no cast afterwards (0x140542d90). 242 ground spells have such a
   row; in 117 it has the caster's flag 1, so the server had it round the thrower: the grenades 35169 to
   35182 (row 11101, 5 m), the soldier's grenades 60793 and 60832 (row 11844, 10 m), Rotten Eggs 72383
   and 72636, Voidspring 39134, Tether Mine 38860, the warplot Orbital Laser and Eldan Beacon, and
   others. It decides who is hit where it is the spell's only area and an effect takes the telegraph's
-  targets (the grenades: their tooltips say "foes in the targeted area", and their
-  Spell4AoeTargetConstraints maxRange is the circle's radius, 5 m and 10 m). For Voidspring, Tether Mine,
+  targets (the grenades: the tooltips of 35169 to 35182 say "foes in the targeted area", and the
+  Spell4AoeTargetConstraints maxRange of both kinds is the circle's radius, 5 m and 10 m). For Voidspring, Tether Mine,
   the Orbital Laser and the Eldan Beacon it changes only the place sent to the client and the units shown
   under a visual row. No creature ability in `creature_abilities.json` has a reticle row. Where:
-  `Spell.Caster.telegraphs/3`. Status: client (the grouping, the reticle's place), derived (the server
-  hits in the reticle's circle), designed (where a row the client does not place hits).
+  `Spell.Caster.telegraphs/3`. Status: client (the grouping); the reticle's place at the aimed point:
+  `reference` (the client's code at the addresses above); that the server hits in that circle: derived;
+  where a row the client does not place hits: designed.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
