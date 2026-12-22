@@ -611,6 +611,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       go_to(zone, player, {x, y, z + 5.0})
       before = length(farmers.())
       Instance.cast_spell(zone, player, %{spell4_id: 46_792, user_initiated: true})
+      Process.sleep(1_400)
+      assert count_of(zone, 429, 1923) == 0 and length(farmers.()) == before, "they are scanned before the bar is full"
       assert eventually(fn -> count_of(zone, 429, 1923) > 0 end, 5_000), inspect(script_errors(zone), limit: 2)
       scanned = count_of(zone, 429, 1923)
       assert eventually(fn -> length(farmers.()) == before - scanned end, 3_000)
