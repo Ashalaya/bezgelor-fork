@@ -1733,7 +1733,42 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  # (no zone: this world takes long to load on a busy machine)
+  describe "In Too Deep, the records" do
+    test "the attackers come from the north-west, the south-west, and the last two from the north on both sides" do
+      h = QuestHoldouts.get(@pod_step)
+
+      assert sides(h) == [
+               List.duplicate({:north, :west}, 3),
+               List.duplicate({:south, :west}, 4),
+               [{:north, :west}, {:north, :east}]
+             ]
+
+      assert Holdout.initial_delay_ms(h) == 2_500
+      assert Holdout.clear_pause_ms(h) == 8_800
+    end
+
+    test "Samantha's run takes as long as the last step took in the recording, 12.6 s" do
+      [%{at: at, path: path, speed: speed, leave_ms: leave_ms}] = QuestHoldouts.get(@pod_step).leavers
+      way = [at | path] |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> distance(a, b) end) |> Enum.sum()
+      assert_in_delta leave_ms / 1_000 + way / speed, 12.6, 0.5
+    end
+
+    test "it is the Exile quest's defence at its own pod" do
+      exile = QuestHoldouts.get(@pod_step)
+      dominion = QuestHoldouts.get(@dominion_pod_step)
+
+      same = [:type, :initial_spawn_time, :max_time_between_waves, :max_event_time, :clear_pause_ms, :ring, :world]
+      assert Map.take(dominion, same) == Map.take(exile, same)
+      assert Enum.map(dominion.waves, & &1.spawns) == Enum.map(exile.waves, & &1.spawns)
+      assert sides(dominion) == sides(exile)
+      assert dominion.provenance == "guess"
+    end
+  end
+
   describe "In Too Deep" do
+    @describetag timeout: 180_000
+
     setup do
       zone(1061)
     end
@@ -1777,25 +1812,6 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       [pod] = creatures_of(zone, @pod, pod(), 5.0)
       refute pod.entity.guid in Instance.hidden_units(zone, guid)
       assert script_errors(zone) == []
-    end
-
-    test "the attackers come from the north-west, the south-west, and the last two from the north on both sides" do
-      h = QuestHoldouts.get(@pod_step)
-
-      assert sides(h) == [
-               List.duplicate({:north, :west}, 3),
-               List.duplicate({:south, :west}, 4),
-               [{:north, :west}, {:north, :east}]
-             ]
-
-      assert Holdout.initial_delay_ms(h) == 2_500
-      assert Holdout.clear_pause_ms(h) == 8_800
-    end
-
-    test "Samantha's run takes as long as the last step took in the recording, 12.6 s" do
-      [%{at: at, path: path, speed: speed, leave_ms: leave_ms}] = QuestHoldouts.get(@pod_step).leavers
-      way = [at | path] |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> distance(a, b) end) |> Enum.sum()
-      assert_in_delta leave_ms / 1_000 + way / speed, 12.6, 0.5
     end
 
     test "Samantha cries out from the pod with each wave, over it and not in the chat", %{id: id, zone: zone} do
@@ -1875,19 +1891,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   describe "In Too Deep, Dominion" do
+    @describetag timeout: 180_000
+
     setup do
       zone(1061)
-    end
-
-    test "it is the Exile quest's defence at its own pod" do
-      exile = QuestHoldouts.get(@pod_step)
-      dominion = QuestHoldouts.get(@dominion_pod_step)
-
-      same = [:type, :initial_spawn_time, :max_time_between_waves, :max_event_time, :clear_pause_ms, :ring, :world]
-      assert Map.take(dominion, same) == Map.take(exile, same)
-      assert Enum.map(dominion.waves, & &1.spawns) == Enum.map(exile.waves, & &1.spawns)
-      assert sides(dominion) == sides(exile)
-      assert dominion.provenance == "guess"
     end
 
     test "unlocking the pod starts it; after three waves Tinia runs to where she takes the quest in, which does the last step",
@@ -2281,6 +2288,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
+    # Built once, as the server starts; on a busy machine it leaves them to the first zone that asks, which then answers
+    # nobody for longer than a call waits.
+    BezgelorWorld.Quest.Relations.warm()
+    BezgelorWorld.Quest.ObjectiveRules.pass_through_units()
+
     # The world's map scripts as production binds them.
     scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
@@ -2288,7 +2300,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       start_zone(
         world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
-        scripts: scripts
+        scripts: scripts,
+        load_timeout: 60_000
       )
 
     {:ok, id: id, zone: zone}
