@@ -178,7 +178,34 @@ No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leav
 | Who switches them | the live event and nothing else (`LiveEvents.active?/1`). `/c holiday winterfest off` takes them away at once, with no restart |
 | Who gets them | a player in the open world, at its map entry (login, teleport), before the client says it has loaded; one inside when the event goes on; one who comes within 1,536 m, once a second. Never a player of another world or of an instance |
 | How long | until the event ends or the player leaves the world: a player who walks off and back does not load them again |
-| Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which) |
+| Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which), `BezgelorWorld.LiveEvents.SafeSpots` |
+
+Two things belong to a plug's row and hold only while the plug is there:
+
+- **`units`**: units of the event's own rows that the plug's props get in the way of, each named by creature and place, with the
+  place it has instead (`to`) or `gone` (`Plugs.place/2`). The rows of `designed_live_event_spawns.json` stay as they are, so a plug's
+  row taken out of the list leaves every unit where it was. The plug of Papa Phineas's plaza in Illium (2293) takes the place of the
+  twelve trial decorations round him.
+- **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
+  beds above all, each with the nearest free place. Who logs in on one, or arrives there from elsewhere, comes in at the free place;
+  who stands on one when the event begins is moved there behind a loading screen, before the plug comes
+  (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. A dead player and
+  one on a taxi are not moved; `/stuck` helps the one who wakes there.
+
+Seven districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
+
+| Socket | In the way |
+|---|---|
+| 1972 (Thayd) | quest units 19197, 19199, 19201, 52611 |
+| 1973 (Thayd) | quest giver 44963 |
+| 1977 (Thayd) | realm bank 75889, event units 67660 and 72257, Snowtron's snowmen |
+| 2294 (Illium) | pet vendor 71166 and its pet 71167 |
+| 2297 (Illium) | personal bank 59243, guild bank 59250 |
+| 2299 (Illium) | guild bank 59250, realm bank 75889, event units 72379 and 72389 |
+| 2302 (Illium) | 71196, event unit 72231 (twice) |
+
+Thayd's 1976 (Shindig Hollow) is not in yet either: its plug fits only with its own ground (63), which raises the floor under players
+and units.
 
 A plug lies on its socket by the two rows: city x = plug x + (socket `bounds0` - plug `chunkBounds00`) * 32, z alike with `bounds1`,
 and y = plug y + (socket `averageHeight` - plug `plugAverageHeight`) / 8. The capture of the Shade's Eve Effigy in Thayd (creature

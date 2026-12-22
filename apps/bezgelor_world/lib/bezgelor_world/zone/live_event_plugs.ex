@@ -8,11 +8,16 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     an event that began or ended while it was loading is made up for here.
   - `sync/1`: an event began or ended (`:live_events_changed`), and once a second, which is when a
     player who comes near on foot, on a mount or by taxi gets them.
+
+  Who stands where a plug puts something solid is taken to the nearest free place first
+  (`BezgelorWorld.LiveEvents.SafeSpots`).
   """
+
+  require Logger
 
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.LiveEvents.Plugs
+  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
 
   @doc "Player `guid` came into the zone."
   @spec entered(map(), non_neg_integer()) :: map()
@@ -46,11 +51,30 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     if wanted == held do
       state
     else
+      make_way(state, info, guid, wanted -- held)
+
       for {opcode, payload} <- Plugs.change(held, wanted),
           do: Connection.send_packet(info.connection, opcode, payload)
 
       hold(state, guid, wanted)
     end
+  end
+
+  # Before the plugs `coming` are sent, so the player is off the place when it fills.
+  defp make_way(state, %{connection: connection}, guid, coming) do
+    with %{^guid => %{position: position, rotation: rotation}} <- state.entities,
+         {_, _, _} = spot <- SafeSpots.find(coming, position) do
+      Logger.info(
+        "[LiveEvent] #{guid} moved from #{inspect(position)}: a plug's props come there"
+      )
+
+      send(
+        connection,
+        {:teleport_to, %{world_id: state.zone_id, position: spot, rotation: rotation}}
+      )
+    end
+
+    :ok
   end
 
   defp hold(state, guid, rows),

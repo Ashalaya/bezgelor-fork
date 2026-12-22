@@ -27,7 +27,7 @@ defmodule BezgelorWorld.LiveEvents do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerPublicEventTriggerUiUpdates
   alias BezgelorWorld.{DesignedSpawns, Instances, WorldManager}
-  alias BezgelorWorld.LiveEvents.Plugs
+  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @compile {:no_warn_undefined, [BezgelorProtocol.Connection]}
@@ -35,6 +35,7 @@ defmodule BezgelorWorld.LiveEvents do
   @events_file "designed_live_events.json"
   @spawns_file "designed_live_event_spawns.json"
   @plugs_file "designed_live_event_plugs.json"
+  @safe_spots_file "designed_live_event_safe_spots.json"
 
   @type id :: String.t()
   @type definition :: %{
@@ -178,13 +179,13 @@ defmodule BezgelorWorld.LiveEvents do
 
   @doc """
   The units of the events that are on in `world_id`, as spawn definitions
-  (`BezgelorWorld.DesignedSpawns`), each marked `live_event: {event id, index}`.
+  (`BezgelorWorld.DesignedSpawns`), each marked `live_event: {event id, index}`; a unit in the way
+  of a plug stands where the plug's row puts it, or not at all (`Plugs.place/2`).
   """
   @spec spawn_defs(non_neg_integer()) :: [map()]
   def spawn_defs(world_id) do
-    for id <- active(),
-        def <- get_in(data().spawns, [id, world_id]) || [],
-        do: def
+    defs = for id <- active(), def <- get_in(data().spawns, [id, world_id]) || [], do: def
+    Plugs.place(defs, plugs(world_id))
   end
 
   @doc """
@@ -209,6 +210,10 @@ defmodule BezgelorWorld.LiveEvents do
     Enum.uniq_by(rows, & &1.socket_id)
   end
 
+  @doc "The places the plugs take up, and where who stands there goes (`BezgelorWorld.LiveEvents.SafeSpots`)."
+  @spec safe_spots() :: SafeSpots.spots()
+  def safe_spots, do: data().safe_spots
+
   @doc "Say at boot what is on, and which scheduled ids no event has."
   @spec announce() :: :ok
   def announce do
@@ -228,7 +233,13 @@ defmodule BezgelorWorld.LiveEvents do
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
       nil ->
-        data = %{events: load_events(), spawns: load_spawns(), plugs: load_plugs()}
+        data = %{
+          events: load_events(),
+          spawns: load_spawns(),
+          plugs: load_plugs(),
+          safe_spots: SafeSpots.parse(read(@safe_spots_file))
+        }
+
         :persistent_term.put({__MODULE__, :data}, data)
         data
 

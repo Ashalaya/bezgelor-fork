@@ -20,6 +20,11 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
   | 8 | the zone bounds |
   | 16 | the props (and hides the city's own props marked for it) |
 
+  A row may carry `units`: units of the event's own rows (`designed_live_event_spawns.json`) that the
+  plug's props or ground get in the way of, each named by its creature and its place there, with the
+  place it has while the plug is there (`to`) or `gone`. They belong to the plug: without its row the
+  units stand where their own rows say (`place/2`).
+
   A row that misses a value is an error, never a default: `parse/1` leaves it out and says so, and
   the data test refuses the file.
 
@@ -44,8 +49,10 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
           socket_id: pos_integer(),
           plug_id: pos_integer(),
           flags: 1..63,
-          area: {number(), number(), number(), number()}
+          area: {number(), number(), number(), number()},
+          units: [unit()]
         }
+  @type unit :: %{creature_id: pos_integer(), at: [number()], to: [number()] | :gone}
   @type packet :: {atom(), binary()}
 
   # -- the data -------------------------------------------------------------------------
@@ -85,9 +92,17 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
          {:ok, socket_id} <- number(entry, "socket_id", 0x3FFF),
          {:ok, plug_id} <- number(entry, "plug_id", 0x7FFF),
          {:ok, flags} <- number(entry, "flags", 63),
-         {:ok, area} <- area(entry["area"]) do
+         {:ok, area} <- area(entry["area"]),
+         {:ok, units} <- units(entry["units"] || []) do
       {:ok,
-       %{world_id: world_id, socket_id: socket_id, plug_id: plug_id, flags: flags, area: area}}
+       %{
+         world_id: world_id,
+         socket_id: socket_id,
+         plug_id: plug_id,
+         flags: flags,
+         area: area,
+         units: units
+       }}
     end
   end
 
@@ -104,6 +119,56 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
        do: {:ok, {x0, z0, x1, z1}}
 
   defp area(other), do: {:error, "area is #{inspect(other)}, not [x0, z0, x1, z1]"}
+
+  defp units(entries) do
+    units = Enum.map(entries, &unit/1)
+
+    case Enum.find(units, &is_binary/1) do
+      nil -> {:ok, units}
+      why -> {:error, why}
+    end
+  end
+
+  defp unit(%{"creature_id" => id, "at" => [_, _, _] = at} = entry) when is_integer(id) do
+    case entry do
+      %{"to" => [_, _, _] = to} when not is_map_key(entry, "gone") ->
+        %{creature_id: id, at: at, to: to}
+
+      %{"gone" => true} when not is_map_key(entry, "to") ->
+        %{creature_id: id, at: at, to: :gone}
+
+      _ ->
+        "unit #{id} needs either `to` or `gone`"
+    end
+  end
+
+  defp unit(entry), do: "unit #{inspect(entry)} needs a creature_id and its place, `at`"
+
+  # -- the units in the way ---------------------------------------------------------------
+
+  # A unit is named by its creature and its place, to 5 cm as in designed_spawn_moves.json.
+  @same_place 0.05
+
+  @doc "The event's spawn definitions `defs` as they stand with the plugs `rows` there."
+  @spec place([map()], [row()]) :: [map()]
+  def place(defs, rows) do
+    case Enum.flat_map(rows, & &1.units) do
+      [] -> defs
+      units -> Enum.flat_map(defs, &placed(&1, Enum.find(units, fn u -> unit?(u, &1) end)))
+    end
+  end
+
+  defp placed(def, nil), do: [def]
+  defp placed(_def, %{to: :gone}), do: []
+  defp placed(def, %{to: to}), do: [%{def | position: to}]
+
+  @doc "Is `unit` of a plug's row the spawn definition `def`?"
+  @spec unit?(unit(), map()) :: boolean()
+  def unit?(%{creature_id: id, at: at}, %{creature_id: id, position: position}) do
+    at |> Enum.zip(position) |> Enum.all?(fn {a, b} -> abs(a - b) <= @same_place end)
+  end
+
+  def unit?(_unit, _def), do: false
 
   # -- who gets them --------------------------------------------------------------------
 

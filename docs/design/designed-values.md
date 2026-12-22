@@ -9977,7 +9977,15 @@ stated.
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city.
+  ground: sight lines and chases over it follow the plain city. All 20 rows of the first set are 62.
+- **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Three choices. (1) A player on
+  a place the plug's props fill goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
+  and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m; a free spot has 3 m by 3 m of
+  floor that is the same with and without the plug. Status: derived, the rule is ours; what retail did is not known. Where:
+  `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
+  not shown while the plug of his plaza (2293) is, since the plug's own props stand there. (3) Two plushies of Thayd's
+  Winterfest fair (72197, 72234; socket 1969) stand 1.5 to 3 m aside while its plug is there, out of a snow bed. Status of both: designed.
+  Where: `units` of the rows in `designed_live_event_plugs.json`.
 - **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
   Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
   -pi..pi (Mundus -2.846428 to 0.295165, Pryzraka 1.174914 to -1.966679, Pricklethorn 1.553278 to
