@@ -5496,7 +5496,7 @@
    ],
    "sources": [],
    "script": {
-    "basis": "derived (abilities, spells, telegraphs, texts) / reference (rotation, adds, interrupt armor, enrage) / guess (cadence, thresholds, geometry); Grond is the first boss of the Blood Pit. Spell4 rows \"[KV] e444 - Grond - ...\" are his kit (derived); how they combine is the guides: https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth (normal) and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ (veteran). Bone Cages are placed by the map script (Scripts.RuinsOfKelVoreth), the fleas by his Scratch Itch",
+    "basis": "derived (abilities, spells, telegraphs, texts) / reference (rotation, adds, interrupt armor, enrage) / guess (cadence, thresholds, geometry); Grond is the first boss of the Blood Pit. Spell4 rows \"[KV] e444 - Grond - ...\" are his kit (derived); how they combine is the guides: https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth (normal) and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ (veteran). Bone Cages are placed by the map script (Scripts.RuinsOfKelVoreth), the fleas by his Scratch Itch. A veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg at 3:47-7:15): the adds are led into the traps to kill them; Thrash pushes players back, into the traps too; tank him facing the middle, DPS on his sides.",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -5598,7 +5598,7 @@
        "phases": [
         1
        ],
-       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1). He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase)",
+       "basis": "derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence); Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: 4 interrupt armor + 1). He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase). A veteran guide video describes Thrash as a 360 degree sweep in thin stripes that pushes back (https://www.youtube.com/watch?v=VCM6cmoxlXg at 5:17).",
        "provenance": "guess",
        "hold_facing": true,
        "stand_ms": 8000,
@@ -6833,7 +6833,7 @@
        "every_ms": 17500,
        "jitter_ms": 0,
        "target": "self",
-       "basis": "derived (spell: 17 circles of 4 m in four lines, 1.5 s cast + 2.5 s channel, snare) / reference (4 lines of pools radiating from her) / guess (that these are the guides' \"Afflicted Ground\", cadence); Spell4 44303 \"Trash - Osun F - Afflicted Soil\" and 63506 \"(V) Darkwitch Gurka - Afflicted Soil\": no spell is named \"Afflicted Ground\"; the Afflicted Soil telegraph (17 circles) matches the four lines (docs/dungeons: open question 3) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): Afflicted Soil 28 and 33 s after the pull (30 s taken), then 20 and 15 s later (17.5 s taken); four lines of four circles running out from her in an X.",
+       "basis": "derived (spell: 17 circles of 4 m in four lines, 1.5 s cast + 2.5 s channel, snare) / reference (4 lines of pools radiating from her) / guess (that these are the guides' \"Afflicted Ground\", cadence); Spell4 44303 \"Trash - Osun F - Afflicted Soil\" and 63506 \"(V) Darkwitch Gurka - Afflicted Soil\": no spell is named \"Afflicted Ground\"; the Afflicted Soil telegraph (17 circles) matches the four lines (docs/dungeons: open question 3) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): Afflicted Soil 28 and 33 s after the pull (30 s taken), then 20 and 15 s later (17.5 s taken); four lines of four circles running out from her in an X. A veteran guide video agrees: the cross stays on the ground and players stand out of it (https://www.youtube.com/watch?v=VCM6cmoxlXg at 10:48).",
        "provenance": "reference"
       },
       {
@@ -6862,7 +6862,7 @@
         2
        ],
        "difficulty": "veteran",
-       "basis": "derived (spell: 60 m circle, 4 s cast, Blind 5 s and Subdue 10 s) / reference (veteran, below about 30%) / guess (cadence); Spell4 63508 + proxy 63511; https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/",
+       "basis": "derived (spell: 60 m circle, 4 s cast, Blind 5 s and Subdue 10 s) / reference (veteran, below about 30%) / guess (cadence); Spell4 63508 + proxy 63511; https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/. Five interrupts in a veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg at 10:07-11:18).",
        "provenance": "guess"
       }
      ]
