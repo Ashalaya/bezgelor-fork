@@ -533,7 +533,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc """
   ClientPathSettlerImprovementBuildTier: build `tier` of `group_id` at the
-  depot the player opened (it must be within reach): costs from the bags,
+  depot the player opened (it must be within reach): costs (`Settler.price/5`)
+  from the supply satchel and the bags,
   the improvement stands for a bundle, its spell is cast around the depot,
   the hub mission and civil service tasks advance.
   """
@@ -549,7 +550,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
          true <- group.creature2IdDepot == depot_creature,
          %{} = improvement <- Settler.tier(group, tier),
          %{} = hub <- PathData.row(:settler_hub, group.pathSettlerHubId) do
-      costs = Settler.costs(hub, improvement)
+      # The tier the client was told stands: it keeps it until `settler_tick/3` says it ended.
+      standing = with %{tier: t} <- hooks(state).settler.improvements[group.id], do: t
+      set = if PlayerPaths.hub_done?(info, hub.id), do: :again, else: :first
+      costs = Settler.price(hub, group, tier, standing, set)
 
       case PlayerPaths.take_items(info, costs) do
         {:ok, info, packets} ->
@@ -620,7 +624,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
 
-    state = pulse_improvement(state, depot_pos, improvement, effect)
+    state = pulse_improvement(state, depot_pos, group, tier, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
     hub_missions =
@@ -688,26 +692,27 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations).
-  defp pulse_improvement(state, position, improvement, effect) do
-    case Map.get(improvement, :spell4IdDisplay, 0) do
-      0 ->
-        state
+  # Cast an improvement's spell on the players near its depot (buff stations). Not a selector's, which its
+  # station casts on who uses it (`SettlerStructures.cast_by_use?/2`).
+  defp pulse_improvement(state, position, group, tier, improvement, effect) do
+    spell = Map.get(improvement, :spell4IdDisplay, 0)
 
-      spell ->
-        for(
-          {g, _} <- state.player_info,
-          %Entity{position: p, health: hp} <- [state.entities[g]],
-          hp > 0,
-          distance(p, position) <= Settler.buff_range(),
-          do: g
+    if spell == 0 or SettlerStructures.cast_by_use?(group, tier) do
+      state
+    else
+      for(
+        {g, _} <- state.player_info,
+        %Entity{position: p, health: hp} <- [state.entities[g]],
+        hp > 0,
+        distance(p, position) <= Settler.buff_range(),
+        do: g
+      )
+      |> Enum.reduce(state, fn g, state ->
+        effect.(
+          state,
+          {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
         )
-        |> Enum.reduce(state, fn g, state ->
-          effect.(
-            state,
-            {:player_cast, g, %{spell4_id: spell, target_id: g, user_initiated: false}}
-          )
-        end)
+      end)
     end
   end
 
@@ -1610,7 +1615,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         with %{} = group <- PathData.row(:improvement_group, id),
              %{} = improvement <- Settler.tier(group, imp.tier),
              [pos | _] <- Map.get(depots, group.creature2IdDepot, []) do
-          pulse_improvement(state, pos, improvement, effect)
+          pulse_improvement(state, pos, group, imp.tier, improvement, effect)
         else
           _ -> state
         end

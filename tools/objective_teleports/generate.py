@@ -89,6 +89,12 @@ COMMENT = ("Quest steps that move the player where nothing in the client data do
            "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
            "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")
 
+# Steps of quests nobody can take, which stay gaps: the reason stands in the entry's `unknown`.
+UNRELEASED = ('the quest was never released: no table places its giver, no unit of world 1068 was captured, and the '
+              'artist of the zone writes that "the actual Halon Ring zone is unreleased post level-cap content" '
+              '(http://www.midnight-illustration.com/wildstar/halonring.html). Nobody can take it')
+UNRELEASED_QUESTS = {6273: UNRELEASED, 6483: UNRELEASED}  # Deadman's Landing
+
 SKIPPED = [
     {'world': 1537, 'reason': "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is "
                               'disabled, players start in the New Player Experience (3460); its own table '
@@ -290,10 +296,11 @@ def main():
         """An instance portal moves a player only where the server knows where it leads
         (BezgelorWorld.Instances.portal/1): an exit (InstancePortal type 2 or 3, or an `exit_portal`
         entrance), or a portal an instance's data lists. Any other portal row answers "instance not
-        found" (the Truthbound Exo-Lab's 59861, the spaceport's transport terminals)."""
+        found" (the spaceport's transport terminals). A unit without a portal row is one when an
+        instance's data lists it (The Arkship Heist's teleporters 62121 and 62122, walked onto)."""
         p = c.get('instancePortalId') or 0
         if not p:
-            return False
+            return c.get('ID') in portal_known
         return portal_types.get(p) in PORTAL_EXITS or c.get('ID') in portal_known
 
     def shown_at(cid, quest_id):
@@ -318,7 +325,8 @@ def main():
         for s in z['creature_spawns'] + (z.get('object_spawns') or []):
             if s.get('position'):
                 units[z['world_id']].append((s['creature_id'], tuple(s['position'])))
-    for s in json.load(open(DATA + 'designed_spawns.json'))['spawns']:
+    scenery = json.load(open(DATA + 'designed_scenery.json'))['spawns']   # hand-written units, movers too
+    for s in json.load(open(DATA + 'designed_spawns.json'))['spawns'] + scenery:
         units[s['world_id']].append((s['creature_id'], tuple(s['position'])))
 
     # Instance portals and the world they lead into (the `entrances` of instances/*.json, as
@@ -492,7 +500,8 @@ def main():
                                    m['worldZoneId'], portal, q['ID']))
         return dict(base, to=None, provenance='guess', rule='unknown',
                     basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
-                    unknown='no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '
+                    unknown=UNRELEASED_QUESTS.get(q['ID']) or
+                            'no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '
                             "step's unit is not an exit teleporter with a direction onward. Directions: %s.%s"
                             % (close, ', '.join('WorldLocation2 %d in zone %d' % (e['worldLocation2Id'], e['worldZoneId'])
                                                 for e in direction_entries(o)), idle_movers(q['ID'], o)))

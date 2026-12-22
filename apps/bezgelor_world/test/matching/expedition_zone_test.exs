@@ -190,12 +190,13 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       await_status(zone, 781, 4974, :succeeded)
       assert eventually(fn -> count_of(zone, 71_621) == 1 end, 10_000)
       advance(zone, 781, 4975)
+      # (retail's order: the teleporter is restored first, then found, then the organisms come out of it)
+      assert eventually(fn -> count_of(zone, 71_631) == 1 end, 10_000), "the teleport controls (phase 12)"
+      advance(zone, 781, 4978)
       move(zone, player, wl(50_623))
       await_status(zone, 781, 4976, :succeeded)
       assert eventually(fn -> count_of(zone, 71_628) == 2 end, 10_000), "the waves (phase 14)"
       advance(zone, 781, 4977, 2)
-      assert eventually(fn -> count_of(zone, 71_631) == 1 end, 10_000), "the teleport controls (phase 12)"
-      advance(zone, 781, 4978)
       move(zone, player, wl(50_632))
       await_status(zone, 781, 4979, :succeeded)
 

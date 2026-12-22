@@ -73,20 +73,24 @@ defmodule BezgelorWorld.Imbuements do
   def offered?(item_id), do: Enum.any?(steps(item_id), fn {quest_id, _reward} -> supported?(quest_id) end)
 
   @doc """
-  The imbuement quests the worn items ask for now: `%{quest_id => [item]}`.
+  The imbuement quests the worn items ask for now that the server offers: `%{quest_id => [item]}`.
   A broken item asks for none.
   """
   @spec wanted([map()]) :: %{pos_integer() => [map()]}
-  def wanted(equipped) do
+  def wanted(equipped), do: equipped |> next() |> Map.filter(fn {quest_id, _items} -> supported?(quest_id) end)
+
+  @doc """
+  The next imbuement quest of each worn item, offered or not: `%{quest_id => [item]}`. A step of such a
+  quest counts only while its item is worn (`BezgelorWorld.Zone.PlayerQuests`).
+  """
+  @spec next([map()]) :: %{pos_integer() => [map()]}
+  def next(equipped) do
     equipped
     |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
     |> Enum.reduce(%{}, fn item, acc ->
-      with {quest_id, _reward} <-
-             Enum.at(steps(item.item_id), Map.get(item, :imbuement_progress) || 0),
-           true <- supported?(quest_id) do
-        Map.update(acc, quest_id, [item], &(&1 ++ [item]))
-      else
-        _ -> acc
+      case Enum.at(steps(item.item_id), Map.get(item, :imbuement_progress) || 0) do
+        {quest_id, _reward} -> Map.update(acc, quest_id, [item], &(&1 ++ [item]))
+        nil -> acc
       end
     end)
   end

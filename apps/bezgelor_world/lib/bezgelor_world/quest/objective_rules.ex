@@ -251,6 +251,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           boolean()
   def matches?(objective, event, groups) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
       event_matches?(objective, event, groups)
   end
 
@@ -268,7 +269,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # tour's sights does not count it.
   defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
-      (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
+      (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
@@ -605,11 +606,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # objective its route belongs to (vehicle_routes.json `objective_id`), whatever the objective's
   # TargetGroup holds: "Hop on $(creature=69791) for a tour of Illium" (18912) names Aexa's Tour Hot
   # Rod in its text, while its TargetGroup 12582 holds only the tour's sights (9898's 12558 holds its
-  # Grinder too). bez-yvb.
-  defp boards?(objective_id, {:activate, creature_id}),
-    do: match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id))
+  # Grinder too). bez-yvb. An EnterZone step is done in its zone, where the ride ends, not on
+  # boarding: "Take the Hot Rod to Hycrest" (18949, WorldZone 38).
+  defp boards?(%{id: objective_id} = objective, {:activate, creature_id}) do
+    destination_zone(objective) == nil and
+      match?({:ok, %{objective_id: ^objective_id}}, Store.get_vehicle_route(creature_id))
+  end
 
-  defp boards?(_objective_id, _event), do: false
+  defp boards?(_objective, _event), do: false
 
   # -- units the client ties to an objective --------------------------------------------
 
@@ -804,7 +808,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
     16_585 => [{[:interact, :activate], 47_108}],
     16_586 => [{[:interact, :activate], 33_199}],
-    16_587 => [{[:interact, :activate], 34_955}]
+    16_587 => [{[:interact, :activate], 34_955}],
+    # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
+    # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
+    # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
+    16_257 => [{[:activate], 52_465}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
@@ -1111,7 +1119,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @counts_elsewhere 0x400
 
   defp other_rule?(o, units) do
-    Bitwise.band(o.flags, @counts_elsewhere) != 0 or tool_named?(o.id, units) or
+    Bitwise.band(o.flags, @counts_elsewhere) != 0 or
+      BezgelorWorld.Quest.ResidenceSteps.housing_group?(Map.get(o, :data, 0)) or
+      tool_named?(o.id, units) or
       pass_through_text?(o.id) or emote_objective?(o) or arrival_only?(o) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or designed_credit_objective?(o.id) or
       BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or
@@ -2054,9 +2064,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   marker stands in for it (a designed stand-in, see designed-values.md); an
   event with a definition (`BezgelorWorld.PublicEvent.Definitions`) credits the
   objective when it ends in success (`Zone.PublicEvents`) instead, unless the
-  definition does not serve the quest: an instance's event in a world that is
-  none of the quest's, or an open-world event whose level is above the quest's
-  (see `unserved?/1` below); the marker stands in then.
+  definition does not serve the quest: an event in a world that is none of the
+  quest's, or an open-world event whose level is above the quest's (see
+  `unserved?/1` below); the marker stands in then.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
@@ -2485,6 +2495,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def equip_item(_objective), do: nil
 
+  @doc """
+  Whether equipping one of the Item2 `item_ids` does the objective (`equip_item/1`): the item its text links, or
+  another item of the same name. "Attuning the Key" (10500, 10501) links 42223, the Genesis Key of the first
+  attunement, and follows the quests that give the later one (83765, 83766): four items have that name. The tool
+  each hub mission names is the only item of its name (docs/design/designed-values.md, Quests).
+  """
+  @spec equips?(map(), [non_neg_integer()]) :: boolean()
+  def equips?(objective, item_ids) do
+    case equip_item(objective) do
+      nil -> false
+      item_id -> item_id in item_ids or same_item_name?(item_id, item_ids)
+    end
+  end
+
+  defp same_item_name?(item_id, item_ids) do
+    name = item_name(item_id)
+    is_binary(name) and Enum.any?(item_ids, &(item_name(&1) == name))
+  end
+
+  defp item_name(item_id), do: BezgelorData.Names.text(item_name_id(item_id))
+
   defp equip_text_item(objective_id) do
     with {:ok, row} <- Store.get_quest_objective(objective_id) do
       Enum.find_value([:localizedTextIdFull, :localizedTextIdShort], fn key ->
@@ -2534,6 +2565,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
   #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
   #     8095, 9493, 9494);
+  #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
+  #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
+  #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
+  #     these events', and the quests waited for good;
   #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
   #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
   #     level 50 zone's event. A quest at or above it waits for the event.
@@ -2545,16 +2580,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          level when is_integer(level) <- Map.get(objective, :quest_level) do
       case definition do
         %{scope: :instance} ->
-          worlds = Map.get(objective, :quest_worlds, [])
-
-          worlds != [] and world not in worlds
+          elsewhere?(objective, world)
 
         _open_world ->
-          below?(level, Map.get(template, :min_level))
+          elsewhere?(objective, world) or below?(level, Map.get(template, :min_level))
       end
     else
       _ -> false
     end
+  end
+
+  defp elsewhere?(objective, world) do
+    worlds = Map.get(objective, :quest_worlds, [])
+    worlds != [] and is_integer(world) and world not in worlds
   end
 
   defp below?(level, min) when is_integer(min) and min > 0, do: level < min
