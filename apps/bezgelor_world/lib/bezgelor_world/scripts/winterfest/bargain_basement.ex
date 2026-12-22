@@ -23,7 +23,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
       (638753), and the end, in time (638755) or late (638751);
     * the bobbleheads stand where they are, with the client's own two-second "Collecting" cast;
     * the plushies are put back at their height when the station opens again in the same instance
-      (an instance's own units do not come back once taken), and nothing is despawned when it ends.
+      (an instance's own units do not come back once taken), and nothing is despawned when it ends;
+    * once the four minutes have run out and the count is still open, the spots already gathered are
+      filled again every 30 s until the forty are counted (designed). The store holds exactly forty
+      plushies and their places are ours, so one that a shopper cannot reach would otherwise keep the
+      count open for good and the group unpaid. Within the four minutes nothing comes back.
   """
   use BezgelorWorld.Script, map: 3094
 
@@ -51,6 +55,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
   # the device's aura, so the two never stand together and the factor is applied once.
   @device_spell 80_318
   @renewal_spell 80_332
+  # How often the gathered spots are filled again once the four minutes have run out (our choice).
+  @refill_ms 30_000
 
   @doc "The station's gating objective, the forty plushies."
   def count_objective, do: @plushies
@@ -89,8 +95,11 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   def on_public_event_objective(@event, @plushies, :succeeded, _count, ctx) do
     line = if status(ctx, @gate) == :failed, do: @late_line, else: @in_time_line
-    {[say(line)], %{Context.state(ctx) | open: nil}}
+    {[{:cancel_timer, :refill}, say(line)], %{Context.state(ctx) | open: nil}}
   end
+
+  def on_public_event_objective(@event, @gate, :failed, _count, ctx),
+    do: if(late?(ctx), do: [{:timer, :refill, @refill_ms}], else: :ok)
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
@@ -105,9 +114,18 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # The timer starts again for as long as the count is open: what one refill gives may be gathered while the
+  # count still lacks more than the shoppers can reach.
+  @impl true
+  def on_timer(:refill, _data, ctx),
+    do: if(late?(ctx), do: stock(ctx) ++ [{:timer, :refill, @refill_ms}], else: :ok)
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # The run is over: won, lost, or reset because its last player left.
   @impl true
   def on_public_event_finish(@event, _result, ctx),
-    do: {[], %{Context.state(ctx) | open: nil}}
+    do: {[{:cancel_timer, :refill}], %{Context.state(ctx) | open: nil}}
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
@@ -137,6 +155,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.BargainBasement do
         {:auto_attack, {:creature_id, @plushie}, false}
       ]
   end
+
+  # The four minutes have run out and the forty are not gathered.
+  defp late?(ctx), do: status(ctx, @gate) == :failed and status(ctx, @plushies) == :active
 
   defp status(ctx, objective) do
     case PublicEvents.get(ctx.z).events[@event] do

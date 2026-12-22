@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
   The mall's units do not come back by themselves, so the script also stocks the stores: all four when a run
   starts, a store again when its step opens, and a store whose presents are all broken while gifts are still
-  missing (a gift can leave with the player it lay there for).
+  missing (a gift can leave with the player it lay there for). Once the clock has run out, the open store's
+  broken presents come back every 30 s until its count is full (designed): a present that a shopper cannot
+  reach never breaks, so the store would never be empty, and with too many gifts lost never finished either.
   """
   use BezgelorWorld.Script, map: 3094
 
@@ -57,6 +59,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
   @clock_delay_ms 8_000
   # Designed: how long an emptied store with gifts missing stays empty.
   @refill_ms 10_000
+  # Designed: how often the open store's broken presents come back once the clock has run out.
+  @late_refill_ms 30_000
 
   @doc "The four stores, by the objective that empties them: `%{door, wall, present, line}`."
   def stores, do: @stores
@@ -79,13 +83,24 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
   end
 
   def on_public_event_objective(@event, step, :succeeded, _count, ctx) when step in @steps,
-    do: {closed(step, ctx), %{Context.state(ctx) | open: nil}}
+    do: {[{:cancel_timer, :refill} | closed(step, ctx)], %{Context.state(ctx) | open: nil}}
+
+  # An empty store has its refill coming already, sooner than this one.
+  def on_public_event_objective(@event, @clock, :failed, _count, ctx) do
+    case @stores[Context.state(ctx).open] do
+      nil ->
+        :ok
+
+      %{present: present} ->
+        if Context.creatures(ctx, present) == [], do: :ok, else: late_refill()
+    end
+  end
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
   @impl true
   def on_public_event_finish(@event, _result, ctx),
-    do: {[], %{Context.state(ctx) | open: nil}}
+    do: {[{:cancel_timer, :refill}], %{Context.state(ctx) | open: nil}}
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
@@ -109,10 +124,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
       else: :ok
   end
 
+  # Both refills are the one timer `:refill`, so there are never two: the later one set takes the other's place.
   def on_timer(:refill, _data, ctx) do
-    with %{present: present} <- @stores[Context.state(ctx).open],
-         [] <- Context.creatures(ctx, present) do
-      stock([present], ctx)
+    with %{present: present} <- @stores[Context.state(ctx).open] do
+      cond do
+        status(ctx, @clock) == :failed -> stock([present], ctx) ++ late_refill()
+        Context.creatures(ctx, present) == [] -> stock([present], ctx)
+        true -> :ok
+      end
     else
       _ -> :ok
     end
@@ -127,8 +146,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.Doorbuster do
 
   defp opened(step, ctx) do
     clock = if step == @first, do: [{:timer, :clock, @clock_delay_ms}], else: []
-    open_for_business(step, ctx) ++ [say(@stores[step].line)] ++ clock
+    # The clock fails once: a store that opens after it starts its own refill.
+    late = if status(ctx, @clock) == :failed, do: late_refill(), else: []
+    open_for_business(step, ctx) ++ [say(@stores[step].line)] ++ clock ++ late
   end
+
+  defp late_refill, do: [{:timer, :refill, @late_refill_ms}]
 
   defp closed(step, ctx) do
     burst = [{:kill, {:creature_id, @stores[step].present}}]

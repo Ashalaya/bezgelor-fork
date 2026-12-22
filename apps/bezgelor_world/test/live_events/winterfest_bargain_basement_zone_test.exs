@@ -7,7 +7,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
   finish), and only the clock's own medal points are missing (in the recordings
   of the SuperMall a group gathered on for about 5:20 and the run went on); the gravity device lifts a
   shopper and stays; and the station played a second time in the same instance finds its plushies again,
-  at their height.
+  at their height. After the four minutes the spots already gathered are filled again every 30 s until the
+  forty are counted, so a plushie nobody can reach does not keep the run open for good.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -222,6 +223,176 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementZoneTest do
     assert Stations.pay(Stations.definition(), :bronze) == 10
     assert cold_cash(id) == 0, "a Basement alone paid #{cold_cash(id)}"
 
+    assert script_errors(zone) == []
+  end
+
+  # -- the refill after the four minutes ----------------------------------------------------------
+
+  # What a player's jump alone reaches (2.5 m) and the touch sphere (2.0 m), over the store's floor.
+  @floor -907.3
+  @without_device 4.5
+
+  # The plushies that stand where a shopper reaches them without the gravity device, and the others.
+  defp by_reach(zone) do
+    Enum.split_with(places(zone), fn {_guid, {_x, y, _z}} -> y - @floor <= @without_device end)
+  end
+
+  # The names of the timers the Basement's script has running.
+  defp timers({world_id, instance_id}) do
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+
+    [script] =
+      for {{:map, BezgelorWorld.Scripts.Winterfest.BargainBasement, _}, script} <-
+            state.scripts.instances,
+          do: script
+
+    Map.keys(script.timers)
+  end
+
+  # The next refill: the store holds all forty again. Every 30 s, so one is due within that time.
+  defp await_refill(zone) do
+    assert eventually(fn -> length(plushies(zone)) == 40 end, 33_000),
+           "no refill: #{length(plushies(zone))} of 40 plushies stand, " <>
+             "#{inspect(objective(zone, @plushies))}, timers #{inspect(timers(zone))}"
+  end
+
+  defp late(zone) do
+    run_out_the_clock(zone)
+    await_status(zone, @clock, :failed, 3_000)
+  end
+
+  @tag timeout: 300_000
+  test "twenty plushies out of reach, the four minutes over: the others come back until the count is forty, and the run pays once" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    start(zone, player)
+    {low, high} = by_reach(zone)
+    assert {length(low), length(high)} == {20, 20}
+
+    # Five are taken when the four minutes run out: one refill gives these five, 25 in all.
+    collect(zone, player, Enum.take(low, 5))
+    late(zone)
+    assert timers(zone) == [:refill]
+    await_refill(zone)
+
+    {low, _} = by_reach(zone)
+    assert length(low) == 20
+    collect(zone, player, low)
+    assert objective(zone, @plushies).count == 25
+    assert status(zone, @plushies) == :active
+
+    await_refill(zone)
+
+    # As they were placed: at their height, harmless, not to be pressed.
+    assert standing_heights(zone) == placed_heights()
+
+    for unit <- plushies(zone) do
+      assert get_in(unit, [:spawn_def, :keep_height]) == true
+      assert Map.get(unit, :script_flags, %{})[:untargetable] == true
+      assert Map.get(unit, :auto_attack) == false
+    end
+
+    {low, _} = by_reach(zone)
+    collect(zone, player, Enum.take(low, 15))
+    await_status(zone, @plushies, :succeeded)
+    assert objective(zone, @plushies).count == 40
+    assert status(zone, @clock) == :failed, "the missed time limit was made good"
+    assert timers(zone) == [], "the refill goes on after the count is done"
+
+    # Nobody touched the twenty out of reach.
+    standing = MapSet.new(places(zone))
+    assert Enum.all?(high, &MapSet.member?(standing, &1))
+
+    # With the bobbleheads a late Basement and the Main Event are a bronze run: paid once.
+    succeed(zone, @bobbleheads)
+    finish_run(zone)
+    assert %{tier: 1} = Stations.run_medal(zone)
+    bronze = Stations.pay(Stations.definition(), :bronze)
+    assert eventually(fn -> cold_cash(id) == bronze end, 3_000), "paid #{cold_cash(id)}"
+    refute eventually(fn -> cold_cash(id) != bronze end, 2_000), "paid again: #{cold_cash(id)}"
+    assert script_errors(zone) == []
+  end
+
+  test "one plushie nobody can reach: 39 are gathered, the four minutes pass, and one that came back is the fortieth" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    {_low, [{unreachable, _} | _]} = by_reach(zone)
+
+    collect(zone, player, Enum.reject(places(zone), fn {guid, _} -> guid == unreachable end))
+    assert objective(zone, @plushies).count == 39
+    late(zone)
+    assert [{^unreachable, _}] = places(zone)
+
+    await_refill(zone)
+    {[back | _], _} = by_reach(zone)
+    collect(zone, player, [back])
+    await_status(zone, @plushies, :succeeded)
+    assert objective(zone, @plushies).count == 40
+    assert List.keymember?(places(zone), unreachable, 0)
+    assert timers(zone) == []
+    assert script_errors(zone) == []
+  end
+
+  test "within the four minutes nothing comes back" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    start(zone, player)
+    collect(zone, player, Enum.take(places(zone), 5))
+    assert length(plushies(zone)) == 35
+    assert timers(zone) == []
+
+    # Longer than the refill's 30 s.
+    refute eventually(fn -> length(plushies(zone)) != 35 end, 33_000),
+           "#{length(plushies(zone))} plushies stand within the four minutes, not 35"
+
+    assert status(zone, @clock) == :active
+    assert objective(zone, @plushies).count == 5
+    assert script_errors(zone) == []
+  end
+
+  test "the last shopper leaves a late store: the refill ends with the run, and the next run starts with forty and its own four minutes" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    start(zone, player)
+    collect(zone, player, Enum.take(places(zone), 3))
+    late(zone)
+    assert timers(zone) == [:refill]
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
+    assert eventually(fn -> running(zone) == nil end, 3_000), "the run goes on with nobody in it"
+    assert timers(zone) == [], "the refill outlived the run"
+
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+    start(zone, player)
+    assert eventually(fn -> standing_heights(zone) == placed_heights() end, 3_000)
+    assert length(plushies(zone)) == 40
+    assert objective(zone, @plushies).count == 0
+    assert status(zone, @clock) == :active
+    assert timers(zone) == []
+
+    # The first run's refill, had it stayed, would be due within 30 s.
+    collect(zone, player, Enum.take(places(zone), 2))
+    refute eventually(fn -> length(plushies(zone)) != 38 end, 31_000), "an old refill came"
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who loses the connection in a late store has not left: the refill waits with the run" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    start(zone, player)
+    collect(zone, player, Enum.take(places(zone), 3))
+    late(zone)
+
+    assert {:ok, _} = Instance.leave(zone, player)
+    _ = Instance.info(zone)
+    assert running(zone) != nil
+    assert timers(zone) == [:refill]
+
+    enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
+    await_refill(zone)
+    assert objective(zone, @plushies).count == 3
+    assert timers(zone) == [:refill]
     assert script_errors(zone) == []
   end
 

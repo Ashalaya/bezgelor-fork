@@ -27,7 +27,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   The nest's slank count is the script's own choice (the client's rows give none), so the tests read it from
   the script. A caught slank lies in the client's net (Spell4 77192, a Disable) and counts once
   (`BezgelorWorld.Scripts.Winterfest.FerrisNet`); the circuits walk on the terrain (a written heightmap of
-  the map "ProtostarWinterfest").
+  the map "ProtostarWinterfest"). Once the nests' time is over, the placed slanks that are gone come back every
+  30 s until the captures are done, so a group that killed them all can still finish the run.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -38,7 +39,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Scripts.Winterfest.FerrisSlanks
+  alias BezgelorWorld.Scripts.Winterfest.{FerrisNet, FerrisSlanks}
   alias BezgelorWorld.Zone.Instance
 
   @mall 3094
@@ -156,8 +157,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
   end
 
   # With `two?`, a second player (character 7702) is in the zone from the start and walks to the same markers.
-  defp at_the_ferris_wheel(two?) do
-    zone = zone()
+  # `zone`: one that was played before, for a second run.
+  defp at_the_ferris_wheel(two?, zone \\ nil) do
+    zone = zone || zone()
     player = enter(zone, connection(), position: wl(47_085), character: [level: 20])
 
     second =
@@ -874,5 +876,280 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisSlanksTest do
     _ = Instance.info(zone)
 
     assert_station_over(zone, a)
+  end
+
+  # -- the refill after the nests' time ----------------------------------------------------
+
+  # The timers of the slanks' script.
+  defp timers({world_id, instance_id}) do
+    state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+    [script] = for {{:map, FerrisSlanks, _}, script} <- state.scripts.instances, do: script
+    Map.keys(script.timers)
+  end
+
+  defp alive(zone, ids) do
+    for id <- ids,
+        c <- creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0),
+        c.ai.state != :dead and (c.entity.health || 0) > 0,
+        do: c
+  end
+
+  defp placed_slanks(zone), do: alive(zone, [@festive, 68_123])
+
+  defp kill(zone, player, slanks) do
+    for c <- slanks, do: damage(zone, c.entity.guid, player, 10_000_000)
+    _ = Instance.info(zone)
+    :ok
+  end
+
+  defp drops({world_id, instance_id}) do
+    pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+    for d <- Instance.loot_list(pid).drops, do: d.id
+  end
+
+  # The nests' 140 seconds are over: their start is set back by that much, and the event's tick finds it.
+  defp run_out_the_nests({world_id, instance_id} = zone) do
+    pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+
+    :sys.replace_state(pid, fn state ->
+      update_in(
+        state,
+        [
+          Access.key!(:public_events),
+          Access.key!(:events),
+          @event,
+          Access.key!(:objectives),
+          @nests
+        ],
+        &%{&1 | activated_at: &1.activated_at - 140_000}
+      )
+    end)
+
+    assert eventually(fn -> match?(%{status: :failed}, objective(zone, @nests)) end, 3_000) ||
+             flunk("the nests' time did not run out: #{inspect(objective(zone, @nests))}")
+  end
+
+  # Every nest pressed, and every slank it lets out killed.
+  defp destroy_nests(zone, player) do
+    for {nest, n} <- Enum.with_index(nest_units(zone), 1) do
+      press_nest(zone, player, nest)
+
+      assert eventually(fn -> on(zone, @nests) == n end, 5_000) ||
+               flunk("nest #{n} did not count: #{inspect(objective(zone, @nests))}")
+
+      assert eventually(fn -> alive(zone, [@nest_slank]) != [] end, 5_000)
+      kill(zone, player, alive(zone, [@nest_slank]))
+    end
+  end
+
+  # The 25 placed slanks are back, each at its own place, and they walk.
+  defp await_refill(zone) do
+    assert eventually(fn -> length(placed_slanks(zone)) == 25 end, 33_000) ||
+             flunk(
+               "no refill: #{length(placed_slanks(zone))} of 25 slanks live, 4566 " <>
+                 "#{inspect(objective(zone, @captures))}, 4488 #{inspect(objective(zone, @nests))}, " <>
+                 "timers #{inspect(timers(zone))}"
+             )
+
+    homes = for c <- placed_slanks(zone), do: c.spawn_position
+    assert length(Enum.uniq(homes)) == 25
+
+    assert eventually(
+             fn ->
+               slanks = placed_slanks(zone)
+
+               slanks != [] and
+                 Enum.all?(slanks, &(dist(&1.entity.position, &1.spawn_position) > 0.5))
+             end,
+             10_000
+           ) || flunk("the slanks that came back do not walk")
+  end
+
+  # The captures' count, and the slanks that lie in a net now: the net's script has a timer for each, for the
+  # 5.5 s until it is gone. Both from one look at the zone. (The Mall Slank counts for its own goal, not here.)
+  defp catches({world_id, instance_id}) do
+    state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+
+    netted =
+      for {{:spell, _, FerrisNet}, script} <- state.scripts.instances,
+          {:gone, guid} <- Map.keys(script.timers),
+          creature = state.zone_creatures.creatures[guid],
+          creature.entity.creature_id in [@festive, @nest_slank],
+          into: MapSet.new(),
+          do: guid
+
+    {state.public_events.events[@event].objectives[@captures].count, netted}
+  end
+
+  # Throws until the twenty are caught. Nothing is moved out of a throw's way here, so one takes up to three
+  # slanks; after each throw the count must be exactly the number of different slanks that have lain in a net.
+  defp catch_twenty(zone, player, caught \\ MapSet.new()) do
+    before = MapSet.size(caught)
+
+    slank =
+      eventually(
+        fn ->
+          Enum.find(alive(zone, [@festive]), &(not MapSet.member?(caught, &1.entity.guid)))
+        end,
+        33_000
+      )
+
+    assert slank, "no slank left to catch after #{before}"
+    throw_until_counted(zone, player, slank, before, 20)
+
+    new = fn {_count, netted} -> MapSet.difference(netted, caught) end
+    exact? = fn {count, _} = now -> count == min(before + MapSet.size(new.(now)), 20) end
+    eventually(fn -> exact?.(catches(zone)) end, 1_000)
+    {count, _} = now = catches(zone)
+
+    assert exact?.(now),
+           "a throw took #{MapSet.size(new.(now))} slanks (#{inspect(MapSet.to_list(new.(now)))}) " <>
+             "and the count went from #{before} to #{count}"
+
+    caught = MapSet.union(caught, new.(now))
+
+    if count < 20 do
+      catch_twenty(zone, player, caught)
+    else
+      assert MapSet.size(caught) >= 20
+
+      assert eventually(
+               fn -> match?(%{status: :succeeded}, objective(zone, @captures)) end,
+               5_000
+             ) ||
+               flunk("twenty catches: #{inspect(objective(zone, @captures))}")
+    end
+  end
+
+  # (the throw waits for its cooldown and the slank walks on, so it is made again until it counts)
+  defp throw_until_counted(zone, player, slank, before, tries) do
+    slank = current(zone, slank)
+    move(zone, player, slank.entity.position)
+
+    Instance.cast_objective_ability(zone, player, %{
+      spell4_id: @throw,
+      target_id: slank.entity.guid,
+      client_cast_id: 100 + tries
+    })
+
+    cond do
+      eventually(fn -> elem(catches(zone), 0) != before end, 2_000) -> :ok
+      tries > 1 -> throw_until_counted(zone, player, slank, before, tries - 1)
+      true -> flunk("no throw counted: #{inspect(objective(zone, @captures))}")
+    end
+  end
+
+  # The step the run plays after the captures.
+  defp assert_next_opens(zone) do
+    [_captures, next | _] =
+      Enum.drop_while(run_view(zone).sequence, &(@captures not in &1))
+
+    for id <- next do
+      assert eventually(fn -> match?(%{status: :active}, objective(zone, id)) end, 5_000) ||
+               flunk("the step after the captures, #{id}, is #{inspect(objective(zone, id))}")
+    end
+  end
+
+  @tag timeout: 300_000
+  test "every slank killed and every nest destroyed in time: the placed slanks come back, and twenty of them finish the station" do
+    {zone, player} = at_the_ferris_wheel()
+    kill(zone, player, placed_slanks(zone))
+    destroy_nests(zone, player)
+
+    assert %{status: :succeeded} = objective(zone, @nests)
+    assert alive(zone, [@festive, 68_123, @nest_slank]) == []
+    assert %{status: :active, count: 0} = objective(zone, @captures)
+
+    await_refill(zone)
+    assert timers(zone) == [:refill]
+    assert nest_units(zone) == [], "a nest came back"
+    assert alive(zone, [@nest_slank]) == [], "a Nest Slank came back"
+
+    catch_twenty(zone, player)
+    assert_next_opens(zone)
+    assert timers(zone) == [], "the refill goes on after the station"
+    assert script_errors(zone) == []
+  end
+
+  @tag timeout: 300_000
+  test "every slank killed and the nests' time run out: the placed slanks come back, and twenty of them finish the station" do
+    {zone, player} = at_the_ferris_wheel()
+    kill(zone, player, placed_slanks(zone))
+    run_out_the_nests(zone)
+    assert placed_slanks(zone) == []
+
+    await_refill(zone)
+    assert timers(zone) == [:refill]
+    assert length(nest_units(zone)) == 14
+
+    # Killed again they leave no loot, so the refill is nothing to farm, and they come back again.
+    before = drops(zone)
+    kill(zone, player, placed_slanks(zone))
+    assert placed_slanks(zone) == []
+    assert drops(zone) -- before == [], "slanks that were put back left loot"
+    await_refill(zone)
+
+    catch_twenty(zone, player)
+    assert_next_opens(zone)
+    assert timers(zone) == [], "the refill goes on after the station"
+    assert script_errors(zone) == []
+  end
+
+  test "while the nests' time runs no slank comes back" do
+    {zone, player} = at_the_ferris_wheel()
+    kill(zone, player, Enum.take(placed_slanks(zone), 5))
+    assert length(placed_slanks(zone)) == 20
+    assert timers(zone) == []
+
+    # Longer than the refill's 30 s.
+    refute eventually(fn -> length(placed_slanks(zone)) != 20 end, 33_000),
+           "#{length(placed_slanks(zone))} slanks live while the nests' time runs, not 20"
+
+    assert %{status: :active} = objective(zone, @nests)
+    assert timers(zone) == []
+    assert script_errors(zone) == []
+  end
+
+  @tag timeout: 180_000
+  test "after the captures no slank comes back, and the next run starts with all of them and no refill" do
+    {zone, player} = at_the_ferris_wheel()
+    run_out_the_nests(zone)
+    assert timers(zone) == [:refill]
+
+    assert :ok = trigger(zone, "Steps", :on_signal, [:succeed, {@event, @captures}])
+    assert_next_opens(zone)
+    assert timers(zone) == [], "the refill goes on after the station"
+    kill(zone, player, Enum.take(placed_slanks(zone), 5))
+
+    refute eventually(fn -> length(placed_slanks(zone)) != 20 end, 33_000),
+           "#{length(placed_slanks(zone))} slanks live after the station, not 20"
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived its group")
+
+    {^zone, _player, nil} = at_the_ferris_wheel(false, zone)
+    assert length(placed_slanks(zone)) == 25
+    assert length(nest_units(zone)) == 14
+    assert timers(zone) == []
+    assert script_errors(zone) == []
+  end
+
+  for {how, name} <- [success: "won", failure: "lost", reset: "left by its group"] do
+    test "a run that is #{name} while the slanks come back takes the refill with it" do
+      {zone, player} = at_the_ferris_wheel()
+      run_out_the_nests(zone)
+      assert timers(zone) == [:refill]
+
+      case unquote(how) do
+        :reset -> assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
+        result -> trigger(zone, "Steps", :on_signal, [:complete, {@event, result}])
+      end
+
+      assert eventually(fn -> running(zone) == nil end, 5_000) || flunk("the run goes on")
+      assert timers(zone) == [], "the refill outlived the run"
+      assert script_errors(zone) == []
+    end
   end
 end

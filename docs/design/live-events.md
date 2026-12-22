@@ -126,12 +126,16 @@ the optional bonus it opens (`public_event_definitions.json`); the instance docu
 (`instances/protostar-supermall.json`) places the units the run relies on, and the Main Event's stage data
 (`designed_live_event_stages.json`) places the turrets again for every run and spawns the bots and the probe as
 their stages open. A completed run pays by its medal at its end, on every run, to the members present: 30 ColdCash
-for gold, 20 for silver, 10 for bronze, with an OmniBit and a bag. The medal follows the points of the objectives won,
+for gold, 20 for silver, 10 for bronze, with an OmniBit and a bag. Only members who are in the mall at the end are
+paid: whoever left before gets nothing for the run. The medal follows the points of the objectives won,
 against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
 finished run starts the next one by leaving and entering again: only an arrival starts a run. Until then the client's
 tracker keeps the finished run's line, and the button on that line shows the medal; no window opens by itself (the
 event is a WorldEvent, `PublicEventStats.lua`). The stations' own abilities and scripts beyond
 what the events already hold are not built for the stations that are not yet finished.
+Once the time of the Bargain Basement, the Doorbuster or the Ferris Wheel Heights' nests is over and the station's
+step is still open, the plushies, presents or slanks that are gone come back every 30 s (our choice), so the run can
+always be finished.
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
 from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,
