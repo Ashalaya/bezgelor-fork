@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
   "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
-  the three of "Sanctuary Enshrined" when their stone is used,
+  the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
@@ -517,8 +517,12 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp go_off(leaver, tag, spell) do
     who = {:spawned, tag}
     last = if spell, do: [{:cast, who, spell, who}], else: []
-    end_held(leaver, tag) ++ last ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
+    end_held(leaver, tag) ++ last ++ die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
+
+  # (nobody can hurt it while the holdout runs, a script's kill included)
+  defp die(%{dies: true}, tag), do: [{:set_flags, {:spawned, tag}, %{invulnerable: false}}, {:kill, {:spawned, tag}}]
+  defp die(_leaver, _tag), do: []
 
   # A holdout that is lost: they go at once, or after the spell they have for it (not when the scripts are reloaded).
   defp gone(h, result), do: for({leaver, tag} <- onlookers(h), action <- gone(leaver, tag, result), do: action)

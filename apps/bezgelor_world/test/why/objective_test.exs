@@ -137,6 +137,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           6852 -> "at Exo-Lab Door Control Console 2."
           8494 -> "at Eldan Power Controller."
           _ when stone != false -> "at #{stone}."
+          16_341 -> "at Altar Focus."
           _ -> "at the place marked on your map."
         end
 

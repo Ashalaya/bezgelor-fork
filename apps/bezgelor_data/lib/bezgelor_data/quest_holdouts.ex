@@ -68,8 +68,9 @@ defmodule BezgelorData.QuestHoldouts do
       "Artemis Pinned"). A line on the victory by one of them is said by the copies, each to its own player. With
       `"on": "start"` they are there from the start instead, one for everybody, whom nobody can hurt and who fights
       nobody, and go off at most `leave_ms` after the victory; when the holdout is lost they go at once, or after their
-      `lost` spell. Without a `path` (and `speed`) one goes where it stands. `casts` are the spells such a one casts
-      there: at the `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it
+      `lost` spell. Without a `path` (and `speed`) one goes where it stands. One that `dies` is killed at the victory,
+      and its body is gone `leave_ms` later. `casts` are the spells such a one casts there: `attackers` is the Spell4
+      cast at each attacker as it comes in (the beam that raises the skeletons of "Dark Moodie Magic"); at the `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it
       is `won` and one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature
       are said by it alone, not by another holdout's. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
       way, `ms` before it is gone;
@@ -232,8 +233,10 @@ defmodule BezgelorData.QuestHoldouts do
               casts: %{
                 start: {pos_integer(), pos_integer()} | nil,
                 won: pos_integer() | nil,
-                lost: pos_integer() | nil
-              }
+                lost: pos_integer() | nil,
+                attackers: pos_integer() | nil
+              },
+              dies: boolean()
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer(), ms: pos_integer() | nil} | nil,
@@ -457,13 +460,14 @@ defmodule BezgelorData.QuestHoldouts do
       speed: l["speed"] && l["speed"] / 1,
       look: l["look"] && place(l["look"]),
       vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]},
-      casts: casts(l["casts"] || %{})
+      casts: casts(l["casts"] || %{}),
+      dies: l["dies"] == true
     }
   end
 
   defp casts(c) do
     start = with [spell, creature] <- c["start"], do: {spell, creature}
-    %{start: start, won: c["won"], lost: c["lost"]}
+    %{start: start, won: c["won"], lost: c["lost"], attackers: c["attackers"]}
   end
 
   defp leg(%{"to" => to} = leg, speed),

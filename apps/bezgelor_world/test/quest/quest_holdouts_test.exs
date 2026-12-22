@@ -79,6 +79,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @before_pool 6955
   @guardian 33_230
   @demetra 33_061
+  # "Dark Moodie Magic" (test/quest/dark_moodie_magic_test.exs)
+  @skeleton_step 16_341
   # Attackers whose own row does not name the quest, and what ties them to it ("Treacherous Territory": "... - D1 Holdout -
   # Ellevar Tract 1.2", the first two with no quest, the third with 6593)
   @described_elsewhere %{
@@ -88,7 +90,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     {5696, 24_232} => "Creature2 24232, Q5695 Holdout: the quest before it, which has no holdout",
     {6589, 30_534} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording",
     {6589, 30_535} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording",
-    {6589, 30_533} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording"
+    {6589, 30_533} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording",
+    {5501, 23_775} => "TargetGroup 7690, \"Q5501 - Ancient Skeletons\"",
+    {5501, 23_790} => "TargetGroup 7690, \"Q5501 - Ancient Skeletons\""
   }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
@@ -187,7 +191,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @banner_step,
             @terminated_step,
             @dusk_step,
-            @karaoke_step
+            @karaoke_step,
+            @skeleton_step
             | for({step, _, _, _, _} <- @stones, do: step)
           ],
           do: assert(QuestHoldouts.holdout?(step))

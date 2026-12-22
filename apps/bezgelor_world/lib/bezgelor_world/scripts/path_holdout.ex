@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       the last one alive, the living attackers are removed at once);
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
     * the creatures its plan hides are out of its players' view while it runs;
+    * who is there from its start can cast a spell at each attacker as it comes in (`casts` of its `leavers`);
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
@@ -510,7 +511,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # A wave comes: kept near, sent at the players, and with the spell each of them appears with (a moment later, when
   # they are there to cast it).
-  defp come(s, spawns, ctx), do: spawns ++ leash(s.plan) ++ engage(s) ++ arrive(s.plan, ctx) ++ shout(s.plan)
+  defp come(s, spawns, ctx), do: spawns ++ leash(s.plan) ++ engage(s) ++ arrive(s.plan, ctx) ++ shout(s.plan) ++ cast_at_attackers(s, ctx)
 
   defp arrive(%{arrival: arrival}, ctx) when map_size(arrival) > 0,
     do: [{:timer, :arrival, 0, Context.spawned(ctx, :wave)}]
@@ -520,6 +521,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # (and what they say as they come: `on_timer(:cries, ...)`)
   defp shout(%{cries: [_ | _]}), do: [{:timer, :cries, 1}]
   defp shout(_plan), do: []
+
+  # An attacker has no unit id before the zone has spawned it: the casts at a wave come right after.
+  defp cast_at_attackers(s, ctx),
+    do: if(casters(s.plan) == [], do: [], else: [{:timer, :cast_at_attackers, 1, Context.spawned(ctx, :wave)}])
+
+  # Who of a quest's scene casts at the attackers, and which spell.
+  defp casters(%{leavers: leavers}),
+    do: for(%{on: :start, casts: %{attackers: spell}} = l when spell != nil <- leavers, do: {l.creature_id, spell})
+
+  defp casters(_plan), do: []
 
   # A quest's attackers, unless they go for its defenders, are sent at those who take part, not at whoever is nearest
   # to where they come in (the town's bank is nearer to the north point of "Gallow's Departed" than the coffin). One
@@ -585,6 +596,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer(:attackers, spawns, ctx) do
     s = state(ctx)
     {come(s, spawns, ctx), %{s | coming: false}}
+  end
+
+  # The attackers who have come in since `before` was read are cast at, each once.
+  def on_timer(:cast_at_attackers, before, ctx) do
+    for {creature_id, spell} <- casters(state(ctx).plan),
+        unit <- Context.spawned(ctx, :wave) -- before,
+        do: {:cast, {:creature_id, creature_id}, spell, unit}
   end
 
   # The wave's own attackers, not who is left of the one before it.

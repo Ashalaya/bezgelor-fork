@@ -6626,6 +6626,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Not used: other lines that read as hers, such as 270319, 270321 to 270323, 439963, 439979 and 439994, which the
     recording does not show.
   Where: as above. Status: designed (the designed and guessed points), the rest from the client and the recording.
+- **Quest holdout "Dark Moodie Magic" (2026-12-22, #1477):** the skeleton step of 5501 (16341, event 148, Witchrock
+  Catacombs) runs as the quest holdouts above. It replaces the designed fight of two skeletons that began at the marker.
+  - From the client: the kind, the time between waves (30 s), the limit (240 s), the number of waves, the rows of the
+    attackers and of the Ghostly Witchdoctor ("Moodie Fossil Holdout"), and the 2 s use of the Altar Focus: reference.
+  - From a recording ([Eric Doucette, 2017](https://www.youtube.com/watch?v=D6Twpndlbpw&t=206), read at 4 to 10 frames a
+    second): using the altar starts it; the first wave is announced at once and its skeleton comes 10 s later; one
+    skeleton a wave, the next wave 3.0 s after its death; the Witchdoctor's three lines about 0.9, 6.9 and 12.9 s after
+    the start, his beam at each skeleton as it comes, his death at the victory and his body fading about 3 s later:
+    reference.
+  - The points are WorldLocation2 17532, 17533 and 17534, 15 to 30 m from the altar. The sightings of the skeletons in
+    Jabbithole's archive (Datacube, https://datacube.nexus/#/creatures/3754 and https://datacube.nexus/#/creatures/30017)
+    reach all three. The recording's came from two of them, one twice: each wave draws one of the three. That the last
+    wave's skeleton is 23790 is read from its description ("Final"): the recording cannot tell it from 23775, which has
+    the same name and model.
+    The Witchdoctor stands at 17531, the step's marker, which faces the altar. The beam is Spell4 30492, by its name:
+    the other spell of that name, 30456, has a cast of 180 s and a range of 10 m. Two things do not fit: its effect lasts
+    2.5 s and the recorded beam 2.0 s; its range is 30 m, and 17534, where the first skeleton came, is 33.8 m from 17531.
+    The place is the altar, round which the recording has the ring: derived.
+  - Designed: that the Witchdoctor is one unit for everybody, whom nobody can hurt, and goes at once when the holdout is
+    lost; that a player who used the altar and is within 20 m of it starts a lost one again after 10 s, as above; that its
+    attackers turn back about 110 m from where their fight began (the 80 m of the holdouts above and the 29.6 m from the
+    altar to the farthest point), not at 80 m.
+  Where: `designed_quest_holdouts.json`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`. Status: designed (the last
+  point), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -7013,8 +7037,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   with a marker in the open world; their objective texts describe open-world
   tasks at the marker ("Protect the Provisions from enraged wildlife", "HOLDOUT:
   Stolen Supplies"), and 9 of them are 9 to 34 levels below the entry level of
-  the instance whose event they name (Recognition of Faith 6, now a quest holdout; Lost In The Woods 9;
-  Dark Moodie Magic now uses the local fight below). Since 2026-12-13 (GitHub #2020) the level no longer
+  the instance whose event they name (Recognition of Faith 6 and Dark Moodie Magic, now quest holdouts, above; Lost In
+  The Woods 9). Since 2026-12-13 (GitHub #2020) the level no longer
   matters for an instance's event: a CompleteEvent naming an event of an adventure, dungeon, arena or
   battleground in a world that is none of the quest's is stood in for by its marker at any level, since the
   run that starts it is in another world the quest's players do not enter for it. The 15 quests that had
@@ -7459,19 +7483,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   retail's count of 1 fits a scripted credit and may have waited for the whole wave); **reset** the live extractors
   leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
   a death, a trip out, a character already stuck). Status: guess until checked in a client.
-
-- **Dark Moodie Magic skeletons** (quest 5501, objective 16341). The level 8 quest's event 148
-  belongs to Skullcano, but the objective's TargetGroup 7690 contains Ancient Skeletons 23775
-  and 23790, named as the Moodie Fossil Holdout and its final unit in Creature2. The server no
-  longer awards credit for reaching the marker. At most one skeleton is alive at a time in the
-  catacombs. A player with the quest accepted within 30 m of marker 17531 at the cave floor
-  starts the first skeleton at WorldLocation2 17532. Its death spawns the final skeleton at
-  17533, whose kill credits the step through the normal quest kill rule. The area is checked on
-  entry and every 3 s. A started fight stays up while an eligible player is within 50 m, so
-  moving just outside the start radius to fight at range does not remove the skeleton. The optional
-  Altar Focus step is unchanged. The trigger, sequence, and use of the two adjacent client
-  positions as spawn points are design choices, not a recovered retail encounter.
-  Where: `Scripts.DarkMoodieMagic` and `Quest.Info`.
 
 ## Designed spawns (#102)
 

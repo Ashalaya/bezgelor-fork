@@ -1766,7 +1766,7 @@
      "confidence": "medium",
      "evidence": [
       "126 quests name an event; 22 named an instanced event of another world with a marker, and their objective texts describe open-world tasks at the marker (\"Protect the Provisions from enraged wildlife\", \"Eliminate Ancient Skeletons in caverns near ...\", \"HOLDOUT: Stolen Supplies\"), not the adventure or dungeon the event row belongs to",
-      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Dark Moodie Magic (5501, level 8) names event 148, the Skullcano dungeon (35); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
+      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
       "9 of the 22 are below the entry level of their instance; the other 13 are at or above it and wait for the run"
      ],
      "counter_evidence": [
@@ -1801,6 +1801,7 @@
     "apps/bezgelor_world/test/quest/event_and_reputation_test.exs",
     "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
     "apps/bezgelor_world/test/quest/yatishs_ultimatum_test.exs",
+    "apps/bezgelor_world/test/quest/dark_moodie_magic_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"

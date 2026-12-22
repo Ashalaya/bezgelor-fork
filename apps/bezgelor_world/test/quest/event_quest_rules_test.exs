@@ -59,16 +59,16 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
     end
   end
 
-  test "Dark Moodie Magic waits for the final Ancient Skeleton, not the marker or Skullcano" do
+  test "Dark Moodie Magic waits for its holdout, not the marker, one skeleton's death or Skullcano" do
     {:ok, info} = Info.get(5501)
     [tamper, fight] = info.objectives
 
     assert Info.optional?(tamper)
-    assert %{id: 16_341, type: 2, data: 23_790, count: 1, locations: [17_531]} = fight
+    assert %{id: 16_341, type: 25, data: 148, count: 1, locations: [17_531]} = fight
     refute ObjectiveRules.event_stand_in?(fight)
     refute ObjectiveRules.location_objective?(fight)
     refute ObjectiveRules.matches?(fight, {:kill, 23_775}, [7690])
-    assert ObjectiveRules.matches?(fight, {:kill, 23_790}, [7690])
+    refute ObjectiveRules.matches?(fight, {:kill, 23_790}, [7690])
 
     quest = %{id: 5501, state: 1, flags: 0, objectives: [0, 0], reset: nil}
     refute QuestLog.waiting_for_event?(%QuestLog{quests: %{5501 => quest}}, 148)
