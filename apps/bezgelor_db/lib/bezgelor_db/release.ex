@@ -236,7 +236,10 @@ defmodule BezgelorDb.Release do
     print_key_swap(result, mode)
   end
 
-  @doc "Undo `swap_genesis_keys/1` with the list it printed: `{item row, old key, new key}`."
+  @doc """
+  Undo `swap_genesis_keys/1`, while the game is stopped, with the command it printed: a list of
+  `{item row, old key, new key}`. It also names the rows it leaves alone.
+  """
   @spec undo_genesis_keys([{integer(), integer(), integer()}]) :: :ok | {:error, term()}
   def undo_genesis_keys(rows) when is_list(rows) do
     load_app()
@@ -265,7 +268,8 @@ defmodule BezgelorDb.Release do
 
     if mode == :run and changes != [] do
       rows = inspect(Enum.map(changes, &{&1.id, &1.from, &1.to}), limit: :infinity)
-      IO.puts("Undo: BezgelorDb.Release.undo_genesis_keys(#{rows})")
+      IO.puts("To undo, while the game is stopped:")
+      IO.puts("bin/bezgelor eval 'BezgelorDb.Release.undo_genesis_keys(#{rows})'")
     end
 
     :ok

@@ -139,16 +139,16 @@ defmodule BezgelorDb.GenesisKeysTest do
     dry = capture_io(fn -> assert :ok = Release.swap_genesis_keys() end)
     assert dry =~ "item row #{c.bag.id}: 42223 -> 83766 (bag 71/0)"
     assert dry =~ "3 Genesis Key(s) would change"
-    refute dry =~ "Undo"
+    refute dry =~ "undo"
     assert row(c.bag).item_id == 42_223
 
     run = capture_io(fn -> assert :ok = Release.swap_genesis_keys(:run) end)
     assert row(c.bag).item_id == 83_766
     refute run =~ c.exile.name
 
-    [_, rows] = Regex.run(~r/undo_genesis_keys\((\[.*\])\)/, run)
-    {rows, _} = Code.eval_string(rows)
-    capture_io(fn -> assert :ok = Release.undo_genesis_keys(rows) end)
+    # The line as it is printed is a whole shell command.
+    [_, undo] = Regex.run(~r/^bin\/bezgelor eval '([^']*)'$/m, run)
+    capture_io(fn -> assert {:ok, []} = Code.eval_string(undo) end)
     assert row(c.bag).item_id == 42_223
     assert row(c.other_side).item_id == 42_222
   end
