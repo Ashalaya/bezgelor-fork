@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Striking Morale" when the Crimson Legion Battle Flag is used, "Terminated!" when the Eldan Power Controller is,
   "Rowsdower at Stake" when the Hitching Post is, "Gruesome Secrets" when the corpse beside Agent Marcus is
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
-  "Trial of Strength" when the sword is grasped, "Darkspur Karaoke" when the step before it is done (the song:
-  `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
+  "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Darkspur Karaoke"
+  when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic;
   "Gruesome Secrets": investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang).
   No recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was
-  used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength"), only using it again starts one.
+  used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength", "Yatish's
+  Ultimatum"), only using it again starts one.
 
   It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
@@ -425,9 +426,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp leg(to, leaver), do: {to, leaver.speed, 0}
 
 
-  # Who is there from the start on (the High Priest of "Treacherous Territory"), one for everybody: the row has no
-  # prerequisite, and a player who joins the run sees them too. One still there from the last run goes first, with what
-  # they had left to say (each line has a timer of its own, by its place in the record: `lines/3`).
+  # Who is there from the start on (the High Priest of "Treacherous Territory", the banner of "Yatish's Ultimatum"), one
+  # for everybody: the row has no prerequisite, and a player who joins the run sees them too. One still there from the
+  # last run goes first, with what they had left to say (each line has a timer of its own, by its place in the record: `lines/3`).
   defp appear(h) do
     for {leaver, tag} <- onlookers(h),
         unsaid = for({%{on: :won, creature_id: id}, i} <- Enum.with_index(h.lines), id == leaver.creature_id, do: i),

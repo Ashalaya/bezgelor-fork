@@ -113,6 +113,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # Varonia Cazalon's hologram
   @varonia 48_936
   @holotable 48_939
+  # "Yatish's Ultimatum" (test/quest/yatishs_ultimatum_test.exs)
+  @banner_step 13_592
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -143,6 +145,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @stake_step,
             @secrets_step,
             @trial_step,
+            @banner_step,
             @terminated_step,
             @dusk_step,
             @karaoke_step

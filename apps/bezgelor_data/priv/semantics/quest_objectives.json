@@ -1793,6 +1793,7 @@
    "tests": [
     "apps/bezgelor_world/test/quest/event_and_reputation_test.exs",
     "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/yatishs_ultimatum_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
