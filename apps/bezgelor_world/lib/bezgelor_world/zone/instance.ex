@@ -3138,6 +3138,7 @@ defmodule BezgelorWorld.Zone.Instance do
         with %Entity{} = other_entity <- Map.get(state.entities, guid),
              {:ok, data} <- player_create_packet(other_entity, other.character, other) do
           Connection.send_packet(connection, :server_entity_create, data)
+          introduce_effective_level(connection, guid, other)
 
           # One already in stealth stays stealthed for the newcomer (the client takes the state
           # from this message, or a create flag, not from the aura).
@@ -4497,6 +4498,7 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- state.entities[subject],
          {:ok, data} <- player_create_packet(entity, character, info) do
       Connection.send_packet(connection, :server_entity_create, data)
+      introduce_effective_level(connection, subject, info)
 
       if PlayerAuras.stealthed?(info) do
         {:to_all, opcode, bin} = PlayerAuras.stealth_packet(subject, true)
@@ -4522,6 +4524,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     :ok
+  end
+
+  # The level a scaled or boosted player plays at (Stat 11): its create packet doesn't carry it.
+  defp introduce_effective_level(connection, guid, info) do
+    with level when is_integer(level) <- LevelScaling.effective_level(info),
+         do: send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
   end
 
   # `subject` is destroyed for `viewer`, with its mount, taxi and vanity pet (if the zone still has it).
@@ -4551,6 +4559,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # comes into view of a rider sees the board under them (issue 1817).
   # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
   defp player_create_packet(entity, character, info) do
+    {shield, max_shield} = PlayerResources.shield_values(info)
+
     packet =
       character
       |> ServerEntityCreate.from_character(%{
@@ -4558,6 +4568,8 @@ defmodule BezgelorWorld.Zone.Instance do
         rotation: entity.rotation,
         health: entity.health,
         max_health: entity.max_health,
+        shield: shield,
+        max_shield: max_shield,
         dead: entity.health == 0
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
@@ -5630,6 +5642,7 @@ defmodule BezgelorWorld.Zone.Instance do
       {info, shield_updates} = PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
       send_player_stats(entity, character, shown_properties(entity, info), connection)
+      send_shown_maxima(state, entity, info)
 
       send_packet_to_players(
         state,
@@ -5712,13 +5725,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state = put_in(state.entities[guid], %{entity | health: health})
 
-      state =
-        change_player_resources(
-          state,
-          guid,
-          &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
-        )
-
       Logger.info(
         "[LevelScaling] #{guid} effective level #{inspect(effective)} (level #{character.level})"
       )
@@ -5729,8 +5735,15 @@ defmodule BezgelorWorld.Zone.Instance do
         value: effective || 0
       })
 
-      # Scaling already preserved the shield fraction. Do not clamp it against the old gear.
-      push_equipment_stats(state, guid, state.player_info[guid])
+      # The new maximums first. The shield then keeps its fraction of its own: no clamp against
+      # the old gear.
+      state = push_equipment_stats(state, guid, state.player_info[guid])
+
+      change_player_resources(
+        state,
+        guid,
+        &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
+      )
     else
       _ -> state
     end
@@ -5738,14 +5751,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Rally (BezgelorWorld.LevelScaling.rally_level/2): a rallied run scales a player above its
   # level down to it on entry. Anywhere else the newcomer's own Stat 11 is cleared, for a
-  # client coming out of a rallied run. The newcomer also learns the effective levels of the
-  # players already scaled here (their create packets don't carry it).
+  # client coming out of a rallied run.
   defp rally_on_entry(state, guid, connection) do
-    for {other, %{effective_level: level}} when is_integer(level) and other != guid <-
-          state.player_info do
-      send_stat(connection, other, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
-    end
-
     real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
     rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
 
@@ -5778,6 +5785,25 @@ defmodule BezgelorWorld.Zone.Instance do
   # `send_modified_property/3` sends each one. A full update without them would put the
   # client back at its base speed while the auras last.
   defp shown_properties(entity, info), do: player_unit(entity, info).properties
+
+  # The maximums a player's nameplate and target frame are drawn against: BaseHealth (7) and
+  # ShieldCapacityMax (41). The other players are told them whenever they change; every other
+  # property goes to the player alone.
+  @shown_maxima [7, 41]
+
+  defp send_shown_maxima(state, entity, info) do
+    max_health = (entity.max_health || 0) / 1
+    max_shield = PlayerResources.shield_max(info) / 1
+
+    send_packet_to_players(
+      state,
+      %ServerEntityPropertiesUpdate{
+        unit_id: entity.guid,
+        properties: [{7, max_health, max_health}, {41, max_shield, max_shield}]
+      },
+      entity.guid
+    )
+  end
 
   defp send_player_stats(entity, character, properties, connection, entering? \\ false) do
     base = PlayerProperties.base(Map.get(character, :class), entity.level || 1)
@@ -7655,7 +7681,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A property a modifier aura changed: its base and current value, to the player.
+  # A property a modifier aura changed: its base and current value, to the player (a maximum its
+  # nameplate shows, to everyone who has it).
   defp send_modified_property(state, guid, property) do
     with %{} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
@@ -7666,10 +7693,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
       value = Map.get(unit.properties, property, base)
 
-      send_packet_to_player(state, guid, %ServerEntityPropertiesUpdate{
+      packet = %ServerEntityPropertiesUpdate{
         unit_id: guid,
         properties: [{property, base / 1, value / 1}]
-      })
+      }
+
+      if property in @shown_maxima,
+        do: send_packet_to_players(state, packet),
+        else: send_packet_to_player(state, guid, packet)
 
       # The movement check's allowed speed (BezgelorProtocol.MovementCheck).
       if property in BezgelorProtocol.MovementCheck.speed_properties() and
@@ -7887,6 +7918,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # The unit a packet is about, for the packets that say something about one entity and nothing else (they go to
   # the players who have it: `send_near_player/5`, which sends a creature's to everyone as before).
   defp packet_subject(%ServerEntityHealthUpdate{unit_id: guid}), do: guid
+  defp packet_subject(%ServerEntityPropertiesUpdate{unit_id: guid}), do: guid
   defp packet_subject(%ServerUnitEnteredCombat{unit_id: guid}), do: guid
   defp packet_subject(%ServerEntityDeathState{unit_id: guid}), do: guid
 
@@ -9424,6 +9456,8 @@ defmodule BezgelorWorld.Zone.Instance do
         shown_properties(entity, %{info | properties: properties}),
         connection
       )
+
+      send_shown_maxima(state, entity, %{info | properties: properties})
 
       send_packet_to_players(
         state,
