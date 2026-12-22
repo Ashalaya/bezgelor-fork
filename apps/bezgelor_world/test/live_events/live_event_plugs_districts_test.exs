@@ -320,6 +320,71 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
+  # Districts that are not decorated yet, each with walkable places of the city that its plug would fill or shut in.
+  @bare %{
+    1967 => [{3929.0, -840.5, -1785.0}],
+    1969 => [{4279.0, -793.8, -1815.0}],
+    1970 => [{3851.0, -858.7, -1621.0}],
+    1971 => [{4087.0, -820.7, -1585.0}],
+    1978 => [{4131.0, -806.6, -2267.0}],
+    2286 => [{-2795.0, -921.7, -1387.0}],
+    2287 => [{-2935.0, -907.6, -1327.0}],
+    2288 => [{-3103.0, -891.9, -1207.0}],
+    2289 => [{-3293.0, -896.0, -1183.0}],
+    2290 => [{-2951.0, -896.3, -1125.0}],
+    2292 => [{-3121.0, -896.5, -945.0}],
+    2295 => [{-2921.0, -905.3, -887.0}],
+    2300 => [{-3037.0, -905.9, -679.0}],
+    2301 => [{-2851.0, -881.0, -683.0}]
+  }
+
+  # Units that stood aside for a plug that is not shown: each stands where its own row has it.
+  @back [
+    {51, 72_197, {4188.8, -799.2, -1934.5}},
+    {51, 72_234, {4179.8, -800.5, -1915.6}},
+    {22, 70_903, {-2873.3, -896.6, -755.7}}
+  ]
+
+  test "a district that is not decorated yet: no plug, no list, nobody moved, and its units in their places" do
+    decorated = Enum.sort(for row <- rows(), do: row.socket_id)
+    assert decorated == [1968, 2293, 2296, 2298]
+    lists = read("designed_live_event_safe_spots.json")
+
+    assert Enum.sort(for {socket, _} <- lists["sockets"], do: String.to_integer(socket)) ==
+             decorated
+
+    :ok = LiveEvents.override(@event, :on)
+    shown = for world <- [22, 51], %{socket_id: socket} <- LiveEvents.plugs(world), do: socket
+    assert Enum.sort(shown) == decorated
+
+    for {socket, places} <- @bare, place <- places do
+      saved = saved(if(socket < 2000, do: 51, else: 22), place)
+      assert {login(saved), arrive(saved)} == {place, place}, "#{socket}"
+    end
+
+    for {world, creature, place} <- @back do
+      there = for d <- LiveEvents.spawn_defs(world), d.creature_id == creature, do: d.position
+      assert place in Enum.map(there, &to_10cm(place(&1))), "#{creature}: #{inspect(there)}"
+    end
+
+    # Somebody who stands there as the event begins is not moved either.
+    world = 980_000 + System.unique_integer([:positive])
+    put_rows(%{@event => for(row <- rows(), do: %{row | world_id: world})}, lists)
+    zone = start_zone(world_id: world)
+    places = for {_socket, places} <- @bare, place <- places, do: place
+
+    for {place, i} <- Enum.with_index(places),
+        do: enter(zone, client(place), id: 7_900 + i, position: place)
+
+    :ok = LiveEvents.override(@event, :on)
+
+    for place <- places do
+      # The plugs of the districts next to it have come, so its place was looked at.
+      assert_receive {:plugs, ^place, [_ | _]}, 3_000
+      refute_received {:moved, ^place, _, _}
+    end
+  end
+
   defp to_10cm(place),
     do: place |> Tuple.to_list() |> Enum.map(&Float.round(&1 / 1, 1)) |> List.to_tuple()
 

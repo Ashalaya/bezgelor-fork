@@ -67,10 +67,14 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
     end
   end
 
-  # Not in this release: their units must move first (docs/design/live-events.md, "The city plugs").
-  @undecorated [1972, 1973, 1975, 1977, 2294, 2297, 2299, 2302, 2303]
+  # Not decorated yet (docs/design/live-events.md, "The city plugs"): the plug buries people who give a quest or a
+  # service, or lets too much hang in the air, or its end shuts too many players in.
+  @buried [1972, 1973, 1975, 1977, 2294, 2297, 2299, 2302, 2303]
+  @hanging [1967, 1971, 2286, 2287, 2288, 2289, 2290, 2292, 2295, 2300]
+  @shut_in_after [1969, 1970, 1978, 2301]
+  @undecorated @buried ++ @hanging ++ @shut_in_after
 
-  test "no committed row is for a district whose people the plug would bury" do
+  test "no committed row is for a district that must wait" do
     sockets =
       for {_e, worlds} <- elem(Plugs.parse(file()), 0),
           {_w, rows} <- worlds,

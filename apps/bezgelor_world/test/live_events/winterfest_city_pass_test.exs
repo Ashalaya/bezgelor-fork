@@ -66,6 +66,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       "Runaway Plushie, 1.5 m over the terrain",
     {@thayd, 67_660, {3510.633, -844.465, -1844.533}} =>
       "Package Recipient, 10.8 m over the terrain, the same y as the Wood Watcher 14 m away: a platform floor?",
+    {@thayd, 72_197, {4188.799, -799.174, -1934.453}} =>
+      "Runaway Plushie, 1.6 m over the terrain",
     {@thayd, 72_198, {4191.792, -798.388, -1958.629}} =>
       "Runaway Plushie, 2.4 m over the terrain",
     {@thayd, 72_233, {4191.79, -799.182, -1958.462}} => "Runaway Plushie, 1.6 m over the terrain",

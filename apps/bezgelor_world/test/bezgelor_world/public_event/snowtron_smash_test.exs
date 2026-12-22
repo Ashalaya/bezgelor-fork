@@ -287,8 +287,8 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       end
     end
 
-    # The tall tree of the Winterfest plug of socket 2300 stands at the ring's middle
-    # (designed_live_event_plugs.json), so Illium's Snowtron stands 14 m west of it, inside the ring.
+    # The client's Winterfest plug of socket 2300 has a tall tree at the ring's middle. The district is not decorated
+    # yet; Illium's Snowtron stands 14 m west of it with and without, inside the ring.
     test "Illium's stands clear of the tree the city's decoration has in the ring's middle" do
       d = Definitions.get(733)
       {x, y, z} = placed(@illium, @snowtron_illium)
