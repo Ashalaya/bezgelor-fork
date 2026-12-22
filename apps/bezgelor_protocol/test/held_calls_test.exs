@@ -6,7 +6,7 @@ defmodule BezgelorProtocol.HeldCallsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorProtocol.{HeldCalls, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerQuestStateChange
+  alias BezgelorProtocol.Packets.World.{ServerQuestObjectiveUpdate, ServerQuestStateChange}
 
   @moduletag :no_client_data
 
@@ -107,5 +107,45 @@ defmodule BezgelorProtocol.HeldCallsTest do
     assert hold(session, quest_state(1234, 1), 1_003) == :send
     assert hold(session, quest_state(8944, 3), 1_003) == :send
     assert {[^started, ^achieved], _} = HeldCalls.zone_reported(session, 595)
+  end
+
+  # GitHub #2408: a quest taken while its Mentioned state is held reached the client as Accepted, then
+  # Mentioned, and the client had no such active quest when the last boss counted for it.
+  test "a quest's held states go before anything newer about it, and the calls stay held" do
+    mentioned = quest_state(9733, 5)
+    other = quest_state(9798, 5)
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    assert {:hold, session, true} = hold(session, @call, 1_001)
+    assert {:hold, session, false} = hold(session, mentioned, 1_002)
+    assert {:hold, session, false} = hold(session, other, 1_003)
+
+    {:server_quest_state_change, accepted} = quest_state(9733, 1)
+    assert HeldCalls.hold(session, :server_quest_state_change, accepted, 1_004) == :send
+    assert {[^mentioned], rest} = HeldCalls.earlier(session, :server_quest_state_change, accepted)
+    assert {[], ^rest} = HeldCalls.earlier(rest, :server_quest_state_change, accepted)
+    assert {[@call, ^other], _} = HeldCalls.zone_reported(rest, 271)
+
+    {:ok, writer} =
+      ServerQuestObjectiveUpdate.write(
+        %ServerQuestObjectiveUpdate{quest_id: 9733, completed: 1},
+        PacketWriter.new()
+      )
+
+    objective = PacketWriter.to_binary(writer)
+
+    assert {[^mentioned], ^rest} =
+             HeldCalls.earlier(session, :server_quest_objective_update, objective)
+
+    {opcode, payload} = @other
+    assert {[], ^session} = HeldCalls.earlier(session, opcode, payload)
+  end
+
+  test "the timer is armed once, also when all that was held has gone" do
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    assert {:hold, session, true} = hold(session, quest_state(9733, 5), 1_001)
+    {:server_quest_state_change, accepted} = quest_state(9733, 1)
+    assert {[_], session} = HeldCalls.earlier(session, :server_quest_state_change, accepted)
+    assert {:hold, session, false} = hold(session, @call, 1_002)
+    assert {[@call], _} = HeldCalls.timer(session, 1_000 + HeldCalls.hold_ms())
   end
 end

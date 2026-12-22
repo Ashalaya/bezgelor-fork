@@ -23,12 +23,20 @@ defmodule BezgelorProtocol.HeldCalls do
   A world entry (`BezgelorProtocol.Handler.WorldEntryHandler`) starts the same hold: the zone rings its
   calls while the entry is handled (`BezgelorProtocol.WorldZone.entry_complete/1`), and a call that reached
   the client as it settled in ran the Datachron's handler past the client's limit (1.2.1).
+
+  A quest's messages keep their order. A player can take a call's quest while its Mentioned state is
+  held; Accepted is not held, so the client got Accepted first and Mentioned after it. Mentioned takes a
+  quest out of the client's active quests (0x5fbdc0, case 5), and the next ServerQuestObjectiveUpdate
+  for a quest that is not among them fails with 0xA00B0001 (0x5fb830), which returns the player to the
+  login screen: at the last boss of a dungeon, for a quest taken on the way in. So the held states of a
+  quest go out before anything newer about it (`earlier/3`).
   """
 
   alias BezgelorProtocol.PacketReader
 
   @opcode :server_communicator_message
   @quest_state_opcode :server_quest_state_change
+  @quest_objective_opcode :server_quest_objective_update
   # QuestState Mentioned (ServerQuestStateChange): what a designed call does for its quest.
   @mentioned 5
   # QuestState Accepted, Achieved.
@@ -70,9 +78,38 @@ defmodule BezgelorProtocol.HeldCalls do
   defp hold_packet(session, opcode, payload, now) do
     if holding?(session, now) do
       held = Map.get(session, :held_calls, [])
-      {:hold, Map.put(session, :held_calls, held ++ [{opcode, payload}]), held == []}
+      # (the timer runs from the first one held, also when `earlier/3` has sent it since)
+      first? = not Map.has_key?(session, :held_calls)
+      {:hold, Map.put(session, :held_calls, held ++ [{opcode, payload}]), first?}
     else
       :send
+    end
+  end
+
+  @doc """
+  `opcode`/`payload` goes to the client now: the held states of the same quest that must go before it,
+  in the order they came, and the session without them. The calls stay held.
+  """
+  @spec earlier(map(), atom(), binary()) :: {[{atom(), binary()}], map()}
+  def earlier(%{held_calls: [_ | _] = held} = session, opcode, payload)
+      when opcode in [@quest_state_opcode, @quest_objective_opcode] do
+    quest_id = quest_id(payload)
+
+    {first, rest} =
+      Enum.split_with(held, fn {op, data} ->
+        op == @quest_state_opcode and quest_id(data) == quest_id
+      end)
+
+    {first, %{session | held_calls: rest}}
+  end
+
+  def earlier(session, _opcode, _payload), do: {[], session}
+
+  # Both quest messages start with the quest id (15 bits).
+  defp quest_id(payload) do
+    case PacketReader.read_bits(PacketReader.new(payload), 15) do
+      {:ok, quest_id, _reader} -> quest_id
+      _ -> nil
     end
   end
 
