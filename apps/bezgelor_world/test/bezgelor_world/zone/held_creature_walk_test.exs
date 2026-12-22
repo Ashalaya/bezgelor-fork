@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Zone.HeldCreatureWalkTest.Driver
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @world 51
   @creature 26_732
@@ -58,6 +58,10 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
   end
 
   defp where(zone), do: walker(zone).entity.position
+
+  # Where it has got to on its way (its entity's position is where the leg ends).
+  defp walks_at(zone),
+    do: CreatureCombat.current_position(walker(zone), System.monotonic_time(:millisecond))
 
   defp dist({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt(:math.pow(ax - bx, 2) + :math.pow(ay - by, 2) + :math.pow(az - bz, 2))
@@ -121,6 +125,34 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
       # After the crowd control it goes on to the same waypoint.
       assert eventually(fn -> dist(where(zone), @goal) < 1.0 end, 12_000) ||
                flunk("the creature did not reach its waypoint: #{inspect(where(zone))}")
+    end
+  end
+
+  for mode <- [:cyclic, :one_shot] do
+    test "a creature held on the second leg of a #{mode} route goes on along the route", %{zone: zone} do
+      {corner, far} = {{112.0, 0.0, 100.0}, {112.0, 0.0, 118.0}}
+
+      trigger(zone, "Driver", :on_signal, [
+        :walk,
+        {@home, [@home, corner, far, {100.0, 0.0, 118.0}],
+         [speed: 6.0, pause_ms: 0, mode: unquote(mode)]}
+      ])
+
+      assert eventually(fn -> dist(walks_at(zone), {112.0, 0.0, 108.0}) < 4.0 end, 15_000) ||
+               flunk("the creature is never on its second leg: #{inspect(walks_at(zone))}")
+
+      hold(zone, @stun, 2_000)
+
+      # It reaches the corner it was walking to, and leaves the line to it nowhere on the way.
+      assert eventually(
+               fn ->
+                 {x, _, _} = at = walks_at(zone)
+                 near = dist(at, far)
+                 assert near < 1.5 or abs(x - 112.0) < 0.1, "it left its route at #{inspect(at)}"
+                 near < 1.5
+               end,
+               12_000
+             ) || flunk("the creature did not reach its waypoint: #{inspect(walks_at(zone))}")
     end
   end
 
