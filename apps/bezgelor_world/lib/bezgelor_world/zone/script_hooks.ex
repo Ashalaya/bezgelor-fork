@@ -1420,6 +1420,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :target_visuals,
           :draw_telegraphs,
           :visual_only,
+          :visual_target,
           :keep_aura_open,
           :track,
           :follow_target,

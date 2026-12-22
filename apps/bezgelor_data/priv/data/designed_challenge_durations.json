@@ -1604,6 +1604,20 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
   },
   {
+   "id": 985,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=u2x1Li9m-UQ. The tracker appears with 4:00 and 0/6 as the Exile Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 596) also has 240000 ms."
+  },
+  {
+   "id": 987,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=IkxpF_gFRaQ&t=19. The tracker appears with 4:00 and 0/6 as the Dominion Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 598) also has 240000 ms."
+  },
+  {
    "id": 988,
    "name": "Stomping Grounds",
    "duration_ms": 180000,

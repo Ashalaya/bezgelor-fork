@@ -13034,6 +13034,41 @@ are not listed.
   (`force_remove_opts/2`). Status: reference (the 2:45 limit, the 3 explosions, the start, the 10 stacks, the added
   snow); derived (Blow Snow's end with the last stack); guess (every place, the piles' number and return, the
   message that withholds the Detonator's use, the largest size, the next ball's delay, the snowfall's end, the Snowblowers' rounds).
+- **Blasted Landscape Onslaught! (985 and 987, Blasted Landscape).** The Exile Beacon (40309, 985) and the Dominion
+  Beacon (40307, 987) stand at one spot by the ruin's north wall, each seen by its own faction. The first of **6** waves
+  comes **8 s** after the start and each next one **8 s** after the last invader falls; a wave counts one when all of it
+  is dead. An Exile Sergeant or a Dominion Commander comes with one or two soldiers, and in the sixth wave a Warbot of the
+  player's own faction, at **level 14**. They arrive in a beam of light (29569) at three spots on the open floor
+  south of the beacon. The challenge runs **4:00**. The invaders' spells (`creature_abilities.json`) are the Dominion
+  Warbot's and the Sergeant's as recorded, the others by race and class. Basis: two retail recordings, one of each side
+  (the start, the limit, the waves and their make-up, 7 to 9 s between them, the level, the beams, the Warbot of the
+  player's own side in both); the client's units, prerequisites and texts; the cell's collision meshes. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.BlastedLandscape`, `designed_challenge_durations.json`. Status:
+  reference (the start, the 4:00, the 6 waves, their kinds, the 8 s, the level); derived (the beacon's place); guess
+  (where the invaders arrive, the beam's spell, which Sergeant or Commander row comes when, the other invaders' spells, a
+  second player counted from the next wave on).
+- **Trench Battlefield (746 and 978, the two plugs of that name).** No recording was found; the client gives the
+  units, the goal of **15** invaders killed (target group 5597), the lines and the start locations, and the rest is
+  ours. A Trench Yeti or an Explosive Mammodin comes every **12 s**, the first after **4 s**, two yetis to a mammodin,
+  **4** at once at most, at the player's level held within 41 to 61, walking at **1.8 m/s** from the north past a
+  turret into the trench. The **5th** through fails the run and the **3rd** brings the warning. The three turrets
+  start down; a player brings one up (3 s). A yeti that reaches an active one strikes it (Maul, 47143, its visuals
+  alone) **3** times, **2 s** apart, and it is out **2 s** after the last blow unless the yeti is killed or drawn off;
+  a mammodin that blows up beside it knocks it out at once. An active turret takes **6%** of the health of the nearest
+  invader within 30 m and **1.3 rad** to either side of where it looks every **4 s**, and its kills count for the
+  player. An Explosive is placed every **45 s** on one of the two places where the cell draws one; disarming it is the
+  client's rapid-tap window (ClientSideInteraction 856), and one left for **20 s** counts as an invader through. The
+  run lasts **5:00**, the server's default. A player below level 41 gets no experience for the invaders. The guns are
+  the cell's own props, which cannot turn: an invisible unit (48285) at the muzzle of each shoots Blast (42807, its
+  target named in the Go so that the client draws the beam) with the muzzle flash of another turret's shot (39564),
+  and while a turret is up its use is withdrawn (ServerUnitInUse). The Exile Start Control stands at its challenge's
+  start location; the Dominion one stands **2.4 m** north of its own, which is inside the cannon's base. Basis: the
+  client's units, spells, texts and WorldLocation2 rows; the cells' props and collision meshes. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.TrenchBattlefield` (`TrenchInvader`, `TrenchTurret`,
+  `TrenchExplosive`), `Challenge.counts?/2`. Status: reference (the goal, the units, the shot, the lines, the Exile
+  Control's place); derived (the turrets', muzzles' and explosives' places); guess (the clock, the pace, the ways, the
+  failure and its warning, what knocks a turret out, the turrets' damage and arc, the muzzle flash, the explosives'
+  timing, the Dominion Control's place).
 
 ## Tradeskills, gathering and crafting
 

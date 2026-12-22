@@ -302,6 +302,58 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
     end
   end
 
+  describe "Blasted Landscape Onslaught!'s and Trench Battlefield's client rows" do
+    alias BezgelorWorld.Scripts.Housing.{BlastedLandscape, TrenchBattlefield}
+
+    test "the onslaught's goal is its waves, in 4:00" do
+      for beacon <- BlastedLandscape.beacons() do
+        id = BlastedLandscape.challenge(beacon)
+        assert List.last(Challenge.info(id).tiers) == length(BlastedLandscape.waves(beacon))
+        assert Challenge.duration_ms(id) == 240_000
+      end
+    end
+
+    test "each beacon's invaders are the other faction's, but for the Warbot of its own in the last wave" do
+      for {beacon, theirs, robot} <- [{40_307, "Exile", 40_345}, {40_309, "Dominion", 40_344}] do
+        {[[^robot]], five} = beacon |> BlastedLandscape.waves() |> Enum.reverse() |> Enum.split(1)
+
+        for id <- List.flatten(five) do
+          {:ok, %{name: name}} = BezgelorData.get_creature_with_name(id)
+          assert name =~ theirs, inspect({id, name})
+        end
+      end
+    end
+
+    test "every invader but the mammodin has a spell that the world casts" do
+      alias BezgelorWorld.Zone.CreatureAbilityRotation
+
+      for id <-
+            Enum.flat_map(BlastedLandscape.beacons(), &BlastedLandscape.invaders/1) ++
+              Enum.map(TrenchBattlefield.controls(), &TrenchBattlefield.yeti/1),
+          do: assert([_ | _] = CreatureAbilityRotation.for_creature(id, []), inspect(id))
+    end
+
+    test "Trench Battlefield is 15 of its target group, which the plug's script counts: a kill alone counts nothing and starts nothing" do
+      for control <- TrenchBattlefield.controls() do
+        id = TrenchBattlefield.challenge(control)
+        assert %{target: target, tiers: tiers} = Challenge.info(id)
+        assert target == TrenchBattlefield.group()
+        assert List.last(tiers) == 15
+
+        # (on the plot, far from the cell's own start location)
+        ctx = %{plug_areas: MapSet.new([id]), zones: [1136, 1630], position: {1424.0, -715.0, 1472.0}}
+        {s, _} = Challenge.plots_entered(%Challenge{}, [id], 0)
+        kill = {:kill, TrenchBattlefield.yeti(control), [target]}
+        {idle, _} = Challenge.event(s, kill, 1_000, ctx)
+        assert idle.active == %{}
+        {s, _} = Challenge.activate(s, id, 1_000, ctx)
+        assert %{count: 0} = s.active[id]
+        {s, _} = Challenge.event(s, kill, 2_000, ctx)
+        assert %{count: 0} = s.active[id]
+      end
+    end
+  end
+
   defp float(bits) do
     <<value::float-32>> = <<bits::32>>
     value
@@ -1449,6 +1501,100 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       # Three piles to a heap, near enough for one Vacuum Snow.
       for heap <- Enum.chunk_every(piles, 3), a <- heap, b <- heap, do: assert(dist(a, b) < 2.5)
       assert length(piles) == 12
+    end
+  end
+
+  describe "the Blasted Landscape and the Trench Battlefields" do
+    alias BezgelorWorld.Scripts.Housing.{BlastedLandscape, TrenchBattlefield, TrenchInvader}
+
+    test "the beacons share one spot, and the invaders arrive on a 1x2 plot, apart from each other" do
+      area = PlugChallenges.area(@plot_six_socket)
+      assert [%{offset: at}, %{offset: at}] = units = PlugChallenges.layout(1921)
+      assert Enum.map(units, & &1.creature_id) == BlastedLandscape.beacons()
+      spots = BlastedLandscape.spots()
+
+      for spot <- [at | spots],
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(spot, area)))
+
+      for a <- spots, b <- spots, a != b, do: assert(dist(a, b) > 3.0)
+
+      for beacon <- BlastedLandscape.beacons(),
+          wave <- BlastedLandscape.waves(beacon),
+          do: assert(length(wave) <= length(spots))
+    end
+
+    test "a control, three turrets, every way and both explosives are on a 1x2 plot; a way passes its turret and ends in the trench" do
+      area = PlugChallenges.area(@plot_six_socket)
+
+      for {world, control} <- [{1973, 42_357}, {1949, 47_122}] do
+        units = PlugChallenges.layout(world)
+        assert [%{offset: {px, _, pz}}] = Enum.filter(units, &(&1.creature_id == control))
+
+        # The Dominion cannon's base is a dome 2.2 m wide each way round here: the panel is outside it.
+        if world == 1973, do: assert(flat({px, pz}, {-11.25, 22.5}) > 2.2)
+        turrets = TrenchBattlefield.turrets(control)
+
+        # The cell draws the guns: what a player uses is invisible, on top of each, and so is what shoots, at
+        # its muzzle, one to two metres to the north.
+        uses = Enum.filter(units, &(&1.creature_id == TrenchBattlefield.turret(control)))
+        shoot = Enum.filter(units, &(&1.creature_id == TrenchBattlefield.muzzle()))
+        muzzles = TrenchBattlefield.muzzles(control)
+
+        for u <- uses ++ shoot,
+            do: assert(u.opts == %{display_info: PlugChallenges.invisible_display()})
+
+        assert Enum.sort(Enum.map(uses, & &1.offset)) == Enum.sort(Map.values(turrets))
+
+        assert Enum.sort(Enum.map(shoot, & &1.offset)) ==
+                 Enum.sort(for({_, {at, _}} <- muzzles, do: at))
+
+        for {n, {{mx, _, mz}, yaw}} <- muzzles do
+          {x, _, z} = turrets[n]
+          assert flat({x, z}, {mx, mz}) > 1.0 and mz < z, inspect({control, n})
+          assert flat({x, z}, {mx, mz}) < 2.0, inspect({control, n})
+          # (the Dominion gun has its barrels to either side)
+          assert_in_delta BezgelorCore.Telegraph.angle_to({x, 0.0, z}, {mx, 0.0, mz}), yaw, 0.6
+          assert :math.cos(yaw) > 0.9, inspect({control, n})
+        end
+
+        for {n, {tx, _, tz}} <- turrets do
+          out = TrenchBattlefield.way(control, n, :turret)
+          on = TrenchBattlefield.way(control, n, :trench)
+          {x, _, z} = List.last(out)
+          assert flat({x, z}, {tx, tz}) < 5.0, inspect({control, n})
+          {_, y, z} = List.last(on)
+          assert z >= 13.0 and y < 0.0, inspect({control, n})
+
+          for at <- out ++ on,
+              do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)), inspect(at))
+        end
+
+        assert [a, b] = for({at, _yaw} <- TrenchBattlefield.explosives(control), do: at)
+        assert dist(a, b) > 5.0
+
+        for at <- [a, b],
+            do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
+      end
+    end
+
+    test "fifteen invaders can come and be killed before the clock ends, two yetis to a mammodin" do
+      last = TrenchBattlefield.first_invader_ms() + 14 * TrenchBattlefield.invader_ms()
+      assert last < 300_000 - 60_000
+      ids = for n <- 0..14, do: TrenchBattlefield.invader(42_357, n)
+      assert Enum.frequencies(ids) == %{42_335 => 10, 42_385 => 5}
+    end
+
+    test "each invader has a turret in turn, a mammodin one that is active" do
+      assert for(n <- 0..3, do: TrenchBattlefield.goal(42_335, n, [2])) == [1, 2, 3, 1]
+      assert TrenchBattlefield.goal(42_385, 0, [2]) == 2
+      assert TrenchBattlefield.goal(42_385, 2, []) == 3
+    end
+
+    test "what is left of a way is without the points reached" do
+      way = [{0.0, 0.0, 0.0}, {0.0, 5.0, 10.0}, {0.0, 0.0, 20.0}]
+      assert TrenchInvader.ahead(way, {0.2, 0.0, 0.2}) == tl(way)
+      assert TrenchInvader.ahead(way, {0.0, 0.0, 5.0}) == way
+      assert TrenchInvader.ahead([List.last(way)], {0.0, 3.0, 19.5}) == []
     end
   end
 
