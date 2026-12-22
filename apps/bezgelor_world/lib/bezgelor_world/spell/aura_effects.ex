@@ -1072,12 +1072,28 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row names its state (`dataBits00`) and it is timed (`durationTime` > 0: an until-removed row
   # would hold the player until something removed it). The other 408 spells with such a row are
   # class abilities (Savage Strike's Grounded), action bar sets (gourds, Disable 60 s), toys,
-  # disguises and titles: those stay as before. Such a row lands also when the spell is one its
-  # ride's summoning spell casts on the player (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`),
-  # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
-  # (85563) holds its rider's abilities (AbilityRestriction) that way.
+  # disguises and titles: those stay as before, but for Acerbic Injection's Root (`own_root?/4`).
+  # Such a row lands also when the spell is one its ride's summoning spell casts on the player
+  # (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`), timed or until removed: the ride's
+  # end removes it. The tutorial hoverboard's "Ability Disable" (85563) holds its rider's abilities
+  # (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
-    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
+    do:
+      own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
+        own_root?(t, effect, spell4, caster)
+
+  # The Root of the Medic's Acerbic Injection (AMP 767; 60841, row 147526, 2 s) lands on the Medic: "When
+  # dropping below 30% health you become Rooted and restore ... health" (text 532905). Its row has the same
+  # shape as the class abilities' rows that stay out, so it is taken by id.
+  @acerbic_injection 60_841
+  @acerbic_injection_root 147_526
+  @cc_root 2
+  defp own_root?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) == @acerbic_injection and
+        Map.get(effect, :id) == @acerbic_injection_root and
+        Map.get(effect, :dataBits00) == @cc_root
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

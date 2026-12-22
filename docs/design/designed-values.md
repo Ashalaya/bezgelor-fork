@@ -19730,6 +19730,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `Spell.AuraEffects` (`own_cc?/4`, `activate_spell?/1`). Status: established (the rows and the activate spells in the
   client tables), designed (that a unit's activate spell holds its player as a creature's own row holds a creature);
   whether the client then holds the player in the cannon and launches it is not checked in a client.
+- **The Root of the Medic's Acerbic Injection lands on the Medic, for its row's 2 s** (AMP 767, augment 59034, whose proc
+  casts 60841 on the Medic below 30% health). Its row 147526 (state 2, `targetFlags` 1, 2 s) is one of the 408 spells'
+  rows above that stayed out, but the AMP's tooltip states it: "When dropping below 30% health you become Rooted and
+  restore ... health" (text 532905). The row is taken by its id, since nothing in it tells it from the rows of the other
+  class abilities, which stay as before. The Medic's own CC resilience does not shorten it. Where: `Spell.AuraEffects`
+  (`own_root?/4`). Status: established (the row and the tooltip), designed (that resilience does not shorten it); that
+  the client holds the Medic in place is not checked in a client.
 - **The zone flies a player its own spell holds when a launch row falls due, along the launcher's facing, to
   the ground.** A ForcedMove row of a player's activate spell (kind 0, 1 or 3, at least 5 m, `delayTime` above 0)
   that falls due inside a timed CCState row aimed at the caster alone (`delayTime` to `delayTime` + `durationTime`) is
