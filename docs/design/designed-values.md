@@ -5838,8 +5838,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Provisions stay until the victory and go with it (the record's `goes`; the other holdouts' units stay): reference.
     [A second one](https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770) (Ghost Ravenstorm, 2018, 29:35 to 30:18) shows
     the same panel, waves and end.
-  - The attackers are of level 6 and 7, by the health on the first recording's plates and as the captured spawns of the Creepling and the
-    Widow in Ellevar; their rows go to 9 (the record's `levels`): reference; which of the two each is, is random.
+  - The attackers are of level 6 and 7 (the record's `levels`), by the health on the first recording's plates and as the
+    captured spawns of the Creepling and the Widow in Ellevar; the rows of the Weaver, the Widow and the Creepling go to
+    9: reference; which of the two each is, is random.
   - The rows described "Q6606 Holdout" (the Famished 31250, 31251 and 31252) are in neither recording and are left out.
   - The waves come from WorldLocation2 23474, 23473 and 23471, rows no other table names, 33 to 37 m from the
     Provisions: derived (each on the side the recording's minimap shows its wave come from).

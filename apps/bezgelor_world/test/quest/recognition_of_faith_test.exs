@@ -205,8 +205,8 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
   end
 
   # The Provisions collected, and the run begun: its first wave comes by itself, 2.5 s later, the others when the test
-  # says so, however slow the machine. The clock that looks for who stands there (every 2 s) is held too: collecting
-  # them starts it. Toric's call is due at once.
+  # says so (`living/2` holds all timers of the run from then on). The clock that looks for who stands there (every 2 s)
+  # is not started again: collecting them starts it. Toric's call is due at once.
   defp start(zone, guid) do
     hold_timers(zone, script(zone, "QuestHoldouts").id, 1_000)
     [sacks] = creatures_of(zone, @provisions, place(), 5.0)
@@ -257,6 +257,8 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
 
     kinds = fn -> Enum.frequencies_by(ours.(), & &1.entity.creature_id) end
     assert eventually(fn -> kinds.() == wave end, @patience), inspect(kinds.())
+    # (a wave that dies late would bring the next one by itself)
+    hold_timers(zone, script(zone, "PathHoldout").id, 0)
     ours.()
   end
 

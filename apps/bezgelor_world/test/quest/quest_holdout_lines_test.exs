@@ -101,17 +101,30 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     assert Enum.sort(to) == both
   end
 
-  test "the attackers come at the levels of the record, else at those of their rows", %{
-    id: id,
-    zone: zone
-  } do
-    # (a level its row cannot give)
-    assert BezgelorWorld.CreatureProperties.level(@attacker) > 3
-    guid = ready(zone, id)
-    run(zone, Map.put(record(), "levels", [3, 3]), [guid])
-    came = fn -> List.first(creatures_of(zone, @attacker, @place)) end
-    assert %{entity: %{level: 3}} = eventually(came, @patience)
-    assert QuestHoldouts.from_record(record()).levels == nil
+  # (3 is a level the attacker's row cannot give: that has 50 alone)
+  for {given, level, whose} <- [{[3, 3], 3, "the record's"}, {nil, 50, "their rows'"}] do
+    test "the attackers come at #{whose} levels, #{inspect(given)} being given", %{
+      id: id,
+      zone: zone
+    } do
+      {x, y, z} = @place
+      # one without a point, one with a point on the ground and one with a height of its own
+      record =
+        Map.merge(record(), %{
+          "levels" => unquote(given),
+          "points" => %{"ground" => [x + 9.0, z], "height" => [x, y, z + 9.0]},
+          "waves" => [[[@attacker, 1], [@attacker, 1, "ground"], [@attacker, 1, "height"]]]
+        })
+
+      run(zone, record, [ready(zone, id)])
+
+      came = fn ->
+        levels = for c <- creatures_of(zone, @attacker, @place), do: c.entity.level
+        if length(levels) == 3, do: levels
+      end
+
+      assert eventually(came, @patience) == List.duplicate(unquote(level), 3)
+    end
   end
 
   defp record do
