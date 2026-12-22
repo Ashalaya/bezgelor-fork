@@ -292,7 +292,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.info("[Adventure] Hycrest Insurrection: #{Stage.stage(event)["name"]} (#{event}) done after #{div(now(ctx) - (s.main_at || s.started_at), 1000)} s", zone_id: @world)
     mechanic("stage #{event}", "done")
     s = %{s | live: MapSet.delete(s.live, event), path: [event | s.path]}
-    cleanup = cleanup(event, s)
+    cleanup = cleanup(event, s, Stage.staying_groups(event))
 
     if s.stage_no >= 5 do
       {more, s} = finish(s, ctx)
@@ -327,9 +327,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     %{s | fired: fired, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
   end
 
-  # Everything a finished (or failed) stage spawned goes, the hazards stop.
-  defp cleanup(event, s) do
-    despawns = for g <- Stage.groups(event), do: {:despawn, {:spawned, Stage.tag(g)}}
+  # Everything a finished (or failed) stage spawned goes, but for the groups `kept`, the hazards stop.
+  defp cleanup(event, s, kept \\ []) do
+    despawns = for g <- Stage.groups(event), g not in kept, do: {:despawn, {:spawned, Stage.tag(g)}}
     cancels = for {ev, id} <- s.hazards, ev == event, do: {:cancel_timer, {:hazard, ev, id}}
     walkers = for {id, w} <- s.walkers, w.event == event, do: {:cancel_timer, {:walk, id}}
     despawns ++ cancels ++ walkers
@@ -476,10 +476,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @impl true
   def on_activate(player, %{creature_id: cid} = unit, _kind, ctx) when is_integer(cid) do
     s = state(ctx)
+    live = for event <- s.live, t <- Stage.matching(event, "activated:#{cid}"), do: {event, t}
+    # (a way out outlives its stage: `after_stage`)
+    after_stage = for event <- s.path, event not in s.live, t <- Stage.matching(event, "activated:#{cid}"), t["after_stage"] == true, do: {event, t}
 
-    Enum.reduce(MapSet.to_list(s.live), {[], s}, fn event, {acc, s} ->
-      triggers = Stage.matching(event, "activated:#{cid}")
-      {more, s} = Enum.reduce(triggers, {[], s}, &activation(&1, &2, event, player, unit, ctx))
+    Enum.reduce(live ++ after_stage, {[], s}, fn {event, t}, {acc, s} ->
+      {more, s} = activation(t, {[], s}, event, player, unit, ctx)
       {acc ++ more, s}
     end)
   end

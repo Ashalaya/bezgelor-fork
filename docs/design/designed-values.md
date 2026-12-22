@@ -16530,9 +16530,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   lies at the far end (WL13112), the Bunker Door brings them back; both doors work as often as they are used; two Falling Rocks (46833) fall on random
   players every 6 s (+0-1.5 s) within 200 m while the group is below; two collapsing mines.** Basis: reference for the doors and the disk (where the
   archived Jabbithole database saw them), derived for the tunnel (WL38848-38892 are strung along it from the Bunker Door to the disk); the rest guess.
-- **The Thresher Initiative: three Bloodstained Daggers (two count), the Basement Entrance in the town at WL38789, right above the Basement Exit (WL38793);
+- **The Thresher Initiative: three Bloodstained Daggers (two count), the Basement Entrance at all four of its places in the town (WL38789-38792), one Basement Exit that leads back to WL38789 and,
+  like the Bunker Door of The Underground, stays when the stage is done, so that nobody is locked in below;
   each player uses the doors for themselves, as often as they like.** Basis: reference (the daggers and four entrances are where the archived Jabbithole
-  database saw them); which of the four entrances leads down is guess.
+  database saw them); that all four are open at once is guess.
 - **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
   carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
 - **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the

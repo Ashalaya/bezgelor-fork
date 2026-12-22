@@ -245,7 +245,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     end
 
     # The basement lies 44 m under the town; the entrance used to stand down there, out of reach.
-    test "The Thresher Initiative: two daggers open the entrance in the town, and it leads each player down as often as they need" do
+    test "The Thresher Initiative: two daggers open the four entrances in the town, and they lead each player down as often as they need" do
       zone = adventure_zone()
       player = join(zone)
       other = join(zone, @barn, id: 2)
@@ -256,8 +256,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
       adv(zone, 427, 1771, 2)
       assert eventually(fn -> live(zone, 48_383) != [] end, 3_000)
-      [{_, door_y, _}] = positions_of(zone, 48_383)
-      assert door_y - basement_y > 30, "the entrance stands in the basement it leads to"
+      doors = positions_of(zone, 48_383)
+      assert Enum.sort(doors) == Enum.sort(for(wl <- 38_789..38_792, do: Stage.anchor(wl)))
+      for {_, y, _} <- doors, do: assert(y - basement_y > 30, "an entrance stands in the basement it leads to")
 
       activated(zone, player, 48_383)
       activated(zone, other, 48_383)
@@ -268,7 +269,33 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
       activated(zone, player, 51_080)
       assert {^player, {_, up_y, _}} = List.last(pushes(zone))
-      assert_in_delta up_y, door_y, 1.0
+      assert_in_delta up_y, elem(Stage.anchor(38_789), 1), 1.0
+    end
+
+    # (client test: the last assassin fell, the exit vanished with the stage and the player was locked in the basement)
+    test "The Thresher Initiative: the exit still leads out once the stage is done, the entrances are gone" do
+      zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 427)
+      assert eventually(fn -> length(live(zone, 48_397)) == 3 end, 3_000)
+      adv(zone, 427, 1771, 2)
+      assert eventually(fn -> live(zone, 48_383) != [] end, 3_000)
+      adv(zone, 427, 1962)
+      adv(zone, 427, 2173)
+      assert eventually(fn -> length(live(zone, 27_148)) == 3 and length(live(zone, 27_150)) == 1 end, 3_000)
+
+      # The room as the retail sightings give it: x -2515 to -2482, z -1807 to -1788.
+      for {x, _, z} <- positions_of(zone, 27_148) ++ positions_of(zone, 27_150),
+          do: assert(x > -2515 and x < -2482 and z > -1807 and z < -1788, "an agent stands in the wall at #{x}, #{z}")
+
+      kill_all(zone, player, 27_148)
+      kill_all(zone, player, 27_150)
+      assert eventually(fn -> not running?(zone, 427) and live(zone, 48_383) == [] end, 5_000), "the stage did not end"
+      assert length(live(zone, 51_080)) == 1, "the exit went with the stage"
+
+      activated(zone, player, 51_080)
+      assert {^player, {_, up_y, _}} = List.last(pushes(zone))
+      assert_in_delta up_y, elem(Stage.anchor(38_789), 1), 1.0
     end
 
     test "The Underground: the doors take the player who uses them, both ways and again; the disk lies at the far end of the tunnel" do
@@ -277,6 +304,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       other = join(zone, @barn, id: 2)
       stage(zone, 431)
       assert eventually(fn -> live(zone, 48_462) != [] end, 3_000)
+      [{_, cellar_y, _}] = positions_of(zone, 48_462)
+      assert_in_delta cellar_y, elem(Stage.anchor(38_816), 1), 0.5, "the cellar door hangs over the ground"
 
       activated(zone, player, 48_462)
       assert [{^player, entry}] = pushes(zone)

@@ -16,7 +16,7 @@ generator is `tools/research/hycrest_insurrection.py` (it patches `hycrest-insur
 | The run: votes 45-49, the branch table, regroups (event 445), stage restart, medal clocks, deaths and wipes | 2 | stage 3 for two pairs follows the missions' Merciful/Tactical/Militant tags (guess, #272) |
 | The Farmer's Daughter, The Science of Revenge (Groo), Leveling the Field | 2 | positions; the Shield Malfunction payoff (#271) |
 | The Great Escape, The Keymaster (Field Intelligence Agent and two waves), Jailbreak | 2 | the CSI minigame of the stabilizers, the jetpack is a push (#271) |
-| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | which of the four retail basement entrances is open; no buff to dispel |
+| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | whether retail opened all four basement entrances at once; no buff to dispel |
 | Clearance, Raid Warning, The Underground | 2 | piloting the Securitybot, the memory minigame, the tunnel region (#271) |
 | All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | the lever's real use, the Dome Forcefield (#271) |
 | Hide in Crowds | 2 (stand-in) | the Disguise effect (#271) |

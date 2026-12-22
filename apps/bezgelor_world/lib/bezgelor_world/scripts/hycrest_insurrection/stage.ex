@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `"activated:48056"` - a player activated a creature of that id (`"needs": "carrying"` only while that player
       carries something, `"sets": "carrying"` / `"clears": "carrying"` change it, `"despawn": true` removes the unit,
       `"returns_ms": 30000` puts a unit like it back at its place after that time, `"window": {"need": 4, "ms": 11000}`
-      fires only when `need` different units were activated within `ms`)
+      fires only when `need` different units were activated within `ms`; `"after_stage": true` lets it fire once the
+      stage is done as well, for a unit that `stays`)
     * `"timer:name"` - a timer the stage set
     * `"walked:id"` - a walker reached the end of its path
     * `"signal:name"` - the director or a boss reported something
@@ -30,6 +31,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"spawn": id | [ids], "wl": 13106, "dx": 0, "dz": 0, "ring": 6, "n": 2, "at": [x, y, z], "group": "guards",
        "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 0.08, "passive": true, "stationary": true,
        "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position;
+      `"stays": true` leaves the group standing when the stage is done (a door out of a basement);
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
@@ -142,6 +144,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       _ ->
         []
     end
+  end
+
+  @doc "The groups that stay when their stage is done (`stays` of the spawn verb)."
+  def staying_groups(event) do
+    for t <- (stage(event) || %{})["triggers"] || [], v <- t["do"] || [], v["stays"] == true, uniq: true, do: v["group"]
   end
 
   @doc "The `kill` condition ids of a stage (Creature2 ids whose death can fire a trigger)."

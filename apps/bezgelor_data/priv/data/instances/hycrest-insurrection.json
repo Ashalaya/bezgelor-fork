@@ -8627,16 +8627,53 @@
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "yaw": 128.0
+       },
+       {
+        "spawn": 48383,
+        "group": "s427_door",
+        "wl": 38790,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "yaw": -47.1
+       },
+       {
+        "spawn": 48383,
+        "group": "s427_door",
+        "wl": 38791,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "yaw": 0.0
+       },
+       {
+        "spawn": 48383,
+        "group": "s427_door",
+        "wl": 38792,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "yaw": 74.4
        },
        {
         "spawn": 51080,
         "group": "s427_exit",
-        "wl": 38793,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "at": [
+         -2505.0,
+         -922.0,
+         -1781.0
+        ],
+        "yaw": -2.9,
+        "stays": true
        }
       ]
      },
@@ -8657,10 +8694,13 @@
       "do": [
        {
         "push": "actor",
-        "wl": 38789
+        "wl": 38789,
+        "dx": -2.4,
+        "dz": 1.8
        }
       ],
-      "repeat": true
+      "repeat": true,
+      "after_stage": true
      },
      {
       "id": "farmer",
@@ -8686,19 +8726,33 @@
        {
         "spawn": 27148,
         "group": "s427_ici",
-        "wl": 38797,
-        "dx": -6,
-        "dz": -6,
-        "n": 3,
-        "ring": 8,
+        "spots": [
+         [
+          -2500.0,
+          -928.2,
+          -1799.0
+         ],
+         [
+          -2507.0,
+          -928.2,
+          -1797.0
+         ],
+         [
+          -2504.0,
+          -928.2,
+          -1802.0
+         ]
+        ],
         "aggro": true
        },
        {
         "spawn": 27150,
         "group": "s427_ici",
-        "wl": 38797,
-        "dx": -6,
-        "dz": -6,
+        "at": [
+         -2503.0,
+         -928.2,
+         -1794.0
+        ],
         "aggro": true
        }
       ]
@@ -9256,11 +9310,16 @@
        {
         "spawn": 48462,
         "group": "s431_cellar",
-        "wl": 40634,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "at": [
+         -2377.23,
+         -930.1,
+         -1539.92
+        ],
+        "yaw": -37.3
        },
        {
         "spawn": 21647,
@@ -9312,7 +9371,9 @@
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "stays": true,
+        "yaw": -176.0
        },
        {
         "spawn": 48457,
@@ -9413,12 +9474,11 @@
       "do": [
        {
         "push": "actor",
-        "wl": 40634,
-        "dx": 3,
-        "dz": 3
+        "wl": 38816
        }
       ],
-      "repeat": true
+      "repeat": true,
+      "after_stage": true
      }
     ]
    },

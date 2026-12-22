@@ -344,6 +344,9 @@ BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful"
               'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33; map point (-2368, -1747) next to WL13109). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
 
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
+# The four Basement Entrances: WorldLocation2 row and the yaw of its facing (derived: 2 atan2(y, w) of the quaternion).
+BASEMENT_DOORS = [(38789, 128.0), (38790, -47.1), (38791, 0.0), (38792, 74.4)]
+BASEMENT_EXIT = [-2505.0, -922.0, -1781.0]   # where the archived Jabbithole database saw it, 8 m from its anchor WL38793, where one arrives (reference)
 STAGES[427] = {
     'name': 'The Thresher Initiative', 'rally': 1776,
     'triggers': [
@@ -352,22 +355,23 @@ STAGES[427] = {
             npc(48397, 's427_daggers', 38784),
             npc(48397, 's427_daggers', 38787),
         ]),
-        tr('door', 'done:1771', [npc(48383, 's427_door', 38789), npc(51080, 's427_exit', 38793)]),
+        tr('door', 'done:1771', [npc(48383, 's427_door', wl, yaw=yaw) for wl, yaw in BASEMENT_DOORS]
+           + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=-2.9, stays=True, no_attack=True, **PROP)]),
         tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
-        tr('ascend', 'activated:51080', [{'push': 'actor', 'wl': 38789}], repeat=True),
+        tr('ascend', 'activated:51080', [{'push': 'actor', 'wl': 38789, 'dx': -2.4, 'dz': 1.8}], repeat=True, after_stage=True),
         tr('farmer', 'done:1962', [npc(48399, 's427_farmer', 38797, dx=0, dz=0)]),
         tr('perpetrators', 'done:2173', [
-            sp(27148, 's427_ici', wl=38797, dx=-6, dz=-6, n=3, ring=8, aggro=True),
-            sp(27150, 's427_ici', wl=38797, dx=-6, dz=-6, aggro=True),
+            sp(27148, 's427_ici', spots=[[-2500.0, -928.2, -1799.0], [-2507.0, -928.2, -1797.0], [-2504.0, -928.2, -1802.0]], aggro=True),
+            sp(27150, 's427_ici', at=[-2503.0, -928.2, -1794.0], aggro=True),
         ]),
         tr('done', 'cleared:s427_ici', [adv(563)]),
     ],
 }
 DEFS[427] = {'sequence': [[1771], [1962], [2173], [563]], 'counts': {'563': 1}, 'credit': {}, 'locations': {'1962': 38797}}
 BASIS[427] = ('Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; '
-              'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand at (-2508, -1799) and (-2492, -1799), the basement\'s anchor (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
+              'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
               'The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, '
-              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at WL38793 (reference). Any two of the three daggers count; the entrance is the one right above the exit, WL38789 (guess: which of the four it is may have varied). '
+              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
               'Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess).')
 
 # 428 Midnight Counterstrike --------------------------------------------------------------------------------------------------------------------
@@ -444,16 +448,20 @@ BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to 
 
 # 431 The Underground ---------------------------------------------------------------------------------------------------------------------------
 BUNKER, DISK = 40635, 13112   # the two ends of the tunnel: the Bunker Door and the Datadisk
+# The Cellar Door: WL40634's place at the height the archived Jabbithole database saw it (reference); it faces the way of WL38816,
+# the place in front of it where one comes up again (derived facing; that the two belong together, guess).
+# The Bunker Door faces the end of the tunnel where one arrives (WL38785, WL38835: guess).
+CELLAR = [-2377.23, -930.1, -1539.92]
 STAGES[431] = {
     'name': 'The Underground', 'rally': 1776,
     'hazards': {'rocks': {'spell': 46833, 'wl': DISK, 'radius': 200.0, 'count': 2, 'every_ms': 6000, 'first_ms': 5000, 'jitter_ms': 1500, 'linger_ms': 2800}},
     'triggers': [
-        tr('cellar', 'start', [npc(48462, 's431_cellar', 40634), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
+        tr('cellar', 'start', [sp(48462, 's431_cellar', at=CELLAR, yaw=-37.3, no_attack=True, **PROP), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
         tr('down', 'activated:48462', [
             {'hazard': 'rocks', 'on': True},
             sp(49464, 's431_mines', at=[-1821.9, -1048.9, -2106.9], passive=True, stationary=True),
             sp(49464, 's431_mines', at=[-1870.0, -1049.2, -2077.0], passive=True, stationary=True),
-            npc(50577, 's431_bunker', BUNKER),
+            npc(50577, 's431_bunker', BUNKER, yaw=-176.0, stays=True),
             npc(48457, 's431_disk', DISK),
         ]),
         tr('enter', 'activated:48462', [{'push': 'actor', 'wl': 38835}], repeat=True),
@@ -463,13 +471,13 @@ STAGES[431] = {
         ]),
         tr('out', 'cleared:s431_ici', [adv(1960)]),
         tr('safe', 'done:1960', [{'hazard': 'rocks', 'on': False}]),
-        tr('up', 'activated:50577', [{'push': 'actor', 'wl': 40634, 'dx': 3, 'dz': 3}], repeat=True),
+        tr('up', 'activated:50577', [{'push': 'actor', 'wl': 38816}], repeat=True, after_stage=True),
     ],
 }
 DEFS[431] = {'sequence': [[204], [1960], [2168]], 'counts': {'1960': 1}, 'credit': {}}
 BASIS[431] = ('Objectives 204 (recover the Datadisk 48457, TG6799, "from the tunnels beneath the rubble of Sinnatus\'s Barn", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; flag 0x10) (derived). '
               '"Find the cellar and enter Sinnatus\'s Armory underground tunnel. Avoid fights and head towards its end. Inside one of the containers you\'ll find a datapad. Run back" (' + ML + '); "you have to dodge explosions and fire on the way there and back; on the way back you fight a group of enemies" (' + GS + '). '
-              'Sinnatus\'s Armory is the tunnel between WorldLocation2 38835 / 40635 and 13112, with WL38848-38892 strung along it from the one to the other (zones 1374 and 1326, derived). The archived Jabbithole database saw the Cellar Door at WL40634 (the barn), the Bunker Door at WL40635 and the Datadisk at WL13112 (reference): '
+              'Sinnatus\'s Armory is the tunnel between WorldLocation2 38835 / 40635 and 13112, with WL38848-38892 strung along it from the one to the other (zones 1374 and 1326, derived). The archived Jabbithole database saw the Cellar Door at WL40634 (the barn, 3 m under the row\'s height, on the ground), the Bunker Door at WL40635 and the Datadisk at WL13112 (reference): '
               'the group comes in by the Bunker Door, the disk is at the far end and they run back. The doors are teleports of the player who uses them, as often as they are used, so that one who died and woke at the start can come back (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) '
               'fall on two players every 6 s from the first way down until the agents are dead, Collapsing Mines (49464) and the agents stand on positions of WL38848-38892 (guess: cadence, count, which of them).')
 
