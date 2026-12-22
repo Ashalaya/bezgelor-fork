@@ -389,6 +389,12 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, %{state | session_data: session}}
   end
 
+  # The same, for a unit that stays before the player until they leave it behind: the view sync takes it
+  # from the client at the forget range as it does any other, and does not bring it back.
+  def handle_info({:hide_creature_later, guid}, state) do
+    {:noreply, update_in(state.session_data[:hidden_creatures], &MapSet.put(&1 || MapSet.new(), guid))}
+  end
+
   # The unit is of use to this player again (a quest taken again, a path mission, its
   # next life): the view sync may bring it back.
   def handle_info({:unhide_creature, guid}, state) do
@@ -690,7 +696,13 @@ defmodule BezgelorProtocol.Connection do
           {:noreply, %{state | session_data: session}}
 
         :send ->
-          {:noreply, deliver(state, opcode, payload)}
+          {earlier, session} = HeldCalls.earlier(state.session_data, opcode, payload)
+          state = %{state | session_data: session}
+
+          {:noreply,
+           Enum.reduce(earlier ++ [{opcode, payload}], state, fn {op, data}, acc ->
+             deliver(acc, op, data)
+           end)}
       end
     end
   end
