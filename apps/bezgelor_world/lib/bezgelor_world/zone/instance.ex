@@ -137,6 +137,7 @@ defmodule BezgelorWorld.Zone.Instance do
     FieldUnit,
     PlayerProperties,
     Procs,
+    SpellModifications,
     SupportEffects,
     ThreatControl,
     Unit,
@@ -4779,6 +4780,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :proxy_pulse,
     :avoided,
     :glanced,
+    :took_crit,
     :cast_started,
     :consume_shield,
     :heal_shield,
@@ -4798,6 +4800,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:recent_event, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
+  defp state_action?({:heal_landed, _, _, _}), do: true
+  defp state_action?({:heal_crit, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
   defp state_action?({:node_refused, _, _, _}), do: true
   defp state_action?({:dealt_multi_hit, _, _, _}), do: true
@@ -4824,6 +4828,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal, _, _}), do: true
   defp state_action?({:heal_threat, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
+  defp state_action?({:absorb_hit, _, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
   defp state_action?({:carry_unit, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
@@ -5015,14 +5020,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp apply_state_action(state, guid, {:actuators_spent, spell4_id}) do
+    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+
+    # The Medic's AMPs on consuming an Actuator (proc trigger 103, `Spell.Procs` `@actuators_consumed_amps`).
+    state = fire_player_procs(state, guid, :actuators_consumed, guid, source: source)
+
     # Fissure's helper persists in combat only. Do not spend it between combat exit
     # and the next aura-persistence sweep.
-    if MapSet.member?(state.players_in_combat, guid) do
-      source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-      fire_player_procs(state, guid, :actuators_spent, guid, source: source)
-    else
-      state
-    end
+    if MapSet.member?(state.players_in_combat, guid),
+      do: fire_player_procs(state, guid, :actuators_spent, guid, source: source),
+      else: state
   end
 
   defp apply_state_action(state, _guid, {:quest_advance_step, target, quest_id, index, amount}) do
@@ -5154,6 +5161,27 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, guid, {:consume_absorb, target, damage}),
     do: apply_absorb_spend(state, guid, target, damage, now())
+
+  # A player's absorb is about to take a hit (`Spell.Caster`, just before the pool is spent): the
+  # holder's absorb procs, 131 when the hit destroys the pool and 130 when it holds (`Spell.Procs`).
+  defp apply_state_action(state, attacker, {:absorb_hit, target, amount, source}) do
+    case state.player_info[target] do
+      %{auras: auras} = info when map_size(auras) > 0 ->
+        event =
+          case PlayerResources.active_absorb(info, now()) do
+            %{amount: left} when amount >= left -> :absorb_broken
+            %{} -> :absorb_hit
+            nil -> nil
+          end
+
+        if event && Procs.watches?(auras, event),
+          do: fire_player_procs(state, target, event, attacker, source: source),
+          else: state
+
+      _ ->
+        state
+    end
+  end
 
   # The player's activate spell succeeded on a unit (an Activate effect, or the cast of a
   # ClientSideInteraction answered yes): the activation counts.
@@ -5352,9 +5380,29 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_crit, attacker, victim, source}),
     do: attacker_procs(state, attacker, :dealt_crit, victim, source)
 
-  # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20).
-  defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}),
-    do: attacker_procs(state, healer, :dealt_heal, target, source)
+  # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20) and the healed unit's on taking
+  # one (trigger 21), unless one of the healer's procs cast it.
+  defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}) do
+    state = attacker_procs(state, healer, :dealt_heal, target, source)
+
+    if hit_from_proc?(state, healer, source),
+      do: state,
+      else: fire_unit_procs(state, target, :took_heal, healer, source: source)
+  end
+
+  # A direct heal or shield heal landed: the healer's procs on its spell landing (Spell.Procs trigger 27).
+  defp apply_state_action(state, _guid, {:heal_landed, healer, target, source}) do
+    if hit_from_proc?(state, healer, source),
+      do: state,
+      else: fire_unit_procs(state, healer, :heal_landed, target, source: source)
+  end
+
+  # A critical direct heal: the healer's procs on a critical heal (Spell.Procs trigger 147).
+  defp apply_state_action(state, _guid, {:heal_crit, healer, target, source}) do
+    if hit_from_proc?(state, healer, source),
+      do: state,
+      else: fire_unit_procs(state, healer, :heal_crit, target, source: source)
+  end
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (Spell.Procs).
   defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim, source}),
@@ -5434,19 +5482,31 @@ defmodule BezgelorWorld.Zone.Instance do
           PlayerAuras.apply(info, target_guid, aura, now(), stack_count)
         end)
         |> psi_charge_landed(guid, target_guid, aura)
+        |> buff_procs(guid, target_guid, aura)
+        |> aura_gained_procs(guid, target_guid, aura)
     end
   end
+
+  # CC state 0, a stun (`Spell.InterruptArmor`).
+  @cc_stun 0
 
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
     state = %{state | zone_creatures: zone_creatures}
+    by = Map.get(aura, :caster_guid)
 
     # An interrupting CC that got through stops the creature's cast.
-    if is_integer(aura[:cc_state]) and
-         BezgelorWorld.Spell.InterruptArmor.interrupt?(aura.cc_state),
-       do: interrupt_creature_cast(state, target_guid),
-       else: state
+    state =
+      if is_integer(aura[:cc_state]) and
+           BezgelorWorld.Spell.InterruptArmor.interrupt?(aura.cc_state),
+         do: interrupt_creature_cast(state, target_guid, by),
+         else: state
+
+    # A stun that landed: its caster's procs on stunning a foe (proc trigger 156).
+    if aura[:cc_state] == @cc_stun and creature_holds?(state, target_guid, aura),
+      do: foe_proc(state, by, target_guid, :stunned_foe, aura_source(aura)),
+      else: state
   end
 
   # Spell.AuraEffects actions: aura removal, interrupt armor, threat, pets,
@@ -5460,6 +5520,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Damage to a creature: health, threat, combat and death, told to its viewers.
   defp apply_state_action(state, guid, {:damage, target_guid, amount, source}) do
+    node? = BezgelorWorld.Zone.Harvest.node?(state, target_guid)
+
     case damage_creature_in_zone(state, target_guid, guid, amount) do
       {{:error, reason}, state} ->
         Logger.debug("Spell damage to #{target_guid} not applied: #{inspect(reason)}")
@@ -5474,7 +5536,15 @@ defmodule BezgelorWorld.Zone.Instance do
             cast_for(state, caster, request, now())
           end)
 
-        attacker_procs(state, guid, :dealt_damage, target_guid, source)
+        state = attacker_procs(state, guid, :dealt_damage, target_guid, source)
+
+        state =
+          if hit_from_proc?(state, guid, source),
+            do: state,
+            else: dealt_damage_type_procs(state, guid, target_guid, source)
+
+        # "Killing a foe ..." (proc trigger 1): a broken gathering node is no foe.
+        if node?, do: state, else: fire_unit_procs(state, guid, :killed_foe, target_guid, source: source)
 
       {_result, state} ->
         state = damage_procs(state, guid, target_guid, source)
@@ -6387,6 +6457,9 @@ defmodule BezgelorWorld.Zone.Instance do
       {:consume_absorb, _target, _amount} = action, state ->
         apply_state_action(state, guid, action)
 
+      {:absorb_hit, _target, _amount, _source} = action, state ->
+        apply_state_action(state, guid, action)
+
       # A creature's or pet's hit on a gathering node lands nothing, and there is nobody to tell.
       {:node_refused, _attacker, _target, _reason}, state ->
         state
@@ -6889,9 +6962,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     # An interrupting CC that got through stops the player's cast.
-    if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
-      do: interrupt_player_cast(state, guid),
-      else: state
+    state =
+      if Enum.any?(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1),
+        do: interrupt_player_cast(state, guid, cc_caster(Map.get(changes, :events, []))),
+        else: state
+
+    # Crowd control from another unit landed or ended: the AMPs that act on it (proc triggers 41, 46, 159,
+    # 197). After the interrupt above, which would otherwise stop the casts these procs start.
+    Enum.reduce(Map.get(changes, :events, []), state, &cc_procs(&2, guid, &1))
   end
 
   # A crowd control on `guid` was taken off before its time (a Tether's anchor destroyed, a Subdue's
@@ -7036,6 +7114,9 @@ defmodule BezgelorWorld.Zone.Instance do
     }
   end
 
+  # The class CC breaks' spell group (`cast_procs/3`, proc trigger 153).
+  @cc_break_group 623
+
   # A player's cast executed (each pulse or phase of it): its procs on casting, which name their spells
   # (Spell.EsperProcs), and, when the cast had an innate cost, its procs on a paid cost (trigger 105,
   # Spell.Procs). Those that count casts (triggers 4 and 6) come with `:cast_executed`.
@@ -7044,8 +7125,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state = fire_player_procs(state, guid, :spell_cast, guid, source: source)
 
-    if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
-      do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
+    state =
+      if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
+        do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
+        else: state
+
+    # A class CC break (Spell4Group 623: Unstoppable Force, Fade Out, Calm, Void Slip, ...) is
+    # "Performing a CC Break" (proc trigger 153).
+    if @cc_break_group in BezgelorData.Store.get_spell4_groups(spell4_id),
+      do: fire_player_procs(state, guid, :cc_break, guid, source: source),
       else: state
   end
 
@@ -7200,8 +7288,40 @@ defmodule BezgelorWorld.Zone.Instance do
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
         |> fire_unit_procs(victim, :took_damage, attacker, source: source)
         |> fire_unit_procs(victim, :hit_taken, attacker, source: source)
+        |> damage_type_procs(attacker, victim, source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)
   end
+
+  # The hit's damage type (`Spell.Caster` puts it on the source): the attacker's procs on dealing damage of
+  # that type (triggers 229-231, direct hits only) and the victim's on taking it (232-234, ticks too).
+  @damage_type_events %{
+    1 => {:dealt_physical, :took_physical},
+    2 => {:dealt_tech, :took_tech},
+    3 => {:dealt_magic, :took_magic}
+  }
+
+  defp damage_type_procs(state, attacker, victim, %{damage_type: type} = source) when type in 1..3 do
+    {dealt, took} = Map.fetch!(@damage_type_events, type)
+
+    state
+    |> dealt_damage_type_procs(attacker, dealt, victim, source)
+    |> fire_unit_procs(victim, took, attacker, source: source)
+  end
+
+  defp damage_type_procs(state, _attacker, _victim, _source), do: state
+
+  # The attacker's half alone: a killing blow sets off no procs of the dead victim.
+  defp dealt_damage_type_procs(state, attacker, victim, %{damage_type: type} = source) when type in 1..3 do
+    {dealt, _took} = Map.fetch!(@damage_type_events, type)
+    dealt_damage_type_procs(state, attacker, dealt, victim, source)
+  end
+
+  defp dealt_damage_type_procs(state, _attacker, _victim, _source), do: state
+
+  defp dealt_damage_type_procs(state, _attacker, _event, _victim, %{periodic: true}), do: state
+
+  defp dealt_damage_type_procs(state, attacker, event, victim, source),
+    do: fire_unit_procs(state, attacker, event, victim, source: source)
 
   # A player's hit also sets off the Esper AMPs on their own triggers (Spell.EsperProcs).
   defp esper_hit_procs(state, attacker, hit, victim, source) do
@@ -7221,6 +7341,14 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, trigger, victim, source: source)
         |> esper_hit_procs(attacker, trigger, victim, source)
+  end
+
+  # A direct attack was deflected: the attacker's procs on its attack being deflected (trigger 52).
+  # A deflected tick of a damage over time sets off none (it does not come through here).
+  defp deflected_procs(state, attacker, victim, source) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, attacker, :attack_deflected, victim, source: source)
   end
 
   defp avoidance_procs(state, victim, attacker, source) do
@@ -7243,11 +7371,52 @@ defmodule BezgelorWorld.Zone.Instance do
   # player has going, to it.
   @cast_result_cc_interrupt 0x101
 
-  defp interrupt_player_cast(state, guid) do
-    update_caster(state, guid, fn caster, unit ->
-      Caster.interrupt(caster, @cast_result_cc_interrupt, unit, now())
-    end)
+  # `by`: the other unit whose interrupt or crowd control it was, or nil (the player's own flight). When a
+  # cast stopped, the player's procs on its cast being interrupted (proc trigger 236) and the
+  # interrupter's on interrupting a foe (206) go off.
+  defp interrupt_player_cast(state, guid, by \\ nil) do
+    {state, stopped} =
+      update_caster_actions(state, guid, fn caster, unit ->
+        Caster.interrupt(caster, @cast_result_cc_interrupt, unit, now())
+      end)
+
+    if is_integer(by) and by != guid and stopped not in [nil, []] do
+      state
+      |> foe_proc(guid, by, :cast_interrupted, nil)
+      |> foe_proc(by, guid, :interrupted_foe, nil)
+    else
+      state
+    end
   end
+
+  # A player's procs on an event with another unit (`other`), when it has a proc that listens.
+  defp foe_proc(state, guid, other, trigger, source) do
+    case state.player_info[guid] do
+      %{auras: auras} when is_integer(other) and map_size(auras) > 0 ->
+        if Procs.watches?(auras, trigger),
+          do: fire_player_procs(state, guid, trigger, other, source: source),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
+  # Did the aura land on the creature (not refused: dead, evading, immune, diminished)?
+  defp creature_holds?(state, guid, aura) do
+    id = Map.get(aura, :effect_unique_id)
+
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{auras: auras} when is_map(auras) and not is_nil(id) ->
+        Enum.any?(Map.values(auras), &(Map.get(&1, :effect_unique_id) == id))
+
+      _ ->
+        false
+    end
+  end
+
+  defp aura_source(aura),
+    do: %{spell4_id: Map.get(aura, :spell4_id, 0), root_spell4_id: Map.get(aura, :root_spell4_id) || 0}
 
   # Dead: cancel casts and charge windows, and drop held keys and queued casts
   # so neither a timer nor a held-key repeat fires after the wake-up.
@@ -7359,7 +7528,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp interrupt_creature_cast(state, guid) do
+  # `by`: the unit whose interrupt it was, or nil. A player's interrupt that stopped a cast sets off its
+  # procs on interrupting a foe (proc trigger 206).
+  defp interrupt_creature_cast(state, guid, by \\ nil) do
     case Map.get(state.creature_casters, guid) do
       nil ->
         state
@@ -7372,7 +7543,9 @@ defmodule BezgelorWorld.Zone.Instance do
             aura_interrupted(state, guid)
 
           {caster, _actions, stopped} ->
-            creature_cast_interrupted(state, guid, caster, stopped)
+            state
+            |> creature_cast_interrupted(guid, caster, stopped)
+            |> foe_proc(by, guid, :interrupted_foe, nil)
         end
     end
   end
@@ -7576,9 +7749,21 @@ defmodule BezgelorWorld.Zone.Instance do
     do: Pets.order(state, owner, {:go_to, point}, now())
 
   # An instant interrupting CC (Spell.AuraEffects): the target's casts stop.
-  defp aura_action(state, _guid, {:interrupt_cast, target}) do
+  defp aura_action(state, guid, {:interrupt_cast, target}) do
     if Map.has_key?(state.player_info, target),
-      do: interrupt_player_cast(state, target),
+      do: interrupt_player_cast(state, target, guid),
+      else: interrupt_creature_cast(state, target, guid)
+  end
+
+  # The unit's own SpellCounter (a dash, Sprint, "Cancel Cast"): a player's casts stop as above,
+  # except the instant casts the server set off that only wait for their execution (the buff a
+  # dash proc started, `Spell.Caster.counter_own/4`); a creature's as an interrupt stops them.
+  defp aura_action(state, _guid, {:interrupt_cast, target, :own_cast}) do
+    if Map.has_key?(state.player_info, target),
+      do:
+        update_caster(state, target, fn caster, unit ->
+          Caster.counter_own(caster, @cast_result_cc_interrupt, unit, now())
+        end),
       else: interrupt_creature_cast(state, target)
   end
 
@@ -7636,13 +7821,20 @@ defmodule BezgelorWorld.Zone.Instance do
     at = now()
     spent = pvp_pool_spent(state, target, amount, &PlayerResources.shield/1)
 
+    before = player_shield(state, target)
+
     state
     |> change_player_resources(target, &PlayerResources.consume_shield(&1, target, amount, at))
     |> absorbed_pvp_hit(target, guid, spent)
+    |> shield_procs(target)
+    |> shield_depleted_procs(target, guid, before)
   end
 
-  defp aura_action(state, _guid, {:heal_shield, target, amount}),
-    do: change_player_resources(state, target, &PlayerResources.heal_shield(&1, target, amount))
+  defp aura_action(state, _guid, {:heal_shield, target, amount}) do
+    state
+    |> change_player_resources(target, &PlayerResources.heal_shield(&1, target, amount))
+    |> shield_procs(target)
+  end
 
   defp aura_action(state, guid, {:resolve_shield_heal, target, {effect, spell4, caster, opts}}) do
     case unit_of(state, target, now()) do
@@ -7669,7 +7861,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp aura_action(state, _guid, {:proxy_pulse, caster, pulse}),
     do: proxy_pulse(state, caster, pulse, now())
 
-  # An attack was avoided (deflected): the victim's procs (51), and a creature
+  # An attack was avoided (deflected): the victim's procs (51), the attacker's (52), and a creature
   # out of combat turns on the player it deflected (designed: a deflected
   # opener still starts the fight; before, the creature ignored it and the
   # player stayed out of combat, its builder resource decaying).
@@ -7695,7 +7887,9 @@ defmodule BezgelorWorld.Zone.Instance do
         _ -> state
       end
 
-    avoidance_procs(state, victim, attacker, source)
+    state
+    |> avoidance_procs(victim, attacker, source)
+    |> deflected_procs(attacker, victim, source)
   end
 
   # An attack glanced: the victim's glance procs (trigger 249).
@@ -7703,6 +7897,16 @@ defmodule BezgelorWorld.Zone.Instance do
     if hit_from_proc?(state, attacker, source),
       do: state,
       else: fire_unit_procs(state, victim, :glanced, attacker, source: source)
+  end
+
+  # A critical direct hit: the victim's procs on taking a critical hit (triggers 146 and 50).
+  defp aura_action(state, _guid, {:took_crit, victim, attacker, source}) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else:
+        state
+        |> fire_unit_procs(victim, :took_crit, attacker, source: source)
+        |> fire_unit_procs(victim, :took_critical_damage, attacker, source: source)
   end
 
   # For an eligible attack start, stealth breaks unless the spell keeps it
@@ -7810,7 +8014,7 @@ defmodule BezgelorWorld.Zone.Instance do
           guid
         )
 
-        state
+        health_procs(state, guid)
       else
         _ -> state
       end
@@ -7859,8 +8063,15 @@ defmodule BezgelorWorld.Zone.Instance do
     entered = MapSet.difference(engaged, state.players_in_combat)
     state = %{state | players_in_combat: engaged}
 
-    # Entering combat stops an out-of-combat sprint (Zone.Mobility).
-    state = Enum.reduce(entered, state, &run_mobility(&2, &1, {:combat, true}))
+    # Entering combat stops an out-of-combat sprint (Zone.Mobility), and sets off the AMPs that act
+    # "Upon entering combat" (proc trigger 57, `Spell.Procs` `@combat_amps`), now that the player counts
+    # as in combat (their buffs last while in combat, Prerequisite 903).
+    state =
+      Enum.reduce(entered, state, fn guid, state ->
+        state
+        |> run_mobility(guid, {:combat, true})
+        |> fire_player_procs(guid, :entered_combat, nil)
+      end)
 
     # Leaving combat: procs 44 (Spell.Procs), the resource decay clock and
     # Sprint mode's sprint.
@@ -7928,7 +8139,11 @@ defmodule BezgelorWorld.Zone.Instance do
           send(connection, {:dash_granted})
         end
 
-        state
+        # An accepted dash (not a knockdown dive) sets off the holder's dash procs
+        # (Spell.Procs trigger 124: Speed Burst, Dash for Heals!, the Hustle item special).
+        if started? and match?({:dash, _}, request),
+          do: fire_player_procs(state, guid, :dashed, nil),
+          else: state
     end
   end
 
@@ -8039,6 +8254,18 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A player (or its pet) killed another player: the killer's procs on killing a player (proc trigger 2,
+  # `Spell.Procs` `@killed_player_amps`). A duel's defeat is no kill.
+  defp killed_player_procs(state, attacker, victim, source) when is_integer(attacker) do
+    killer = Pets.owner(state, attacker) || attacker
+
+    if killer != victim and Map.has_key?(state.player_info, killer),
+      do: fire_player_procs(state, killer, :killed_player, victim, source: source),
+      else: state
+  end
+
+  defp killed_player_procs(state, _attacker, _victim, _source), do: state
+
   # The source :vital_drain ({:vital_share, ...}) is a loss of health that is no hit: it does not
   # dismount, restart the shield's reboot time, wear armor or count as an exchange with a creature.
   defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
@@ -8119,6 +8346,10 @@ defmodule BezgelorWorld.Zone.Instance do
                   state
                   |> player_died(guid, attacker)
                   |> award_killing_blow_charges(attacker, source)
+                  |> killed_player_procs(attacker, guid, source)
+
+                health != entity.health ->
+                  health_procs(state, guid)
 
                 true ->
                   state
@@ -8674,6 +8905,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
+    |> Map.put(:spell_mod_auras, SpellModifications.auras(active_own))
+    # The cast under way, for prerequisite type 191 (0: none).
+    |> Map.put(:casting_spell4_id, Caster.casting_spell4_id(info[:caster]))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
     # The summoning Spell4 of each of the player's pets (a summon's pet switch, Spell.Caster).
     |> Map.put(
@@ -8735,27 +8969,79 @@ defmodule BezgelorWorld.Zone.Instance do
       %{vitals: _} = info ->
         class = Map.get(info.character, :class)
         before = Vital.value(info, @kinetic_energy)
+        focus_before = Vital.value(info, Vital.focus())
         {info, outbound} = PlayerResources.modify_vital(info, guid, vital, delta, class)
         deliver(state, guid, outbound)
         state = put_in(state.player_info[guid], info)
 
-        if Vital.value(info, @kinetic_energy) != before,
-          do: check_builder_watchers(state, guid, info),
-          else: state
+        state =
+          if Vital.value(info, @kinetic_energy) != before,
+            do: check_builder_watchers(state, guid, info),
+            else: state
+
+        focus_procs(state, guid, focus_before, Vital.value(info, Vital.focus()))
 
       nil ->
         state
     end
   end
 
-  defp check_builder_watchers(state, guid, %{character: %{class: 1}, auras: auras} = info)
-       when map_size(auras) > 0 do
+  # Focus changed (a paid cost, a spell, regeneration): the holder's procs on it, trigger 150 on any change and
+  # 152 when it went down (`Spell.Procs`: Fury, Desperation). Only for a player whose auras listen, so the
+  # regeneration tick costs one scan of the auras.
+  #
+  # The regeneration tick (`recheck: true`) also fires 150 when Focus did not change: a player at full Focus
+  # who has just chosen Fury, logged in or been revived holds neither of its buffs until Focus moves, and
+  # Focus does not move for a class that spends none (designed). A buff already on is not cast again
+  # (`Spell.Procs` casts on 150 only what changes something).
+  defp focus_procs(state, guid, before, after_, opts \\ [])
+
+  defp focus_procs(state, guid, same, same, opts) do
+    with true <- Keyword.get(opts, :recheck, false),
+         %{auras: auras} when map_size(auras) > 0 <- state.player_info[guid],
+         true <- Procs.watches?(auras, :focus_changed) do
+      fire_player_procs(state, guid, :focus_changed, nil)
+    else
+      _ -> state
+    end
+  end
+
+  defp focus_procs(state, guid, before, after_, _opts) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        state =
+          if Procs.watches?(auras, :focus_changed),
+            do: fire_player_procs(state, guid, :focus_changed, nil),
+            else: state
+
+        if after_ < before and Procs.watches?(state.player_info[guid].auras, :focus_spent),
+          do: fire_player_procs(state, guid, :focus_spent, nil),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
+  # The Warrior's Kinetic Energy, the Engineer's Volatility and the Medic's Actuators (In Flux) also change
+  # outside a spell (drain, regeneration): their range buffs follow them here.
+  defp check_builder_watchers(state, guid, %{character: %{class: class}, auras: auras} = info)
+       when class in [1, 2, 4] and map_size(auras) > 0 do
     if Procs.watches_vital_changes?(auras) do
-      # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive.
+      # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive; the range buffs
+      # check the resource and their own buff.
+      # The max properties too: a percent condition (prerequisite 71, Radiate at full Kinetic
+      # Energy) divides by the resource's max property.
+      properties =
+        case state.entities[guid] do
+          %Entity{} = entity -> entity |> player_combat_properties(info, now()) |> elem(3)
+          _ -> %{}
+        end
+
       met? = fn prerequisite, holder, _other ->
         at = now()
         active = for {_id, aura} <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
-        unit = %{guid: guid, class: 1, vitals: info.vitals, auras: active}
+        unit = %{guid: guid, class: class, vitals: info.vitals, auras: active, properties: properties}
         holder == guid and BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
       end
 
@@ -8792,12 +9078,131 @@ defmodule BezgelorWorld.Zone.Instance do
 
           {info, outbound} ->
             deliver(state, guid, outbound)
-            put_in(state.player_info[guid], info)
+            state |> put_in([Access.key(:player_info), guid], info) |> shield_procs(guid)
         end
 
       _, state ->
         state
     end)
+  end
+
+  # The player's shield changed (a hit on it, a shield heal, its regeneration): the AMPs that hold a
+  # buff while the shield is up check it again (proc trigger 154, `Spell.Procs` `@shield_amps`).
+  defp shield_procs(state, guid) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches_shield_changes?(auras),
+          do: fire_player_procs(state, guid, :shield_changed, nil),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
+  # A hit took the player's last shield: its procs on the shield breaking (proc trigger 115, `Spell.Procs`
+  # `@shield_depleted_amps`); the other unit is the attacker.
+  defp shield_depleted_procs(state, target, attacker, before) when before > 0 do
+    if player_shield(state, target) == 0,
+      do: fire_player_procs(state, target, :shield_depleted, attacker),
+      else: state
+  end
+
+  defp shield_depleted_procs(state, _target, _attacker, _before), do: state
+
+  defp player_shield(state, guid) do
+    case state.player_info[guid] do
+      %{} = info -> PlayerResources.shield(info)
+      _ -> 0
+    end
+  end
+
+  # A player's cast put a lasting effect on a player (itself included): the caster's procs on trigger
+  # 23, which name the effect's spell (Flame Armor and Frost Armor on the Spellslinger's absorbs,
+  # `Spell.Procs` `@buff_amps`). Only once the aura is really on the target.
+  defp buff_procs(state, caster, target, aura) do
+    with %{auras: auras} when map_size(auras) > 0 <- state.player_info[caster],
+         true <- Procs.watches?(auras, :buffed),
+         %{auras: held} <- state.player_info[target],
+         true <- Map.has_key?(held, aura.effect_unique_id) do
+      fire_player_procs(state, caster, :buffed, target,
+        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
+      )
+    else
+      _ -> state
+    end
+  end
+
+  # The player gained an aura (any caster, itself too): its procs on that (`Spell.Procs` trigger 29, the aura's
+  # spell as the source; Void Stone on the Void Slip and Gather Focus buffs).
+  defp aura_gained_procs(state, caster, target, aura) do
+    with %{auras: held} when map_size(held) > 0 <- state.player_info[target],
+         true <- Map.has_key?(held, aura.effect_unique_id),
+         true <- Procs.watches?(held, :aura_gained) do
+      fire_player_procs(state, target, :aura_gained, caster,
+        source: %{spell4_id: aura.spell4_id, root_spell4_id: Map.get(aura, :root_spell4_id, 0)}
+      )
+    else
+      _ -> state
+    end
+  end
+
+  # Crowd control from another unit on the player (`Spell.Procs` triggers 41 and 46 for the states that
+  # interrupt, 159 for a Root, 197 for a Snare; the other unit is the CC's caster). A state the player
+  # put on itself (a vehicle's Disable) is not crowd control done to it.
+  @cc_root 2
+  @cc_snare 21
+
+  # The unit whose interrupting crowd control just landed (`player_aura_changes/4` events), or nil.
+  defp cc_caster(events) do
+    Enum.find_value(events, fn
+      {:added, %{cc_state: cc, caster_guid: caster}} when is_integer(cc) ->
+        if BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: caster
+
+      _ ->
+        nil
+    end)
+  end
+
+  defp cc_procs(state, guid, {:added, %{cc_state: cc, caster_guid: caster} = aura})
+       when is_integer(cc) and caster != guid do
+    state
+    |> cc_proc(BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), guid, :crowd_controlled, caster)
+    |> cc_proc(cc == @cc_root, guid, :rooted, caster)
+    |> cc_proc(cc == @cc_snare, guid, :snared, caster)
+    |> then(&if(cc == @cc_stun, do: foe_proc(&1, caster, guid, :stunned_foe, aura_source(aura)), else: &1))
+  end
+
+  defp cc_procs(state, guid, {:removed, %{cc_state: cc, caster_guid: caster}, _reason})
+       when is_integer(cc) and caster != guid,
+       do: cc_proc(state, BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), guid, :crowd_control_ended, caster)
+
+  defp cc_procs(state, _guid, _event), do: state
+
+  defp cc_proc(state, true, guid, trigger, caster) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches?(auras, trigger), do: fire_player_procs(state, guid, trigger, caster), else: state
+
+      _ ->
+        state
+    end
+  end
+
+  defp cc_proc(state, false, _guid, _trigger, _caster), do: state
+
+  # The player's health changed (a hit, a heal, its regeneration) and it is still alive: the AMPs that
+  # act on a health threshold check it again (proc trigger 40, `Spell.Procs` `@health_amps`).
+  defp health_procs(state, guid) do
+    case state.player_info[guid] do
+      %{auras: auras} when map_size(auras) > 0 ->
+        if Procs.watches_health_changes?(auras),
+          do: fire_player_procs(state, guid, :health_changed, nil),
+          else: state
+
+      _ ->
+        state
+    end
   end
 
   # Send zone output to all players, the holder, or all other players.
@@ -8832,6 +9237,7 @@ defmodule BezgelorWorld.Zone.Instance do
         state
       else
         in_combat? = MapSet.member?(state.players_in_combat, guid)
+        focus_before = Vital.value(info, Vital.focus())
 
         {info, outbound} =
           PlayerResources.regen(
@@ -8846,7 +9252,9 @@ defmodule BezgelorWorld.Zone.Instance do
         state = put_in(state.player_info[guid], info)
         # Passive drain can cross the cutoff. Recheck even without a delta
         # when Overdrive has just ended at zero energy.
-        check_builder_watchers(state, guid, info)
+        state
+        |> check_builder_watchers(guid, info)
+        |> focus_procs(guid, focus_before, Vital.value(info, Vital.focus()), recheck: true)
       end
     end)
   end
@@ -8877,7 +9285,7 @@ defmodule BezgelorWorld.Zone.Instance do
           guid
         )
 
-        state
+        if health != entity.health, do: health_procs(state, guid), else: state
 
       _ ->
         state
