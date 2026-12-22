@@ -904,7 +904,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # A player whose client is no longer shown the creature drops off (BezgelorWorld.Sight): out of
     # view range, or kept from them; so does one in a plane it does not see. A stealthed player does
     # not: the creature goes on fighting them and swings at them, and the hit breaks their stealth
-    # by the existing trigger 16 rule (Stealth On casts "Cancel Stealth for Assassin" 72838).
+    # unless its row holds through damage (Spell.AuraEffects, Stealth).
     # Tactical Retreat, "Clear Aggro" and "Gadget - Vanish" drop threat or combat of their own.
     live = live_players(c, players, position)
 

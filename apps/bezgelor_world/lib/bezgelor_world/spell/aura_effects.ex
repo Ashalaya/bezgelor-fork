@@ -41,7 +41,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       Counter". `Spell.Caster` leaves an immune unit out of every row of such a spell from
       other casters. The client builds nothing for the type (its effect factory takes the
       default case): designed reading of the columns, from the names.
-    * Stealth (83): `stealth: true`.
+    * Stealth (83): `stealth: true`, and `breaks_on_damage` when dataBits02 is 0: a hit that
+      takes health from a player ends it (`Zone.Instance`). 1 holds through damage: Stealth On
+      38784 has a row of each, 83834 (0) without the Assassin AMP 59389 and 95774 (1) with it
+      ("taking damage will no longer break you out of Stealth"); Tactical Retreat's 38913
+      ("Prevents damage taken from breaking Stealth") and Clone Stealth 61259 ("damage does not
+      break Stealth") have 1; Concealment Seal 31473 has 0, and the one text of a "concealing
+      sigil" (221029, matched by name) says "taking damage will remove you from stealth".
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
       float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * ReputationModify (37), lasting: `reputation_override` `{faction, amount}` (players:
@@ -603,8 +609,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # Stealth (83): `stealth: true`. Stealth by itself keeps a player out of a fight starting only
   # (GitHub #2509); "Gadget - Vanish" 52608 also drops combat, by its own text.
+  # dataBits02 is whether it holds through damage (the moduledoc).
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc) do
-    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
+    stealth = %{stealth: true, breaks_on_damage: Map.get(effect, :dataBits02, 0) == 0}
+    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, stealth)
 
     if spell4.id in @drops_combat_spells,
       do: add_action(acc, {:threat, :all, t.unit.guid, :drop}),
