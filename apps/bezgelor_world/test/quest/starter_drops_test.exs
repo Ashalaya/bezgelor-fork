@@ -144,11 +144,11 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       assert QuestLog.quest_state(log, @quest) in [1, 2]
     end
 
-    test "without the item the quest still needs a giver" do
-      assert {:error, :no_quest_giver} =
+    test "without the item the quest still needs its call (it has no giver)" do
+      assert {:error, :no_call} =
                QuestLog.accept(QuestLog.new(), @quest, ctx(%{holds_item?: fn _ -> false end}))
 
-      assert {:error, :no_quest_giver} =
+      assert {:error, :no_call} =
                QuestLog.accept(QuestLog.new(), @quest, ctx(%{holds_item?: fn _ -> false end}))
     end
 

@@ -300,6 +300,9 @@ defmodule BezgelorWorld.Spell.Auras do
 
   `stacks: n` subtracts that many stacks per selected application, removing
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
+
+  `keep: ids` leaves the auras with these effect unique ids alone: what the removing cast itself has just
+  put on the unit.
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
@@ -312,6 +315,9 @@ defmodule BezgelorWorld.Spell.Auras do
       else
         selected
       end
+
+    keep = Keyword.get(opts, :keep, [])
+    selected = Enum.reject(selected, &(&1.effect_unique_id in keep))
 
     selected =
       case Keyword.get(opts, :limit) do
@@ -516,15 +522,6 @@ defmodule BezgelorWorld.Spell.Auras do
     |> Enum.max_by(&Map.get(&1, :applied_at, 0), fn -> %{planes: @default_planes} end)
     |> Map.fetch!(:planes)
   end
-
-  @doc """
-  Is a unit whose planes are `subject` seen by one whose planes are `viewer` (`planes/1`)? When
-  a plane the viewer sees is one the subject is seen in: a creature in plane 1 does not see a player in the
-  Void (Void Slip, plane 4), a boss added to the Void (5) sees both.
-  """
-  @spec seen_by?({non_neg_integer(), non_neg_integer()}, {non_neg_integer(), non_neg_integer()}) ::
-          boolean()
-  def seen_by?({seen_in, _}, {_, sees}), do: Bitwise.band(seen_in, sees) != 0
 
   @doc "Do the auras keep creatures from starting a fight with their holder (AggroImmune)?"
   @spec aggro_immune?(t()) :: boolean()

@@ -29,6 +29,13 @@ defmodule BezgelorWorld.Script do
       use BezgelorWorld.Script, public_event: 169       # NF IPublicEventScript
       use BezgelorWorld.Script, player: :all            # NF IPlayerScript
 
+  A creature script's range is a sphere about the unit's position, looked at every creature tick
+  (250 ms). `range_height: h` puts the sphere's centre `h` m above the unit's position, for a unit
+  whose model is drawn above its origin (a floating crystal). `sweep: true` also fires
+  `on_enter_range` for a player whose movement between two position updates passed through the
+  sphere (`BezgelorWorld.Zone.SpeedPads.crossed_sphere?/4`), so a player who flies through a small
+  unit between two ticks still touches it; the player then leaves the range at the next tick.
+
   A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
   binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
   step's unit, a walk into its marker) do not do those objectives; only the script's
@@ -264,7 +271,8 @@ defmodule BezgelorWorld.Script do
   end
 
   @doc false
-  # The binding from `use` options: %{type, ids, kind, range, name, objectives}.
+  # The binding from `use` options:
+  # %{type, ids, kind, range, range_height, sweep, name, objectives}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -286,6 +294,8 @@ defmodule BezgelorWorld.Script do
       ids: ids,
       kind: Keyword.get(opts, :kind, type),
       range: Keyword.get(opts, :range),
+      range_height: Keyword.get(opts, :range_height, 0.0) / 1,
+      sweep: Keyword.get(opts, :sweep, false) == true,
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
       objectives: List.wrap(Keyword.get(opts, :objectives, []))
     }
