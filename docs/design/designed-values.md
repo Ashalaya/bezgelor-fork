@@ -6103,8 +6103,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
     yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,
     is left out: its row (53030, "Personal") is an object, and the client did not move it.
-  - Swordmaiden Demetra's dying words (306327) are not said: a record's lines are said by creature id, which finds
-    living units only.
+  - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
