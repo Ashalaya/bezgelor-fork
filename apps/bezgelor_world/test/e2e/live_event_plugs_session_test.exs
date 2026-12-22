@@ -10,6 +10,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   import BezgelorWorld.GroupRun, only: [change_world: 1, chat: 2, player: 6]
   import BezgelorWorld.LivePlugWire
 
+  alias BezgelorCore.EntityId
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
   alias BezgelorWorld.Zone.InstanceSupervisor
@@ -20,6 +21,21 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   @thayd {51, 4408, {3717.6, -837.912, -1638.79}}
   @illium "!teleport coordinates -3485 -884 -991 22"
   @back "!teleport coordinates 3717 -837 -1638 51"
+
+  # The place a snow bed takes, and the free one beside the road (docs/design/live-events.md).
+  @bed {3700.5, -843.0, -1690.5}
+  @beside {3702.5, -843.0, -1690.5}
+  @free {3718.5, -843.03, -1685.5}
+  @spots %{
+    "cell" => 2,
+    "sockets" => %{
+      "1976" => %{
+        "flags" => 63,
+        "targets" => [Tuple.to_list(@free)],
+        "places" => [[-846, 1850, 1850, -844.0, -842.5, 0]]
+      }
+    }
+  }
 
   @thayd_rows [{1970, 3242, 62}, {1976, 3245, 63}]
   @illium_rows [{2293, 3244, 62}]
@@ -59,19 +75,22 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
       :sys.get_state(pid, 300_000)
     end
 
-    put_rows(%{
-      "winterfest" => [
-        row(51, 1976, 3245, 63, {3520, -1760, 3776, -1568}),
-        row(51, 1970, 3242, 62, {3776, -1728, 4000, -1504}),
-        row(22, 2293, 3244, 62, {-3552, -1088, -3392, -896})
-      ]
-    })
+    put_rows(
+      %{
+        "winterfest" => [
+          row(51, 1976, 3245, 63, {3520, -1760, 3776, -1568}),
+          row(51, 1970, 3242, 62, {3776, -1728, 4000, -1504}),
+          row(22, 2293, 3244, 62, {-3552, -1088, -3392, -896})
+        ]
+      },
+      @spots
+    )
 
     :ok = LiveEvents.override("winterfest", :on)
   end
 
   defp row(world, socket, plug, flags, area),
-    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area}
+    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area, units: []}
 
   # Log in up to the last packet of the map entry; the client has not said it is loaded yet.
   defp login(port, p) do
@@ -117,6 +136,34 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {client, inbox} = TestClient.collect(client, 1_500)
     {TestClient.clear(client), plugs(inbox, known)}
   end
+
+  # A GM's move within the city, up to its loading screen.
+  defp go(client, {x, y, z}) do
+    client = client |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} 51")
+    {client, _} = TestClient.expect(client, :server_loading_screen, 30_000)
+    {client, _} = TestClient.collect(client, 1_000)
+    TestClient.clear(client)
+  end
+
+  # Where the city's zone has the player.
+  defp standing(p) do
+    {:ok, pid} = InstanceSupervisor.get_or_start_instance(51, 1)
+    :sys.get_state(pid, 60_000).entities[EntityId.player(p.character.id)].position
+  end
+
+  # ServerChangeWorld: world 15 bits, then x, y, z.
+  defp change_position(data) do
+    bits = data |> :binary.decode_unsigned(:little) |> Bitwise.bsr(15)
+
+    for i <- 0..2 do
+      <<value::float-32>> = <<Bitwise.bsr(bits, 32 * i)::32>>
+      value
+    end
+    |> List.to_tuple()
+  end
+
+  defp near?({ax, ay, az}, {bx, by, bz}),
+    do: abs(ax - bx) < 0.1 and abs(ay - by) < 0.1 and abs(az - bz) < 0.1
 
   defp ups(plugs), do: Enum.sort(for {:up, _guid, row} <- plugs, do: row)
   defp guids(plugs), do: Enum.sort(for {:up, guid, _row} <- plugs, do: guid)
@@ -189,7 +236,34 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {b, with_entry, later} = port |> login(two) |> entry()
     assert {ups(with_entry), later} == {@thayd_rows, []}
 
-    TestClient.close(a)
-    TestClient.close(b)
+    # A login whose saved place a snow bed has taken: the map entry itself is at the free place.
+    three = player("plug", 3, 1, 50, 167, at: {51, 4408, @bed})
+    client = login(port, three)
+    {client, change} = TestClient.expect(client, :server_change_world, 60_000)
+    assert near?(change_position(change), @free)
+    {c, with_entry, later} = entry(client)
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+    assert near?(standing(three), @free)
+
+    # The event begins with one player on that place and one beside it: the one is taken off it
+    # behind the loading screen of a move within the world, and has its plugs; the other stays.
+    :ok = LiveEvents.override("winterfest", :off)
+    c = go(c, @bed)
+    b = go(b, @beside)
+    assert near?(standing(three), @bed)
+    assert near?(standing(two), @beside)
+
+    :ok = LiveEvents.override("winterfest", :on)
+    {c, inbox} = TestClient.collect(c, 2_000)
+    assert Enum.count(inbox, &match?({:server_loading_screen, _}, &1)) == 1
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(three), @free)
+
+    {b, inbox} = TestClient.collect(b, 500)
+    refute Enum.any?(inbox, &match?({:server_loading_screen, _}, &1))
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(two), @beside)
+
+    for client <- [a, b, c], do: TestClient.close(client)
   end
 end

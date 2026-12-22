@@ -9,7 +9,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.{ClientOracle, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.LiveEvents.Plugs
+  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
   alias BezgelorWorld.LivePlugWire
 
   # The capital and the map its plugs are cut from.
@@ -25,10 +25,12 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
     "basis" => "a test"
   }
 
-  defp file do
+  defp file, do: read("designed_live_event_plugs.json")
+
+  defp read(name) do
     :bezgelor_data
     |> :code.priv_dir()
-    |> Path.join("data/designed_live_event_plugs.json")
+    |> Path.join("data/" <> name)
     |> File.read!()
     |> Jason.decode!()
   end
@@ -57,6 +59,111 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
         row <- rows do
       assert {:ok, world} = Store.get(:worlds, row.plug_id), "no World row #{row.plug_id}"
       assert {world.type, world.assetPath} == {4, @maps[world_id]}, inspect(row)
+    end
+  end
+
+  # Not in this release: their units must move first (docs/design/live-events.md, "The city plugs").
+  @undecorated [1972, 1973, 1977, 2294, 2297, 2299, 2302]
+
+  test "no committed row is for a district whose people the plug would bury" do
+    sockets =
+      for {_e, worlds} <- elem(Plugs.parse(file()), 0),
+          {_w, rows} <- worlds,
+          r <- rows,
+          do: r.socket_id
+
+    assert sockets != []
+    assert sockets -- @undecorated == sockets
+  end
+
+  test "each unit a committed row names is one unit of that event in that world, named once" do
+    rows =
+      for {event, worlds} <- elem(Plugs.parse(file()), 0),
+          {w, rows} <- worlds,
+          r <- rows,
+          do: {event, w, r}
+
+    named = for {event, world, row} <- rows, unit <- row.units, do: {event, world, unit}
+    assert named != []
+    assert Enum.uniq_by(named, fn {_, world, u} -> {world, u.creature_id, u.at} end) == named
+
+    for {event, world, unit} <- named do
+      defs =
+        for d <- read("designed_live_event_spawns.json")["events"][event]["spawns"],
+            d["world_id"] == world,
+            do: d
+
+      assert [_one] =
+               Enum.filter(
+                 defs,
+                 &Plugs.unit?(unit, %{creature_id: &1["creature_id"], position: &1["position"]})
+               ),
+             "#{inspect(unit)} is not one row of #{event} in world #{world}"
+    end
+  end
+
+  test "every committed row has its safe spots, worked out for its flags, and none leads into another place" do
+    spots = SafeSpots.parse(read("designed_live_event_safe_spots.json"))
+
+    rows =
+      for {_e, worlds} <- elem(Plugs.parse(file()), 0), {_w, rows} <- worlds, r <- rows, do: r
+
+    assert rows != []
+
+    for %{socket_id: socket, flags: flags, area: {x0, z0, x1, z1}} <- rows do
+      assert %{flags: ^flags, places: places} = spots.sockets[socket],
+             "socket #{socket} has no list for flags #{flags}"
+
+      assert places != %{}
+
+      for {{ix, iz}, bands} <- places, {low, high, {x, y, z}} <- bands do
+        assert low < high
+
+        assert ix * spots.cell >= x0 - spots.cell and ix * spots.cell < x1 and
+                 iz * spots.cell >= z0 - spots.cell and iz * spots.cell < z1
+
+        other =
+          for {l, h, _} <- places[{floor(x / spots.cell), floor(z / spots.cell)}] || [],
+              y >= l and y <= h,
+              do: 1
+
+        assert other == [], "socket #{socket}: #{inspect({x, y, z})} is itself a listed place"
+      end
+    end
+  end
+
+  test "a unit in the way: moved, gone, or the row is refused" do
+    at = [3700.0, -842.0, -1650.0]
+
+    defs =
+      for {id, p} <- [{1, at}, {1, [3700.2, -842.0, -1650.0]}, {2, at}],
+          do: %{creature_id: id, position: p, rotation: [1.0, 0.0, 0.0]}
+
+    row = fn unit ->
+      parse([Map.put(@good, "units", [Map.merge(%{"creature_id" => 1, "at" => at}, unit)])])
+    end
+
+    {%{"winterfest" => %{51 => moved}}, []} = row.(%{"to" => [3701, -842, -1651]})
+
+    assert [%{position: [3701, -842, -1651], rotation: [1.0, 0.0, 0.0]} | rest] =
+             Plugs.place(defs, moved)
+
+    assert rest == tl(defs)
+
+    {%{"winterfest" => %{51 => gone}}, []} = row.(%{"gone" => true})
+    assert Plugs.place(defs, gone) == tl(defs)
+    assert Plugs.place(defs, []) == defs
+
+    for bad <- [
+          %{},
+          %{"gone" => false},
+          %{"gone" => true, "to" => at},
+          %{"to" => [1, 2]},
+          %{"at" => nil, "gone" => true}
+        ] do
+      assert {rows, [error]} = row.(bad), "#{inspect(bad)} passes"
+      assert rows == %{}
+      assert error =~ "unit"
     end
   end
 

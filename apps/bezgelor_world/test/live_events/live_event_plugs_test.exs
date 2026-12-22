@@ -36,7 +36,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
   end
 
   defp row(world, socket, plug, flags, area),
-    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area}
+    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area, units: []}
 
   @rows [{1970, 3242, 62}, {1976, 3245, 63}]
 
@@ -49,6 +49,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
         relay = fn relay ->
           receive do
             {:sent, op, data, verdict} -> send(test, {tag, op, data, verdict})
+            {:teleport_to, location} -> send(test, {tag, :moved, location})
             _ -> :ok
           end
 
@@ -214,6 +215,92 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
     assert downs(plugs(sent(:home, 500), guids(home))) == guids(home)
     assert plugs(sent(:other, 0), guids(home)) == []
     assert plugs(sent(:instance, 0), guids(home)) == []
+  end
+
+  describe "somebody who stands where a plug puts something solid" do
+    # One listed place: the cell of 2 m at x 3700..3702, z -1650..-1648, for feet at -1 to 0.5.
+    @spot {3718.5, 0.0, -1685.5}
+    @in_the_bed {3700.5, 0.0, -1649.0}
+    @beside_it {3702.5, 0.0, -1649.0}
+
+    defp spots(flags),
+      do: %{
+        "cell" => 2,
+        "sockets" => %{
+          "1976" => %{
+            "flags" => flags,
+            "targets" => [Tuple.to_list(@spot)],
+            "places" => [[-825, 1850, 1850, -1.0, 0.5, 0]]
+          }
+        }
+      }
+
+    defp bed(world, flags),
+      do:
+        put_rows(
+          %{@event => [row(world, 1976, 3245, 63, {3520, -1760, 3776, -1568})]},
+          spots(flags)
+        )
+
+    test "is taken to the free place when the event begins, before the plug comes; who stands beside it stays",
+         %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      enter(zone, client(:in), id: 7_731, position: @in_the_bed)
+      enter(zone, client(:beside), id: 7_732, position: @beside_it)
+      Process.sleep(300)
+      refute_received {:in, :moved, _}
+
+      :ok = LiveEvents.override(@event, :on)
+      assert_receive {:in, :moved, %{world_id: ^world, position: @spot}}, 1_000
+      assert ups(plugs(sent(:in, 500))) == [{1976, 3245, 63}]
+      # The other one had its plugs, so its place was looked at too.
+      assert ups(plugs(sent(:beside, 0))) == [{1976, 3245, 63}]
+      refute_received {:beside, :moved, _}
+      refute_received {:in, :moved, _}
+
+      # Nobody is moved when it ends.
+      :ok = LiveEvents.override(@event, :off)
+      Process.sleep(1_500)
+      refute_received {:in, :moved, _}
+      refute_received {:beside, :moved, _}
+    end
+
+    test "stays where a list was worked out for other flags than the plug's row has", %{
+      world: world
+    } do
+      bed(world, 62)
+      zone = start_zone(world_id: world)
+      enter(zone, client(:in), position: @in_the_bed)
+      :ok = LiveEvents.override(@event, :on)
+      assert ups(plugs(sent(:in, 500))) == [{1976, 3245, 63}]
+      refute_received {:in, :moved, _}
+    end
+
+    test "logs in, or comes from elsewhere, at the free place, only while the event is on", %{
+      world: world
+    } do
+      bed(world, 63)
+      saved = %{world_id: world, zone_id: 1, position: @in_the_bed, rotation: {0.0, 0.0, 0.0}}
+      come = &elem(BezgelorWorld.Instances.destination(%{}, &1), 1).position
+      login = &elem(BezgelorWorld.Instances.login_spawn(%{id: 1, name: "One"}, &1), 0).position
+
+      assert {login.(saved), come.(saved)} == {@in_the_bed, @in_the_bed}
+      :ok = LiveEvents.override(@event, :on)
+      assert {login.(saved), come.(saved)} == {@spot, @spot}
+
+      for place <- [@beside_it, {3700.5, 1.0, -1649.0}, {3700.5, 0.0, -1650.5}] do
+        beside = %{saved | position: place}
+        assert {login.(beside), come.(beside)} == {place, place}
+      end
+
+      # A GM goes where the command says; another world has no such place.
+      assert come.(Map.put(saved, :source, :gm)) == @in_the_bed
+      assert login.(%{saved | world_id: world + 1}) == @in_the_bed
+
+      :ok = LiveEvents.override(@event, :off)
+      assert {login.(saved), come.(saved)} == {@in_the_bed, @in_the_bed}
+    end
   end
 
   test "only the event that owns the rows brings them", %{world: world} do

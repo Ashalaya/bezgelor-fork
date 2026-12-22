@@ -8,6 +8,7 @@ defmodule BezgelorWorld.LivePlugWire do
   import ExUnit.Callbacks, only: [on_exit: 1]
 
   alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.LiveEvents.SafeSpots
 
   @plug_type 15
 
@@ -46,14 +47,22 @@ defmodule BezgelorWorld.LivePlugWire do
          {bits >>> 38 &&& 0x3FFF, bits >>> 52 &&& 0x7FFF, bits >>> 67 &&& 0x3F}}
   end
 
-  @doc "`{event id => [row]}` instead of the committed plugs, until the test ends."
-  def put_rows(events) do
+  @doc """
+  `{event id => [row]}` instead of the committed plugs, until the test ends, and `spots` (a decoded
+  `designed_live_event_safe_spots.json`) instead of the committed safe spots: none unless given.
+  """
+  def put_rows(events, spots \\ %{}) do
     _ = LiveEvents.definitions()
     key = {LiveEvents, :data}
     before = :persistent_term.get(key)
 
     by_world = Map.new(events, fn {id, rows} -> {id, Enum.group_by(rows, & &1.world_id)} end)
-    :persistent_term.put(key, Map.put(before, :plugs, by_world))
+
+    :persistent_term.put(
+      key,
+      Map.merge(before, %{plugs: by_world, safe_spots: SafeSpots.parse(spots)})
+    )
+
     on_exit(fn -> :persistent_term.put(key, before) end)
   end
 
