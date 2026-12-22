@@ -112,6 +112,14 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     Enum.find_value(pending, fn {id, cast} -> if cast[:csi] == :waiting, do: id end)
   end
 
+  # Is the player where the intro's skip puts a group, by the barn?
+  defp put_down?(zone, guid) do
+    case Instance.player_position(zone, guid) do
+      {x, y, z} -> abs(x + 2521.49) < 1 and abs(y + 929.28) < 1 and abs(z + 1225.30) < 1
+      _ -> false
+    end
+  end
+
   # Where the script sent players, oldest first: `{who, position}`.
   defp pushes(zone), do: for({_, {:push, who, position}} <- actions(zone), do: {who, position})
 
@@ -204,6 +212,40 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> not running?(zone, 418) end, 4_000), "the intro did not end at Vesna"
       assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
       assert eventually(fn -> event(zone, 419).vote == %{id: 45, votes: 0} end, 8_000), "the first vote did not open"
+    end
+
+    # The instance's start is in the drop ship, which flies on over the barn for the whole run: a client that has not
+    # loaded it yet lets the player fall, and only the intro holds it. (On its loop: Spline2 4643, 100 m above the ground.)
+    test "a player who comes back, or joins, after the intro is put down by the barn, not left in the flying drop ship" do
+      zone = adventure_zone()
+      player = join(zone)
+      activity(zone, {:stop, 418, :success})
+      assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
+
+      in_ship = {-2498.0, -831.5, -1262.6}
+      Instance.remove_entity(zone, player)
+      ^player = join(zone, in_ship)
+      assert eventually(fn -> put_down?(zone, player) end, 3_000), "the player who came back was left in the air"
+
+      # (as often as it comes back, and a new member of the group)
+      Instance.remove_entity(zone, player)
+      ^player = join(zone, in_ship)
+      assert eventually(fn -> put_down?(zone, player) end, 3_000), "the player who came back again was left in the air"
+
+      other = join(zone, in_ship, id: 9_716)
+      assert eventually(fn -> put_down?(zone, other) end, 3_000), "the new member was left in the air"
+    end
+
+    test "a player who enters the world by the blimp of Jailbreak, as high up as the drop ship, stays there" do
+      zone = adventure_zone()
+      join(zone)
+      activity(zone, {:stop, 418, :success})
+      assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
+
+      at = {-2640.0, -826.0, -1745.0}
+      other = join(zone, at, id: 9_717)
+      Process.sleep(1_000)
+      assert Instance.player_position(zone, other) == at
     end
   end
 
