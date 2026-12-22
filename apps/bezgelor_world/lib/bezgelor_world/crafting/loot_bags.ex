@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   reference (archived Jabbithole pages: the Quaint and Adventurer's Furniture Sets, the Feretory of
   Fascinating Furnishings), derived (the Train Sets, the Shardspire unlock) or a guess (the Housing Decor Bag,
   the Outdoor Furniture Set, the Collection of Capital Chattel, the Spring bags) (designed-values.md, "Loot
-  bags").
+  bags"). The same list holds the Expedition Supplies (loot bags of decor and dyes, 55396-55398 and their later
+  rows 92630-92632): one item per open, weighted by the archived Jabbithole pages' records.
 
   Listed: two Daily Rewards bags whose contents follow the opener's level (`level_bag/1`, `for_level/2`). The
   Plump Purse (84942, "A bag of money!", from login day 17) gives 125 x level squared copper, a hundred kills
@@ -432,7 +433,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   end
 
   @doc """
-  A housing decor chest (Item2Type 451) with a source: `chest: %{open, contents, account_items}` from
+  A housing decor chest (Item2Type 451), or an Expedition Supplies bag, with a source:
+  `chest: %{open, contents, account_items}` from
   `priv/data/decor_chests.json` (`tools/housing/decor_chests.py`), or nil for a chest with none, which stays
   shut. `open_chest/2` says what one opening gives.
   """

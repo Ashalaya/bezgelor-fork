@@ -757,7 +757,8 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
-  What housing decor chest `item_id` (Item2Type 451) gives when opened, or nil when it has no source:
+  What housing decor chest `item_id` (Item2Type 451), or Expedition Supplies bag, gives when opened, or nil
+  when it has no source:
   `%{open: :all | :one, picks: pos_integer(), contents: [{item_id, n}], account_items: [account_item_id]}`.
   With `open: :all` every item comes, `n` of each; with `:one` `picks` different items, `n` their weights.
   `priv/data/decor_chests.json`,

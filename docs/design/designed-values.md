@@ -13949,6 +13949,21 @@ Nexus Survival Kit, had been salvaged into materials).
   Where: `Crafting.LootBags.decor_chest/1` and `open_chest/2`,
   `Crafting.Salvage`. Status: contents reference, derived or guess as above;
   the noise rule designed; to the bags after the client's crate flow.
+- **The Expedition Supplies give one decor or dye item per open, weighted as
+  their archived pages recorded.** Basic, Improved and Premier Expedition
+  Supplies (55396-55398, Item2Type 449, empty tooltips) were refused; no reward
+  hands them out today. Jabbithole saw them as Shiphand Supplies, and their
+  archived pages' "Contains" lists record decor, dyes, and runes and AMPs of
+  the systems before the client's (retired, flag 0x4000). They open as grab
+  bags in `decor_chests.json` (`tools/housing/decor_chests.py`): one item per
+  open, weighted by its recorded count, from the live decor, FABkit and dye
+  rows (46, 107 and 151 items). The Improved and Premier pages list only their
+  250 most recorded items. The later rows 92630-92632, with the same name,
+  quality, power level and empty tooltip, give their namesakes' lists
+  (derived). How many items one opening gave is not recorded; one is our
+  number. Where: `Crafting.LootBags.decor_chest/1` and `open_chest/2`,
+  `Crafting.Salvage`. Status: items and weights reference (archived Jabbithole
+  pages); one item per open a designed guess.
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at
