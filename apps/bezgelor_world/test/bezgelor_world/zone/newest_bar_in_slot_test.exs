@@ -1,15 +1,27 @@
+defmodule BezgelorWorld.Zone.NewestBarInSlotTest.TakeOff do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:take_off, {player, spell4_id}, _ctx), do: [{:remove_aura, player, spell4_id}]
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @moduledoc """
   Two lasting ActionBarSet effects in one bar slot: the client shows the bar it was sent last, so a press
   of a button is read from that bar (`PlayerAuras.shown_bar/2`), whatever the order of the auras' ids. The
   bars are "Project Fears" (26722, set 138, four buttons) and "Instruct XAS" (26544, set 131, three), both
   in the floating slot (7).
+
+  Two that a player can meet: the uniform of Dicey Deliveries (76240, set 1574) and the Snowblower Power Suit
+  of Snowblower Stoppage (80397, set 1646 for an Exile), both Winterfest dailies of Thayd.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Spell.PlayerProperties
-  alias BezgelorWorld.Zone.PlayerAuras
+  alias BezgelorWorld.Zone.{Pets, PlayerAuras}
 
   @guid 0x2000_0001
   @slot 7
@@ -19,6 +31,17 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @instruct_bar 131
   # The fourth button: set 138 has one, set 131 has none.
   @fourth 3
+
+  @uniform 76_240
+  @uniform_bar 1_574
+  @suit 80_397
+  @suit_bar 1_646
+  # The fifth button: set 1574 has one ("Remove the Outfit"), set 1646 has three buttons.
+  @fifth 4
+  # Artillerybot, and the bots' bar: its fourth button is a spell (41693), set 1646 has none there.
+  @artillerybot 42_814
+  @bot_bar 299
+  @pet_slot 1
 
   defp aura(spell4_id, id, set, extra \\ %{}) do
     Map.merge(
@@ -97,7 +120,7 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   end
 
   test "an effect that lands late counts from when it landed, not from its id" do
-    # Thirteen ActionBarSet rows have a delay (36484: 500 ms).
+    # No bar spell does this today (an effect gets its id as it lands); the rule must not depend on it.
     {info, _} = add(new(), aura(@instruct, 2, @instruct_bar), 10)
     {both, [@fears_bar]} = add(info, aura(@fears, 1, @fears_bar), 500)
     assert PlayerAuras.shown_bar(both, @slot) == @fears_bar
@@ -133,6 +156,111 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
 
       button = %{set: @slot, index: @fourth, target: guid, position: nil, client_cast_id: 1}
       assert Instance.bar_button(zone, guid, button) == unquote(answer)
+    end
+  end
+
+  for {older, newer} <- [{@uniform, @suit}, {@suit, @uniform}] do
+    test "Winterfest's uniform and power suit: #{newer} put on over #{older}, then taken off" do
+      zone =
+        start_zone(scripts: [{:map, :all, BezgelorWorld.Zone.NewestBarInSlotTest.TakeOff, nil}])
+
+      guid = enter(zone, connection())
+      collect_packets(300)
+
+      # The slot is the one each bar is sent in: a press comes from there.
+      {older_slot, older_set} = older = put_on(zone, guid, unquote(older))
+      assert answer(zone, guid, older_slot) == answer_of(older_set)
+      {newer_slot, _newer_set} = newer = put_on(zone, guid, unquote(newer))
+
+      # Neither takes the other off (Spell4Aura gives them no stack group in common).
+      assert worn(zone, guid) == Enum.sort([@uniform, @suit])
+
+      # The bar shown last in a slot answers there; a bar alone in its slot answers for itself.
+      for {slot, set} <- Map.new([older, newer]),
+          do: assert(answer(zone, guid, slot) == answer_of(set))
+
+      collect_packets(500)
+
+      :ok = trigger(zone, "TakeOff", :on_signal, [:take_off, {guid, unquote(newer)}])
+      assert eventually(fn -> worn(zone, guid) == [unquote(older)] end, 3_000), "taken off"
+
+      # The older bar is on show again where the newer one covered it, and answers.
+      left = if newer_slot == older_slot, do: older_set, else: 0
+      shown = for {^newer_slot, set} <- shown(collect_packets(500)), do: set
+      assert List.last(shown) == left
+      assert answer(zone, guid, newer_slot) == answer_of(left)
+      assert answer(zone, guid, older_slot) == answer_of(older_set)
+      assert script_errors(zone) == []
+    end
+  end
+
+  test "an engineer's bot bar still answers first with the power suit on" do
+    zone = start_zone()
+    guid = enter(zone, connection(), character: [class: 2, level: 20])
+    cast(zone, guid, @artillerybot)
+    assert eventually(fn -> Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar end, 5_000)
+    collect_packets(500)
+
+    {slot, @suit_bar} = put_on(zone, guid, @suit)
+    assert slot == @pet_slot
+    assert Pets.shown_bar(info(zone, guid), slot) == @bot_bar
+    assert press(zone, guid, slot, @fourth) == :cast
+  end
+
+  # Put on a suit: its spell is a ClientSideInteraction, whose window the client answers yes. The slot and set
+  # of its bar, as sent.
+  defp put_on(zone, guid, spell4_id) do
+    set = if spell4_id == @uniform, do: @uniform_bar, else: @suit_bar
+    cast(zone, guid, spell4_id)
+    <<cast_id::little-32, _::binary>> = await_spell_start(spell4_id, 2_000)
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, 1)
+
+    bars = shown(collect_packets(1_000))
+    bar = Enum.find(bars, &match?({_slot, ^set}, &1))
+    assert bar, "bar #{set} is not shown: #{inspect(bars)}"
+    {slot, _set} = bar
+    assert List.last(for {^slot, set} <- bars, do: set) == set
+    bar
+  end
+
+  defp cast(zone, guid, spell4_id) do
+    Instance.cast_spell(zone, guid, %{
+      spell4_id: spell4_id,
+      target_id: guid,
+      user_initiated: false
+    })
+  end
+
+  # The set a press in the slot is read from, and what the fifth button answers.
+  defp answer(zone, guid, slot),
+    do: {PlayerAuras.shown_bar(info(zone, guid), slot), press(zone, guid, slot, @fifth)}
+
+  defp answer_of(@uniform_bar), do: {@uniform_bar, :cast}
+  defp answer_of(@suit_bar), do: {@suit_bar, :none}
+  defp answer_of(0), do: {nil, :none}
+
+  defp press(zone, guid, slot, index) do
+    button = %{set: slot, index: index, target: guid, position: nil, client_cast_id: 1}
+    Instance.bar_button(zone, guid, button)
+  end
+
+  defp worn(zone, guid) do
+    auras = Map.values(info(zone, guid)[:auras] || %{})
+    for(%{spell4_id: id} when id in [@uniform, @suit] <- auras, uniq: true, do: id) |> Enum.sort()
+  end
+
+  defp info(zone, guid) do
+    pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone)
+    :sys.get_state(pid).player_info[guid]
+  end
+
+  # Each ServerShowActionBar, as `{slot, set}` (set 0 hides the slot).
+  defp shown(packets) do
+    for {:server_show_action_bar, bin} <- packets do
+      {:ok, slot, reader} = PacketReader.read_bits(PacketReader.new(bin), 4)
+      {:ok, set, _reader} = PacketReader.read_bits(reader, 14)
+      {slot, set}
     end
   end
 end
