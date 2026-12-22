@@ -130,7 +130,12 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
       for mode <- [:on, :off], world <- [@illium, @thayd] do
         LiveEvents.override("winterfest", mode)
         state = synced(world)
-        own = Map.new(LiveEvents.event_spawn_defs("winterfest"), &{&1.live_event, &1})
+
+        # (The index of `live_event` counts in each world by itself.)
+        own =
+          for %{world_id: ^world} = spawn_def <- LiveEvents.event_spawn_defs("winterfest"),
+              into: %{},
+              do: {spawn_def.live_event, spawn_def}
 
         for {_guid, %{spawn_def: spawn_def}} <- state.zone_creatures.creatures do
           expected =
