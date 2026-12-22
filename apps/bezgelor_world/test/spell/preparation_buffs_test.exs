@@ -11,6 +11,9 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Caster, DamageCalculator, ForcedAction, PlayerProperties}
 
+  # The vital Impale spends.
+  @suit_power 8
+
   # In-game tier => {Preparation, its buff, chance, duration in ms}.
   @tiers for tier <- 0..8,
              do:
@@ -84,12 +87,6 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
         do: {t, aura.forced_action, aura}
   end
 
-  # What an end at 1.2 s sets off, run until `until`.
-  defp follow(caster, actions, until) do
-    {_caster, timed} = drain(caster, stalker(), Enum.map(actions, &{1_200, &1}), [], until)
-    timed
-  end
-
   for {tier, spell, buff, chance, duration} <- @tiers do
     test "T#{tier}: the whole channel gives the buff, with its crit and deflect rolls" do
       {_caster, timed} = run(unquote(spell), 10_000)
@@ -110,35 +107,105 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
     assert Caster.casting?(caster)
   end
 
-  test "the player stopping the channel early gives no buff" do
-    {caster, _timed} = run(60_142, 1_200)
-    [cast_id] = Map.keys(caster.pending)
-    {caster, actions} = Caster.stop(caster, cast_id, stalker(), 1_200)
-    refute Caster.casting?(caster)
-    assert caster |> follow(actions, 10_000) |> buffs(60_150) == []
+  # The channel stopped at `at` ms by `stop`: what follows, run to 10 s.
+  defp ended_at(spell, at, stop) do
+    {caster, timed} = run(spell, at)
+    [channel] = Map.keys(caster.pending)
+    unit = Map.put(stalker(), :vitals, %{@suit_power => 100.0})
+    {caster, actions} = stop.(caster, channel, unit)
+    left = for {t, {:schedule, delay, _id}} = due <- timed, t + delay > at, do: due
+    {_caster, after_it} = drain(caster, unit, left ++ Enum.map(actions, &{at, &1}), [], 10_000)
+    {Map.has_key?(caster.pending, channel), after_it}
   end
 
-  # Impale and Punish may be cast while another cast runs (propertyFlags 0x1).
-  for {name, spell} <- [{"Impale", 38_779}, {"Punish", 48_584}] do
-    test "#{name} pressed during the channel leaves it, and the buff comes at its end" do
-      {caster, timed} = run(60_142, 1_200)
-      [channel] = Map.keys(caster.pending)
-      unit = Map.put(stalker(), :vitals, %{3 => 100.0})
-      {caster, actions} = Caster.cast(caster, %{spell4_id: unquote(spell), tier: 1}, unit, 1_200)
-      assert Map.has_key?(caster.pending, channel)
+  defp press(request),
+    do: fn caster, _channel, unit ->
+      Caster.cast(caster, Map.put_new(request, :tier, 1), unit, 1_200, world())
+    end
 
-      left = for {t, {:schedule, delay, _id}} = due <- timed, t + delay > 1_200, do: due
-      {_caster, timed} = drain(caster, unit, left ++ Enum.map(actions, &{1_200, &1}), [], 10_000)
+  for {tier, spell, buff, _chance, duration} <- @tiers do
+    test "T#{tier}: the player stopping the channel early gives the buff at once" do
+      {running?, timed} =
+        ended_at(unquote(spell), 1_200, &Caster.stop(&1, &2, &3, 1_200))
+
+      refute running?
+      # Once, not again when the channel would have run out.
+      assert [{t, _, a}, {t, _, _}] = buffs(timed, unquote(buff))
+      assert t < 1_500
+      assert a.duration == unquote(duration)
+    end
+  end
+
+  test "stopping it right after it starts gives the buff too" do
+    {running?, timed} = ended_at(60_142, 50, &Caster.stop(&1, &2, &3, 50))
+    refute running?
+    assert [{t, _, _}, {t, _, _}] = buffs(timed, 60_150)
+    assert t < 500
+  end
+
+  # Impale and Punish may be cast while another cast runs (propertyFlags 0x1), Clone and
+  # Maelstrom may not; the default attack has a global cooldown of its own.
+  for {name, spell} <- [
+        {"Impale", 38_779},
+        {"Punish", 48_584},
+        {"Clone", 38_973},
+        {"Maelstrom", 88_168},
+        {"the default attack", 55_198}
+      ] do
+    test "#{name} pressed during the channel ends it, and gives the buff" do
+      {running?, timed} = ended_at(60_142, 1_200, press(%{spell4_id: unquote(spell)}))
+      refute running?
+      assert [{t, _, _}, {t, _, _}] = buffs(timed, 60_150)
+      assert t < 1_500
+    end
+  end
+
+  test "a held key's repeat of another ability ends it too" do
+    {running?, timed} =
+      ended_at(60_142, 1_200, press(%{spell4_id: 38_779, held_resend: true}))
+
+    refute running?
+    assert length(buffs(timed, 60_150)) == 2
+  end
+
+  test "a press that is refused, a second press of Preparation and a proc leave it running" do
+    refused = fn caster, _channel, unit ->
+      # Impale costs Suit Power.
+      unit = put_in(unit.vitals[@suit_power], 0.0)
+      Caster.cast(caster, %{spell4_id: 38_779, tier: 1}, unit, 1_200, world())
+    end
+
+    again = press(%{spell4_id: 60_142})
+    proc = press(%{spell4_id: 38_779, user_initiated: false})
+
+    for stop <- [refused, again, proc] do
+      {running?, timed} = ended_at(60_142, 1_200, stop)
+      assert running?
       assert [{t, _, _}, {t, _, _}] = buffs(timed, 60_150)
       assert t >= 3_000
     end
   end
 
-  test "a stun or death gives no buff" do
-    {caster, _timed} = run(60_142, 1_200)
-    {caster, actions} = Caster.interrupt(caster, 0x10, stalker(), 1_200)
-    refute Caster.casting?(caster)
-    assert caster |> follow(actions, 10_000) |> buffs(60_150) == []
+  # CastResults CCInterrupt and CasterDead, as the zone sends them.
+  for {name, result} <- [{"crowd control", 0x101}, {"death", 0x39}] do
+    test "#{name} ends the channel without the buff" do
+      {running?, timed} =
+        ended_at(60_142, 1_200, fn caster, _channel, unit ->
+          Caster.interrupt(caster, unquote(result), unit, 1_200)
+        end)
+
+      refute running?
+      assert buffs(timed, 60_150) == []
+    end
+  end
+
+  test "another channel stopped early gives nothing" do
+    # The Medic's Discharge.
+    {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: 38_201}, stalker(), 0)
+    [channel] = Map.keys(caster.pending)
+    {caster, actions} = Caster.stop(caster, channel, stalker(), 100)
+    assert caster.pending == %{}
+    refute List.keymember?(actions, :schedule, 0)
   end
 
   describe "the rule" do

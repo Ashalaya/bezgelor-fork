@@ -806,7 +806,8 @@ Within each area the most gameplay-relevant entries come first.
   0x1403afc0c-0x1403afc27). That such a press also leaves the running cast is
   our reading of the flag, not a client rule that was read. Basis: the owner's
   decision (2026-12-05) for the rule; the client's cast check for the exception.
-  Where: `spell/caster.ex` `end_channels/4`, `spell/cast_method.ex`
+  Preparation is the one channel that such a press does end (its own entry).
+  Where: `spell/caster.ex` `end_channels/5`, `spell/cast_method.ex`
   `cast_while_casting?/1`. Status: designed (exception derived).
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
@@ -1976,25 +1977,35 @@ Within each area the most gameplay-relevant entries come first.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
   comes after eating). Where: `spell/food_buffs.ex`, `spell/designed_links.ex`
   `on_finish/1`. Status: derived, designed.
-- **Preparation gives its buff when its whole channel has run** (issue 2050).
+- **Preparation gives its buff when its channel ends, early or not** (issue 2050).
   The Stalker's Preparation (Spell4Base 32921) promises an Empower and
   a Defense "at the end of the channel" (texts 463323, 514962-514976). Both are effects of
   one buff, also named Preparation: the two ForcedAction rows of
   "Preparation - Proxy Buff" (Spell4Base 32954: Spell4 50237, tiers 2-9
   60148-60155; 8% for 4 s, 1% and 0.5 s more a tier), which no client row casts.
-  The same tier is cast on the caster when the channel's last pulse executes.
+  The same tier is cast on the caster when the channel's last pulse executes, or
+  at once when the player ends the channel early.
   Retail combat logs show the buff up for 4.0 s and 5.5 s, the rows of tiers 1 and
-  4. A channel ended before its time (stopped by the player, crowd control, death)
-  gives none: the tooltip names only the end, and the logs do not show when a
-  channel starts, so they neither prove nor rule out a buff for a shorter one.
+  4. Any cast of the player's own ends the channel, also those that may be cast
+  while another cast runs (Impale, Punish), the default attack, a held key's
+  repeats and a dash, which leave other channels running. Sprinting does not end
+  it. Crowd control and death end it without the buff.
+  Basis: the tooltip ("At the end of the channel"), Stalker
+  players' memory of cancelling Preparation at once for its buff, and the
+  retail logs, where the buff comes 0.4 to 1.6 s after Clone or Maelstrom was
+  used. The logs do not show casts, so they do not prove it: they would also fit
+  a channel that those two abilities leave running.
   Each is a second roll at its own chance when the usual critical hit
   or deflect roll failed (the tooltips: "an additional Critical Hit opportunity
   with a 8% chance"); neither Strikethrough nor the victim's crit avoidance lowers
   it (no evidence). The critical hit effect also applies to heals, which use the same critical hit
-  roll. Where: `spell/designed_links.ex` `on_finish/1`, `spell/forced_action.ex`
-  `extra_rolls/2`, `spell/damage_calculator.ex` `extra_roll?/3`. Status: derived
+  roll. Where: `spell/designed_links.ex` `on_finish/1`,
+  `on_early_end/1` and `any_cast_ends?/1`, `spell/caster.ex` `end_channels/5` and
+  `early_end_buffs/4`, `spell/forced_action.ex` `extra_rolls/2`,
+  `spell/damage_calculator.ex` `extra_roll?/3`. Status: derived
   (the link, chances and durations), designed (the second roll as the reading of
-  "additional opportunity", a channel ended early, what lowers the rolls).
+  "additional opportunity", what ends the channel and which ends give the buff, what
+  lowers the rolls).
 - **Crowd control in the combat log (CombatLogCCState) carries two values of
   ours.** An entry for a state that goes is sent with removed set and
   CCStateApplyRulesResult 10: the client's enum ends at 9

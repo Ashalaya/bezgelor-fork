@@ -576,7 +576,7 @@ defmodule BezgelorWorld.Spell.Caster do
           do: cancel_pending_activation(caster, cast_request.activate_unit, unit),
           else: {caster, []}
 
-      {caster, channel_actions} = end_channels(caster, spell4, cast_request, unit)
+      {caster, channel_actions} = end_channels(caster, spell4, cast_request, unit, now)
 
       cast_id = next_cast_id()
       {caster, actions} = start(caster, spell4, cast_request, unit, now, cast_id)
@@ -788,7 +788,7 @@ defmodule BezgelorWorld.Spell.Caster do
   It waits too while a channel the held ability's press set off through a proxy still
   runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
   the channel is that ability's cast, and a repeat after the press's global cooldown
-  would start a second channel beside it, since a repeat ends no channel (`end_channels/4`).
+  would start a second channel beside it, since a repeat ends no channel (`end_channels/5`).
   """
   @spec held_repeat_waits?(t(), non_neg_integer(), integer()) :: boolean()
   def held_repeat_waits?(%__MODULE__{} = caster, spell4_base_id, now) do
@@ -2981,8 +2981,10 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, close} =
       cancel_charges(caster, unit, now, @cast_result_spell_cancelled, &(&1.cast_id == cast_id))
 
+    stopped = Map.take(caster.pending, [cast_id])
     {caster, actions} = stop_pending(caster, cast_id, unit.guid)
-    {caster, actions ++ close}
+    {caster, buffs} = early_end_buffs(caster, stopped, unit, now)
+    {caster, actions ++ close ++ buffs}
   end
 
   defp stop_pending(caster, cast_id, guid) do
@@ -3507,25 +3509,54 @@ defmodule BezgelorWorld.Spell.Caster do
   # their own (the default attack, which the client resends while the button is held), or a spell
   # the client lets be cast while another cast runs (`CastMethod.cast_while_casting?/1`,
   # propertyFlags 0x10 or 0x1: Atomize leaves Discharge pulsing, report 1992).
-  defp end_channels(caster, spell4, request, unit) do
+  #
+  # Preparation ends on whatever the player casts, those exceptions included
+  # (`DesignedLinks.any_cast_ends?/1`), and on a dash, which is no ability press but carries
+  # `check_caster_state` (`Zone.Instance`'s `run_mobility/3`; sprinting does not).
+  defp end_channels(caster, spell4, request, unit, now) do
+    player? = Map.get(unit, :type) != :creature
+    pressed? = player? and user_initiated?(request)
+    dash? = player? and Map.get(request, :check_caster_state, false)
+
     ends? =
-      Map.get(unit, :type) != :creature and user_initiated?(request) and not activation?(request) and
+      pressed? and not activation?(request) and
         is_nil(Map.get(request, :item_use)) and Map.get(request, :held_resend) != true and
         Map.get(spell4, :global_cooldown_enum) != @gcd_own and
         not CastMethod.cast_while_casting?(spell4)
 
-    if ends? do
-      {caster, actions, _stopped} =
+    if pressed? or dash? do
+      {caster, actions, stopped} =
         interrupt_matching(
           caster,
-          &(CastMethod.of(&1) == CastMethod.channeled()),
+          &(CastMethod.of(&1) == CastMethod.channeled() and
+              (ends? or DesignedLinks.any_cast_ends?(&1))),
           @cast_result_spell_cancelled,
           Map.get(unit, :guid)
         )
 
-      {caster, actions}
+      {caster, buffs} = early_end_buffs(caster, stopped, unit, now)
+      {caster, actions ++ buffs}
     else
       {caster, []}
+    end
+  end
+
+  # The buffs of channels the player ended before their time (`DesignedLinks.on_early_end/1`).
+  # Crowd control and death end casts through `interrupt/4` and give none.
+  defp early_end_buffs(caster, stopped, unit, now) do
+    for {_id, %{spell4: spell4} = cast} <- stopped,
+        id <- DesignedLinks.on_early_end(spell4),
+        reduce: {caster, []} do
+      {caster, actions} ->
+        request = %{
+          spell4_id: id,
+          user_initiated: false,
+          parent_spell4_id: spell4.id,
+          root_spell4_id: root_spell4_id(cast, spell4)
+        }
+
+        {caster, more} = cast(caster, request, unit, now)
+        {caster, actions ++ more}
     end
   end
 

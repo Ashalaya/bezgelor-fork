@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Combat.PreparationBuffsZoneTest do
   import Bitwise
   import BezgelorWorld.CombatCase
 
-  alias BezgelorWorld.Spell.ForcedAction
+  alias BezgelorWorld.Spell.{ForcedAction, Vital}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
@@ -19,6 +19,9 @@ defmodule BezgelorWorld.Combat.PreparationBuffsZoneTest do
   @pos {1000.0, 10.0, 1000.0}
   @preparation_t0 50_184
   @buff_t0 50_237
+  @impale 38_779
+  # ClientDash direction.
+  @forward 1
   @critical 1
   # CombatLogDamage, CombatLogDeflect.
   @log_damage 3
@@ -68,6 +71,68 @@ defmodule BezgelorWorld.Combat.PreparationBuffsZoneTest do
       6_000,
       "the buff never ended"
     )
+  end
+
+  defp channelling?(zone, player) do
+    Enum.any?(zone_state(zone).player_info[player].caster.pending, fn {_id, cast} ->
+      cast.spell4.id == @preparation_t0
+    end)
+  end
+
+  for {name, how} <- [
+        {"stopping the cast", :stop},
+        {"pressing Impale", :impale},
+        {"a dash", :dash}
+      ] do
+    test "#{name} ends the channel early and puts the buff on the Stalker" do
+      packet_log()
+      {zone, _world_id} = start_zone()
+
+      player =
+        enter_player(zone, 23, class: 5, level: 15, position: @pos, yaw: 0.0, health: 1_000_000)
+
+      cast(zone, player, {:spell4, @preparation_t0})
+      eventually(fn -> channelling?(zone, player) end, 2_000, "the channel never started")
+      assert rolls(zone, player) == %{}
+
+      case unquote(how) do
+        :stop ->
+          [id] = Map.keys(zone_state(zone).player_info[player].caster.pending)
+          Instance.stop_cast(zone, player, id)
+
+        :impale ->
+          cast(zone, player, {:spell4, @impale})
+
+        :dash ->
+          Instance.mobility(zone, player, {:dash, @forward})
+      end
+
+      # Well before the 3 s channel would have ended.
+      eventually(fn -> map_size(rolls(zone, player)) == 2 end, 1_000, "the buff never came")
+      refute channelling?(zone, player)
+    end
+  end
+
+  test "a dash without the Dash to pay for it, and sprinting, leave the channel running" do
+    packet_log()
+    {zone, _world_id} = start_zone()
+
+    player =
+      enter_player(zone, 24, class: 5, level: 15, position: @pos, yaw: 0.0, health: 1_000_000)
+
+    {world_id, instance} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      put_in(state.player_info[player].vitals[Vital.dash()], 0)
+    end)
+
+    cast(zone, player, {:spell4, @preparation_t0})
+    eventually(fn -> channelling?(zone, player) end, 2_000, "the channel never started")
+    Instance.mobility(zone, player, {:dash, @forward})
+    Instance.mobility(zone, player, {:sprint, true})
+    assert zone_state(zone).player_info[player].mobility.held
+    assert channelling?(zone, player)
+    assert rolls(zone, player) == %{}
   end
 
   test "the additional crit roll reaches the hits the Stalker lands" do
