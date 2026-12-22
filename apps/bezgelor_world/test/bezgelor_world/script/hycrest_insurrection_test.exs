@@ -136,9 +136,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
 
         for t <- stage["triggers"] do
           assert is_binary(t["id"]) and is_list(t["do"])
-          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|count:\d+:\d+|cleared:\w+|killed:\d+|activated:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
+          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|retry:\d+|count:\d+:\d+|cleared:\w+|killed:\d+|activated:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
 
-          case Regex.run(~r/^(?:active|done|failed|count):(\d+)/, t["on"]) do
+          case Regex.run(~r/^(?:active|done|failed|retry|count):(\d+)/, t["on"]) do
             [_, o] -> assert String.to_integer(o) in ids, "#{ev} #{t["id"]} names objective #{o}"
             _ -> :ok
           end
@@ -205,7 +205,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       for s <- hostile do
         assert far.(s, Stage.anchor(13_091)) >= 60, "#{s["id"]} at the start"
         for b <- bosses, do: assert(far.(s, b) >= 30, "#{s["id"]} beside a boss")
-        for p <- stage_spawns, do: assert(far.(s, p) >= 18, "#{s["id"]} on a stage's spawn")
+        # (the stabilizers' deck is 54 m above the ground)
+        for {_, y, _} = p <- stage_spawns, abs(y - Enum.at(s["position"], 1)) < 30, do: assert(far.(s, p) >= 18, "#{s["id"]} on a stage's spawn")
       end
 
       ids = MapSet.new(population, & &1["creature_id"]["normal"])

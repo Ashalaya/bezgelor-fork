@@ -227,12 +227,12 @@ STAGES[422] = {
             sp([17857, 17859], 's422_patrol_b', spots=ring(13115, 4, 4, -45, 35)),
             sp([17858, 17857], 's422_patrol_c', spots=ring(13115, 4, 4, -10, -60)),
         ]),
-        tr('steal', 'activated:%d' % PILE, [adv(191), {'aura': 'actor', 'spell': 57748}], repeat=True, needs='not_carrying', sets='carrying', despawn=True, returns_ms=30000),
+        tr('steal', 'activated:%d' % PILE, [{'aura': 'actor', 'spell': 57748}], repeat=True, needs='not_carrying', sets='carrying', despawn=True, returns_ms=30000),
         tr('give', 'activated:50713', [adv(1732), {'unaura': 'actor', 'spell': 57748}], repeat=True, needs='carrying', clears='carrying'),
     ],
 }
-DEFS[422] = {'sequence': [], 'counts': {}, 'credit': {}}
-BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion\'s men in the granaries; both initial, 1732 completes) (derived). '
+DEFS[422] = {'sequence': [], 'counts': {}, 'credit': {}, 'succeed_with': {'1732': [191]}}
+BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion\'s men in the granaries; both initial, 1732 completes) (derived). The client offers a part only while 191 is active (Prerequisite 22044 of its Creature2 row), so 191 succeeds with 1732 and not at the first part (derived). '
               '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the silos and farmhouse of the Sunripe Fields '
               '(WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess).')
 
@@ -242,14 +242,14 @@ BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056
 # Dominion Soldiers and Techsmiths (reference; the order of the sightings is ours). The heights are the client's terrain (derived).
 FAMILIES = {  # home, father, the way in stretches of 17 to 39 m, the patrol on the road, the ambush where the way ends
     'thatcher': {'home': 13099, 'father': 17884, 'way': [
-        [[-2399.5, -925.7, -1224.5], [-2396.5, -925.8, -1227.5], [-2393.5, -925.7, -1233.5], [-2390.5, -925.8, -1236.5], [-2387.8, -926.1, -1241.2], [-2386.5, -925.9, -1243.5]],
+        [[-2397.3, -924.8, -1226.1], [-2396.3, -924.5, -1227.6], [-2394.3, -925.5, -1230.7], [-2392.0, -925.6, -1234.3], [-2387.8, -926.1, -1241.2], [-2386.5, -925.9, -1243.5]],
         [[-2384.5, -925.6, -1246.5], [-2379.8, -925.4, -1248.5], [-2377.5, -925.1, -1249.5], [-2370.5, -923.8, -1246.5], [-2366.5, -923.1, -1240.5]],
         [[-2361.5, -922.3, -1234.5], [-2360.2, -922.2, -1231.8], [-2357.5, -922.6, -1226.5], [-2356.5, -922.4, -1215.5]],
         [[-2355.9, -922.2, -1207.1], [-2355.7, -922.0, -1204.3], [-2355.5, -921.5, -1201.5], [-2354.5, -920.7, -1195.7], [-2353.1, -919.9, -1187.0]],
     ], 'road': [[-2369.5, -924.0, -1240.5], [-2363.5, -922.6, -1240.5]],
     'ambush': [[-2347.1, -920.1, -1187.0], [-2356.1, -919.1, -1181.8], [-2356.1, -920.1, -1192.2]]},   # WL45919
     'bell': {'home': 13100, 'father': 50931, 'way': [
-        [[-2264.6, -925.4, -1337.8], [-2265.0, -925.6, -1340.4], [-2265.5, -925.4, -1343.0], [-2267.5, -926.4, -1348.0], [-2268.5, -927.1, -1350.5], [-2269.0, -927.3, -1354.0], [-2269.5, -927.1, -1357.5], [-2274.5, -926.5, -1361.5]],
+        [[-2266.2, -924.6, -1341.1], [-2266.7, -925.3, -1343.4], [-2267.8, -926.4, -1348.0], [-2268.2, -927.0, -1349.8], [-2269.2, -927.3, -1354.1], [-2269.5, -927.1, -1357.5], [-2274.5, -926.5, -1361.5]],
         [[-2276.5, -926.4, -1359.5], [-2278.5, -926.0, -1357.5], [-2278.8, -925.5, -1354.2], [-2279.5, -925.6, -1347.5], [-2283.5, -925.8, -1335.0], [-2287.5, -925.5, -1332.5]],
         [[-2288.5, -925.5, -1328.5], [-2288.5, -925.5, -1321.5], [-2289.8, -925.6, -1315.8], [-2291.2, -926.4, -1310.2], [-2292.5, -927.2, -1304.5]],
         [[-2289.8, -927.5, -1303.2], [-2287.2, -928.1, -1301.8], [-2284.5, -928.4, -1300.5], [-2281.0, -928.7, -1299.5], [-2277.5, -928.8, -1298.5], [-2268.5, -928.8, -1290.5]],
@@ -258,7 +258,7 @@ FAMILIES = {  # home, father, the way in stretches of 17 to 39 m, the patrol on 
     ], 'road': [[-2295.5, -927.5, -1304.5], [-2289.5, -927.0, -1304.5]],
     'ambush': [[-2218.3, -929.9, -1262.4], [-2227.3, -929.3, -1257.2], [-2227.3, -929.6, -1267.6]]},   # WL45920
     'miller': {'home': 13101, 'father': 50935, 'way': [
-        [[-2343.0, -928.1, -1500.2], [-2345.5, -928.4, -1497.5], [-2346.2, -928.4, -1494.8], [-2347.0, -928.1, -1492.0], [-2348.5, -927.9, -1486.5], [-2348.5, -927.9, -1480.5], [-2347.5, -927.8, -1477.8], [-2345.5, -926.2, -1472.2], [-2344.5, -925.7, -1469.5]],
+        [[-2343.5, -927.2, -1493.5], [-2344.3, -926.9, -1491.5], [-2345.0, -927.0, -1489.8], [-2346.1, -927.9, -1487.1], [-2348.5, -927.8, -1481.0], [-2347.5, -927.8, -1477.8], [-2345.5, -926.2, -1472.2], [-2344.5, -925.7, -1469.5]],
         [[-2341.5, -925.3, -1467.5], [-2338.5, -925.1, -1465.5], [-2334.8, -925.3, -1465.5], [-2331.0, -925.7, -1465.5], [-2326.5, -925.7, -1457.0], [-2323.5, -926.0, -1457.0], [-2311.5, -926.0, -1457.0]],
         [[-2303.5, -926.1, -1456.5], [-2295.5, -926.6, -1460.5], [-2284.5, -927.5, -1466.0]],
         [[-2276.1, -928.5, -1467.5], [-2270.5, -928.8, -1468.5], [-2258.5, -929.1, -1474.5]],
@@ -301,52 +301,70 @@ BASIS[424] = ('Objectives 209 (activate the Encryption Codes 48129, TG6731, at W
 
 # 425 Jailbreak ------------------------------------------------------------------------------------------------------------------------------
 BLIMP = 49634
+# The four places the archived Jabbithole database saw the Balance Stabilizers at (reference).
+STABILIZERS = sp(18235, 's425_stabilizers', spots=[[-2646.5, -826.2, -1738.5], [-2633.5, -825.9, -1750.5], [-2644.5, -826.2, -1750.5], [-2632.5, -826.4, -1739.5]],
+                 passive=True, stationary=True, invulnerable=True, no_attack=True)
+DECK = dict(wl=BLIMP, dx=0, dz=0, dy=24.3)   # the platform's model (a Warblimp) with its deck under the Balance Stabilizers' places
+# The freed farmers' way from the cells to the gate, through places where the archived Jabbithole database saw the Hycrest Farmers (reference;
+# their order is ours), round what stands in the yard (derived: the client's map).
+FARMERS_WAY = [
+    [[-2672.0, -880.9, -1752.0]],
+    [[-2666.0, -880.9, -1745.0], [-2659.0, -881.0, -1740.0], [-2657.0, -881.0, -1741.0], [-2653.0, -881.0, -1747.0]],
+    [[-2651.4, -880.9, -1754.0], [-2650.0, -880.5, -1760.4], [-2648.4, -880.9, -1766.0], [-2646.5, -880.8, -1774.5], [-2634.5, -880.8, -1786.5]],
+]
+# Dominion Shocktroopers were seen by the way (reference): a group for each stretch.
+FARMERS_GUARDS = [
+    [[-2671.5, -881.0, -1748.5], [-2673.5, -881.0, -1746.5], [-2668.5, -881.0, -1739.5], [-2664.5, -881.0, -1735.5]],
+    [[-2649.5, -881.0, -1748.5], [-2647.5, -881.0, -1742.5], [-2641.5, -881.0, -1739.5], [-2643.5, -881.0, -1741.5]],
+    [[-2631.5, -881.0, -1788.5], [-2626.5, -879.5, -1797.5], [-2618.5, -879.5, -1798.5], [-2608.5, -881.0, -1776.5]],
+]
+STILL = dict(PROP, no_attack=True)
 STAGES[425] = {
     'name': 'Jailbreak', 'rally': 1776,
     'hazards': {},
     'triggers': [
         tr('cells', 'start', [
             npc([17992, 17993, 17994, 17995], 's425_farmers', 13108, n=1, ring=3),
-            sp(48141, 's425_panels', wl=13108, dx=4, dz=-6, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48141, 's425_panels', wl=49629, dx=-12, dz=-4, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48141, 's425_panels', wl=49629, dx=14, dz=10, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48141, 's425_panels', wl=49629, dx=30, dz=-8, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(48141, 's425_panels', at=[-2669.5, -880.9, -1771.5], **STILL),
             sp([17858, 17857], 's425_guards0', wl=13108, dx=-10, dz=10, n=2, ring=4),
         ]),
         tr('freed', 'done:208', [
             {'despawn': 's425_farmers'},
             npc([18236, 18237, 18238, 18239, 18240], 's425_rebels', 13108, n=1, ring=3),
-            {'walk': 's425_rebels', 'id': 's425_march', 'path': [P(49629, -6, -2)], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards1', wl=49629, dx=-14, dz=-12, n=2, ring=5, aggro=True),
+            {'walk': 's425_rebels', 'id': 's425_march', 'path': FARMERS_WAY[:1], 'speed': 3.2, 'wait': 40},
+            sp([17858, 17857], 's425_guards1', spots=FARMERS_GUARDS[0], aggro=True),
         ]),
+        tr('p1', 'cleared:s425_guards1', [adv(1736)]),
         tr('p2', 'count:1736:1', [
-            {'walk': 's425_rebels', 'id': 's425_march2', 'path': [P(49629, 12, 8)], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards2', wl=49629, dx=16, dz=14, n=2, ring=5, aggro=True),
+            {'walk': 's425_rebels', 'id': 's425_march2', 'path': FARMERS_WAY[1:2], 'speed': 3.2, 'wait': 40},
+            sp([17858, 17857], 's425_guards2', spots=FARMERS_GUARDS[1], aggro=True),
         ]),
+        tr('p2_down', 'cleared:s425_guards2', [adv(1736)]),
         tr('p3', 'count:1736:2', [
-            {'walk': 's425_rebels', 'id': 's425_march3', 'path': [P(49629, 28, -6)], 'speed': 3.2, 'wait': 40},
-            sp([17858, 17857], 's425_guards3', wl=49629, dx=32, dz=-10, n=2, ring=5, aggro=True),
+            {'walk': 's425_rebels', 'id': 's425_march3', 'path': FARMERS_WAY[2:], 'speed': 3.2, 'wait': 40},
+            sp([17858, 17857], 's425_guards3', spots=FARMERS_GUARDS[2], aggro=True),
         ]),
+        tr('p3_down', 'cleared:s425_guards3', [adv(1736)]),
         tr('blimp', 'done:1736', [
             {'despawn': 's425_rebels'},
-            sp(17991, 's425_blimp', wl=BLIMP, dx=0, dz=0, dy=25, aggro=False, stationary=True, no_attack=False),
-            sp(18214, 's425_blimp', wl=BLIMP, dx=0, dz=0, dy=22, aggro=False, stationary=True),
-            sp(18235, 's425_stabilizers', wl=BLIMP, dx=0, dz=0, dy=22, n=4, ring=6, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48254, 's425_jetpacks', wl=49629, dx=2, dz=-3, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48254, 's425_jetpacks', wl=49629, dx=-3, dz=3, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp(48255, 's425_rocketeers', wl=BLIMP, dx=-10, dz=14, n=2, ring=5, aggro=True),
+            {'activate': 1758},
+            sp(18214, 's425_blimp', aggro=False, stationary=True, **DECK),
+            STABILIZERS,
+            sp(48254, 's425_jetpacks', spots=[[-2636.5, -881.0, -1780.5], [-2630.5, -881.0, -1778.5], [-2640.5, -881.0, -1775.5], [-2629.5, -880.8, -1788.5]], **STILL),
+            sp(48255, 's425_rocketeers', spots=[[-2637.5, -881.0, -1775.5], [-2643.5, -881.0, -1774.5]], aggro=True),
         ]),
-        tr('rocket', 'activated:48254', [{'push': 'actor', 'wl': BLIMP, 'dy': 24}], repeat=True),
+        tr('rocket', 'activated:48254', [{'push': 'actor', 'wl': BLIMP, 'dy': 26}], repeat=True),
+        tr('again', 'retry:1758', [{'despawn': 's425_stabilizers'}, STABILIZERS], repeat=True),
         tr('overload', 'activated:18235', [adv(1758, 4), {'kill': 's425_blimp'}, adv(1737), {'despawn': 's425_stabilizers'}],
            window={'need': 4, 'ms': 11000}),
     ],
 }
-DEFS[425] = {'sequence': [[208], [1736], [1737], [2170]], 'counts': {}, 'credit': {}, 'may_fail': [1758]}
-BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: three more panel activations), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), '
+DEFS[425] = {'sequence': [[208], [1736], [1737], [2170]], 'counts': {}, 'credit': {}, 'may_fail': [1758], 'retry': [1758]}
+BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; each group of guards on their way counts, guess), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), '
               '1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). "Free the imprisoned farmers (hack the control panel); get the farmers past the guards (follow Hycrest Farmers and '
               'protect them from incoming 4k health Dominion Shocktroopers); destroy the Chua War Blimp by overloading the Balance Stabilizer - grab one of the jetpacks, wait for the others on top, interact with four stabilizers by tapping the key four times in 10 seconds" (' + ML + '). '
-              'The stabilizer window is the objective\'s 11 s failure time (derived) counted by the script (an objective with a failure time is not activated early); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). '
-              'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panels, guards and the blimp stand at the Detention Center anchors WL13108, WL49629 (r50) and WL49634 (derived); the offsets and the guard packs are a guess.')
+              'The client offers the one panel only while 208 is active and the stabilizers only while 1758 is (Prerequisites 19667 and 20749), so 1758 opens with the blimp and its 11 s start again when they run out, with new stabilizers if some had been used (guess); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). '
+              'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the Shocktroopers and the farmers\' way are where the archived Jabbithole database saw them (reference); the blimp is at WL49634 (derived), at the height that puts its deck under the stabilizers (derived: its model).')
 
 # 426 Breach of Protocol ------------------------------------------------------------------------------------------------------------------------
 STAGES[426] = {
@@ -368,8 +386,10 @@ BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful"
               'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33; map point (-2368, -1747) next to WL13109). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
 
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
-# The four Basement Entrances: WorldLocation2 row and the yaw of its facing (derived: 2 atan2(y, w) of the quaternion).
-BASEMENT_DOORS = [(38789, 128.0), (38790, -47.1), (38791, 0.0), (38792, 74.4)]
+# The four Basement Entrances: the map has a leaning door of its own at each (reference: the archived Jabbithole database saw ours at the same
+# whole metres), so each stands as that one does: its position, yaw and pitch (derived: the client's map props).
+BASEMENT_DOORS = [([-2510.6, -886.46, -1802.9], -53.0, -11.8), ([-2597.99, -866.13, -1933.3], -45.1, 5.1),
+                  ([-2365.5, -867.85, -2000.07], 0.0, 3.3), ([-2272.61, -872.76, -1905.61], -95.9, 22.2)]
 # The archived Jabbithole database saw the Basement Exit at (-2505, -922, -1781), 8 m from its anchor WL38793, where one arrives (reference). It
 # keeps whole metres, cut off towards zero (the four Basement Entrances and the Cellar Door against their anchors), so the door stood up to
 # 1 m further into the cellar. The cellar has a door of its own there (prop 1196 of its dressing, at -2505.62, -922.91, -1781.36, yaw 0: derived);
@@ -383,7 +403,7 @@ STAGES[427] = {
             npc(48397, 's427_daggers', 38784),
             npc(48397, 's427_daggers', 38787),
         ]),
-        tr('door', 'done:1771', [npc(48383, 's427_door', wl, yaw=yaw) for wl, yaw in BASEMENT_DOORS]
+        tr('door', 'done:1771', [sp(48383, 's427_door', at=at, yaw=yaw, pitch=pitch, no_attack=True, **PROP) for at, yaw, pitch in BASEMENT_DOORS]
            + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=0.0, stays=True, no_attack=True, **PROP)]),
         tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
         tr('ascend', 'activated:51080', [{'push': 'actor', 'wl': 38789, 'dx': -2.4, 'dz': 1.8}], repeat=True, after_stage=True),
@@ -452,8 +472,8 @@ STAGES[429] = {
         tr('scan2', 'activated:50805', [adv(1923)], repeat=True, despawn=True),
     ],
 }
-DEFS[429] = {'sequence': [[541], [1923], [2167]], 'counts': {'1923': 6}, 'credit': {}}
-BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). '
+DEFS[429] = {'sequence': [[541, 1923], [2167]], 'counts': {'1923': 6}, 'credit': {}}
+BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). '
               '"Hack the Securitybots - scan Fleeing Farmers (grab one of the many Security bots; use them to scan farmers in the area surrounded by barbed wire)" (' + ML + '). Piloting the bot (Piloting Securitybot 49814, a SummonVehicle) is the client\'s and the aura only marks it; '
               'a scan is an activation of a farmer (six are needed: guess; the table counts none). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
 
@@ -485,7 +505,7 @@ STAGES[431] = {
     'name': 'The Underground', 'rally': 1776,
     'hazards': {'rocks': {'spell': 46833, 'wl': DISK, 'radius': 200.0, 'count': 2, 'every_ms': 6000, 'first_ms': 5000, 'jitter_ms': 1500, 'linger_ms': 2800}},
     'triggers': [
-        tr('cellar', 'start', [sp(48462, 's431_cellar', at=CELLAR, yaw=CELLAR_YAW, no_attack=True, **PROP), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
+        tr('cellar', 'start', [sp(48462, 's431_cellar', at=CELLAR, yaw=CELLAR_YAW, no_attack=True, **PROP), sp(21647, 's431_lysion', at=[-2508.5, -918.5, -1678.5], **STILL)]),
         tr('down', 'activated:48462', [
             {'hazard': 'rocks', 'on': True},
             sp(49464, 's431_mines', at=[-1821.9, -1048.9, -2106.9], passive=True, stationary=True),
@@ -566,21 +586,25 @@ BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assas
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
 CONTROLS, SQUARE, FIND, FERAAKH = 38945, 38946, 38947, 39437
 # Lysion's way from the farmhouse through the town gate to the Warblimp controls: through the places where the archived Jabbithole database saw
-# him (reference; their order is ours), on the client's terrain under it (derived), in stretches of 13 to 57 m. He waits for the group at the
+# him (reference; their order is ours), round the walls, trees and platforms
+# between them and on the ground of the client's map (derived), in stretches of 6 to 50 m. He waits for the group at the
 # end of each.
 LYSIONS_WAY = [
-    [[-2505.8, -919.0, -1677.2], [-2500.5, -918.8, -1677.5], [-2496.2, -918.7, -1694.6], [-2495.5, -918.1, -1697.5]],
-    [[-2501.0, -916.1, -1700.0], [-2506.5, -914.2, -1702.5], [-2517.5, -911.6, -1705.5], [-2520.0, -910.8, -1707.0], [-2527.5, -909.7, -1711.5], [-2533.5, -908.5, -1719.0], [-2535.5, -908.3, -1721.5]],
+    [[-2504.5, -918.5, -1682.0], [-2501.1, -918.5, -1679.1], [-2498.8, -918.4, -1677.1], [-2497.5, -918.8, -1676.0], [-2496.7, -918.9, -1676.0], [-2495.5, -919.2, -1676.0],
+     [-2494.5, -919.2, -1677.0], [-2492.9, -918.9, -1685.9], [-2492.5, -918.6, -1688.0], [-2492.5, -918.5, -1691.0]],
+    [[-2494.9, -918.7, -1694.0], [-2496.5, -918.4, -1696.0], [-2499.9, -917.5, -1698.1], [-2503.2, -915.7, -1700.0], [-2506.5, -914.3, -1702.0], [-2517.5, -911.6, -1705.5], [-2520.0, -910.8, -1707.0],
+     [-2523.6, -910.3, -1710.0], [-2526.0, -909.6, -1712.0], [-2526.0, -909.0, -1718.0], [-2530.0, -908.6, -1720.0], [-2533.9, -908.3, -1721.0]],
     [[-2538.5, -908.0, -1727.5], [-2540.3, -908.0, -1737.1], [-2541.5, -907.2, -1743.5], [-2542.8, -906.6, -1746.0], [-2546.5, -903.9, -1753.5]],
-    [[-2547.5, -901.7, -1759.5], [-2547.5, -900.5, -1763.0], [-2547.5, -899.6, -1766.5], [-2549.5, -896.8, -1776.5], [-2556.3, -893.4, -1786.9], [-2561.4, -890.0, -1794.7], [-2566.5, -886.5, -1802.5]],
-    [[-2574.5, -883.3, -1808.8], [-2579.5, -881.3, -1814.5], [-2582.5, -880.7, -1815.3], [-2585.5, -880.3, -1816.1], [-2591.5, -879.1, -1817.6], [-2600.5, -878.3, -1820.0]],
-    [[-2601.6, -878.4, -1817.3], [-2605.0, -877.9, -1809.2], [-2608.4, -878.2, -1801.2], [-2609.5, -878.6, -1798.5], [-2611.5, -879.7, -1792.5]],
-    [[-2607.5, -879.6, -1787.5], [-2603.5, -879.6, -1782.5]],
+    [[-2547.5, -901.7, -1759.5], [-2547.5, -900.5, -1763.0], [-2547.5, -899.6, -1766.5], [-2549.5, -896.8, -1776.5], [-2556.3, -893.4, -1786.9], [-2561.4, -890.0, -1794.7], [-2563.0, -889.0, -1797.1], [-2566.5, -886.5, -1802.5]],
+    [[-2574.5, -883.3, -1808.8], [-2579.5, -881.3, -1814.5], [-2582.5, -880.6, -1815.3], [-2585.5, -880.3, -1816.1], [-2591.5, -879.1, -1817.6]],
+    [[-2596.0, -878.9, -1815.2], [-2604.5, -877.9, -1810.6], [-2607.5, -877.9, -1807.6], [-2607.7, -878.1, -1801.9], [-2608.2, -879.9, -1792.0]],
+    [[-2608.4, -880.1, -1788.0], [-2608.5, -880.6, -1784.6], [-2606.5, -880.1, -1783.6], [-2604.6, -879.2, -1783.0], [-2603.5, -879.2, -1782.6]],
 ]
+CONTROL_PANEL = dict(at=[-2601.32, -876.06, -1783.41], yaw=105.0)   # on its console, as placed in the client; the archived database saw it at (-2599, -876, -1783)
 STAGES[434] = {
     'name': 'Coup de Grace', 'rally': None,
     'triggers': [
-        tr('lysion', 'start', [npc(17777, 's434_lysion', 39000, dx=-4, dz=5)]),
+        tr('lysion', 'start', [sp(17777, 's434_lysion', at=[-2508.5, -918.5, -1678.5], **STILL)]),
         tr('escort', 'done:1841', [
             {'walk': 's434_lysion', 'id': 's434_lysion', 'path': LYSIONS_WAY, 'speed': 3.6, 'wait': 30},
             {'flags': 's434_lysion', 'set': {'stationary': False}},
@@ -588,7 +612,7 @@ STAGES[434] = {
                                                        [-2570.5, -885.8, -1802.5], [-2568.5, -885.0, -1806.0], [-2564.5, -885.7, -1806.0]], aggro=True),
             sp([17858, 17857], 's434_road2', spots=ring(CONTROLS, 4, 6, 14, -10), aggro=True),
         ]),
-        tr('panels', 'walked:s434_lysion', [npc(48597, 's434_panels', CONTROLS, dx=0, dz=0)]),
+        tr('panels', 'walked:s434_lysion', [sp(48597, 's434_panels', **CONTROL_PANEL, **STILL)]),
         tr('hack', 'active:1824', [
             sp([17857, 17858, 17859], 's434_w1', wl=CONTROLS, dx=-14, dz=14, n=2, ring=10, aggro=True),
         ]),
@@ -878,6 +902,89 @@ def kits():
     return out
 
 
+# -- everybody on the floor -------------------------------------------------------------------------------------------------------------------------------
+# An anchor's height is that of its own point: a group on a ring round it can hang over a slope or stand in a wall or a fence. The positions below
+# replace those of the spawn verbs they name ("stage/trigger/group/which verb of the trigger"): the nearest places to the ones above where the
+# client's own map has a floor and room for a body of 0.5 m (derived: tools/traversal on the client archive; which group stands where stays as given above).
+ON_THE_FLOOR = {
+    '418/dawson/i_dawson/0': [[-2528.9, -925.82, -1187.4]],
+    '418/dawson/i_vesna/1': [[-2524.3, -925.82, -1186.9]],
+    '420/sites/s420_a_guards/0': [[-2468.3, -928.16, -1445.8], [-2473.3, -928.02, -1440.8], [-2479.6, -925.2, -1445.1], [-2473.3, -928.93, -1450.8]],
+    '420/farmer/s420_farmer/0': [[-2511.3, -918.51, -1678.2]],
+    '420/sites/s420_b_guards/1': [[-2271.9, -924.67, -1371.5], [-2281.9, -924.76, -1371.0]],
+    '420/sites/s420_b_guards/2': [[-2268.9, -924.81, -1379.0]],
+    '420/millithea/s420_millithea/0': [[-2268.9, -924.81, -1382.0]],
+    '421/lab/s421_scientists/0': [[-2368.9, -925.03, -1463.5], [-2386.87, -923.87, -1455.11], [-2386.9, -924.07, -1474.4]],
+    '422/parts/s422_rebels/1': [[-2479.8, -927.21, -1434.7]],
+    '422/parts/s422_rebels/2': [[-2268.9, -924.81, -1375.0]],
+    '422/parts/s422_rebels/3': [[-2289.4, -922.53, -1262.4]],
+    '422/parts/s422_patrol_b/5': [[-2358.84, -923.58, -1294.67], [-2362.84, -923.71, -1290.67], [-2366.84, -923.31, -1294.67], [-2361.8, -923.05, -1298.7]],
+    '423/start/s423_miller/2': [[-2340.0, -927.24, -1502.9], [-2340.5, -927.24, -1501.4], [-2342.0, -927.24, -1502.9], [-2340.5, -927.24, -1504.4]],
+    '423/start/s423_thatcher/0': [[-2397.82, -925.2, -1219.2], [-2399.32, -925.25, -1217.7], [-2400.6, -925.33, -1218.8], [-2399.32, -925.38, -1220.7]],
+    '423/start/s423_bell/1': [[-2262.16, -924.81, -1332.6], [-2263.7, -924.81, -1331.6], [-2265.16, -924.81, -1332.6], [-2263.66, -924.81, -1334.1]],
+    '423/thatcher_home/s423_thatcher_end/0': [[-2346.8, -920.05, -1186.6], [-2356.1, -919.11, -1181.8], [-2356.1, -920.14, -1192.2]],
+    '424/agent/s424_fia/0': [[-2400.0, -868.12, -1992.3]],
+    '424/w2/s424_w2/1': [[-2393.72, -868.11, -1997.02], [-2404.7, -868.14, -1990.7], [-2404.22, -868.26, -2003.08]],
+    '424/w1/s424_w1/1': [[-2393.72, -868.11, -1997.02], [-2404.7, -868.14, -1990.7], [-2404.22, -868.26, -2003.08]],
+    '425/cells/s425_guards0/2': [[-2677.03, -880.8, -1759.21], [-2681.03, -880.81, -1755.21], [-2685.03, -880.75, -1759.21], [-2680.3, -880.86, -1764.5]],
+    '425/p3/s425_guards3/1': [[-2631.5, -880.56, -1788.5], [-2626.5, -879.12, -1797.5], [-2618.5, -878.5, -1798.5], [-2608.5, -881.0, -1776.5]],
+    '425/cells/s425_farmers/0': [[-2668.03, -880.88, -1769.21], [-2671.03, -880.88, -1766.21], [-2674.03, -880.88, -1769.21], [-2669.7, -880.88, -1773.0]],
+    '425/freed/s425_rebels/1': [[-2668.03, -880.88, -1769.21], [-2671.0, -880.87, -1765.9], [-2673.46, -880.88, -1767.45], [-2673.46, -880.88, -1770.97],
+        [-2670.1, -880.88, -1772.6]],
+    '426/ayita/s426_ayita/0': [[-2394.8, -906.39, -1783.3]],
+    '426/ambush/s426_ambush/1': [[-2401.3, -907.26, -1791.6], [-2411.3, -906.1, -1781.6], [-2420.4, -907.52, -1791.1], [-2411.3, -907.27, -1801.6]],
+    '426/ambush/s426_boss/0': [[-2413.3, -908.1, -1793.6]],
+    '427/farmer/s427_farmer/0': [[-2482.4, -928.21, -1800.0]],
+    '428/run/s428_mines/0': [[-2502.0, -929.25, -1244.9]],
+    '428/run/s428_mines/1': [[-2511.3, -929.12, -1224.7]],
+    '428/parts/s428_parts/0': [[-2451.0, -921.38, -1367.0], [-2421, -921.19, -1405], [-2474, -925.62, -1302], [-2482, -924.44, -1335], [-2434, -924.75, -1435],
+        [-2462, -927.88, -1269], [-2406, -923.44, -1447], [-2460, -923.19, -1391], [-2495, -925.5, -1370]],
+    '428/run/s428_mines/2': [[-2520.6, -925.82, -1204.4]],
+    '429/bots/s429_guards/1': [[-2353.0, -921.61, -1312.3], [-2358.0, -921.98, -1307.3], [-2363.0, -921.89, -1312.3], [-2358.0, -921.56, -1317.3]],
+    '429/farmers/s429_farmers/0': [[-2321.0, -923.74, -1222.1], [-2324.92, -923.88, -1213.85], [-2333.41, -923.88, -1210.34], [-2341.9, -923.88, -1213.85],
+        [-2345.4, -922.81, -1223.3], [-2341.5, -923.84, -1231.1], [-2334.4, -923.97, -1234.3], [-2324.92, -923.88, -1230.83]],
+    '429/farmers/s429_reinforcements/1': [[-2308.4, -924.44, -1236.3], [-2313.4, -922.78, -1231.3], [-2318.4, -923.2, -1236.3], [-2313.41, -923.89, -1241.34]],
+    '430/vesna/s430_skiff/1': [[-2529.2, -925.82, -1189.8]],
+    '430/vesna/s430_vesna/0': [[-2523.0, -925.82, -1191.2]],
+    '430/skiff_1814/s430_skiff_1814/0': [[-2268.9, -924.81, -1379.0]],
+    '432/trap/s432_transport/0': [[-2315.4, -925.47, -1444.9]],
+    '432/wave2/s432_w2/1': [[-2315.42, -926.02, -1458.89], [-2330.4, -924.36, -1450.2], [-2330.42, -925.89, -1467.55]],
+    '432/warbot/s432_farmers/1': [[-2317.2, -924.65, -1436.0], [-2323.22, -924.19, -1436.04]],
+    '432/warbot/s432_warbot/0': [[-2317.2, -924.65, -1436.0]],
+    '432/guards/s432_drive/1': [[-2315.4, -925.48, -1442.9]],
+    '432/wave3/s432_w3/1': [[-2314.42, -926.0, -1458.89], [-2325.4, -924.56, -1447.9], [-2336.4, -924.38, -1458.9], [-2325.42, -926.29, -1469.89]],
+    '432/trap/s432_guards/1': [[-2306.42, -926.0, -1452.89], [-2310.92, -925.76, -1445.1], [-2319.9, -924.95, -1445.1], [-2324.4, -925.66, -1452.9],
+        [-2319.92, -926.16, -1460.68], [-2310.92, -926.0, -1460.68]],
+    '432/wave1/s432_w1/0': [[-2316.42, -926.06, -1458.89], [-2325.4, -924.85, -1449.9], [-2334.4, -924.59, -1458.9], [-2325.42, -926.29, -1467.89]],
+    '432/wave3/s432_w3/2': [[-2313.0, -926.0, -1457.2], [-2335.0, -924.4, -1457.3]],
+    '433/systems/s433_watch/4': [[-2490.9, -881.06, -1799.3], [-2498.06, -881.07, -1798.82]],
+    '433/systems/s433_watch/5': [[-2363.5, -864.29, -1978.0], [-2365.8, -864.29, -1976.5]],
+    '433/hostile/s433_guard/2': [[-2269.8, -868.64, -1877.0], [-2273.33, -868.61, -1875.36], [-2280.2, -868.64, -1880.9], [-2276.5, -868.64, -1877.5]],
+    '433/systems/s433_crowd/6': [[-2281.55, -872.25, -1916.19], [-2286.05, -872.25, -1908.4], [-2294.8, -872.25, -1908.0], [-2299.55, -872.25, -1916.19],
+        [-2295.05, -872.38, -1923.98], [-2286.05, -872.13, -1923.98]],
+    '434/w2/s434_w2/2': [[-2614.8, -881.0, -1769.1]],
+    '434/w3/s434_twilo/1': [[-2615.9, -881.0, -1767.6]],
+    '434/hack/s434_w1/0': [[-2604.7, -881.0, -1770.9], [-2608.9, -881.0, -1761.0], [-2618.92, -879.75, -1760.95], [-2623.9, -880.98, -1769.6],
+        [-2618.9, -881.0, -1778.3], [-2608.9, -881.0, -1778.3]],
+    '434/w3/s434_w3/2': [[-2604.7, -881.0, -1770.9], [-2613.92, -879.54, -1759.61], [-2623.9, -880.98, -1769.6], [-2613.9, -881.0, -1779.6]],
+    '434/rhadman/s434_rhadman/0': [[-2483.6, -878.17, -1838.1]],
+    '434/w2/s434_w2/1': [[-2604.7, -881.0, -1770.9], [-2613.92, -879.54, -1759.61], [-2623.9, -880.98, -1769.6], [-2613.9, -881.0, -1779.6]],
+}
+
+
+def on_the_floor():
+    for key, spots in ON_THE_FLOOR.items():
+        ev, trigger, group, k = key.split('/')
+        verbs = next(t for t in STAGES[int(ev)]['triggers'] if t['id'] == trigger)['do']
+        v = verbs[int(k)]
+        assert v['group'] == group, key
+        for old in ('wl', 'at', 'dx', 'dy', 'dz', 'ring', 'n'):
+            v.pop(old, None)
+        v['spots'] = spots
+
+
+on_the_floor()
+
 # -- spawns and entrances -----------------------------------------------------------------------------------------------------------------------------
 EXIT = {'creature_id': 36869, 'instance_portal_id': None}
 START = A(13091)
@@ -902,14 +1009,14 @@ def spawns():
                        'Creature2 36869 (the exit the adventures share): an exit beside the start so that a group can leave before the first stage (guess). Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).',
                        role='portal', phase=0, entity_type=14, display_info=22237)]
     bosses = [  # (id, creature, name, position, phase, encounter, why)
-        ('hyc-arsenax-ambush', 48373, 'Arsenax Severus', A(13109), 3, 'arsenax_ambush', 'Breach of Protocol: the ambush at WL13109 (derived anchor); the stage script spawns him'),
+        ('hyc-arsenax-ambush', 48373, 'Arsenax Severus', [A(13109)[0], -906.62, A(13109)[2]], 3, 'arsenax_ambush', 'Breach of Protocol: the ambush at WL13109 (derived anchor); the stage script spawns him'),
         ('hyc-groo', 23503, '"Twitchy" Groo', A(40368), 1, 'groo', 'The Science of Revenge: WL40368 (objective 1947, derived)'),
-        ('hyc-fia', 18445, 'Field Intelligence Agent', A(13106), 2, 'field_intelligence_agent', 'The Keymaster: WL13106 (objective 209 and the archived map point, derived / reference)'),
+        ('hyc-fia', 18445, 'Field Intelligence Agent', [-2400.0, -868.12, -1992.3], 2, 'field_intelligence_agent', 'The Keymaster: WL13106 (objective 209 and the archived map point, derived / reference)'),
         ('hyc-mkii', 50758, 'Suppressionbot Mk. II', mid(CHECK, CHECK, 0), 5, 'suppressionbot_mk_ii', 'All Aboard: the checkpoint WL13143 (derived)'),
         ('hyc-arsenax', 17928, 'Arsenax Severus', A(CHURCH), 5, 'arsenax', 'Priority Target: the church, WL45046 (objectives 195 / 196, derived)'),
-        ('hyc-rhadman', 48613, 'Major Rhadman', A(SQUARE), 5, 'rhadman', 'Coup de Grace: the Town Square, WL38946 (objectives 1826 / 1827, derived)'),
+        ('hyc-rhadman', 48613, 'Major Rhadman', [-2483.6, -878.17, -1838.1], 5, 'rhadman', 'Coup de Grace: the Town Square, WL38946 (objectives 1826 / 1827, derived)'),
         ('hyc-feraakh', 48617, 'Lieutenant Feraakh', A(FERAAKH), 5, 'feraakh', 'Coup de Grace: WL39437 (objective 1829, derived)'),
-        ('hyc-twilo', 48778, 'Twilo Pim', [A(CONTROLS)[0] - 16.0, A(CONTROLS)[1], A(CONTROLS)[2] + 16.0], 5, 'twilo_pim', 'Coup de Grace: the third wave at the controls, WL38945 (derived anchor, guess offset)'),
+        ('hyc-twilo', 48778, 'Twilo Pim', [-2615.92, -881.0, -1767.61], 5, 'twilo_pim', 'Coup de Grace: the third wave at the controls, WL38945 (derived anchor, guess offset)'),
     ]
     for sid, cid, name, pos, phase, enc, why in bosses:
         out.append(spawn_entry(sid, cid, name, pos, 0.0, '%s. Phase %d: the stage script spawns it when its objective comes (guess)' % (why, phase), role='boss', encounter=enc, phase=phase))
@@ -923,12 +1030,12 @@ def spawns():
 # Without the Dominion Scientists (17824): their deaths count for The Science of Revenge.
 POPULATION = [
     (17857, 'Dominion Soldier', [
-        (-2312, -926.5, -1294), (-2668, -880.9, -1743),
+        (-2312, -926.5, -1294),
         (-2300, -923.1, -1392), (-2375, -910.4, -1725),
     ]),
     (17858, 'Dominion Shocktrooper', [
-        (-2327, -925.8, -1268), (-2341, -926.2, -1279), (-2485, -931.1, -1502), (-2249, -928.8, -1283),
-        (-2400, -921.0, -1316), (-2593, -878.4, -1822), (-2395, -924.1, -1282), (-2635, -879.4, -1802),
+        (-2327, -925.8, -1268), (-2341, -925.9, -1279), (-2485, -931.1, -1502), (-2249, -928.8, -1283),
+        (-2400, -921.0, -1316), (-2593, -878.4, -1822), (-2395, -924.1, -1282),
     ]),
     (17859, 'Dominion Techsmith', [
         (-2593, -878.6, -1820), (-2401, -919.2, -1311),
@@ -939,17 +1046,17 @@ POPULATION = [
         (-2446, -923.4, -1685), (-2504, -927.8, -1443), (-2435, -924.0, -1685),
     ]),
     (18517, 'Dominion Tracking Lizard', [
-        (-2529, -931, -1547), (-2401, -914.2, -1708), (-2396, -926.5, -1687),
+        (-2529, -932.3, -1547), (-2401, -914.7, -1708), (-2396, -926.5, -1687),
     ]),
     (17856, 'Dominion Scout', [
         (-2493, -926.5, -1302), (-2415, -929.0, -1636), (-2433, -925.8, -1282), (-2406, -929.9, -1568), (-2504, -927.1, -1401),
         (-2422, -908.9, -1727), (-2442, -915.4, -1708), (-2366, -918.8, -1370), (-2346, -900.1, -1797),
     ]),
     (17823, 'Dominion Recon Specialist', [
-        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2407, -930.1, -1630), (-2356, -922.8, -1433),
+        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2407, -930.1, -1630), (-2356, -922.4, -1433),
     ]),
     (49122, 'Predator Drone', [
-        (-2473, -929.5, -1572), (-2615, -878.4, -1800), (-2636, -879.4, -1799), (-2619, -880.8, -1735), (-2299, -924.2, -1493),
+        (-2473, -929.5, -1572), (-2619, -880.8, -1735), (-2299, -924.2, -1493),
         (-2474, -923.5, -1379), (-2473, -929.9, -1560),
     ]),
     (18211, 'Shatterforce Suppressionbot', [
@@ -958,13 +1065,13 @@ POPULATION = [
     ]),
     (17745, 'Shatterforce Trooper', [
         (-2373, -869.0, -1948), (-2592, -879.0, -1818), (-2454, -880.4, -1941), (-2433, -880.2, -1908), (-2426, -880.2, -1920),
-        (-2405, -880.4, -1891), (-2371, -867, -1959),
+        (-2405, -880.4, -1891), (-2371, -867.6, -1959),
     ]),
     (17804, 'Dominion Commando', [
-        (-2317, -867.0, -1981), (-2610, -878.0, -1801), (-2302, -868.4, -1983), (-2425, -880.0, -1936), (-2438, -878.9, -1937),
+        (-2317, -867.4, -1981), (-2302, -868.4, -1983), (-2425, -880.0, -1936), (-2438, -878.9, -1937),
     ]),
     (17932, 'Shatterforce Vanguard', [
-        (-2301, -868, -1880),
+        (-2301, -868.3, -1880),
     ]),
     (17929, 'Hycrest Watchman', [
         (-2409, -880.2, -1876), (-2455, -881.2, -1810), (-2417, -880.4, -1881),
@@ -1041,8 +1148,9 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        if d.get('may_fail'):
-            e['may_fail'] = d['may_fail']
+        for key in ('may_fail', 'retry', 'succeed_with'):
+            if d.get(key):
+                e[key] = d[key]
         if d.get('locations'):
             e['locations'] = d['locations']
         e['provenance'] = 'guess'

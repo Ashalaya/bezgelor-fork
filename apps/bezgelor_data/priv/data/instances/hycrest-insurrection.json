@@ -5111,9 +5111,9 @@
    },
    "name": "Field Intelligence Agent",
    "position": [
-    -2400.72,
-    -868.02,
-    -1991.02
+    -2400.0,
+    -868.12,
+    -1992.3
    ],
    "yaw": 0.0,
    "provenance": "guess",
@@ -5171,8 +5171,8 @@
    },
    "name": "Major Rhadman",
    "position": [
-    -2483.57,
-    -878.97,
+    -2483.6,
+    -878.17,
     -1838.1
    ],
    "yaw": 0.0,
@@ -5255,9 +5255,9 @@
    },
    "name": "Dominion Soldier",
    "position": [
-    -2668,
-    -880.9,
-    -1743
+    -2300,
+    -923.1,
+    -1392
    ],
    "yaw": 137.0,
    "provenance": "guess",
@@ -5274,9 +5274,9 @@
    },
    "name": "Dominion Soldier",
    "position": [
-    -2300,
-    -923.1,
-    -1392
+    -2375,
+    -910.4,
+    -1725
    ],
    "yaw": 274.0,
    "provenance": "guess",
@@ -5289,13 +5289,13 @@
   {
    "id": "hyc-map-004",
    "creature_id": {
-    "normal": 17857
+    "normal": 17858
    },
-   "name": "Dominion Soldier",
+   "name": "Dominion Shocktrooper",
    "position": [
-    -2375,
-    -910.4,
-    -1725
+    -2327,
+    -925.8,
+    -1268
    ],
    "yaw": 51.0,
    "provenance": "guess",
@@ -5312,9 +5312,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2327,
-    -925.8,
-    -1268
+    -2341,
+    -925.9,
+    -1279
    ],
    "yaw": 188.0,
    "provenance": "guess",
@@ -5331,9 +5331,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2341,
-    -926.2,
-    -1279
+    -2485,
+    -931.1,
+    -1502
    ],
    "yaw": 325.0,
    "provenance": "guess",
@@ -5350,9 +5350,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2485,
-    -931.1,
-    -1502
+    -2249,
+    -928.8,
+    -1283
    ],
    "yaw": 102.0,
    "provenance": "guess",
@@ -5369,9 +5369,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2249,
-    -928.8,
-    -1283
+    -2400,
+    -921.0,
+    -1316
    ],
    "yaw": 239.0,
    "provenance": "guess",
@@ -5388,9 +5388,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2400,
-    -921.0,
-    -1316
+    -2593,
+    -878.4,
+    -1822
    ],
    "yaw": 16.0,
    "provenance": "guess",
@@ -5407,9 +5407,9 @@
    },
    "name": "Dominion Shocktrooper",
    "position": [
-    -2593,
-    -878.4,
-    -1822
+    -2395,
+    -924.1,
+    -1282
    ],
    "yaw": 153.0,
    "provenance": "guess",
@@ -5422,13 +5422,13 @@
   {
    "id": "hyc-map-011",
    "creature_id": {
-    "normal": 17858
+    "normal": 17859
    },
-   "name": "Dominion Shocktrooper",
+   "name": "Dominion Techsmith",
    "position": [
-    -2395,
-    -924.1,
-    -1282
+    -2593,
+    -878.6,
+    -1820
    ],
    "yaw": 290.0,
    "provenance": "guess",
@@ -5441,13 +5441,13 @@
   {
    "id": "hyc-map-012",
    "creature_id": {
-    "normal": 17858
+    "normal": 17859
    },
-   "name": "Dominion Shocktrooper",
+   "name": "Dominion Techsmith",
    "position": [
-    -2635,
-    -879.4,
-    -1802
+    -2401,
+    -919.2,
+    -1311
    ],
    "yaw": 67.0,
    "provenance": "guess",
@@ -5464,9 +5464,9 @@
    },
    "name": "Dominion Techsmith",
    "position": [
-    -2593,
-    -878.6,
-    -1820
+    -2323,
+    -925.6,
+    -1269
    ],
    "yaw": 204.0,
    "provenance": "guess",
@@ -5483,9 +5483,9 @@
    },
    "name": "Dominion Techsmith",
    "position": [
-    -2401,
-    -919.2,
-    -1311
+    -2338,
+    -925.5,
+    -1264
    ],
    "yaw": 341.0,
    "provenance": "guess",
@@ -5498,13 +5498,13 @@
   {
    "id": "hyc-map-015",
    "creature_id": {
-    "normal": 17859
+    "normal": 18516
    },
-   "name": "Dominion Techsmith",
+   "name": "Dominion Tracker",
    "position": [
-    -2323,
-    -925.6,
-    -1269
+    -2499,
+    -929.0,
+    -1428
    ],
    "yaw": 118.0,
    "provenance": "guess",
@@ -5517,13 +5517,13 @@
   {
    "id": "hyc-map-016",
    "creature_id": {
-    "normal": 17859
+    "normal": 18516
    },
-   "name": "Dominion Techsmith",
+   "name": "Dominion Tracker",
    "position": [
-    -2338,
-    -925.5,
-    -1264
+    -2301,
+    -926.1,
+    -1285
    ],
    "yaw": 255.0,
    "provenance": "guess",
@@ -5540,9 +5540,9 @@
    },
    "name": "Dominion Tracker",
    "position": [
-    -2499,
-    -929.0,
-    -1428
+    -2459,
+    -921.1,
+    -1694
    ],
    "yaw": 32.0,
    "provenance": "guess",
@@ -5559,9 +5559,9 @@
    },
    "name": "Dominion Tracker",
    "position": [
-    -2301,
-    -926.1,
-    -1285
+    -2351,
+    -928.6,
+    -1684
    ],
    "yaw": 169.0,
    "provenance": "guess",
@@ -5578,9 +5578,9 @@
    },
    "name": "Dominion Tracker",
    "position": [
-    -2459,
-    -921.1,
-    -1694
+    -2446,
+    -923.4,
+    -1685
    ],
    "yaw": 306.0,
    "provenance": "guess",
@@ -5597,9 +5597,9 @@
    },
    "name": "Dominion Tracker",
    "position": [
-    -2351,
-    -928.6,
-    -1684
+    -2504,
+    -927.8,
+    -1443
    ],
    "yaw": 83.0,
    "provenance": "guess",
@@ -5616,8 +5616,8 @@
    },
    "name": "Dominion Tracker",
    "position": [
-    -2446,
-    -923.4,
+    -2435,
+    -924.0,
     -1685
    ],
    "yaw": 220.0,
@@ -5631,13 +5631,13 @@
   {
    "id": "hyc-map-022",
    "creature_id": {
-    "normal": 18516
+    "normal": 18517
    },
-   "name": "Dominion Tracker",
+   "name": "Dominion Tracking Lizard",
    "position": [
-    -2504,
-    -927.8,
-    -1443
+    -2529,
+    -932.3,
+    -1547
    ],
    "yaw": 357.0,
    "provenance": "guess",
@@ -5650,13 +5650,13 @@
   {
    "id": "hyc-map-023",
    "creature_id": {
-    "normal": 18516
+    "normal": 18517
    },
-   "name": "Dominion Tracker",
+   "name": "Dominion Tracking Lizard",
    "position": [
-    -2435,
-    -924.0,
-    -1685
+    -2401,
+    -914.7,
+    -1708
    ],
    "yaw": 134.0,
    "provenance": "guess",
@@ -5673,9 +5673,9 @@
    },
    "name": "Dominion Tracking Lizard",
    "position": [
-    -2529,
-    -931,
-    -1547
+    -2396,
+    -926.5,
+    -1687
    ],
    "yaw": 271.0,
    "provenance": "guess",
@@ -5688,13 +5688,13 @@
   {
    "id": "hyc-map-025",
    "creature_id": {
-    "normal": 18517
+    "normal": 17856
    },
-   "name": "Dominion Tracking Lizard",
+   "name": "Dominion Scout",
    "position": [
-    -2401,
-    -914.2,
-    -1708
+    -2493,
+    -926.5,
+    -1302
    ],
    "yaw": 48.0,
    "provenance": "guess",
@@ -5707,13 +5707,13 @@
   {
    "id": "hyc-map-026",
    "creature_id": {
-    "normal": 18517
+    "normal": 17856
    },
-   "name": "Dominion Tracking Lizard",
+   "name": "Dominion Scout",
    "position": [
-    -2396,
-    -926.5,
-    -1687
+    -2415,
+    -929.0,
+    -1636
    ],
    "yaw": 185.0,
    "provenance": "guess",
@@ -5730,9 +5730,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2493,
-    -926.5,
-    -1302
+    -2433,
+    -925.8,
+    -1282
    ],
    "yaw": 322.0,
    "provenance": "guess",
@@ -5749,9 +5749,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2415,
-    -929.0,
-    -1636
+    -2406,
+    -929.9,
+    -1568
    ],
    "yaw": 99.0,
    "provenance": "guess",
@@ -5768,9 +5768,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2433,
-    -925.8,
-    -1282
+    -2504,
+    -927.1,
+    -1401
    ],
    "yaw": 236.0,
    "provenance": "guess",
@@ -5787,9 +5787,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2406,
-    -929.9,
-    -1568
+    -2422,
+    -908.9,
+    -1727
    ],
    "yaw": 13.0,
    "provenance": "guess",
@@ -5806,9 +5806,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2504,
-    -927.1,
-    -1401
+    -2442,
+    -915.4,
+    -1708
    ],
    "yaw": 150.0,
    "provenance": "guess",
@@ -5825,9 +5825,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2422,
-    -908.9,
-    -1727
+    -2366,
+    -918.8,
+    -1370
    ],
    "yaw": 287.0,
    "provenance": "guess",
@@ -5844,9 +5844,9 @@
    },
    "name": "Dominion Scout",
    "position": [
-    -2442,
-    -915.4,
-    -1708
+    -2346,
+    -900.1,
+    -1797
    ],
    "yaw": 64.0,
    "provenance": "guess",
@@ -5859,13 +5859,13 @@
   {
    "id": "hyc-map-034",
    "creature_id": {
-    "normal": 17856
+    "normal": 17823
    },
-   "name": "Dominion Scout",
+   "name": "Dominion Recon Specialist",
    "position": [
-    -2366,
-    -918.8,
-    -1370
+    -2365,
+    -908.8,
+    -1797
    ],
    "yaw": 201.0,
    "provenance": "guess",
@@ -5878,13 +5878,13 @@
   {
    "id": "hyc-map-035",
    "creature_id": {
-    "normal": 17856
+    "normal": 17823
    },
-   "name": "Dominion Scout",
+   "name": "Dominion Recon Specialist",
    "position": [
-    -2346,
-    -900.1,
-    -1797
+    -2512,
+    -929.5,
+    -1495
    ],
    "yaw": 338.0,
    "provenance": "guess",
@@ -5901,9 +5901,9 @@
    },
    "name": "Dominion Recon Specialist",
    "position": [
-    -2365,
-    -908.8,
-    -1797
+    -2407,
+    -930.1,
+    -1630
    ],
    "yaw": 115.0,
    "provenance": "guess",
@@ -5920,9 +5920,9 @@
    },
    "name": "Dominion Recon Specialist",
    "position": [
-    -2512,
-    -929.5,
-    -1495
+    -2356,
+    -922.4,
+    -1433
    ],
    "yaw": 252.0,
    "provenance": "guess",
@@ -5935,13 +5935,13 @@
   {
    "id": "hyc-map-038",
    "creature_id": {
-    "normal": 17823
+    "normal": 49122
    },
-   "name": "Dominion Recon Specialist",
+   "name": "Predator Drone",
    "position": [
-    -2407,
-    -930.1,
-    -1630
+    -2473,
+    -929.5,
+    -1572
    ],
    "yaw": 29.0,
    "provenance": "guess",
@@ -5954,13 +5954,13 @@
   {
    "id": "hyc-map-039",
    "creature_id": {
-    "normal": 17823
+    "normal": 49122
    },
-   "name": "Dominion Recon Specialist",
+   "name": "Predator Drone",
    "position": [
-    -2356,
-    -922.8,
-    -1433
+    -2619,
+    -880.8,
+    -1735
    ],
    "yaw": 166.0,
    "provenance": "guess",
@@ -5977,9 +5977,9 @@
    },
    "name": "Predator Drone",
    "position": [
-    -2473,
-    -929.5,
-    -1572
+    -2299,
+    -924.2,
+    -1493
    ],
    "yaw": 303.0,
    "provenance": "guess",
@@ -5996,9 +5996,9 @@
    },
    "name": "Predator Drone",
    "position": [
-    -2615,
-    -878.4,
-    -1800
+    -2474,
+    -923.5,
+    -1379
    ],
    "yaw": 80.0,
    "provenance": "guess",
@@ -6015,9 +6015,9 @@
    },
    "name": "Predator Drone",
    "position": [
-    -2636,
-    -879.4,
-    -1799
+    -2473,
+    -929.9,
+    -1560
    ],
    "yaw": 217.0,
    "provenance": "guess",
@@ -6030,13 +6030,13 @@
   {
    "id": "hyc-map-043",
    "creature_id": {
-    "normal": 49122
+    "normal": 18211
    },
-   "name": "Predator Drone",
+   "name": "Shatterforce Suppressionbot",
    "position": [
-    -2619,
-    -880.8,
-    -1735
+    -2284,
+    -915.9,
+    -1762
    ],
    "yaw": 354.0,
    "provenance": "guess",
@@ -6049,13 +6049,13 @@
   {
    "id": "hyc-map-044",
    "creature_id": {
-    "normal": 49122
+    "normal": 18211
    },
-   "name": "Predator Drone",
+   "name": "Shatterforce Suppressionbot",
    "position": [
-    -2299,
-    -924.2,
-    -1493
+    -2504,
+    -931.2,
+    -1519
    ],
    "yaw": 131.0,
    "provenance": "guess",
@@ -6068,13 +6068,13 @@
   {
    "id": "hyc-map-045",
    "creature_id": {
-    "normal": 49122
+    "normal": 18211
    },
-   "name": "Predator Drone",
+   "name": "Shatterforce Suppressionbot",
    "position": [
-    -2474,
-    -923.5,
-    -1379
+    -2267,
+    -921.6,
+    -1727
    ],
    "yaw": 268.0,
    "provenance": "guess",
@@ -6087,13 +6087,13 @@
   {
    "id": "hyc-map-046",
    "creature_id": {
-    "normal": 49122
+    "normal": 18211
    },
-   "name": "Predator Drone",
+   "name": "Shatterforce Suppressionbot",
    "position": [
-    -2473,
-    -929.9,
-    -1560
+    -2521,
+    -932.0,
+    -1555
    ],
    "yaw": 45.0,
    "provenance": "guess",
@@ -6110,9 +6110,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2284,
-    -915.9,
-    -1762
+    -2550,
+    -929.1,
+    -1564
    ],
    "yaw": 182.0,
    "provenance": "guess",
@@ -6129,9 +6129,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2504,
-    -931.2,
-    -1519
+    -2475,
+    -929.0,
+    -1540
    ],
    "yaw": 319.0,
    "provenance": "guess",
@@ -6148,9 +6148,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2267,
-    -921.6,
-    -1727
+    -2341,
+    -906.1,
+    -1782
    ],
    "yaw": 96.0,
    "provenance": "guess",
@@ -6167,9 +6167,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2521,
-    -932.0,
-    -1555
+    -2339,
+    -897.8,
+    -1804
    ],
    "yaw": 233.0,
    "provenance": "guess",
@@ -6186,9 +6186,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2550,
-    -929.1,
-    -1564
+    -2491,
+    -931.5,
+    -1495
    ],
    "yaw": 10.0,
    "provenance": "guess",
@@ -6205,9 +6205,9 @@
    },
    "name": "Shatterforce Suppressionbot",
    "position": [
-    -2475,
-    -929.0,
-    -1540
+    -2498,
+    -929.9,
+    -1545
    ],
    "yaw": 147.0,
    "provenance": "guess",
@@ -6220,78 +6220,78 @@
   {
    "id": "hyc-map-053",
    "creature_id": {
-    "normal": 18211
+    "normal": 17745
    },
-   "name": "Shatterforce Suppressionbot",
+   "name": "Shatterforce Trooper",
    "position": [
-    -2341,
-    -906.1,
-    -1782
+    -2373,
+    -869.0,
+    -1948
    ],
    "yaw": 284.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
    "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
+   "faction1": 759,
+   "faction2": 759
   },
   {
    "id": "hyc-map-054",
    "creature_id": {
-    "normal": 18211
+    "normal": 17745
    },
-   "name": "Shatterforce Suppressionbot",
+   "name": "Shatterforce Trooper",
    "position": [
-    -2339,
-    -897.8,
-    -1804
+    -2592,
+    -879.0,
+    -1818
    ],
    "yaw": 61.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
    "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
+   "faction1": 759,
+   "faction2": 759
   },
   {
    "id": "hyc-map-055",
    "creature_id": {
-    "normal": 18211
+    "normal": 17745
    },
-   "name": "Shatterforce Suppressionbot",
+   "name": "Shatterforce Trooper",
    "position": [
-    -2491,
-    -931.5,
-    -1495
+    -2454,
+    -880.4,
+    -1941
    ],
    "yaw": 198.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
    "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
+   "faction1": 759,
+   "faction2": 759
   },
   {
    "id": "hyc-map-056",
    "creature_id": {
-    "normal": 18211
+    "normal": 17745
    },
-   "name": "Shatterforce Suppressionbot",
+   "name": "Shatterforce Trooper",
    "position": [
-    -2498,
-    -929.9,
-    -1545
+    -2433,
+    -880.2,
+    -1908
    ],
    "yaw": 335.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
    "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
+   "faction1": 759,
+   "faction2": 759
   },
   {
    "id": "hyc-map-057",
@@ -6300,9 +6300,9 @@
    },
    "name": "Shatterforce Trooper",
    "position": [
-    -2373,
-    -869.0,
-    -1948
+    -2426,
+    -880.2,
+    -1920
    ],
    "yaw": 112.0,
    "provenance": "guess",
@@ -6319,9 +6319,9 @@
    },
    "name": "Shatterforce Trooper",
    "position": [
-    -2592,
-    -879.0,
-    -1818
+    -2405,
+    -880.4,
+    -1891
    ],
    "yaw": 249.0,
    "provenance": "guess",
@@ -6338,9 +6338,9 @@
    },
    "name": "Shatterforce Trooper",
    "position": [
-    -2454,
-    -880.4,
-    -1941
+    -2371,
+    -867.6,
+    -1959
    ],
    "yaw": 26.0,
    "provenance": "guess",
@@ -6353,13 +6353,13 @@
   {
    "id": "hyc-map-060",
    "creature_id": {
-    "normal": 17745
+    "normal": 17804
    },
-   "name": "Shatterforce Trooper",
+   "name": "Dominion Commando",
    "position": [
-    -2433,
-    -880.2,
-    -1908
+    -2317,
+    -867.4,
+    -1981
    ],
    "yaw": 163.0,
    "provenance": "guess",
@@ -6372,13 +6372,13 @@
   {
    "id": "hyc-map-061",
    "creature_id": {
-    "normal": 17745
+    "normal": 17804
    },
-   "name": "Shatterforce Trooper",
+   "name": "Dominion Commando",
    "position": [
-    -2426,
-    -880.2,
-    -1920
+    -2302,
+    -868.4,
+    -1983
    ],
    "yaw": 300.0,
    "provenance": "guess",
@@ -6391,13 +6391,13 @@
   {
    "id": "hyc-map-062",
    "creature_id": {
-    "normal": 17745
+    "normal": 17804
    },
-   "name": "Shatterforce Trooper",
+   "name": "Dominion Commando",
    "position": [
-    -2405,
-    -880.4,
-    -1891
+    -2425,
+    -880.0,
+    -1936
    ],
    "yaw": 77.0,
    "provenance": "guess",
@@ -6410,13 +6410,13 @@
   {
    "id": "hyc-map-063",
    "creature_id": {
-    "normal": 17745
+    "normal": 17804
    },
-   "name": "Shatterforce Trooper",
+   "name": "Dominion Commando",
    "position": [
-    -2371,
-    -867,
-    -1959
+    -2438,
+    -878.9,
+    -1937
    ],
    "yaw": 214.0,
    "provenance": "guess",
@@ -6429,32 +6429,32 @@
   {
    "id": "hyc-map-064",
    "creature_id": {
-    "normal": 17804
+    "normal": 17932
    },
-   "name": "Dominion Commando",
+   "name": "Shatterforce Vanguard",
    "position": [
-    -2317,
-    -867.0,
-    -1981
+    -2301,
+    -868.3,
+    -1880
    ],
    "yaw": 351.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
    "phase": 0,
-   "faction1": 759,
-   "faction2": 759
+   "faction1": 1452,
+   "faction2": 1452
   },
   {
    "id": "hyc-map-065",
    "creature_id": {
-    "normal": 17804
+    "normal": 17929
    },
-   "name": "Dominion Commando",
+   "name": "Hycrest Watchman",
    "position": [
-    -2610,
-    -878.0,
-    -1801
+    -2409,
+    -880.2,
+    -1876
    ],
    "yaw": 128.0,
    "provenance": "guess",
@@ -6467,13 +6467,13 @@
   {
    "id": "hyc-map-066",
    "creature_id": {
-    "normal": 17804
+    "normal": 17929
    },
-   "name": "Dominion Commando",
+   "name": "Hycrest Watchman",
    "position": [
-    -2302,
-    -868.4,
-    -1983
+    -2455,
+    -881.2,
+    -1810
    ],
    "yaw": 265.0,
    "provenance": "guess",
@@ -6486,13 +6486,13 @@
   {
    "id": "hyc-map-067",
    "creature_id": {
-    "normal": 17804
+    "normal": 17929
    },
-   "name": "Dominion Commando",
+   "name": "Hycrest Watchman",
    "position": [
-    -2425,
-    -880.0,
-    -1936
+    -2417,
+    -880.4,
+    -1881
    ],
    "yaw": 42.0,
    "provenance": "guess",
@@ -6505,101 +6505,6 @@
   {
    "id": "hyc-map-068",
    "creature_id": {
-    "normal": 17804
-   },
-   "name": "Dominion Commando",
-   "position": [
-    -2438,
-    -878.9,
-    -1937
-   ],
-   "yaw": 179.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 759,
-   "faction2": 759
-  },
-  {
-   "id": "hyc-map-069",
-   "creature_id": {
-    "normal": 17932
-   },
-   "name": "Shatterforce Vanguard",
-   "position": [
-    -2301,
-    -868,
-    -1880
-   ],
-   "yaw": 316.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
-  },
-  {
-   "id": "hyc-map-070",
-   "creature_id": {
-    "normal": 17929
-   },
-   "name": "Hycrest Watchman",
-   "position": [
-    -2409,
-    -880.2,
-    -1876
-   ],
-   "yaw": 93.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 759,
-   "faction2": 759
-  },
-  {
-   "id": "hyc-map-071",
-   "creature_id": {
-    "normal": 17929
-   },
-   "name": "Hycrest Watchman",
-   "position": [
-    -2455,
-    -881.2,
-    -1810
-   ],
-   "yaw": 230.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 759,
-   "faction2": 759
-  },
-  {
-   "id": "hyc-map-072",
-   "creature_id": {
-    "normal": 17929
-   },
-   "name": "Hycrest Watchman",
-   "position": [
-    -2417,
-    -880.4,
-    -1881
-   ],
-   "yaw": 7.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 759,
-   "faction2": 759
-  },
-  {
-   "id": "hyc-map-073",
-   "creature_id": {
     "normal": 18465
    },
    "name": "Elite Shatterforce Enforcer",
@@ -6608,7 +6513,7 @@
     -872.6,
     -1910
    ],
-   "yaw": 144.0,
+   "yaw": 179.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
@@ -6617,7 +6522,7 @@
    "faction2": 767
   },
   {
-   "id": "hyc-map-074",
+   "id": "hyc-map-069",
    "creature_id": {
     "normal": 18465
    },
@@ -6627,7 +6532,7 @@
     -872.9,
     -1913
    ],
-   "yaw": 281.0,
+   "yaw": 316.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
@@ -6636,7 +6541,7 @@
    "faction2": 767
   },
   {
-   "id": "hyc-map-075",
+   "id": "hyc-map-070",
    "creature_id": {
     "normal": 18465
    },
@@ -6646,7 +6551,7 @@
     -872.4,
     -1921
    ],
-   "yaw": 58.0,
+   "yaw": 93.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
@@ -6655,7 +6560,7 @@
    "faction2": 767
   },
   {
-   "id": "hyc-map-076",
+   "id": "hyc-map-071",
    "creature_id": {
     "normal": 18465
    },
@@ -6665,7 +6570,7 @@
     -870.9,
     -1931
    ],
-   "yaw": 195.0,
+   "yaw": 230.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "trash",
@@ -6674,7 +6579,7 @@
    "faction2": 767
   },
   {
-   "id": "hyc-map-077",
+   "id": "hyc-map-072",
    "creature_id": {
     "normal": 17733
    },
@@ -6683,6 +6588,101 @@
     -2460,
     -878.8,
     -1844
+   ],
+   "yaw": 7.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-073",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2538,
+    -877.6,
+    -1858
+   ],
+   "yaw": 144.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-074",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2449,
+    -881.0,
+    -1891
+   ],
+   "yaw": 281.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-075",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2404,
+    -879.8,
+    -1911
+   ],
+   "yaw": 58.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-076",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2512,
+    -878.4,
+    -1878
+   ],
+   "yaw": 195.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-077",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2463,
+    -880.8,
+    -1895
    ],
    "yaw": 332.0,
    "provenance": "guess",
@@ -6695,13 +6695,13 @@
   {
    "id": "hyc-map-078",
    "creature_id": {
-    "normal": 17734
+    "normal": 18131
    },
    "name": "Hycrest Citizen",
    "position": [
-    -2538,
-    -877.6,
-    -1858
+    -2530,
+    -876.8,
+    -1876
    ],
    "yaw": 109.0,
    "provenance": "guess",
@@ -6714,13 +6714,13 @@
   {
    "id": "hyc-map-079",
    "creature_id": {
-    "normal": 17735
+    "normal": 18132
    },
    "name": "Hycrest Citizen",
    "position": [
-    -2449,
-    -881.0,
-    -1891
+    -2474,
+    -878.8,
+    -1865
    ],
    "yaw": 246.0,
    "provenance": "guess",
@@ -6733,101 +6733,6 @@
   {
    "id": "hyc-map-080",
    "creature_id": {
-    "normal": 17736
-   },
-   "name": "Hycrest Citizen",
-   "position": [
-    -2404,
-    -879.8,
-    -1911
-   ],
-   "yaw": 23.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "npc",
-   "phase": 0,
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "hyc-map-081",
-   "creature_id": {
-    "normal": 17737
-   },
-   "name": "Hycrest Citizen",
-   "position": [
-    -2512,
-    -878.4,
-    -1878
-   ],
-   "yaw": 160.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "npc",
-   "phase": 0,
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "hyc-map-082",
-   "creature_id": {
-    "normal": 17738
-   },
-   "name": "Hycrest Citizen",
-   "position": [
-    -2463,
-    -880.8,
-    -1895
-   ],
-   "yaw": 297.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "npc",
-   "phase": 0,
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "hyc-map-083",
-   "creature_id": {
-    "normal": 18131
-   },
-   "name": "Hycrest Citizen",
-   "position": [
-    -2530,
-    -876.8,
-    -1876
-   ],
-   "yaw": 74.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "npc",
-   "phase": 0,
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "hyc-map-084",
-   "creature_id": {
-    "normal": 18132
-   },
-   "name": "Hycrest Citizen",
-   "position": [
-    -2474,
-    -878.8,
-    -1865
-   ],
-   "yaw": 211.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "npc",
-   "phase": 0,
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "hyc-map-085",
-   "creature_id": {
     "normal": 48880
    },
    "name": "Hycrest Freedom Fighter",
@@ -6836,7 +6741,7 @@
     -926.2,
     -1280
    ],
-   "yaw": 348.0,
+   "yaw": 23.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "npc",
@@ -6845,7 +6750,7 @@
    "faction2": 1451
   },
   {
-   "id": "hyc-map-086",
+   "id": "hyc-map-081",
    "creature_id": {
     "normal": 48880
    },
@@ -6855,7 +6760,7 @@
     -926.5,
     -1345
    ],
-   "yaw": 125.0,
+   "yaw": 160.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "npc",
@@ -6864,7 +6769,7 @@
    "faction2": 1451
   },
   {
-   "id": "hyc-map-087",
+   "id": "hyc-map-082",
    "creature_id": {
     "normal": 48882
    },
@@ -6874,7 +6779,7 @@
     -926.0,
     -1242
    ],
-   "yaw": 262.0,
+   "yaw": 297.0,
    "provenance": "guess",
    "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
    "role": "npc",
@@ -9053,24 +8958,32 @@
        {
         "spawn": 18365,
         "group": "i_dawson",
-        "wl": 13091,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": -3,
-        "dz": 4
+        "spots": [
+         [
+          -2528.9,
+          -925.82,
+          -1187.4
+         ]
+        ]
        },
        {
         "spawn": 17778,
         "group": "i_vesna",
-        "wl": 13091,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 3,
-        "dz": 4
+        "spots": [
+         [
+          -2524.3,
+          -925.82,
+          -1186.9
+         ]
+        ]
        }
       ]
      },
@@ -9096,13 +9009,17 @@
        {
         "spawn": 17773,
         "group": "s420_farmer",
-        "wl": 24811,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": -5,
-        "dz": 5
+        "spots": [
+         [
+          -2511.3,
+          -918.51,
+          -1678.2
+         ]
+        ]
        }
       ]
      },
@@ -9116,28 +9033,56 @@
          17858
         ],
         "group": "s420_a_guards",
-        "wl": 13111,
-        "dx": 6,
-        "dz": -8,
-        "n": 2,
-        "ring": 5,
-        "aggro": false
+        "aggro": false,
+        "spots": [
+         [
+          -2468.3,
+          -928.16,
+          -1445.8
+         ],
+         [
+          -2473.3,
+          -928.02,
+          -1440.8
+         ],
+         [
+          -2479.6,
+          -925.2,
+          -1445.1
+         ],
+         [
+          -2473.3,
+          -928.93,
+          -1450.8
+         ]
+        ]
        },
        {
         "spawn": 51026,
         "group": "s420_b_guards",
-        "wl": 13130,
-        "dx": -8,
-        "dz": 8,
-        "n": 2,
-        "ring": 5
+        "spots": [
+         [
+          -2271.9,
+          -924.67,
+          -1371.5
+         ],
+         [
+          -2281.9,
+          -924.76,
+          -1371.0
+         ]
+        ]
        },
        {
         "spawn": 18509,
         "group": "s420_b_guards",
-        "wl": 13130,
-        "dx": 0,
-        "dz": 0
+        "spots": [
+         [
+          -2268.9,
+          -924.81,
+          -1379.0
+         ]
+        ]
        }
       ]
      },
@@ -9165,13 +9110,17 @@
        {
         "spawn": 49490,
         "group": "s420_millithea",
-        "wl": 13130,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 0,
-        "dz": -3
+        "spots": [
+         [
+          -2268.9,
+          -924.81,
+          -1382.0
+         ]
+        ]
        }
       ]
      }
@@ -9192,12 +9141,24 @@
          17824
         ],
         "group": "s421_scientists",
-        "wl": 40368,
-        "dx": 0,
-        "dz": 0,
-        "n": 1,
-        "ring": 12,
-        "aggro": false
+        "aggro": false,
+        "spots": [
+         [
+          -2368.9,
+          -925.03,
+          -1463.5
+         ],
+         [
+          -2386.87,
+          -923.87,
+          -1455.11
+         ],
+         [
+          -2386.9,
+          -924.07,
+          -1474.4
+         ]
+        ]
        },
        {
         "spawn": [
@@ -9330,35 +9291,47 @@
        {
         "spawn": 50713,
         "group": "s422_rebels",
-        "wl": 13111,
-        "dx": 0,
-        "dz": 4,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2479.8,
+          -927.21,
+          -1434.7
+         ]
+        ]
        },
        {
         "spawn": 50713,
         "group": "s422_rebels",
-        "wl": 13130,
-        "dx": 0,
-        "dz": 4,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2268.9,
+          -924.81,
+          -1375.0
+         ]
+        ]
        },
        {
         "spawn": 50713,
         "group": "s422_rebels",
-        "wl": 38895,
-        "dx": 0,
-        "dz": 4,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2289.4,
+          -922.53,
+          -1262.4
+         ]
+        ]
        },
        {
         "spawn": [
@@ -9398,23 +9371,23 @@
         "spots": [
          [
           -2358.84,
-          -923.4,
+          -923.58,
           -1294.67
          ],
          [
           -2362.84,
-          -923.6,
+          -923.71,
           -1290.67
          ],
          [
           -2366.84,
-          -923.1,
+          -923.31,
           -1294.67
          ],
          [
-          -2362.84,
-          -922.9,
-          -1298.67
+          -2361.8,
+          -923.05,
+          -1298.7
          ]
         ]
        },
@@ -9453,9 +9426,6 @@
       "id": "steal",
       "on": "activated:48056",
       "do": [
-       {
-        "advance": 191
-       },
        {
         "aura": "actor",
         "spell": 57748
@@ -9501,13 +9471,32 @@
          17887
         ],
         "group": "s423_thatcher",
-        "wl": 13099,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 1.5
+        "spots": [
+         [
+          -2397.82,
+          -925.2,
+          -1219.2
+         ],
+         [
+          -2399.32,
+          -925.25,
+          -1217.7
+         ],
+         [
+          -2400.6,
+          -925.33,
+          -1218.8
+         ],
+         [
+          -2399.32,
+          -925.38,
+          -1220.7
+         ]
+        ]
        },
        {
         "spawn": [
@@ -9517,13 +9506,32 @@
          50934
         ],
         "group": "s423_bell",
-        "wl": 13100,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 1.5
+        "spots": [
+         [
+          -2262.16,
+          -924.81,
+          -1332.6
+         ],
+         [
+          -2263.7,
+          -924.81,
+          -1331.6
+         ],
+         [
+          -2265.16,
+          -924.81,
+          -1332.6
+         ],
+         [
+          -2263.66,
+          -924.81,
+          -1334.1
+         ]
+        ]
        },
        {
         "spawn": [
@@ -9533,13 +9541,32 @@
          50938
         ],
         "group": "s423_miller",
-        "wl": 13101,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 1.5
+        "spots": [
+         [
+          -2340.0,
+          -927.24,
+          -1502.9
+         ],
+         [
+          -2340.5,
+          -927.24,
+          -1501.4
+         ],
+         [
+          -2342.0,
+          -927.24,
+          -1502.9
+         ],
+         [
+          -2340.5,
+          -927.24,
+          -1504.4
+         ]
+        ]
        }
       ]
      },
@@ -9553,24 +9580,24 @@
         "path": [
          [
           [
-           -2399.5,
-           -925.7,
-           -1224.5
+           -2397.3,
+           -924.8,
+           -1226.1
           ],
           [
-           -2396.5,
-           -925.8,
-           -1227.5
+           -2396.3,
+           -924.5,
+           -1227.6
           ],
           [
-           -2393.5,
-           -925.7,
-           -1233.5
+           -2394.3,
+           -925.5,
+           -1230.7
           ],
           [
-           -2390.5,
-           -925.8,
-           -1236.5
+           -2392.0,
+           -925.6,
+           -1234.3
           ],
           [
            -2387.8,
@@ -9705,18 +9732,18 @@
         "aggro": true,
         "spots": [
          [
-          -2347.1,
-          -920.1,
-          -1187.0
+          -2346.8,
+          -920.05,
+          -1186.6
          ],
          [
           -2356.1,
-          -919.1,
+          -919.11,
           -1181.8
          ],
          [
           -2356.1,
-          -920.1,
+          -920.14,
           -1192.2
          ]
         ]
@@ -9745,34 +9772,29 @@
         "path": [
          [
           [
-           -2264.6,
-           -925.4,
-           -1337.8
+           -2266.2,
+           -924.6,
+           -1341.1
           ],
           [
-           -2265.0,
-           -925.6,
-           -1340.4
+           -2266.7,
+           -925.3,
+           -1343.4
           ],
           [
-           -2265.5,
-           -925.4,
-           -1343.0
-          ],
-          [
-           -2267.5,
+           -2267.8,
            -926.4,
            -1348.0
           ],
           [
-           -2268.5,
-           -927.1,
-           -1350.5
+           -2268.2,
+           -927.0,
+           -1349.8
           ],
           [
-           -2269.0,
+           -2269.2,
            -927.3,
-           -1354.0
+           -1354.1
           ],
           [
            -2269.5,
@@ -9996,34 +10018,29 @@
         "path": [
          [
           [
-           -2343.0,
-           -928.1,
-           -1500.2
+           -2343.5,
+           -927.2,
+           -1493.5
           ],
           [
-           -2345.5,
-           -928.4,
-           -1497.5
+           -2344.3,
+           -926.9,
+           -1491.5
           ],
           [
-           -2346.2,
-           -928.4,
-           -1494.8
+           -2345.0,
+           -927.0,
+           -1489.8
           ],
           [
-           -2347.0,
-           -928.1,
-           -1492.0
+           -2346.1,
+           -927.9,
+           -1487.1
           ],
           [
            -2348.5,
-           -927.9,
-           -1486.5
-          ],
-          [
-           -2348.5,
-           -927.9,
-           -1480.5
+           -927.8,
+           -1481.0
           ],
           [
            -2347.5,
@@ -10218,10 +10235,14 @@
        {
         "spawn": 18445,
         "group": "s424_fia",
-        "wl": 13106,
-        "dx": 0,
-        "dz": 0,
-        "aggro": false
+        "aggro": false,
+        "spots": [
+         [
+          -2400.0,
+          -868.12,
+          -1992.3
+         ]
+        ]
        }
       ]
      },
@@ -10240,12 +10261,24 @@
        {
         "spawn": 19115,
         "group": "s424_w1",
-        "wl": 13106,
-        "dx": 0,
-        "dz": -6,
-        "n": 3,
-        "ring": 7,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2393.72,
+          -868.11,
+          -1997.02
+         ],
+         [
+          -2404.7,
+          -868.14,
+          -1990.7
+         ],
+         [
+          -2404.22,
+          -868.26,
+          -2003.08
+         ]
+        ]
        }
       ]
      },
@@ -10264,12 +10297,24 @@
        {
         "spawn": 50676,
         "group": "s424_w2",
-        "wl": 13106,
-        "dx": 0,
-        "dz": -6,
-        "n": 3,
-        "ring": 7,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2393.72,
+          -868.11,
+          -1997.02
+         ],
+         [
+          -2404.7,
+          -868.14,
+          -1990.7
+         ],
+         [
+          -2404.22,
+          -868.26,
+          -2003.08
+         ]
+        ]
        }
       ]
      },
@@ -10309,57 +10354,45 @@
          17995
         ],
         "group": "s425_farmers",
-        "wl": 13108,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 3
+        "spots": [
+         [
+          -2668.03,
+          -880.88,
+          -1769.21
+         ],
+         [
+          -2671.03,
+          -880.88,
+          -1766.21
+         ],
+         [
+          -2674.03,
+          -880.88,
+          -1769.21
+         ],
+         [
+          -2669.7,
+          -880.88,
+          -1773.0
+         ]
+        ]
        },
        {
         "spawn": 48141,
         "group": "s425_panels",
-        "wl": 13108,
-        "dx": 4,
-        "dz": -6,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
-       },
-       {
-        "spawn": 48141,
-        "group": "s425_panels",
-        "wl": 49629,
-        "dx": -12,
-        "dz": -4,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
-       },
-       {
-        "spawn": 48141,
-        "group": "s425_panels",
-        "wl": 49629,
-        "dx": 14,
-        "dz": 10,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
-       },
-       {
-        "spawn": 48141,
-        "group": "s425_panels",
-        "wl": 49629,
-        "dx": 30,
-        "dz": -8,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "at": [
+         -2669.5,
+         -880.9,
+         -1771.5
+        ]
        },
        {
         "spawn": [
@@ -10367,11 +10400,28 @@
          17857
         ],
         "group": "s425_guards0",
-        "wl": 13108,
-        "dx": -10,
-        "dz": 10,
-        "n": 2,
-        "ring": 4
+        "spots": [
+         [
+          -2677.03,
+          -880.8,
+          -1759.21
+         ],
+         [
+          -2681.03,
+          -880.81,
+          -1755.21
+         ],
+         [
+          -2685.03,
+          -880.75,
+          -1759.21
+         ],
+         [
+          -2680.3,
+          -880.86,
+          -1764.5
+         ]
+        ]
        }
       ]
      },
@@ -10391,23 +10441,49 @@
          18240
         ],
         "group": "s425_rebels",
-        "wl": 13108,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 3
+        "spots": [
+         [
+          -2668.03,
+          -880.88,
+          -1769.21
+         ],
+         [
+          -2671.0,
+          -880.87,
+          -1765.9
+         ],
+         [
+          -2673.46,
+          -880.88,
+          -1767.45
+         ],
+         [
+          -2673.46,
+          -880.88,
+          -1770.97
+         ],
+         [
+          -2670.1,
+          -880.88,
+          -1772.6
+         ]
+        ]
        },
        {
         "walk": "s425_rebels",
         "id": "s425_march",
         "path": [
-         {
-          "wl": 49629,
-          "dx": -6,
-          "dz": -2
-         }
+         [
+          [
+           -2672.0,
+           -880.9,
+           -1752.0
+          ]
+         ]
         ],
         "speed": 3.2,
         "wait": 40
@@ -10418,12 +10494,38 @@
          17857
         ],
         "group": "s425_guards1",
-        "wl": 49629,
-        "dx": -14,
-        "dz": -12,
-        "n": 2,
-        "ring": 5,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2671.5,
+          -881.0,
+          -1748.5
+         ],
+         [
+          -2673.5,
+          -881.0,
+          -1746.5
+         ],
+         [
+          -2668.5,
+          -881.0,
+          -1739.5
+         ],
+         [
+          -2664.5,
+          -881.0,
+          -1735.5
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "p1",
+      "on": "cleared:s425_guards1",
+      "do": [
+       {
+        "advance": 1736
        }
       ]
      },
@@ -10435,11 +10537,28 @@
         "walk": "s425_rebels",
         "id": "s425_march2",
         "path": [
-         {
-          "wl": 49629,
-          "dx": 12,
-          "dz": 8
-         }
+         [
+          [
+           -2666.0,
+           -880.9,
+           -1745.0
+          ],
+          [
+           -2659.0,
+           -881.0,
+           -1740.0
+          ],
+          [
+           -2657.0,
+           -881.0,
+           -1741.0
+          ],
+          [
+           -2653.0,
+           -881.0,
+           -1747.0
+          ]
+         ]
         ],
         "speed": 3.2,
         "wait": 40
@@ -10450,12 +10569,38 @@
          17857
         ],
         "group": "s425_guards2",
-        "wl": 49629,
-        "dx": 16,
-        "dz": 14,
-        "n": 2,
-        "ring": 5,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2649.5,
+          -881.0,
+          -1748.5
+         ],
+         [
+          -2647.5,
+          -881.0,
+          -1742.5
+         ],
+         [
+          -2641.5,
+          -881.0,
+          -1739.5
+         ],
+         [
+          -2643.5,
+          -881.0,
+          -1741.5
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "p2_down",
+      "on": "cleared:s425_guards2",
+      "do": [
+       {
+        "advance": 1736
        }
       ]
      },
@@ -10467,11 +10612,33 @@
         "walk": "s425_rebels",
         "id": "s425_march3",
         "path": [
-         {
-          "wl": 49629,
-          "dx": 28,
-          "dz": -6
-         }
+         [
+          [
+           -2651.4,
+           -880.9,
+           -1754.0
+          ],
+          [
+           -2650.0,
+           -880.5,
+           -1760.4
+          ],
+          [
+           -2648.4,
+           -880.9,
+           -1766.0
+          ],
+          [
+           -2646.5,
+           -880.8,
+           -1774.5
+          ],
+          [
+           -2634.5,
+           -880.8,
+           -1786.5
+          ]
+         ]
         ],
         "speed": 3.2,
         "wait": 40
@@ -10482,12 +10649,38 @@
          17857
         ],
         "group": "s425_guards3",
-        "wl": 49629,
-        "dx": 32,
-        "dz": -10,
-        "n": 2,
-        "ring": 5,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2631.5,
+          -880.56,
+          -1788.5
+         ],
+         [
+          -2626.5,
+          -879.12,
+          -1797.5
+         ],
+         [
+          -2618.5,
+          -878.5,
+          -1798.5
+         ],
+         [
+          -2608.5,
+          -881.0,
+          -1776.5
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "id": "p3_down",
+      "on": "cleared:s425_guards3",
+      "do": [
+       {
+        "advance": 1736
        }
       ]
      },
@@ -10499,15 +10692,7 @@
         "despawn": "s425_rebels"
        },
        {
-        "spawn": 17991,
-        "group": "s425_blimp",
-        "wl": 49634,
-        "dx": 0,
-        "dz": 0,
-        "dy": 25,
-        "aggro": false,
-        "stationary": true,
-        "no_attack": false
+        "activate": 1758
        },
        {
         "spawn": 18214,
@@ -10515,54 +10700,85 @@
         "wl": 49634,
         "dx": 0,
         "dz": 0,
-        "dy": 22,
+        "dy": 24.3,
         "aggro": false,
         "stationary": true
        },
        {
         "spawn": 18235,
         "group": "s425_stabilizers",
-        "wl": 49634,
-        "dx": 0,
-        "dz": 0,
-        "dy": 22,
-        "n": 4,
-        "ring": 6,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2646.5,
+          -826.2,
+          -1738.5
+         ],
+         [
+          -2633.5,
+          -825.9,
+          -1750.5
+         ],
+         [
+          -2644.5,
+          -826.2,
+          -1750.5
+         ],
+         [
+          -2632.5,
+          -826.4,
+          -1739.5
+         ]
+        ]
        },
        {
         "spawn": 48254,
         "group": "s425_jetpacks",
-        "wl": 49629,
-        "dx": 2,
-        "dz": -3,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
-       },
-       {
-        "spawn": 48254,
-        "group": "s425_jetpacks",
-        "wl": 49629,
-        "dx": -3,
-        "dz": 3,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2636.5,
+          -881.0,
+          -1780.5
+         ],
+         [
+          -2630.5,
+          -881.0,
+          -1778.5
+         ],
+         [
+          -2640.5,
+          -881.0,
+          -1775.5
+         ],
+         [
+          -2629.5,
+          -880.8,
+          -1788.5
+         ]
+        ]
        },
        {
         "spawn": 48255,
         "group": "s425_rocketeers",
-        "wl": 49634,
-        "dx": -10,
-        "dz": 14,
-        "n": 2,
-        "ring": 5,
+        "spots": [
+         [
+          -2637.5,
+          -881.0,
+          -1775.5
+         ],
+         [
+          -2643.5,
+          -881.0,
+          -1774.5
+         ]
+        ],
         "aggro": true
        }
       ]
@@ -10574,7 +10790,47 @@
        {
         "push": "actor",
         "wl": 49634,
-        "dy": 24
+        "dy": 26
+       }
+      ],
+      "repeat": true
+     },
+     {
+      "id": "again",
+      "on": "retry:1758",
+      "do": [
+       {
+        "despawn": "s425_stabilizers"
+       },
+       {
+        "spawn": 18235,
+        "group": "s425_stabilizers",
+        "spots": [
+         [
+          -2646.5,
+          -826.2,
+          -1738.5
+         ],
+         [
+          -2633.5,
+          -825.9,
+          -1750.5
+         ],
+         [
+          -2644.5,
+          -826.2,
+          -1750.5
+         ],
+         [
+          -2632.5,
+          -826.4,
+          -1739.5
+         ]
+        ],
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
        }
       ],
       "repeat": true
@@ -10615,13 +10871,17 @@
        {
         "spawn": 56411,
         "group": "s426_ayita",
-        "wl": 13109,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 4,
-        "dz": -4
+        "spots": [
+         [
+          -2394.8,
+          -906.39,
+          -1783.3
+         ]
+        ]
        }
       ]
      },
@@ -10632,20 +10892,41 @@
        {
         "spawn": 48373,
         "group": "s426_boss",
-        "wl": 13109,
-        "dx": -14,
-        "dz": -14,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2413.3,
+          -908.1,
+          -1793.6
+         ]
+        ]
        },
        {
         "spawn": 17954,
         "group": "s426_ambush",
-        "wl": 13109,
-        "dx": -12,
-        "dz": -12,
-        "n": 4,
-        "ring": 10,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2401.3,
+          -907.26,
+          -1791.6
+         ],
+         [
+          -2411.3,
+          -906.1,
+          -1781.6
+         ],
+         [
+          -2420.4,
+          -907.52,
+          -1791.1
+         ],
+         [
+          -2411.3,
+          -907.27,
+          -1801.6
+         ]
+        ]
        }
       ]
      },
@@ -10722,42 +11003,62 @@
        {
         "spawn": 48383,
         "group": "s427_door",
-        "wl": 38789,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": 128.0
+        "yaw": -53.0,
+        "at": [
+         -2510.6,
+         -886.46,
+         -1802.9
+        ],
+        "pitch": -11.8
        },
        {
         "spawn": 48383,
         "group": "s427_door",
-        "wl": 38790,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": -47.1
+        "yaw": -45.1,
+        "at": [
+         -2597.99,
+         -866.13,
+         -1933.3
+        ],
+        "pitch": 5.1
        },
        {
         "spawn": 48383,
         "group": "s427_door",
-        "wl": 38791,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": 0.0
+        "yaw": 0.0,
+        "at": [
+         -2365.5,
+         -867.85,
+         -2000.07
+        ],
+        "pitch": 3.3
        },
        {
         "spawn": 48383,
         "group": "s427_door",
-        "wl": 38792,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": 74.4
+        "yaw": -95.9,
+        "at": [
+         -2272.61,
+         -872.76,
+         -1905.61
+        ],
+        "pitch": 22.2
        },
        {
         "spawn": 51080,
@@ -10808,13 +11109,17 @@
        {
         "spawn": 48399,
         "group": "s427_farmer",
-        "wl": 38797,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 0,
-        "dz": 0
+        "spots": [
+         [
+          -2482.4,
+          -928.21,
+          -1800.0
+         ]
+        ]
        }
       ]
      },
@@ -10881,47 +11186,47 @@
         "spots": [
          [
           -2451,
-          -921.9,
+          -921.38,
           -1367
          ],
          [
           -2421,
-          -921.2,
+          -921.19,
           -1405
          ],
          [
           -2474,
-          -925.6,
+          -925.62,
           -1302
          ],
          [
           -2482,
-          -924.6,
+          -924.44,
           -1335
          ],
          [
           -2434,
-          -924.9,
+          -924.75,
           -1435
          ],
          [
           -2462,
-          -928.0,
+          -927.88,
           -1269
          ],
          [
           -2406,
-          -923.5,
+          -923.44,
           -1447
          ],
          [
           -2460,
-          -923.1,
+          -923.19,
           -1391
          ],
          [
           -2495,
-          -925.8,
+          -925.5,
           -1370
          ]
         ],
@@ -11019,38 +11324,38 @@
        {
         "spawn": 21913,
         "group": "s428_mines",
-        "at": [
-         -2501.99,
-         -928.43,
-         -1244.94
-        ],
-        "n": 1,
-        "ring": 9,
-        "passive": true
+        "passive": true,
+        "spots": [
+         [
+          -2502.0,
+          -929.25,
+          -1244.9
+         ]
+        ]
        },
        {
         "spawn": 21913,
         "group": "s428_mines",
-        "at": [
-         -2511.3,
-         -927.45,
-         -1224.68
-        ],
-        "n": 1,
-        "ring": 9,
-        "passive": true
+        "passive": true,
+        "spots": [
+         [
+          -2511.3,
+          -929.12,
+          -1224.7
+         ]
+        ]
        },
        {
         "spawn": 21913,
         "group": "s428_mines",
-        "at": [
-         -2520.6,
-         -926.47,
-         -1204.43
-        ],
-        "n": 1,
-        "ring": 9,
-        "passive": true
+        "passive": true,
+        "spots": [
+         [
+          -2520.6,
+          -925.82,
+          -1204.4
+         ]
+        ]
        }
       ]
      },
@@ -11098,11 +11403,28 @@
          50378
         ],
         "group": "s429_guards",
-        "wl": 24880,
-        "dx": 10,
-        "dz": -20,
-        "n": 2,
-        "ring": 5
+        "spots": [
+         [
+          -2353.0,
+          -921.61,
+          -1312.3
+         ],
+         [
+          -2358.0,
+          -921.98,
+          -1307.3
+         ],
+         [
+          -2363.0,
+          -921.89,
+          -1312.3
+         ],
+         [
+          -2358.0,
+          -921.56,
+          -1317.3
+         ]
+        ]
        }
       ]
      },
@@ -11129,15 +11451,52 @@
          50805
         ],
         "group": "s429_farmers",
-        "wl": 39184,
-        "dx": 0,
-        "dz": 0,
-        "n": 4,
-        "ring": 12,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2321.0,
+          -923.74,
+          -1222.1
+         ],
+         [
+          -2324.92,
+          -923.88,
+          -1213.85
+         ],
+         [
+          -2333.41,
+          -923.88,
+          -1210.34
+         ],
+         [
+          -2341.9,
+          -923.88,
+          -1213.85
+         ],
+         [
+          -2345.4,
+          -922.81,
+          -1223.3
+         ],
+         [
+          -2341.5,
+          -923.84,
+          -1231.1
+         ],
+         [
+          -2334.4,
+          -923.97,
+          -1234.3
+         ],
+         [
+          -2324.92,
+          -923.88,
+          -1230.83
+         ]
+        ]
        },
        {
         "spawn": [
@@ -11145,12 +11504,29 @@
          50834
         ],
         "group": "s429_reinforcements",
-        "wl": 39184,
-        "dx": 20,
-        "dz": -14,
-        "n": 2,
-        "ring": 5,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2308.4,
+          -924.44,
+          -1236.3
+         ],
+         [
+          -2313.4,
+          -922.78,
+          -1231.3
+         ],
+         [
+          -2318.4,
+          -923.2,
+          -1236.3
+         ],
+         [
+          -2313.41,
+          -923.89,
+          -1241.34
+         ]
+        ]
        }
       ]
      },
@@ -11189,24 +11565,32 @@
        {
         "spawn": 17778,
         "group": "s430_vesna",
-        "wl": 38898,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 3,
-        "dz": 3
+        "spots": [
+         [
+          -2523.0,
+          -925.82,
+          -1191.2
+         ]
+        ]
        },
        {
         "spawn": 48534,
         "group": "s430_skiff",
-        "wl": 38898,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": -4,
-        "dz": 4
+        "spots": [
+         [
+          -2529.2,
+          -925.82,
+          -1189.8
+         ]
+        ]
        }
       ]
      },
@@ -11217,13 +11601,17 @@
        {
         "spawn": 50448,
         "group": "s430_skiff_1814",
-        "wl": 13130,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 0,
-        "dz": 0
+        "spots": [
+         [
+          -2268.9,
+          -924.81,
+          -1379.0
+         ]
+        ]
        }
       ]
      },
@@ -11423,13 +11811,15 @@
        {
         "spawn": 21647,
         "group": "s431_lysion",
-        "wl": 39000,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": -4,
-        "dz": 5
+        "at": [
+         -2508.5,
+         -918.5,
+         -1678.5
+        ]
        }
       ]
      },
@@ -11609,13 +11999,17 @@
        {
         "spawn": 25992,
         "group": "s432_warbot",
-        "wl": 13142,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 3,
-        "dz": 0
+        "spots": [
+         [
+          -2317.2,
+          -924.65,
+          -1436.0
+         ]
+        ]
        },
        {
         "spawn": [
@@ -11623,13 +12017,22 @@
          50932
         ],
         "group": "s432_farmers",
-        "wl": 13142,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "n": 1,
-        "ring": 3
+        "spots": [
+         [
+          -2317.2,
+          -924.65,
+          -1436.0
+         ],
+         [
+          -2323.22,
+          -924.19,
+          -1436.04
+         ]
+        ]
        }
       ]
      },
@@ -11642,13 +12045,17 @@
          48622
         ],
         "group": "s432_transport",
-        "wl": 13143,
-        "dx": 0,
-        "dz": 8,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true
+        "no_attack": true,
+        "spots": [
+         [
+          -2315.4,
+          -925.47,
+          -1444.9
+         ]
+        ]
        },
        {
         "spawn": [
@@ -11657,12 +12064,39 @@
          17859
         ],
         "group": "s432_guards",
-        "wl": 13143,
-        "dx": 0,
-        "dz": 0,
-        "n": 2,
-        "ring": 9,
-        "aggro": false
+        "aggro": false,
+        "spots": [
+         [
+          -2306.42,
+          -926.0,
+          -1452.89
+         ],
+         [
+          -2310.92,
+          -925.76,
+          -1445.1
+         ],
+         [
+          -2319.9,
+          -924.95,
+          -1445.1
+         ],
+         [
+          -2324.4,
+          -925.66,
+          -1452.9
+         ],
+         [
+          -2319.92,
+          -926.16,
+          -1460.68
+         ],
+         [
+          -2310.92,
+          -926.0,
+          -1460.68
+         ]
+        ]
        }
       ]
      },
@@ -11676,13 +12110,17 @@
        {
         "spawn": 17939,
         "group": "s432_drive",
-        "wl": 13143,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 0,
-        "dz": 10
+        "spots": [
+         [
+          -2315.4,
+          -925.48,
+          -1442.9
+         ]
+        ]
        }
       ]
      },
@@ -11693,12 +12131,29 @@
        {
         "spawn": 49118,
         "group": "s432_w1",
-        "wl": 13143,
-        "dx": -10,
-        "dz": -6,
-        "n": 4,
-        "ring": 9,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2316.42,
+          -926.06,
+          -1458.89
+         ],
+         [
+          -2325.4,
+          -924.85,
+          -1449.9
+         ],
+         [
+          -2334.4,
+          -924.59,
+          -1458.9
+         ],
+         [
+          -2325.42,
+          -926.29,
+          -1467.89
+         ]
+        ]
        }
       ]
      },
@@ -11712,12 +12167,24 @@
        {
         "spawn": 49118,
         "group": "s432_w2",
-        "wl": 13143,
-        "dx": -10,
-        "dz": -6,
-        "n": 3,
-        "ring": 10,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2315.42,
+          -926.02,
+          -1458.89
+         ],
+         [
+          -2330.4,
+          -924.36,
+          -1450.2
+         ],
+         [
+          -2330.42,
+          -925.89,
+          -1467.55
+         ]
+        ]
        },
        {
         "spawn": 17859,
@@ -11739,22 +12206,46 @@
        {
         "spawn": 49118,
         "group": "s432_w3",
-        "wl": 13143,
-        "dx": -10,
-        "dz": -6,
-        "n": 4,
-        "ring": 11,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2314.42,
+          -926.0,
+          -1458.89
+         ],
+         [
+          -2325.4,
+          -924.56,
+          -1447.9
+         ],
+         [
+          -2336.4,
+          -924.38,
+          -1458.9
+         ],
+         [
+          -2325.42,
+          -926.29,
+          -1469.89
+         ]
+        ]
        },
        {
         "spawn": 17858,
         "group": "s432_w3",
-        "wl": 13143,
-        "dx": -10,
-        "dz": -6,
-        "n": 2,
-        "ring": 11,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2313.0,
+          -926.0,
+          -1457.2
+         ],
+         [
+          -2335.0,
+          -924.4,
+          -1457.3
+         ]
+        ]
        }
       ]
      },
@@ -11860,9 +12351,18 @@
          52719
         ],
         "group": "s433_watch",
-        "wl": 40078,
-        "n": 1,
-        "ring": 4
+        "spots": [
+         [
+          -2490.9,
+          -881.06,
+          -1799.3
+         ],
+         [
+          -2498.06,
+          -881.07,
+          -1798.82
+         ]
+        ]
        },
        {
         "spawn": [
@@ -11870,9 +12370,18 @@
          52719
         ],
         "group": "s433_watch",
-        "wl": 40079,
-        "n": 1,
-        "ring": 4
+        "spots": [
+         [
+          -2363.5,
+          -864.29,
+          -1978.0
+         ],
+         [
+          -2365.8,
+          -864.29,
+          -1976.5
+         ]
+        ]
        },
        {
         "spawn": [
@@ -11887,32 +12396,32 @@
         "spots": [
          [
           -2281.55,
-          -872.2,
+          -872.25,
           -1916.19
          ],
          [
           -2286.05,
-          -872.2,
+          -872.25,
           -1908.4
          ],
          [
-          -2295.05,
-          -872.2,
-          -1908.4
+          -2294.8,
+          -872.25,
+          -1908.0
          ],
          [
           -2299.55,
-          -872.4,
+          -872.25,
           -1916.19
          ],
          [
           -2295.05,
-          -872.4,
+          -872.38,
           -1923.98
          ],
          [
           -2286.05,
-          -872.2,
+          -872.13,
           -1923.98
          ]
         ],
@@ -11973,12 +12482,29 @@
          52719
         ],
         "group": "s433_guard",
-        "wl": 45046,
-        "dx": 0,
-        "dz": -14,
-        "n": 2,
-        "ring": 6,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2269.8,
+          -868.64,
+          -1877.0
+         ],
+         [
+          -2273.33,
+          -868.61,
+          -1875.36
+         ],
+         [
+          -2280.2,
+          -868.64,
+          -1880.9
+         ],
+         [
+          -2276.5,
+          -868.64,
+          -1877.5
+         ]
+        ]
        }
       ]
      }
@@ -11995,13 +12521,15 @@
        {
         "spawn": 17777,
         "group": "s434_lysion",
-        "wl": 39000,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": -4,
-        "dz": 5
+        "at": [
+         -2508.5,
+         -918.5,
+         -1678.5
+        ]
        }
       ]
      },
@@ -12015,36 +12543,81 @@
         "path": [
          [
           [
-           -2505.8,
-           -919.0,
-           -1677.2
+           -2504.5,
+           -918.5,
+           -1682.0
           ],
           [
-           -2500.5,
+           -2501.1,
+           -918.5,
+           -1679.1
+          ],
+          [
+           -2498.8,
+           -918.4,
+           -1677.1
+          ],
+          [
+           -2497.5,
            -918.8,
-           -1677.5
+           -1676.0
           ],
           [
-           -2496.2,
-           -918.7,
-           -1694.6
+           -2496.7,
+           -918.9,
+           -1676.0
           ],
           [
            -2495.5,
-           -918.1,
-           -1697.5
+           -919.2,
+           -1676.0
+          ],
+          [
+           -2494.5,
+           -919.2,
+           -1677.0
+          ],
+          [
+           -2492.9,
+           -918.9,
+           -1685.9
+          ],
+          [
+           -2492.5,
+           -918.6,
+           -1688.0
+          ],
+          [
+           -2492.5,
+           -918.5,
+           -1691.0
           ]
          ],
          [
           [
-           -2501.0,
-           -916.1,
+           -2494.9,
+           -918.7,
+           -1694.0
+          ],
+          [
+           -2496.5,
+           -918.4,
+           -1696.0
+          ],
+          [
+           -2499.9,
+           -917.5,
+           -1698.1
+          ],
+          [
+           -2503.2,
+           -915.7,
            -1700.0
           ],
           [
            -2506.5,
-           -914.2,
-           -1702.5
+           -914.3,
+           -1702.0
           ],
           [
            -2517.5,
@@ -12057,19 +12630,29 @@
            -1707.0
           ],
           [
-           -2527.5,
-           -909.7,
-           -1711.5
+           -2523.6,
+           -910.3,
+           -1710.0
           ],
           [
-           -2533.5,
-           -908.5,
-           -1719.0
+           -2526.0,
+           -909.6,
+           -1712.0
           ],
           [
-           -2535.5,
+           -2526.0,
+           -909.0,
+           -1718.0
+          ],
+          [
+           -2530.0,
+           -908.6,
+           -1720.0
+          ],
+          [
+           -2533.9,
            -908.3,
-           -1721.5
+           -1721.0
           ]
          ],
          [
@@ -12131,6 +12714,11 @@
            -1794.7
           ],
           [
+           -2563.0,
+           -889.0,
+           -1797.1
+          ],
+          [
            -2566.5,
            -886.5,
            -1802.5
@@ -12149,7 +12737,7 @@
           ],
           [
            -2582.5,
-           -880.7,
+           -880.6,
            -1815.3
           ],
           [
@@ -12161,50 +12749,60 @@
            -2591.5,
            -879.1,
            -1817.6
-          ],
-          [
-           -2600.5,
-           -878.3,
-           -1820.0
           ]
          ],
          [
           [
-           -2601.6,
-           -878.4,
-           -1817.3
+           -2596.0,
+           -878.9,
+           -1815.2
           ],
           [
-           -2605.0,
+           -2604.5,
            -877.9,
-           -1809.2
+           -1810.6
           ],
-          [
-           -2608.4,
-           -878.2,
-           -1801.2
-          ],
-          [
-           -2609.5,
-           -878.6,
-           -1798.5
-          ],
-          [
-           -2611.5,
-           -879.7,
-           -1792.5
-          ]
-         ],
-         [
           [
            -2607.5,
-           -879.6,
-           -1787.5
+           -877.9,
+           -1807.6
+          ],
+          [
+           -2607.7,
+           -878.1,
+           -1801.9
+          ],
+          [
+           -2608.2,
+           -879.9,
+           -1792.0
+          ]
+         ],
+         [
+          [
+           -2608.4,
+           -880.1,
+           -1788.0
+          ],
+          [
+           -2608.5,
+           -880.6,
+           -1784.6
+          ],
+          [
+           -2606.5,
+           -880.1,
+           -1783.6
+          ],
+          [
+           -2604.6,
+           -879.2,
+           -1783.0
           ],
           [
            -2603.5,
-           -879.6,
-           -1782.5
+           -879.2,
+           -1782.6
           ]
          ]
         ],
@@ -12297,13 +12895,16 @@
        {
         "spawn": 48597,
         "group": "s434_panels",
-        "wl": 38945,
         "no_attack": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "dx": 0,
-        "dz": 0
+        "at": [
+         -2601.32,
+         -876.06,
+         -1783.41
+        ],
+        "yaw": 105.0
        }
       ]
      },
@@ -12318,12 +12919,39 @@
          17859
         ],
         "group": "s434_w1",
-        "wl": 38945,
-        "dx": -14,
-        "dz": 14,
-        "n": 2,
-        "ring": 10,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2604.7,
+          -881.0,
+          -1770.9
+         ],
+         [
+          -2608.9,
+          -881.0,
+          -1761.0
+         ],
+         [
+          -2618.92,
+          -879.75,
+          -1760.95
+         ],
+         [
+          -2623.9,
+          -880.98,
+          -1769.6
+         ],
+         [
+          -2618.9,
+          -881.0,
+          -1778.3
+         ],
+         [
+          -2608.9,
+          -881.0,
+          -1778.3
+         ]
+        ]
        }
       ]
      },
@@ -12340,20 +12968,41 @@
          17858
         ],
         "group": "s434_w2",
-        "wl": 38945,
-        "dx": -14,
-        "dz": 14,
-        "n": 2,
-        "ring": 10,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2604.7,
+          -881.0,
+          -1770.9
+         ],
+         [
+          -2613.92,
+          -879.54,
+          -1759.61
+         ],
+         [
+          -2623.9,
+          -880.98,
+          -1769.6
+         ],
+         [
+          -2613.9,
+          -881.0,
+          -1779.6
+         ]
+        ]
        },
        {
         "spawn": 18509,
         "group": "s434_w2",
-        "wl": 38945,
-        "dx": -14,
-        "dz": 14,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2614.8,
+          -881.0,
+          -1769.1
+         ]
+        ]
        }
       ]
      },
@@ -12367,10 +13016,14 @@
        {
         "spawn": 48778,
         "group": "s434_twilo",
-        "wl": 38945,
-        "dx": -16,
-        "dz": 16,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2615.9,
+          -881.0,
+          -1767.6
+         ]
+        ]
        },
        {
         "spawn": [
@@ -12378,12 +13031,29 @@
          17858
         ],
         "group": "s434_w3",
-        "wl": 38945,
-        "dx": -14,
-        "dz": 14,
-        "n": 2,
-        "ring": 10,
-        "aggro": true
+        "aggro": true,
+        "spots": [
+         [
+          -2604.7,
+          -881.0,
+          -1770.9
+         ],
+         [
+          -2613.92,
+          -879.54,
+          -1759.61
+         ],
+         [
+          -2623.9,
+          -880.98,
+          -1769.6
+         ],
+         [
+          -2613.9,
+          -881.0,
+          -1779.6
+         ]
+        ]
        }
       ]
      },
@@ -12406,10 +13076,14 @@
        {
         "spawn": 48613,
         "group": "s434_rhadman",
-        "wl": 38946,
-        "dx": 0,
-        "dz": 0,
-        "aggro": false
+        "aggro": false,
+        "spots": [
+         [
+          -2483.6,
+          -878.17,
+          -1838.1
+         ]
+        ]
        },
        {
         "spawn": [

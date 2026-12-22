@@ -55,6 +55,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
       whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
+    * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
+      the clock started again. A script hears it as the status `:retry` when something had been counted. For a
+      timed step the group may try as often as it likes, whose units the client offers only while the
+      objective is active (Jailbreak's balance stabilizers).
     * `live_event` - the live event (docs/design/live-events.md) the event runs with
       (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`. The
       client tables carry the link for a holiday's event only as `liveEventIdLifetime`, which is 0 on
@@ -244,6 +248,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
           }
         end),
       may_fail: e["may_fail"] || [],
+      retry: e["retry"] || [],
       live_event: e["live_event"],
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],

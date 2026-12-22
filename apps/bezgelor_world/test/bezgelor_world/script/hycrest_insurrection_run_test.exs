@@ -81,6 +81,23 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     trigger(zone, "HycrestInsurrection", :on_activate, [%{name: "Scripted", guid: player}, unit, :activate])
   end
 
+  # Does the client let `player` use a unit of `creature_id` now? It offers one only while the Prerequisite of its
+  # Creature2 row (`prerequisiteIdAnimState`) holds, which for this adventure's units is mostly the state of an objective.
+  defp offered?(zone, player, creature_id) do
+    {zone_id, instance_id} = zone
+    state = :sys.get_state(Instance.via_tuple(zone_id, instance_id))
+    auras = state.player_info[player] |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id)
+    unit = Map.merge(%{level: 15, auras: auras}, BezgelorWorld.Zone.PublicEvents.unit_view(state, player))
+    {:ok, row} = BezgelorData.Store.get_creature_full(creature_id)
+    BezgelorWorld.Spell.Prerequisite.met?(row.prerequisiteIdAnimState, unit)
+  end
+
+  # As a player does it: `activated/4` for a unit the client offers.
+  defp used(zone, player, creature_id, guid \\ 1) do
+    assert offered?(zone, player, creature_id), "the client does not offer #{creature_id}"
+    activated(zone, player, creature_id, guid)
+  end
+
   # Where the script sent players, oldest first: `{who, position}`.
   defp pushes(zone), do: for({_, {:push, who, position}} <- actions(zone), do: {who, position})
 
@@ -157,14 +174,15 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert length(live(zone, 50_713)) == 3
 
       [a, b | _] = Enum.map(live(zone, 48_056), & &1.entity.guid)
-      activated(zone, player, 48_056, a)
-      assert eventually(fn -> status_of(zone, 422, 191) == :succeeded end, 3_000)
+      used(zone, player, 48_056, a)
       assert MapSet.member?(state_of(zone).carrying, player)
       assert_action(zone, {:apply_aura, ^player, 57_748})
       assert length(live(zone, 48_056)) == 12
 
       activated(zone, player, 48_056, b)
       assert length(live(zone, 48_056)) == 12, "a second part cannot be taken while one is carried"
+      assert eventually(fn -> carrying_buff(zone, player) end, 3_000)
+      refute offered?(zone, player, 48_056)
 
       # no part, nothing to hand over
       activated(zone, 99, 50_713)
@@ -172,7 +190,12 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       for _ <- 1..10 do
         activated(zone, player, 50_713)
         parts = live(zone, 48_056)
-        if parts != [], do: activated(zone, player, 48_056, hd(parts).entity.guid)
+
+        if parts != [] and count_of(zone, 422, 1732) < 10 do
+          assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000)
+          used(zone, player, 48_056, hd(parts).entity.guid)
+          assert eventually(fn -> carrying_buff(zone, player) end, 3_000)
+        end
       end
 
       assert eventually(fn -> status_of(zone, 422, 1732) == :succeeded end, 3_000), "returned: #{count_of(zone, 422, 1732)}"
@@ -199,7 +222,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       # (a pick-up counts as carried for a second while its buff lands)
       Process.sleep(1_100)
 
-      activated(zone, player, 48_056, b)
+      used(zone, player, 48_056, b)
       assert eventually(fn -> length(live(zone, 48_056)) == 11 end, 3_000), "the next part was refused"
       assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "no carrying buff for the second part"
 
@@ -218,7 +241,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       # Four parts are lost: taken, and the buff cancelled each time. Nine are left, ten are needed.
       for _ <- 1..4 do
         part = hd(live(zone, 48_056)).entity
-        activated(zone, player, 48_056, part.guid)
+        used(zone, player, 48_056, part.guid)
         assert eventually(fn -> carrying_buff(zone, player) end, 3_000)
         Instance.cancel_effect(zone, player, carrying_buff(zone, player).cast_id)
         assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000)
@@ -228,6 +251,10 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert length(live(zone, 48_056)) == 9
       for place <- places -- positions_of(zone, 48_056), do: timer(zone, {:returned, 422, 48_056, place})
       assert eventually(fn -> positions_of(zone, 48_056) == places end, 3_000), "the parts did not come back"
+      # (client test: the parts were back and could not be picked up, as 191 had succeeded with the first one)
+      assert status_of(zone, 422, 191) == :active
+      used(zone, player, 48_056, hd(live(zone, 48_056)).entity.guid)
+      assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "a part that came back cannot be taken"
       assert script_errors(zone) == []
     end
 
@@ -257,11 +284,17 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       adv(zone, 427, 1771, 2)
       assert eventually(fn -> live(zone, 48_383) != [] end, 3_000)
       doors = positions_of(zone, 48_383)
-      assert Enum.sort(doors) == Enum.sort(for(wl <- 38_789..38_792, do: Stage.anchor(wl)))
+
+      for {x, y, z} <- doors,
+          do: assert(Enum.any?(38_789..38_792, fn wl -> BezgelorWorld.Script.Context.distance({x, y, z}, Stage.anchor(wl)) < 2 end), "no entrance is at #{x}, #{z}")
+
+      # They lean as the map's own doors do that they are set into.
+      assert [_, _, _, _] = pitches = for({:spawn, 48_383, _, %{pitch: pitch}} <- Enum.map(actions(zone), &elem(&1, 1)), do: pitch)
+      assert_in_delta Enum.max(pitches), 22.2 * :math.pi() / 180, 0.001
       for {_, y, _} <- doors, do: assert(y - basement_y > 30, "an entrance stands in the basement it leads to")
 
-      activated(zone, player, 48_383)
-      activated(zone, other, 48_383)
+      used(zone, player, 48_383)
+      used(zone, other, 48_383)
       # (they died below, woke at the start and use the door again)
       activated(zone, player, 48_383)
       assert [{^player, down}, {^other, down}, {^player, down}] = pushes(zone)
@@ -381,32 +414,58 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> live(zone, 17_884) == [] end, 3_000)
     end
 
-    test "Jailbreak: freeing the farmers marches them on, four stabilizers within the window destroy the blimp" do
+    test "Jailbreak: the guards on the farmers' way are what holds them, four stabilizers within the window destroy the blimp" do
       zone = adventure_zone()
       player = join(zone, Stage.anchor(13_108))
       stage(zone, 425)
-      assert eventually(fn -> length(live(zone, 48_141)) == 4 and length(live(zone, 17_992)) == 1 end, 3_000)
+      assert eventually(fn -> length(live(zone, 48_141)) == 1 and length(live(zone, 17_992)) == 1 end, 3_000)
+      assert offered?(zone, player, 48_141)
+      for id <- [17_857, 17_858], do: kill_all(zone, player, id)
 
       adv(zone, 425, 208)
       assert eventually(fn -> status_of(zone, 425, 208) == :succeeded and live(zone, 18_236) != [] end, 3_000)
       assert live(zone, 17_992) == [], "the freed farmers are the Hycrest Farmers now"
-      adv(zone, 425, 1736, 1)
-      assert eventually(fn -> count_of(zone, 425, 1736) == 1 end, 3_000)
-      assert eventually(fn -> live(zone, 17_858) != [] end, 3_000), "guards at the second panel"
-      adv(zone, 425, 1736, 2)
-      assert eventually(fn -> status_of(zone, 425, 1736) == :succeeded end, 3_000)
 
-      assert eventually(fn -> length(live(zone, 18_235)) == 4 and live(zone, 17_991) != [] and length(live(zone, 48_254)) == 2 end, 3_000), "the blimp stands: #{inspect(script_errors(zone), limit: 2)}"
-      activated(zone, player, 48_254)
+      # (no panel is offered from here on: the way is the three groups of guards)
+      refute offered?(zone, player, 48_141)
+
+      for n <- 1..3 do
+        assert eventually(fn -> length(live(zone, 17_857) ++ live(zone, 17_858)) == 4 end, 3_000), "guards #{n}"
+        for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+        assert eventually(fn -> count_of(zone, 425, 1736) == n end, 3_000), "group #{n} does not count: #{count_of(zone, 425, 1736)}"
+      end
+
+      assert status_of(zone, 425, 1736) == :succeeded
+
+      assert eventually(fn -> length(live(zone, 18_235)) == 4 and live(zone, 18_214) != [] and length(live(zone, 48_254)) == 4 end, 3_000), "the blimp stands: #{inspect(script_errors(zone), limit: 2)}"
+      used(zone, player, 48_254)
       assert_action(zone, {:push, ^player, {_, _, _}})
 
+      assert status_of(zone, 425, 1758) == :active
       [s1, s2, s3, s4] = Enum.map(live(zone, 18_235), & &1.entity.guid)
-      for s <- [s1, s2, s3], do: activated(zone, player, 18_235, s)
-      assert status_of(zone, 425, 1758) in [nil, :inactive], "three are not enough"
-      activated(zone, player, 18_235, s4)
-      assert eventually(fn -> count_of(zone, 425, 1758) == 4 end, 3_000)
+      for s <- [s1, s2, s3], do: used(zone, player, 18_235, s)
+      assert status_of(zone, 425, 1737) == :active, "three are not enough"
+      used(zone, player, 18_235, s4)
+      assert eventually(fn -> status_of(zone, 425, 1758) == :succeeded end, 3_000)
       assert eventually(fn -> status_of(zone, 425, 1737) == :succeeded end, 3_000), "the blimp is down"
       assert eventually(fn -> status_of(zone, 425, 2170) == :active end, 3_000)
+    end
+
+    # A stabilizer that counted is spent for the player who used it, so a try that ran out of time needs new ones.
+    test "Jailbreak: stabilizers used in a try that ran out of time are replaced" do
+      zone = adventure_zone()
+      join(zone, Stage.anchor(13_108))
+      stage(zone, 425)
+      assert eventually(fn -> live(zone, 48_141) != [] end, 3_000)
+      adv(zone, 425, 208)
+      adv(zone, 425, 1736, 3)
+      assert eventually(fn -> length(live(zone, 18_235)) == 4 end, 3_000)
+      places = positions_of(zone, 18_235)
+      before = Enum.map(live(zone, 18_235), & &1.entity.guid)
+
+      trigger(zone, "HycrestInsurrection", :on_public_event_objective, [425, 1758, :retry, 2])
+      assert eventually(fn -> length(live(zone, 18_235)) == 4 and Enum.all?(live(zone, 18_235), &(&1.entity.guid not in before)) end, 3_000)
+      assert positions_of(zone, 18_235) == places
     end
 
     test "Breach of Protocol: Arsenax and his ambushers; the objective needs the adds down and him gone" do
@@ -431,6 +490,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       stage(zone, 429)
       assert eventually(fn -> length(live(zone, 48_438)) == 1 or live(zone, 48_438) != [] end, 3_000)
       assert live(zone, 48_434) == []
+      # (the client offers the bot only while the scan objective is active, Prerequisite 20789, so both open together)
+      assert status_of(zone, 429, 1923) == :active
       activated(zone, player, 48_438)
       assert eventually(fn -> status_of(zone, 429, 541) == :succeeded end, 3_000)
       assert eventually(fn -> length(live(zone, 48_434)) + length(live(zone, 50_805)) == 8 end, 3_000)
@@ -533,10 +594,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
         timer(zone, {:walk, "s434_lysion"})
       end
 
-      assert eventually(fn -> live(zone, 48_597) != [] end, 4_000), "the panel stands once he has arrived: #{inspect(state_of(zone).walkers)}"
+      assert eventually(fn -> positions_of(zone, 48_597) == [{-2601.32, -876.06, -1783.41}] end, 4_000), "the panel stands once he has arrived: #{inspect(state_of(zone).walkers)}"
+      assert offered?(zone, player, 48_597)
       adv(zone, 434, 1823)
       assert eventually(fn -> status_of(zone, 434, 1824) == :active end, 3_000)
       assert eventually(fn -> live(zone, 17_857) != [] end, 3_000)
+      # (client test: some hung in the air. The square before the controls lies at -881, its steps rise to -879.5.)
+      for {x, y, _} <- positions_of(zone, 17_859), x < -2600, do: assert_in_delta(y, -881.0, 0.3)
 
       for id <- [17_857, 17_858, 17_859, 18_509], do: kill_all(zone, player, id)
       assert eventually(fn -> count_of(zone, 434, 1824) == 1 end, 3_000)
