@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{FieldUnit, Prerequisite, SupportEffects}
+  alias BezgelorWorld.Spell.{FieldUnit, MentalBoon, Prerequisite, SupportEffects}
 
   # Units are searched this far beyond the constraints' range (hit radii).
   @search_margin 20.0
@@ -393,13 +393,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       case Map.get(effect, :effectType) do
         type when type in @harm_effects -> [:harm]
         type when type in @heal_effects -> [:heal]
-        @effect_proxy -> effect_kinds(Map.get(effect, :dataBits00, 0), @target_primary, depth + 1)
+        @effect_proxy -> effect_kinds(proxied_spell4_id(effect), @target_primary, depth + 1)
         _ -> []
       end
     end)
     |> Enum.uniq()
     |> Enum.sort()
   end
+
+  # A row without a spell in dataBits00 names spell 0, whose rows harm.
+  defp proxied_spell4_id(effect),
+    do: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)
 
   defp mechanic_disposition(%{base_spell_id: base}) do
     with {:ok, %{spell4TargetMechanicId: id}} <- Store.get_spell4_base(base),
