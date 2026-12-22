@@ -12911,8 +12911,9 @@ are not listed.
   cell's ground, the middle one the other way round, at **8 m/s**, a pack's gliders **3 m** apart along the circle and
   **1.5 m** above and below each other; one shot down is replaced **4 s** later. From **45 s** after the gliders came,
   **2** Cerulean Gliders (49702) come from 25 m out and 30 m up and attack the players; one shot down is replaced **10
-  s** later. The gliders leave **30 s** after the last run on the plot ended. A glider shot down, Ivory or Cerulean,
-  counts one for the player who shot it down; Target Painting's casts count nothing by themselves (the challenge's
+  s** later. The gliders leave **30 s** after the last run on the plot ended. A glider's kill gives **no experience**
+  (our choice: they are level 50 and come back in seconds, and no source says what retail gave). A glider shot down, Ivory
+  or Cerulean, counts one for the player who shot it down; Target Painting's casts count nothing by themselves (the challenge's
   target is that spell). The goal (30) and the ability (Target Painting, 77109: rockets at the gliders in a 45 m cone)
   are the client's; the recordings of 2014 show 40 and a single rocket at the selected glider. The Tornado (49756) of
   the client's tables is left out. The challenge runs **3:00**. Basis: four retail recordings of 2014 (the pad, the

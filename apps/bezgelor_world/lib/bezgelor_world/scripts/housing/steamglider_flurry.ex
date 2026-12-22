@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Scripts.Housing.SteamgliderFlurry do
   ended. A glider counts for the player who shot it down (`Steamglider`); Target Painting's casts
   count nothing by themselves (`BezgelorWorld.Challenge`). This server shows no challenge tracker
   button, so the launcher's aura shows the bar that holds Target Painting (ActionBarShortcutSet 448,
-  `BezgelorWorld.Spell.AuraEffects`) while the player holds the launcher. The Tornado (49756) of the
+  `BezgelorWorld.Spell.AuraEffects`) while the player holds the launcher. A glider's kill gives no
+  experience (`experience: false`): they are level 50 and come back in seconds. The Tornado (49756) of the
   client's tables is left out: no source shows what it did.
 
   Logs `[Steamglider]`.
@@ -357,7 +358,7 @@ defmodule BezgelorWorld.Scripts.Housing.SteamgliderFlurry do
     [
       {:despawn, {:spawned, slot}},
       {:spawn, @ivory, PlugChallenges.place(offset, area),
-       keep_height: true, tag: slot, script_data: data},
+       keep_height: true, experience: false, tag: slot, script_data: data},
       {:set_flags, {:spawned, slot}, %{passive: true, stationary: true}},
       {:auto_attack, {:spawned, slot}, false},
       {:set_leash, {:spawned, slot}, 1_000.0},
@@ -375,7 +376,7 @@ defmodule BezgelorWorld.Scripts.Housing.SteamgliderFlurry do
     [
       {:despawn, {:spawned, slot}},
       {:spawn, @cerulean, PlugChallenges.place(offset, area),
-       keep_height: true, aggro: true, tag: slot, script_data: data},
+       keep_height: true, aggro: true, experience: false, tag: slot, script_data: data},
       {:set_leash, {:spawned, slot}, 1_000.0}
     ]
   end

@@ -5590,13 +5590,17 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
       # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      if node? or guid not in credited or Loot.rewardless?(state, creature_id),
+      if node? or guid not in credited or Loot.rewardless?(state, creature_id) or experienceless?(state, creature.guid),
         do: state,
         else: grant_kill_experience(state, guid, creature)
     end)
   end
 
   defp credit_kill(state, _guids, _creature), do: state
+
+  # A script's spawn that says `experience: false` (Script.Actions): a Steamglider of Steamglider Flurry.
+  defp experienceless?(state, guid),
+    do: match?(%{spawn_def: %{experience: false}}, Map.get(state.zone_creatures.creatures, guid))
 
   # A boosted player (LevelScaling.boost_level/2) earns no kill experience: the mall's units are
   # level 50 and would otherwise be a levelling shortcut. Quest and event rewards are unchanged.

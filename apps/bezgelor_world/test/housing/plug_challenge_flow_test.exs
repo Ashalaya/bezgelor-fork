@@ -1939,9 +1939,13 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     end
 
     # One shot down counts, and another takes its place.
+    # It gives no experience: the gliders are level 50, this player is level 20.
+    xp = zone_state(key).player_info[guid].character.total_xp
     [glider | _] = alive_units(key, SteamgliderFlurry.ivory())
+    assert glider.entity.level > 20
     {:ok, :killed, _} = Instance.damage_creature(key, glider.entity.guid, guid, 100_000_000)
     assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @flurry)) end, 2_000)
+    assert zone_state(key).player_info[guid].character.total_xp == xp
 
     assert wait_until(
              fn -> length(alive_units(key, SteamgliderFlurry.ivory())) == n end,
