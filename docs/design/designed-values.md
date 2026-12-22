@@ -1567,11 +1567,17 @@ Within each area the most gameplay-relevant entries come first.
   Status: from the tables (each factor), designed (overlap).
 - **Stealth:** creatures don't aggro on stealthed players, and a player who
   stealths in a fight stays in it: the creature keeps them on its threat list
-  and goes on swinging at them, the hit breaking their stealth by the trigger 16
-  rule (`spell/procs.ex`: Stealth On 38784 casts "Cancel Stealth for Assassin"
-  72838). Stealth only keeps a fight from starting. A user cast breaks stealth
-  unless its Spell4.spellCastStealthChange is 2 (0 and 1 break it). Damage
-  cancels stealth only with the data's AMP proc (59389), not by default. Basis
+  and goes on swinging at them. Stealth only keeps a fight from starting. A user
+  cast breaks stealth unless its Spell4.spellCastStealthChange is 2 (0 and 1
+  break it). A unit's hit that takes health breaks a stealth whose effect row has
+  dataBits02 0 (GitHub #2911): Stealth On 38784 has one such row (83834) without
+  the Assassin AMP (59389) and one with 1 (95774) with it, whose text 570537 says
+  that after a time "taking damage will no longer break you out of Stealth". In
+  the AMP's first 3 s the trigger 16 proc 178239 still cancels it (72838). The
+  rows of 1 hold through damage, as the texts naming rows 95779 (Tactical
+  Retreat's own stealth 38913) and 149014 (Clone Stealth 61259) say. Our choice:
+  a hit absorbed whole, a fall and damage by no unit (drowning) do not break it;
+  no source settles those. Basis of the fight going on
   (GitHub #2509): the innate's own text (760695, 760696, Spell4 46073 and 46074)
   reads "Enter Stealth, making you invisible to foes unless detected. Reduces
   Movement Speed by ... No cooldown while out of combat", so the innate has a
@@ -1591,9 +1597,10 @@ Within each area the most gameplay-relevant entries come first.
   ThreatModification 34298 (and "Clear Aggro" 75992, 75768), Void Slip's plane
   change, and the "Gadget - Vanish" 52608 below. Where:
   `zone/creature_combat.ex` `live_players/3` and `fight/3`,
-  `zone/instance.ex` `aura_action/3` (`:cast_started`). Status: designed (the
-  fight goes on, the break rule), from the tables (damage), reference (the
-  texts).
+  `zone/instance.ex` `aura_action/3` (`:cast_started`) and
+  `break_stealth_on_hit/4`. Status: designed (the fight goes on, the cast break
+  rule, which damage counts), derived (dataBits02, from the rows and their
+  texts), reference (the texts).
 - **An attack from stealth keeps the stealth it broke, for its own effects:**
   stealth ends as the cast starts, before its effects run, so the cast carries
   what it found. Every row of the cast with a caster prerequisite on stealth

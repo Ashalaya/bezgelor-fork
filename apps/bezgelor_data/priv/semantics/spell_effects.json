@@ -12805,18 +12805,32 @@
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "1: damage taken does not break the stealth; 0: it does.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 83",
               "note": "27 of 74 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x27"
+            },
+            {
+              "kind": "client-table",
+              "source": "Spell4Effects.tbl rows 83834 and 95774 (Stealth On 38784), Prerequisite.tbl 16152 and 16153",
+              "note": "the spell's two stealth rows differ in this column: 0 without the Assassin AMP's spell 59389, 1 with it; text 570537: \"After $(spell=59389.lasdata00)s, taking damage will no longer break you out of Stealth.\""
+            },
+            {
+              "kind": "client-table",
+              "source": "tooltip texts that name the rows: Tactical Retreat (95779, 143343-143364) and Clone Stealth (149014, text 516910)",
+              "note": "\"Prevents damage taken from breaking Stealth for $(eff=95779.durationMS)s\" and \"Enter an improved Stealth for $(eff=149014.durationms)s, damage does not break Stealth.\"; all of these rows have 1"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.AuraEffects"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/combat/stealth_damage_break_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },

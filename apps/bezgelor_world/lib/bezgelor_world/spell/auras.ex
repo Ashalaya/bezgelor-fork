@@ -412,7 +412,8 @@ defmodule BezgelorWorld.Spell.Auras do
       (SpellForceRemove modes 2, 3 and 1),
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
-    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`.
+    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
   def selector(fun) when is_function(fun, 1), do: fun
@@ -425,6 +426,7 @@ defmodule BezgelorWorld.Spell.Auras do
     do: &(is_integer(&1[:cc_state]) and Bitwise.band(mask, Bitwise.bsl(1, &1.cc_state)) != 0)
 
   def selector(:stealth), do: &Map.get(&1, :stealth, false)
+  def selector(:breaks_on_damage), do: &Map.get(&1, :breaks_on_damage, false)
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)

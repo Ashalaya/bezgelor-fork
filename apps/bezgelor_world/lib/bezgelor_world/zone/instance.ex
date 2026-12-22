@@ -8317,13 +8317,31 @@ defmodule BezgelorWorld.Zone.Instance do
                   state
               end
 
-            sync_pvp_combat({state, pvp_hit?}, guid, attacker)
+            {state, pvp_hit?}
+            |> sync_pvp_combat(guid, attacker)
+            |> break_stealth_on_hit(guid, attacker, if(hit?, do: entity.health - health, else: 0))
         end
 
       _ ->
         state
     end
   end
+
+  # A unit's hit that took health ends the Stealth auras damage breaks (Spell.AuraEffects,
+  # Stealth dataBits02 0). A fall and damage by no unit (drowning) do not: no source says they do.
+  # Nor does a vital drain, which is no hit (`apply_player_damage/6`).
+  defp break_stealth_on_hit(state, guid, attacker, lost) when is_integer(attacker) and lost > 0 do
+    if PlayerAuras.stealthed?(state.player_info[guid] || %{}),
+      do:
+        change_player_auras(
+          state,
+          guid,
+          &PlayerAuras.remove(&1, guid, :breaks_on_damage, :removed)
+        ),
+      else: state
+  end
+
+  defp break_stealth_on_hit(state, _guid, _attacker, _lost), do: state
 
   # DelayDeath (Spell.AuraEffects): a hit that would kill a player holding one does not while its
   # hold lasts. On the fatal hit, the first held DelayDeath whose Prerequisite the player meets
