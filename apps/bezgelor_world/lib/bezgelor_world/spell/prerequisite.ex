@@ -401,6 +401,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
   # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504), 44288 Electro-Drill tier 5 (87986, its
   # Empower reaching Quick Burst and Bio Shell).
+  # 36072 is Target Acquisition's tier 9 (54788: "hits up to N foes", the marker's Proxy row 201945 to 69513)
+  # and 37033 Atomic Spear's tier 5 (50162: "Each Glance increases damage dealt by the next Atomic Spear", the
+  # Proxy row 228532 to its counter 58556), each the ability on the bar and its rank.
   @type_spell_rank 233
   @checked_spell_rank [
     36_465,
@@ -412,7 +415,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     29_841,
     36_657,
     35_940,
-    44_288
+    44_288,
+    36_072,
+    37_033
   ]
 
   # Every type with a rule below (the semantic registry's consumers list,
