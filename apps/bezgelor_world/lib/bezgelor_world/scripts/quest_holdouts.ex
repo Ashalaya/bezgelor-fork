@@ -198,8 +198,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
-  # prerequisite for them: somebody else there would see them beside the one they stand for).
+  # Who appears at a victory for a player, turned to their `look`, and goes off. Their Creature2 rows have no
+  # prerequisite for who sees them: `only_for` shows each to that player alone.
   defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
     for leaver <- leavers,
         tag = {:leaver, objective_id, leaver.creature_id, player},

@@ -6107,7 +6107,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
 - **Quest holdout "In Too Deep" (2026-12-22, #3022):** the defence of 8127 (step 14700, event 451) runs as the quest
-  holdouts above. Coming to the pod did the step until then.
+  holdouts above. Until then the pod's marker did the step once the pod was unlocked.
   - From the client: the kind, the first wave's delay (2.5 s), the time between waves (30 s), the limit (180 s), the three
     waves; that the Locked Cryo Pod (40945) can be unlocked until the defence is won, and stands open from then on
     (prerequisites 16243, 16244, which the client reads itself): reference.
@@ -6115,30 +6115,33 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     read at 4 to 12 frames a second): unlocking the pod starts it; two Rancid Peeps and a Cinderskin Slitherer, then two and
     two, then two Eyeblight Corruptors; the next wave 8.8 s after the last attacker is dead, twice; Samantha Dustland's
     lines over the pod (449014, 449018, 449046), 1.5 to 2 s after each wave; that she (40919) is beside the pod at the
-    victory and runs off with a line (448721) within a second; that "Chase the stowaway" (14701) is done 11 to 12 s after
-    the victory for a player who has not left the pod: reference.
+    victory and runs off with a line (448721) within a second; that "Chase the stowaway" (14701) is done 12.6 s after
+    the step before it, about 2 s after the player set off from the pod: reference.
   - The attackers' rows are the two "[Holdout]" rows of Grimvault with the recording's names (38295, 38297) and the only
     Eyeblight Corruptor (46576). Each has a level of its row's range, 45 to 50; the recording's Corruptors are level 50,
     the others 45 and 46: derived.
   - The first wave comes from the north-west, the second from the south-west, the third from the north-west and the
-    north-east, read from the recording against the pod's captured facing. Four rows of WorldLocation2 lie on these sides,
-    13 to 18 m from the pod (32804, 32802, 32803; 32801 is not used): derived.
-  - Samantha's run ends where the quest is handed in (WorldLocation2 39564), 101 m away; at 9 m/s it takes as long as the
-    step took, so her arrival does the step: derived. The end of her run is not in the recording.
-  - Designed: that the attackers of a wave stand 3 m apart; that she runs in a straight line, on the terrain, and that her
-    copy, which each player of the victory sees alone, goes when it arrives, beside the Samantha Dustland who stands there
-    for everybody; that a player who was away when she arrived does the step by talking to her; that a lost one starts
-    again when a player who has unlocked the pod stands at it; that the attackers turn back 98.1 m from where their fight
-    began (80 m and the distance from the pod to the farthest point they come from), not at 80 m.
-  Where: as above. Status: designed (the last list), the rest from the client and the recording.
+    north-east, read from the recording against the pod's captured facing. Three rows of WorldLocation2 lie on these
+    sides, 14 to 16 m from the pod (32804, 32802, 32803): derived.
+  - Samantha's run goes to where the quest is handed in (WorldLocation2 39564), 99 m along her way from where she
+    appears, at 8.3 m/s: she arrives 12.6 s after the victory, as long as the step took in the recording. That she runs
+    there and that her arrival does the step are our reading, since the end of her run is not in the recording: guess.
+  - Designed: that the attackers start at those three rows, the ones from the same side 3 m apart; that Samantha runs in
+    a straight line, on the terrain, and that her copy, which each player of the victory sees alone, goes when it
+    arrives, beside the Samantha Dustland who stands there for everybody; that a player who was away when she arrived
+    does the step by talking to her; that a lost one starts again when a player who has unlocked the pod stands at it;
+    that the attackers turn back 98.1 m from where their fight began (80 m and the distance from the step's marker to
+    the farthest point they come from), not at 80 m.
+  Where: as above. Status: designed (the last list), guess (that Samantha runs to the receiver and that her
+  arrival does the last step), the rest from the client and the recording.
 - **Quest holdout "In Too Deep, Dominion" (2026-12-22, #3022):** the defence of 7670 (step 14409, event 422), the twin of
   8127, runs as its holdout does, at the Dominion's Locked Cryo Pod (39350). No recording of it was found.
   - From the client: the same three steps, and an event with the same kind, times and waves; Tinia Pates (39361), who
     takes the quest in at WorldLocation2 31564. That it is a holdout of three waves is in the patch notes of 2015-05-05:
     reference.
-  - Taken over from the Exile quest: the attackers, their sides and the pause between waves; that Tinia runs to where she
-    takes the quest in and that her arrival does the last step (14421). The attackers' points are the rows of
-    WorldLocation2 on the same sides of this pod (31443, 31444, 31442), 15 to 19 m from it: guess.
+  - Taken over from the Exile quest: the attackers, their sides, the pause between waves and the ring; that Tinia runs
+    to where she takes the quest in and that her arrival does the last step (14421). The attackers' points are the
+    rows of WorldLocation2 on the same sides of this pod (31443, 31444, 31442), 15 to 18 m from it: guess.
   - Her line as she runs (362365) is the client's text that says what Samantha's does: guess. Which texts she cries with
     each wave is not known, so she says none.
   Where: as above. Status: guess.

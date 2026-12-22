@@ -185,7 +185,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         log = %QuestLog{quests: %{h.quest_id => quest}}
         refute QuestLog.waiting_for_event?(log, h.event), h.name
 
-        # (no public event the server runs has either number: one that did would not do the step)
+        # (the public event of that number does not do the step either, where the server runs one: 422 is a step of the
+        # Hycrest Insurrection)
         {after_event, _} =
           PlayerQuests.objective(%{quests: log, character: %{id: 1}}, 25, h.event)
 
@@ -1737,7 +1738,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       zone(1061)
     end
 
-    # Report of #3022: the pod's marker did the defence for who came to it, and no enemy came.
+    # Report of #3022: with the pod unlocked, its marker did the defence, and no enemy came.
     test "coming to the pod neither does the defence nor starts it; unlocking the pod does, and three waves come",
          %{id: id, zone: zone} do
       scale_time(0.2)
@@ -1753,6 +1754,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       stop_clock(zone, 3_000)
       assert %{event: 451, mode: 2} = status(await_packet(:server_path_soldier_holdout_status, @patience))
       assert eventually(fn -> objectives(id, @too_deep) == [1, 0, 0] end, @patience)
+
+      # (a marker is looked at when the player moves, and its step is open from here on)
+      Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
 
       for {wave, expected} <- [
             {0, %{@peep => 2, @slitherer => 1}},
@@ -1776,19 +1780,22 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
 
     test "the attackers come from the north-west, the south-west, and the last two from the north on both sides" do
-      %{waves: waves, position: {px, _, pz}} = h = QuestHoldouts.get(@pod_step)
+      h = QuestHoldouts.get(@pod_step)
 
-      # (x grows to the east, z to the south)
-      sides =
-        for %{from: from} <- waves do
-          for({x, z} <- from, do: {if(z < pz, do: :north, else: :south), if(x < px, do: :west, else: :east)})
-          |> Enum.uniq()
-          |> Enum.sort()
-        end
+      assert sides(h) == [
+               List.duplicate({:north, :west}, 3),
+               List.duplicate({:south, :west}, 4),
+               [{:north, :west}, {:north, :east}]
+             ]
 
-      assert sides == [[{:north, :west}], [{:south, :west}], [{:north, :east}, {:north, :west}]]
       assert Holdout.initial_delay_ms(h) == 2_500
       assert Holdout.clear_pause_ms(h) == 8_800
+    end
+
+    test "Samantha's run takes as long as the last step took in the recording, 12.6 s" do
+      [%{at: at, path: path, speed: speed, leave_ms: leave_ms}] = QuestHoldouts.get(@pod_step).leavers
+      way = [at | path] |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> distance(a, b) end) |> Enum.sum()
+      assert_in_delta leave_ms / 1_000 + way / speed, 12.6, 0.5
     end
 
     test "Samantha cries out from the pod with each wave, over it and not in the chat", %{id: id, zone: zone} do
@@ -1804,8 +1811,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
     end
 
-    # In the recording "Chase the stowaway" is done as she gets there, 11 to 12 s after the victory, for a player who
-    # has not left the pod.
+    # In the recording "Chase the stowaway" is done 12.6 s after the step before it, with the player still near the pod.
+    # That it is her arrival that does it is our reading.
     test "after the victory Samantha runs from the pod to where she takes the quest in, which does the last step",
          %{id: id, zone: zone} do
       scale_time(0.2)
@@ -1827,7 +1834,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert eventually(fn -> objectives(id, @too_deep) == [1, 1, 0] end, @patience)
       at = samantha.at
       assert_action(zone, {:spawn, @samantha, ^at, _}, @patience)
-      assert [%{spawn_def: %{only_for: ^guid}}] = creatures_of(zone, @samantha, pod(), 30.0)
+      # (from the script's log: she is off again at once)
+      assert [guid] == for({_, {:spawn, @samantha, ^at, opts}} <- actions(zone), do: opts.only_for)
       assert eventually(fn -> 448_721 in bubbles(:winner) end, @patience)
 
       # (at the end of her way she is where the quest's receiver stands, who is there for everybody)
@@ -1835,6 +1843,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert receiver.spawn_def[:only_for] == nil
 
       assert eventually(fn -> objectives(id, @too_deep) == [1, 1, 1] end, @patience)
+      # (her last leg takes 1.2 s)
+      assert step_after_last_leg(zone, samantha) >= 1_000
       assert eventually(fn -> length(creatures_of(zone, @samantha, pod(), 200.0)) == 1 end, @patience)
 
       refute 448_721 in bubbles(:bystander)
@@ -1876,6 +1886,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       same = [:type, :initial_spawn_time, :max_time_between_waves, :max_event_time, :clear_pause_ms, :ring, :world]
       assert Map.take(dominion, same) == Map.take(exile, same)
       assert Enum.map(dominion.waves, & &1.spawns) == Enum.map(exile.waves, & &1.spawns)
+      assert sides(dominion) == sides(exile)
       assert dominion.provenance == "guess"
     end
 
@@ -1903,6 +1914,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       [receiver] = creatures_of(zone, @tinia, List.last(tinia.path), 3.0)
       assert receiver.spawn_def[:only_for] == nil
       assert eventually(fn -> objectives(id, @dominion_deep) == [1, 1, 1] end, @patience)
+      # (her last leg takes 3.4 s)
+      assert step_after_last_leg(zone, tinia) >= 3_000
       assert eventually(fn -> length(creatures_of(zone, @tinia, place, 200.0)) == 1 end, @patience)
       assert script_errors(zone) == []
     end
@@ -1960,6 +1973,22 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   defp pod, do: QuestHoldouts.get(@pod_step).position
+
+  # The side of the place each attacker of each wave comes from (x grows to the east, z to the south).
+  defp sides(%{waves: waves, position: {px, _, pz}}) do
+    for %{from: from} <- waves do
+      for {x, z} <- from, do: {if(z < pz, do: :north, else: :south), if(x < px, do: :west, else: :east)}
+    end
+  end
+
+  # How long after who leaves set off on the last leg their step was done (ms), from the script's log. Done once.
+  defp step_after_last_leg(zone, %{step: step, path: path}) do
+    last = List.last(path)
+    log = Instance.scripts(zone, :log)
+    assert [done] = for(%{action: {:advance_objective, _, ^step, 1}, at: at} <- log, do: at)
+    assert [set_off] = for(%{action: {:move_to, {:spawned, _}, ^last, _}, at: at} <- log, do: at)
+    done - set_off
+  end
 
   defp at_the_pod(zone, id, progress, conn \\ connection(), position \\ nil) do
     save(id, @too_deep, 1, progress)

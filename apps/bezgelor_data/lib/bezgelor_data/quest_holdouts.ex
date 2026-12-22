@@ -35,8 +35,8 @@ defmodule BezgelorData.QuestHoldouts do
       and `look`, the point they turn to there): they go back to where they stood `back_ms` after the end, and turn as
       they stood there;
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
-      `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
+      `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a copy of somebody,
+      from a "Personal" row of Creature2 (Alchemist Polovic) or from their own row (Samantha Dustland, Tinia Pates).
       `text_id` is what they say as they set off, a bubble only that player sees, and `step` a QuestObjective of the
       quest that their arrival at the end of the path does for that player;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
