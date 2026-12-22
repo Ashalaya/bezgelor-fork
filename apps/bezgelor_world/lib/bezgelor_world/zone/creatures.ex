@@ -68,7 +68,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             grid_mobile: %{},
             active: nil,
             autonomous: nil,
-            by_creature: nil
+            by_creature: nil,
+            far_view: MapSet.new()
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -940,6 +941,47 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec view_diff(t(), {float(), float(), float()}, float(), float(), MapSet.t(), MapSet.t(), integer()) ::
           {[{non_neg_integer(), creature_state()}], [non_neg_integer()]}
   def view_diff(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
+    cs
+    |> near_view_diff(position, view_range, forget_range, known, hidden, now)
+    |> with_far_view(cs, position, known, hidden, now)
+  end
+
+  # A unit spawned with `far_view` (a door unit bound to a map prop, Scripts.RuinsOfKelVoreth's walls) is seen from
+  # up to @far_view_range: beyond the view range the client knew no unit for the prop and drew it as the map has
+  # it, a wall standing (a community tester saw Drokk's walls from 210 m and more, in game). Opt-in; designed.
+  @far_view_range 500.0
+
+  defp with_far_view(result, %__MODULE__{far_view: far} = cs, position, known, hidden, now) do
+    if MapSet.size(far) == 0 do
+      result
+    else
+      Enum.reduce(far, result, fn guid, {entering, leaving} = acc ->
+        case Map.get(cs.creatures, guid) do
+          %{} = creature_state ->
+            current = position_now(creature_state, now)
+
+            cond do
+              Map.get(creature_state, :despawned, false) or AI.distance(current, position) > @far_view_range ->
+                acc
+
+              MapSet.member?(known, guid) ->
+                {entering, List.delete(leaving, guid)}
+
+              MapSet.member?(hidden, guid) or List.keymember?(entering, guid, 0) ->
+                acc
+
+              true ->
+                {entering ++ [{guid, put_in(creature_state.entity.position, current)}], leaving}
+            end
+
+          nil ->
+            acc
+        end
+      end)
+    end
+  end
+
+  defp near_view_diff(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
     %{use: use?, check_every: every} = CreatureIndex.settings()
 
     cond do
@@ -1982,11 +2024,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   A knockback or pull (ForcedMove) moves a living creature to `position`: it
   stops any movement and its viewers see it placed there (ServerEntityCommand
   SetPosition, blended). `blend: false` (a Teleport) places it there at once:
-  a blended SetPosition is drawn as the unit sliding across.
+  a blended SetPosition is drawn as the unit sliding across. A creature a script stands in place for a
+  cast (`stand_until`, the cast's `stand_ms:`) is not moved until then: Grond's Thrash holds a
+  ForcedMove kind 9 on its caster, read elsewhere as a lunge to the target, which in retail he did not make
+  (GitHub #2518).
   """
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      %{stand_until: until} when is_integer(until) and until > now ->
+        cs
+
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
 
@@ -3185,7 +3233,12 @@ defmodule BezgelorWorld.Zone.Creatures do
       old,
       creature_state
     )
+    |> far_entry(guid, creature_state)
   end
+
+  # (the units seen from afar, `with_far_view/5`)
+  defp far_entry(cs, guid, %{spawn_def: %{far_view: true}}), do: %{cs | far_view: MapSet.put(cs.far_view, guid)}
+  defp far_entry(cs, _guid, _creature_state), do: cs
 
   defp drop(cs, guid) do
     cs = refile_unit(cs, guid, creature_id(Map.get(cs.creatures, guid)), nil)
@@ -3193,7 +3246,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     cs = %{
       cs
       | creatures: Map.delete(cs.creatures, guid),
-        aura_holders: MapSet.delete(cs.aura_holders, guid)
+        aura_holders: MapSet.delete(cs.aura_holders, guid),
+        far_view: MapSet.delete(cs.far_view, guid)
     }
 
     grid_delete(drop_entries(cs, guid), guid)
@@ -3287,11 +3341,12 @@ defmodule BezgelorWorld.Zone.Creatures do
         grid_mobile: %{},
         active: %{},
         autonomous: %{},
-        by_creature: units_by_creature(%{creatures: cs.creatures})
+        by_creature: units_by_creature(%{creatures: cs.creatures}),
+        far_view: MapSet.new()
       })
 
     Enum.reduce(cs.creatures, base, fn {guid, creature_state}, acc ->
-      acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state)
+      acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state) |> far_entry(guid, creature_state)
     end)
   end
 
