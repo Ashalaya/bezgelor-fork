@@ -26,7 +26,10 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:apply_aura, target_guid, aura}` - a lasting effect (crowd control,
       property modifier, fluff) lands on a unit for `aura.duration` ms
     * `{:spell_success, spell4_id, target_guids}` - the spell executed, hitting
-      those units (besides the caster): quest SpellSuccess objectives
+      those units (besides the caster): quest SpellSuccess objectives. A channel sends it
+      with each pulse, a multiphase spell with each phase
+    * `{:cast_executed, spell4_id}` - a player's cast executed for the first time: once a cast,
+      whatever its pulses and phases (the procs that count casts, `Spell.Procs` triggers 4 and 6)
     * `{:actuators_spent, spell4_id}` - a player executed a spell that paid an Actuator cost
     * `{:spell_completed, spell4_id, target_guids}` - a creature's cast ran to its end
       (its last execution just ran: a single cast, the last channel pulse, the last
@@ -432,6 +435,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
           | {:drop_held_cast, non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
+          | {:cast_executed, non_neg_integer()}
           | {:actuators_spent, non_neg_integer()}
           | {:spell_completed, non_neg_integer(), [non_neg_integer()]}
           | {:quest_advance_step, non_neg_integer(), non_neg_integer(), non_neg_integer(),
@@ -2243,6 +2247,7 @@ defmodule BezgelorWorld.Spell.Caster do
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
+           cast_executed(unit, spell4, cast) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ proxy_actions ++ shield_heals ++ next}
@@ -2639,6 +2644,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
+
+  # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before).
+  defp cast_executed(%{type: :player}, spell4, cast) do
+    if Map.get(cast, :went, false), do: [], else: [{:cast_executed, spell4.id}]
+  end
+
+  defp cast_executed(_unit, _spell4, _cast), do: []
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
   # not a generated spell in the same group or an execution that did not pay.
