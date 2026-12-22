@@ -5913,6 +5913,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - The two consoles stay in view once used, as the recording shows (`PlayerQuests.kept_when_used?/1`): reference.
   Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the draw),
   the rest from the client and the recording.
+- **The Broodlab's queen and flames (2026-12-22, #1479):** behind the glass of Exo-Lab 79's Broodlab stand the Terminite
+  Queen (Creature2 33240) and eight Flame Sprays (33241) of "Terminated!" (5696), which no capture or table places.
+  - From the client: that they belong to the quest, their looks and scales, and that the achieved quest (prerequisite
+    12091) shows the flames and changes the queen's pose: reference.
+  - From the recording of the entry above (25:39 to 26:01), by placing the units in a client and comparing both from the
+    same two viewpoints: the queen over the middle of the chamber (-4750.3, -1851.8) and her facing; four jets from
+    above, tilted to her, and four straight up from the floor, on the corners of a square round her: derived. A place read
+    this way may be some 2 m off.
+  - Our choice: the queen's height (-1198), at which she lies on the platform in the fire, as recorded. The chamber of
+    the recording, from the beta, has a wide disc on that platform which the client's map does not have, and the living
+    queen stands about 6 m higher there; at that height she would hang in the air once burnt.
+  - Known difference: in the recording the jets from the floor start about 0.3 s after those from above; here all eight
+    appear together.
+  - A designed spawn sent at its own height and tilted is created in the Free movement mode (3), as a script's tilted unit
+    is; in the Walk mode the client applies the yaw alone.
+  Where: `designed_scenery.json`, `DesignedSpawns`. Status: derived (the places), designed (the queen's height).
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
