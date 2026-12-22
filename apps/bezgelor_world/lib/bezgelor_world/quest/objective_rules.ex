@@ -575,6 +575,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     inert_steps()
     event_success_objectives()
     prime_event_success_objectives()
+    BezgelorWorld.Quest.ContentSteps.veteran_adventure_steps()
     emote_ids(%{id: 0})
     :ok
   end
@@ -2107,6 +2108,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   event's success is what did the step is a reading (designed-values.md, Quests); such a step is not a
   place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
   CompleteEvent.
+
+  Two more expedition quests are of type 7 and in the WorldZone of their giver (Southern Whitevale, 203), so no
+  zone leads to their event; their title does, word for word: "Expedition: Evil from the Ether!" (10114, step 19332,
+  event 781) and "Expedition: Rage Logic" (6837, step 12547). Both steps name Creature2 32326, Axiom, the normal boss of
+  Rage Logic, as the Prime quests all name a unit of Stormtalon's Lair: a placeholder that no player can use. Rage
+  Logic runs two events of that name; the one that ends the run is 214, the only one of the two with a
+  RewardRotationContent (`titled_expedition_steps/2`).
   """
   @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
   def event_success_objectives,
@@ -2152,6 +2160,35 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     for {oid, row, event} <- expedition_steps(quests, events, @expedition_quest_type),
         (Map.get(row, :data) || 0) == 0,
         not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
+        into: titled_expedition_steps(quests, events),
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  @titled_expedition_quest_type 7
+  # Quest2 questContentFinderTypeEnum: 2 a dungeon or an adventure, 3 an expedition.
+  @expedition_content 3
+
+  # The ActivateEntity objectives with no marker of the type-7 expedition quests whose title is the name of one
+  # expedition event that ends its run (it has a RewardRotationContent; Rage Logic's first half, 213, has none).
+  defp titled_expedition_steps(quests, events) do
+    by_name =
+      events
+      |> Enum.filter(
+        &(Map.get(&1, :publicEventTypeEnum) == @expedition_event_type and
+            (Map.get(&1, :rewardRotationContentId) || 0) > 0)
+      )
+      |> Enum.group_by(&BezgelorData.Names.text(Map.get(&1, :localizedTextIdName)))
+
+    for quest <- quests,
+        Map.get(quest, :type) == @titled_expedition_quest_type,
+        Map.get(quest, :questContentFinderTypeEnum) == @expedition_content,
+        title = BezgelorData.Names.text(Map.get(quest, :localizedTextIdTitle)),
+        [event] <- [Map.get(by_name, title, [])],
+        key <- @quest_objective_keys,
+        (oid = Map.get(quest, key) || 0) != 0,
+        {:ok, row} <- [Store.get_quest_objective(oid)],
+        Map.get(row, :type) == @activate_entity,
+        not Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0)),
         into: %{},
         do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
   end
