@@ -120,10 +120,10 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 338 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 313 |
+| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 339 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 312 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 284 |
+| [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
 | [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 45 / 239 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 203 |
@@ -154,7 +154,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-338 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 213 designed with a stated basis, 17 deviations from NexusForever, 59 taken from the client.
+339 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 214 designed with a stated basis, 17 deviations from NexusForever, 59 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -167,7 +167,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 128 | 14 | 88 | 2 | 24 |
+| Spells: auras and effects | 129 | 14 | 89 | 2 | 24 |
 
 The guesses and the values still to tune:
 
@@ -440,7 +440,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-313 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 202 designed with a stated basis, 12 deviations from NexusForever, 55 taken from the client.
+312 entries in the [designed-values register](../design/designed-values.md): 44 guess or to tune, 201 designed with a stated basis, 12 deviations from NexusForever, 55 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -449,7 +449,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 39 | 10 | 22 | 0 | 7 |
-| Quests | 196 | 27 | 131 | 4 | 34 |
+| Quests | 195 | 27 | 130 | 4 | 34 |
 
 The guesses and the values still to tune:
 
@@ -1134,7 +1134,7 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-284 entries in the [designed-values register](../design/designed-values.md): 56 guess or to tune, 162 designed with a stated basis, 7 deviations from NexusForever, 59 taken from the client.
+283 entries in the [designed-values register](../design/designed-values.md): 56 guess or to tune, 162 designed with a stated basis, 7 deviations from NexusForever, 58 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -1142,7 +1142,7 @@ The guesses, from `wurm_tunnels.json`:
 | Mounts | 16 | 1 | 10 | 2 | 3 |
 | Public events | 91 | 22 | 47 | 4 | 18 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
-| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 66 | 15 | 36 | 0 | 15 |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 65 | 15 | 36 | 0 | 14 |
 
 The guesses and the values still to tune:
 
