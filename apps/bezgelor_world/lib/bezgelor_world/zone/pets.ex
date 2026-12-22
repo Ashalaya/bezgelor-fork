@@ -254,9 +254,16 @@ defmodule BezgelorWorld.Zone.Pets do
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
 
-              case pet_attack(spell4_id) do
+              c =
+                case pet_attack(spell4_id) do
+                  nil -> c
+                  attack -> Map.put(c, :pet_attack, attack)
+                end
+
+              # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
+              case pet_owner_heal(spell4_id) do
                 nil -> c
-                attack -> Map.put(c, :pet_attack, attack)
+                heal -> Map.put(c, :pet_owner_heal, {heal, owner})
               end
             end)
 
@@ -359,6 +366,39 @@ defmodule BezgelorWorld.Zone.Pets do
         true ->
           nil
       end
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The spell an Engineer bot casts at its owner with each swing, or nil: the Repair Bot's "Auto Heal"
+  (70622, "Engineer - Pet - Repair Bot - Auto Heal - Tier 1", a HealShields row). Its summon's tooltip:
+  "Create a Repairbot that deals ... technology damage to 1 foe and restores ... shield to you every 3s"
+  (Spell4 42810), the auto attack's 3 s. Nothing in the tables casts the Auto Heal (GitHub #2522), so
+  it goes with the swing (designed), found by name as `pet_attack/1` finds the attack.
+  """
+  @spec pet_owner_heal(non_neg_integer()) :: non_neg_integer() | nil
+  def pet_owner_heal(summon_spell4_id) do
+    key = {__MODULE__, :pet_owner_heal, summon_spell4_id}
+
+    case :persistent_term.get(key, :unset) do
+      :unset ->
+        heal = find_pet_owner_heal(summon_spell4_id)
+        :persistent_term.put(key, heal)
+        heal
+
+      heal ->
+        heal
+    end
+  end
+
+  defp find_pet_owner_heal(summon_spell4_id) do
+    with {:ok, %{description: description}} when is_binary(description) <-
+           BezgelorData.Store.get(:spells, summon_spell4_id),
+         [_, name] <- Regex.run(~r/Pet Summon - (.+?) - /, description) do
+      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier 1"
+      find_attack(fn description, _spaced -> description == wanted end)
     else
       _ -> nil
     end
