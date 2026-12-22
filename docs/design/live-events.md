@@ -131,6 +131,9 @@ paid: whoever left before gets nothing for the run. The medal follows the points
 against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
 finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
 what the events already hold are not built for the stations that are not yet finished.
+Once the time of the Bargain Basement, the Doorbuster or the Ferris Wheel Heights' nests is over and the station's
+step is still open, the plushies, presents or slanks that are gone come back every 30 s (our choice), so the run can
+always be finished.
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
 from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,

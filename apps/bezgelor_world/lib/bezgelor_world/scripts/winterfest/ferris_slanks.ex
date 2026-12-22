@@ -20,14 +20,19 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   * **A slank is caught** (`BezgelorWorld.Scripts.Winterfest.FerrisNet`): the client's net, Spell4 77192, lands
     on it. Its Disable (CCState 12, until removed) holds it where it was caught, as retail's "lies in a yellow
     net, shows Disable" (the creatures' patrol stands still under such a crowd control). 5.5 s after the catch
-    the slank is gone (retail, recording B), and does not come back in this run.
+    the slank is gone (retail, recording B).
+  * **The nests' time is over** (4488 won or lost) **and the captures are still open**: the Festive Slanks and the
+    Mall Slank that are gone, killed or caught, come back every 30 s where the instance placed them, and walk again,
+    until the capture step ends (designed). A weapon kills a slank and a killed one counts for nothing, so a
+    group could otherwise be left with fewer slanks than the step needs, and a run that cannot be finished. Neither
+    a nest nor a Nest Slank comes back, and while the nests' time runs nothing does.
   * **The station ends** (the capture step succeeds, or the run finishes): the nets come off, every slank
     stands where it is again, and the Nest Slanks are removed.
 
   A slank counts once for the capture step (`once_per_unit` in event 679's `abilities`: ours, retail shows
-  only that a netted slank counts, 5% of the bar), and a caught one is gone for the rest of the run, so the
-  step needs 20 different slanks: the 24 Festive Slanks placed from the start carry it alone, and the Nest
-  Slanks (two for each of the 14 nests) are the spare. A nest whose slanks wander off or are never caught costs nothing.
+  only that a netted slank counts, 5% of the bar), so the step needs 20 different slanks: the 24 Festive Slanks
+  placed from the start carry it alone, and the Nest Slanks (two for each of the 14 nests) are the spare. A nest
+  whose slanks wander off or are never caught costs nothing.
 
   The circuits keep clear of the units the instance document places (shoppers, clerks, nests, markers: 2.5 m
   from every leg after the first), and walk on the terrain. What they cannot know: the client map's own props
@@ -38,11 +43,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
   alias BezgelorData.Instances
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Zone.PublicEvents
 
   @event 679
   @mall 3094
   @gather 4567
   @captures 4566
+  # The nests' optional objective, with its own time limit (140 s).
+  @nest_goal 4488
 
   @festive 68_121
   @mall_slank 68_123
@@ -51,6 +59,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   # The client's net (Spell4 77192 "Festive Slank PO4478 - Proxy": SetBusy, Disable until removed).
   @net 77_192
 
+  # How often the slanks that are gone come back once the nests' time is over (our choice).
+  @refill_ms 30_000
   # Nest Slanks a nest lets out (our choice).
   @per_nest 2
   # The walking pace of a wandering slank and of one that has just run out of its nest (m/s; ours).
@@ -83,11 +93,35 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
       when status in [:succeeded, :failed],
       do: stand_down(ctx)
 
+  def on_public_event_objective(@event, @nest_goal, status, _count, ctx)
+      when status in [:succeeded, :failed],
+      do: if(refilling?(ctx), do: [{:timer, :refill, @refill_ms}], else: :ok)
+
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
   @impl true
   def on_public_event_finish(@event, _result, ctx), do: stand_down(ctx)
   def on_public_event_finish(_event, _result, _ctx), do: :ok
+
+  @impl true
+  def on_timer(:refill, _data, ctx) do
+    if refilling?(ctx),
+      do: put_back([@festive, @mall_slank], ctx) ++ [{:timer, :refill, @refill_ms}],
+      else: :ok
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # The nests are all destroyed or their time has run out, and the captures are not done.
+  defp refilling?(ctx),
+    do: status(ctx, @nest_goal) in [:succeeded, :failed] and status(ctx, @captures) == :active
+
+  defp status(ctx, objective) do
+    case PublicEvents.get(ctx.z).events[@event] do
+      %{objectives: %{^objective => %{status: status}}} -> status
+      _ -> nil
+    end
+  end
 
   # A nest was pressed: its slanks come out of it (once for each nest).
   @impl true
@@ -133,9 +167,14 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
   # The nests the instance places and a destroyed one took out of the world come back, the Festive and Mall
   # Slanks a net took out come back too (each walks its circuit), and the Nest Slanks of the run before are gone.
-  defp restock(ctx) do
+  defp restock(ctx),
+    do: [
+      {:despawn, {:creature_id, @nest_slank}} | put_back(@nests ++ [@festive, @mall_slank], ctx)
+    ]
+
+  # The placed units of `ids` with no living unit of their own, each put back at its place.
+  defp put_back(ids, ctx) do
     props = props()
-    ids = @nests ++ [@festive, @mall_slank]
 
     standing =
       for id <- ids, c <- Context.creatures(ctx, id), do: {id, c.spawn_position || c.position}
@@ -148,11 +187,12 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
           end),
           do: spawn
 
-    [{:despawn, {:creature_id, @nest_slank}} | Enum.flat_map(missing, &put_back(&1, props))]
+    Enum.flat_map(missing, &place(&1, props))
   end
 
-  defp put_back(%{creature_id: id, position: at} = spawn, props) do
-    tag = {:restocked, id, at}
+  defp place(%{creature_id: id, position: at} = spawn, props) do
+    # (a tag of its own each time: the corpse of the unit put back here before may still lie in the zone)
+    tag = {:restocked, id, at, make_ref()}
 
     placed =
       {:spawn, id, at,
@@ -167,8 +207,10 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
     if id in @nests do
       [placed]
     else
+      # (no loot: a group that never finishes the captures would otherwise be given 25 kills every 30 s)
       [
         placed,
+        {:set_flags, {:spawned, tag}, %{no_loot: true}},
         {:patrol, {:spawned, tag}, circuit(at, home_seed(at), @wander_radius, props),
          speed: @wander_speed, pause_ms: @pause_ms, ground: true}
       ]
@@ -198,7 +240,7 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
 
     # (the nets come off first: a slank under Disable does not walk)
     nets = for id <- [@festive, @mall_slank], do: {:remove_aura, {:creature_id, id}, @net, :any}
-    [{:despawn, {:creature_id, @nest_slank}} | nets ++ stops]
+    [{:cancel_timer, :refill}, {:despawn, {:creature_id, @nest_slank}} | nets ++ stops]
   end
 
   # The placed units that are no slank, as `{x, z}`: what a circuit keeps clear of.

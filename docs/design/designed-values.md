@@ -19440,13 +19440,21 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   under a crowd control that stops it acting (`Zone.Creatures`, as a creature in a fight does); the cast also lands the
   SetBusy row (the slank is marked busy while it lies there; a zone test reads it). Recording B shows the net for 5 to 6 s
   (3:24 to about 3:30) and then the slank gone. **Ours:** the slank is despawned 5.5 s after the catch (that reading, plus
-  or minus 0.5 s), does not come back in this run (20 of the 24 Festive Slanks and the 28 Nest Slanks are enough), and is
-  put back with the others at the next run's gather; it counts once (`once_per_unit` on 4566 and 4489 in event 679's
+  or minus 0.5 s), does not come back while the nests' time runs (20 of the 24 Festive Slanks and the 28 Nest Slanks are
+  enough), and is put back with the others after it (next entry) or at the next run's gather; it counts once (`once_per_unit` on 4566 and 4489 in event 679's
   `abilities`). The catcher is cast at a ground point with no unit, as the client sends it: a throw takes the 3 nearest
   slanks within 5 m of its point (the AoE constraints 277) and is pulled back to 25 m (20 m and 5 m of margin) from the
   thrower. Before, a slank counted again on every throw, so one slank thrown at 20 times finished the step. Provenance
   `guess` for the once; `derived` for the 5.5 s (recording B, plus or minus 0.5 s); `reference` for the net and its
   state. Status: designed.
+- **The placed slanks come back every 30 s once the nests' time is over** (2026-12-22). When 4488 has ended, won or
+  lost, and 4566 is still open, the 24 Festive Slanks and the Mall Slank that are gone (killed or caught) are put back
+  at their places every 30 s and walk again, until 4566 or the run ends; a slank put back leaves no loot, so that a
+  group that never finishes the captures has nothing to farm; nests and Nest Slanks do not come back, and
+  before that nothing does. A weapon kills a slank, a killed one counts for nothing and never came back, so a group
+  that killed them all kept 4566 at 0 of 20 for good (shown by the review's test run). The 30 s are our choice, the
+  same as at the Bargain Basement and the Doorbuster. Where: `Scripts.Winterfest.FerrisSlanks:@refill_ms`,
+  `test/live_events/winterfest_ferris_slanks_test.exs`. Provenance `guess`. Status: designed.
 - **The slanks never attack.** Festive, Mall and Nest Slanks are faction 988, whose rows towards the players' factions
   are 5 (neutral); a test reads it. Nothing else of them is aggressive (no spells in their rows).
 - **A second run restocks the station.** The gather of a run puts back each nest an earlier run destroyed (at the

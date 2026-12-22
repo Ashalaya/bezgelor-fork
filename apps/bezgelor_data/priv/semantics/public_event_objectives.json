@@ -3515,6 +3515,15 @@
      "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4566 is the station's capture step; the slank script counts the catches towards it. The data gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@nest_goal 4488",
+     "ids": [
+      4488
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4488 is the station's nest objective; once it has ended, won or lost, the slank script puts the missing slanks back while the captures are open. The data gives no way to know that this id is the one the script means."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
      "match": "@captures 4566",
      "ids": [
