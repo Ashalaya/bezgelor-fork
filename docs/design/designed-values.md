@@ -5130,6 +5130,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `designed_calls.json`, `DesignedCalls.retired_quest_ids/0`, `PlayerQuests.interacted/4`), so no one is left
   with a quest they cannot finish. Where: `quest/designed_calls.ex`, `zone/player_quests.ex`. Status: reference
   (the quest off at launch); designed (the hand-in for those who hold it).
+- **A datachron quest that nobody receives is handed in by the server** (2026-12-22, GitHub #2342, "Torine
+  Battlecall" 6558): the last step reads "Speak to Dorian via the datachron" (Quest2 flag 0x8), but no Creature2 row
+  has 6558 in `questIdReceive`; Dorian Walker (27455) receives the other Wilderrun quests and not this one. The
+  client takes the contact of a datachron hand-in from those rows (`Quest:GetContactInfo`, 0x140663eb0), and the
+  quest tracker, the quest log and the alert show no button without one, so the quest stayed achieved. The server now
+  hands in, once Achieved, a quest with the flag that has a giver and no receiver (`Info.unreceived?/1`,
+  `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds
+  it achieved is done with it at the next login. 6558 is the only such quest an NPC or object gives: the 209 others
+  without a receiver have no giver among the creatures either (some come from an item or a call; 6261 "Fueling
+  Graylight's Defenses", given by communicator message 2883, would stick the same way once Halon Ring's Bron
+  Goldenhand is placed). The client's data does mean Dorian to end it: `worldLocation2IdReceiver` 20961 is where
+  Dorian Walker 27455 stands, at the Fallen Stone Ruins, and players went to him; without `questIdReceive` the
+  client offers nothing there. It gives experience, money and reputation and no choice of reward. Dorian's closing
+  words are not
+  shown. Basis: the missing receiver (reference); that the server closes the quest is ours. Status: designed, not
+  checked in a client.
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
   it in** (every record of `designed_calls.json`; none since issue 986, which took out 8944's). The 22:31 client test of 2026-12-10 showed the
   Mention was never offered: the M.A.C. answered the click with interaction type 0x2A (Trainer, which the client
