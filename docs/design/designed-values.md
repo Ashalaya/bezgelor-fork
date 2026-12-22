@@ -16549,8 +16549,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the
   texts of 3347-3352 and 4684-4686); that a better medal gives the lower ones too is guess, after the public event achievements (type 57), which count
   a medal of at least their tier. The 25 minutes run from the end of the intro, as the gold medal's do. Where: `routes.achievements`.
-- **Leveling the Field's granaries are the silos and the farmhouse of the Raid Warning skiffs.** Basis: the objective text "in the nearby granaries"
-  and the zone names; guess.
+- **Coming near is using, for the units of the stages the client offers no press for: 5 m for the Rebel Farmers (a carrier hands the part over), the
+  three fathers and the Fleeing Farmers, 3 m for the citizens of the last fight.** Basis: their Creature2 rows have neither an activate spell nor a
+  `prerequisiteIdAnimState`, so the client sends nothing for them (derived); that nearness stands in, and the distances, are guess (5 m as for the
+  quest steps "on units the client offers nothing on"). Where: `reach` of the triggers.
 - **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
   turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal

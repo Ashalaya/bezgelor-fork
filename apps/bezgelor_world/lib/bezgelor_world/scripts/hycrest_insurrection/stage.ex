@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       carries something, `"sets": "carrying"` / `"clears": "carrying"` change it, `"despawn": true` removes the unit,
       `"returns_ms": 30000` puts a unit like it back at its place after that time, `"window": {"need": 4, "ms": 11000}`
       fires only when `need` different units were activated within `ms`; `"after_stage": true` lets it fire once the
-      stage is done as well, for a unit that `stays`)
+      stage is done as well, for a unit that `stays`; `"reach": 5.0`, for a unit the client offers no press for: a player
+      who has come within that many metres has activated it)
     * `"timer:name"` - a timer the stage set
     * `"walked:id"` - a walker reached the end of its path
     * `"signal:name"` - the director or a boss reported something
@@ -179,6 +180,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       %{"triggers" => triggers} -> for t <- triggers, "activated:" <> id <- [t["on"]], uniq: true, do: String.to_integer(id)
       _ -> []
     end
+  end
+
+  @doc "The `activated:` triggers of a stage that coming near is enough for (`reach`), each with its Creature2 id."
+  def reach_triggers(event) do
+    for %{"reach" => _, "on" => "activated:" <> id} = t <- (stage(event) || %{})["triggers"] || [], do: {String.to_integer(id), t}
   end
 
   @doc "The seconds a walker needs for `distance` at `speed` (a little more, so that it has arrived)."

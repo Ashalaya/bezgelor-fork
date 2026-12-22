@@ -171,7 +171,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       player = join(zone)
       stage(zone, 422)
       assert eventually(fn -> length(live(zone, 48_056)) == 13 end, 3_000)
-      assert length(live(zone, 50_713)) == 3
+      assert length(live(zone, 50_713)) == 6
 
       [a, b | _] = Enum.map(live(zone, 48_056), & &1.entity.guid)
       used(zone, player, 48_056, a)
@@ -201,6 +201,41 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 422, 1732) == :succeeded end, 3_000), "returned: #{count_of(zone, 422, 1732)}"
       assert eventually(fn -> running?(zone, 445) end, 3_000)
       assert status_of(zone, 445, 1774) == :active
+    end
+
+    # The client offers no press for the Rebel Farmer (no activate spell, no prerequisite): it only plays the farmer's
+    # line, "That's perfect. Just add it to the pile.", and sends nothing. So the part changes hands when its carrier is there.
+    test "Leveling the Field: a carrier who comes to a Rebel Farmer has handed the part over, without a press" do
+      zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 422)
+      assert eventually(fn -> length(live(zone, 50_713)) == 6 end, 3_000)
+
+      for {{x, y, z}, n} <- Enum.with_index(positions_of(zone, 50_713), 1) do
+        # there without a part: nothing
+        go_to(zone, player, {x + 2.0, y, z})
+        timer(zone, {:reach, 422})
+        assert count_of(zone, 422, 1732) == n - 1
+
+        go_to(zone, player, {x + 40.0, y, z})
+        used(zone, player, 48_056, hd(live(zone, 48_056)).entity.guid)
+        assert eventually(fn -> carrying_buff(zone, player) end, 3_000)
+        timer(zone, {:reach, 422})
+        assert count_of(zone, 422, 1732) == n - 1, "too far away to hand it over"
+
+        # (the stage's own look, every half second)
+        go_to(zone, player, {x + 2.0, y, z})
+        assert eventually(fn -> count_of(zone, 422, 1732) == n end, 3_000), "farmer #{n} took nothing"
+        assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000)
+      end
+    end
+
+    test "every unit a stage wants used is one the client offers a press for, or coming near is enough" do
+      for ev <- 420..434, %{"on" => "activated:" <> id} = t <- Stage.stage(ev)["triggers"] do
+        {:ok, row} = BezgelorData.Store.get_creature_full(String.to_integer(id))
+        pressable? = (row[:spell4IdActivate00] || 0) != 0 or (row[:prerequisiteIdAnimState] || 0) != 0
+        assert pressable? or is_number(t["reach"]), "#{row[:description]} (#{id}) of stage #{ev} cannot be used by a player"
+      end
     end
 
     # Report 2101: the "Carrying Shield Parts" buff (57748, class 36) can be right-clicked away; the part
@@ -368,8 +403,10 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       stage(zone, 423)
       assert eventually(fn -> length(live(zone, 17_884)) == 1 and length(live(zone, 50_931)) == 1 and length(live(zone, 50_935)) == 1 end, 3_000)
 
-      activated(zone, player, 17_884)
-      assert Map.has_key?(state_of(zone).walkers, "s423_thatcher")
+      # (no press: the player goes up to the father)
+      assert state_of(zone).walkers == %{}
+      go_to(zone, player, hd(positions_of(zone, 17_884)))
+      assert eventually(fn -> Map.has_key?(state_of(zone).walkers, "s423_thatcher") end, 3_000)
       way = state_of(zone).walkers["s423_thatcher"].path
       assert_action(zone, {:move_path, {:spawned, :hy_s423_thatcher}, [_ | _], _})
       assert eventually(fn -> length(live(zone, 17_857)) + length(live(zone, 17_858)) > 0 end, 3_000), "a patrol meets them on the road"

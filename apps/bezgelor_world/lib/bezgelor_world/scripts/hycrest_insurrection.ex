@@ -238,6 +238,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer(:gold_clock, _data, ctx), do: lose(state(ctx), :gold_obj, "the 25 minutes are over")
   def on_timer({:stage, event, name}, _data, ctx), do: from_timer(state(ctx), event, name, ctx)
   def on_timer({:walk, id}, _data, ctx), do: walk_step(state(ctx), id, ctx)
+  def on_timer({:reach, event}, _data, ctx), do: reached(state(ctx), event, ctx)
   def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
   def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
@@ -282,7 +283,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # `{:public_event, :start}` and the event's start triggers.
   defp start_event(s, event, ctx) do
     {actions, s} = fire(s, event, ["start"], ctx, nil) |> normalize(s)
-    {[{:public_event, :start, event}] ++ actions, s}
+    {[{:public_event, :start, event}] ++ reach_timer(event) ++ actions, s}
   end
 
   defp normalize({actions, s}, _old), do: {actions, s}
@@ -533,6 +534,35 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
         else
           {acc, s}
         end
+    end
+  end
+
+  # `reach`: units the client offers no press for (no activate spell, no `prerequisiteIdAnimState`: the Rebel Farmers
+  # of "Leveling the Field", the fathers, the Fleeing Farmers, the citizens) never send an activation, so a live
+  # player who has come within that many metres of one counts as having used it. Looked at again and again rather
+  # than on arrival, because what the trigger `needs` can come later (a part taken beside the farmer).
+  @reach_ms 500
+
+  defp reach_timer(event), do: if(Stage.reach_triggers(event) == [], do: [], else: [{:timer, {:reach, event}, @reach_ms}])
+
+  defp reached(s, event, ctx) do
+    if MapSet.member?(s.live, event) do
+      met =
+        for {creature_id, t} <- Stage.reach_triggers(event),
+            t["repeat"] == true or not MapSet.member?(s.fired, {event, t["id"]}),
+            unit <- Context.creatures(ctx, creature_id),
+            player <- Context.players_in_range(ctx, unit.position, t["reach"]),
+            do: {t, unit, player}
+
+      # (one use per unit and look: two players at a farmer who then leaves scan them once)
+      met = Enum.uniq_by(met, fn {t, unit, player} -> if t["despawn"], do: unit.guid, else: {t["id"], unit.guid, player.guid} end)
+
+      Enum.reduce(met, {reach_timer(event), s}, fn {t, unit, player}, {acc, s} ->
+        {more, s} = activation(t, {[], s}, event, player, unit, ctx)
+        {acc ++ more, s}
+      end)
+    else
+      :ok
     end
   end
 
