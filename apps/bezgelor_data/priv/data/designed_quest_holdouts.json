@@ -1,5 +1,5 @@
 {
- "source": "Quest steps that are a holdout: of type 25 (CompleteEvent), whose data is a PathSoldierEvent, or of another type, whose record names its `event`. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps that are a holdout: of type 25 (CompleteEvent), whose data is a PathSoldierEvent, or of another type, whose record names its `event`. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\", \"Q<quest> - Holdout\" or \"Q<quest> - ... (Quest Holdout)\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,

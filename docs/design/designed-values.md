@@ -5861,7 +5861,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   it until then. These steps are of type 12 (SucceedCSI), whose `data` is the stone: the record names the event, and
   only a step with a record waits for its holdout; every other step to use a unit is done by the use.
   - From the client: the attackers' rows, their shouts and how often they come (Creature2ActionText 148 and 871),
-    Kaiya's row at the stones (31224) and her spells, Spell4 34313 "Q6618 - Binding" (the beam to the stone) and 35262
+    Kaiya's row at the stones (31224, "Holdout Flavor") and her spells, Spell4 34313 "Q6618 - Binding" (the beam to the stone) and 35262
     "Level Up and Leave" (she is gone 5 s after it is cast): reference.
   - From the recording ([Wintherman, 2016](https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29), 0:29 to 2:28, read at 2 to
     5 frames a second): that using a stone starts it, and the three can be done in any order; the window's clock at 2:00
