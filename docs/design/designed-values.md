@@ -1553,6 +1553,15 @@ Within each area the most gameplay-relevant entries come first.
   spells. The same reading for every row type would turn on 8,837 spells,
   damage and heal proxies among them, and waits for a survey, as the creature
   rule does. Where: `spell/caster.ex` `round_caster/2`. Status: designed.
+- **Mental Boon's ticks take their allies round the Esper:** the area spells its
+  periodic Proxy casts (36562, 36618 to 36621 and their tiers) place no telegraph
+  either. The tooltip gives whom they are for, "yourself and
+  $(spell=36562.aoeTc) hurt allies": the count of the spell's own
+  Spell4AoeTargetConstraints row (450: 4 units, 15 m, those missing the most
+  health first). Their one Proxy row has its spell in dataBits01, not dataBits00,
+  and is read so for these 45 rows only (GitHub #2911). Where:
+  `spell/mental_boon.ex`, `spell/caster.ex` `round_caster/2` and
+  `proxied_spell/1`. Status: derived (the client tables and the tooltip).
 - **AggroImmune (Spell4Effects type 77):** while a player holds the aura, an
   idle creature does not start a fight with it. As with stealth, a fight under
   way goes on (the player stays on the threat lists it is on), and the holder

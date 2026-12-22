@@ -163,6 +163,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ForcedAction,
     HitTiming,
     LinearProxy,
+    MentalBoon,
     Missile,
     PersonalSpellModifiers,
     Prerequisite,
@@ -4191,6 +4192,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # The units come from `AoeTargets.select/4`, as for any cast placed at a point. Only threat rows: of
   # the client's spells, 26 have this shape, against 8,837 with any rows (damage and heal proxies
   # among them) that wait for a survey, as the creature rule above does.
+  #
+  # Mental Boon's area spells, cast by its ticks, are the one exception: its tooltip settles whom they
+  # take (`Spell.MentalBoon`).
   defp round_caster(
          %{ground_position: nil, target_id: id, spell4: spell4} = cast,
          %{type: :player, guid: guid, position: {_, _, _} = at}
@@ -4198,8 +4202,8 @@ defmodule BezgelorWorld.Spell.Caster do
        when id in [0, nil, guid] do
     constraints = Store.spell4_aoe_target_constraints(spell4.id)
 
-    if threat_rows_only?(spell4) and is_number(constraints && constraints.maxRange) and
-         constraints.maxRange > 0,
+    if (threat_rows_only?(spell4) or MentalBoon.area_spell?(spell4)) and
+         is_number(constraints && constraints.maxRange) and constraints.maxRange > 0,
        do: Map.put(cast, :ground_position, at),
        else: cast
   end
@@ -6519,7 +6523,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxied_spell(effect) do
     case Map.get(effect, :dataBits08, 0) do
       1 -> %{spell4_base_id: Map.get(effect, :dataBits00, 0), tier: 1}
-      _ -> %{spell4_id: Map.get(effect, :dataBits00, 0)}
+      _ -> %{spell4_id: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)}
     end
   end
 
