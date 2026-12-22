@@ -159,7 +159,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     14_528 => {41_204, 10.0},
     15_976 => {47_427, 15.0},
     18_322 => {72_901, 20.0},
-    18_324 => {72_901, 20.0}
+    18_324 => {72_901, 20.0},
+    13_745 => {42_957, 15.0}
   }
   @aimed [40_662, 29_062, 26_606, 26_541, 41_204]
 
@@ -168,6 +169,11 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @alike %{26_542 => 26_541, 26_543 => 26_541}
 
   @designed_targets %{36_683 => [33_483]}
+
+  # "Roast Falkrin Eggs with the Lopp Egg Cooker" (Over Easy 7405, Malgrave, 13745: SucceedCSI on the Falkrin Egg
+  # 36545, count 60; GitHub #923, report 3090). The eggs have nothing to press, and Spell4 42957 "Q7405 - Loop Egg
+  # Cooker" (a 5 s channel pulsing every 500 ms, AoE TargetGroup 5637 = the egg and the brides, 15 m) is granted by
+  # no table. Reach: the AoE's maxRange, 15 m; each pulse counts the nearest unused egg.
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of

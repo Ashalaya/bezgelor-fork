@@ -648,9 +648,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         ally_pull?(mode, t.unit, caster_unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
-        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
+        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
+        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577)
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            not Map.get(t.unit, :cc_immune?, false) and Faction.units_hostile?(caster_unit, t.unit) ->
+            not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
+            Faction.units_hostile?(caster_unit, t.unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
         true ->

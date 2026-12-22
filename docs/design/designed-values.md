@@ -604,6 +604,12 @@ Within each area the most gameplay-relevant entries come first.
   counts the stack this execution adds, up to the stack cap (`Spell.Caster`, `with_own_stack/4`). Basis: the
   tooltips' "after landing a hit with all ticks"; in which order retail resolved the two rows is not in the data.
   Status: designed, not checked in a client.
+- **A push or pull never moves a gathering node** (2026-12-19, issue 2577: Grapple pulled a Whimlarch Tree to the
+  Warrior). A HarvestUnit (entity type 5: trees, ore and relic nodes, plants) is still hit, rooted and broken by
+  abilities (`Zone.Harvest`: hitting a node gathers it), but `Spell.SupportEffects` moves no such unit. Basis: a
+  HarvestUnit has no movement in the client data (Creature2 CreationTypeEnum 5, no movement or path); whether retail's
+  server refused the cast on it or only ignored the move is not in the data. Where:
+  `BezgelorWorld.Spell.SupportEffects`. Status: designed.
 
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
@@ -4770,6 +4776,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   20 m (the spell's targetMaxRange), counts that one and takes it out of the player's view; the spell's own
   QuestAdvanceObjective (through 76765/76771) is not counted on top. Where: `Quest.ZoneAbilities`. Status: designed,
   not checked in a client (in particular whether the client sends the press for this ground-thrown spell).
+- **The Lopp Egg Cooker of Over Easy** (2026-12-19, GitHub #923, report 3090): Spell4 42957 "Q7405 - Loop Egg
+  Cooker" (Spell4Base 27142 "Lopp Egg Cooker": a 5 s channel pulsing every 500 ms, up to 20 targets within 15 m, AoE
+  TargetGroup 5637 = the Falkrin Egg 36545 and the Falkrin brides) is granted by no table, and the eggs that
+  QuestObjective 13745 names (SucceedCSI, count 60) have no activate spell, so the step stayed at 0/60. Designed: 42957
+  is the step's quest ability (`@designed` in `quest/zone_abilities.ex`, reach the AoE's 15 m); each pulse of a
+  channel counts the nearest egg the player has not used and takes it out of their view, so one channel roasts up to
+  ten eggs around the player. Status: designed, not checked in a client.
 - **Quest vehicles fly a route** (bez-2m8): boarding a Taxi that has a route in
   `vehicle_routes.json` (`BezgelorWorld.VehicleRoutes`) credits the unit as
   boarding does, takes it out of the rider's view (they ride a copy; the world
@@ -6206,6 +6219,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   four steps (WorldLocation2 24474), as `TEXT_TARGETS` in `tools/designed_spawns/generate.py`. Basis: the client's marker
   and the unit's description (derived). It is shown to everyone, not only to players on the quest as its description says,
   and a cast still needs no target. Status: designed.
+- **Overnight Delivery's signal flare** (2026-12-19, GitHub #923, report 2805). "Set off a signal flare to guide
+  Captain Deena's client at the landing site" (Quest2 6431, QuestObjective 9882: type 11, no `data`, no TargetGroup) names
+  a flare no table grants: Spell4 33669 "Signal Flare - Farside - T2E1.1 - Q6431" (a Fluff and a RavelSignal for
+  retail's script). Ours: the flare is the step's quest ability (`Quest.Abilities`, `@designed_casts`), and its
+  cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for report 2805's spot)
+  while the quest is accepted does the step (`scripts/overnight_delivery.ex`). Status: designed, not checked in a
+  client.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature
@@ -8959,7 +8979,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   time).
 - **Doors opened by a panel beside them** (2026-12-20, player report 3343). Thirteen captured doors of eight kinds
   in the open world have nothing to them but a switch on one or both sides: the crashed ship's door in Torine
-  Hunting Grounds (Creature2 30039, panel 30041), the Ancient Cave Door (39765; 39772, 58780) in Wilderrun, the
+  Hunting Grounds (Creature2 30039, panel 30041; GitHub #922, player report 3253), the Ancient Cave Door (39765; 39772, 58780) in Wilderrun, the
   Forgotten Door (31244; 46864, 32350) in Ellevar, the Cave Door (31746; 31745) in Celestion, the Eldan Door (16927;
   21769) and the Cave Door (28556; 28549, 28555) in Galeras, the Cave Door (36981; 37637, 43369) in Malgrave and the
   six Iris Doors (65769; 65772) in Grimvault. They are spawned shut on their map props, and a switch opens the
