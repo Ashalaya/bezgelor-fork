@@ -638,8 +638,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     mode = Map.get(effect, :dataBits00, 0)
 
     # Other units are only pushed or pulled when hostile to the caster, but a player's pull also
-    # brings in the members of the player's own group it reaches (Medic's Extricate: "Restore ... health and
-    # Pull N party members", ForcedMove kind 9 on its telegraph's targets; GitHub #2618).
+    # brings in the members of the player's own group, or of its team in a match, that it reaches (Medic's
+    # Extricate: "Restore ... health and Pull N party members", ForcedMove kind 9 on its telegraph's targets;
+    # GitHub #2618).
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
@@ -788,10 +789,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp target_move(_mode, _target, _caster, _distance), do: nil
 
+  # (whatever its faction: a group may hold both, and any player may heal any other; `healable?/2` leaves out duel
+  # and match opponents)
   defp ally_pull?(mode, target, caster) do
     (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
-      Map.get(target, :type) == :player and same_side?(caster, target) and
-      not Faction.units_hostile?(caster, target) and healable?(target, caster)
+      Map.get(target, :type) == :player and same_side?(caster, target) and healable?(target, caster)
   end
 
   # Two players of one group (a raid is one group too), or of one team in a battleground or an arena: a match
