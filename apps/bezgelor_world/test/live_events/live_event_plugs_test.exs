@@ -408,6 +408,40 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
     end
   end
 
+  test "a wrong row in the file of safe spots stops no zone and no login: the rest of it holds",
+       %{
+         world: world
+       } do
+    whole = [-825, 1850, 1850, -1.0, 0.5, 0]
+
+    put_rows(%{@event => [row(world, 1976, 3245, 63, {3520, -1760, 3776, -1568})]}, %{
+      "cell" => 2,
+      "sockets" => %{
+        "x" => %{},
+        "1976" => %{
+          "flags" => 63,
+          "targets" => [[3718.5, 0.0, -1685.5]],
+          "places" => [[-825, 1860, 1860, -1.0, 0.5, 99_999], whole]
+        }
+      }
+    })
+
+    zone = start_zone(world_id: world)
+    enter(zone, client(:a), position: @inside)
+    :ok = LiveEvents.override(@event, :on)
+    assert ups(plugs(sent(:a, 500))) == [{1976, 3245, 63}]
+
+    saved = %{
+      world_id: world,
+      zone_id: 1,
+      position: {3700.5, 0.0, -1649.0},
+      rotation: {0.0, 0.0, 0.0}
+    }
+
+    {spawn, _} = BezgelorWorld.Instances.login_spawn(%{id: 1, name: "One"}, saved)
+    assert spawn.position == {3718.5, 0.0, -1685.5}
+  end
+
   test "only the event that owns the rows brings them", %{world: world} do
     others = for %{id: id} <- LiveEvents.definitions(), id != @event, do: id
     assert others != []
