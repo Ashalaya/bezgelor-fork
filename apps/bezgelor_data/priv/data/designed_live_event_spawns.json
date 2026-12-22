@@ -9973,6 +9973,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 11 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 18 m away. Facing 0, not checked in play."
     },
@@ -9992,6 +9993,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 11 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 13 m away. Facing 0, not checked in play."
     },
@@ -10011,6 +10013,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 13 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 12 m away. Facing 0, not checked in play."
     },
@@ -10030,6 +10033,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 14 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 24 m away. Facing 0, not checked in play."
     },
@@ -10049,6 +10053,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 7 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 31 m away. Facing 0, not checked in play."
     },
@@ -10068,6 +10073,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 15 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 32 m away. Facing 0, not checked in play."
     },
@@ -10087,6 +10093,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 9 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 23 m away. Facing 0, not checked in play."
     },
@@ -10106,6 +10113,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 8 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 17 m away. Facing 0, not checked in play."
     },
@@ -10125,6 +10133,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 13 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 34 m away. Facing 0, not checked in play."
     },
@@ -10144,6 +10153,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 8 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 17 m away. Facing 0, not checked in play."
     },
@@ -10163,6 +10173,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 15 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 9 m away. Facing 0, not checked in play."
     },
@@ -10182,6 +10193,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 15 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 16 m away. Facing 0, not checked in play."
     },
@@ -10201,6 +10213,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 8 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 31 m away. Facing 0, not checked in play."
     },
@@ -10220,6 +10233,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 11 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 34 m away. Facing 0, not checked in play."
     },
@@ -10239,6 +10253,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 11 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 26 m away. Facing 0, not checked in play."
     },
@@ -10258,6 +10273,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 22 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 14 m away. Facing 0, not checked in play."
     },
@@ -10277,6 +10293,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 22 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
     },
@@ -10296,6 +10313,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 22 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 7 m away. Facing 0, not checked in play."
     },
@@ -10315,6 +10333,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 23 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 24 m away. Facing 0, not checked in play."
     },
@@ -10334,6 +10353,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 25 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 20 m away. Facing 0, not checked in play."
     },
@@ -10353,6 +10373,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 27 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 36 m away. Facing 0, not checked in play."
     },
@@ -10372,6 +10393,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 27 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 31 m away. Facing 0, not checked in play."
     },
@@ -10391,6 +10413,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 28 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 6 m away. Facing 0, not checked in play."
     },
@@ -10410,6 +10433,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 18 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 20 m away. Facing 0, not checked in play."
     },
@@ -10429,6 +10453,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 18 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 6 m away. Facing 0, not checked in play."
     },
@@ -10448,6 +10473,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 26 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 12 m away. Facing 0, not checked in play."
     },
@@ -10467,6 +10493,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 27 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 26 m away. Facing 0, not checked in play."
     },
@@ -10486,6 +10513,7 @@
      ],
      "area_id": 2196,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 17 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
     },
@@ -10543,6 +10571,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 11 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 27 m away. Facing 0, not checked in play."
     },
@@ -10562,6 +10591,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 11 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 40 m away. Facing 0, not checked in play."
     },
@@ -10581,6 +10611,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 11 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 34 m away. Facing 0, not checked in play."
     },
@@ -10600,6 +10631,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 14 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 22 m away. Facing 0, not checked in play."
     },
@@ -10619,6 +10651,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 12 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 44 m away. Facing 0, not checked in play."
     },
@@ -10638,6 +10671,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 15 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 28 m away. Facing 0, not checked in play."
     },
@@ -10657,6 +10691,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 8 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 32 m away. Facing 0, not checked in play."
     },
@@ -10676,6 +10711,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 8 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 27 m away. Facing 0, not checked in play."
     },
@@ -10695,6 +10731,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 14 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 29 m away. Facing 0, not checked in play."
     },
@@ -10714,6 +10751,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 15 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 37 m away. Facing 0, not checked in play."
     },
@@ -10733,6 +10771,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 8 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 35 m away. Facing 0, not checked in play."
     },
@@ -10752,6 +10791,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 8 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 31 m away. Facing 0, not checked in play."
     },
@@ -10771,6 +10811,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 8 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 36 m away. Facing 0, not checked in play."
     },
@@ -10790,6 +10831,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 15 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 23 m away. Facing 0, not checked in play."
     },
@@ -10809,6 +10851,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 22 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 14 m away. Facing 0, not checked in play."
     },
@@ -10828,6 +10871,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 22 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 33 m away. Facing 0, not checked in play."
     },
@@ -10847,6 +10891,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 22 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 13 m away. Facing 0, not checked in play."
     },
@@ -10866,6 +10911,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 22 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 27 m away. Facing 0, not checked in play."
     },
@@ -10885,6 +10931,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 21 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 19 m away. Facing 0, not checked in play."
     },
@@ -10904,6 +10951,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 23 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 45 m away. Facing 0, not checked in play."
     },
@@ -10923,6 +10971,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 24 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 51 m away. Facing 0, not checked in play."
     },
@@ -10942,6 +10991,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 26 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 21 m away. Facing 0, not checked in play."
     },
@@ -10961,6 +11011,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 26 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 13 m away. Facing 0, not checked in play."
     },
@@ -10980,6 +11031,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 27 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 8 m away. Facing 0, not checked in play."
     },
@@ -10999,6 +11051,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 27 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 32 m away. Facing 0, not checked in play."
     },
@@ -11018,6 +11071,7 @@
      ],
      "area_id": 4408,
      "level": 50,
+     "respawn_time_ms": 30000,
      "provenance": "guess",
      "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Thayd Winterfest plaza, 28 m from Papa Phineas (68652), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Thayd is 17 m away. Facing 0, not checked in play."
     },

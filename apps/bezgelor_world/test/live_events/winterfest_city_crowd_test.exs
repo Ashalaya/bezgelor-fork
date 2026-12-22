@@ -12,6 +12,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
       while it is off; the one whose place a plug takes (`@gone`) stands nowhere;
     * no unit of the crowd stands within 1.5 m of another unit of its world (captured, designed,
       client-object and live-event units alike);
+    * a killed shopper or frolicker comes back where it stood, 30 s later (our value);
     * each stands in its capital's map area and on the ground under it (the terrain test and the zone
       map need client data).
 
@@ -37,6 +38,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
   @gone %{@illium => [72_687], @thayd => []}
 
   @min_gap 1.5
+  @respawn_ms 30_000
 
   setup do
     keys = [:live_events, :live_event_calendar_on, :live_event_overrides]
@@ -161,6 +163,51 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
     end
   end
 
+  describe "a killed unit" do
+    test "each shopper and frolicker has a respawn time of 30 s" do
+      LiveEvents.override("winterfest", :on)
+      defs = for w <- [@illium, @thayd], d <- crowd_defs(w), d.creature_id in (@shoppers ++ @frolickers), do: d
+      assert length(defs) == 54
+
+      for def <- defs do
+        assert def.respawn_time_ms == @respawn_ms,
+               "creature #{def.creature_id} in world #{def.world_id}: respawn #{def.respawn_time_ms} ms, want #{@respawn_ms}"
+      end
+    end
+
+    # Real time: the kill, then the 30 s until the units stand again.
+    @tag timeout: 120_000
+    test "a shopper and a frolicker that a player kills stand again in their places after 30 s" do
+      LiveEvents.override("winterfest", :on)
+      zone = start_zone()
+      player = enter(zone, connection(), character: [level: 50])
+
+      units =
+        for id <- [72_661, 72_690] do
+          def = Enum.find(crowd_defs(@illium), &(&1.creature_id == id))
+          {id, put_unit(zone, def), point(def.position)}
+        end
+
+      for {id, guid, _place} <- units do
+        assert alive?(zone, guid), "creature #{id} does not stand before the kill"
+        damage(zone, guid, player, 50_000_000)
+        refute alive?(zone, guid), "creature #{id} outlived the kill"
+      end
+
+      killed = System.monotonic_time(:millisecond)
+
+      for {id, guid, place} <- units do
+        assert eventually(fn -> alive?(zone, guid) end, @respawn_ms + 10_000),
+               "creature #{id} is still gone #{System.monotonic_time(:millisecond) - killed} ms after it was killed"
+
+        assert System.monotonic_time(:millisecond) - killed >= @respawn_ms - 1_000, "creature #{id} came back too soon"
+        unit = creatures(zone)[guid]
+        assert unit.entity.health == unit.entity.max_health
+        assert distance(point(unit.entity.position), place) < 0.01
+      end
+    end
+  end
+
   describe "the places" do
     setup do
       LiveEvents.override("winterfest", :on)
@@ -245,6 +292,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
       keys = for row <- crowd_rows, do: {row["world_id"], row["creature_id"]}
       assert keys == Enum.uniq(keys), "a crowd creature is placed twice in one capital"
       assert length(crowd_rows) == length(@shoppers) + length(@frolickers) + length(@neutral) * 2
+    end
+  end
+
+  # Puts a live-event unit up in a running zone, as `LiveEventHooks.sync/1` does.
+  defp put_unit({world_id, instance_id}, spawn_def) do
+    test = self()
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      {{:ok, guid}, creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
+      send(test, {:unit_up, guid})
+      %{state | zone_creatures: creatures}
+    end)
+
+    assert_receive {:unit_up, guid}, 5_000
+    guid
+  end
+
+  defp creatures({world_id, instance_id}),
+    do: :sys.get_state(Instance.via_tuple(world_id, instance_id)).zone_creatures.creatures
+
+  defp alive?(zone, guid) do
+    case creatures(zone)[guid] do
+      %{ai: %{state: state}, entity: %{health: health}} -> state != :dead and health > 0
+      nil -> false
     end
   end
 
