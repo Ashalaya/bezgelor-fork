@@ -47,6 +47,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 12 | the holder dealt damage | Psychic Frenzy's "Focus Add" (36163 -> +1 Psi per hit), Eradication ExoSuit's damage proc |
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
+  | 26 | the holder was hit (fired for Sigil of Recovery's marks only) | the tooltip: "Allies that attack that target will be healed" (767145); its rows cast the heal at the attacker (target 12) while the attacker is not under it (Prerequisite 44231 and one per rank) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
@@ -103,6 +104,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @dealt_damage 12
   @took_damage 16
   @dealt_heal 20
+  @hit_taken 26
   @left_combat 44
   @avoided 51
   @vital_changed 87
@@ -122,7 +124,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # Trigger 26 is read for Sigil of Recovery's marks only: every rank of base 63058 and of its Spell
+  # Surge form 63212.
   @only_spells %{
+    @hit_taken => [88_020] ++ Enum.to_list(88_119..88_126) ++ Enum.to_list(88_337..88_345),
     @spell_landed => [51_963, 56_992, 58_910],
     @spell_cast => [41_594],
     @crit_landed => [41_579, 61_006],
@@ -172,6 +177,7 @@ defmodule BezgelorWorld.Spell.Procs do
       dealt_damage: @dealt_damage,
       dealt_defense_damage: @dealt_damage,
       took_damage: @took_damage,
+      hit_taken: @hit_taken,
       dealt_heal: @dealt_heal,
       left_combat: @left_combat,
       avoided: @avoided,
