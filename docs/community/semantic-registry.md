@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 43 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7810 of 10031 (78%) | 42 |
 | Prerequisites | 273 | 64 | 26 | 143 | 40 | 43050 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128155 of 131010 (98%) | 65 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1319 of 3703 (36%) | 234 |
@@ -31,7 +31,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **7810 of 10031** (78%);
 * rows of established or probable values: **7728 of 9648** (80%);
-* special cases: **43** registered; the lint finds 43 per-id code paths in the implementation (0 unlisted).
+* special cases: **42** registered; the lint finds 42 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -58,7 +58,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 22 | EnterArea | probable | 511 | 99% | `BezgelorWorld.Quest.ObjectiveRules.location_objective?/1`, `BezgelorWorld.Zone.PlayerQuests.moved/3` +1 |
 | 23 | ActivateTargetGroup | established | 96 | 93% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 24 | CompleteQuest | established | 39 | 100% | `BezgelorWorld.Zone.PlayerQuests` |
-| 25 | CompleteEvent | probable | 151 | 100% | `BezgelorWorld.Zone.PublicEvents`, `BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1` +2 |
+| 25 | CompleteEvent | probable | 151 | 100% | `BezgelorWorld.Zone.PublicEvents`, `BezgelorWorld.Scripts.QuestHoldouts` +3 |
 | 27 | Unknown27 | unknown | 1 | 0% |  |
 | 28 | Unknown28 | hypothesis | 5 | 60% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 29 | Unknown29 | unknown | 2 | 0% |  |
@@ -137,22 +137,21 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1323` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925 | bez-6t8 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1328` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1561` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2311` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2324` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2394` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2408` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2421` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2437` | id list attribute `@communique_steps` | 9_998 | #972 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2451` | id list attribute `@shard_charges` | 18_011 | #2484 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2316` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2329` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2399` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2413` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2426` | id list attribute `@scouting_tallies` | 8_565 | #959 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2442` | id list attribute `@communique_steps` | 9_998 | #972 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2456` | id list attribute `@shard_charges` | 18_011 | #2484 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:140` | id list attribute `@designed` | 21_095, 83_225 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:165` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541, 41_204 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:169` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | #966 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:171` | id list attribute `@designed_targets` | 36_683, 33_483 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:184` | id list attribute `@counted_by_unit` | 6629, 9588, 9589, 10_416, 10_417, 10_418, 10_432 | #826 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:815` | map keyed by ids `%{18_341 =>` | 18_341 | #1775 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:962` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:962` | comparison with an id `id == 12_905` | 12_905 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:2840` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:944` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:944` | comparison with an id `id == 12_905` | 12_905 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:2825` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
 
 ### Open questions: values the data uses whose meaning is unknown
 

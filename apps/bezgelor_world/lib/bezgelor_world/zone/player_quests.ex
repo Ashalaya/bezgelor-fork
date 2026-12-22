@@ -440,7 +440,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   Progress objectives of QuestObjectiveType `type` with `data`. A public event's success (CompleteEvent 25,
   `data` the event) also does the in-instance expedition quests' steps that event stands for
-  (`ObjectiveRules.event_success_objectives/0`).
+  (`ObjectiveRules.event_success_objectives/0`), and not a step whose `data` is a holdout of the same
+  number (`BezgelorData.QuestHoldouts`).
   """
   @spec objective(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {map(), outbound()}
@@ -448,7 +449,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   def objective(info, 25 = type, data, progress) do
     events = ObjectiveRules.event_success_objectives()
-    match? = fn _quest_id, o -> (o.type == type and o.data == data) or Map.get(events, o.id) == data end
+
+    match? = fn _quest_id, o ->
+      (o.type == type and o.data == data and not BezgelorData.QuestHoldouts.holdout?(o.id)) or
+        Map.get(events, o.id) == data
+    end
+
     run(info, :objective, type, QuestLog.objective_update_matching(log(info), match?, progress))
   end
 
@@ -705,8 +711,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # are collected "by jumping through" them, never killed. `owner`, the used
     # unit's guid, is where the item flies from (`collected_flight/5`).
     {info, drops} = give_drops(info, creature_id, owner, before)
-    {info, defence} = credit_exo_lab_defence(info, creature_id)
-    {info, out ++ ordered ++ drops ++ defence}
+    {info, out ++ ordered ++ drops}
   end
 
   @doc """
@@ -804,29 +809,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {Map.put(info, :activation_orders, Map.put(orders, objective_id, done)), out}
       end
     end)
-  end
-
-  # Last One In, Shut the Door (4853) used a location stand-in for each defence. A player
-  # could finish using either console without moving, so its successful activation also
-  # counted at that console when the quest's location fallback included the room. The waves of
-  # `Scripts.ExoLab14Defence` now do the defences (no stand-in: `ObjectiveRules.event_stand_in?/1`),
-  # so this counts nothing unless that script is taken out.
-  defp credit_exo_lab_defence(info, creature_id) do
-    consoles = %{18_341 => {6_751, 13_337}, 18_342 => {6_852, 13_338}}
-
-    with {objective_id, location_id} <- consoles[creature_id],
-         match? = fn
-           4_853, %{id: ^objective_id, locations: locations} = objective ->
-             location_id in locations and ObjectiveRules.event_stand_in?(objective)
-
-           _, _ ->
-             false
-         end,
-         {:ok, _, [_ | _]} = result <- QuestLog.objective_update_matching(log(info), match?, 1) do
-      run(info, :activate, creature_id, result)
-    else
-      _ -> {info, []}
-    end
   end
 
   @doc """
@@ -2801,8 +2783,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   Can the unit (`creature_id`, `unit_key`) still advance an objective of an accepted quest
-  for the player: an unfinished activation objective it has not counted for, or a kill
-  objective wanted now?
+  for the player: an unfinished activation objective it has not counted for, a kill
+  objective wanted now, or an unfinished holdout that starts with it (`BezgelorData.QuestHoldouts`: the
+  recordings show the charge of "Ravenous Dusk" and the consoles of "Last One In, Shut the Door" there all
+  through the fight, and a lost one starts again with them)?
   """
   @spec unit_usable?(map(), non_neg_integer(), term()) :: boolean()
   def unit_usable?(info, creature_id, unit_key) do
@@ -2819,6 +2803,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
+               BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(o.id)) == creature_id or
                kill_wanted_now?(log(info), quest.id, index, o, creature_id))
         end)
     end)

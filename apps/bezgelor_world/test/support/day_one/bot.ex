@@ -2361,6 +2361,9 @@ defmodule BezgelorWorld.DayOne.Bot do
         {:location, places} ->
           for {world, p} <- places, world == s.world, do: p
 
+        {:holdout, %{world: world, position: p}} ->
+          if world == s.world, do: [p], else: []
+
         {:ride, vehicle} ->
           for {_cid, sp} <- Knowledge.spawns_of(s.world, [vehicle]), do: sp.position
 
@@ -2512,6 +2515,30 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
+  defp hold(s, quest, index, holdout, max, until) do
+    if progress_of(s, quest.id, index) >= max or now_ms() > until do
+      s
+    else
+      s =
+        case nearest_live(s, Knowledge.attackers(holdout), 100.0) do
+          nil -> s |> pump(1_000) |> elem(0)
+          target -> fight(s, target)
+        end
+
+      hold(s, quest, index, holdout, max, until)
+    end
+  end
+
+  # The unit that starts a holdout counts for no step: go to it and use it once.
+  defp start_holdout(s, holdout, creature) do
+    s = travel(s, holdout.world, holdout.position)
+
+    case nearest_live(s, [creature], 60.0) do
+      nil -> s
+      unit -> s |> move_to(near(unit.entity.position, s.position, 3.0), unit.entity.position) |> use_unit(unit, :activate)
+    end
+  end
+
   defp escort_follow(s, quest, index, route, max, until) do
     if progress_of(s, quest.id, index) >= max or now_ms() > until do
       s
@@ -2562,6 +2589,20 @@ defmodule BezgelorWorld.DayOne.Bot do
     else
       s
     end
+  end
+
+  # A holdout (Knowledge.plan's {:holdout, holdout}): use the unit that starts it (its own step may be an
+  # optional one, which the bot passes over), then stand at its place and fight each wave as it comes.
+  defp do_objective(s, quest, objective, index, {:holdout, holdout}) do
+    s =
+      case Knowledge.holdout_start(holdout) do
+        {:unit, creature} -> start_holdout(s, holdout, creature)
+        {o, i} -> if progress_of(s, quest.id, i) > 0, do: s, else: do_objective(s, quest, o, i, Knowledge.plan(o))
+        nil -> s
+      end
+
+    max = BezgelorWorld.Quest.Info.max_progress(objective)
+    s |> travel(holdout.world, holdout.position) |> hold(quest, index, holdout, max, now_ms() + Knowledge.holdout_budget(holdout))
   end
 
   # An escort or a watch (Knowledge.plan's {:escort, route}, BezgelorWorld.Escorts): the server

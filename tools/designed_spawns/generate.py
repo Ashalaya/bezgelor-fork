@@ -286,6 +286,13 @@ CORRECTED_PLACES = {
     (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
     (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
+    # "The Lifeblood Pool" (6956), objective 12902 "Speak with Alchemist Polovic": the rule stood her (33231, no capture)
+    # at the centre of the area marker WorldLocation2 25238, among the rocks at the foot of the Godwood Root (32915). The
+    # recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4, 2014) has her in front of it, 2 m
+    # from WorldLocation2 28535, a row no other table names.
+    (51, 33231, 6956): ((2082.759, -900.84, -2967.707),
+                        "WorldLocation2 28535, where a recording of the retail quest shows her (2 m)"
+                        ", in front of the Godwood Root, facing as that row does", 0.234878),
     (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
     # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no

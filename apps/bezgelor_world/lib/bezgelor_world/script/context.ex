@@ -72,6 +72,9 @@ defmodule BezgelorWorld.Script.Context do
   def owner(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: creature(ctx, guid)
   def owner(_ctx), do: nil
 
+  @doc "Does a script run under `key` in this zone (one loaded on demand, `{:start_script, key, ...}`)?"
+  def running?(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.running?(z, key)
+
   # -- players ---------------------------------------------------------------------
 
   @doc "Every player in the zone."
@@ -239,6 +242,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       alive?: player_alive?(e, info),
       # (the unit the player has selected, ClientEntitySelect; nil for none)
       target: Map.get(info, :target),
+      # (its client can still be on the loading screen)
+      arriving?: BezgelorWorld.Zone.Arrival.arriving?(info),
       # (the crowd-control states on the player: 20 Tether, 24 Subdue, ...)
       cc_states: for({_, %{cc_state: cc}} when is_integer(cc) <- Map.get(info, :auras) || %{}, uniq: true, do: cc)
     }
@@ -262,7 +267,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
       in_combat?: ai.state == :combat,
       ai_state: ai.state,
       target: Map.get(ai, :target_guid),
-      spawn_position: Map.get(c, :spawn_position)
+      spawn_position: Map.get(c, :spawn_position),
+      # (the facing it was spawned with: yaw, pitch, roll)
+      spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])
     }
   end
 

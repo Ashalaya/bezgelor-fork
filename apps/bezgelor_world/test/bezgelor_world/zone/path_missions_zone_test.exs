@@ -226,6 +226,59 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert is_binary(await_packet(:server_path_soldier_holdout_status, 30_000))
     end
 
+    test "a wave is announced after the status that goes with it" do
+      # (slower than the others: the zone's first wave loads its tables, longer than the whole event at 0.02)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+      {zone, guid} = start(0, 9_101_016)
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      # Two waves: nobody kills the first, so the second comes by the clock.
+      order =
+        for _ <- 1..4 do
+          assert_receive {:sent, opcode, _, _}
+                         when opcode in [
+                                :server_path_soldier_holdout_status,
+                                :server_path_soldier_hold_out_next_wave
+                              ],
+                         30_000
+
+          opcode
+        end
+
+      assert order == [
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave,
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave
+             ]
+    end
+
+    test "a script reload ends the holdout and takes its wave away" do
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+      {{world, instance} = zone, guid} = start(0, 9_101_017)
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      _ = await_packet(:server_path_soldier_hold_out_next_wave, 30_000)
+
+      attackers =
+        BezgelorData.Paths.holdout(@holdout_yeti).waves
+        |> Enum.flat_map(& &1.spawns)
+        |> Enum.map(&elem(&1, 0))
+        |> Enum.uniq()
+
+      wave = fn ->
+        for id <- attackers,
+            c <- creatures_of(zone, id, {4157.45, -744.21, -5536.05}, 25.0),
+            do: c
+      end
+
+      assert eventually(fn -> wave.() != [] end, 2_000)
+
+      send(GenServer.whereis(Instance.via_tuple(world, instance)), :scripts_reloaded)
+      assert ending_reason(await_packet(:server_path_soldier_holdout_end, 30_000)) == {2, 8}
+      assert eventually(fn -> wave.() == [] end, 2_000)
+    end
+
     test "a Timed holdout is won by lasting its time" do
       {zone, guid} = start(0, 9_101_002)
       Instance.path_mission(zone, guid, {:start_holdout, @holdout_timed})
