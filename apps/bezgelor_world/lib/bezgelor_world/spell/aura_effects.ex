@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
     * CCStateSet (4), UnitPropertyModifier (11), Fluff (17), as before; CC
       is blocked by interrupt armor (`BezgelorWorld.Spell.InterruptArmor`) and
-      takes dataBits03 points of it.
+      takes dataBits03 points of it. Daze (23) does not land on a unit under a spell
+      of Spell4Group 338 (`daze_immune?/1`: the AMPs Unyielding and Balanced).
       (Creature2.ccStateImmunitiesFlags isn't extracted yet: no immunities.)
     * Heal (10) and Proxy (26) with a tickTime: a HoT (Mending Probes) and a
       periodic proxy (Volatile Injection's Volatility gain, the Juggernaut
@@ -155,6 +156,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_modify_spell_cooldown 0x49
 
   @cc_stun 0
+  @cc_daze 23
+  # Spell4Group of the spells whose holder can't be Dazed (`daze_immune?/1`).
+  @daze_immunity_group 338
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
   @endless_duration 0xFFFF_FFFF
@@ -400,6 +404,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
       Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
         if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
+
+      # Immune to Daze: the state does not land; the spell's other rows do.
+      cc == @cc_daze and daze_immune?(t.unit) ->
+        acc
 
       lasting?(effect) ->
         # A Tether holds the unit to its anchor (Spell.Tether).
@@ -1029,6 +1037,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp moves_targets_itself?(_spell_id), do: false
+
+  # The unit is under a spell of Spell4Group 338. The AMPs Unyielding (59215) and Balanced (59346)
+  # and the timed buffs of Reorient (57070) and the Steadfast rune (83533) last as a Fluff row, and
+  # none has a row for the immunity; the group is what they share. Sprint's Daze proc (Spell4Effects
+  # 89378, dataBits06) asks for a unit with no spell of it (Prerequisite 28239).
+  defp daze_immune?(unit) do
+    Enum.any?(
+      Map.get(unit, :auras) || [],
+      &(@daze_immunity_group in BezgelorData.Store.get_spell4_groups(&1))
+    )
+  end
 
   defp self_cc?(target, caster), do: target.guid == caster.guid and Map.get(caster, :type) == :creature
 
