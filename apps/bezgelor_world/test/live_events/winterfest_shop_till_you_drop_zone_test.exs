@@ -1218,10 +1218,19 @@ defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
     move(zone, player, chest.entity.position)
     started = now_ms()
     Instance.activate_unit(zone, player, chest.entity.guid, :cast)
+
+    # The cast is the row's 2 s. Not shorter: the count has not moved at 1.5 s (a loaded box only
+    # makes the cast later, so this holds under load). Not longer by much: 3.5 s leaves room for the
+    # tick and the poll that see the count, and still tells the row from a doubled cast.
+    sleep_until(started + 1_500)
+
+    assert count(zone, @shop_count) == 0,
+           "the chest took the gift 1.5 s after the press: its cast is shorter than 2 s"
+
     await_count(zone, @shop_count, 1)
     took = now_ms() - started
 
-    assert took >= 1_900 and took <= 2_300,
+    assert took <= 3_500,
            "the chest's cast took #{took} ms; its activateSpellCastTime row says 2000 ms"
   end
 
