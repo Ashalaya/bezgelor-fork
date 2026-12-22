@@ -7,9 +7,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Striking Morale" when the Crimson Legion Battle Flag is used, "Terminated!" when the Eldan Power Controller is,
   "Rowsdower at Stake" when the Hitching Post is, "Gruesome Secrets" when the corpse beside Agent Marcus is
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
-  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
+  "Trial of Strength" when the sword is grasped, "Darkspur Karaoke" when the step before it is done (the song:
+  `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
-  them when the last wave has come and every attacker is dead, or, for a timed one ("Striking Morale", "Terminated!"),
+  them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
   a player of this map loses them when the quest is turned in or dropped.
 
@@ -24,7 +25,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic;
   "Gruesome Secrets": investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang).
   No recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was
-  used ("Gallow's Departed", "Treacherous Territory"), only using it again starts one.
+  used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength"), only using it again starts one.
 
   It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
@@ -37,7 +38,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   everybody sees, come from where they stood; a player's followers also go at a victory, the turn-in or a drop, and when
   the player leaves the zone.
 
-  It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines to a player on the step who comes
+  It also has what is said outside a run (`BezgelorData.QuestHoldouts`): the lines at the accept, those to a player on the step who comes
   within that range (`retry_ms/0` after they were last said at the earliest), those after the victory, what somebody of
   the scene mutters while a player whose step is not done is within that range, and the people of the scene leaving their
   poses.
@@ -121,8 +122,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   @impl true
   def on_quest_state_change(%{guid: guid}, quest_id, @accepted, _old, ctx) do
-    for %{quest_id: ^quest_id, start: :accept} = h <- QuestHoldouts.in_world(ctx.world_id),
-        action <- start(ctx, h, guid),
+    for %{quest_id: ^quest_id} = h <- QuestHoldouts.in_world(ctx.world_id),
+        action <- lines(h, :accept, [guid]) ++ if(h.start == :accept, do: start(ctx, h, guid), else: []),
         do: action
   end
 

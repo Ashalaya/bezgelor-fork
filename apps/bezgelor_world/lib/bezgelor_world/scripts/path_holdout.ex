@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       from its place to the farthest point its attackers come from;
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * the status before the first wave names no wave (`wave_index/1`);
+    * its attackers can give up instead of dying (`yields` of the plan): one that does kneels, says so, turns friendly
+      with its health back, walks off and is gone, and counts as beaten 10 s after it gave up (`@yield_steps`);
     * the dead attackers stay as corpses when it ends (those a leaver's `body` names go `appear_ms` after a victory);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
@@ -64,6 +66,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @area_check_ms 2_000
   # How fast who comes from a follower's place walks to where it is defended (designed).
   @defender_speed 7.0
+
+  # What an attacker that gives up does, ms after the hit (the recording of "Trial of Strength", read at 4 frames a
+  # second), and when it counts as beaten: the last one's victory came 10.1 s after its hit, the next wave 19.0 to
+  # 19.5 s after (the plan's `clear_pause_ms` is the rest).
+  @yield_steps [says: 250, friendly: 750, healed: 1_500, walks: 2_750, gone: 8_000, beaten: 10_000]
+  # They walk (m/s): `walkLand` of the model of the attackers seen so (Creature2ModelInfo 4412).
+  @walk 3.0
+  # An NPC's words carry this far (`{:say, ...}`), and its gesture with them.
+  @say_range 155.0
 
   @doc "Does the player take part in the holdout of a quest step, while it runs?"
   @spec takes_part?(Context.t(), non_neg_integer(), pos_integer()) :: boolean()
@@ -94,6 +105,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       next_wave_at: now + Holdout.initial_delay_ms(plan),
       # (a wave was announced whose attackers are still to come)
       coming: false,
+      # (who gave up and does not count as beaten yet; how many of the wave did)
+      yielding: MapSet.new(),
+      yields: 0,
       starter: starter(plan, position, ctx),
       mode: :initial_delay,
       done: false
@@ -378,7 +392,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer(:cries, _data, ctx) do
     s = state(ctx)
     new = Context.spawned(ctx, :wave) -- s.cried
-    cries = for guid <- new, %{alive?: true} = c <- [Context.creature(ctx, guid)], a <- cry(s, :fight, c), do: a
+
+    cries =
+      for guid <- new, %{alive?: true} = c <- [Context.creature(ctx, guid)], reduce: [] do
+        said -> said ++ cry(s, :fight, c, for({:say, _, {:line, text}} <- said, do: text))
+      end
+
     {cries, %{s | cried: new ++ s.cried}}
   end
 
@@ -386,6 +405,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     s = state(ctx)
     if Holdout.timed?(s.plan), do: finish(s, :success, ctx), else: finish(s, :fail_timeout, ctx)
   end
+
+  def on_timer({:yield, :beaten, guid}, _line, ctx), do: beaten(guid, [], state(ctx), ctx)
+  def on_timer({:yield, step, guid}, line, ctx), do: yield_step(step, guid, line, state(ctx).plan)
 
   def on_timer(:area, _data, ctx) do
     s = state(ctx)
@@ -420,6 +442,23 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # The words go to the chat and over its head. The text names the kneeling (`$(self.visual=33461)`, a VisualEffect row of
+  # about 2.5 s); the client does not play it when it is told to look the line up (`{:line, id}`, seen in the client),
+  # so the effect goes out by itself.
+  defp yield_step(:says, guid, text_id, _plan) do
+    {:ok, text} = BezgelorData.get_text(text_id)
+    visuals = for [_, id] <- Regex.scan(~r/\$\(self\.visual=(\d+)\)/, text), do: String.to_integer(id)
+    words = text |> String.replace(~r/\$\([^)]*\)/, "") |> String.trim()
+    for(id <- visuals, do: {:visual_effect, guid, id, @say_range}) ++ [{:say, guid, words}]
+  end
+
+  defp yield_step(:friendly, guid, _line, %{friendly_faction: faction}) when is_integer(faction), do: [{:set_faction, guid, faction}]
+  defp yield_step(:friendly, _guid, _line, _plan), do: []
+  defp yield_step(:healed, guid, _line, _plan), do: [{:set_health, guid, {:pct, 100}}]
+  defp yield_step(:walks, guid, _line, %{exit: {_, _, _} = exit}), do: [{:move_to, guid, exit, @walk}]
+  defp yield_step(:walks, _guid, _line, _plan), do: []
+  defp yield_step(:gone, guid, _line, _plan), do: [{:despawn, guid}]
 
   # A quest holdout is its step's players'; a Soldier joins at the beacon.
   defp arrivals(s, ctx),
@@ -489,6 +528,35 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_remove_from_map(_entity, _ctx), do: :ok
 
+  # One gives up: its scene, and it is beaten at the end of it.
+  @impl true
+  def on_unit_yield(%{guid: guid, creature_id: creature_id}, _attacker, ctx) do
+    s = state(ctx)
+
+    if not s.done and guid in Context.spawned(ctx, :wave) do
+      line = yield_line(s.plan.yields[creature_id].lines, s.yields)
+      steps = for {step, ms} <- @yield_steps, do: {:timer, {:yield, step, guid}, Holdout.scale(ms), line}
+      s = %{s | yielding: MapSet.put(s.yielding, guid), yields: s.yields + 1}
+      {steps ++ stop_limit(s, ctx), s}
+    else
+      :ok
+    end
+  end
+
+  # Nobody is left to fight and none will come: the limit does not take the victory from who won in its last seconds.
+  defp stop_limit(s, ctx) do
+    over? =
+      s.wave >= Holdout.wave_count(s.plan) and not s.coming and not Holdout.timed?(s.plan) and
+        Enum.all?(Context.spawned(ctx, :wave), &(&1 in s.killed or &1 in s.yielding))
+
+    if over?, do: [{:cancel_timer, :time_up}], else: []
+  end
+
+  # The first of a wave to give up says the first line (all four waves of the recording), the others another.
+  defp yield_line([first | _], 0), do: first
+  defp yield_line([only], _nth), do: only
+  defp yield_line([_first | others], _nth), do: Enum.random(others)
+
   @impl true
   def on_unit_death(%{type: :player, guid: guid}, killer, ctx) do
     s = state(ctx)
@@ -531,42 +599,28 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
           else: {[], s}
 
       guid in Context.spawned(ctx, :wave) ->
-        s = %{s | killed: MapSet.put(s.killed, guid)}
-        last_words = cry(s, :death, unit)
-        cleared? = wave_cleared?(s, ctx)
-        last? = s.wave >= Holdout.wave_count(s.plan) and not Holdout.repeats?(s.plan)
-
-        cond do
-          # (a timed holdout is won by its time; a quest's brings its next wave on a clear, `Holdout.repeats?/1`)
-          not cleared? or (Holdout.timed?(s.plan) and not Holdout.repeats?(s.plan)) ->
-            {last_words, s}
-
-          last? ->
-            # (before the step is done: the client can hide who says it then)
-            {ending, s} = finish(s, :success, ctx)
-            {last_words ++ cleared_lines(s) ++ ending, s}
-
-          true ->
-            # (never later than the window's clock says)
-            now = now(ctx)
-            pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
-            {last_words ++ cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
-        end
+        beaten(guid, cry(s, :death, unit), s, ctx)
 
       true ->
         :ok
     end
   end
 
-  # What an attacker shouts at a moment of its record's (`QuestHoldouts`, `cries`), as a bubble over it.
-  defp cry(%{plan: %{cries: cries}}, on, %{guid: guid, creature_id: creature}) do
+  # What an attacker shouts at a moment of its record's (`QuestHoldouts`, `cries`), as a bubble over it. `said` is what
+  # those who came with it have shouted.
+  defp cry(s, on, unit, said \\ [])
+
+  defp cry(%{plan: %{cries: cries}}, on, %{guid: guid, creature_id: creature}, said) do
     for %{on: ^on} = c <- cries,
         creature in c.creature_ids,
         :rand.uniform(100) <= c.chance,
-        do: {:say, guid, {:line, Enum.random(c.text_ids)}}
+        do: {:say, guid, {:line, Enum.random(texts(c, said))}}
   end
 
-  defp cry(_s, _on, _creature), do: []
+  defp cry(_s, _on, _creature, _said), do: []
+
+  defp texts(%{distinct: true, text_ids: texts}, said), do: if(texts -- said == [], do: texts, else: texts -- said)
+  defp texts(%{text_ids: texts}, _said), do: texts
 
   defp killers_cry(s, killer, ctx) do
     with true <- killer in Context.spawned(ctx, :wave), %{} = c <- Context.creature(ctx, killer) do
@@ -609,7 +663,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       boss = Holdout.boss_wave?(s.plan, row)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
-      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now, coming: delay > 0}
+      s = %{s | wave: s.wave + 1, yields: 0, mode: :active, wave_at: now, coming: delay > 0}
       more? = s.wave < count or Holdout.repeats?(s.plan)
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
@@ -647,21 +701,26 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # From its record's point.
-  defp spawn_attacker(_s, creature, {_x, _y, _z} = point, _place),
-    do: {:spawn, creature, point, own_level(%{tag: :wave}, creature)}
+  defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place),
+    do: {:spawn, creature, point, %{tag: :wave} |> own_level(creature) |> gives_up(s, creature)}
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
   defp spawn_attacker(s, creature, {x, z}, _place) do
     {_, y, _} = s.position
-    {:spawn, creature, {x, y, z}, own_level(%{tag: :wave, ground: true}, creature)}
+    {:spawn, creature, {x, y, z}, %{tag: :wave, ground: true} |> own_level(creature) |> gives_up(s, creature)}
   end
 
   # (a quest's come in beside its place, or the point drawn for the wave, at its height: the terrain can lie under the
   # floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
-    {:spawn, creature, place, own_level(%{tag: :wave, aggro: soldier?, ground: soldier?}, creature)}
+    {:spawn, creature, place, %{tag: :wave, aggro: soldier?, ground: soldier?} |> own_level(creature) |> gives_up(s, creature)}
   end
+
+  defp gives_up(opts, %{plan: %{yields: yields}}, creature) when is_map_key(yields, creature),
+    do: Map.put(opts, :yields_at, yields[creature].below_pct)
+
+  defp gives_up(opts, _s, _creature), do: opts
 
   # Can a participant attack the creature? The data tags a wave's creatures by the mission's description, and
   # some are the faction's own people (mission 662's only attacker, "Tempest Refuge Militia", is an Exile NPC
@@ -683,9 +742,39 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  # Is every creature spawned so far for the waves dead (none spawned counts), with none still to come?
+  # An attacker is beaten, by its death (`last_words`: what it shouts then) or by giving up: the last of its wave ends
+  # the wave.
+  defp beaten(_guid, _last_words, %{done: true}, _ctx), do: :ok
+
+  defp beaten(guid, last_words, s, ctx) do
+    s = %{s | killed: MapSet.put(s.killed, guid), yielding: MapSet.delete(s.yielding, guid)}
+    cleared? = wave_cleared?(s, ctx)
+    last? = s.wave >= Holdout.wave_count(s.plan) and not Holdout.repeats?(s.plan)
+
+    cond do
+      # (a timed holdout is won by its time; a quest's brings its next wave on a clear, `Holdout.repeats?/1`)
+      not cleared? or (Holdout.timed?(s.plan) and not Holdout.repeats?(s.plan)) ->
+        {last_words, s}
+
+      last? ->
+        # (before the step is done: the client can hide who says it then)
+        {ending, s} = finish(s, :success, ctx)
+        {last_words ++ cleared_lines(s) ++ ending, s}
+
+      true ->
+        # (never later than the window's clock says)
+        now = now(ctx)
+        pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
+        {last_words ++ cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
+    end
+  end
+
+  # Is every creature spawned so far for the waves beaten (none spawned counts), with none still to come? (One that gave
+  # up is gone before it counts.)
   defp wave_cleared?(s, ctx),
-    do: not Map.get(s, :coming, false) and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
+    do:
+      not Map.get(s, :coming, false) and MapSet.size(s.yielding) == 0 and
+        Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
 
   defp finish(s, reason, ctx, opts \\ [])
 

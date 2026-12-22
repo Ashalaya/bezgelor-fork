@@ -6707,18 +6707,24 @@ defmodule BezgelorWorld.Spell.Caster do
   # gathered and removed instead (Zone.Harvest.destroyed/4, Zone.Creatures).
   defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id} = victim) do
     if BezgelorData.BurrowedNodes.burrowed?(creature_id) and not Map.get(victim, :scurried?, false) do
-      d = %{d | killed_target: false}
-
-      case d do
-        %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
-        _ -> d
-      end
+      not_killed(d)
     else
       d
     end
   end
 
+  # Nor is one that gives up instead of dying (a script's `yields_at:`), however large the hit.
+  defp quiet_node_break(d, %{yields?: true}), do: not_killed(d)
   defp quiet_node_break(d, _victim), do: d
+
+  defp not_killed(d) do
+    d = %{d | killed_target: false}
+
+    case d do
+      %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
+      _ -> d
+    end
+  end
 
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).

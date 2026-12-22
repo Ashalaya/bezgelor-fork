@@ -11,7 +11,7 @@ defmodule BezgelorData.QuestHoldouts do
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
   marker, a WorldLocation2, unless the record has a place of its own). From `priv/data/designed_quest_holdouts.json`,
-  per step, with its provenance: what starts it, the attackers of each wave, the pause after a wave is dead, the ring on
+  per step, with its provenance: what starts it, the attackers of each wave, the pause after a wave is beaten, the ring on
   the ground and the lines said. A quest without a record here keeps what it had
   (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
 
@@ -32,7 +32,8 @@ defmodule BezgelorData.QuestHoldouts do
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
       step of the quest done (`step`, its `objective_id`);
-    * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
+    * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
+      `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
       wave comes; `bubble` keeps it out of the chat; `talking_head` sends it to the players who take part (to those near,
@@ -81,7 +82,12 @@ defmodule BezgelorData.QuestHoldouts do
       there;
     * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
       when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
-      the chances are the client's Creature2ActionText rows, which the extracted tables do not have.
+      the chances are the client's Creature2ActionText rows, which the extracted tables do not have. With `distinct`,
+      those who come together shout different ones while there are any left;
+    * `yields` lists the attackers who give up instead of dying, `{"creature_id", "below_pct", "lines"}`: at the hit that
+      leaves one below that share of its health it kneels and says one of the lines (the first to give up after a wave has
+      come the first of them, the others any other), then it turns to the record's
+      `friendly_faction` and walks towards its `exit` (`[x, y, z]`) and is gone.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -139,9 +145,12 @@ defmodule BezgelorData.QuestHoldouts do
             | nil,
           auras_off: [pos_integer()],
           followers: %{of: [pos_integer()], as: pos_integer(), aura: pos_integer() | nil} | nil,
+          yields: %{pos_integer() => %{below_pct: number(), lines: [pos_integer()]}},
+          exit: {float(), float(), float()} | nil,
+          friendly_faction: pos_integer() | nil,
           lines: [
             %{
-              on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
+              on: :accept | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
               creature_id: pos_integer() | nil,
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
@@ -203,7 +212,8 @@ defmodule BezgelorData.QuestHoldouts do
               on: :fight | :death | :kill,
               creature_ids: [pos_integer()],
               text_ids: [pos_integer()],
-              chance: 0..100
+              chance: 0..100,
+              distinct: boolean()
             }
           ],
           provenance: String.t(),
@@ -317,6 +327,14 @@ defmodule BezgelorData.QuestHoldouts do
         defend_leave: defenders.leave,
         auras_off: r["auras_off"] || [],
         followers: followers(r["followers"]),
+        yields:
+          for(
+            y <- r["yields"] || [],
+            into: %{},
+            do: {y["creature_id"], %{below_pct: y["below_pct"], lines: y["lines"]}}
+          ),
+        exit: r["exit"] && place(r["exit"]),
+        friendly_faction: r["friendly_faction"],
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
@@ -445,8 +463,8 @@ defmodule BezgelorData.QuestHoldouts do
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
 
-  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance}),
-    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance}
+  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance} = c),
+    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance, distinct: c["distinct"] == true}
 
   defp moment("fight"), do: :fight
   defp moment("death"), do: :death
@@ -464,6 +482,7 @@ defmodule BezgelorData.QuestHoldouts do
     }
   end
 
+  defp on(%{"on" => "accept"}), do: :accept
   defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won

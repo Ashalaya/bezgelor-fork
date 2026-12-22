@@ -220,6 +220,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
           plan: plan,
           participants: MapSet.new([7]),
           killed: MapSet.new(),
+          yielding: MapSet.new(),
           wave: 1,
           next_wave_at: 30_000,
           done: false
@@ -241,6 +242,41 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
         assert next == cleared_at + pause
       end
+    end
+
+    # ("Trial of Strength": who won in the last seconds lost by the clock, 10 s before the victory)
+    test "the last attacker to give up stops the limit" do
+      plan = BezgelorData.QuestHoldouts.get(9747)
+
+      run = fn wave, yielding ->
+        running = %{
+          plan: plan,
+          killed: MapSet.new(),
+          yielding: MapSet.new(yielding),
+          yields: length(yielding),
+          coming: false,
+          wave: wave,
+          done: false
+        }
+
+        ctx =
+          BezgelorWorld.Script.Context.new(
+            %{zone_id: 22, instance_id: 0},
+            {:quest_holdout, 9747},
+            nil,
+            running,
+            %{},
+            %{wave: [5, 6]},
+            1_000
+          )
+
+        {actions, _} = BezgelorWorld.Scripts.PathHoldout.on_unit_yield(%{guid: 5, creature_id: 28_301}, 7, ctx)
+        {:cancel_timer, :time_up} in actions
+      end
+
+      assert run.(4, [6])
+      refute run.(4, [])
+      refute run.(3, [6])
     end
 
     test "waves appear on a ring around the holdout" do
