@@ -31,7 +31,9 @@ defmodule BezgelorWorld.Combat.StealthOpenerTest do
   @id 2_911
   @pos {1000.0, 10.0, 1000.0}
   @stealth_on 46_073
-  @stealth_cancel 46_074
+  # "Stealth - Cancel", which the innate casts when it is pressed in stealth. 46074 is the Evasive
+  # stance's innate: it shares 46073's 25 s cooldown, so a press right after it is refused in combat.
+  @stealth_cancel 38_783
   @suit_power 8
 
   @shred {:spell4, 38_765}
