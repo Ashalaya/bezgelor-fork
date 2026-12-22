@@ -66,6 +66,13 @@ class Verdicts(unittest.TestCase):
     def test_a_unit_half_a_metre_under_the_ground_is_sunk(self):
         self.assertEqual(judge(patch(square(0.0)), (0.0, -0.5, 0.0))[0], 'sunk')
 
+    def test_a_unit_buried_a_metre_under_the_ground_is_sunk_not_fine(self):
+        p = patch(square(0.0))
+        for y in (-0.65, -1.0, -1.4):
+            v, why = judge(p, (0.0, y, 0.0))
+            self.assertEqual(v, 'sunk', (y, why))
+        self.assertEqual(judge(p, (0.0, -3.0, 0.0))[0], 'no surface', 'deeper than the check looks')
+
     def test_a_unit_inside_a_crate_is_inside_a_prop_and_gets_a_spot_beside_it(self):
         p = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7))
         v, why = judge(p, (0.0, 0.0, 0.0))
@@ -150,6 +157,16 @@ class Baseline(unittest.TestCase):
             self.assertNotIn(pc.baseline_key(self.result(51, 'floating', (1.0, 2.5, 3.0))), known, 'a moved unit')
             self.assertEqual(len(known), 1, 'a fine unit is not recorded')
 
+    def test_a_unit_nobody_could_read_is_a_finding_but_a_fine_or_unjudged_one_is_not(self):
+        unread = dict(self.result(51, 'unknown'), judged=False)
+        self.assertTrue(pc.is_finding(unread), 'a new unreadable unit fails the check')
+        self.assertFalse(pc.is_finding(self.result(51, 'fine')))
+        self.assertFalse(pc.is_finding(dict(self.result(51, 'floating'), judged=False)), 'a light or a flyer')
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, 'baseline.json')
+            pc.write_baseline(path, [unread], {51})
+            self.assertIn(pc.baseline_key(unread), pc.load_baseline(path))
+
     def test_writing_replaces_only_the_worlds_checked(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, 'baseline.json')
@@ -163,7 +180,7 @@ class Baseline(unittest.TestCase):
             self.skipTest('no baseline.json yet')
         for f in json.load(open(path))['findings']:
             self.assertEqual(set(f), {'source', 'world', 'creature', 'position', 'verdict'}, f)
-            self.assertIn(f['verdict'], set(pc.VERDICTS) - {'fine'}, f)
+            self.assertIn(f['verdict'], (set(pc.VERDICTS) | {'unknown'}) - {'fine'}, f)
 
 
 class Controls(unittest.TestCase):

@@ -21,8 +21,8 @@ and gives the nearest spot where a player can stand. Run it after every change t
 
 4. Read `report.md` in the `--out` directory. `report.json` holds every unit with its verdict.
 
-Exit 0 means no new finding. Exit 1 means at least one unit is wrong and not listed in `baseline.json`. Exit 2
-means a control point failed or the check could not run.
+Exit 0 means no new finding. Exit 1 means at least one unit is wrong, or could not be read, and is not listed in
+`baseline.json`. Exit 2 means a control point failed. A command-line error also ends the run before it starts.
 
 `--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
@@ -46,7 +46,8 @@ unit's position, or record why it is meant to stand there.
 ## Known findings
 
 `baseline.json` lists the findings that are already known, each by the unit's source file, world, creature,
-position and verdict. A finding listed there does not fail the check; the report still lists it, and its
+position and verdict. A unit that could not be read is a finding with the verdict `unknown`, so a new one fails the
+check; a unit whose scene becomes unreadable loses its old entry and shows as a new `unknown` one. A finding listed there does not fail the check; the report still lists it, and its
 "New findings" section lists only the others. The file holds only our own data and the verdicts, no number
 read from the client's map files.
 
@@ -81,11 +82,11 @@ written except the report.
 |---|---|
 | fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it. |
 | floating | The unit is more than 1.0 m above that surface. |
-| sunk | The unit is more than 0.4 m below that surface. |
+| sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
 | inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
-| unknown | The archive could not be read there. |
+| unknown | The archive could not be read there, or the client has no map of the world. A new unknown unit counts as a finding. |
 
 A free standing spot is a surface of at most 45 degrees, not inside a prop, with 1.8 m of headroom, within
 6 m of the unit.
@@ -111,7 +112,10 @@ that was fixed after a report from a test, and add both its old and its new posi
 * Units meant to float, such as a balloon or a flying creature, are reported as floating unless their
   description says so.
 * A unit counts as inside a prop when a ray straight up and a ray straight down both cross the prop's surface
-  an odd number of times. A prop with an open collision mesh can still give a wrong answer.
+  an odd number of times. A prop with an open collision mesh, or one made of separate sheets (a roof above and a
+  floor below), can still give a wrong answer; the report names the prop so that it can be looked at.
+* The scene of a unit reaches 40 m above and below the units it holds, so a prop whose only face above the unit is
+  further away is not seen.
 * Several worlds share a map. The check reads the map of the unit's world.
 
 ## Tests

@@ -59,6 +59,8 @@ def verdict(unit, seen, spot):
             return 'inside a collision volume', 'inside the invisible %s' % ', '.join(names)
         return 'inside a prop', 'inside %s' % ', '.join(names)
     floor = seen['floor']
+    if floor is None and seen.get('above') is not None:
+        return 'sunk', '%.2f m below the surface over it' % (seen['above'] - unit['pos'][1])
     if floor is None:
         # A heightmap vertex the client flags as empty leaves no triangle; ground lies within reach.
         if spot and spot[0] <= 1.7 and abs(spot[2] - unit['pos'][1]) <= 1.2:
@@ -161,6 +163,12 @@ def _one_world(job):
     return world, run, got
 
 
+def is_finding(r):
+    """A unit that is wrong, or that nobody could judge (unreadable scene, a world without a map): both are
+    listed in the baseline, so a new one of either fails the check."""
+    return bool(r['judged'] and r['verdict'] != 'fine') or r['verdict'] == 'unknown'
+
+
 def baseline_key(r):
     """What a known finding is known by: the unit's source file, world, creature, position and verdict (all our
     own data; nothing read from the client's map files)."""
@@ -177,7 +185,7 @@ def load_baseline(path):
 def write_baseline(path, results, worlds):
     """The findings of `results` in `worlds`, replacing the baseline's entries of those worlds."""
     keep = [k for k in load_baseline(path) if k[1] not in worlds]
-    found = [baseline_key(r) for r in results if r['judged'] and r['verdict'] != 'fine']
+    found = [baseline_key(r) for r in results if is_finding(r)]
     rows = [{'source': s, 'world': w, 'creature': c, 'position': list(p), 'verdict': v}
             for s, w, c, p, v in sorted(set(keep) | set(found), key=lambda k: (k[1], k[0], k[2] or 0, k[3], k[4]))]
     comment = ('Known findings of tools/placement_check, by unit (our own source file, world, creature and position) '
@@ -219,8 +227,8 @@ def render(results, control_runs, worlds, mapped, seconds, scope):
         lines += ['| %d | %s | %s | %s | %s |' % (c['world'], c['label'], c['expect'], c['verdict'], c.get('why', ''))
                   for c in failed]
     wrong = [r for r in results if r['judged'] and r['verdict'] != 'fine']
-    new = [r for r in wrong if r.get('new')]
-    lines += ['', '## New findings (%d, not in baseline.json)' % len(new), '']
+    new = [r for r in results if r.get('new')]
+    lines += ['', '## New findings (%d, not in baseline.json; units nobody could read are included)' % len(new), '']
     lines += ['- world %d, %s, %s %s at %.2f, %.2f, %.2f: %s: %s' % (r['world'], r['id'], r['creature'], r['name'][:50],
                                                                 *r['pos'], r['verdict'], r['why']) for r in new] or ['None.']
     lines += ['', '## Units that are wrong (%d, known ones included)' % len(wrong), '']
@@ -298,7 +306,7 @@ def main(argv=None):
     seconds = time.monotonic() - started
     known = load_baseline(args.baseline)
     for r in results:
-        r['new'] = bool(r['judged'] and r['verdict'] != 'fine' and baseline_key(r) not in known)
+        r['new'] = is_finding(r) and baseline_key(r) not in known
 
     os.makedirs(args.out, exist_ok=True)
     report = render(results, control_runs, worlds, mapped, seconds, scope_text)

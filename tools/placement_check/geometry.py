@@ -23,6 +23,7 @@ from world_geometry import WorldGeometry, _BAD_DATA, _nearby_mesh  # noqa: E402
 # A unit's own floor is the highest upward surface at most STEP above its feet; HEAD is the headroom a standing
 # spot needs; a surface is standable up to TREAD degrees; R is the radius of the triangles kept per unit.
 STEP = 0.6
+BURIED = 1.5      # a floor this close over a unit that has none under it: the unit is buried in it
 HEAD = 1.8
 TREAD = 45.0
 R = 7.0
@@ -182,11 +183,16 @@ def look(patch, pos):
     x, y, z = pos
     k, hy = patch.column(x, z)
     below = patch.up[k] & (hy <= y + STEP)
-    out = {'floor': None, 'floor_source': None}
+    out = {'floor': None, 'floor_source': None, 'above': None}
     if below.any():
         j = int(np.argmax(np.where(below, hy, -1e9)))
         out['floor'] = float(hy[j])
         out['floor_source'] = int(patch.ids[k][j])
+    else:
+        # no floor under it: a surface a player could stand on just over its head means it is buried in it
+        over = patch.up[k] & (hy > y + STEP) & (hy <= y + BURIED)
+        if over.any():
+            out['above'] = float(hy[over].min())
     out['inside'] = [(patch.name(i), h) for i, h in patch.inside(k, hy, y + 0.05)]
     near = np.flatnonzero((patch.ids > 0) & (patch.lo[:, 0] <= x + 3) & (patch.hi[:, 0] >= x - 3)
                           & (patch.lo[:, 2] <= z + 3) & (patch.hi[:, 2] >= z - 3)
