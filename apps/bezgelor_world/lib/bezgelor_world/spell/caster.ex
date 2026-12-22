@@ -210,7 +210,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # group's cooldowns reset as the cast begins). Ruins of Kel Voreth: Trogun's Surge of Primal Fire 58767 (proxied
   # by his Clobber / Smash / Volcanic Strike while he carries Essence of Primal Fire: AoE constraints 566, 360
   # degrees, 0-200 m, 40 targets; a community tester saw it hit for about 2k next to his swing).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767]
+  # And the heal of the Esper's Companion, Companionship 42223 (AoE constraints 789: 360 degrees, 60 m, the
+  # 1 ally missing the most health), which its pet casts.
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 42_223]
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -4303,6 +4305,13 @@ defmodule BezgelorWorld.Spell.Caster do
     do: %{spell4 | cast_time: ms}
 
   defp with_activate_cast_time(spell4, _request), do: spell4
+
+  @doc """
+  Does a creature's cast of Spell4 `spell4_id` on itself take its AoE targets round the creature
+  (`@round_caster_spells`)? Such a spell picks its own targets, so it is cast at the creature.
+  """
+  @spec round_caster_spell?(non_neg_integer()) :: boolean()
+  def round_caster_spell?(spell4_id), do: spell4_id in @round_caster_spells
 
   # A creature's cast on itself with no telegraph and no point takes its AoE targets round the
   # creature (Blade-Wind's Shock 40599, proxied on himself by Static Field every 4 s: 360 degrees,

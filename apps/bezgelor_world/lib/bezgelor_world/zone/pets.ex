@@ -686,11 +686,17 @@ defmodule BezgelorWorld.Zone.Pets do
   pet would inherit a 0 base healing multiplier", patch notes 2016-08-31). The
   pet stays a non-player caster (the client's GameFormula 712 cap), its
   level is its owner's.
+
+  `:heals_as` is who the owner is to the heal rules (a player, its faction and match team):
+  the pet heals whom its owner could (`Spell.SupportEffects.healable?/2`). Read for heals only.
   """
   @spec with_owner_power(map(), map() | nil) :: map()
-  def with_owner_power(%{properties: own} = pet_unit, %{properties: owner} = _owner_unit)
-      when is_map(owner),
-      do: %{pet_unit | properties: Map.merge(own || %{}, owner)}
+  def with_owner_power(%{properties: own} = pet_unit, %{properties: owner} = owner_unit)
+      when is_map(owner) do
+    pet_unit
+    |> Map.put(:properties, Map.merge(own || %{}, owner))
+    |> Map.put(:heals_as, Map.take(owner_unit, [:guid, :type, :faction, :pvp_team]))
+  end
 
   def with_owner_power(pet_unit, _owner_unit), do: pet_unit
 
