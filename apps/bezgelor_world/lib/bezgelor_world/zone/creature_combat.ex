@@ -2405,7 +2405,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
       # community tester saw it hit from 60 m, and ranged players must still be hit).
       range: ore_wurm_range(c, range),
-      interval: max(interval, @min_attack_interval),
+      # A pet whose tooltip says its pace keeps it (Zone.Pets.attack_interval/1).
+      interval: Map.get(c, :pet_attack_interval) || max(interval, @min_attack_interval),
       run_speed: (model_info && Store.get_model_run_speed(model_info)) || @default_run_speed,
       # What Unit.from_creature/1 gives it, without building the whole unit.
       hit_radius: Unit.hit_radius(c.entity.creature_id)

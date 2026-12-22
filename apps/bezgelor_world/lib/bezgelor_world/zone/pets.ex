@@ -271,7 +271,9 @@ defmodule BezgelorWorld.Zone.Pets do
                     c
 
                   {nil, attack} ->
-                    Map.put(c, :pet_attack, attack)
+                    c
+                    |> Map.put(:pet_attack, attack)
+                    |> Map.put(:pet_attack_interval, attack_interval(attack))
                 end
 
               # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
@@ -449,6 +451,9 @@ defmodule BezgelorWorld.Zone.Pets do
       its second swing, `CreatureCombat`): the Spectral Swarm tooltip of tier N
       names that spell's damage row (tier 2, 55666: "each deal
       $(eff=132866.input0pct) magic damage", 132866 the row of 55682).
+    * The Figment AMP's Figment (Creature2 40202) has the same model. "Esper - Damage -
+      Inlaid - C7 T3 - Summon Figment Proc - Tier 1" (41775) attacks with "Esper - Figment -
+      Auto Attack - Tier 1" (41906, 30 m): the AMP's tooltip names its damage row (94422).
   """
   @spec pet_attack(non_neg_integer()) :: non_neg_integer() | nil
   def pet_attack(summon_spell4_id) do
@@ -482,6 +487,11 @@ defmodule BezgelorWorld.Zone.Pets do
           wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
           find_attack(fn _description, spaced -> spaced == wanted end)
 
+        match = Regex.run(~r/^Esper - .+ - Summon (.+) Proc - Tier (\d+)$/, spaced(description)) ->
+          [_, name, tier] = match
+          wanted = "Esper - #{name} - Auto Attack - Tier #{tier}"
+          find_attack(fn _description, spaced -> spaced == wanted end)
+
         true ->
           nil
       end
@@ -489,6 +499,18 @@ defmodule BezgelorWorld.Zone.Pets do
       _ -> nil
     end
   end
+
+  # The Figment's attack (41906): its AMP's tooltip (text 364188) says that attack's damage row
+  # (94422) is dealt "per second". No table holds the interval; the spell's global cooldown (750 ms)
+  # is only the least it could be.
+  @attack_intervals %{41_906 => 1_000}
+
+  @doc """
+  The time (ms) between two of a pet's attacks with `attack`, where the client says it in words
+  only; nil for the pets that keep the creatures' pace (`CreatureCombat`, at least 2.5 s).
+  """
+  @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
+  def attack_interval(attack), do: Map.get(@attack_intervals, attack)
 
   # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
   # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
