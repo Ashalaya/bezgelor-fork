@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Script.Commands do
     "everstar" => BezgelorWorld.Cinematic.EverstarGroveOnCreate,
     "crimson" => BezgelorWorld.Cinematic.CrimsonIsleOnCreate,
     "levian" => BezgelorWorld.Cinematic.LevianBayOnCreate,
+    "infestation_arrival" => BezgelorWorld.Cinematic.InfestationArrival,
+    "infestation_departure" => BezgelorWorld.Cinematic.InfestationDeparture,
     "m13_arrival" => BezgelorWorld.Cinematic.OutpostM13Arrival,
     "m13_departure" => BezgelorWorld.Cinematic.OutpostM13Departure,
     "tutorial" => BezgelorWorld.Cinematic.NoviceTutorialOnEnter
