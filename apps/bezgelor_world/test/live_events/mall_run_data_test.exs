@@ -25,6 +25,10 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
 
   defp spawns, do: Instances.spawns(doc(), :normal)
 
+  # Units no document and no stage places: a script spawns them while its station runs (the Nest Slanks
+  # (72562) come out of a pressed nest, `BezgelorWorld.Scripts.Winterfest.FerrisSlanks`).
+  @script_spawned [72_562]
+
   # The instance document's units, plus the ones a stage spawns when it opens (`objective_spawns`):
   # both are placed, one from the start and one when its stage's moment comes.
   defp placed do
@@ -33,7 +37,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunDataTest do
           %{creature_id: creature} <- specs,
           do: creature
 
-    MapSet.new(Enum.map(spawns(), & &1.creature_id) ++ spawned)
+    MapSet.new(Enum.map(spawns(), & &1.creature_id) ++ spawned ++ @script_spawned)
   end
 
   # The Creature2 ids the definition counts, activates or credits.
