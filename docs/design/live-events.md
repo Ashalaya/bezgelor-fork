@@ -175,6 +175,24 @@ again and the client restores the city.
 
 No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leaves the ground as it is.
 
+Four districts are decorated:
+
+| Socket | Flags | Why |
+|---|---|---|
+| 1968 (Thayd) | 62 | on the city's ground one prop hangs in sight, a nutcracker, by 0.4 m |
+| 2293 (Illium, the arrival plaza) | 63 | on the city's ground 51 props would hang in sight, up to 19 m; on the plug's one does, by 1.1 m |
+| 2296 (Illium) | 63 | on the city's ground 41 would, up to 5.6 m; on the plug's none does |
+| 2298 (Illium) | 63 | on the city's ground 7 would, up to 4.5 m; on the plug's none does |
+
+At the edges of a raised district the plug's ground meets the city's to the centimetre. Inside, it lies up to 18.7 m over it. **The
+server keeps the city's heights.** Players and mounts are placed by their own client, so they walk on the raised ground; what the
+server moves or reckons by itself does not know it:
+
+- A combat pet walks straight to its owner's side when it is more than 5 m away, height counted, and comes to the owner's height. Nearer than that it stays where it is, so after a small drop it hangs in the air until the owner walks on.
+- A chase goes in straight legs to the height the target reports.
+- A sight line is checked against the city's ground: a hill of the plug hides nobody.
+- A unit that walks keeps the city's height. None does so where it shows: no walking path in the three districts crosses raised ground, and no unit there strolls while it rests.
+
 | | |
 |---|---|
 | The rows | `designed_live_event_plugs.json`: event, world, socket, plug, flags, the socket's rectangle, provenance and basis. A row that misses a value is refused and logged; there is no default |
@@ -190,8 +208,9 @@ Two things belong to a plug's row and hold only while the plug is there:
   place it has instead (`to`) or `gone` (`Plugs.place/2`). The rows of `designed_live_event_spawns.json` stay as they are, so a plug's
   row taken out of the list leaves every unit where it was. The plug of Papa Phineas's plaza in Illium (2293) takes the place of the
   twelve trial decorations round him.
-- **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
-  beds above all, or walls in, each with the nearest free place (within 60 m, else the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
+- **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the places of the plain city where somebody can stand
+  and that the plug fills, snow beds above all, covers with its ground or walls in, each with the nearest free place (within 60 m, else
+  the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
   who stands on one when the event begins is moved there by a full world change (ServerChangeWorld), as at a login, whose map entry brings the plugs
   (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. A
   wrong entry is left out and logged, a line for each; the rest of the list holds. Somebody dead or on a
@@ -199,10 +218,33 @@ Two things belong to a plug's row and hold only while the plug is there:
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
 When a plug with its own ground goes, whoever stands on that ground falls onto the city's. Nobody is moved, and the fall costs no
-health: none counts for five seconds after for who is in the plug's rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who logged out up there and comes
-back after the event falls as from any height: the first 15 m cost nothing (`BezgelorCore.Fall`, `@safe_drop`).
+health: for five seconds none counts for whoever is in the plug's rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who
+logged out up there and comes back after the event falls as from any height: the first 15 m cost nothing, each metre more 2.5 % of
+the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets higher than 13.4 m over the city's ground; with a double
+jump at most 19.7 m (2296), which costs 12 %.
 
-Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
+Fourteen districts wait for one of two things. A prop of the plug hangs in sight over the city's ground (its own ground buries units
+there, or has not been worked through); or the city's rubble, which the plug hides, comes back when the event ends and shuts players
+in, who are not moved then:
+
+| Socket | Props in sight that would hang at 62 | Shut in after the event, of the walkable floor |
+|---|---|---|
+| 1967 (Thayd) | 13, up to 4.5 m | under 1 % |
+| 1969 (Thayd) | 9, up to 3.7 m | 4.4 % |
+| 1970 (Thayd) | 1, 0.6 m | 6.8 % |
+| 1971 (Thayd) | 2, up to 2.2 m | under 1 % |
+| 1978 (Thayd) | none | 2.8 % |
+| 2286 (Illium) | 22, up to 5.3 m | under 1 % |
+| 2287 (Illium) | 53, up to 6.7 m | under 1 % |
+| 2288 (Illium) | 41, up to 3.9 m | under 1 % |
+| 2289 (Illium) | 75, up to 2.0 m | under 1 % |
+| 2290 (Illium) | 35, up to 6.6 m | under 1 % |
+| 2292 (Illium) | 11, up to 2.0 m | under 1 % |
+| 2295 (Illium) | 26, up to 20.4 m | under 1 % |
+| 2300 (Illium) | 18, up to 5.2 m | under 1 % |
+| 2301 (Illium) | 5, up to 1.6 m | 2.3 % |
+
+Nine more have none yet because it would bury people who give a service or a quest, and they must stand elsewhere first:
 
 | Socket | In the way |
 |---|---|

@@ -10062,28 +10062,29 @@ stated.
 - **The capitals' plugs: the decoration the client holds outside the city's maps** (2026-12-22; live-events.md, "The city plugs").
   Three choices. (1) Which plug goes on which socket: a Winterfest plug and a socket of the same size, by the World and WorldSocket
   rows. Illium has groups of the same size; there the pair is the one whose ground meets the city's at the rectangle's edges and
-  whose props stand on floors (the weakest is 2287 with 3263: 13 of 40 props on a floor, against none on socket 2290). Status:
+  whose props stand on floors. Status:
   derived; the Shade's Eve plug of socket 1976 is confirmed by a captured unit. (2) The flags of each row: 63 takes the plug's
   ground, 62 leaves the city's. No capture holds a plug entity, so retail's value is not known; the Shade's Eve plug of 1976 must
   have had 1 and 16, since six captured units stand on its walkway under a hill of the plain city. Of the captured Winterfest units five
   stand on the plain city's ground where the plug's would cover them by 0.6 to 1.2 m, and one or two fit the plug's ground better, so
-  the units do not settle it. Each row's value is chosen by a check of the ground, the floors and the units of its socket. Status:
-  guess, a look in a client settles it. (3) Who gets them when: 1,536 m from a socket's rectangle, checked once a second,
+  the units do not settle it. Each row's value is chosen by a check of the ground, the floors, the units and the hanging props of its
+  socket: 63 for Illium's 2293, 2296 and 2298, 62 for Thayd's 1968. Status: guess, a look in a client settles it. (3) Who gets them when: 1,536 m from a socket's rectangle, checked once a second,
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city. All 18 rows of the first set are 62.
-- **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Three choices. (1) A player on
+  ground: sight lines and chases over it follow the plain city. (4) Nobody is moved when the event ends. Who stands on raised
+  ground then falls free: no fall counts for five seconds for whoever is in the plug's rectangle (`FallDamage.exempt/3`). Status: designed.
+- **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Two choices. (1) A player on
   a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
-  place is listed when it ends inside a prop, has less than 1.8 m of room over it, or has no way out on foot with the plugs on; it
-  may lie up to 16 m outside the district, where props hang over a neighbour. A free spot has the same floor with and without the
-  plugs, room to 0.9 m on every side, and a way on foot to the capital's arrival point. 183 of the 22,763 cells have none within
-  60 m and lead to that arrival point itself. Status: derived, the rule is ours; what retail did is not known. Where:
+  place is listed when it ends inside a prop, more than 0.3 m under the plug's ground, or with less than 1.8 m of room over it,
+  whether a way leads there today or not (a jump, a mount or an old login does); and when there is a way today and none out
+  on foot with the plugs on. It may lie up to 16 m outside the district, where props hang over a neighbour. A free spot has the same
+  floor with and without the plugs, room to 0.9 m on every side, and a way on foot to the capital's arrival point. 1,265 of the
+  10,381 cells have none within 60 m, most of them high over Thayd (y -750 to -700), and lead to that arrival point itself. Status:
+  derived, the rule is ours; what retail did is not known. Where:
   `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
-  not shown while the plug of his plaza (2293) is, since the plug's own props stand there. (3) Two plushies of Thayd's
-  Winterfest fair (72197, 72234; socket 1969) stand 1.5 to 3 m aside while its plug is there, out of a snow bed, and so does Illium's
-  Snowblower suit (70903, quest 10034; socket 2301), 2.6 m. Status of all: designed.
+  not shown while the plug of his plaza (2293) is, since the plug's own props stand there. Status: designed.
   Where: `units` of the rows in `designed_live_event_plugs.json`.
 - **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
   Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
@@ -11834,7 +11835,7 @@ it is designed.
 - `The event of an instance nobody is in ends quietly after one hour` — the empty instance itself unloads after ten minutes (`Instances.Rules.empty_unload_ms/0`) and a relog comes back into it until then; with the three minutes of the open world a player alone in an expedition who lost the connection for longer came back to an instance without its event — definition `idle_reset_ms`, its default for `scope` instance (the value the adventures' definitions already gave) — designed
 - `Timer events: Marauders every 20-30 min (first after 10), Crushing Waves every 30-40 min (first after 15), only with players in the world` — no client data on schedules — definitions 147, 437 — designed
 - `Winterfest's Snowtron Smash (733 Illium, 776 Thayd) starts on a 30-minute timer (first after 5 minutes) only while Winterfest is on` — the client row is `publicEventTypeEnum` 21 (NonCombatEvent), whose link to a holiday (`liveEventIdLifetime`) is 0, and the tables carry no schedule or trigger; the definition names its live event (`live_event`) so no GM start or timer starts it with the festival off — definitions 733/776 `start`, `live_event`, `Zone.PublicEvents.live_event_on?/1` — designed
-- `The Snowtron Smash's area is 80 m round the event's WorldLocation2, and the Snowtron (Creature2 70852/70853) and the Snowtron Ice Field (70816) stand in it: at the anchor in Thayd, 14 m west of it in Illium` — the rows have no captured spawn; the radius is the location's 40 doubled as for every definition, and the units are placed inside the ring: in Thayd at the anchor, in Illium 14 m west of it (-3063.23, -908.0, -704.57), because the client's Winterfest decoration of that district has a 25 m tree at the anchor; that place is kept with the decoration off too, one place being simpler than two (designed_live_event_spawns.json places the same two creatures at the same places while Winterfest is on and no event runs; the event takes that Snowtron over only within 3 m of its own place, so the two move together) — definitions 733/776 `anchor`, `radius`, `spawns` (`offset`); `designed_live_event_spawns.json` — guess
+- `The Snowtron Smash's area is 80 m round the event's WorldLocation2, and the Snowtron (Creature2 70852/70853) and the Snowtron Ice Field (70816) stand in it: at the anchor in Thayd, 14 m west of it in Illium` — the rows have no captured spawn; the radius is the location's 40 doubled as for every definition, and the units are placed inside the ring: in Thayd at the anchor, in Illium 14 m west of it (-3063.23, -908.0, -704.57), because the client's Winterfest decoration of that district (not shown yet) has a 25 m tree at the anchor; that place is kept with the decoration off too, one place being simpler than two (designed_live_event_spawns.json places the same two creatures at the same places while Winterfest is on and no event runs; the event takes that Snowtron over only within 3 m of its own place, so the two move together) — definitions 733/776 `anchor`, `radius`, `spawns` (`offset`); `designed_live_event_spawns.json` — guess
 - `A Snowtron has 40 health plus 20 for every member of its event; a snowball takes off 1` — the client has no health for a public event unit and no damage for a snowball; scaling with the members keeps a solo player's five minutes the same work as a full ring's, 60 at one player and 120 at four — `Scripts.SnowtronSmash:@base_health, @health_per_participant, @snowball_damage` — designed
 - `The Snowtron cannot be damaged as a creature (it is passive, stationary and invulnerable): only Toss Snowball (Spell4 80191) moves its meter` — a player's ordinary attacks would otherwise beat the five minutes in seconds and leave nothing for the objective the client's text asks for — `Scripts.SnowtronSmash.on_add_to_map/1`, `Scripts.SnowtronSnowball` — designed
 - `Toss Snowball (Spell4 80191) counts one hit when its cast lands on a Snowtron within 10 m, or on the nearest one in reach of that capital when the cast names no target` — the spell's own effects are a Proxy and a RavelSignal and nothing in the server applies either to a public event unit, so the cost of the throw (its 3 s cooldown and 0.25 s cast) is the client's and the hit is the script's; 10 m is the spell's own `max_range`, so a cast counts no further than it lands — `Scripts.SnowtronSnowball` — designed

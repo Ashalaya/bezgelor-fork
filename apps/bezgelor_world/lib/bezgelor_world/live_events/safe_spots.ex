@@ -7,7 +7,7 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
 
   `designed_live_event_safe_spots.json` lists those places per socket, with the nearest free place for each:
 
-      "1967": {"flags": 62, "targets": [[x, y, z]], "places": [[iz, ix0, ix1, y_lo, y_hi, target]]}
+      "1968": {"flags": 62, "targets": [[x, y, z]], "places": [[iz, ix0, ix1, y_lo, y_hi, target]]}
 
   A place is a run of cells of `cell` metres along x (`ix0..ix1`, in the row `iz` of cells) between two
   heights; `target` is an index into `targets`. The list alone decides: whoever is on a listed place is

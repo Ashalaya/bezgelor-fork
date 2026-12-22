@@ -70,9 +70,26 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     }
   }
 
-  # Units on a listed place of a district that is raised, each with its place to 0.1 m. The ground is the
-  # city's at their feet; they stand among the plug's props, with flags 62 as with 63.
+  # Places of the plain city that a prop of the plug fills. The one in 2293 is the strip behind the mall's west wall.
+  @filled %{
+    1968 => [{3897.5, -842.8, -1912.3}, {3974.3, -811.1, -2064.4}],
+    2293 => [{-3536.5, -878.1, -1026.5}]
+  }
+
+  # Units on a listed place, each with its place to 0.1 m: a prop stands on them or beside them, in the same cell of
+  # 2 m, or the ground rises there by more than 0.3 m.
   @among_the_props %{
+    1968 => [
+      # Shoppers a challenge counts.
+      {47_770, {3857.7, -842.8, -1938.8}},
+      {47_785, {3897.5, -842.8, -1912.3}},
+      # The Court of Judgement's people.
+      {47_915, {3974.3, -811.1, -2064.4}},
+      {47_926, {3975.3, -811.1, -2064.6}},
+      # Two spiders of a Shade's Eve quest.
+      {63_745, {3783.0, -838.8, -1992.4}},
+      {63_745, {3846.3, -840.6, -1983.7}}
+    ],
     2293 => [
       # An idle janitor behind the props, `@out_of_reach`.
       {53_871, {-3509.2, -885.0, -1005.1}},
@@ -81,12 +98,20 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
       {63_439, {-3491.2, -885.0, -984.5}}
     ],
     2296 => [
-      # An idle janitor beside the props.
-      {53_868, {-3618.8, -878.1, -728.3}}
+      # Guards and idle janitors.
+      {40_522, {-3759.8, -865.1, -693.7}},
+      {40_522, {-3807.6, -865.1, -689.9}},
+      {53_868, {-3618.8, -878.1, -728.3}},
+      {53_868, {-3654.0, -878.1, -788.7}},
+      # 0.45 m deep in the snow.
+      {53_871, {-3737.5, -878.1, -613.6}},
+      # Professor Stephanus, who gives a quest, 0.24 m deep.
+      {54_686, {-3620.9, -878.1, -629.0}}
     ],
     2298 => [
       # A dye crate a tradeskill quest asks for, reached from the north.
-      {53_449, {-3362.0, -890.6, -746.3}}
+      {53_449, {-3362.0, -890.6, -746.3}},
+      {53_871, {-3358.2, -890.6, -743.5}}
     ]
   }
 
@@ -125,15 +150,28 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     assert Enum.sort(for row <- raised_rows(), do: row.socket_id) == Enum.sort(Map.keys(@raised))
   end
 
-  test "who logged out under the raised ground comes in at a free place while it is there, and at its own after" do
-    for {socket, %{under: places}} <- @raised, {place, metres} <- places do
+  # Every place that is no place to stand while the plug is there, and why.
+  defp lost do
+    for(
+      {socket, %{under: places}} <- @raised,
+      {place, m} <- places,
+      do: {socket, place, "#{m} m under its ground"}
+    ) ++
+      for {socket, places} <- @filled, place <- places, do: {socket, place, "in a prop"}
+  end
+
+  test "who logged out where the plug leaves no room comes in at a free place while it is there, and at its own after" do
+    assert Enum.sort(Enum.uniq(for {socket, _, _} <- lost(), do: socket)) ==
+             Enum.sort(for row <- rows(), do: row.socket_id)
+
+    for {socket, place, why} <- lost() do
       %{world_id: world} = row!(socket)
       saved = saved(world, place)
       :ok = LiveEvents.override(@event, :on)
       free = login(saved)
 
       assert free != place,
-             "#{socket}: a login at #{inspect(place)} comes in #{metres} m under the ground of the plug"
+             "#{socket}: a login at #{inspect(place)} comes in #{why}"
 
       assert arrive(saved) == free
       assert SafeSpots.find(LiveEvents.plugs(world), free) == nil
@@ -154,11 +192,11 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   test "who stands there when the event begins is taken off before the ground comes; who stands on it when it ends stays" do
     world = 980_000 + System.unique_integer([:positive])
 
-    rows = for row <- raised_rows(), do: %{row | world_id: world}
+    rows = for row <- rows(), do: %{row | world_id: world}
     put_rows(%{@event => rows}, read("designed_live_event_safe_spots.json"))
     zone = start_zone(world_id: world)
 
-    under = for {_s, %{under: places}} <- @raised, {place, _} <- places, do: place
+    under = for {_socket, place, _why} <- lost(), do: place
     over = for {_s, %{over: places}} <- @raised, {place, _} <- places, do: place
 
     for {place, i} <- Enum.with_index(under ++ over),
@@ -170,7 +208,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
       assert_receive {:moved, ^place, %{world_id: ^world, world_change: true, position: free},
                       before},
                      3_000,
-                     "#{inspect(place)} is left under the raised ground"
+                     "#{inspect(place)} is left where the plug leaves no room"
 
       assert free != place
       assert before == [], "#{inspect(place)}: the ground came before the move"
@@ -290,12 +328,12 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
-  test "no unit of the city or of the event is left under the raised ground, and somebody can stand beside each" do
+  test "no unit of the city or of the event is lost under the ground or the props, and somebody can stand beside each" do
     :ok = LiveEvents.override(@event, :on)
-    assert raised_rows() != []
-    units = raised_rows() |> Enum.map(& &1.world_id) |> Enum.uniq() |> Map.new(&{&1, units(&1)})
+    assert rows() != []
+    units = rows() |> Enum.map(& &1.world_id) |> Enum.uniq() |> Map.new(&{&1, units(&1)})
 
-    for %{world_id: world, socket_id: socket, area: {x0, z0, x1, z1}} = row <- raised_rows() do
+    for %{world_id: world, socket_id: socket, area: {x0, z0, x1, z1}} = row <- rows() do
       near =
         for {_id, {x, _, z}} = unit <- units[world], x >= x0, x < x1, z >= z0, z < z1, do: unit
 
