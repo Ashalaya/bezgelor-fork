@@ -696,7 +696,13 @@ defmodule BezgelorProtocol.Connection do
           {:noreply, %{state | session_data: session}}
 
         :send ->
-          {:noreply, deliver(state, opcode, payload)}
+          {earlier, session} = HeldCalls.earlier(state.session_data, opcode, payload)
+          state = %{state | session_data: session}
+
+          {:noreply,
+           Enum.reduce(earlier ++ [{opcode, payload}], state, fn {op, data}, acc ->
+             deliver(acc, op, data)
+           end)}
       end
     end
   end
