@@ -7131,7 +7131,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The procs' conditions (Spell.Procs `:met?`): a Prerequisite row tested on a unit of the zone,
   # with the event's other unit as the other side. A unit no longer here meets none.
+  # The caster of a hit that broke its stealth is tested as the press found it (`as_opener/2`).
   defp proc_opts(state, opts) do
+    source = opts[:source]
+
     Keyword.put_new_lazy(opts, :met?, fn ->
       now = now()
 
@@ -7155,13 +7158,20 @@ defmodule BezgelorWorld.Zone.Instance do
             unit ->
               BezgelorWorld.Spell.Prerequisite.met?(
                 prerequisite,
-                unit,
+                as_opener(unit, source),
                 other && proc_unit(state, other, now)
               )
           end
       end
     end)
   end
+
+  # The stealth exit ran before the hit landed and took the caster's stealth-only spells with it
+  # (Blood Rush's 79270 removes 79269); for this hit's procs the caster is still under them.
+  defp as_opener(%{guid: guid} = unit, %{opener: %{caster: guid, spells: spells}}),
+    do: Map.update(unit, :auras, spells, &Enum.uniq(&1 ++ spells))
+
+  defp as_opener(unit, _source), do: unit
 
   # Feedback Tier 4 (row 204049, tooltip 491709) only procs while Feedback is cooling down.
   # An idle Glance must not use up its one-second proc window.
@@ -7711,8 +7721,7 @@ defmodule BezgelorWorld.Zone.Instance do
     with true <- check_stealth and caster == guid,
          %{} = info <- state.player_info[caster],
          true <- PlayerAuras.stealthed?(info),
-         stealth_change when stealth_change != 2 <-
-           Map.get(BezgelorData.Store.get_spell4_aura(spell4_id), :spellCastStealthChange, 0) do
+         true <- Caster.breaks_stealth?(spell4_id) do
       change_player_auras(state, caster, &PlayerAuras.remove(&1, caster, :stealth, :removed))
     else
       _ -> state
@@ -8743,6 +8752,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(%{shield: shield, max_shield: max_shield})
     |> Map.put(:shield_overloaded?, shield_overloaded?(active_auras))
     |> Map.put(:stealthed?, stealthed?)
+    # What it holds only while stealthed, for the cast that breaks it (`Caster` `opener/4`).
+    |> Map.put(:stealth_spells, if(stealthed?, do: Procs.stealth_spells(own_auras, at), else: []))
   end
 
   defp shield_overloaded?(auras), do: Enum.any?(auras, &match?(%{type: 0x40}, &1))

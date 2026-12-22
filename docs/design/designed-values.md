@@ -1569,6 +1569,31 @@ Within each area the most gameplay-relevant entries come first.
   `zone/instance.ex` `aura_action/3` (`:cast_started`). Status: designed (the
   fight goes on, the break rule), from the tables (damage), reference (the
   texts).
+- **An attack from stealth keeps the stealth it broke, for its own effects:**
+  stealth ends as the cast starts, before its effects run, so the cast carries
+  what it found. Every row of the cast with a caster prerequisite on stealth
+  (type 116) reads that, and so do its hits' proc conditions on a spell held
+  only in stealth (Blood Rush's row 91515, prerequisite 37089: under 79269).
+  So, at every tier with such rows, a Stalker's Frenzy casts its Stealth
+  Protection (row 160494) and Nano Field its Guard (row 160465); Neutralize
+  lands row 201909 (coefficient 0.8149) instead of 84049 (0.6149); an Impale
+  that is not from behind (prerequisite 5735) casts 39427 (0.7942) instead of
+  39426 (0.722); and a Shred that is not from behind lands, from Spell4 tier 5
+  (59232) up, the row that pierces 0.38 of the target's armor (59248's 141976
+  instead of 180658). From behind, Impale and Shred had the stronger row
+  already. The casts it proxies carry the stealth too; periodic ticks do not. A
+  cast that keeps stealth (spellCastStealthChange 2, such as Ruin 38841) reads
+  the caster as it is. Only the first pulse of a channel has the broken
+  stealth: Frenzy's rows run on every pulse, and its tooltip gives one 5 s
+  absorb. Every phase of a cast that is not a channel has it, as one attack:
+  Impale's damage rows are in its second phase (phaseFlags 2). A later press is
+  a new cast and has none, such as Shred's second hit (59240). Basis: the rows
+  can apply to an attack that
+  breaks stealth only if they see the stealth before it goes. Where:
+  `spell/caster.ex` `opener/4`, `spell/procs.ex` `stealth_spells/2`,
+  `zone/instance.ex` `as_opener/2`. Status: from the tables (the rows),
+  designed (the first pulse of a channel, every phase of another cast, the
+  scope).
 - **A stealth that drops combat, "Gadget - Vanish" (52608):** the holder is
   dropped from every creature's threat list as the stealth lands, as Void
   Slip's plane change does, so a fight it was the only attacker in ends. Its
