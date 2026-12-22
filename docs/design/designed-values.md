@@ -5320,9 +5320,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   before the ravenok follows; the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, checked every 0.5 s; the
   caught ravenok leaves only that player's view, comes back when its copy goes, and stops fighting; leaving the world
   or the quest lets them go, dying does not. The slow's row is a Snare until removed on the primary target of a spell
-  for yourself or an ally: such a row, until removed or timed (37625 and 38060 until removed; nine timed, among them
-  the Webbed Wood's entrails, 45479), lands on the player who casts it (`Spell.AuraEffects`), where crowd control
-  otherwise needs a hostile target. Status: to confirm. Where:
+  for yourself or an ally: such a row (37625 and 38060) lands on the player who casts it (`Spell.AuraEffects`), where
+  crowd control otherwise needs a hostile target. Of the nine timed ones only the Webbed Wood's two (45479 and 46021)
+  do. Status: to confirm. Where:
   `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of

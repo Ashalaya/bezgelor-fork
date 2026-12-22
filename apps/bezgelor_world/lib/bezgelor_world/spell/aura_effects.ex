@@ -1059,17 +1059,22 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
-  # (Spell4TargetMechanics 4), timed or until removed, lands on the player who casts it: such a spell
-  # slows its own caster. Two spells have such a row that lasts until removed, both a quest's: 37625
-  # "Slowed - Q6597" ("You're slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893";
-  # nine a timed one, among them the Webbed Wood's Squished Spider Entrails (45479 "Slowed by sticky
-  # spider entrails!", 8 s; Scripts.Housing.SpiderEntrails), the Thayd Fortune Teller's Short-Term
-  # Fortune (55245) and Holding a Spirit Bomb (80449). Only the Snare: the same shape with Disable
-  # (12) would hold the player until something removed it.
+  # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell
+  # slows its own caster. Two spells have such a row, both a quest's: 37625 "Slowed - Q6597" ("You're
+  # slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893". Only the Snare: the same
+  # shape with Disable (12) would hold the player until something removed it.
+  #
+  # Nine spells have a timed one. Only the Webbed Wood's two land so (`@timed_own_slows`): the entrails'
+  # 45479 "Slowed by sticky spider entrails!" (8 s, Scripts.Housing.SpiderEntrails; a recording shows it
+  # slow the player) and 46021, its 12 s twin. The others (Raid Key 69898, Short-Term Fortune 55245,
+  # Holding a Spirit Bomb 80449, the Cupcake Disguises 88661 to 88664) are left out: no source we have
+  # shows them slow their caster.
   @self_or_ally 4
+  @timed_own_slows [45_479, 46_021]
   defp own_slow?(t, effect, spell4, caster) do
     t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
       Map.get(effect, :dataBits00) == 21 and Map.get(effect, :targetFlags) == 2 and
+      ((Map.get(effect, :durationTime) || 0) == 0 or Map.get(spell4, :id) in @timed_own_slows) and
       match?(
         {:ok, %{spell4TargetMechanicId: @self_or_ally}},
         BezgelorData.Store.get_spell4_base(Map.get(spell4, :base_spell_id))
