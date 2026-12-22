@@ -326,20 +326,34 @@ defmodule BezgelorWorld.TelemetryTest do
     end
 
     test "samples go into a history and counter rates are differences" do
+      # The store's own periodic sample is a `:sample` message; the test sends it before, between and after its
+      # own two samples, which is what the clock does now and then (a call is answered after the messages before it).
+      periodic = fn -> send(Process.whereis(Store), :sample) end
+
+      periodic.()
       first = Store.sample_now()
       assert %{counters: %{logins: 0}, zones: [], vm: %{processes: p}} = first
       assert p > 0
 
       Process.sleep(20)
+      periodic.()
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       second = Store.sample_now()
+      periodic.()
+      _ = :sys.get_state(Store)
 
+      # The store takes a sample of its own now and then, so other samples may lie before, between and after
+      # these two; look for the test's own two.
       history = Store.history(10)
-      assert [^first, ^second] = history
-      assert Store.latest() == second
+      assert first in history and second in history
+      from_first = Enum.drop_while(history, &(&1 != first))
+      mine = Enum.take(from_first, Enum.find_index(from_first, &(&1 == second)) + 1)
+      assert [^first | _] = mine
+      assert List.last(mine) == second
+      assert Store.latest().at >= second.at
 
-      rate = Store.rate_per_minute(history, :script_errors)
+      rate = Store.rate_per_minute(mine, :script_errors)
       # 2 errors over (second.at - first.at) ms
       assert_in_delta rate, 2 * 60_000 / (second.at - first.at), 0.001
       assert Store.rate_per_minute([first], :script_errors) == nil
