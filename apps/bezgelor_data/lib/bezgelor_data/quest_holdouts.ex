@@ -53,7 +53,11 @@ defmodule BezgelorData.QuestHoldouts do
       (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
       `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
       of an `emote` (an Emotes row that changes the stand state) where it stands. A point of the `path` can be
-      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there;
+      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there. With
+      `"on": "start"` they are there from the start instead, one for everybody, whom nobody can hurt and who fights
+      nobody, and go off `leave_ms` after the victory; when the holdout is lost they go at once. Without a `path` (and
+      `speed`) one goes where it stands. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
+      way, `ms` before it is gone;
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
@@ -178,8 +182,10 @@ defmodule BezgelorData.QuestHoldouts do
                 {float(), float(), float()}
                 | %{to: {float(), float(), float()}, speed: float(), wait_ms: non_neg_integer()}
               ],
-              speed: float(),
-              look: {float(), float(), float()} | nil
+              speed: float() | nil,
+              look: {float(), float(), float()} | nil,
+              on: :start | :won,
+              vanish: %{effects: [pos_integer()], ms: non_neg_integer()} | nil
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -377,6 +383,7 @@ defmodule BezgelorData.QuestHoldouts do
   defp leaver(l) do
     %{
       creature_id: l["creature_id"],
+      on: on(Map.put_new(l, "on", "won")),
       at: place(l["at"]),
       appear_ms: l["appear_ms"] || 0,
       body: l["body"],
@@ -384,9 +391,10 @@ defmodule BezgelorData.QuestHoldouts do
       emote: l["emote"],
       faction: l["faction"],
       leave_ms: l["leave_ms"],
-      path: Enum.map(l["path"], &leg(&1, l["speed"])),
-      speed: l["speed"] / 1,
-      look: l["look"] && place(l["look"])
+      path: Enum.map(l["path"] || [], &leg(&1, l["speed"])),
+      speed: l["speed"] && l["speed"] / 1,
+      look: l["look"] && place(l["look"]),
+      vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]}
     }
   end
 
@@ -456,6 +464,7 @@ defmodule BezgelorData.QuestHoldouts do
     }
   end
 
+  defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
