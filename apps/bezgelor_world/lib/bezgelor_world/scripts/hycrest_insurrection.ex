@@ -145,6 +145,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           :active -> ["count:#{objective}:#{count}"]
           :succeeded -> ["done:#{objective}"]
           :failed -> ["failed:#{objective}"]
+          :retry -> ["retry:#{objective}"]
           _ -> []
         end
 
@@ -642,7 +643,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level, yaw: (v["yaw"] || 0) * :math.pi() / 180] ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: [])
+        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: [])
         {:spawn, id, pos, Map.new(opts)}
       end)
 
@@ -759,6 +760,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     Logger.warning("[Adventure] Hycrest Insurrection: stage #{event} has a verb nothing runs: #{inspect(other)}", zone_id: @world)
     {[], s}
   end
+
+  # A spawn's turn, in degrees in the data. `pitch` tips the unit: a door that leans with the wall it is set into.
+  defp turn(v), do: for({key, opt} <- [{"yaw", :yaw}, {"pitch", :pitch}], do: {opt, (v[key] || 0) * :math.pi() / 180})
 
   defp log(s, event, what) do
     Logger.debug("[Adventure] #{event}: #{what}")

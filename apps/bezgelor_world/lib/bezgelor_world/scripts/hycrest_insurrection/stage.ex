@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
 
     * `"start"` - the sub-event began
     * `"active:1731"`, `"done:1731"`, `"failed:1731"`, `"count:1768:3"` - an objective became active, succeeded,
-      failed, or reached that count
+      failed, or reached that count; `"retry:1758"` - its time ran out with something counted, and it starts again (the event
+      definition's `retry`)
     * `"cleared:guards"` - every creature spawned into the group `guards` is down
     * `"killed:23503"` - a creature of that Creature2 id died (with `"times": 3`: the third)
     * `"activated:48056"` - a player activated a creature of that id (`"needs": "carrying"` only while that player
@@ -31,6 +32,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"spawn": id | [ids], "wl": 13106, "dx": 0, "dz": 0, "ring": 6, "n": 2, "at": [x, y, z], "group": "guards",
        "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 0.08, "passive": true, "stationary": true,
        "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position;
+      `"pitch": 22.2` tips it (degrees, as `yaw`);
       `"stays": true` leaves the group standing when the stage is done (a door out of a basement);
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`

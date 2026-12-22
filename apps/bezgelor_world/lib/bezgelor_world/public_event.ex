@@ -1483,6 +1483,14 @@ defmodule BezgelorWorld.PublicEvent do
               now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :succeeded, now)
 
+          # (the definition's `retry`: the clock starts again instead, with nothing counted)
+          o.def.failure_ms > 0 and o.def.type != :timed_win and
+            now - o.activated_at >= o.def.failure_ms and o.id in Map.get(e.definition, :retry, []) ->
+            again = %{o | count: 0, ratio: 0.0, activated_at: now}
+            tried = if o.count > 0, do: [{:transition, {:objective, o.id, :retry, o.count}}], else: []
+            update = {:members, %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, again, now)}}
+            {update_objective(e, o.id, fn _ -> again end), out ++ [update | tried]}
+
           o.def.failure_ms > 0 and o.def.type != :timed_win and
               now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :failed, now)

@@ -13,7 +13,7 @@ Of the **28,939** pieces of generated data on this page, **5,341** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,816 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.8% |
 
-Besides the data, 2,718 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
+Besides the data, 2,721 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 671 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,005 |
-| **All** | 5,341 | 13,816 | 9,782 | 33.8% | 671 / 2,718 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,008 |
+| **All** | 5,341 | 13,816 | 9,782 | 33.8% | 671 / 2,721 |
 
 ## Combat and classes
 
@@ -4437,11 +4437,11 @@ Five-player instances at level 15 and above. 4,151 records in 9 files: reference
 | `events[118]` | Leveling the Field (Hycrest Insurrection) | designed. Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion's men in the granaries; |
 | `events[119]` | The Great Escape (Hycrest Insurrection) | designed. Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged "PE423 Merciful 2" (Bell 50931-50934, Miller 50935-50938) and "Side Mission #04"... |
 | `events[120]` | The Keymaster (Hycrest Insurrection) | designed. Objectives 209 (activate the Encryption Codes 48129, TG6731, at WL13106) then 1971 (hide out in Ayita's Tavern, WL24804; flag 0x10) (derived). |
-| `events[121]` | Jailbreak (Hycrest Insurrection) | designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: three more panel activations), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), 1758... |
+| `events[121]` | Jailbreak (Hycrest Insurrection) | designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; |
 | `events[122]` | Breach of Protocol (Hycrest Insurrection) | designed. Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109) then 1767 (survive the ambush; flag 0x10) (derived).... |
 | `events[123]` | The Thresher Initiative (Hycrest Insurrection) | designed. Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; |
 | `events[124]` | Midnight Counterstrike (Hycrest Insurrection) | designed. Objectives 192 (get to Sinnatus's barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; |
-| `events[125]` | Clearance (Hycrest Insurrection) | designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the... |
+| `events[125]` | Clearance (Hycrest Insurrection) | designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan... |
 | `events[126]` | Raid Warning (Hycrest Insurrection) | designed. Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort's team", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the... |
 | `events[127]` | The Underground (Hycrest Insurrection) | designed. Objectives 204 (recover the Datadisk 48457, TG6799, "from the tunnels beneath the rubble of Sinnatus's Barn", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; |
 | `events[128]` | All Aboard (Hycrest Insurrection) | designed. Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers, WL13142), 1887 (a 180 s TimedWin: "Wait for Ayita to spring the trap at the checkpoint", WL13143) with 190 (plant explosives in the lead... |
@@ -7720,7 +7720,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,005 entries in the [designed-values register](../design/designed-values.md): 389 guess or to tune, 534 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,008 entries in the [designed-values register](../design/designed-values.md): 389 guess or to tune, 537 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7778,7 +7778,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | 30 | 11 | 18 | 0 | 1 |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | 33 | 11 | 21 | 0 | 1 |
 | The Malgrave Trail (adventure, Level 1 and 2) | 27 | 18 | 8 | 0 | 1 |
 | The Siege of Tempest Refuge (adventure, Level 1 and 2) | 26 | 19 | 2 | 0 | 5 |
 | The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 7 | 0 | 7 | 0 | 0 |

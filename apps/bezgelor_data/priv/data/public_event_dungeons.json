@@ -5356,8 +5356,13 @@
         1
       ],
       "sequence": [],
+      "succeed_with": {
+        "1732": [
+          191
+        ]
+      },
       "provenance": "guess",
-      "basis": "designed. Objectives 191 (steal Shield Parts: the unit \"Shield Parts\" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is \"Carrying Shield Parts\" 57748) and 1732 (return ten to Lysion's men in the granaries; both initial, 1732 completes) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of \"Shield Parts\"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the silos and farmhouse of the Sunripe Fields (WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 191 (steal Shield Parts: the unit \"Shield Parts\" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is \"Carrying Shield Parts\" 57748) and 1732 (return ten to Lysion's men in the granaries; both initial, 1732 completes) (derived). The client offers a part only while 191 is active (Prerequisite 22044 of its Creature2 row), so 191 succeeds with 1732 and not at the first part (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of \"Shield Parts\"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the silos and farmhouse of the Sunripe Fields (WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 423,
@@ -5434,8 +5439,11 @@
       "may_fail": [
         1758
       ],
+      "retry": [
+        1758
+      ],
       "provenance": "guess",
-      "basis": "designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: three more panel activations), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), 1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The stabilizer window is the objective's 11 s failure time (derived) counted by the script (an objective with a failure time is not activated early); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). The overload's CSI minigame (Overloading (CSI) 49353) is the client's. The panels, guards and the blimp stand at the Detention Center anchors WL13108, WL49629 (r50) and WL49634 (derived); the offsets and the guard packs are a guess. Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; each group of guards on their way counts, guess), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), 1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The client offers the one panel only while 208 is active and the stabilizers only while 1758 is (Prerequisites 19667 and 20749), so 1758 opens with the blimp and its 11 s start again when they run out, with new stabilizers if some had been used (guess); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). The overload's CSI minigame (Overloading (CSI) 49353) is the client's. The panel, the stabilizers, the jetpacks, the rocketeers, the Shocktroopers and the farmers' way are where the archived Jabbithole database saw them (reference); the blimp is at WL49634 (derived), at the height that puts its deck under the stabilizers (derived: its model). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 426,
@@ -5544,9 +5552,7 @@
       ],
       "sequence": [
         [
-          541
-        ],
-        [
+          541,
           1923
         ],
         [
@@ -5557,7 +5563,7 @@
         "1923": 6
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: \"Securitybot (Vehicle) - PE429 Merciful 4\"), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Piloting the bot (Piloting Securitybot 49814, a SummonVehicle) is the client's and the aura only marks it; a scan is an activation of a farmer (six are needed: guess; the table counts none). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-guardbot-33). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: \"Securitybot (Vehicle) - PE429 Merciful 4\"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Piloting the bot (Piloting Securitybot 49814, a SummonVehicle) is the client's and the aura only marks it; a scan is an activation of a farmer (six are needed: guess; the table counts none). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-guardbot-33). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 430,

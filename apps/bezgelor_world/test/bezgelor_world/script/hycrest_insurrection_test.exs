@@ -136,9 +136,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
 
         for t <- stage["triggers"] do
           assert is_binary(t["id"]) and is_list(t["do"])
-          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|count:\d+:\d+|cleared:\w+|killed:\d+|activated:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
+          assert t["on"] =~ ~r/^(start|active:\d+|done:\d+|failed:\d+|retry:\d+|count:\d+:\d+|cleared:\w+|killed:\d+|activated:\d+|timer:\w+|walked:\w+|signal:\w+)$/, "#{ev} #{t["id"]}: #{t["on"]}"
 
-          case Regex.run(~r/^(?:active|done|failed|count):(\d+)/, t["on"]) do
+          case Regex.run(~r/^(?:active|done|failed|retry|count):(\d+)/, t["on"]) do
             [_, o] -> assert String.to_integer(o) in ids, "#{ev} #{t["id"]} names objective #{o}"
             _ -> :ok
           end

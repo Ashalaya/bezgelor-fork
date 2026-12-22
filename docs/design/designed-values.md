@@ -16521,13 +16521,21 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   database saw one, at the terrain's height there (derived). Where: `SHIELD_PARTS`, `WEAPON_PARTS`, `SYSTEMS` in the generator.
 - **Groups placed 8 to 60 m from an anchor out of doors stand on the terrain under their own point, not at the anchor's height.** Basis: derived (the
   client's area files). Where: `ring/5` and `GROUND` in the generator; the position itself stays guess.
+- **Where an NPC's place was off the floor or inside a wall, it stands at the nearest place with a floor and room for it (56 groups).** Basis: derived (the
+  collision of the client's own map, `tools/traversal`, a body of 0.5 m radius); which group stands where stays as before. Where: `ON_THE_FLOOR` in the generator.
 - **Walkers: the families 3.4 m/s, the freed farmers 3.2 m/s, Lysion 3.6 m/s; each waits while no player is within 30-40 m.** Basis: guess (a
   running player is about 7 m/s). Lysion's way to the Warblimp controls and the families' ways from their farmhouses (WL13099-13101) to WL45919-45921 go through the
-  places where the archived Jabbithole database saw them (reference; the order of the places is ours), on the client's terrain (derived). Where: `walk` verbs,
-  `LYSIONS_WAY` and `FAMILIES` in the generator.
+  places where the archived Jabbithole database saw them (reference; the order of the places is ours), round the walls, trees and fences between them and on the ground of
+  the client's map (derived); so does the freed farmers' way out of the Detention Center. Where: `walk` verbs, `LYSIONS_WAY`, `FAMILIES` and `FARMERS_WAY` in the generator.
+- **An objective stays active as long as the client offers its units only then: 191 (steal Shield Parts) succeeds with 1732, 541 (hack the Securitybot) opens with 1923,
+  1758 (the stabilizers) opens with the blimp.** Basis: derived (`prerequisiteIdAnimState` of Creature2 48056, 48438 and 18235: 22044, 20789 and 20749; without it the client
+  adds no activation to the unit). Where: `succeed_with`, `sequence` and `retry` of events 422, 425 and 429.
+- **Jailbreak: the farmers get past the guards when each of the three groups of four on their way is down.** Basis: guess (1736 is a script objective with a count of three; the
+  client's only panel, 48141, is offered while 208 is active and no longer).
 - **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
-  not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. The jetpack puts the player 24 m above the
-  platform's anchor (a push). Status: guess.
+  not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. When the time runs out it starts again (`retry`), with new
+  stabilizers if some had been used, as a used one is spent for its player (guess). The stabilizers are where the archived Jabbithole database saw them (reference) and the platform
+  is at the height that puts its deck under them (derived: its model); the jetpack puts the player over the deck (a push). Status: guess.
 - **The Underground: the Cellar Door sends the player who uses it to the tunnel's near end (WL38835, beside the Bunker Door at WL40635), the Datadisk
   lies at the far end (WL13112), the Bunker Door brings them back; both doors work as often as they are used; two Falling Rocks (46833) fall on random
   players every 6 s (+0-1.5 s) within 200 m while the group is below; two collapsing mines.** Basis: reference for the doors and the disk (where the
