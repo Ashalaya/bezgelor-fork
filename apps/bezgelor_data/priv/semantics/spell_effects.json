@@ -1570,6 +1570,11 @@
         },
         {
           "kind": "client-table",
+          "source": "Spell4Effects.tbl rows 221542, 221543, 221547-221550, 221555-221557 (Amplification Spike's nine ranks) and en-US tooltip 326784",
+          "note": "Health (vital 1) with no dataBits01 and parameter type 8 (caster maximum health) as the only parameter gives that share: 0.16667 to 0.23077 is gain / (1 + gain) of the rank's own +20 to +30 % maximum health, so the share is of the raised maximum (\"restore health equal to the amount gained\")"
+        },
+        {
+          "kind": "client-table",
           "source": "en-US ability tooltips (texts.json)",
           "note": "460 tooltips print dataBits01 and 371 dataBits02 as integers: \"build $(eff=109415.data02rawInt) Kinetic Energy\""
         }
@@ -1582,6 +1587,7 @@
         "apps/bezgelor_world/test/spell/vital_test.exs",
         "apps/bezgelor_world/test/spell/caster_test.exs",
         "apps/bezgelor_world/test/spell/kinetic_rage_stack_test.exs",
+        "apps/bezgelor_world/test/spell/max_health_restore_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [

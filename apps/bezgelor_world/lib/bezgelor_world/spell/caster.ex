@@ -5825,6 +5825,29 @@ defmodule BezgelorWorld.Spell.Caster do
     {targets, actions, proxies}
   end
 
+  # VitalModifier that gives its caster Health as a share of its maximum health: no dataBits01, and
+  # parameter type 8 (caster maximum health) as the row's only parameter. Amplification Spike
+  # raises the maximum by 20 to 30 % and gives gain / (1 + gain) of it (0.16667 to 0.23077),
+  # "health equal to the amount gained": a share of the maximum its own Boost has raised. So the
+  # zone takes the maximum when it applies this, after the actions of the rows before it.
+  defp apply_effect(
+         @effect_vital_modifier,
+         %{dataBits00: 1, parameterType00: 8, parameterValue00: share} = effect,
+         effect_id,
+         %{unit: %{guid: guid}} = t,
+         index,
+         _spell4,
+         %{guid: guid},
+         _opts,
+         {targets, actions, proxies}
+       )
+       when share > 0 and not is_map_key(effect, :dataBits01) and
+              not is_map_key(effect, :parameterType01) do
+    info = %{entry: effect, effect_unique_id: effect_id}
+    targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+    {targets, actions ++ [{:sap_vital, guid, 1, share}], proxies}
+  end
+
   # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed).
   # The zone applies it (players only) and tells the client the new value.
   defp apply_effect(
