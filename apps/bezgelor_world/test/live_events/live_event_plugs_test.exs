@@ -283,7 +283,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
     test "and is dead: once it lives again there, and not before", %{world: world} do
       bed(world, 63)
       zone = start_zone(world_id: world)
-      BezgelorWorld.Wallet.set_memory(7_733, 1_000_000)
+      BezgelorWorld.Ability.Wallet.set_memory(7_733, 1_000_000)
       player = enter(zone, client(:in), id: 7_733, position: @in_the_bed)
       assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
       :ok = LiveEvents.override(@event, :on)
