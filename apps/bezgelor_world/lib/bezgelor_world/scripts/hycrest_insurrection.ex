@@ -106,6 +106,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       carry_auras: %{},
       walkers: %{},
       leaving: MapSet.new(),
+      scans: %{},
       hazards: MapSet.new(),
       deaths: 0,
       wipes: 0,
@@ -881,18 +882,23 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     start_stage(s, event, ctx)
   end
 
-  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`) found farmers.
+  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`). The spell runs in phases at 0, 1, 2 and 2.45 s and
+  # reports each. Its cone and its row for the farmers share one phase, the second: whom that one finds counts when the
+  # 2 s bar is full, the third. A scan broken off before counts nobody.
+  @scan_ms 1_900
+  @scan_over_ms 3_000
+
   def on_signal("scanned", %{guid: player, units: units}, ctx) do
     s = state(ctx)
+    now = now(ctx)
 
-    found =
-      for guid <- units,
-          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
-          event <- s.live,
-          t <- Stage.matching(event, "scanned:#{id}"),
-          do: {event, t, unit}
-
-    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
+    case s.scans[player] do
+      {began, _} when now - began >= @scan_over_ms -> {[], begin_scan(s, player, now)}
+      nil -> {[], begin_scan(s, player, now)}
+      {_began, :done} -> {[], s}
+      {began, seen} when now - began >= @scan_ms -> found(put_in(s.scans[player], {began, :done}), player, seen, ctx)
+      {began, _} -> {[], put_in(s.scans[player], {began, units})}
+    end
   end
 
   def on_signal(name, _data, ctx) when is_binary(name) or is_atom(name) do
@@ -902,6 +908,19 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       {more, s} = fire(s, event, ["signal:#{name}"], ctx, nil) |> normalize(s)
       {acc ++ more, s}
     end)
+  end
+
+  defp begin_scan(s, player, now), do: put_in(s.scans[player], {now, []})
+
+  defp found(s, player, units, ctx) do
+    found =
+      for guid <- units,
+          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
+          event <- s.live,
+          t <- Stage.matching(event, "scanned:#{id}"),
+          do: {event, t, unit}
+
+    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
   end
 
   # -- walkers: the escorted and the following ---------------------------------------------------------------------------
