@@ -4710,6 +4710,7 @@ defmodule BezgelorWorld.Zone.Instance do
               Enum.reject(actions, fn
                 {:to_all, :server_spell_go, _} -> true
                 {:spell_success, _, _} -> true
+                {:cast_executed, _} -> true
                 _ -> false
               end)
 
@@ -4757,6 +4758,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
+  defp state_action?({:cast_executed, _}), do: true
   defp state_action?({:actuators_spent, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
   defp state_action?({:summon_mount, _, _}), do: true
@@ -4918,6 +4920,16 @@ defmodule BezgelorWorld.Zone.Instance do
     |> spell_cast_hooks(guid, spell4_id, hit)
     |> ActivityHooks.cast(guid, spell4_id, hit, &script_effect/2)
     |> cast_procs(guid, spell4_id)
+  end
+
+  # Once a cast, where `:spell_success` comes with every pulse and phase: a proc that counts casts
+  # ("Each cast of Discharge ...", Menacing Strike's one roll for Rive) counts Discharge's three pulses once.
+  defp apply_state_action(state, guid, {:cast_executed, spell4_id}) do
+    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+
+    state
+    |> fire_player_procs(guid, :cast_any, guid, source: source)
+    |> fire_player_procs(guid, :spell_used, guid, source: source)
   end
 
   defp apply_state_action(state, guid, {:actuators_spent, spell4_id}) do
@@ -6918,10 +6930,17 @@ defmodule BezgelorWorld.Zone.Instance do
     }
   end
 
-  # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs).
+  # A player's cast executed (each pulse or phase of it): its procs on casting, which name their spells
+  # (Spell.EsperProcs), and, when the cast had an innate cost, its procs on a paid cost (trigger 105,
+  # Spell.Procs). Those that count casts (triggers 4 and 6) come with `:cast_executed`.
   defp cast_procs(state, guid, spell4_id) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-    fire_player_procs(state, guid, :spell_cast, guid, source: source)
+
+    state = fire_player_procs(state, guid, :spell_cast, guid, source: source)
+
+    if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
+      do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
+      else: state
   end
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).
