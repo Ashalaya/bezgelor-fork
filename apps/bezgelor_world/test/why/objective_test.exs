@@ -68,9 +68,23 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert result.answer == :nothing_wrong, holdout.name
       assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
 
-      # (standing at the memorial starts nothing: the text names who does)
+      # (standing at the place starts nothing before that: the text names who or what does)
       counts = inspect(first_step(result), printable_limit: :infinity)
-      assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+
+      starts =
+        case holdout.objective_id do
+          5281 -> "Using Chronicler Holt starts them."
+          6751 -> "They come once you have used Exo-Lab Door Control Console 1."
+          6852 -> "They come once you have used Exo-Lab Door Control Console 2."
+          7260 -> nil
+          8314 -> "They come once you have used Plagued Hycrest Guard."
+          12_725 -> "They come once you have talked to Alchemist Polovic."
+          12_928 -> "They come once you have used Chernobog's Last Charge."
+        end
+
+      if starts,
+        do: assert(counts =~ starts, "#{holdout.name}: #{counts}"),
+        else: refute(counts =~ ~r/starts them|They come once/, holdout.name)
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
       place =

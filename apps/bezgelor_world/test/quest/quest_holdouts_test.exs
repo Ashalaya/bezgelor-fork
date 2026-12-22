@@ -28,6 +28,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @memorial 4023
   @memorial_step 5281
 
+  # "Gruesome Secrets" (5630): `BezgelorWorld.Quest.GruesomeSecretsTest`
+  @secrets 5630
+  @secrets_step 8314
+
   @soldier 19_174
   @cadet 19_694
   @ghoul 33_741
@@ -83,6 +87,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @secrets_step,
                @pool_step,
                @dusk_step
              ]
@@ -108,7 +113,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         {:ok, row} = Store.get_creature_full(creature)
 
         assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
-                 Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
+                 Map.has_key?(@described_elsewhere, {h.quest_id, creature}) or
+                 (h.quest_id == @secrets and row.description =~ "Q5630 - "),
                "#{h.name}: #{creature}"
 
         assert count > 0

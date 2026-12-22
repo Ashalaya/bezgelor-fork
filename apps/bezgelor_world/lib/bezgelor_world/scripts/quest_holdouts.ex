@@ -2,17 +2,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Gruesome Secrets" when the corpse beside Agent Marcus is investigated. The run is `BezgelorWorld.Scripts.PathHoldout`,
+  one for a step at a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are
+  near, and does the step for them when the last wave has come and every attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
-  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
-  shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
+  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic;
+  "Gruesome Secrets": investigated the corpse). No recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
   ("Gallow's Departed"), only using it again starts one.
+
+  It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -24,9 +26,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Context
@@ -162,10 +165,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       else: [{:face, {:creature_id, creature_id}, front}]
   end
 
+  def on_timer({:appear, objective_id, _creature_id}, {leaver, players}, ctx),
+    do: appear(ctx, objective_id, leaver, Enum.filter(players, &Context.player(ctx, &1)))
+
   # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
-  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
-    ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
-    [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [leg | path]}, _ctx) do
+    {to, speed, wait_ms} = leg(leg, leaver)
+    ms = max(round(1000 * Context.distance(from, to) / speed), 1) + Holdout.scale(wait_ms)
+    [{:move_to, {:spawned, tag}, to, speed}, {:timer, tag, ms, {leaver, to, path}}]
   end
 
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
@@ -188,28 +195,69 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for walk <- h.walks,
           do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
 
-    leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
+    leave = if result == :success, do: leave(ctx, h, players), else: []
     {leave ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
-  # prerequisite for them: somebody else there would see them beside the one they stand for).
-  defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
-    for leaver <- leavers,
-        tag = {:leaver, objective_id, leaver.creature_id, player},
-        action <- [
-          {:despawn, {:spawned, tag}},
-          {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag, only_for: player}, facing(leaver))},
-          {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
-        ],
-        do: action
+  # Who appears after a victory, for each of its players alone, and goes off. Creature2 has no prerequisite for who sees
+  # them: without `only_for` everybody there would see every player's copy.
+  defp leave(ctx, %{leavers: leavers, objective_id: objective_id}, players) do
+    Enum.flat_map(leavers, fn
+      %{appear_ms: 0} = leaver ->
+        appear(ctx, objective_id, leaver, players)
+
+      leaver ->
+        [{:timer, {:appear, objective_id, leaver.creature_id}, Holdout.scale(leaver.appear_ms), {leaver, players}}]
+    end)
   end
 
+  # (`body`: who gets up where an attacker fell. The body goes for everybody; the copies are for the players of the
+  # victory alone.)
+  defp appear(ctx, objective_id, leaver, players) do
+    bodies = if leaver.body, do: Context.bodies(ctx, leaver.body), else: []
+    at = appears_at(leaver, List.last(bodies))
+
+    opts =
+      for {key, value} <- [faction: leaver.faction, level: CreatureProperties.level(leaver.creature_id)],
+          value != nil,
+          into: facing(at, leaver.look),
+          do: {key, value}
+
+    come =
+      for player <- players,
+          tag = {:leaver, objective_id, leaver.creature_id, player},
+          action <- [
+            {:despawn, {:spawned, tag}},
+            {:spawn, leaver.creature_id, at, Map.merge(opts, %{tag: tag, only_for: player})},
+            {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, at, leaver.path}}
+            | stance(tag, leaver.emote)
+          ],
+          do: action
+
+    for(body <- bodies, do: {:despawn, body.guid}) ++ come
+  end
+
+  # (StandState 7 with an Emotes row that changes the stand state: the unit holds its animation)
+  defp stance(_tag, nil), do: []
+  defp stance(tag, emote), do: [{:stand_state, {:spawned, tag}, 7, emote}]
+
+  # Where the body lies, unless that is so far from the first point of the way that who gets up there would come late
+  # for the rest of the scene.
+  defp appears_at(%{path: [first | _]} = leaver, %{position: position}) do
+    {to, _speed, _wait_ms} = leg(first, leaver)
+    if Context.distance(position, to) <= leaver.body_within_m, do: position, else: leaver.at
+  end
+
+  defp appears_at(leaver, nil), do: leaver.at
+
+  defp leg(%{to: to, speed: speed, wait_ms: wait_ms}, _leaver), do: {to, speed, wait_ms}
+  defp leg(to, leaver), do: {to, leaver.speed, 0}
+
   # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
-  defp facing(%{at: {x, _, z}, look: {lx, _, lz}}), do: %{yaw: :math.atan2(-(lx - x), -(lz - z))}
-  defp facing(_leaver), do: %{}
+  defp facing({x, _, z}, {lx, _, lz}), do: %{yaw: :math.atan2(-(lx - x), -(lz - z))}
+  defp facing(_at, nil), do: %{}
 
   @doc "How long the nearest unit of a creature needs to a point at a speed, in ms."
   @spec walk_ms(Context.t(), pos_integer(), {number(), number(), number()}, number()) :: pos_integer()
