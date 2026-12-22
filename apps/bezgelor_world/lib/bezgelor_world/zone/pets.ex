@@ -65,6 +65,10 @@ defmodule BezgelorWorld.Zone.Pets do
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
       A bot also goes when its summon leaves the active action set or ability book.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
+    * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
+      is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
+      tier 8), and dies after the hold. One that is dismissed, or whose time is up with no
+      `DesignedLinks.life_end_ms/1`, does not die, so it casts nothing.
 
   A **companion** (`companion/4`) is a creature a quest gives the player for a while (the dagun freed in
   "Release the Hounds", `BezgelorWorld.Scripts.ReleaseTheHounds`). It lives here for a pet's following and
@@ -637,6 +641,31 @@ defmodule BezgelorWorld.Zone.Pets do
     end)
   end
 
+  @pet_cast_spell 111
+  @self_destruct_armed 60_615
+
+  @doc """
+  The on-death effects the pet of `summon_spell4_id` carries while its owner has the AMP for them,
+  as `{spell4_id, prerequisite_id}`: the PetCastSpell rows (Spell4Effects 111: summon, spell) that
+  cast the Engineer's Self-Destruct, 60615 (a mode 2 DelayDeath), on every bot under prerequisite
+  24257 (rows of 58755 to 58804, "... bot - AMP - Tier N", which no row casts). The other rows of
+  those spells are not cast, among them 62745 (a heal on death, another AMP's).
+  """
+  @spec death_effects(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def death_effects(summon_spell4_id), do: Map.get(all_death_effects(), summon_spell4_id, [])
+
+  defp all_death_effects do
+    cached(:death_effects, fn ->
+      for(
+        %{effectType: @pet_cast_spell, dataBits00: summon, dataBits01: @self_destruct_armed} = row <-
+          BezgelorData.Store.list(:spell4_effects),
+        uniq: true,
+        do: {summon, {@self_destruct_armed, Map.get(row, :prerequisiteIdCasterApply, 0)}}
+      )
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    end)
+  end
+
   # The first spell, in the table's order, whose description (and its spaced form) `fun` accepts.
   defp find_attack(fun) do
     Enum.find_value(attack_descriptions(), fn {description, spaced, id} ->
@@ -672,6 +701,7 @@ defmodule BezgelorWorld.Zone.Pets do
   def warm do
     attack_descriptions()
     proxy_counts()
+    all_death_effects()
     :ok
   end
 
@@ -986,9 +1016,9 @@ defmodule BezgelorWorld.Zone.Pets do
   defp pet_tick(state, owner, guid, now) do
     with %{} = info <- state.player_info[owner],
          %Entity{position: owner_position} = entity <- state.entities[owner],
-         %{} = c <- Map.get(state.zone_creatures.creatures, guid),
+         %{ai: %{state: ai_state}} = c <- Map.get(state.zone_creatures.creatures, guid),
          pet = info.pets[guid],
-         false <- is_map_key(pet, :companion) and c.ai.state == :dead do
+         :alive <- pet_life(pet, ai_state) do
       {target, pet} = plan(state, info, owner, pet, c, now)
       # It follows its own place beside the owner: two pets on one point would walk one path.
       follow = Map.get(pet, :spot) || aside(owner_position, yaw(entity), side(pet))
@@ -998,10 +1028,15 @@ defmodule BezgelorWorld.Zone.Pets do
       {%{state | zone_creatures: zone_creatures}, casts}
     else
       # A companion that fell is its owner's no more; its body goes as any creature's does.
-      true -> {update_in(state.player_info[owner].pets, &Map.delete(&1, guid)), []}
+      :fallen_companion -> {update_in(state.player_info[owner].pets, &Map.delete(&1, guid)), []}
+      # A dead class pet lies where it fell until it is dismissed.
       _ -> {state, []}
     end
   end
+
+  defp pet_life(%{companion: _}, :dead), do: :fallen_companion
+  defp pet_life(_pet, :dead), do: :dead
+  defp pet_life(_pet, _ai_state), do: :alive
 
   # Catch-up (report 1344, designed): a bot that its owner leaves more than `combat_pet_catch_up_distance`
   # behind, out of combat, is placed beside the owner (CreatureCombat.pet_tick/5). A pet with a held spot

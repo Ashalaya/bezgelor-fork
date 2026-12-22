@@ -16504,9 +16504,30 @@
       "consumers": [],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-        "apps/bezgelor_world/test/spell/delay_death_zone_test.exs"
+        "apps/bezgelor_world/test/spell/delay_death_zone_test.exs",
+        "apps/bezgelor_world/test/spell/pet_death_effects_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@life_ends",
+          "ids": [
+            55681,
+            77094
+          ],
+          "issue": "#2911",
+          "reason": "A Phantom of Spectral Swarm tier 8 (summon 55681) dies when its life runs out, by the delay of \"Death Explosion - Despawn\" (77094), which no client row casts (designed); a rule would need the client's link between the two"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex",
+          "match": "@self_destruct_armed",
+          "ids": [
+            60615
+          ],
+          "issue": "#2911",
+          "reason": "The bots carry Self-Destruct (60615) from the PetCastSpell rows of 58755 to 58804, which nothing casts; the same rows' other on-death effect (62745, a heal under prerequisite 23531) is another AMP's and is left out until it is tested"
+        }
+      ],
       "next_experiment": "In the client, take a lethal hit with a mode 2 AMP (die after its hold) and with Unbreakable (live). dataBits04 and 05 and what mode 1 consumes are not read.",
       "columns": {
         "dataBits00": {

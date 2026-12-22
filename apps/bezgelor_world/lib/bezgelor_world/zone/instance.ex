@@ -3788,6 +3788,30 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The end of a pet's mode 2 hold (`hold_pet_death/3`); a pet dismissed meanwhile is gone.
+  def handle_info({:delayed_pet_death, guid, ref}, state) do
+    case Creatures.get(state.zone_creatures, guid, now()) do
+      %{pending_death: %{ref: ^ref} = pending} ->
+        {:noreply, finish_pet_death(state, guid, pending)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
+  # A pet's life is over (`DesignedLinks.life_end_ms/1`): it dies, by nobody's hand.
+  def handle_info({:pet_life_end, guid}, state) do
+    with owner when is_integer(owner) <- Pets.owner(state, guid),
+         %{ai: %{state: ai_state}} when ai_state != :dead <-
+           Creatures.get(state.zone_creatures, guid, now()),
+         {:dies, state} <- hold_pet_death(state, guid, nil) do
+      {:noreply, pet_dies_alone(state, guid)}
+    else
+      {:held, state} -> {:noreply, state}
+      _ -> {:noreply, state}
+    end
+  end
+
   # A discovery's stash goes when its time is up, unless it was opened (Zone.Discoveries).
   def handle_info({:discovery_stash_expired, stash}, state),
     do: {:noreply, remove_discovery_stash(state, stash)}
@@ -5486,20 +5510,25 @@ defmodule BezgelorWorld.Zone.Instance do
         state
 
       {{:ok, :killed, info}, state} ->
-        state = award_killing_blow_charges(state, guid, source)
-
-        # Its death procs (a player's debuff on it) and the killer's damage procs.
-        state =
-          Enum.reduce(Map.get(info, :procs, []), state, fn {caster, request}, state ->
-            cast_for(state, caster, request, now())
-          end)
-
-        attacker_procs(state, guid, :dealt_damage, target_guid, source)
+        state
+        |> creature_killed(guid, source, info)
+        |> attacker_procs(guid, :dealt_damage, target_guid, source)
 
       {_result, state} ->
-        state = damage_procs(state, guid, target_guid, source)
-        ServiceHooks.dealt_hit(state, guid)
+        state
+        |> pending_source(target_guid, source)
+        |> damage_procs(guid, target_guid, source)
+        |> ServiceHooks.dealt_hit(guid)
     end
+  end
+
+  # A creature's death: the killing blow's charges, and its death procs (a player's debuff on it).
+  defp creature_killed(state, attacker, source, info) do
+    state = award_killing_blow_charges(state, attacker, source)
+
+    Enum.reduce(Map.get(info, :procs, []), state, fn {caster, request}, state ->
+      cast_for(state, caster, request, now())
+    end)
   end
 
   # A killing blow earns its charges even if the attacker died before credit.
@@ -5581,6 +5610,8 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp hurt_creature(state, target_guid, attacker_guid, amount) do
+    {state, amount} = spare_held_pet(state, target_guid, attacker_guid, amount)
+
     before =
       get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 
@@ -6686,12 +6717,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
     now = now()
 
-    Enum.reduce(cast, state, fn spell4_id, state ->
+    cast
+    |> Enum.reduce(state, fn spell4_id, state ->
       update_caster(state, guid, fn caster, unit ->
         request = %{spell4_id: spell4_id, user_initiated: false, restore_cooldown_auras: cooldown_auras}
         Caster.cast(caster, request, unit, now)
       end)
     end)
+    |> sync_pet_death_effects(guid)
   end
 
   # Put on the world auras of the live events that are on (Winterfest's skies) which the player
@@ -7666,17 +7699,25 @@ defmodule BezgelorWorld.Zone.Instance do
   # A bot of displayed Tier 4 or higher comes with a buff that it and its owner each cast on
   # themselves (`Spell.DesignedLinks.bot_buff/1`); Zone.Pets ends the owner's when the bot goes.
   defp aura_action(state, _guid, {:summon_pet, owner, %{spell4_id: summon} = spec}) do
-    before = Pets.pet_of(state, owner, summon)
+    before = pet_guids(state, owner)
     state = Pets.summon(state, owner, spec)
-    pet = Pets.pet_of(state, owner, summon)
+    new = pet_guids(state, owner) -- before
 
-    case DesignedLinks.bot_buff(summon) do
-      buff when is_integer(buff) and is_integer(pet) and pet != before ->
-        Enum.reduce([owner, pet], state, &cast_for(&2, &1, %{spell4_id: buff}, now()))
-
-      _ ->
-        state
+    # A pet that dies of its own accord (`DesignedLinks.life_end_ms/1`).
+    if ms = DesignedLinks.life_end_ms(summon) do
+      for guid <- new, do: Process.send_after(self(), {:pet_life_end, guid}, ms)
     end
+
+    state =
+      case {DesignedLinks.bot_buff(summon), new} do
+        {buff, [pet | _]} when is_integer(buff) ->
+          Enum.reduce([owner, pet], state, &cast_for(&2, &1, %{spell4_id: buff}, now()))
+
+        _ ->
+          state
+      end
+
+    sync_pet_death_effects(state, owner)
   end
 
   defp aura_action(state, _guid, {:pets_go_to, owner, point}),
@@ -8286,34 +8327,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {state, 0}
 
       %{delay_death: d} = aura ->
-        # The aura's caster casts the spell on the saved player (a Medic's Mending Probes
-        # casts its heal on the ally), and the combat log names the saved player.
-        request = %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false}
-
-        state =
-          cond do
-            d.spell4_id <= 0 ->
-              state
-
-            d.mode == 2 and d.hold_ms <= 0 and aura.caster_guid == guid ->
-              last_cast(state, guid, request, now)
-
-            true ->
-              cast_for(state, aura.caster_guid, request, now)
-          end
-
-        send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
-          entry:
-            {:delay_death,
-             %{
-               cast_data: %{
-                 caster_id: guid,
-                 target_id: 0,
-                 spell4_id: aura.spell4_id,
-                 combat_result: 8
-               }
-             }}
-        })
+        state = cast_delay_death(state, guid, aura, now)
 
         cond do
           d.mode == 2 and d.hold_ms <= 0 ->
@@ -8328,6 +8342,42 @@ defmodule BezgelorWorld.Zone.Instance do
             {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
         end
     end
+  end
+
+  # A DelayDeath goes off on `guid`: the aura's caster casts the spell on it (a Medic's Mending
+  # Probes casts its heal on the ally), and the combat log names the holder. `placed` puts the
+  # cast at a point.
+  defp cast_delay_death(state, guid, %{delay_death: d} = aura, now, placed \\ %{}) do
+    request = Map.merge(%{spell4_id: d.spell4_id, target_id: guid, user_initiated: false}, placed)
+
+    state =
+      cond do
+        d.spell4_id <= 0 ->
+          state
+
+        # A player who dies at once, with no hold.
+        d.mode == 2 and d.hold_ms <= 0 and aura.caster_guid == guid and
+            is_map_key(state.player_info, guid) ->
+          last_cast(state, guid, request, now)
+
+        true ->
+          cast_for(state, aura.caster_guid, request, now)
+      end
+
+    send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
+      entry:
+        {:delay_death,
+         %{
+           cast_data: %{
+             caster_id: guid,
+             target_id: 0,
+             spell4_id: aura.spell4_id,
+             combat_result: 8
+           }
+         }}
+    })
+
+    state
   end
 
   # The on-death spell of a player who dies at once (a mode 2 DelayDeath with no hold: Final Salvo 56710). An
@@ -8349,6 +8399,156 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     update_player_info(state, guid, &Map.delete(&1, :pending_death))
+  end
+
+  # A pet's on-death effects (Zone.Pets). It stays in the zone at 1 health for the hold, so its
+  # spell goes off where it stands, as its owner's; then it dies by the blow that would have
+  # killed it. Only a death comes here: a dismissal removes the pet (Pets.dismiss_where).
+
+  # The damage a hit does to `guid`: one that would kill a pet whose death is held leaves it 1 health.
+  defp spare_held_pet(state, guid, attacker, amount) do
+    with owner when is_integer(owner) <- Pets.owner(state, guid),
+         %{entity: %{health: health}} = creature when is_integer(health) and amount >= health <-
+           Creatures.get(state.zone_creatures, guid, now()),
+         nil <- Creatures.refusal(creature),
+         {:held, state} <- hold_pet_death(state, guid, attacker) do
+      {state, max(health - 1, 0)}
+    else
+      _ -> {state, amount}
+    end
+  end
+
+  # Cast each on-death effect (mode 2 DelayDeath) the pet holds, once per spell (both of a
+  # Phantom's bites put 55715 on it), and hold its death for the longest of their times.
+  defp hold_pet_death(state, guid, attacker) do
+    now = now()
+    creature = Creatures.get(state.zone_creatures, guid, now)
+
+    case Map.get(creature, :pending_death) do
+      :due ->
+        {:dies, state}
+
+      %{} ->
+        {:held, state}
+
+      nil ->
+        unit = Unit.from_creature(creature)
+
+        effects =
+          creature
+          |> Map.get(:auras, %{})
+          |> Auras.delay_deaths()
+          |> Enum.filter(
+            &(&1.delay_death.mode == 2 and
+                BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+          )
+          |> Enum.uniq_by(& &1.delay_death.spell4_id)
+
+        # The explosions have no telegraph: their foes are those round the point they are cast at.
+        placed = %{ground_position: creature.entity.position}
+
+        case effects |> Enum.map(& &1.delay_death.hold_ms) |> Enum.max(fn -> 0 end) do
+          hold_ms when hold_ms > 0 ->
+            ref = make_ref()
+            Process.send_after(self(), {:delayed_pet_death, guid, ref}, hold_ms)
+            # Before the casts: a hit they bring back on the pet finds its death already held.
+            state = put_pending_death(state, guid, %{ref: ref, attacker: attacker, source: nil})
+            {:held, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
+
+          _ ->
+            {:dies, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
+        end
+    end
+  end
+
+  defp put_pending_death(state, guid, pending),
+    do: update_pet(state, guid, &Map.put(&1, :pending_death, pending))
+
+  defp update_pet(state, guid, fun),
+    do: %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, fun)}
+
+  # The spell of the blow that a held pet will die by (its killing blow's charges).
+  defp pending_source(state, guid, source) do
+    case state.zone_creatures.creatures[guid] do
+      %{pending_death: %{source: nil} = pending} ->
+        put_pending_death(state, guid, %{pending | source: source})
+
+      _ ->
+        state
+    end
+  end
+
+  defp finish_pet_death(state, guid, %{attacker: nil}), do: pet_dies_alone(state, guid)
+
+  defp finish_pet_death(state, guid, %{attacker: attacker, source: source}) do
+    state = put_pending_death(state, guid, :due)
+    health = state.zone_creatures.creatures[guid].entity.health
+
+    state =
+      case damage_creature_in_zone(state, guid, attacker, health) do
+        {{:ok, :killed, info}, state} -> creature_killed(state, attacker, source, info)
+        {_result, state} -> state
+      end
+
+    clear_pending_death(state, guid)
+  end
+
+  defp pet_dies_alone(state, guid) do
+    state = stop_dead_creature_casts(state, guid)
+    state = %{state | zone_creatures: Creatures.die(state.zone_creatures, guid, now())}
+    clear_pending_death(state, guid)
+  end
+
+  defp clear_pending_death(state, guid),
+    do: update_pet(state, guid, &Map.delete(&1, :pending_death))
+
+  defp pet_guids(state, owner), do: Map.keys(get_in(state.player_info, [owner, :pets]) || %{})
+
+  # The on-death effects an owner's AMPs give its pets (Pets.death_effects/1): each living pet
+  # casts on itself the ones whose prerequisite the owner meets, and loses the others.
+  defp sync_pet_death_effects(state, owner) do
+    effects =
+      for {guid, pet} <- get_in(state.player_info, [owner, :pets]) || %{},
+          {spell4_id, prerequisite} <- Pets.death_effects(pet.spell4_id),
+          %{entity: %{health: health}} when is_integer(health) and health > 0 <-
+            [state.zone_creatures.creatures[guid]],
+          do: {guid, spell4_id, prerequisite}
+
+    with [_ | _] <- effects,
+         %Entity{} = entity <- Map.get(state.entities, owner) do
+      unit = spell_unit(state, entity, state.player_info[owner])
+
+      Enum.reduce(effects, state, fn {guid, spell4_id, prerequisite}, state ->
+        met? = BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
+
+        held? =
+          state.zone_creatures
+          |> Creatures.auras(guid)
+          |> Enum.any?(fn {_id, aura} -> aura.spell4_id == spell4_id end)
+
+        cond do
+          met? and not held? ->
+            cast_for(state, guid, %{spell4_id: spell4_id, target_id: guid}, now())
+
+          held? and not met? ->
+            %{
+              state
+              | zone_creatures:
+                  Creatures.remove_auras(
+                    state.zone_creatures,
+                    guid,
+                    {:spell4, spell4_id},
+                    :removed
+                  )
+            }
+
+          true ->
+            state
+        end
+      end)
+    else
+      _ -> state
+    end
   end
 
   # A zero-health-damage hit may still drain a shield or absorb pool. Count
