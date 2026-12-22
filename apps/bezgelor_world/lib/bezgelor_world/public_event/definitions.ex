@@ -133,7 +133,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `cooldown_ms` - before a proximity or zone event can start again
       (default #{60_000}).
     * `idle_reset_ms` - an event nobody is in ends quietly after this
-      (default #{180_000}).
+      (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
+      empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
   """
 
   require Logger
@@ -276,12 +277,15 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
         end),
       run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
-      idle_reset_ms: e["idle_reset_ms"] || 180_000
+      idle_reset_ms: e["idle_reset_ms"] || idle_reset_ms(e["scope"])
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Map.new()
     |> with_stage_spawns()
   end
+
+  defp idle_reset_ms("instance"), do: 3_600_000
+  defp idle_reset_ms(_scope), do: 180_000
 
   # A run whose `main_event_data` places its stages' units (`BezgelorData.LiveEventStages`): the stage
   # spawns become the definition's `objective_spawns`, measured from its anchor, so each stage's units
