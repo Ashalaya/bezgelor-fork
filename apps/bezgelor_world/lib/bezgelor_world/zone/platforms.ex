@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.Platforms do
   platform (SetPlatform, then a position relative to it), and the zone's record of it goes where the platform goes. A
   player on it who does not move sends nothing, so the zone carries their position along too (`:rail_riders`). Hycrest
   Insurrection's Population Enforcement Carrier, with its guards, is the one user so far.
+
   ## Parked platforms
 
   A Platform unit an instance's data spawns with `"platform": {"parked": true}` (`BezgelorData.Instances.spawns/2`)

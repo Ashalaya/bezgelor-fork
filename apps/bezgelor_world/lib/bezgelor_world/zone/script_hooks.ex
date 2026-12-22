@@ -3308,7 +3308,6 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
-  # Every unit id a reference names.
   # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
   # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
   # (`ahead_ms`: where that place will be so much later, for a unit that only gets there then)
@@ -3341,6 +3340,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp platform_units(state, key, who), do: units(state, key, who)
 
+  # Every unit id a reference names.
   defp units(state, key, who) do
     case who do
       :self ->

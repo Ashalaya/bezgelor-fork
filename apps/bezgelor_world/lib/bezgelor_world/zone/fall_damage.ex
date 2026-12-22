@@ -229,7 +229,6 @@ defmodule BezgelorWorld.Zone.FallDamage do
     state
   end
 
-  # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
   @doc """
   The spell a player who steps off a platform gets, before `platform/4` notes the step: the
   `leave_spell` of the platform's spawn and the delay to cast it after (`leave_spell_delay_ms`, 0 by
@@ -251,6 +250,7 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   def leave_spell(_state, _guid, _unit_id), do: nil
 
+  # The grace after stepping off platform `unit` (its spawn's `fall_grace_ms`, else `@grace_ms`).
   defp platform_grace(%{zone_creatures: %BezgelorWorld.Zone.Creatures{} = creatures}, unit)
        when is_integer(unit) and unit > 0 do
     case BezgelorWorld.Zone.Creatures.get(creatures, unit, System.monotonic_time(:millisecond)) do
