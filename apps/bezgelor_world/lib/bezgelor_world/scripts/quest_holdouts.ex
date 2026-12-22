@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   use BezgelorWorld.Script, map: [51]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Context
@@ -36,6 +37,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @check_ms 2_000
   @return_range 20.0
   @retry_ms 10_000
+  # (how long a story panel stays: "Recognition of Faith", 4.9 s in its recording)
+  @panel_ms 5_000
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
 
@@ -56,10 +59,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   @doc """
   The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, for a line that names
-  a CommunicatorMessages row (`message`), the Datachron call to the players in its `to`.
+  a CommunicatorMessages row (`message`) or the text of a story panel (`panel`), the Datachron call or the panel to the
+  players in its `to`.
   """
   def say(%{message: message} = line) when is_integer(message),
     do: {:talking_head, Map.get(line, :to, []), {:message, message}}
+
+  def say(%{panel: text_id} = line) when is_integer(text_id),
+    do: {:packet, Map.get(line, :to, []), ServerStoryPanelCustomShow.new(:default, text_id, duration_ms: @panel_ms)}
 
   def say(%{bubble: true} = line),
     do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}

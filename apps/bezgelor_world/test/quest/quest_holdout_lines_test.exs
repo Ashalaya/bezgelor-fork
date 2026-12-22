@@ -2,8 +2,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
   @moduledoc """
   The lines of a quest's holdout (`BezgelorData.QuestHoldouts`, a record's `lines`; said by
   `BezgelorWorld.Scripts.PathHoldout`): each is said at its time, also when another line of the same text is due in the
-  same wave, and a line can be a Datachron call (a CommunicatorMessages row) to the players who take part. The record
-  here is the test's own: a step of the client's tables, played in an empty zone.
+  same wave, and a line can be a Datachron call (a CommunicatorMessages row) or a story panel to the players who take
+  part. The record here is the test's own: a step of the client's tables, played in an empty zone.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
   @second 57_220
   @assistance 596_925
   @call 7_189
+  # "The delicious scent of the provisions attracts hungry wildlife. ..." (6606): a text without a speaker
+  @panel 281_168
 
   @patience 30_000
 
@@ -50,11 +52,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     {:ok, id: id, zone: zone}
   end
 
-  test "a line names a creature's text, or a CommunicatorMessages row" do
+  test "a line names a creature's text, a CommunicatorMessages row, or the text of a story panel" do
     plan = QuestHoldouts.from_record(record())
 
     assert [
-             %{on: :start, message: @call, creature_id: nil, text_id: nil},
+             %{on: :start, message: @call, creature_id: nil, text_id: nil, panel: nil},
+             %{on: :start, panel: @panel, creature_id: nil, text_id: nil, message: nil},
              %{on: {:wave, 0}, creature_id: @first, text_id: @assistance, message: nil},
              %{on: {:wave, 0}, creature_id: @second, text_id: @assistance, message: nil}
            ] = plan.lines
@@ -79,6 +82,23 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     assert Enum.any?(actions(zone), &match?({_, {:talking_head, [^guid], {:message, @call}}}, &1))
   end
 
+  test "a story panel is shown to who takes part, for 5 s", %{id: id, zone: zone} do
+    guid = ready(zone, id)
+    run(zone, record(), guid)
+    reader = PacketReader.new(await_packet(:server_story_panel_custom_show, @patience))
+
+    # the text, a random line, no actors, a sound; then the window (1: Default), its time and its style
+    {fields, _} =
+      Enum.map_reduce([32, 32, 8, 32, 32, 32, 32], reader, fn bits, reader ->
+        {:ok, value, reader} = PacketReader.read_bits(reader, bits)
+        {value, reader}
+      end)
+
+    assert fields == [@panel, 0, 0, 0, 1, 5_000, 0]
+
+    assert Enum.any?(actions(zone), &match?({_, {:packet, [^guid], %{text_id: @panel}}}, &1))
+  end
+
   defp record do
     {x, y, z} = @place
 
@@ -92,6 +112,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
       "waves" => [[[@attacker, 1]], [[@attacker, 1]], [[@attacker, 1]]],
       "lines" => [
         %{"message" => @call, "at_ms" => 0},
+        %{"panel" => @panel, "at_ms" => 0},
         %{
           "on" => "wave",
           "wave" => 1,

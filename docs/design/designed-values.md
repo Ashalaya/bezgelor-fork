@@ -5886,6 +5886,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   played to the players who take part (those near, for a line on their approach), as the client's Datachron, after the
   row's own delay. Where: `BezgelorData.QuestHoldouts` (`message`), `Scripts.PathHoldout`, `Scripts.QuestHoldouts`
   (`say/1`). Status: designed.
+- **A quest holdout's story panel (2026-12-22, #1562):** a line can name a text (`panel`) that nobody says: the client's
+  default story panel (ServerStoryPanelCustomShow, window 1) shows it for 5 s to the same players as a `message`. The
+  recording of "Recognition of Faith" (6606) shows its panel for 4.9 s, read to 0.25 s. Where:
+  `BezgelorData.QuestHoldouts` (`panel`), `Scripts.QuestHoldouts` (`say/1`, `@panel_ms`). Status: reference (the panel
+  and its time), designed (the time holds for every record).
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

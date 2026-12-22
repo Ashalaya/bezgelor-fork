@@ -28,7 +28,8 @@ defmodule BezgelorData.QuestHoldouts do
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
       wave comes (a timed holdout says none); `bubble` keeps it out of the chat. A line can name a CommunicatorMessages
       row (`message`) instead of a creature's text: the Datachron plays it to the players who take part (to those near,
-      for an `approach` line), after the row's own delay, which the client keeps;
+      for an `approach` line), after the row's own delay, which the client keeps. A line can name a story panel's text
+      (`panel`) in the same way: the window at the left shows it to them for 5 s, with nobody's name;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
@@ -108,6 +109,7 @@ defmodule BezgelorData.QuestHoldouts do
               creature_id: pos_integer() | nil,
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
+              panel: pos_integer() | nil,
               at_ms: non_neg_integer(),
               bubble: boolean()
             }
@@ -361,6 +363,7 @@ defmodule BezgelorData.QuestHoldouts do
       creature_id: l["creature_id"],
       text_id: l["text_id"],
       message: l["message"],
+      panel: l["panel"],
       at_ms: l["at_ms"],
       bubble: l["bubble"] == true
     }
