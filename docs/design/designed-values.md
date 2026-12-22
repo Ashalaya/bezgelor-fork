@@ -8549,6 +8549,22 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `eldan_teleporters.json` (`conduit-beta:in`, `:out`, `conduit-gamma:in`, `:out`, rule designed),
   `test/bezgelor_world/zone/conduit_teleport_pads_test.exs`. Status: derived (the pods, the zone) / guess (which pod is
   whose).
+- **The Nursery Tower (Blighthaven): its door opens, and its teleporter leads to Scorchwing's Landing and back**
+  (2026-12-21, report 1377 on "Scorched Wings" 9229). The step "Use the teleporter in the Nursery Tower" (18150) has its
+  marker, WorldLocation2 45553, on a teleporter pod of the client's map (prp_floor_pod_teleport_002, prop 5679191, with the
+  teleporter sign prp_sign_pod_teleport_002). WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing on a
+  second pod with the same sign (props 5697883 and 5697917), in the cave south-east of the plateau where Scorchwing lands
+  (43606). A [recording of the live game](https://www.youtube.com/watch?v=1979HuSXo3M&t=80s) shows the arrival on that pad
+  and the walk through the cave, past hostile creatures, to the plateau. No unit was captured on either pod, so the pods
+  are the triggers, with the usual radius. The walk out is on the client's own floors, and the yetis in the cave are
+  captured ("Scorchwing Breakfast" 54670, "Scorchwing Lunch" 54669): nothing is placed. The way back is read from the
+  second pod and its sign; no recording of it was found. The Eldan Door of the teleporter room (Creature2 54035, prop
+  3524396) is spawned shut now and opens when its own activation succeeds (spell 35174, prompt "Opening"): in the
+  client's collision data the shut prop blocks the way in and its open state does not. Our choice: it stays open 10
+  minutes (`NurseryTowerDoor.open_ms/0`), renewed by every use, as the Grimveil cage doors. When Scorchwing comes is
+  unchanged. Where: `eldan_teleporters.json` (`nursery-tower:in`, `:out`, rule designed), `scripts/nursery_tower_door.ex`,
+  `test/bezgelor_world/zone/nursery_tower_test.exs`. Status: reference (the arrival and the walk) / derived (the pods, the
+  door, the way back) / designed (the door's 10 minutes). Not tried in a client.
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from
@@ -9222,8 +9238,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
     62121, the arrival and the way back);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
-    59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step); Scorched Wings
-    (9229 / 18150: the Nursery Tower teleporter, its landing in Scorchwing's Landing 77 m up, and the way back).
+    59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step). Scorched Wings
+    (9229 / 18150) closed on 2026-12-21 (above, "The Nursery Tower").
   Status: open.
 - **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02). An exit unit
   has one entry per quest now (`ObjectiveTeleports` keys them by unit and quest): the entry of a quest in the
