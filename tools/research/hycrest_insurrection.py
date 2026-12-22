@@ -237,28 +237,52 @@ BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056
               '(WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess).')
 
 # 423 The Great Escape ---------------------------------------------------------------------------------------------------------------------
-FAMILIES = [  # (key, house anchor, father id, family ids)
-    ('thatcher', 24808, 17884, [17884, 17885, 17886, 17887]),
-    ('bell', 24806, 50931, [50931, 50932, 50933, 50934]),
-    ('miller', 40202, 50935, [50935, 50936, 50937, 50938]),
-]
-s423 = [tr('start', 'start', [npc(ids, 's423_' + k, house, n=1, ring=3) for k, house, father, ids in FAMILIES])]
-for k, house, father, ids in FAMILIES:
+# The three families live in the farmhouses of WL13099, WL13100 and WL13101 (derived: the client's rows stand in them). The archived Jabbithole
+# database saw the twelve of them there and all along a way of 100 to 170 m each that ends at WL45919, WL45920 and WL45921, where it saw
+# Dominion Soldiers and Techsmiths (reference; the order of the sightings is ours). The heights are the client's terrain (derived).
+FAMILIES = {  # home, father, the way in stretches of 17 to 39 m, the patrol on the road, the ambush where the way ends
+    'thatcher': {'home': 13099, 'father': 17884, 'way': [
+        [[-2399.5, -925.7, -1224.5], [-2396.5, -925.8, -1227.5], [-2393.5, -925.7, -1233.5], [-2390.5, -925.8, -1236.5], [-2387.8, -926.1, -1241.2], [-2386.5, -925.9, -1243.5]],
+        [[-2384.5, -925.6, -1246.5], [-2379.8, -925.4, -1248.5], [-2377.5, -925.1, -1249.5], [-2370.5, -923.8, -1246.5], [-2366.5, -923.1, -1240.5]],
+        [[-2361.5, -922.3, -1234.5], [-2360.2, -922.2, -1231.8], [-2357.5, -922.6, -1226.5], [-2356.5, -922.4, -1215.5]],
+        [[-2355.9, -922.2, -1207.1], [-2355.7, -922.0, -1204.3], [-2355.5, -921.5, -1201.5], [-2354.5, -920.7, -1195.7], [-2353.1, -919.9, -1187.0]],
+    ], 'road': [[-2369.5, -924.0, -1240.5], [-2363.5, -922.6, -1240.5]],
+    'ambush': [[-2347.1, -920.1, -1187.0], [-2356.1, -919.1, -1181.8], [-2356.1, -920.1, -1192.2]]},   # WL45919
+    'bell': {'home': 13100, 'father': 50931, 'way': [
+        [[-2264.6, -925.4, -1337.8], [-2265.0, -925.6, -1340.4], [-2265.5, -925.4, -1343.0], [-2267.5, -926.4, -1348.0], [-2268.5, -927.1, -1350.5], [-2269.0, -927.3, -1354.0], [-2269.5, -927.1, -1357.5], [-2274.5, -926.5, -1361.5]],
+        [[-2276.5, -926.4, -1359.5], [-2278.5, -926.0, -1357.5], [-2278.8, -925.5, -1354.2], [-2279.5, -925.6, -1347.5], [-2283.5, -925.8, -1335.0], [-2287.5, -925.5, -1332.5]],
+        [[-2288.5, -925.5, -1328.5], [-2288.5, -925.5, -1321.5], [-2289.8, -925.6, -1315.8], [-2291.2, -926.4, -1310.2], [-2292.5, -927.2, -1304.5]],
+        [[-2289.8, -927.5, -1303.2], [-2287.2, -928.1, -1301.8], [-2284.5, -928.4, -1300.5], [-2281.0, -928.7, -1299.5], [-2277.5, -928.8, -1298.5], [-2268.5, -928.8, -1290.5]],
+        [[-2257.5, -928.8, -1284.5], [-2245.1, -929.1, -1280.5], [-2242.0, -929.2, -1279.5], [-2235.5, -929.4, -1274.5]],
+        [[-2230.5, -929.4, -1268.5], [-2224.3, -929.4, -1262.4]],
+    ], 'road': [[-2295.5, -927.5, -1304.5], [-2289.5, -927.0, -1304.5]],
+    'ambush': [[-2218.3, -929.9, -1262.4], [-2227.3, -929.3, -1257.2], [-2227.3, -929.6, -1267.6]]},   # WL45920
+    'miller': {'home': 13101, 'father': 50935, 'way': [
+        [[-2343.0, -928.1, -1500.2], [-2345.5, -928.4, -1497.5], [-2346.2, -928.4, -1494.8], [-2347.0, -928.1, -1492.0], [-2348.5, -927.9, -1486.5], [-2348.5, -927.9, -1480.5], [-2347.5, -927.8, -1477.8], [-2345.5, -926.2, -1472.2], [-2344.5, -925.7, -1469.5]],
+        [[-2341.5, -925.3, -1467.5], [-2338.5, -925.1, -1465.5], [-2334.8, -925.3, -1465.5], [-2331.0, -925.7, -1465.5], [-2326.5, -925.7, -1457.0], [-2323.5, -926.0, -1457.0], [-2311.5, -926.0, -1457.0]],
+        [[-2303.5, -926.1, -1456.5], [-2295.5, -926.6, -1460.5], [-2284.5, -927.5, -1466.0]],
+        [[-2276.1, -928.5, -1467.5], [-2270.5, -928.8, -1468.5], [-2258.5, -929.1, -1474.5]],
+        [[-2249.5, -929.5, -1476.5], [-2243.9, -929.5, -1479.1], [-2241.1, -929.3, -1480.5]],
+    ], 'road': [[-2314.5, -926.0, -1457.0], [-2308.5, -926.0, -1457.0]],
+    'ambush': [[-2235.1, -929.0, -1480.5], [-2244.1, -929.6, -1475.2], [-2244.1, -928.8, -1485.6]]},   # WL45921
+}
+s423 = [tr('start', 'start', [npc([f['father'] + i for i in range(4)], 's423_' + k, f['home'], n=1, ring=1.5) for k, f in FAMILIES.items()])]
+for k, f in FAMILIES.items():
     s423 += [
-        tr(k + '_go', 'activated:%d' % father, [
-            {'walk': 's423_' + k, 'id': 's423_' + k, 'path': [P(13091, 2, 6)], 'speed': 3.4, 'wait': 30},
+        tr(k + '_go', 'activated:%d' % f['father'], [
+            {'walk': 's423_' + k, 'id': 's423_' + k, 'path': f['way'], 'speed': 3.4, 'wait': 30},
             {'flags': 's423_' + k, 'set': {'stationary': False}},
-            sp([17857, 17858], 's423_%s_road' % k, at=mid(house, 13091, 0.55), n=1, ring=3, aggro=True),
+            sp([17857, 17858], 's423_%s_road' % k, spots=f['road'], aggro=True),
         ]),
-        tr(k + '_home', 'walked:s423_' + k, [sp([17857, 17857, 17858], 's423_%s_end' % k, wl=13091, dx=-8, dz=-14, n=1, ring=4, aggro=True)]),
+        tr(k + '_home', 'walked:s423_' + k, [sp([17857, 17857, 17859], 's423_%s_end' % k, spots=f['ambush'], aggro=True)]),
         tr(k + '_safe', 'cleared:s423_%s_end' % k, [adv(203), {'despawn': 's423_' + k}]),
     ]
 STAGES[423] = {'name': 'The Great Escape', 'rally': 1772, 'triggers': s423}
 DEFS[423] = {'sequence': [[203], [2171]], 'counts': {}, 'credit': {}}
 BASIS[423] = ('Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged "PE423 Merciful 2" (Bell 50931-50934, Miller 50935-50938) and "Side Mission #04" (Thatcher 17884-17887), '
               'all faction 762 (derived). "Enter families\' houses and lead them to safe escape ... at the end of each family\'s trip, you have to kill enemies until the objective completes ... the longest" (' + GS + ', ' + ML + '). '
-              'Houses: the Thatcher family at Sinnatus Farmstead (WL24808), the Bell family at the Bell Farmhouse (WL24806), the Millers at the Southern Orchards (WL40202) (derived zones, guess placement); they walk to the barn at 3.4 m/s while a player is within 30 m, '
-              'meet a patrol on the road and an ambush at the barn (guess).')
+              'The Thatchers live at WL13099, the Bells at WL13100 and the Millers at WL13101; each family goes the way the archived Jabbithole database saw it on, to WL45919, WL45920 and WL45921, where Dominion Soldiers and Techsmiths were seen (reference), at 3.4 m/s while a player is within 30 m; '
+              'they meet a patrol half-way, and the three soldiers of the end come as an ambush (guess).')
 
 # 424 The Keymaster --------------------------------------------------------------------------------------------------------------------------
 STAGES[424] = {
