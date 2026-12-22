@@ -1,0 +1,230 @@
+defmodule BezgelorWorld.LiveEvents.PlugsTest do
+  @moduledoc """
+  Who has the plugs of a live event (docs/design/live-events.md, "The city plugs"), in a zone: a player
+  who comes in near them, one who is inside when the event begins or ends, one who comes near later,
+  one who leaves and comes back; never one of another world or of an instance, and never twice.
+
+  The rows are the test's own (`LivePlugWire.put_rows/1`), on a world nobody else uses. What a real
+  login and a real teleport send is `test/e2e/live_event_plugs_session_test.exs`; the committed rows
+  are `live_event_plugs_data_test.exs`.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  import BezgelorWorld.LivePlugWire
+  import BezgelorWorld.ShiphandHelpers, only: [move: 3]
+
+  alias BezgelorWorld.LiveEvents
+
+  @event "winterfest"
+  @inside {3700.0, 0.0, -1650.0}
+  @far {-3000.0, 0.0, 5000.0}
+
+  setup do
+    quiet_events()
+    world = 970_000 + System.unique_integer([:positive])
+
+    put_rows(%{
+      @event => [
+        row(world, 1976, 3245, 63, {3520, -1760, 3776, -1568}),
+        row(world, 1970, 3242, 62, {3776, -1728, 4000, -1504}),
+        # The rows of another world of the same event.
+        row(world + 1_000_000, 2293, 3244, 63, {3520, -1760, 3776, -1568})
+      ]
+    })
+
+    {:ok, world: world}
+  end
+
+  defp row(world, socket, plug, flags, area),
+    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area}
+
+  @rows [{1970, 3242, 62}, {1976, 3245, 63}]
+
+  # What each connection was sent: the tagged packets of one connection.
+  defp client(tag) do
+    test = self()
+
+    connection(
+      spawn_link(fn ->
+        relay = fn relay ->
+          receive do
+            {:sent, op, data, verdict} -> send(test, {tag, op, data, verdict})
+            _ -> :ok
+          end
+
+          relay.(relay)
+        end
+
+        relay.(relay)
+      end)
+    )
+  end
+
+  # Every packet `tag` gets in `ms`: a second and a half is past the zone's next look (once a second).
+  defp sent(tag, ms \\ 1_600) do
+    Process.sleep(ms)
+    drain(tag)
+  end
+
+  defp drain(tag) do
+    receive do
+      {^tag, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        [{op, data} | drain(tag)]
+    after
+      0 -> []
+    end
+  end
+
+  defp ups(plugs), do: Enum.sort(for {:up, _guid, row} <- plugs, do: row)
+  defp guids(plugs), do: Enum.sort(for {:up, guid, _row} <- plugs, do: guid)
+  defp downs(plugs), do: Enum.sort(for {:down, guid} <- plugs, do: guid)
+
+  test "a player who comes in while the event is on gets each row once, with the row's own flags",
+       %{
+         world: world
+       } do
+    :ok = LiveEvents.override(@event, :on)
+    zone = start_zone(world_id: world)
+    enter(zone, client(:a), position: @inside)
+
+    got = plugs(sent(:a, 2_600))
+    assert ups(got) == @rows
+    assert downs(got) == []
+    assert length(Enum.uniq(guids(got))) == 2
+  end
+
+  test "with the event off nobody gets any, and an unknown override changes nothing", %{
+    world: world
+  } do
+    zone = start_zone(world_id: world)
+    enter(zone, client(:a), position: @inside)
+    assert plugs(sent(:a)) == []
+
+    # The control: the same player gets them when it goes on.
+    :ok = LiveEvents.override(@event, :on)
+    assert ups(plugs(sent(:a, 500))) == @rows
+  end
+
+  test "what the map entry sent is not sent again", %{world: world} do
+    :ok = LiveEvents.override(@event, :on)
+    zone = start_zone(world_id: world)
+
+    enter(zone, client(:a), position: @inside, character: %{live_plugs: LiveEvents.plugs(world)})
+    assert plugs(sent(:a, 2_600)) == []
+
+    # The control: the zone knows it has them, and takes them away.
+    :ok = LiveEvents.override(@event, :off)
+    known = for {socket, _, _} <- @rows, do: BezgelorWorld.LiveEvents.Plugs.guid(socket)
+    assert downs(plugs(sent(:a, 500), known)) == Enum.sort(known)
+  end
+
+  test "the event begins, ends and begins again with two players inside: both see it, at once", %{
+    world: world
+  } do
+    zone = start_zone(world_id: world)
+    one = enter(zone, client(:a), id: 7_711, position: @inside)
+    two = enter(zone, client(:b), id: 7_712, position: @inside)
+    assert one != two
+    assert plugs(sent(:a, 300)) == []
+    assert plugs(sent(:b, 0)) == []
+
+    :ok = LiveEvents.override(@event, :on)
+    a = plugs(sent(:a, 500))
+    b = plugs(sent(:b, 0))
+    assert ups(a) == @rows
+    assert ups(b) == @rows
+
+    :ok = LiveEvents.override(@event, :off)
+    assert downs(plugs(sent(:a, 500), guids(a))) == guids(a)
+    assert downs(plugs(sent(:b, 0), guids(b))) == guids(b)
+
+    # Nothing more comes on the zone's own looks, and the second time is like the first.
+    assert plugs(sent(:a), guids(a)) == []
+    :ok = LiveEvents.override(@event, :on)
+    assert ups(plugs(sent(:a, 500))) == @rows
+    assert ups(plugs(sent(:b, 0), guids(b))) == @rows
+  end
+
+  test "the event ended while the player was loading: what its map entry sent is taken away", %{
+    world: world
+  } do
+    :ok = LiveEvents.override(@event, :on)
+    held = LiveEvents.plugs(world)
+    assert length(held) == 2
+    zone = start_zone(world_id: world)
+    :ok = LiveEvents.override(@event, :off)
+
+    enter(zone, client(:a), position: @inside, character: %{live_plugs: held})
+    known = for %{socket_id: socket} <- held, do: BezgelorWorld.LiveEvents.Plugs.guid(socket)
+    assert downs(plugs(sent(:a, 500), known)) == Enum.sort(known)
+  end
+
+  test "a player far off gets them when it comes near, once, and keeps them on the way out and back",
+       %{world: world} do
+    :ok = LiveEvents.override(@event, :on)
+    zone = start_zone(world_id: world)
+    player = enter(zone, client(:a), position: @far)
+    assert plugs(sent(:a)) == []
+
+    # 1,500 m west of the nearer rectangle: in reach, well outside the client's view (1,024 m).
+    move(zone, player, {2020.0, 0.0, -1650.0})
+    got = plugs(sent(:a))
+    assert ups(got) == @rows
+
+    move(zone, player, @far)
+    assert plugs(sent(:a), guids(got)) == []
+    move(zone, player, @inside)
+    assert plugs(sent(:a), guids(got)) == []
+
+    # The control: far off again, it still loses them when the event ends.
+    move(zone, player, @far)
+    :ok = LiveEvents.override(@event, :off)
+    assert downs(plugs(sent(:a, 500), guids(got))) == guids(got)
+  end
+
+  test "a player who leaves and comes back gets them again", %{world: world} do
+    :ok = LiveEvents.override(@event, :on)
+    zone = start_zone(world_id: world)
+    player = enter(zone, client(:a), position: @inside)
+    assert ups(plugs(sent(:a, 300))) == @rows
+
+    {:ok, _entity, _spells} = Instance.transfer_out(zone, player)
+    assert plugs(sent(:a, 300)) == []
+    enter(zone, client(:a), position: @inside)
+    assert ups(plugs(sent(:a))) == @rows
+  end
+
+  test "never in another world, never in an instance of the same one", %{world: world} do
+    :ok = LiveEvents.override(@event, :on)
+    other = start_zone(world_id: world + 1)
+    instance = start_zone(world_id: world, instance_id: 2)
+    home = start_zone(world_id: world)
+
+    enter(other, client(:other), id: 7_721, position: @inside)
+    enter(instance, client(:instance), id: 7_722, position: @inside)
+    enter(home, client(:home), id: 7_723, position: @inside)
+
+    home = plugs(sent(:home))
+    assert ups(home) == @rows
+    assert plugs(sent(:other, 0)) == []
+    assert plugs(sent(:instance, 0)) == []
+
+    :ok = LiveEvents.override(@event, :off)
+    assert downs(plugs(sent(:home, 500), guids(home))) == guids(home)
+    assert plugs(sent(:other, 0), guids(home)) == []
+    assert plugs(sent(:instance, 0), guids(home)) == []
+  end
+
+  test "only the event that owns the rows brings them", %{world: world} do
+    others = for %{id: id} <- LiveEvents.definitions(), id != @event, do: id
+    assert others != []
+    for id <- others, do: :ok = LiveEvents.override(id, :on)
+    zone = start_zone(world_id: world)
+    enter(zone, client(:a), position: @inside)
+    assert plugs(sent(:a)) == []
+
+    :ok = LiveEvents.override(@event, :on)
+    assert ups(plugs(sent(:a, 500))) == @rows
+  end
+end
