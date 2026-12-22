@@ -3365,6 +3365,12 @@ table or NF data has drop rates) and **to tune**.
   since a cast's own Actuator debit fires no vital change and the passive's rows are not read (`Spell.Procs`). Derived
   (the rows and the tooltip); the moment the check is made is ours. Status: designed, not checked in a client.
 
+- **Triage's eighth tier casts its Efficiency on the Medic** (2026-12-19, GitHub #2588). The tier text (Spell4 60002)
+  is "Gain an Efficiency for 4s", the one row (204080: UnitPropertyModifier 135, 4 s, aimed at the primary target) of
+  "Triage - T8 Efficiency" (70662). No row of 60002 casts it; the one Proxy that does belongs to "[DEP] Medic - Triage
+  - T4" (76734), which nothing casts. Ours: when a rank 9 Triage finishes executing, the Medic casts 70662 with
+  themselves as its target (`Spell.DesignedLinks`, `@self_links`). Status: designed, not checked in a client.
+
 - **Class combat rules** (2026-12-12, #1591, #1604, #1681). The amounts come
   from client rows and tooltips; when each applies is our reading of them:
   - *Focus on revival:* a revived player has at least half Focus, or full Focus in PvP instances and warplots.
