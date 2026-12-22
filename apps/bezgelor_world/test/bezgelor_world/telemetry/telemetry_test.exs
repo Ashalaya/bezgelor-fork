@@ -328,7 +328,12 @@ defmodule BezgelorWorld.TelemetryTest do
     test "samples go into a history and counter rates are differences" do
       # The store's own periodic sample is a `:sample` message; the test sends it before, between and after its
       # own two samples, which is what the clock does now and then (a call is answered after the messages before it).
-      periodic = fn -> send(Process.whereis(Store), :sample) end
+      # A sample is keyed by its millisecond, so each one waits a few ms to stand apart from the next.
+      periodic = fn ->
+        send(Process.whereis(Store), :sample)
+        _ = :sys.get_state(Store)
+        Process.sleep(5)
+      end
 
       periodic.()
       first = Store.sample_now()
@@ -340,8 +345,8 @@ defmodule BezgelorWorld.TelemetryTest do
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       second = Store.sample_now()
+      Process.sleep(5)
       periodic.()
-      _ = :sys.get_state(Store)
 
       # The store takes a sample of its own now and then, so other samples may lie before, between and after
       # these two; look for the test's own two.
