@@ -339,10 +339,11 @@ def m13_spawns():
         "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)", 'derived')
     spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 2502137})
 
-    # The parked ships: a cinematic hides the world's units, not the map's props, so each has a unit bound to it.
+    # The parked ships: a cinematic hides the world's units, not the map's props. The cinematics take these
+    # away through a unit bound to each (Cinematic.ShiphandScene); this one gets the prop back.
     for prop, name, pos, yaw, model, film in M13_PARKED_SHIPS:
         add(0, 34156, name, pos, yaw,
-            "Map/ShiphandAsteroidMining places %s.m3 as area prop %d here (derived: the place and the facing). The %s in the same spot, and a cinematic hides the world's units but not the map's props: a community tester saw both ships. Creature2 34156 'Generic Unit - Cinematic Active Prop Controller 1' (no model of its own) bound to the prop by ActivePropId makes it a unit's, as the capture has it on the arrival props of other maps (Crimson Isle's 1622093, creature_spawns.json 971). That retail had one here is a guess" % (model, prop, film))
+            "Map/ShiphandAsteroidMining places %s.m3 as area prop %d here (derived: the place and the facing). The %s in the same spot, and a cinematic hides the world's units but not the map's props: a community tester saw both ships. Creature2 34156 'Generic Unit - Cinematic Active Prop Controller 1' (no model of its own) is bound to the prop by ActivePropId, as the capture has it on the arrival props of other maps (Crimson Isle's 1622093, creature_spawns.json 971): the cinematic's own 34156 takes the ship away meanwhile (Cinematic.ShiphandScene), and this unit gets the prop back when it ends. That retail had one here is a guess" % (model, prop, film))
         spawns[-1].update({'position': pos, 'entity_type': 10, 'display_info': 21780, 'keep_height': True, 'active_prop_id': prop})
 
     add(8, 41221, 'Door Controls', M13_DOOR_CONTROLS, M13_DOOR_CONTROLS_YAW,

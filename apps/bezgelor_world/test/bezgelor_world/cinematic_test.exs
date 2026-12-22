@@ -185,19 +185,21 @@ defmodule BezgelorWorld.CinematicTest do
     assert Enum.any?(packets, &match?(%World.ServerCinematicScaleTransition{type: 2}, &1))
   end
 
-  test "Outpost M-13: each at the place the client's table has for it, cut as its camera is" do
-    for {module, location, actors, shots, duration, sound, texts} <- [
+  test "Outpost M-13: each at the place the client's table has for it, cut as its camera is, the map's own ship away" do
+    for {module, location, actors, shots, duration, sound, prop, texts} <- [
           {OutpostM13Arrival, 49_828, Enum.to_list(70_287..70_292),
-           [{7, 0}, {8, 3_900}, {9, 7_567}, {10, 12_233}], 34_000, 48_260,
+           [{7, 0}, {8, 3_900}, {9, 7_567}, {10, 12_233}], 34_000, 48_260, 1_050_346,
            [721_284, 721_286, 721_287]},
           {OutpostM13Departure, 49_672, Enum.to_list(70_337..70_340), [{7, 0}, {8, 16_500}],
-           28_667, 48_261, [721_293, 721_294, 721_295]}
+           28_667, 48_261, 1_250_626, [721_293, 721_294, 721_295]}
         ] do
       packets = packets(module, @exile)
       assert module.duration_ms() == duration
       assert %World.ServerCinematicNotify{delay: ^duration} = hd(packets)
 
-      models = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+      {models, [controller]} =
+        Enum.split(for(%World.ServerCinematicActorAdd{} = a <- packets, do: a), length(actors))
+
       assert Enum.map(models, & &1.creature2_id) == actors
       {:ok, at} = BezgelorData.get_world_location(location)
       assert at.worldId == 1319
@@ -207,6 +209,18 @@ defmodule BezgelorWorld.CinematicTest do
         assert_in_delta y, at.position1, 0.001
         assert_in_delta z, at.position2, 0.001
       end
+
+      # An actor bound to the map's own ship plays the ship's AP_State3_Idle (away), from the start to the end.
+      assert %{creature2_id: 34_156, active_prop_id: ^prop, delay: 0} = controller
+      away = controller.unit_id
+
+      assert Enum.any?(packets, fn
+               %World.ServerCinematicVisualEffectAdd{delay: 0} = v ->
+                 v.unit_id == away and v.visual_effect_id == 18_643
+
+               _ ->
+                 false
+             end)
 
       camera = hd(models).unit_id
 

@@ -91,8 +91,9 @@ defmodule BezgelorWorld.Matching.OutpostM13CinematicsTest do
     assert_action(zone, {:cinematic, ^other, OutpostM13Arrival}, 3_000)
   end
 
-  # A cinematic hides the world's units, not the map's props: each parked ship is bound to a unit.
-  test "the two parked ships are bound to a unit that a cinematic hides, at the props' places and facings" do
+  # The cinematics take the parked ships away through an actor on the prop (`Cinematic.ShiphandScene`); the world's own unit on
+  # it gets the prop back.
+  test "the two parked ships are bound to a unit, at the props' places and facings" do
     zone = m13()
 
     for {prop, at, yaw} <- [
@@ -106,11 +107,6 @@ defmodule BezgelorWorld.Matching.OutpostM13CinematicsTest do
       assert_in_delta elem(ship.entity.rotation, 0), yaw, 0.001
       assert_in_delta elem(ship.entity.position, 1), elem(at, 1), 0.001
     end
-
-    guid = landed(zone, 7_918)
-    assert_action(zone, {:cinematic, ^guid, OutpostM13Arrival}, 3_000)
-    # (unit 0: every unit of the world)
-    assert <<0::little-32, 0::little-32, 1>> = await_packet(:server_cinematic_actor_visibility)
   end
 
   test "no arrival in the ship, nor for a player who comes into the map elsewhere" do

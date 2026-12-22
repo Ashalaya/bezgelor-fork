@@ -13,8 +13,8 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Arrival do
     * the camera's attachments 7 to 10 are its four shots; "Cinematic_Misc_01" to "_04" cut them at 3.9 s, 7.567 s and 12.233 s
       (the recording's cuts are within 0.2 s of these);
     * where it stands: WorldLocation2 49828, which nothing else names. From there the ship's last frame is, place and heading, the
-      landed ship the map has as prop 1050346, 26 m from where the group arrives. A unit bound to that prop (`outpost-m-13.json`) keeps it out
-      of the picture meanwhile;
+      landed ship the map has as prop 1050346, 26 m from where the group arrives. That prop is away meanwhile
+      (`ShiphandScene`);
     * the sound, VisualEffect 48260 (Play_GC176_M13_Arrival_FullMix), and the subtitles, LocalizedText 721284, 721286 and 721287.
 
   From the recording: the subtitles' times, black and white until the camera passes behind a rock 26 s in, and a second and a half
@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Arrival do
     duration: @duration,
     fade: {1_000, 1_500},
     actors: [70_287, 70_288, 70_289, 70_290, 70_291, 70_292],
+    props_away: [{1_050_346, {-103.514, -526.743, -165.36}}],
     shots: [{7, 0}, {8, 3_900}, {9, 7_567}, {10, 12_233}],
     sound: 48_260,
     texts: [
