@@ -197,7 +197,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     test "stands clear of the start, the stages' own spawns and the bosses, and holds no creature an objective counts" do
       {population, others} = Enum.split_with(doc()["spawns"], &String.starts_with?(&1["id"], "hyc-map-"))
       hostile = Enum.filter(population, &(&1["role"] == "trash"))
-      assert length(population) > 80 and length(hostile) > 70
+      assert length(population) > 80 and length(hostile) > 60
       far = fn %{"position" => [x, _, z]}, {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) end
       bosses = for %{"role" => "boss", "position" => [x, y, z]} <- others, do: {x, y, z}
       stage_spawns = for {_, s} <- Stage.routes()["stages"], t <- s["triggers"], %{"spawn" => _} = v <- t["do"], not Map.has_key?(v, "ring"), pos <- Stage.positions(v), do: {pos, if(v["no_attack"], do: 12, else: 18)}

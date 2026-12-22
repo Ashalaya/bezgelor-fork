@@ -38,12 +38,15 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       `"stays": true` leaves the group standing when the stage is done (a door out of a basement);
       `"keep_height": true` keeps it at its height (on a wall, in the air), where a unit is else set down on the terrain;
       `"type": 11` sends it as a Platform, whose model players can stand on;
+      `"prop": 1234` has it stand for that prop of the client's own map, which the client then draws as the unit (the desk itself is
+      the control): a map prop's id, or for a prop inside a building `(its id in the layout << 32) | the building's id on the map`;
       `"rail": 4508` (with `"type": 11`) has it run that spline of the client's, once, and `"aboard": "lead"` puts the creatures on
       the one unit of such a group, their positions (`spots`) and `yaw` relative to it (forward is -z);
       `"patrol": [[x, y, z], ...]` has the group walk that way back and forth;
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"leave": "family", "ms": 4000}` - the group is gone after that time, also when the stage ends before
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
+    * `{"engage": "boss"}` - a group that stood by (`passive`, `stationary`, `invulnerable`) attacks the nearest player
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
@@ -60,6 +63,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"hurt": "players", "amount": 100}`, `{"push": "players", "wl": 38945}`, `{"push": "actor", "wl": 49634}`
       (the player that triggered it), `{"signal": "name"}` (to this stage's triggers;
       a list of names: one of them at random)
+    * `{"signal": "farmhouse", "in_turn": "attack"}` - the signal `farmhouse_1` if it is the stage's first `attack`, `farmhouse_2`
+      for the second and so on: what comes goes by the order, not by the place
     * `{"aura": "players" | "actor", "spell": 1234}`, `{"unaura": "players", "spell": 1234}`
     * `{"dismount": 48438}` - whoever rides that vehicle gets off
     * `{"log": "text"}`

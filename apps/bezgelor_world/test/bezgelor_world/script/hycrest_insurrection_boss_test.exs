@@ -100,9 +100,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionBossTest do
       assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 17_964)) >= 2 end, 3_000)
     end
 
-    test "the ambush variant leaves at 20% health: untouchable, the map script is told, and he is gone" do
+    test "the ambush variant leaves at half his health: untouchable, the map script is told, and he is gone" do
       {zone, player, guid} = fight(48_373, fast(spec_for(48_373), only: ["Onslaught"])) |> pull()
-      health_pct(zone, guid, player, 19)
+      health_pct(zone, guid, player, 55)
+      refute "arsenax_left" in map_signals(zone)
+      health_pct(zone, guid, player, 49)
       assert eventually(fn -> "arsenax_left" in map_signals(zone) end, 3_000)
       assert Instance.get_creature(zone, guid).script_flags |> Map.get(:invulnerable, false)
       assert eventually(fn -> creatures_of(zone, 48_373, @boss_at, 50.0) |> Enum.filter(&(&1.ai.state != :dead)) == [] end, 6_000), "he did not leave"

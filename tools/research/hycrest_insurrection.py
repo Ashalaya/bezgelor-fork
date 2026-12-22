@@ -409,23 +409,41 @@ BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center C
               'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the guards and the farmers\' way are where the archived Jabbithole database saw them (reference); that three guards walk each of the three lines of sightings as a patrol is a guess. The blimp is over WL49634 (derived), at the height that puts the top of its hull under the stabilizers, and a Platform unit, which one can stand on (derived: its model).')
 
 # 426 Breach of Protocol ------------------------------------------------------------------------------------------------------------------------
+# Where the ambushers come from: places at which the archived Jabbithole database saw them, on the field and the road east and north of the mill, at the
+# ground's height. Six at a time.
+AMBUSH = [
+    [[-2392, -910.4, -1748], [-2385, -910.4, -1754], [-2378, -910.4, -1761], [-2377, -910.4, -1769], [-2375, -910.4, -1777], [-2372, -910.4, -1784]],
+    [[-2394, -910.4, -1754], [-2389, -910.4, -1760], [-2381, -910.4, -1767], [-2370, -910.4, -1756], [-2370, -910.4, -1769], [-2371, -910.4, -1778]],
+    [[-2415, -905.9, -1761], [-2408, -906.8, -1760], [-2396, -910.4, -1748], [-2386, -910.4, -1748], [-2376, -910.4, -1753], [-2368, -910.4, -1762]],
+    [[-2391, -910.4, -1757], [-2383, -910.4, -1762], [-2376, -910.4, -1774], [-2374, -910.4, -1786], [-2370, -908.5, -1790], [-2368, -910.4, -1748]],
+]
+
+
+def ambushers(n):
+    return sp(17954, 's426_wave%d' % n, spots=AMBUSH[n - 1], aggro=True)
+
+
 STAGES[426] = {
     'name': 'Breach of Protocol', 'rally': 1776,
     'triggers': [
-        tr('ayita', 'start', [npc(56411, 's426_ayita', 13109, dx=4, dz=-4)]),
+        tr('ayita', 'start', [npc(56411, 's426_ayita', 13109, yaw=227.1, keep_height=True)]),
         tr('ambush', 'done:207', [
-            sp(48373, 's426_boss', wl=13109, dx=-14, dz=-14, aggro=True),
-            sp(17954, 's426_ambush', wl=13109, dx=-12, dz=-12, n=4, ring=10, aggro=True),
+            sp(48373, 's426_boss', at=[-2396.5, A(13109)[1], -1781.5], yaw=227.1, keep_height=True, passive=True, stationary=True, invulnerable=True),
+            ambushers(1),
         ]),
+        *[tr('wave%d' % n, 'cleared:s426_wave%d' % (n - 1), [ambushers(n)]) for n in (2, 3, 4)],
+        tr('ambusher_down', 'killed:17954', [adv(1767)], repeat=True),
+        tr('duel', 'cleared:s426_wave4', [{'engage': 's426_boss'}]),
         tr('boss_down', 'cleared:s426_boss', [adv(1767)]),
         tr('boss_left', 'signal:arsenax_left', [adv(1767)]),
-        tr('adds_down', 'cleared:s426_ambush', [adv(1767)]),
     ],
 }
-DEFS[426] = {'sequence': [[207], [1767]], 'counts': {'1767': 2}, 'credit': {}}
-BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109) then 1767 (survive the ambush; flag 0x10) (derived). "Survive an ambush and fight Arsenax Severus until he leaves" (' + GS + ') against "Kill Arsenax Severus (60k health) and the group '
-              'of adds (Dominion Ambushers 8k health) ... dispel his buffs for easy kill" (' + ML + '): the sources disagree, so he can be killed and he also leaves at 20% health (guess); the objective (count 2: him gone or down and the ambushers down) needs both. '
-              'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33; map point (-2368, -1747) next to WL13109). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
+DEFS[426] = {'sequence': [[207], [1767]], 'counts': {'1767': 25}, 'credit': {}}
+BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109: on the steps of the mill, looking out) then 1767 (survive the ambush; flag 0x10) (derived). '
+              'Two retail videos (reference): the tracker counts "[25 remaining] Survive the Ambush" (https://www.youtube.com/watch?v=B48tvnxukb0&t=352s); Arsenax Severus stands at the mill\'s door beside Ayita, untouched, until '
+              'one remains (t=372s, t=376s; also https://www.youtube.com/watch?v=fU8VxLH47Ag&t=975s): 24 Dominion Ambushers and him; at half his health he is immune, says that they win this round and is gone (26.7k of 58.9k when it shows, B48tvnxukb0 t=395s). '
+              'The ambushers come from where the archived Jabbithole database saw them, outside the mill (reference); that they come in four waves of six, the next when one is down, is a guess (about six are seen at once, t=366s). '
+              'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
 
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
 # The four Basement Entrances: the map has a leaning door of its own at each (reference: the archived Jabbithole database saw ours at the same
@@ -541,21 +559,30 @@ BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Secu
               '42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: "[42 remaining] Scan Fleeing Farmers", https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
 
 # 430 Raid Warning --------------------------------------------------------------------------------------------------------------------------
-SKIFFS = [(1814, 2161, 50448, 13130, 2148), (1815, 2162, 50449, 13111, 2149), (1816, 2163, 50450, 38895, 2150)]
+RW_VIDEO = 'https://www.youtube.com/watch?v=sJxeHRUsXWs'
+# (disarm, attackers, skiff, its place, the three places on the terrain round the attackers' WorldLocation2)
+SKIFFS = [(1814, 2161, 50448, 13130, [[-2279.16, -925.88, -1360.18], [-2276.66, -926.25, -1358.18], [-2281.66, -925.5, -1358.18]]),
+          (1815, 2162, 50449, 13111, [[-2503.16, -928.88, -1427.4], [-2500.66, -929.0, -1425.4], [-2505.66, -929.0, -1425.4]]),
+          (1816, 2163, 50450, 38895, [[-2298.33, -926.25, -1284.76], [-2295.83, -926.13, -1282.76], [-2300.83, -926.13, -1282.76]])]
+# Who comes goes by which skiff it is, the first, second or third, not by the place.
+ATTACKERS = [[18516, 18517, 18517], [17949, 49118, 49118], [17949, 17949, 17949]]
 s430 = [tr('vesna', 'start', [npc(17778, 's430_vesna', 38898, dx=3, dz=3), npc(48534, 's430_skiff', 38898, dx=-4, dz=4)])]
-for disarm, attack, skiff, wl, wait in SKIFFS:
+for disarm, attack, skiff, wl, places in SKIFFS:
     s430 += [
-        tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0)]),
-        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, spots=ring(wl, 3, 8, 14, -14), aggro=True)]),
-        tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}]),
+        tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0, keep_height=True)]),
+        tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}, {'activate': attack}, {'signal': 'attack_%d' % attack, 'in_turn': 'attack'}]),
     ]
+    s430 += [tr('attack_%d_%d' % (attack, n + 1), 'signal:attack_%d_%d' % (attack, n + 1), [sp(who, 's430_attack_%d' % attack, spots=places, aggro=True)])
+             for n, who in enumerate(ATTACKERS)]
 STAGES[430] = {'name': 'Raid Warning', 'rally': 1776, 'triggers': s430}
-DEFS[430] = {'sequence': [[205], [1814, 2161], [2148], [1815, 2162], [2149], [1816, 2163], [2150], [2169]],
-             'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3, '2150': 0},
-             'credit': {'2161': {'kill': [49118, 50378]}, '2162': {'kill': [49118, 50378]}, '2163': {'kill': [49118, 50378]}}}
+DEFS[430] = {'sequence': [[205], [1814, 1815, 1816, 2161, 2162, 2163], [2169]], 'script_activates': [2161, 2162, 2163],
+             'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3},
+             'credit': {str(attack): {'kill': [17949, 18516, 18517, 49118]} for _, attack, _, _, _ in SKIFFS}}
 BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort\'s team", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), '
-              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each), 2148-2150 (three more 18 s waits) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
-              'The memory game is the client\'s (Disarming (CSI) 48637). The order puts each wait after its skiff (guess: nothing says where the four waits come); three attackers come for each skiff (guess).')
+              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
+              'The memory game is the client\'s (Disarming (CSI) 48637). All three skiffs are open at once, in any order, each with its three attackers when it is disarmed and no wait between (retail video: ' + RW_VIDEO + '&t=850s, t=934: reference), so the client\'s three further 18 s waits 2148-2150 stay unused. '
+              'The attackers go by the order: a Dominion Tracker 18516 and two Tracking Lizards 18517 first (t=940), an Engineering Officer 17949 and two Guardbots 49118 second (t=996), Engineering Officers last (t=1030: two are seen, the third is a guess); '
+              'the archived Jabbithole database saw each kind at more than one of the places (reference). They stand at the three WorldLocation2 of their objectives (derived), 2 to 3 m apart (guess).')
 
 # 431 The Underground ---------------------------------------------------------------------------------------------------------------------------
 BUNKER, DISK = 40635, 13112   # the two ends of the tunnel: the Bunker Door and the Datadisk
@@ -670,30 +697,47 @@ BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 
 
 # 433 Priority Target -------------------------------------------------------------------------------------------------------------------------------
 CHURCH, RALLY433 = 45046, 45894
-SYSTEMS = (40077, 40078, 40079)
+# The Security Controls are furniture of the buildings: two desks of the Town Hall and a control panel of the barracks, each a prop of the building's
+# layout (derived: the client's own map; the prop is (its id in the layout << 32) | the building's id on the map). The unit takes the prop's place and turn
+# (the client draws a unit turned by half a turn). (prop, position, yaw, pitch, the two guards beside it)
+SYSTEMS = [((50 << 32) | 5295088, [-2522.85, -879.81, -1832.79], 128.5, None, [[-2518.5, -879.75, -1825.5], [-2521.5, -879.75, -1828.5]]),
+           ((96 << 32) | 5295088, [-2493.47, -881.09, -1797.67], -140.3, None, [[-2498.5, -881.06, -1800.5], [-2494.5, -881.06, -1804.5]]),
+           ((189 << 32) | 5295788, [-2360.01, -863.37, -1974.16], 87.4, 38.1, [[-2365.5, -864.29, -1973.5], [-2370.5, -864.29, -1968.5]])]
+# The open front of the church, 10 m wide between its two pillars (derived: the client's own map); the force field is 25 m wide.
+CHURCH_FRONT, CHURCH_FRONT_YAW = [-2311.3, -868.35, -1881.4], 69.0
 STAGES[433] = {
     'name': 'Priority Target', 'rally': None,
     'triggers': [
         tr('systems', 'start', [
-            *[npc(49485, 's433_systems', wl) for wl in SYSTEMS],
-            *[sp([17932, 52719], 's433_watch', wl=wl, n=1, ring=4) for wl in SYSTEMS],
+            *[sp(49485, 's433_systems', at=at, yaw=yaw, prop=prop, keep_height=True, no_attack=True, **dict(PROP, **({'pitch': pitch} if pitch else {}))) for prop, at, yaw, pitch, _ in SYSTEMS],
+            *[sp(17745, 's433_watch', spots=guards) for *_, guards in SYSTEMS],
             sp([17733, 17734, 17735, 17736, 17737, 17738], 's433_crowd', spots=ring(RALLY433, 6, 9, -20, 20), passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(27205, 's433_door', at=CHURCH_FRONT, yaw=CHURCH_FRONT_YAW, keep_height=True, type=11, no_attack=True, **PROP),
+        ]),
+        tr('open', 'done:1969', [
+            {'despawn': 's433_door'},
+            sp(32047, 's433_rebel', at=[-2322.7, -868.59, -1887.0], yaw=69.0, no_attack=True, **PROP),
         ]),
         tr('arsenax', 'done:780', [
             sp(17928, 's433_boss', wl=CHURCH, dx=0, dz=0, faction=219, passive=True, stationary=True, invulnerable=True),
-            npc(27205, 's433_door', CHURCH, dx=0, dz=-12),
         ]),
-        tr('hostile', 'done:2177', [
+        tr('guards', 'done:2177', [
+            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=1, ring=6, aggro=True),
+        ]),
+        tr('hostile', 'cleared:s433_guard', [
+            adv(196, 2),
             {'faction': 's433_boss', 'to': 1452},
-            {'flags': 's433_boss', 'set': {'passive': False, 'stationary': False, 'invulnerable': False}},
-            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=2, ring=6, aggro=True),
+            {'engage': 's433_boss'},
         ]),
     ],
 }
-DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 1}, 'credit': {'196': {'kill': [17928]}}}
+DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 3}, 'credit': {'196': {'kill': [17928]}}}
 BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assassinate"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: "Listen to Arsenax Severus") and 196 (assassinate him; flag 0x10) (derived). '
-              '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). The Shatterforce Vanguards ("Hide in Crowds - PE433") have 15,880 health and stand at (-2304, -1873) '
-              '(reference, ' + JH + 'shatterforce-vanguard-33). The three systems stand at WL40077, WL40078 and WL40079, where the archived Jabbithole database saw the Security Controls (reference), each with two Vanguards (guess); Arsenax stands in the church friendly until he has spoken (his table faction is 219) and then turns on the group (guess).')
+              '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). '
+              'The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client\'s map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (' + RW_VIDEO + '&t=1144s, t=1165, t=1220: reference). '
+              'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off: "Interior Force Field Generators: DISABLED" (t=1228: reference). '
+              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). '
+              'A Hycrest Rebel 32047 waits before the church (t=1322: reference).')
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
 CONTROLS, SQUARE, FIND, FERAAKH = 38945, 38946, 38947, 39437
@@ -784,16 +828,18 @@ SAID = {  # stage -> trigger -> what it says besides what it does
     # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=97s (Millithea), t=214s (Prema), t=216s (Ayita)
     420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), dict(call(444044, AYITA, 2500), after_stage=True)]},
     425: {'blimp': [call(456354, LYSION)], 'overload': [call(456355, LYSION)]},
-    426: {'ambush': [say(466975, 48373, 1200)]},
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=338s (Ayita, Arsenax), t=366s, t=395s
+    426: {'ambush': [say(458771, 56411, 300), say(458781, 48373, 2500)], 'duel': [say(458676, 48373, 300)],
+          'boss_left': [say(440673, 48373, 200), dict(call(458881, AYITA, 6000), after_stage=True)]},
     427: {'perpetrators': [say([465496, 465498], 27148, 1500), say([465499, 465501], 27148, 9000)]},
     428: {'parts': [call(457990, LYSION, 1000), call(457991, LYSION, 9000)], 'ammo': [say(464275, 21647, 500)]},
     429: {'reinforcements': [say([466689, 466691, 466692, 466693], [48434, 50805], 2000), say([466690, 466694, 466698], [48434, 50805], 8000),
                       say([466695, 466696, 466697], [48434, 50805], 14000)],
           'approved': [say(466812, [48434, 50805], 500), say(466815, [48434, 50805], 7000)]},
     430: {'vesna': [call(458084, LYSION, 8000)],
-          'attack_2161': [call(459342, VESNA, 500), say(463564, 49118, 3000)],
-          'skiff_1815': [call(459345, VESNA, 500)],
-          'attack_2162': [say(463565, 49118, 3000)], 'attack_2163': [say(463566, 49118, 3000)]},
+          # (what Vesna says goes by the first skiff and the first group that is down, wherever it is)
+          **{'left_%d' % d: [{'signal': 'skiff', 'in_turn': 'skiff'}] for d, *_ in SKIFFS},
+          **{'attack_%d_2' % a: [say([463564, 463566], 49118, 3000)] for _, a, *_ in SKIFFS}, **{'attack_%d_3' % a: [say(463565, 17949, 3000)] for _, a, *_ in SKIFFS}},
     431: {'cellar': [call(464269, LYSION, 9000)], 'agents': [call(464392, LYSION, 500)]},
     # reference: https://www.youtube.com/watch?v=B48tvnxukb0 (t=526 in the house, 550 the train, 672 the lever, 686 planted, 696 the blast, 706 to 716
     # the Battlecruiser, 762 to 845 its strikes); which of Arsenax's cries comes when is ours
@@ -802,8 +848,17 @@ SAID = {  # stage -> trigger -> what it says besides what it does
           'boss': [call(461080, AYITA, 500), *[call([461056, 461057, 461058, 461059, 461060, 461061, 461062], ARSENAX, ms) for ms in (7000, 15000, 29000, 55000, 75000, 90000)]]},
 }
 SPOKEN = {  # triggers that only speak
-    430: [tr('trackers', 'done:205', [say(458086, VESNA, 500), say(458096, VESNA, 7500)])],
-    433: [tr('speech', 'active:2177', [say(465698, ARSENAX, 500), say(465699, ARSENAX, 7500), say(466029, ARSENAX, 14500)])],
+    430: [tr('trackers', 'done:205', [say(458086, VESNA, 500), say(458096, VESNA, 7500)]),
+          # reference: https://www.youtube.com/watch?v=sJxeHRUsXWs&t=934s, t=958s
+          tr('first_skiff', 'signal:skiff_1', [call(459342, VESNA, 500)]), tr('first_down', 'signal:down_1', [call(459345, VESNA, 2000)]),
+          *[tr('down_%d' % a, 'done:%d' % a, [{'signal': 'down', 'in_turn': 'down'}]) for _, a, *_ in SKIFFS]],
+    # reference: https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1147s (the controls, in the order they are switched off), t=1224s (Vesna), t=1322s (the
+    # rebel), t=1350s (Arsenax); that Vesna reports the controls is a guess
+    433: [tr('briefing', 'start', [call(466372, VESNA, 3000)]),
+          *[tr('control_%d' % n, 'count:1969:%d' % n, [call(line, VESNA, 300)]) for n, line in ((1, 466373), (2, 466374))],
+          tr('control_3', 'done:1969', [call(466382, VESNA, 300), call(466383, VESNA, 5000)]),
+          tr('go', 'done:780', [say(285062, 32047, 500)]),
+          tr('speech', 'active:2177', [say(465698, ARSENAX, 500), say(465699, ARSENAX, 7500), say(466029, ARSENAX, 14500)])],
 }
 for ev, by_trigger in SAID.items():
     for tid, lines in by_trigger.items():
@@ -967,11 +1022,11 @@ def arsenax(eid, creature, flee):
     phases = [ph(1, 100, 'reference', 'one phase: his abilities from the page, the mines and (in Priority Target) the Vanguards it comes with (%s; %s)' % (ML, GS))]
     on_death = [signal('arsenax_down'), {'despawn': 'mines'}]
     if flee:
-        phases.append(ph(2, 20, 'guess (GameSkinny: "fight Arsenax Severus until he leaves"; Wildstar Life: kill him)', 'at 20% he yells and leaves: untouchable, the map script is told; the objective counts him gone',
+        phases.append(ph(2, 50, 'reference (https://www.youtube.com/watch?v=B48tvnxukb0&t=395s: immune at 26.7k of 58.9k) / guess (exactly half)', 'at half his health he says so and leaves: untouchable, the map script is told; the objective counts him gone',
                          on_enter=[{'flags': {'invulnerable': True, 'passive': True}}, signal('arsenax_left'), {'despawn': 'mines'}, {'set_phase_after': 2500, 'phase': 3}]))
         phases.append(ph(3, 0, 'guess', 'gone', on_enter=[{'despawn': 'self'}]))
     return encounter(eid, 'Arsenax Severus' + (' (Breach of Protocol)' if flee else ' (Priority Target)'), creature,
-                     'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at 20%' if flee else 'End boss "End Boss - Hycrest Adventure"'),
+                     'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at half his health' if flee else 'End boss "End Boss - Hycrest Adventure"'),
                      boss_script(None, 'derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage)',
                                  'Health: ' + HEALTH % 58900 + '. ' + SEV + '. "Avoid his AOE telegraphs and kill the mobs he summons" (%s). Damage scale %s as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
                                  enc_common([65950, 65951], abilities, phases, on_death=on_death, on_reset=[{'despawn': 'mines'}])),
@@ -1156,9 +1211,6 @@ ON_THE_FLOOR = {
     '425/cells/s425_farmers/0': [[-2668.03, -880.88, -1769.21], [-2671.03, -880.88, -1766.21], [-2674.03, -880.88, -1769.21], [-2669.7, -880.88, -1773.0]],
     '425/freed/s425_rebels/1': [[-2668.03, -880.88, -1769.21], [-2671.0, -880.87, -1765.9], [-2673.46, -880.88, -1767.45], [-2673.46, -880.88, -1770.97],
         [-2670.1, -880.88, -1772.6]],
-    '426/ayita/s426_ayita/0': [[-2394.8, -906.39, -1783.3]],
-    '426/ambush/s426_ambush/1': [[-2401.3, -907.26, -1791.6], [-2411.3, -906.1, -1781.6], [-2420.4, -907.52, -1791.1], [-2411.3, -907.27, -1801.6]],
-    '426/ambush/s426_boss/0': [[-2413.3, -908.1, -1793.6]],
     '427/farmer/s427_farmer/0': [[-2482.4, -928.21, -1800.0]],
     '428/run/s428_mines/0': [[-2502.0, -929.25, -1244.9]],
     '428/run/s428_mines/1': [[-2511.3, -929.12, -1224.7]],
@@ -1170,9 +1222,7 @@ ON_THE_FLOOR = {
     '430/vesna/s430_skiff/1': [[-2529.2, -925.82, -1189.8]],
     '430/vesna/s430_vesna/0': [[-2523.0, -925.82, -1191.2]],
     '430/skiff_1814/s430_skiff_1814/0': [[-2268.9, -924.81, -1379.0]],
-    '433/systems/s433_watch/4': [[-2490.9, -881.06, -1799.3], [-2498.06, -881.07, -1798.82]],
-    '433/systems/s433_watch/5': [[-2363.5, -864.29, -1978.0], [-2365.8, -864.29, -1976.5]],
-    '433/hostile/s433_guard/2': [[-2269.8, -868.64, -1877.0], [-2273.33, -868.61, -1875.36], [-2280.2, -868.64, -1880.9], [-2276.5, -868.64, -1877.5]],
+    '433/guards/s433_guard/0': [[-2280.2, -868.64, -1880.9], [-2269.8, -868.64, -1877.0]],
     '433/systems/s433_crowd/6': [[-2281.55, -872.25, -1916.19], [-2286.05, -872.25, -1908.4], [-2294.8, -872.25, -1908.0], [-2299.55, -872.25, -1916.19],
         [-2295.05, -872.38, -1923.98], [-2286.05, -872.13, -1923.98]],
     '434/w2/s434_w2/2': [[-2614.8, -881.0, -1769.1]],
@@ -1402,8 +1452,13 @@ def population():
         out.append(spawn_entry('hyc-map-%03d' % (n + 1), CITIZENS[i % len(CITIZENS)], 'Hycrest Citizen', list(place), yaw,
                                seen + 'which of the rows of that name it is' + (', that it sits (the video shows citizens sitting on the square)' if sits else '') + ' and its facing: guess',
                                role='npc', phase=0, **({'stand_state': 1} if sits else {})))
-    # 005 would stand where All Aboard's last fight is
-    return [s for s in out if s['id'] != 'hyc-map-005']
+    return [s for s in out if s['id'] not in IN_THE_WAY]
+
+
+# Within 18 m of a stage's own enemies (12 m of its props): All Aboard's last fight (005), Breach of Protocol's ambushers (010, 029), the
+# attackers of Raid Warning (001, 015, and 067, whose line of sightings is where
+# they stand) and Priority Target's guards (039, 069, 074) and force field (044).
+IN_THE_WAY = {'hyc-map-%03d' % n for n in (1, 5, 10, 15, 29, 39, 44, 67, 69, 74)}
 
 
 # All Aboard's train runs down the road over Miller's Hill, on which a Suppressionbot walks and a Tracking Lizard stands (client test: they went through each
@@ -1440,7 +1495,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only'):
+        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only', 'script_activates'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):
