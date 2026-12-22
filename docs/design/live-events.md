@@ -223,7 +223,7 @@ Two things belong to a plug's row and hold only while the plug is there:
 When a plug with its own ground goes, whoever stands on that ground falls onto the city's. Nobody is moved, and the fall costs no
 health: for five seconds none counts for whoever is in the plug's rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who
 logged out up there and comes back after the event falls as from any height: the first 15 m cost nothing, each metre more 2.5 % of
-the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets higher than 13.4 m over the city's ground; with a double
+the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets higher than 13.9 m over the city's ground; with a double
 jump at most 19.7 m (2296), which costs 12 %.
 
 Fourteen districts wait for one of two things. A prop of the plug hangs in sight over the city's ground (its own ground buries units
