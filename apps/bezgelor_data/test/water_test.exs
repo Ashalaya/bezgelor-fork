@@ -15,11 +15,6 @@ defmodule BezgelorData.WaterTest do
   # One area (the world's origin) whose cell (0, 0) holds `surfaces`, each the heights of the corners
   # {0, 0}, {32, 0}, {0, 32} and {32, 32} of a square of two triangles.
   defp write_map(map, surfaces) do
-    File.mkdir_p!(@tmp)
-    grid_at = 8 + 128 * 128 * 4
-    cell_at = grid_at + 256 * 4
-    index = 64 * 128 + 64
-
     vertices =
       for heights <- surfaces,
           {y, {x, z}} <- Enum.zip(heights, [{0, 0}, {32, 0}, {0, 32}, {32, 32}]),
@@ -32,6 +27,16 @@ defmodule BezgelorData.WaterTest do
           into: <<>>,
           do: <<n * 4 + i::little-16>>
 
+    write_cell(map, vertices, triangles)
+  end
+
+  # The same area with a cell (0, 0) of these vertices (12 bytes each) and triangles (6 bytes each).
+  defp write_cell(map, vertices, triangles) do
+    File.mkdir_p!(@tmp)
+    grid_at = 8 + 128 * 128 * 4
+    cell_at = grid_at + 256 * 4
+    index = 64 * 128 + 64
+
     File.write!(Path.join(@tmp, map <> ".bzw"), [
       "BZWT",
       <<1::little-32>>,
@@ -40,10 +45,32 @@ defmodule BezgelorData.WaterTest do
       :binary.copy(<<0::32>>, 128 * 128 - index - 1),
       <<cell_at::little-32>>,
       :binary.copy(<<0::32>>, 255),
-      <<length(surfaces) * 4::little-16, length(surfaces) * 2::little-16>>,
+      <<div(byte_size(vertices), 12)::little-16, div(byte_size(triangles), 6)::little-16>>,
       vertices,
       triangles
     ])
+  end
+
+  # A cell of `side` x `side` x 2 triangles whose surface is at height(x, z) in its corners.
+  defp write_mesh(map, side, height) do
+    step = 32 / side
+
+    vertices =
+      for z <- 0..side, x <- 0..side, into: <<>> do
+        y = height.(x * step, z * step)
+        <<x * step::little-float-32, y::little-float-32, z * step::little-float-32>>
+      end
+
+    triangles =
+      for z <- 0..(side - 1), x <- 0..(side - 1), into: <<>> do
+        n = z * (side + 1) + x
+
+        for i <- [n, n + 1, n + side + 1, n + 1, n + side + 2, n + side + 1],
+            into: <<>>,
+            do: <<i::little-16>>
+      end
+
+    write_cell(map, vertices, triangles)
   end
 
   defp use_tmp do
@@ -83,6 +110,35 @@ defmodule BezgelorData.WaterTest do
       write_map("Cave", [[0.0, 0.0, 0.0, 0.0], [-50.0, -50.0, -50.0, -50.0]])
       assert Water.map_depth("Cave", {10.0, -51.0, 10.0}) == {:ok, 1.0}
       assert Water.map_depth("Cave", {10.0, -40.0, 10.0}) == {:ok, 40.0}
+    end
+
+    test "a finely cut surface answers everywhere, on the edges of its triangles and squares too" do
+      # 7 x 7 squares (98 triangles) do not line up with the index's squares of 2 m; 40 x 40 do not either.
+      for side <- [7, 16, 40] do
+        write_mesh("Mesh#{side}", side, fn x, z -> x + 2 * z end)
+
+        for x <- [0.0, 0.01, 1.99, 2.0, 7.3, 15.999, 16.0, 31.99],
+            z <- [0.0, 0.01, 2.0, 4.571428, 9.6, 24.0, 31.99] do
+          assert [_ | _] = heights = Water.surfaces("Mesh#{side}", x, z), "#{side}: #{x}, #{z}"
+          for height <- heights, do: assert_in_delta(height, x + 2 * z, 1.0e-3)
+        end
+      end
+    end
+
+    test "a cell is read once, and again when its file is replaced" do
+      write_map("Pool", [[-10.0, -10.0, -10.0, -10.0]])
+      assert Water.surfaces("Pool", 5.0, 20.0) |> Enum.uniq() == [-10.0]
+      path = Path.join(@tmp, "Pool.bzw")
+      %{size: size, mtime: mtime} = File.stat!(path, time: :posix)
+
+      # The same size and time: the file is not opened again.
+      File.write!(path, :binary.copy(<<0>>, size))
+      File.touch!(path, mtime)
+      assert Water.surfaces("Pool", 5.0, 20.0) |> Enum.uniq() == [-10.0]
+
+      write_map("Pool", [[-20.0, -20.0, -20.0, -20.0]])
+      File.touch!(path, mtime + 60)
+      assert Water.surfaces("Pool", 5.0, 20.0) |> Enum.uniq() == [-20.0]
     end
 
     test "no water there, no file, or a file cut short is unknown" do
