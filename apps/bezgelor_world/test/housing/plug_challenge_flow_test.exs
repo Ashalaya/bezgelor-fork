@@ -149,6 +149,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   setup_all do
     :ok = BezgelorWorld.Challenge.warm()
     _ = BezgelorWorld.Quest.TagAuras.givers()
+    # As the server does when it starts: left to the zone's first ground cast, it held the zone for seconds.
+    _ = BezgelorWorld.Faction.warm()
     :ok
   end
 
