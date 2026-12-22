@@ -80,6 +80,17 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
   end
 
   describe "Soldier holdouts" do
+    test "an attacker with several points gets one of them, no two of a wave the same while there are enough" do
+      points = [{1.0, 1.0}, {2.0, 2.0}, {3.0, 0.0, 3.0}]
+      draws = for _ <- 1..200, do: Holdout.draw_points([{7, {:any, points}}, {8, {:any, points}}])
+      for [{7, one}, {8, other}] <- draws, do: assert(one != other and one in points and other in points)
+      assert draws |> Enum.map(fn [{_, one}, _] -> one end) |> Enum.uniq() |> length() == 3
+
+      # (more attackers than points: shared, none left out)
+      assert length(Holdout.draw_points(for _ <- 1..5, do: {7, {:any, Enum.take(points, 2)}})) == 5
+      assert Holdout.draw_points([{1, nil}, {2, {1.0, 2.0}}]) == [{1, nil}, {2, {1.0, 2.0}}]
+    end
+
     test "the Northern Wilds holdouts have beacons and waves; the last has the boss" do
       plan = PathData.holdout(156)
       assert plan.event == 2 and plan.type == 0
