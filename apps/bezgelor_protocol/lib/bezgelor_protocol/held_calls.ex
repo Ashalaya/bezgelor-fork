@@ -16,20 +16,26 @@ defmodule BezgelorProtocol.HeldCalls do
 
   So, after an in-world teleport (`start/2`), the calls the connection is asked to send wait until
   the client reports the zone the server has it in (ClientZoneChange, `zone_reported/2`), or until
-  `hold_ms/0` has passed (a teleport that leaves the client's zone as it was gets no report). The
-  hold is ours, docs/design/designed-values.md ("Communicator"). A designed call's Mentioned
+  `hold_ms/0` has passed (a teleport that leaves the client's zone as it was gets no report). What is
+  asked for within `hold_ms/0` of the teleport is held, and the release timer runs from the first one
+  held: without a report the held ones go up to twice `hold_ms/0` after the teleport. The hold is
+  ours, docs/design/designed-values.md ("Communicator"). A designed call's Mentioned
   ServerQuestStateChange waits with them (`hold/4`).
 
   A world entry (`BezgelorProtocol.Handler.WorldEntryHandler`) starts the same hold: the zone rings its
   calls while the entry is handled (`BezgelorProtocol.WorldZone.entry_complete/1`), and a call that reached
   the client as it settled in ran the Datachron's handler past the client's limit (1.2.1).
 
-  A quest's messages keep their order. A player can take a call's quest while its Mentioned state is
-  held; Accepted is not held, so the client got Accepted first and Mentioned after it. Mentioned takes a
-  quest out of the client's active quests (0x5fbdc0, case 5), and the next ServerQuestObjectiveUpdate
-  for a quest that is not among them fails with 0xA00B0001 (0x5fb830), which returns the player to the
-  login screen: at the last boss of a dungeon, for a quest taken on the way in. So the held states of a
-  quest go out before anything newer about it (`earlier/3`).
+  A quest's messages keep their order. The client rings most calls itself, a dungeon's own as soon as its
+  world is up, and reports it (ClientCommunicatorAction). Reported before ClientEnteredWorld
+  (`BezgelorWorld.Quest.EarlyCalls`), its Mentioned state goes out with the world entry's reply, never
+  held; reported just after, it comes from the zone instance and is held. The call is on the player's
+  screen either way, so a player can take its quest while the state is held. Accepted is not held, so
+  the client got Accepted first and Mentioned after it. Mentioned takes a quest out of the client's
+  active quests (0x5fbdc0, case 5), and the next ServerQuestObjectiveUpdate for a quest that is not
+  among them fails with 0xA00B0001 (0x5fb830), which returns the player to the login screen: at the
+  last boss of a dungeon, for a quest taken on the way in. So the held states of a quest go out before
+  anything newer about it (`earlier/3`).
   """
 
   alias BezgelorProtocol.PacketReader
@@ -43,8 +49,8 @@ defmodule BezgelorProtocol.HeldCalls do
   @started [1, 2]
 
   @doc """
-  How long calls wait for the client's zone report after an in-world teleport, at most (ms;
-  `config :bezgelor_world, :relocate_call_hold_ms`).
+  How long after an in-world teleport or a world entry calls are held, and how long the first one held
+  then waits for the client's zone report, at most (ms; `config :bezgelor_world, :relocate_call_hold_ms`).
   """
   @spec hold_ms() :: non_neg_integer()
   def hold_ms, do: Application.get_env(:bezgelor_world, :relocate_call_hold_ms, 5_000)
