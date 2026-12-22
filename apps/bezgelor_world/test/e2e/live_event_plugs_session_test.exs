@@ -12,9 +12,11 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
   @moduletag timeout: 900_000
 
+  @capitals [51, 22]
   @thayd {51, 4408, {3717.6, -837.912, -1638.79}}
   @illium "!teleport coordinates -3485 -884 -991 22"
   @back "!teleport coordinates 3717 -837 -1638 51"
@@ -47,7 +49,15 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
       end
 
       for i <- Instances.list(), do: Instances.force_reset(i.key)
+      for world <- @capitals, do: InstanceSupervisor.stop_instance(world, 1)
     end)
+
+    # A capital holds thousands of units: on a busy machine its load outlasts the call the first
+    # login makes into it, so both stand before anybody comes.
+    for world <- @capitals do
+      {:ok, pid} = InstanceSupervisor.get_or_start_instance(world, 1)
+      :sys.get_state(pid, 300_000)
+    end
 
     put_rows(%{
       "winterfest" => [
