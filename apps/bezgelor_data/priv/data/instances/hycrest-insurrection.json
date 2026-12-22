@@ -8559,39 +8559,34 @@
         "no_attack": true,
         "spots": [
          [
-          -2479.8,
-          -927.21,
-          -1434.7
-         ]
-        ]
-       },
-       {
-        "spawn": 50713,
-        "group": "s422_rebels",
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true,
-        "spots": [
+          -2479.5,
+          -925.46,
+          -1439.5
+         ],
          [
-          -2268.9,
-          -924.81,
-          -1375.0
-         ]
-        ]
-       },
-       {
-        "spawn": 50713,
-        "group": "s422_rebels",
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "no_attack": true,
-        "spots": [
+          -2488.5,
+          -925.2,
+          -1442.5
+         ],
          [
           -2289.4,
           -922.53,
           -1262.4
+         ],
+         [
+          -2281.5,
+          -922.71,
+          -1263.3
+         ],
+         [
+          -2447.5,
+          -924.7,
+          -1224.5
+         ],
+         [
+          -2436.5,
+          -924.56,
+          -1222.5
          ]
         ]
        },
@@ -8713,7 +8708,8 @@
       ],
       "repeat": true,
       "needs": "carrying",
-      "clears": "carrying"
+      "clears": "carrying",
+      "reach": 5.0
      }
     ]
    },
@@ -8978,7 +8974,8 @@
          ]
         ]
        }
-      ]
+      ],
+      "reach": 5.0
      },
      {
       "id": "thatcher_home",
@@ -9224,7 +9221,8 @@
          ]
         ]
        }
-      ]
+      ],
+      "reach": 5.0
      },
      {
       "id": "bell_home",
@@ -9438,7 +9436,8 @@
          ]
         ]
        }
-      ]
+      ],
+      "reach": 5.0
      },
      {
       "id": "miller_home",
@@ -10886,7 +10885,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 5.0
      },
      {
       "id": "scan2",
@@ -10897,7 +10897,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 5.0
      },
      {
       "id": "approved",
@@ -12667,7 +12668,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "incite2",
@@ -12679,7 +12681,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "incite3",
@@ -12691,7 +12694,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "incite4",
@@ -12703,7 +12707,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "incite5",
@@ -12715,7 +12720,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "incite6",
@@ -12727,7 +12733,8 @@
        }
       ],
       "repeat": true,
-      "despawn": true
+      "despawn": true,
+      "reach": 3.0
      },
      {
       "id": "fire",
