@@ -80,7 +80,11 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
         for s <- data_file("designed_live_event_spawns.json")["events"]["supermall"]["spawns"],
             do: {s["world_id"], s["creature_id"], s["world_location_id"], s["position"]}
 
-      assert Enum.map(units, &elem(&1, 1)) |> Enum.sort() == [@illium_teleporter, @thayd_teleporter]
+      assert Enum.map(units, &elem(&1, 1)) |> Enum.sort() == [
+               @illium_teleporter,
+               @thayd_teleporter
+             ]
+
       assert Enum.sort(units) == Enum.sort(entrances)
     end
 
