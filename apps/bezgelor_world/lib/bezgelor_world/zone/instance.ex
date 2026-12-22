@@ -8182,16 +8182,19 @@ defmodule BezgelorWorld.Zone.Instance do
       %{delay_death: d} = aura ->
         # The aura's caster casts the spell on the saved player (a Medic's Mending Probes
         # casts its heal on the ally), and the combat log names the saved player.
+        request = %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false}
+
         state =
-          if d.spell4_id > 0,
-            do:
-              cast_for(
-                state,
-                aura.caster_guid,
-                %{spell4_id: d.spell4_id, target_id: guid, user_initiated: false},
-                now
-              ),
-            else: state
+          cond do
+            d.spell4_id <= 0 ->
+              state
+
+            d.mode == 2 and d.hold_ms <= 0 and aura.caster_guid == guid ->
+              last_cast(state, guid, request, now)
+
+            true ->
+              cast_for(state, aura.caster_guid, request, now)
+          end
 
         send_packet_to_players(state, %BezgelorProtocol.Packets.World.ServerCombatLog{
           entry:
@@ -8219,6 +8222,27 @@ defmodule BezgelorWorld.Zone.Instance do
             {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
         end
     end
+  end
+
+  # The on-death spell of a player who dies at once (a mode 2 DelayDeath with no hold: Final Salvo 56710). An
+  # instant cast executes on its own message, and the death that follows here ends every cast in progress, so
+  # the spell started and did nothing (GitHub #2911): what is due now executes now. The hit is not taken yet, so
+  # the caster is alive; a pending death meanwhile keeps the spell's own damage from starting another.
+  defp last_cast(state, guid, request, now) do
+    state = put_in(state.player_info[guid][:pending_death], {make_ref(), nil, nil})
+
+    {state, actions} =
+      update_caster_actions(state, guid, fn caster, unit, info ->
+        Caster.cast(caster, SpecHooks.with_tier(request, info), unit, now)
+      end)
+
+    state =
+      for {:schedule, ms, cast_id} when ms <= 0 <- actions || [], reduce: state do
+        state ->
+          update_caster(state, guid, &Caster.execute(&1, cast_id, &2, now, spell_world(state)))
+      end
+
+    update_player_info(state, guid, &Map.delete(&1, :pending_death))
   end
 
   # A zero-health-damage hit may still drain a shield or absorb pool. Count
