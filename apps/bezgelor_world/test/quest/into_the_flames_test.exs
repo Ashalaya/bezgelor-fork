@@ -156,6 +156,11 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
     Prerequisite.met?(@gate, PublicEvents.unit_view(zone, guid(character)))
   end
 
+  defp briefing(state) do
+    event = Instance.scripts(state.session_data.zone_key, :public_events)[161]
+    Enum.find(event.objective_states, &(&1.id == @briefing))
+  end
+
   defp accept(state, character) do
     [board | _] = units(state.session_data.zone_key, @board, marker(23_371), 120.0)
     state = walk(state, character, [board.position])
@@ -199,13 +204,10 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
       # The client is told the briefing is open: it judges the hologram's gate itself.
       assert_receive {:"$gen_cast", {:send_packet, :server_public_event_start, _}}, 5_000
 
-      # Two talks, as when a groupmate was here first. The talk is what the briefing asks for (a TalkTo objective); it
-      # stays open all the same, or the client would close the hand-in window for the whole group.
-      for _ <- 1..2 do
-        Instance.entity_interact(state.session_data.zone_key, guid(character), toric.guid)
-      end
-
-      _ = Instance.info(state.session_data.zone_key)
+      # The talk is what the briefing asks for (a TalkTo objective), so it counts, but the briefing stays open: were it
+      # done, the client would close the hand-in window of the whole group.
+      Instance.entity_interact(state.session_data.zone_key, guid(character), toric.guid)
+      assert %{count: 1, status: :active} = briefing(state)
       assert gate_open?(state, character), "the talk shut the hologram's gate"
 
       Instance.quest_complete(state.session_data.zone_key, guid(character), @quest, 0, false)
