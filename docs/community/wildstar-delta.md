@@ -13,7 +13,7 @@ Of the **28,952** pieces of generated data on this page, **5,363** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,801 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,788 | 33.8% |
 
-Besides the data, 2,733 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 681 of them are guesses or still to be tuned.
+Besides the data, 2,734 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -124,14 +124,14 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 315 | 236 | 28.2% | 44 / 314 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 586 | 2,420 | 941 | 23.8% | 57 / 287 |
-| [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,882 | 36.0% | 46 / 240 |
+| [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,882 | 36.0% | 47 / 241 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 448 | 39 | 1,582 | 76.5% | 25 / 205 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
-| **All** | 5,363 | 13,801 | 9,788 | 33.8% | 681 / 2,733 |
+| **All** | 5,363 | 13,801 | 9,788 | 33.8% | 682 / 2,734 |
 
 ## Combat and classes
 
@@ -414,8 +414,8 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | `teleports[10]` | - | the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it |
 | `teleports[49]` | - | chosen by the project: no table names where the controls land. The Northern Wilds arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Exile Human or Granok starts, by the console to... |
 | `teleports[50]` | - | chosen by the project: no table names where the console lands. The Crimson Isle arrival of the New Player Experience (instances/new-player-experience.json, destinations), where every new Draken or Chua starts, by the console to Levian... |
-| `teleports[53–54, 56, 59–65]` (10) | - | no rule derives the destination (see unknown); to is null, so the server skips the step |
-| `teleports[55]` | - | the destination is read from the next objective's direction entries (see derived); no table names where the panel sends the player |
+| `teleports[53]` | - | Creature2 33884 'Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop' stands 1.1 m from WorldLocation2 25605, the place of the quest's last step 'Leave the Recombination Chamber' (12845). |
+| `teleports[54–56, 59–65]` (10) | - | no rule derives the destination (see unknown); to is null, so the server skips the step |
 | `teleports[91]` | - | WorldLocation2 53094 is in Palaver Point (world 3519 Map\\MordechaiReturns, WorldZone 6016), the zone the step names as its EnterZone data, and 28 m from 53096, the marker of the quest's next step (21479 'Answer the questions on Palaver... |
 | `teleports[92]` | - | The Dominion twin of 75392: the same InstancePortal row (262) and the same step (EnterZone 6016, Palaver Point); the same arrival as 10588's transit, WorldLocation2 53094. |
 
@@ -6245,7 +6245,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-240 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 154 designed with a stated basis, 13 deviations from NexusForever, 27 taken from the client.
+241 entries in the [designed-values register](../design/designed-values.md): 47 guess or to tune, 154 designed with a stated basis, 13 deviations from NexusForever, 27 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6255,7 +6255,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
 | Matching (group finder) and expeditions | 63 | 14 | 38 | 4 | 7 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 22 | 1 | 19 | 0 | 2 |
-| Zone scripting (F3) and encounters | 44 | 7 | 31 | 5 | 1 |
+| Zone scripting (F3) and encounters | 45 | 8 | 31 | 5 | 1 |
 
 The guesses and the values still to tune:
 
@@ -6302,6 +6302,7 @@ The guesses and the values still to tune:
 | Matching (group finder) and expeditions | The Hive Queen casts Creeping Poison (first 4 s, every 14 s, at a random player), Sticky Spit (9 s, 15 s, at her target) and Royal Offense (14 s, 20 s, at he... | designed (to tune) |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | Medals by points, like the other dungeons (`medal: "points"`): thresholds bronze 4250, silver 6750, gold 8350. | designed (to tune with the client's medal window) |
 | Zone scripting (F3) and encounters | Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieve... | guess (the timings and the two shots), NF deviation (the credit) |
+| Zone scripting (F3) and encounters | Calidor's Augmentation (GC065) plays when the Exit Teleporter Panel step of "Blinding Light" (6882, objective 2) is done: ten takes at 0, 4.367, 10.3, 17, 24... | derived (the takes), reference (the trigger, the lines), guess (the moment of the swap; |
 | Zone scripting (F3) and encounters | The Sim-Turrets (73494 Exile lane, 74862 Dominion lane): aggro range 30 m (their Charging telegraph's length), a charge 1 s after aggro and every 10 s (8 s c... | guess |
 | Zone scripting (F3) and encounters | The NPE swordsmen (Virtual Legionnaire 73492 in the Exile lane, Virtual Elite Exile 73473 in the Dominion lane): Rapid Slash (85438) 3 s into the fight and e... | guess |
 | Zone scripting (F3) and encounters | Encounter targets random_player, nearest and farthest search live players within 40 units of the boss | designed, to tune per encounter |
