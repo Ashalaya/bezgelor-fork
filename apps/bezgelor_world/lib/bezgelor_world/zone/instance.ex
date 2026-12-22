@@ -2774,7 +2774,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:use_unit, guid, unit_id, :plain, _client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
-    log_unknown_unit(state, guid, unit_id, :plain)
+    log_press(state, guid, unit_id, :plain)
 
     if hidden_datacube?(state, guid, unit_id) do
       {:noreply, state}
@@ -2807,7 +2807,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # for the client's answer (ServerSpellStart opens its window, Zone.ClientSideInteractions).
   def handle_cast({:use_unit, guid, unit_id, :cast, client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
-    log_unknown_unit(state, guid, unit_id, :cast)
+    log_press(state, guid, unit_id, :cast)
 
     cond do
       hidden_datacube?(state, guid, unit_id) ->
@@ -11948,11 +11948,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # A unit the client pressed that is not in this zone (a client-side prop, a unit that
   # despawned, another instance's guid): nothing can credit it, so the press would otherwise
   # vanish without a trace (the Pilfering Pearls clams, 2026-11-30).
-  defp log_unknown_unit(state, guid, unit_id, mode) do
-    if Creatures.get(state.zone_creatures, unit_id, now()) == nil do
-      Logger.info(
-        "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
-      )
+  # A press of a unit that is there names how the client pressed it: with the unit's spell (`cast`) or
+  # without (`plain`), which take different ways through the server.
+  defp log_press(state, guid, unit_id, mode) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      nil ->
+        Logger.info(
+          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
+        )
+
+      creature ->
+        Logger.info("[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{Map.get(creature, :creature_id)})")
     end
 
     :ok

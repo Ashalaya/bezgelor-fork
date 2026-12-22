@@ -686,6 +686,22 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 429, 2167) == :active and mount_of(zone, player) == nil end, 3_000)
     end
 
+    # (client test: a press of the drive did nothing; whichever way the client presses it, the charge counts)
+    test "All Aboard: a press of the drive without its spell plants the explosives too" do
+      {world, instance} = zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 432)
+      assert eventually(fn -> running?(zone, 432) end, 3_000)
+      for id <- [1975, 1976], do: adv(zone, 432, id)
+      assert eventually(fn -> status_of(zone, 432, 190) == :active and live(zone, 17_939) != [] end, 6_000)
+      [lead | _] = live(zone, 17_741)
+      state = :sys.get_state(Instance.via_tuple(world, instance))
+      go_to(zone, player, BezgelorWorld.Zone.Platforms.to_world(state.platforms[lead.entity.guid], System.monotonic_time(:millisecond), {0.0, 3.9, -2.0}))
+      Instance.activate_unit(zone, player, hd(live(zone, 17_939)).entity.guid, :plain, 0)
+      assert eventually(fn -> status_of(zone, 432, 190) == :succeeded end, 3_000)
+      assert eventually(fn -> status_of(zone, 432, 1887) == :active end, 3_000)
+    end
+
     test "All Aboard: the train drives with its guards aboard, the explosives stop it, two waves and the Suppressionbot; the stage and the adventure end" do
       zone = adventure_zone([50_758])
       player = join(zone, Stage.anchor(39_450))
