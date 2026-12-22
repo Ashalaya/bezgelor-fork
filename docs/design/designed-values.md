@@ -1381,6 +1381,16 @@ Within each area the most gameplay-relevant entries come first.
   dataBits06 to dataBits08 (flags, none set on Tether Mine) are not read; the trap's duration does
   not hold its cast's ServerSpellFinish. Basis: the 64 SummonTrap rows and Tether Mine's tooltip
   (311984). Where: `spell/traps.ex`, `zone/traps.ex`. Status: designed.
+- **A SummonTrap whose spell only raises a vital is a pickup for its owner alone**: when every row
+  of dataBits01's spell is a VitalModifier with a positive amount, no foe sets the trap off; its
+  living owner does, within dataBits04 plus 1 m (the reach a foe is noticed at) and meeting
+  dataBits05, and gets the spell once. That is the Stalker AMP Make It Rain's Suit Power Spark
+  (41232, +20 Suit Power; prerequisite 15239, under the AMP's 41220) and the deprecated Medic
+  globes (43602). A spark is taken at full Suit Power too: its prerequisite has no such condition,
+  where the globes' 17483 asks for fewer than 4 Actuators. That another Stalker with the AMP cannot
+  take it is our choice; the tables do not say. Basis: the SummonTrap rows and the AMP's tooltip
+  (359341). Where: `spell/traps.ex`, `zone/traps.ex`, `Zone.Instance.trap_collector/5`. Status:
+  designed.
 - **A Tether is anchored on the unit its cast comes from, and cuts a creature's moves at its
   circle**: from the client, CCState 20's length is the CCStateSet row's CCStateAdditionalData
   (dataBits07) `dataFloat00`, else GameFormula 988 (10 m; 0x45de60), and the client holds its own
