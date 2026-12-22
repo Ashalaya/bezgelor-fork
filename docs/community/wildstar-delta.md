@@ -13,7 +13,7 @@ Of the **29,400** pieces of generated data on this page, **5,544** (18.9%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,108 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,748 | 33.2% |
 
-Besides the data, 2,833 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 698 of them are guesses or still to be tuned.
+Besides the data, 2,835 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 698 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -120,8 +120,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 48 / 349 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 338 | 242 | 28.0% | 46 / 325 |
+| [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 48 / 350 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 285 | 338 | 242 | 28.0% | 46 / 326 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 593 | 2,693 | 963 | 22.7% | 57 / 297 |
 | [Instances and bosses](#instances-and-bosses) | 1,896 | 10,502 | 6,809 | 35.5% | 46 / 266 |
@@ -131,7 +131,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 22 / 64 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,023 |
-| **All** | 5,544 | 14,108 | 9,748 | 33.2% | 698 / 2,833 |
+| **All** | 5,544 | 14,108 | 9,748 | 33.2% | 698 / 2,835 |
 
 ## Combat and classes
 
@@ -154,7 +154,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-349 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 219 designed with a stated basis, 17 deviations from NexusForever, 65 taken from the client.
+350 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 220 designed with a stated basis, 17 deviations from NexusForever, 65 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -167,7 +167,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 135 | 14 | 91 | 2 | 28 |
+| Spells: auras and effects | 136 | 14 | 92 | 2 | 28 |
 
 The guesses and the values still to tune:
 
@@ -440,7 +440,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-325 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 210 designed with a stated basis, 12 deviations from NexusForever, 57 taken from the client.
+326 entries in the [designed-values register](../design/designed-values.md): 46 guess or to tune, 211 designed with a stated basis, 12 deviations from NexusForever, 57 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -449,7 +449,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 40 | 10 | 23 | 0 | 7 |
-| Quests | 207 | 29 | 138 | 4 | 36 |
+| Quests | 208 | 29 | 139 | 4 | 36 |
 
 The guesses and the values still to tune:
 

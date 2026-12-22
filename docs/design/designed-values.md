@@ -4780,7 +4780,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
   spell, prompt or gossip, so the client offers nothing on it and the step never advanced. Its three designed spawns
   per side stand on the step's markers. Coming up to a Flank Point (the approach reach, 4 m past its hit radius)
-  secures it, once per point. The fifth and sixth entries of the list. Not retail evidence: how retail secured the
+  secures it, once per point. The seventh and eighth entries of the list. Not retail evidence: how retail secured the
   points is not in the client tables. The tank ride before it ("Call in Flank Tank" 61038, a client-side script) is
   not part of this. Where: `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
 - **The Cleansing Fireball of Encroaching Corruption** (2026-12-12, GitHub #1959, report 2548): Spell4 41170 "Cleansing
