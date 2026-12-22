@@ -165,10 +165,13 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.clear(client)
   end
 
-  # Where the city's zone has the player.
-  defp standing(p) do
+  # Where Thayd's zone has the player, and what it knows of it.
+  defp standing(p), do: thayd().entities[EntityId.player(p.character.id)].position
+  defp info(p), do: thayd().player_info[EntityId.player(p.character.id)]
+
+  defp thayd do
     {:ok, pid} = InstanceSupervisor.get_or_start_instance(51, 1)
-    :sys.get_state(pid, 60_000).entities[EntityId.player(p.character.id)].position
+    :sys.get_state(pid, 60_000)
   end
 
   # ServerChangeWorld: world 15 bits, then x, y, z.
@@ -259,13 +262,11 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     for client <- [a, b], do: TestClient.close(client)
   end
 
-  # On its own, since the database lets go of a test after two minutes and a busy machine needs them.
-  test "a place a snow bed takes: at a login, on foot, on a mount, behind a loading screen",
+  # The tests below are each on their own, since the database lets go of a test after two minutes and a busy
+  # machine needs them.
+  test "a place a snow bed takes: at a login, and on foot when the event begins; who is beside it stays",
        %{port: port} do
-    one = player("plug", 1, 1, 50, 167, at: @thayd)
     two = player("plug", 2, 1, 50, 167, at: @thayd)
-    {a, with_entry, _} = port |> login(one) |> entry()
-    assert ups(with_entry) == @thayd_rows
     {b, with_entry, _} = port |> login(two) |> entry()
     assert ups(with_entry) == @thayd_rows
 
@@ -278,8 +279,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert {ups(with_entry), later} == {@thayd_rows, []}
     assert near?(standing(three), @free)
 
-    # The event begins with one player on that place and one beside it: the one is taken off it
-    # behind the loading screen of a move within the world, and has its plugs; the other stays.
+    # The event begins with one player on that place and one beside it: the one is taken off it by a whole
+    # world change, once, with its plugs in the map entry; the other gets its plugs and nothing else.
     :ok = LiveEvents.override("winterfest", :off)
     c = go(c, @bed)
     b = go(b, @beside)
@@ -287,15 +288,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert near?(standing(two), @beside)
 
     :ok = LiveEvents.override("winterfest", :on)
-    {c, inbox} = TestClient.collect(c, 2_000)
-    assert Enum.count(inbox, &match?({:server_loading_screen, _}, &1)) == 1
-    # The loading screen first, then the plugs.
-    assert plugs(Enum.take_while(inbox, &(not match?({:server_loading_screen, _}, &1)))) == []
-    assert ups(plugs(inbox)) == @thayd_rows
-    assert near?(standing(three), @free)
+    c = moved_off_once(c, three)
 
     {b, inbox} = TestClient.collect(b, 500)
-    refute Enum.any?(inbox, &match?({:server_loading_screen, _}, &1))
+    refute Enum.any?(inbox, &moves?/1)
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(two), @beside)
     # It sees the other one go.
@@ -303,24 +299,37 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
     assert Enum.any?(
              inbox,
-             &match?({:server_entity_command, <<^unit::little-32, _::binary>>}, &1)
+             &match?({:server_entity_destroy, <<^unit::little-32, _::binary>>}, &1)
            )
 
-    # On a mount the way off is a whole world change, and the plugs come with it.
-    :ok = LiveEvents.override("winterfest", :off)
-    c = c |> go(@bed) |> mount()
-    assert near?(standing(three), @bed)
-    :ok = LiveEvents.override("winterfest", :on)
-    {c, change} = TestClient.expect(c, :server_change_world, 60_000)
-    assert near?(change_position(change), @free)
-    {c, with_entry, later} = entry(c)
-    assert {ups(with_entry), later} == {@thayd_rows, []}
-    assert near?(standing(three), @free)
+    for client <- [b, c], do: TestClient.close(client)
+  end
 
-    # The event begins behind the loading screen of a player on its way to that place.
-    {a, 22} = a |> chat(@illium) |> change_world()
-    {a, _, _} = entry(a)
+  test "on a mount on such a place when the event begins: a whole world change, once, and on foot after it",
+       %{port: port} do
     :ok = LiveEvents.override("winterfest", :off)
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    {a, [], []} = port |> login(one) |> entry()
+    a = a |> go(@bed) |> mount()
+    assert near?(standing(one), @bed)
+    assert %{mount: %{}} = info(one)
+
+    :ok = LiveEvents.override("winterfest", :on)
+    a = moved_off_once(a, one)
+    assert %{mount: nil} = info(one)
+    # The connection has it on foot too: a rider's move within the city is no loading screen.
+    a = go(a, @beside)
+    assert near?(standing(one), @beside)
+    TestClient.close(a)
+  end
+
+  test "the event begins behind the loading screen of a player on its way to such a place: moved at its world entry, once",
+       %{port: port} do
+    :ok = LiveEvents.override("winterfest", :off)
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    {a, [], []} = port |> login(one) |> entry()
+    {a, 22} = a |> chat(@illium) |> change_world()
+    {a, [], []} = entry(a)
     {x, y, z} = @bed
 
     {a, 51} =
@@ -330,11 +339,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     :ok = LiveEvents.override("winterfest", :on)
     a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
     {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
-    {a, inbox} = TestClient.collect(a, 2_000)
-    assert ups(plugs(inbox)) == @thayd_rows
-    assert near?(standing(one), @free)
-
-    for client <- [a, b, c], do: TestClient.close(client)
+    a = moved_off_once(a, one)
+    TestClient.close(a)
   end
 
   test "dead on such a place when the event begins: after Wake Here a whole world change, with the plugs",
@@ -357,13 +363,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
     accept = Wire.resurrect_accept(EntityId.player(one.character.id), 1)
     a = a |> TestClient.clear() |> TestClient.send_packet(:client_resurrect_accept, accept)
-    {a, change} = TestClient.expect(a, :server_change_world, 10_000)
-    assert near?(change_position(change), @free)
-    # In place first would be the crash: no loading screen of that move before it or after it.
-    refute Enum.any?(a.inbox, &match?({:server_loading_screen, _}, &1))
-    {a, with_entry, later} = entry(a)
-    assert {ups(with_entry), later} == {@thayd_rows, []}
-    assert near?(standing(one), @free)
+    a = moved_off_once(a, one)
     TestClient.close(a)
   end
 
@@ -426,6 +426,22 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
   defp thayd_guids,
     do: Enum.sort(for {socket, _, _} <- @thayd_rows, do: LiveEvents.Plugs.guid(socket))
+
+  # The world change to the free place, up to well past the zone's next asking (3 s): there is one, with each plug
+  # once, no move in place before or after it, and the player stands on the free place.
+  defp moved_off_once(client, p) do
+    {client, change} = TestClient.expect(client, :server_change_world, 60_000)
+    assert near?(change_position(change), @free)
+    {client, _} = TestClient.expect(client, :server_instance_settings, 120_000)
+    {client, _} = TestClient.collect(client, 2_000)
+    client = TestClient.send_packet(client, :client_entered_world, <<0::little-16>>)
+    {client, _} = TestClient.expect(client, :server_player_entered_world, 120_000)
+    {client, inbox} = TestClient.collect(client, 4_500)
+    assert Enum.filter(inbox, &moves?/1) == []
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(p), @free)
+    TestClient.clear(client)
+  end
 
   defp moves?({op, _}), do: op in [:server_loading_screen, :server_change_world]
 end

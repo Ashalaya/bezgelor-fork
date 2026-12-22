@@ -250,8 +250,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
 
       :ok = LiveEvents.override(@event, :on)
       assert_receive {:in, :moved, %{world_id: ^world, position: @spot} = move}, 1_000
-      # In place, behind a loading screen (`Teleport.in_world?/2`).
-      refute Map.has_key?(move, :world_change)
+      # By the full world change, as at a login, not in place (`Teleport.in_world?/2`).
+      assert move[:world_change] == true
       assert ups(plugs(sent(:in, 500))) == [{1976, 3245, 63}]
       # The other one had its plugs, so its place was looked at too.
       assert ups(plugs(sent(:beside, 0))) == [{1976, 3245, 63}]
@@ -322,7 +322,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       player = enter(zone, client(:in), id: 7_734, position: @in_the_bed)
       :ok = LiveEvents.override(@event, :on)
       assert_receive {:in, :moved, %{position: @spot} = move}, 1_000
-      refute Map.has_key?(move, :world_change)
+      assert move[:world_change] == true
 
       assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
       Process.sleep(4_500)
@@ -331,6 +331,23 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
       assert_receive {:in, :moved, %{position: @spot} = move}, 3_000
       assert move[:world_change] == true
+    end
+
+    test "and woke a moment before the event began: by a whole world change, asked for once", %{
+      world: world
+    } do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      BezgelorWorld.Ability.Wallet.set_memory(7_735, 1_000_000)
+      player = enter(zone, client(:in), id: 7_735, position: @in_the_bed)
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+      Process.sleep(1_500)
+      Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
+      :ok = LiveEvents.override(@event, :on)
+      assert_receive {:in, :moved, %{position: @spot} = move}, 1_000
+      assert move[:world_change] == true
+      Process.sleep(1_500)
+      refute_received {:in, :moved, _}
     end
 
     test "and rides a taxi: not during the flight, and not where it landed", %{world: world} do
