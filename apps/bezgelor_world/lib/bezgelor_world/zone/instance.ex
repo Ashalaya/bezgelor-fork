@@ -4076,6 +4076,12 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))}
   end
 
+  # A bot's buff left its owner (Zone.Pets): the owner's client is told what the properties are now.
+  def handle_info({:bot_buff_ended, guid, properties}, state) do
+    Enum.each(properties, &send_modified_property(state, guid, &1))
+    {:noreply, state}
+  end
+
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
@@ -7445,7 +7451,21 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp aura_action(state, _guid, {:summon_pet, owner, spec}), do: Pets.summon(state, owner, spec)
+  # A bot of displayed Tier 4 or higher comes with a buff that it and its owner each cast on
+  # themselves (`Spell.DesignedLinks.bot_buff/1`); Zone.Pets ends the owner's when the bot goes.
+  defp aura_action(state, _guid, {:summon_pet, owner, %{spell4_id: summon} = spec}) do
+    before = Pets.pet_of(state, owner, summon)
+    state = Pets.summon(state, owner, spec)
+    pet = Pets.pet_of(state, owner, summon)
+
+    case DesignedLinks.bot_buff(summon) do
+      buff when is_integer(buff) and is_integer(pet) and pet != before ->
+        Enum.reduce([owner, pet], state, &cast_for(&2, &1, %{spell4_id: buff}, now()))
+
+      _ ->
+        state
+    end
+  end
 
   defp aura_action(state, _guid, {:pets_go_to, owner, point}),
     do: Pets.order(state, owner, {:go_to, point}, now())
