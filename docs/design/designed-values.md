@@ -5140,12 +5140,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - *Nothing to press.* The step's unit, the Torine Pumera Relic 29736 ("Q6173" in its description), is offered only
     while the relic step of Pumera Tamers (6173, 6374) is open (prerequisite 10723).
 
-  **Not offered any more (our decision).** Its giver 29929 was never captured and stood only by the rule for givers, and
-  the quest lists Jabbithole's contributors left hold 83 of the 84 titled Wilderrun quests, all but this one. The tool
-  now lists the giver of a quest no creature receives as `unplaced` (`tools/designed_spawns/generate.py`); this was the
-  only one placed (4549 and 4550 were unplaced already). Nothing is lost behind it: no quest has it as a prerequisite,
-  it is in no episode, and no achievement's checklist names it (Quest Finder: Wilderrun lists 16 others). Its own
-  experience, money and reputation are no longer to be had.
+  **Not offered any more (our decision).** The quest lists Jabbithole's contributors left hold 83 of the 84 titled
+  Wilderrun quests, all but this one, so retail's players very likely never had it. Its giver 29929 stood only by the
+  rule for givers. A player who holds it cannot share it either (`Group.QuestShare`: a shared quest needs no giver).
+  The tool now lists the giver of a quest no creature receives as `unplaced` (`tools/designed_spawns/generate.py`); this
+  was the only one placed (4549 and 4550 were unplaced already). Nothing is lost behind it: no quest has it as a
+  prerequisite, it is in no episode, and no achievement's checklist names it (Quest Finder: Wilderrun lists 16 others).
+  Its own experience, money and reputation are no longer to be had.
 
   **Who holds it finishes it.** Coming within 5 m of either relic does the step while it is open
   (`ObjectiveRules.stand_in_step/1`, the rule of the Special Delivery supplies; the reach of the relic's own use). If

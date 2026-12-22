@@ -1765,7 +1765,8 @@ def main():
                     if not receivers.get(qid):
                         # Nobody to hand it in to, in person or over the datachron: the client offers the call only for
                         # a quest some Creature2 row receives (Quest:GetContactInfo, 0x140663eb0). Torine Battlecall
-                        # 6558 is the one such quest a rule below would offer; retail's players never saw it.
+                        # 6558 is the one such quest a rule below would offer; retail's players very likely never
+                        # had it.
                         mark_unplaced(cid, 'giver', qid, 'no Creature2 row receives the quest, so nobody can take the hand-in')
                         continue
                     preq = quests.get(q.get('preq_quest0') or 0)
