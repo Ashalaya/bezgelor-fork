@@ -15759,9 +15759,14 @@ its own label and basis.
   prerequisites in `prerequisites.json`, 1597 are equal-to-Active, 497
   equal-to-Succeeded, 92 not-equal-to-Active, 161 not-equal-to-Succeeded. The
   earlier design (1695 completed on load, a guess) turned the hand-in off, which
-  is what the tester saw (Q-FLAMES). Where: `Scripts.RuinsOfKelVoreth` `on_load`
-  (no advance of 1695). Status: designed (the playable choice; the Comm Call is
-  not played by any code path here, so nothing else completes it).
+  is what the tester saw (Q-FLAMES). Until 2026-12-22 the event's `counts` still
+  gave it a count of 1: it is a TalkTo objective (type 17, target group 6534:
+  47082, 47083), so the first talk to the hologram succeeded it for the whole
+  instance and shut the hand-in again. Its count is the table's now (4294967295,
+  never reached). Where: `Scripts.RuinsOfKelVoreth` `on_load` (no advance of
+  1695), `public_event_dungeons.json` (event 161 `counts`). Status: designed
+  (the playable choice; the Comm Call is not played by any code path here, so
+  nothing else completes it).
 - **The timer bonus (3202) is earned when Trogun falls within 40 minutes of the
   zone loading; the end of the run completes his objective and the event.**
   Basis: derived (objective 3202 text, "within 40 minutes"); the clock starts at

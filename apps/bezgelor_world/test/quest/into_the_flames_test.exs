@@ -199,7 +199,15 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
       # The client is told the briefing is open: it judges the hologram's gate itself.
       assert_receive {:"$gen_cast", {:send_packet, :server_public_event_start, _}}, 5_000
 
-      Instance.entity_interact(state.session_data.zone_key, guid(character), toric.guid)
+      # Two talks, as when a groupmate was here first. The talk is what the briefing asks for (a TalkTo objective); it
+      # stays open all the same, or the client would close the hand-in window for the whole group.
+      for _ <- 1..2 do
+        Instance.entity_interact(state.session_data.zone_key, guid(character), toric.guid)
+      end
+
+      _ = Instance.info(state.session_data.zone_key)
+      assert gate_open?(state, character), "the talk shut the hologram's gate"
+
       Instance.quest_complete(state.session_data.zone_key, guid(character), @quest, 0, false)
       wait_until(fn -> quest_state(character) == QuestLog.state(:completed) end)
     end
