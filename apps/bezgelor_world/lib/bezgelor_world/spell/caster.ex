@@ -6264,6 +6264,16 @@ defmodule BezgelorWorld.Spell.Caster do
        when base in @self_proxy_bases,
        do: true
 
+  # Mending Probes' eighth tier (GitHub #2588): when the probes' HoT saves its holder from death
+  # (row 180618, type 121) it casts "Mending Probes - T8 Proxy" (79535) at the holder, and that spell's
+  # two Proxy rows, aimed at its primary target, cast "Recently Saved" (77637) and the detonation
+  # (60225, "Detonate triggers upon taking damage that would normally cause death", Spell4 60169's
+  # tier text). When the holder is the Medic who cast the probes, the primary target is the caster
+  # and the proxies went out with no target: the detonation healed no one and left the probes on.
+  @self_proxy_rows [209_364, 209_365]
+
+  defp self_proxy?(%{id: id}, _target, _caster_unit, _spell4) when id in @self_proxy_rows, do: true
+
   # A creature's explicitly self-targeted Primary proxy passes itself on as the target
   # (the tutorial turret's Moment of Opportunity 85472 proxies Turret Immune this way).
   defp self_proxy?(effect, t, caster_unit, _spell4) do
