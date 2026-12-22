@@ -1913,6 +1913,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  defp apply_action(state, key, {:spent, player, who}, effect),
+    do: per_viewer(state, key, player, who, :unit_spent, effect)
+
   defp apply_action(state, key, {:hide_from, player, who}, effect),
     do: per_viewer(state, key, player, who, :hide_unit, effect)
 

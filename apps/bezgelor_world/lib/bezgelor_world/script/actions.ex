@@ -187,6 +187,8 @@ defmodule BezgelorWorld.Script.Actions do
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
       guardian smashed)
+    * `{:spent, player, unit}` - the unit can go from the player's view, by the rule of a use: they used it, that use
+      still counts and it has nothing left for them (a step done since then can have been the last)
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
@@ -324,7 +326,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state keep_stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit spent give_item stand_state keep_stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

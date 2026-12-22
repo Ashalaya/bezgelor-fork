@@ -892,7 +892,7 @@ def render(ctx, events):
              'Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged '
              'wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective\'s marker '
              'in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): '
-             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343) and '
+             '%d quests no longer wait for one; 6606 is a quest holdout now and 5501 has a fight of its own. See [#343](%s343) and '
              '[#2020](%s2020).\n' % (sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES, ISSUES))
 
     # --- mechanics built -----------------------------------------------------------------------

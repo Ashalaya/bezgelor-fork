@@ -21,7 +21,8 @@ defmodule BezgelorData.QuestHoldouts do
       (4853) are fought round the consoles they start with, the marker is the building's entrance. A step without a
       marker ("Terminated!", 5696) has its `world` in the record too;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
-      on the ground, or `[x, y, z]` where the terrain is not the floor; several from one stand side by side there), else
+      on the terrain where that is at most 10 m from the place's height, else at the place's height; or `[x, y, z]`, at
+      its own `y`; several from one stand side by side there), else
       close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A list of points in place
       of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
@@ -30,8 +31,10 @@ defmodule BezgelorData.QuestHoldouts do
       wave whole from one of ten);
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
+    * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
-      step of the quest done (`step`, its `objective_id`);
+      step of the quest done (`step`, its `objective_id`). With `"goes": true` the unit used can go from the view of
+      those who used it at the victory, by the rule of every used unit; else it stays;
     * a line is said `at_ms` after what its `on` names: the quest's `accept`, the `start` (the default), a player's
       `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -39,7 +42,8 @@ defmodule BezgelorData.QuestHoldouts do
       wave comes; `bubble` keeps it out of the chat; `talking_head` sends it to the players who take part (to those near,
       for an `approach` line) as a communicator pop-up with the creature's portrait instead. A line can name a
       CommunicatorMessages row (`message`) instead of a creature's text: the Datachron plays it to the same players,
-      after the row's own delay, which the client keeps;
+      after the row's own delay, which the client keeps. A line can name a story panel's text (`panel`) in the same way:
+      the window at the left shows it to them for 5 s, with nobody's name;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
@@ -122,8 +126,10 @@ defmodule BezgelorData.QuestHoldouts do
           position: {float(), float(), float()},
           at_marker?: boolean(),
           start: :accept | {:use | :talk | :step, pos_integer()},
+          starter_goes?: boolean(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
+          levels: {pos_integer(), pos_integer()} | nil,
           waves: [
             %{
               wave: non_neg_integer(),
@@ -156,6 +162,7 @@ defmodule BezgelorData.QuestHoldouts do
               creature_id: pos_integer() | nil,
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
+              panel: pos_integer() | nil,
               at_ms: non_neg_integer(),
               bubble: boolean(),
               talking_head: boolean()
@@ -321,8 +328,10 @@ defmodule BezgelorData.QuestHoldouts do
         position: {x / 1, y / 1, z / 1},
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
+        starter_goes?: r["start"]["goes"] == true,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
+        levels: levels(r["levels"]),
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         defend: defenders.creatures,
         defend_at: defenders.at,
@@ -480,6 +489,7 @@ defmodule BezgelorData.QuestHoldouts do
       creature_id: l["creature_id"],
       text_id: l["text_id"],
       message: l["message"],
+      panel: l["panel"],
       at_ms: l["at_ms"],
       bubble: l["bubble"] == true,
       talking_head: l["talking_head"] == true
@@ -493,6 +503,9 @@ defmodule BezgelorData.QuestHoldouts do
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
   defp on(%{"on" => "cleared", "wave" => wave}), do: {:cleared, wave - 1}
   defp on(l) when not is_map_key(l, "on"), do: :start
+
+  defp levels([lowest, highest]), do: {lowest, highest}
+  defp levels(nil), do: nil
 
   defp start(%{"on" => "accept"}), do: :accept
   defp start(%{"on" => "use", "creature_id" => creature_id}), do: {:use, creature_id}

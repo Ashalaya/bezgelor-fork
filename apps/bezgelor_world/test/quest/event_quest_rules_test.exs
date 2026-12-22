@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
 
   describe "stood in by the marker" do
     test "the Dominion levelling quests of #343 that still use the marker" do
-      for {quest, event} <- [{6606, 289}, {6890, 313}, {6648, 293}] do
+      for {quest, event} <- [{6890, 313}, {6648, 293}] do
         o = event_objective(quest, event)
         assert o.locations != [], "quest #{quest}: a marker"
 

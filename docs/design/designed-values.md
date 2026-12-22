@@ -4470,7 +4470,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
-  complete) or its next life begins.
+  complete) or its next life begins. The victory of a quest holdout whose record has `goes`
+  can hide a unit in the same way.
   Relog or a
   zone change can show it again until it is pressed. A unit whose checklist bit
   is set in the player's progress is not hidden: the client shows it done by
@@ -6164,6 +6165,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     for him to be talked to again: standing on the rock does not start it, as for Holt in "Gallow's Departed".
   Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `BezgelorWorld.Path.Holdout` `@abreast_m` (2.5 m), the
   rest as above. Status: the client and the recording, designed (as listed).
+- **Quest holdout "Recognition of Faith" (2026-12-22, #1562):** "Protect the Provisions" of 6606 (Ellevar, step 10425, event
+  289) runs as the quest holdouts above. Walking up to the Provisions did the step until then.
+  - From the client: the kind, the first wave's delay (2.5 s), the time between waves (25 s), the limit (150 s), the
+    three waves, the texts and Toric's call (CommunicatorMessages 5105, with its delay of 2 s): reference.
+  - From a recording ([BezScemy, 2016](https://www.youtube.com/watch?v=04CA009SyCA&t=1350), 22:48 to 23:47, read at 2
+    to 4 frames a second): collecting the Provisions (30662) starts it and shows the story panel (text 281168); four
+    Tunnelweb Weavers (31025); a Tunnelweb Widow (31024), a Weaver and a Tunnelweb Creepling (31023); Limbripper the
+    Lumbering (45878); the next wave 5 s after a wave is dead (4.9 and 5.1 s); Toric's call after the victory; that the
+    Provisions stay until the victory and go with it (the record's `goes`; the other holdouts' units stay): reference.
+    [A second one](https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770) (Ghost Ravenstorm, 2018, 29:35 to 30:18) shows
+    the same panel, waves and end.
+  - The attackers are of level 6 and 7 (the record's `levels`), by the health on the first recording's plates and as the
+    captured spawns of the Creepling and the Widow in Ellevar; the rows of the Weaver, the Widow and the Creepling go to
+    9: reference; which of the two each is, is random.
+  - The rows described "Q6606 Holdout" (the Famished 31250, 31251 and 31252) are in neither recording and are left out.
+  - The waves come from WorldLocation2 23474, 23473 and 23471, rows no other table names, 33 to 37 m from the
+    Provisions: derived (each on the side the recording's minimap shows its wave come from).
+  - Designed: that several stand 3 m apart across their point; that the fourth Weaver stands 12 m behind the others (it
+    comes about 2 s after them in the recording); that a lost one starts again when a player whose "Collect the
+    Provisions" (10424) is done stands there, as for the charge of "Ravenous Dusk"; that the attackers turn back 127 m
+    from where their fight began (80 m and the 47 m from the Provisions to the farthest point they come from), not at
+    80 m.
+  - Not done: a yellow swirl at the Provisions, from the start on and after the victory, whose source was not found in
+    the client's tables.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
   holdouts above. Coming to the pool did the step until then.
   - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four
@@ -6671,6 +6697,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
   Where: `designed_quest_holdouts.json` (`defenders`, its `cast` from the start), run as "Who a quest holdout's
   players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
+- **A quest holdout's story panel (2026-12-22, #1562):** a line can name a text (`panel`) that nobody says: the client's
+  default story panel (ServerStoryPanelCustomShow, window 1) shows it for 5 s to the same players as a `message`. The
+  recording of "Recognition of Faith" (6606) shows its panel for 4.9 s, read to 0.25 s. Where:
+  `BezgelorData.QuestHoldouts` (`panel`), `Scripts.QuestHoldouts` (`say/1`, `@panel_ms`). Status: reference (the panel
+  and its time), designed (the time holds for every record).
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
@@ -6909,7 +6940,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   with a marker in the open world; their objective texts describe open-world
   tasks at the marker ("Protect the Provisions from enraged wildlife", "HOLDOUT:
   Stolen Supplies"), and 9 of them are 9 to 34 levels below the entry level of
-  the instance whose event they name (Recognition of Faith 6, Lost In The Woods 9;
+  the instance whose event they name (Recognition of Faith 6, now a quest holdout; Lost In The Woods 9;
   Dark Moodie Magic now uses the local fight below). Since 2026-12-13 (GitHub #2020) the level no longer
   matters for an instance's event: a CompleteEvent naming an event of an adventure, dungeon, arena or
   battleground in a world that is none of the quest's is stood in for by its marker at any level, since the
@@ -6928,8 +6959,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   holdouts' (PathSoldierEvent has rows 100, 163, 548 and 593, with 3, 2, 3 and 7 waves), so the step waited for an event
   its players never meet. The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
-  designed (client check: does a level 6 Dominion character complete Recognition
-  of Faith at the marker?).
+  designed (client check: does a level 9 Dominion character complete Lost In The
+  Woods, 6890, at the marker?).
 
 - **An EnterArea or data-less ActivateEntity objective with no marker of its own is placed by its
   QuestDirection** (#342). `questDirectionId` names a list of QuestDirectionEntry rows, each a
@@ -7934,16 +7965,6 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   pillars; the Exile ones were not recorded). In the recording the generator lies
   on its side; the rule gives each starter the rotation (0, 0, 0), our choice.
   Status: derived (the place), designed (the rotation).
-- **A quest holdout whose starting unit the captures lack gets it at the
-  holdout's place** (`designed_quest_holdouts.json`, a record started by using
-  or talking to a unit: the record's own `place`, else the step's first map
-  marker, QuestObjective `worldLocationsIdIndicator00`; role `activate` or
-  `talk`, the record's quest; 2026-12-21). For the Portable Generators of
-  Brawn and Brains (56101, 56102) and its Exile twin (56099, 56100), which no
-  capture saw. Basis: Jabbithole's users saw a Portable Generator at each of
-  the four markers (Datacube creature 26374), and a recording of the retail
-  quest shows the generator at the foot of its pillar, where the marker is.
-  Status: derived.
 - **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
   captures lack gets it at the mission's first location** (PathMission
   `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of

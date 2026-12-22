@@ -11622,10 +11622,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # longer interactive: it is removed from their view (ServerEntityDestroy, what a
   # corpse despawn sends) and from the viewers, and the connection keeps it in its
   # hidden set (`{:hide_creature, guid}`) so the view sync does not bring it back.
-  # Other players still see it (per player, not global). Called for activations only:
-  # an NPC credited by talking to it stays. `refresh_hidden/2` shows it again when
-  # something can use it once more (a quest taken again, a path mission, a quest it
-  # gives) or when its next life begins (`unit_key/3`).
+  # Other players still see it (per player, not global). An NPC credited by talking to
+  # it stays. A script asks for it too (`{:spent, player, unit}`). `refresh_hidden/2`
+  # shows it again when something can use it once more (a quest taken again, a path
+  # mission, a quest it gives) or when its next life begins (`unit_key/3`).
   #
   # A unit the client gives a look of its own for done (`PlayerQuests.done_look?/1`: the freed
   # Trapped Scanbot stands up and the freeing spell renames it) goes @done_look_ms later, so the
@@ -12408,6 +12408,9 @@ defmodule BezgelorWorld.Zone.Instance do
       update_player_info(state, player, fn info ->
         Map.update(info, :kept_units, MapSet.new([unit_id]), &MapSet.put(&1, unit_id))
       end)
+
+  defp script_effect(state, {:unit_spent, player, unit_id}),
+    do: hide_spent_unit(state, player, unit_id)
 
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)

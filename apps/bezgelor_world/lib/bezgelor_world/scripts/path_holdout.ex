@@ -226,6 +226,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     for creature <- Map.get(s.plan, :hidden, []), player <- players, do: {action, player, {:creature_id, creature}}
   end
 
+  # The unit it started with, out of the view of who used it: its last step is done (after `reward/2`).
+  defp starter_goes(%{plan: %{starter_goes?: true}} = s, :success),
+    do: for(unit <- s.starter, player <- s.participants, do: {:spent, player, unit})
+
+  defp starter_goes(_s, _reason), do: []
+
   defp starter_look(%{look: %{} = look, start: {_how, creature_id}}, now),
     do: [{:keep_stand_state, {:creature_id, creature_id}, Map.fetch!(look, now)}]
 
@@ -278,7 +284,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp cleared_lines(_s), do: []
 
-  # A line said, or a Datachron call (`message`) to those who take part now.
+  # A line said, or a Datachron call (`message`) or story panel (`panel`) to those who take part now.
   defp say(line, s), do: QuestHoldouts.say(Map.put(line, :to, MapSet.to_list(s.participants)))
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
@@ -702,20 +708,26 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place),
-    do: {:spawn, creature, point, %{tag: :wave} |> own_level(creature) |> gives_up(s, creature)}
+    do: {:spawn, creature, point, %{tag: :wave} |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
   defp spawn_attacker(s, creature, {x, z}, _place) do
     {_, y, _} = s.position
-    {:spawn, creature, {x, y, z}, %{tag: :wave, ground: true} |> own_level(creature) |> gives_up(s, creature)}
+    {:spawn, creature, {x, y, z}, %{tag: :wave, ground: true} |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
   end
 
   # (a quest's come in beside its place, or the point drawn for the wave, at its height: the terrain can lie under the
   # floor of a building)
   defp spawn_attacker(s, creature, nil, place) do
     soldier? = not Holdout.quest?(s.plan)
-    {:spawn, creature, place, %{tag: :wave, aggro: soldier?, ground: soldier?} |> own_level(creature) |> gives_up(s, creature)}
+    {:spawn, creature, place, %{tag: :wave, aggro: soldier?, ground: soldier?} |> attacker_level(creature, s.plan) |> gives_up(s, creature)}
   end
+
+  # In the levels a quest's record gives its attackers, else in those of their rows.
+  defp attacker_level(opts, _creature, %{levels: {lowest, highest}}),
+    do: Map.put(opts, :level, Enum.random(lowest..highest))
+
+  defp attacker_level(opts, creature, _plan), do: own_level(opts, creature)
 
   defp gives_up(opts, %{plan: %{yields: yields}}, creature) when is_map_key(yields, creature),
     do: Map.put(opts, :yields_at, yields[creature].below_pct)
@@ -796,7 +808,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     free = starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ starter_look(s.plan, :idle)
 
-    {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
+    {ends ++ free ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
      %{s | done: true, mode: :inactive}}
   end
 

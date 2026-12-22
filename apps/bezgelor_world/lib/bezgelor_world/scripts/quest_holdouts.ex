@@ -8,8 +8,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Rowsdower at Stake" when the Hitching Post is, "Gruesome Secrets" when the corpse beside Agent Marcus is
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
   "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
-  and "Walking into a Trap" when the lost datachron is used, "Darkspur Karaoke" when the step before it is done (the
-  song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
+  and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
+  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
@@ -51,6 +51,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
@@ -63,6 +64,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @check_ms 2_000
   @return_range 20.0
   @retry_ms 10_000
+  # (how long a story panel stays: "Recognition of Faith", 4.9 s in its recording)
+  @panel_ms 5_000
   # The cutscene a holdout starts with, by its objective.
   @cutscenes %{10_251 => TreacherousTerritory}
   # (nearer than this to its place, a unit that walked during a run has not left it)
@@ -95,12 +98,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   @doc """
   The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, to the players in its
-  `to`, the Datachron call of a line that names a CommunicatorMessages row (`message`), or a communicator pop-up with the
-  speaker's portrait (`talking_head`). Every living unit of its creature, or the units it names (`by`: the winners'
+  `to`, the Datachron call of a line that names a CommunicatorMessages row (`message`), the story panel of one that names
+  a panel's text (`panel`), or a communicator pop-up with the speaker's portrait (`talking_head`). Every living unit of its creature, or the units it names (`by`: the winners'
   copies), says it.
   """
   def say(%{message: message} = line) when is_integer(message),
     do: {:talking_head, Map.get(line, :to, []), {:message, message}}
+
+  def say(%{panel: text_id} = line) when is_integer(text_id),
+    do: {:packet, Map.get(line, :to, []), ServerStoryPanelCustomShow.new(:default, text_id, duration_ms: @panel_ms)}
 
   def say(%{talking_head: true} = line),
     do: {:talking_head, Map.get(line, :to, []), {:text, line.text_id, line.creature_id}}
