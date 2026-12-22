@@ -6,11 +6,12 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorCore.WallClock
+  alias BezgelorCore.{TimeScale, WallClock}
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ClientEntityInteract, ServerDialogStart}
   alias BezgelorWorld.{CreatureViewers, LiveEvents}
   alias BezgelorWorld.Handler.NpcHandler
+  alias BezgelorWorld.LiveEvents.Calendar
 
   alias BezgelorWorld.Quest.{
     ClientActivation,
@@ -122,6 +123,23 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
         end
 
         LiveEvents.override("winterfest", :off)
+      end
+    end
+
+    test "each of them comes back when it is killed, with the event on or off, and no other unit is changed" do
+      for mode <- [:on, :off], world <- [@illium, @thayd] do
+        LiveEvents.override("winterfest", mode)
+        state = synced(world)
+        own = Map.new(LiveEvents.event_spawn_defs("winterfest"), &{&1.live_event, &1})
+
+        for {_guid, %{spawn_def: spawn_def}} <- state.zone_creatures.creatures do
+          expected =
+            if spawn_def.creature_id in receivers(world),
+              do: 30_000,
+              else: own[spawn_def.live_event].respawn_time_ms
+
+          assert spawn_def.respawn_time_ms == expected, "#{spawn_def.creature_id} (#{mode})"
+        end
       end
     end
 
@@ -283,6 +301,8 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
       assert script_errors(zone) == []
     end
 
+    # Nothing but the quest's state changes between the last two looks: a zone that keeps the answer of the
+    # first one (what the gates read has not changed) must count the quests of `:event_hand_ins` too.
     test "a quest still in progress shows nobody; finished later, the character is there", %{
       zone: zone
     } do
@@ -306,6 +326,99 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
       assert eventually(fn -> state(id, @converts) == @completed end, 5_000)
       refute sees?(zone, guid, @acquisitor)
       assert script_errors(zone) == []
+    end
+  end
+
+  describe "on the wire and by the calendar" do
+    test "the calendar ends the event: the holder's client gets the character when the quest is finished" do
+      zone = start_zone(world_id: @thayd, load_timeout: 120_000)
+      {:ok, clock} = Agent.start_link(fn -> ~U[2027-01-02 07:59:00Z] end)
+
+      calendar =
+        start_supervised!(
+          {Calendar, name: nil, interval_ms: 600_000, clock: fn -> Agent.get(clock, & &1) end}
+        )
+
+      :sys.get_state(calendar)
+      assert LiveEvents.active?("winterfest")
+      sync(zone)
+      [%{entity: %{guid: unit_id, position: at}}] = units(zone, @acquisitor)
+      id = character()
+      save(id, @converts, @accepted, [5])
+      conn = connection()
+      guid = come_in(zone, id, at, conn)
+      assert sees?(zone, guid, @acquisitor)
+      CreatureViewers.add(unit_id, conn)
+      collect_packets_for(300)
+
+      # 00:00 Pacific on 2 January.
+      Agent.update(clock, fn _ -> ~U[2027-01-02 08:00:00Z] end)
+      send(calendar, :check)
+      :sys.get_state(calendar)
+      refute LiveEvents.active?("winterfest")
+      sync(zone)
+      assert units(zone, @salesbot) == []
+      refute sees?(zone, guid, @acquisitor)
+      assert until(:hide, unit_id) == [:destroy, :hide]
+
+      # Created first, then no longer hidden: the connection drops nothing of it.
+      Instance.quest_objective(zone, guid, 5, 72_383)
+      assert eventually(fn -> state(id, @converts) == @achieved end, 5_000)
+      assert until(:unhide, unit_id) == [:create, :unhide]
+
+      Instance.quest_complete(zone, guid, @converts, 0, false)
+      assert eventually(fn -> state(id, @converts) == @completed end, 5_000)
+      assert until(:hide, unit_id) == [:destroy, :hide]
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "a character the other faction kills" do
+    setup do
+      # 30 s are 3 s here.
+      TimeScale.put_factor!(10)
+      on_exit(fn -> TimeScale.put_factor!(1) end)
+    end
+
+    # (The first is a corpse as the event ends, the second is killed after the end.)
+    for {name, world, first, second} <- [
+          {"Thayd", @thayd, {72_518, 10_448}, {68_652, 9830}},
+          {"Illium", @illium, {72_416, 10_447}, {68_648, 9829}}
+        ] do
+      test "in #{name} comes back for the hand-in, killed as the event ends or after it" do
+        world = unquote(world)
+        LiveEvents.override("winterfest", :on)
+        zone = start_zone(world_id: world, load_timeout: 120_000)
+
+        for {{receiver, quest}, killed} <- [
+              {unquote(first), :at_the_end},
+              {unquote(second), :after_it}
+            ] do
+          [%{entity: %{guid: unit_id, position: at}}] = units(zone, receiver)
+          foe = if world == @thayd, do: @dominion, else: @exile
+          killer = come_in(zone, character(), at, connection(), faction_id: foe)
+          id = character()
+          save(id, quest, @achieved, done(quest))
+          guid = come_in(zone, id, at, connection(), faction_id: @faction[world])
+
+          damage(zone, unit_id, killer, 1_000_000_000)
+          assert dead?(zone, unit_id), "#{receiver} was not killed"
+          if killed == :at_the_end, do: LiveEvents.override("winterfest", :off)
+
+          assert eventually(fn -> dead?(zone, unit_id) == false end, 20_000),
+                 "#{receiver} did not come back"
+
+          assert [%{entity: %{guid: ^unit_id}}] = units(zone, receiver)
+          assert sees?(zone, guid, receiver)
+          refute sees?(zone, killer, receiver)
+
+          Instance.quest_complete(zone, guid, quest, 0, false)
+          assert eventually(fn -> state(id, quest) == @completed end, 5_000), "#{quest}"
+          for player <- [guid, killer], do: Instance.leave(zone, player)
+        end
+
+        assert script_errors(zone) == []
+      end
     end
   end
 
@@ -562,6 +675,49 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   defp target({world, instance}, guid) do
     pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, {world, instance})
     :sys.get_state(pid).player_info[guid].target
+  end
+
+  # nil: no such unit.
+  defp dead?({world, instance}, unit_id) do
+    pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, {world, instance})
+
+    case :sys.get_state(pid).zone_creatures.creatures[unit_id] do
+      nil -> nil
+      creature -> creature.ai.state == :dead
+    end
+  end
+
+  # What a connection gets about the unit, in order, up to the first `last`.
+  defp until(last, unit_id, deadline \\ System.monotonic_time(:millisecond) + 10_000) do
+    receive do
+      message ->
+        case about([message], unit_id) do
+          [^last] -> [last]
+          seen -> seen ++ until(last, unit_id, deadline)
+        end
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> []
+    end
+  end
+
+  defp about(messages, unit_id) do
+    Enum.flat_map(messages, fn
+      {:sent, :server_entity_create, <<^unit_id::little-32, _::binary>>, verdict} ->
+        assert verdict == :ok
+        [:create]
+
+      {:sent, :server_entity_destroy, <<^unit_id::little-32, _::binary>>, _} ->
+        [:destroy]
+
+      {:connection_message, {:hide_creature, ^unit_id}} ->
+        [:hide]
+
+      {:connection_message, {:unhide_creature, ^unit_id}} ->
+        [:unhide]
+
+      _ ->
+        []
+    end)
   end
 
   defp created?(packets, guid),

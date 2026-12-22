@@ -10036,7 +10036,9 @@ stated.
   them. There is no time limit, and nothing new is offered or accepted while the event is off. Before, every unit left with
   the event, so a quest finished on the last day waited for the next year. Reaches 9758, 9759, 10034, 10035, 10414 to
   10418, 10432, 10447, 10448, 10459 and 10460 (Winterfest) and 9829 and 9830 (the SuperMall, whose receiver markers,
-  WorldLocation2 49200 in Illium and 49202 in Thayd, both radius 1, are Papa Phineas' places in the cities). Basis: ours; no
+  WorldLocation2 49200 in Illium and 49202 in Thayd, both radius 1, are Papa Phineas' places in the cities). A unit that
+  takes in a quest and has no respawn time of its own comes back 30 s after it is killed, during the event too: 387 of the
+  440 units placed for the live events have that time, and the other faction can attack 68648, 68652, 72416 and 72518. Basis: ours; no
   source says how retail treated a finished holiday quest after the holiday. Which characters take in which quest is
   the client's. Where: `BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1`,
   `BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2`; `test/live_events/event_hand_ins_test.exs`. Status: designed;

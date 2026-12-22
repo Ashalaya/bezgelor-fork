@@ -2,10 +2,11 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   @moduledoc """
   Quests a live event's unit gives, which are offered only while that event is on.
 
-  A holiday's quest giver is a unit of the event (`BezgelorWorld.LiveEvents`, whose
-  `designed_live_event_spawns.json` puts it up only while the event is on), so the client's giver
-  dialog offers its quests only then. The Winterfest dailies are not scheduled as quests
-  themselves (`periodicQuestGroupId` 0, no rotation): they are offered every day of the event.
+  A holiday's quest giver is a unit of the event (`BezgelorWorld.LiveEvents`,
+  `designed_live_event_spawns.json`). One that takes in a quest too stands on after the event for a
+  player with that quest finished (`BezgelorWorld.Zone.LiveEventHooks`), and offers nothing then.
+  The Winterfest dailies are not scheduled as quests themselves (`periodicQuestGroupId` 0, no
+  rotation): they are offered every day of the event.
 
   This is the rule in general terms: every quest given or received by a unit the event puts up is
   a quest of that event. The units come from `designed_live_event_spawns.json`

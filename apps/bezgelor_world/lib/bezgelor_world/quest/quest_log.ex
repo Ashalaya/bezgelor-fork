@@ -365,9 +365,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_not_in_progress(_), do: :ok
 
-  # A quest given by a live event's unit only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`):
-  # its giver stands only then (`BezgelorWorld.Zone.LiveEventHooks`), so a player cannot talk to it
-  # outside the event; a share or a command must not take the quest either.
+  # A live event's quest is accepted only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`),
+  # whoever offers it. This does not rest on the giver being gone: one can stand while the event is off.
   defp check_live_event(info, ctx) do
     case LiveEventGivers.event_of(info.id) do
       nil -> :ok

@@ -8,6 +8,10 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
   in time can be handed in after the event's end. The zone's `:event_hand_ins` names them, and only a
   player with such a quest finished and not handed in sees or reaches them
   (`BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2`).
+
+  A unit that takes in a quest comes back when it is killed (`@return_ms`), with the event on or off:
+  some can be attacked by the other faction, and without them the quest has no hand-in. One that lies
+  dead as the event ends is the same unit and comes back too.
   """
 
   require Logger
@@ -16,13 +20,16 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
   alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Zone.Creatures
 
+  # Our value, the respawn time of most units of the live events (docs/design/designed-values.md).
+  @return_ms 30_000
+
   @doc "The zone `state` as the events want it now: `{state, guids of the units put up}`."
   @spec sync(map()) :: {map(), [non_neg_integer()]}
   def sync(%{instance_id: 1} = state) do
     hand_ins = hand_in_defs(state.zone_id)
 
     wanted =
-      Map.new(LiveEvents.spawn_defs(state.zone_id) ++ hand_ins, &{&1.live_event, &1})
+      Map.new(LiveEvents.spawn_defs(state.zone_id) ++ hand_ins, &{&1.live_event, returning(&1)})
 
     standing =
       for {guid, %{spawn_def: %{live_event: key} = spawn_def}} <- state.zone_creatures.creatures,
@@ -83,6 +90,13 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
         %{world_id: ^world_id} = spawn_def <- LiveEvents.event_spawn_defs(id),
         Relations.received_by(spawn_def.creature_id) != [],
         do: spawn_def
+  end
+
+  # A respawn time of its own stays; 0 is a unit that is gone for good once killed.
+  defp returning(%{creature_id: creature_id} = spawn_def) do
+    if Map.get(spawn_def, :respawn_time_ms, 0) == 0 and Relations.received_by(creature_id) != [],
+      do: Map.put(spawn_def, :respawn_time_ms, @return_ms),
+      else: spawn_def
   end
 
   # `%{unit id => the quests it takes in}` for the units that stand by `spawn_defs`.
