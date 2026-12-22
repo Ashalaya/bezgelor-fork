@@ -117,6 +117,10 @@ that was fixed after a report from a test, and add both its old and its new posi
 * The scene of a unit reaches 40 m above and below the units it holds, so a prop whose only face above the unit is
   further away is not seen.
 * Several worlds share a map. The check reads the map of the unit's world.
+* Units that a script places, rather than a spawn table, are not checked: a quest giver set by a quest script, and
+  the housing challenge units, whose positions are relative to a plot. `settler_structures.json` holds creature
+  ids and no positions, so it adds nothing to the check. This gap is tracked in
+  [issue 2999](https://github.com/jrimmer/bezgelor/issues/2999).
 
 ## Tests
 
