@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias Bezgelor.Events.TestHelpers, as: Events
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.MemoryStore
@@ -85,6 +86,7 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
     boss = boss("scorchwing")
     zone = boss_zone(boss)
     hold_scorched_wings()
+    Events.subscribe([:public_event_finished])
     guid = lands(zone, boss)
 
     Process.sleep(@long_after)
@@ -93,7 +95,8 @@ defmodule BezgelorWorld.Script.WorldBossEventTest do
 
     {:ok, :killed, _} = damage(zone, guid, player, 2_000_000_000)
     await_packet(:server_public_event_end, 3_000)
-    await_packet(:server_experience_gained, 3_000)
+    # (what pays the event's reward says so; a player of level 50 gets no experience packet)
+    assert_receive {:event, :public_event_finished, %{character_id: @character, public_event_id: 855}}, 3_000
     assert %{855 => %{status: :success, objectives: %{5053 => 1}}} = public_events(zone)
     assert script_state(zone, script_name(boss)).phase == :defeated
     assert script_errors(zone) == []
