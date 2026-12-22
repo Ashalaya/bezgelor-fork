@@ -13,7 +13,11 @@ A step is covered when something in the server already moves the player there:
     HousingEscape) or that is an instance portal (for an EnterZone step, a portal into another world only
     when the zone is in it); or, for an ActivateEntity objective, its own unit; or, for an EnterZone step into an
     instance's world, a portal into that world anywhere in the world the step starts in;
-  * a hand-written entry of `objective_teleports.json` (keyed by the objective, or by its unit and quest).
+  * a hand-written entry of `objective_teleports.json` (keyed by the objective, or by its unit and quest);
+  * a pad the step lights (`lit_door`): a hand-written exit unit for anyone within 30 units of those places, with
+    no activate spell, one of whose animation priorities asks for this very objective of this quest (a
+    QuestObjective prerequisite). The step moves nobody; the pad it switches on does, when the player walks onto it
+    ("Blinding Light": the Exit Teleporter Panel lights the Exit Teleporter 33884).
 
 For a step left uncovered, two rules derive a destination, in order:
 
@@ -25,9 +29,8 @@ For a step left uncovered, two rules derive a destination, in order:
     zone that does not credit the EnterZone step). The entry is keyed by the objective.
   * `next_direction` (guess): the step activates a unit described as an exit teleporter: it leads into the zone
     the next objective's direction names after the unit's own zone, onto the marker that direction points at
-    there ("Blinding Light": the Exit Teleporter Panel in the Recombination Chamber, then "Leave the
-    Recombination Chamber", whose direction goes on into Level Two at WorldLocation2 25084). The entry is keyed
-    by the unit, while the quest is in the log.
+    there. The entry is keyed by the unit, while the quest is in the log. No step needs it now: its one case,
+    the Exit Teleporter Panel of "Blinding Light", moves nobody in a retail recording (`lit_door` above).
 
 Anything else is written as unknown (`"to": null` with the reason), which the server skips and the coverage
 test (`objective_teleports_coverage_test.exs`) fails on, with the reason, until something moves the player. Steps the server cannot reach or the test
@@ -76,7 +79,7 @@ MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
 # InstancePortal types the server takes as exits (BezgelorWorld.Instances @portal_exits); Prerequisite QuestState.
 PORTAL_EXITS = {2, 3}
-QUEST_STATE = 6
+QUEST_STATE, QUEST_OBJECTIVE = 6, 68
 EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
 
 COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
@@ -373,12 +376,32 @@ def main():
     hand_units = {(e['creature'], e.get('quest')) for e in hand if e.get('creature') and e.get('to')}
     arkship_objectives = {t['objective'] for t in arkship.get('objective_teleports', [])}
 
+    def lit_doors(quest_id, o):
+        """The exit units for anyone by the step, with no activate spell, that the client draws lit once this
+        objective of this quest is done (an animation priority under a QuestObjective prerequisite: `objectId`
+        the quest, `value` the objective's index; BezgelorWorld.Zone.PortalPads fires them only then)."""
+        q, out = quests[quest_id], []
+        index = [x['ID'] for x in quest_objectives(q)].index(o['ID'])
+        for cid in sorted(c for c, only in hand_units if only is None):
+            c = creatures.get(cid) or {}
+            rows = [prerequisites.get(c.get('prerequisiteIdPriority%02d' % i) or 0) for i in range(5)]
+            asks = any(r and r['prerequisiteTypeId0'] == QUEST_OBJECTIVE and r['prerequisiteComparisonId0'] == 1
+                       and r['objectId0'] == quest_id and r['value0'] == index for r in rows)
+            if asks and not any(c.get('spell4IdActivate%02d' % i) for i in range(4)) and any(
+                    w == pw and math.dist(at, p) <= NEAR for pw, p in places(o)
+                    for w, ups in units.items() for u, at in ups if u == cid):
+                out.append(cid)
+        return out
+
     def covered(quest_id, o):
         if o['ID'] in hand_objectives or o['ID'] in arkship_objectives:
             return {'by': 'objective_teleports'} if o['ID'] in hand_objectives else {'by': 'arkship'}
         if o['type'] == ACTIVATE_ENTITY and ((o['data'], quest_id) in hand_units or (o['data'], None) in hand_units
                                              or moves(o['data'])):
             return {'by': 'own_unit', 'creatures': [o['data']]}
+        lit = lit_doors(quest_id, o)
+        if lit:
+            return {'by': 'lit_door', 'creatures': lit}
         # Every candidate, nearest the step's first place first (its map marker, then its direction in
         # order): a town has several pads side by side, lit for different quests (the Combat Training
         # Room's four), and the Elder Vault's doors stand near each other's markers. The drill tries them

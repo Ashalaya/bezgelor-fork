@@ -4043,8 +4043,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   was met before the kill (GitHub #2350, 2026-12-20). Some bounties are two quests with one name: 9041 from the
   wanted board and 9042 from the Crazed Zubblehead's tooth. 9042 asks that 9041 is not Accepted; the kill made 9041
   Achieved and the tooth dropped at once, so one kill paid both. Where: `starter_open?/2`. The entries allow the other
-  half after the bounty is handed in, with a new kill, and that stays. Basis: the quests' own entries; that the check
-  belongs to the drop is ours. Status: designed.
+  half with a new kill, 9042 as soon as 9041 is no longer Accepted and 5477, 5939 and 7026 after the bounty is handed in,
+  and that stays; 6510 asks that 6350 was never taken. Bounties in two halves whose quests have no such entry are not
+  covered, and one kill still counts for both: 7677/7678, 8133/8134, 8844/8845, 8021/9404, 8858/6642, 7390/9412 and
+  6362/6364. Basis: the quests' own entries; that the check belongs to the drop is ours. Status: designed.
 
 - **Abandoning a quest takes its quest items back, as completing it does.** The items a quest pushed on accept, the
   ones its CollectItem objectives gathered, its starter item and a supplied activation item leave the bags when the
@@ -6605,8 +6607,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   back from halfway round is a quarter of the way round); the six orders, yes (the Eldan museum's quest names them);
   "Are you a god?", yes (no client text says; a search engine's summary of the quest's Jabbithole page gives these same
   five answers, the page itself could not be opened). Also ours (guess): the questions begin within 10 m of the marker,
-  stop without a penalty beyond 30 m or when the window is cancelled, and begin again from the first on coming back. Not
-  built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
+  stop without a penalty beyond 30 m, and begin again from the first on coming back. Closing a window with its X counts
+  as a no, because the client sends the same answer for both; a question whose window an interruption closed is asked
+  again. Not built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
   the hold during the questions (72905). Where: `scripts/logical_security.ex`. Test:
   `test/bezgelor_world/script/logical_security_test.exs`. Status: designed, not checked in a client.
 - **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
@@ -9126,10 +9129,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **Doors opened by a panel beside them** (2026-12-20, player report 3343). Thirteen captured doors of eight kinds
   in the open world have nothing to them but a switch on one or both sides: the crashed ship's door in Torine
   Hunting Grounds (Creature2 30039, panel 30041; GitHub #922, player report 3253), the Ancient Cave Door (39765; 39772, 58780) in Wilderrun, the
-  Forgotten Door (31244; 46864, 32350) in Ellevar, the Cave Door (31746; 31745) in Celestion, the Eldan Door (16927;
+  Forgotten Door (31244; 46864, 32350) in Ellevar, the Cave Door (31746; 31744, 31745) in Celestion, the Eldan Door (16927;
   21769) and the Cave Door (28556; 28549, 28555) in Galeras, the Cave Door (36981; 37637, 43369) in Malgrave and the
   six Iris Doors (65769; 65772) in Grimvault. They are spawned shut on their map props, and a switch opens the
-  nearest of its doors within 20 m. Which switch belongs to which door is read from the unit descriptions, which
+  nearest of its doors within 25 m. Which switch belongs to which door is read from the unit descriptions, which
   name the same place or Explorer mission for both, and for the Iris Doors from their places: each has two panels
   9 to 10 m from it and the next door is more than 60 m away (derived). A door shuts 60 seconds after the last use, as
   the Botcave Door does (our choice; retail's delay is not known). Nothing holds it open while a player stands in
@@ -9485,9 +9488,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   * "Revealing the Source" 6960 / 13949 ("Use the teleporter to return to Darkwhisper Enclave") to WorldLocation2
     26686, the map marker of the next objective, "Return to Darkwhisper Enclave" (rule `next_enter_zone`). Status:
     derived.
-  * "Blinding Light" 6882 / 12812, the Exit Teleporter Panel (Creature2 33443) in the Recombination Chamber, to
-    WorldLocation2 25084 in the complex's Level Two, where the next objective's direction ("Leave the Recombination
-    Chamber") points from the chamber's zone onward (rule `next_direction`). Status: guess.
+  * "Blinding Light" 6882 / 12812, the Exit Teleporter Panel (Creature2 33443) in the Recombination Chamber: until
+    2026-12-20 the panel moved the player (rule `next_direction`). A retail recording shows that it does not
+    (https://www.youtube.com/watch?v=B46Igugjx3c, from 14:45): the player uses it, sees Calidor's cinematic and stands
+    at the panel again. The step lights the Exit Teleporter beside it (33884, "Q6882 Obj2", drawn lit under
+    prerequisite 12104, objective 2 of 6882 done), and walking onto that pad, on the marker of "Leave the
+    Recombination Chamber", moves the player (`lit_door` in the generator; a hand entry for anyone, which
+    `Zone.PortalPads` fires only while the pad is lit). It leads to WorldLocation2 25084 on Level Two, the spot of the
+    pad into the chamber (62934, "Active Prop Q6882"); no table names the destination. The pad is a captured Platform object, which the
+    server spawns for this use alone (`Zone.Creatures`, `@exit_pads`). The panel stays in view once
+    used (`PortalPads.switch?/2`), as in the recording. Status: reference (what the panel does), derived (the pad and
+    when it works), guess (where it leads).
   * "The Sunken Temple" 6794 / 11518 ("Enter the Transporter in the Water Temple"): was unknown (the direction points
     at the transporter, WorldLocation2 24445, and the next objectives stay in the same zone at the same height).
     Covered since 2026-12-02 by an Eldan pad pair (Teleporters, rule `twin_quest_pads`, below).
@@ -12166,6 +12177,7 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `A cinematic actor's own keyframes (NF Actor.AddVisibility) are sent after its initial packets` — NF collects them and never sends them (the tutorial hologram never flickers) — `BezgelorWorld.Cinematic.actor_packets/1` — NF deviation
 - `Everstar Grove's second camera: spline mode 0, delay 4133` — NF passes 4133 as the mode; its transition is at 4133 ms, so the delay is probably what was intended — `Cinematic.EverstarGroveOnCreate` — NF deviation
 - `Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieved; GC037's first shot (Spline2 12358, 4 s), its sky shot (a fixed camera 3 units above Spline2 12368's and 5 back, looking along it), its sound timings (bed 4 s, roar 14.6 s, laugh 24 s, the first reply from 0.5 s) and its end 2 s before its last sequence's` — no capture of either cinematic; the cinematic ids, texts, actors, sequences, cameras and sound effects are the client's, these timings and shots were chosen in game on the Wildstarproject's NexusForever server against a retail video, from which both are ported. That server credits the step when the cinematic ends; here the step is done when the player does it and the cinematic follows — `Cinematic.ElderootAwakens`, `Cinematic.ElderootBurns`, `Scripts.ElderootCinematics` — guess (the timings and the two shots), NF deviation (the credit)
+- `Calidor's Augmentation (GC065) plays when the Exit Teleporter Panel step of "Blinding Light" (6882, objective 2) is done: ten takes at 0, 4.367, 10.3, 17, 24.033, 28.033, 30.367, 41.5, 49.533 and 52.867 s, 59.967 s in all; lines at 42.4, 44.4, 46.8, 50.8 and 53.8 s; Calidor makes way for his augmented self at 30.367 s` — no capture. The takes, their lengths, the cameras (7 to 16 of Calidor's model), the actors, the sound and the texts are the client's; a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, 14:49 to 15:49) shows the cuts on the same times to within 0.1 s, gives the lines to a third of a second, and the trigger. The machine, the map's prop 2643522, plays on the captured unit bound to it (34156), as the Northern Wilds drop pod does in its capture — `Cinematic.CalidorsAugmentation`, `Scripts.BlindingLight` — derived (the takes), reference (the trigger, the lines), guess (the moment of the swap; that the full mix holds the voice). To confirm in a client
 - `Cinematic unit and visual effect ids from one counter at 0x40000000, wrapping below 0x80000000` — NF GlobalCinematicManager starts there and never wraps — `BezgelorWorld.Cinematic.next_id/0` — NF-equivalent
 - `An intro cinematic can keep world units out of the arriving player's view until it ends (IntroCinematic hide_during:; Levian Bay's landed transport 50576)` — the Levian Bay arrival lands its own transport (actor 50442) while the world's landed copy (a SimpleCollidable, entity type 32) is not covered by the cinematic's hide-all, so it stood there before the landing (production report 21, bez-tdwd; no map prop to bind it to as Everstar's 48242). The unit leaves that player's view when the intro starts and comes back on ClientCinematicState Ended (the new map hook on_cinematic_end), or 49 s after the start (the cinematic's 34 s plus the 15 s grace) if the client never reports it; other players see it as always; leaving the zone drops the hidden set — `Scripts.IntroCinematic`, `Zone.ScriptHooks.cinematic_state/4` — designed, to confirm in a client
 - `A creature casting a scripted spell stands, faces its target and doesn't swing for the spell's cast bar` — NF: "non-player entities will be stood still to cast"; our creatures chase, so the script holds them. The cast bar is the client's (`Spell.CastMethod.duration/1`, WildStar64.exe 0x14053d1f0): a channel's channelMaxTime, a Multiphase spell without a cast time its phases, any other spell its cast time; until #293 it was cast time plus channelMaxTime for every spell, which held Gruh'ar 9 s for his 3 s Fatal Shot and 3,562 Spell4 rows of other methods with channel columns likewise. Exception (designed): a Multiphase spell without a cast time does not hold the creature (`CastMethod.stand_ms/1`): its phases are often a whole sequence (Renhakul's Activate Machines 200 s, Kraggar's Tectonic Fracture targeting 24 s, Sulak's Call of the Mutated 2 s), and holding the boss for them stalled the encounters (Sulak's calls came one per 2 s); whether the client lets the caster act meanwhile is not settled — `Zone.ScriptHooks.creature_cast/5`, `CreatureCombat` (`casting_until`) — designed (the stand-still and the Multiphase exception), client (the length)

@@ -149,6 +149,32 @@ defmodule BezgelorWorld.LogicalSecurityTest do
     assert script_errors(zone) == []
   end
 
+  test "a question whose window an interruption closed is asked again, without a penalty", %{
+    zone: zone
+  } do
+    hold(9282, [1, 1, 0, 0])
+    player = stand(zone, @site)
+    [{first, :no}, {second, :no} | _] = LogicalSecurity.questions()
+    answer(zone, player, await_question(first), @no)
+    cast_id = await_question(second)
+
+    {world_id, instance_id} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      update_in(
+        state.player_info[player].caster,
+        &%{&1 | pending: Map.delete(&1.pending, cast_id)}
+      )
+    end)
+
+    again = await_question(second)
+    assert again != cast_id
+    answer(zone, player, again, @no)
+    await_question(elem(Enum.at(LogicalSecurity.questions(), 2), 0))
+    refute hurt?(zone)
+    assert script_errors(zone) == []
+  end
+
   test "nothing is asked before the talk, or far from the Caretaker", %{zone: zone} do
     hold(9282, [0, 0, 0, 0])
     stand(zone, @site)

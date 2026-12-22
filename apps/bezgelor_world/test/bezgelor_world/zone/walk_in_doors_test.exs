@@ -197,8 +197,8 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).
     for id <- [23_263, 23_715, 23_716, 23_717], do: refute(id in doors)
 
-    # Each has a way back: another exit unit for anyone stands near the place it leads to. One zone a world: loading
-    # a continent's units takes seconds.
+    # Each has a way back: another exit unit for anyone, or an Eldan pad (Teleporters), stands near the place it leads
+    # to. One zone a world: loading a continent's units takes seconds.
     ways = for id <- doors, do: {id, ObjectiveTeleports.exit_unit(id, nil).to}
 
     for {world_id, ways} <- Enum.group_by(ways, fn {_, to} -> to.world_id end) do
@@ -212,9 +212,17 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
   end
 
   defp back_doors(zone, to) do
-    for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
-        id = creature.entity.creature_id,
-        ObjectiveTeleports.exit_unit(id, nil) != nil,
-        do: id
+    units =
+      for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
+          id = creature.entity.creature_id,
+          ObjectiveTeleports.exit_unit(id, nil) != nil,
+          do: id
+
+    pads =
+      for t <- BezgelorWorld.Teleporters.live(to.world_id),
+          distance(t.position, to.position) <= 25.0,
+          do: t.id
+
+    units ++ pads
   end
 end

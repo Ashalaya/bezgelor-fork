@@ -11798,6 +11798,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Marauder Cages stay in view because the client animates them from the quest checklist.
   # A unit a quest step scans stays too: the client draws it done by its bit (the powered-up Eldan
   # Pylon 63094, `Quest.ScanSteps`).
+  # So does the switch of a pad (`PortalPads.switch?/2`: the Exit Teleporter Panel of "Blinding Light").
   # A discovery indicator the player uncovered is spent for them for its hour (Zone.Discoveries),
   # whatever its quests.
   defp unit_done?(state, guid, unit_id, creature_id),
@@ -11820,6 +11821,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
+        not PortalPads.switch?(Map.get(state, :portal_pads, []), creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
         ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil and

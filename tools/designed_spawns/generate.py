@@ -318,11 +318,11 @@ CORRECTED_PLACES = {
     # prop; the rule stood the two top-ups 3 m round the QuestDirection entry (WorldLocation2 30715), away from the other
     # two cages the players see in the compound, so they could not be used where the cages are (#2597, report 3151: the
     # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
-    # these two, each with an Exile Prisoner beside it at (5900, -146). 0.5 m under the sighting's stored height (cut
-    # toward zero; the captured cage's -953.101 was stored -953); the last one 0.5 m higher, on top of the prop it was
-    # sunk into (tools/placement_check). Provenance reference.
-    (51, 20427, 5315, (5912.052, -151.832)): ((5899.0, -952.5, -144.0), CAGE_SEEN, 'reference'),
-    (51, 20427, 5315, (5930.052, -162.224)): ((5950.0, -949.99, -175.0), CAGE_SEEN, 'reference'),
+    # these two, each with an Exile Prisoner beside it at (5900, -146). Each stands on the origin of the cage prop the
+    # client's map has there, as the captured one does to the millimetre; the sightings, stored without fractions, are
+    # within 1 m of them. Provenance reference.
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, 'reference'),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, 'reference'),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1

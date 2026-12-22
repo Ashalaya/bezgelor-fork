@@ -110,6 +110,19 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc "Is the window of the castMethod 5 spell `spell4_id` open for player `guid`, waiting for the answer?"
+  def interaction_open?(%__MODULE__{z: z}, guid, spell4_id) do
+    case z.player_info[guid] do
+      %{caster: %{pending: pending}} ->
+        Enum.any?(pending, fn {_, cast} ->
+          match?(%{csi: :waiting, spell4: %{id: ^spell4_id}}, cast)
+        end)
+
+      _ ->
+        false
+    end
+  end
+
   @doc "The Creature2 id of the vehicle that flies player `guid` along its route (`BezgelorWorld.VehicleRoutes`), or nil."
   def riding(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do

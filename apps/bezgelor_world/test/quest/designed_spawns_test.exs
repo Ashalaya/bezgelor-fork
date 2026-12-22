@@ -32,11 +32,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "Freedom at Snowshadow's energy cages stand where the cages are (#2597)" do
     # The capture has one cage unit (20427) at (5886.0, -163.3); the other two stood 3 m round a direction marker, away
-    # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175).
+    # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175), where
+    # the client's map has a cage prop each; the units stand on the props' origins, as the captured one does.
     cages =
       for s <- DesignedSpawns.for_world(51), s.creature_id == 20_427, do: {Enum.at(s.position, 0), Enum.at(s.position, 2)}
 
-    assert Enum.sort(cages) == [{5899.0, -144.0}, {5950.0, -175.0}]
+    assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
 
   test "every designed spawn says where its position comes from and names a real creature" do
