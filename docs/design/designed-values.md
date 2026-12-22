@@ -20277,8 +20277,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ActionBarShortcutSet 1574 and 1575 with the slot word 1. In the client's slots 1 is the engineer's pet bar, and the
   stock add-ons draw it for no other class (ActionBarShortcut.lua:11 skips slots 1 to 3, ClassResources.lua:79 makes the
   pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
-  with word 1 are unchanged. Which slot retail used is not known: 7 is chosen because every class sees it and the
-  action bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  with word 1 go to the VehicleBar (0), in the action bar's place, as retail recordings of two of them show (Tower
+  Defender, Making It Snow). No recording of these two was read: 7 is chosen because every class sees it and the action
+  bar stays. Where: `Spell.AuraEffects`. Status: designed.
   A gift given to its recipient counts one delivery; the same recipient counts again after its spawn's respawn time
   (30 s), though it never leaves; a wrong gift counts nothing. Which gift is whose is derived (the prerequisite of the
   gift's SetBusy row names one creature). "Remove the Outfit" (76759)
