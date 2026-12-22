@@ -7386,6 +7386,15 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the marker position; the binding (`prop_bindings.json`, a `move_to` entry written by
   `tools/research/npe/prop_bindings.py`) moves the unit. Status: derived from the map, client check
   pending.
+- **Units placed by Jabbithole sightings stand on the map prop they are drawn as** (2026-12-20, player report on
+  "Wield the Lightning", 6169: the power drills cannot be reached). The worlds without a capture (Farside 1421,
+  Northern Wastes 1658, Star-Comm Basin 2979, Crimson Badlands 2997) are placed from sightings in whole metres, without
+  an ActivePropId. A unit within 1.5 m of a map prop of its own model is bound to that prop and moved onto it, the
+  nearest pairs first, one unit to a prop: 208 units of 49 creatures. Basis: of the captured units that stand
+  on a map prop of their own model, 2,033 of 2,053 carry that prop's id. Our choice: the 1.5 m (a whole-metre
+  position is up to 0.87 m off by rounding; the sightings' median against the captures is 1.1 m). Units further off
+  stay where the sighting put them. Where: `tools/research/npe/prop_bindings.py` (`sighted_bindings`). Status: derived
+  from the map, client check pending.
 - **Docking bay destination texts** (New Player Experience; 2026-11-29, owner request after
   reports bez-0642, bez-xke6: "Read ... Description" did nothing visible). The consoles (Creature2
   74922 Northern Wilds, 74923 Everstar Grove; 74920 Levian Bay and 74921 Crimson Isle exist but are
