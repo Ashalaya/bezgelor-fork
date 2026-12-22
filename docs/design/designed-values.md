@@ -6641,8 +6641,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
   its speed, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
-  a holdout defends can't be hurt by players"). Not done: the attackers do not go for the defenders, only for the
-  players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
+  a holdout defends can't be hurt by players"). Not done, where the record does not ask for it (`attacked`, the next
+  entry): the attackers do not go for the defenders, only for the players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
   26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=852, 14:12 to 14:15: an Eldan
   Repair Construct's plate at 18k, then 17.9k, of 21k in the first wave of "We Built This Sentry"), but here the
   attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
@@ -6733,6 +6733,48 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   recording of "Recognition of Faith" (6606) shows its panel for 4.9 s, read to 0.25 s. Where:
   `BezgelorData.QuestHoldouts` (`panel`), `Scripts.QuestHoldouts` (`say/1`, `@panel_ms`). Status: reference (the panel
   and its time), designed (the time holds for every record).
+- **Defenders who run in, and attackers who go for them (2026-12-22):** two options of a record's `defenders`.
+  With `arrive` they appear at points of their own as it starts and run to their places at its speed, turn there to
+  their `look` and keep the spell `pose` until it ends. With `attacked` the attackers go for the defenders and not for
+  the players: each picks one at random, first of those no other attacker is after, runs to 2.5 m from it (within 3.5
+  m it stays where it is) and swings at it with its model's auto-attacks every `every_ms`; each swing takes that
+  `share` of the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at
+  random. An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
+  starts no fight with a player itself. A creature's own AI fights players only (`Zone.CreatureCombat`), so the script
+  does this: the swings are casts the defender takes no damage from (`invulnerable`), and the health is taken beside
+  them, so no defender enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
+  at the attackers every 0.5 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
+  last look or its defender has moved 1 m since it was last sent, but not while it is rooted or incapacitated.
+  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (next entry)
+  shows the attackers of one wave at two defenders, not always the nearest.
+  Where: `BezgelorData.QuestHoldouts` (`arrive`, `attacked`), `Scripts.PathHoldout` (`defenders_come/2`,
+  `attack_defenders/2`). Status: designed.
+- **Quest holdout "A Vigilant Defense" (2026-12-22, #2764):** the defence of 6648 (step 10318, event 293, Ellevar) runs
+  as the quest holdouts above, with defenders. Walking to the marker did the step until then, right after the flare.
+  - From the client: the kind (Defend), the first wave's delay (6 s), the time between waves (30 s), the limit (270 s),
+    the five waves, the Rescue Flare (35857, 3 s to light), the defenders' rows (35859 to 35862, "Injured Radiant
+    Defender - Holdout Def - ... - Q6648"), the attackers' (31690, 31691, 31930) and the defenders' lines (four sets of the
+    same words, text 491983 to 492026; 324678): reference.
+  - From the recording ([Ghost Ravenstorm, 2018](https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728), 4:38:48 to
+    4:40:03, read at 1 to 4 frames a second): lighting the flare starts it, and it burns with pink smoke for 8 s; the four defenders run
+    in and kneel round the flare, none turned to it; the attackers of each wave; 3.2 to 3.3 s from a wave's last death to the next wave; that
+    the attackers go for the defenders, who cry out; one defender's words at the victory, and that they run off to the
+    west about 0.9 s after it; no ring on the ground: reference.
+  - The defenders' places (WorldLocation2 28112 to 28115), where they start (28120 to 28123) and where they go (28268),
+    and where the attackers come in (23544, 23545, 23546, 24592) are rows no other table names. The places and the
+    defenders' rows are in the same order as the recording has the chua and the mechari; with the starts in that order
+    the chua has the longest way, and comes last there too. The attackers' points were matched by the camera's position,
+    worked out from the four places, to 2 to 7 pixels; the Prowler of the third wave is the least sure: derived. The
+    defenders' speed, 7.5 m/s, has them in place 6.6 to 8.7 s after the flare is lit, the recording after 7 to 9 s:
+    derived.
+  - The flare burns in StandState 10 and is out in 0; the others up to 9 show nothing in the client: derived.
+  - Guess: the spell they kneel with ("Kneel Pose" 38185); that a swing costs a defender 3% of its health, every 2 s
+    (in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%);
+    which defender has which of the four sets of lines, and who speaks at the victory. Their sets also have lines of
+    somebody nearly dead ("I'm about to die..."), which are not said.
+  - Not done: in the recording the defenders come in hurt (their rings about three quarters full), and the one hit of the
+    Packleader takes about a quarter of a ring.
+  Where: `designed_quest_holdouts.json`. Status: guess (the guesses), the rest from the client and the recording.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

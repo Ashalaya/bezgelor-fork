@@ -206,6 +206,21 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "What crowd control holds a creature now: `:incapacitated` (it does not act), `:rooted` (it does not move) or nil."
+  def held(%__MODULE__{z: z, now: now}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      nil ->
+        nil
+
+      c ->
+        cond do
+          CreatureCombat.incapacitated?(c, now) -> :incapacitated
+          CreatureCombat.rooted?(c, now) -> :rooted
+          true -> nil
+        end
+    end
+  end
+
   @doc "Live creatures of a Creature2 id."
   def creatures(%__MODULE__{z: z, now: now}, creature_id) do
     for c <- Creatures.list(z.zone_creatures),

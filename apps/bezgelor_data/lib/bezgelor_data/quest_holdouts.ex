@@ -81,7 +81,8 @@ defmodule BezgelorData.QuestHoldouts do
       unit of `as` that follows them, under the aura `aura` (the round-up's mark), up to as many as it has `defenders`,
       and those of its players go when it starts, and its defenders come from where they stood;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
-      screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
+      screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0). A third number is
+      how many ms the running one lasts, where that is not until the end (a flare that burns out);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
@@ -93,7 +94,12 @@ defmodule BezgelorData.QuestHoldouts do
       and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
       (`distance`), and go when they are there; meanwhile no new run of it starts, so a record with `leave` has no
       `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
-      there;
+      there. Where `arrive` (`from`, a point `[x, y, z]` for each place, a `speed` above 0, and where wanted `look`, a
+      point for each place, and `pose`, a Spell4) is given, they appear at those points and run to their places, turn
+      there to their `look` and take the pose until it ends. Where `attacked` (`share`, `every_ms`, and where wanted
+      `text_ids`, a list for each place) is given, the attackers go for them, not for the players, until a player
+      hurts them: each picks one, runs to it and swings at it every `every_ms`, which takes that `share` of its health
+      (0 to 1); as it begins, the one attacked says one of its `text_ids`, picked at random;
     * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
       when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
       the chances are the client's Creature2ActionText rows, which the extracted tables do not have. With `distinct`,
@@ -164,6 +170,16 @@ defmodule BezgelorData.QuestHoldouts do
           yields: %{pos_integer() => %{below_pct: number(), lines: [pos_integer()]}},
           exit: {float(), float(), float()} | nil,
           friendly_faction: pos_integer() | nil,
+          defend_arrive:
+            %{
+              from: [{float(), float(), float()}],
+              speed: float(),
+              look: [{float(), float(), float()}] | nil,
+              pose: pos_integer() | nil
+            }
+            | nil,
+          defend_attacked:
+            %{share: float(), every_ms: pos_integer(), text_ids: [[pos_integer()]] | nil} | nil,
           lines: [
             %{
               on: :accept | :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
@@ -220,7 +236,7 @@ defmodule BezgelorData.QuestHoldouts do
               }
             }
           ],
-          look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
+          look: %{idle: non_neg_integer(), running: non_neg_integer(), ms: pos_integer() | nil} | nil,
           arrival: %{pos_integer() => pos_integer()},
           hidden: [pos_integer()],
           chatter: [
@@ -360,6 +376,8 @@ defmodule BezgelorData.QuestHoldouts do
           ),
         exit: r["exit"] && place(r["exit"]),
         friendly_faction: r["friendly_faction"],
+        defend_arrive: defenders.arrive,
+        defend_attacked: defenders.attacked,
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
@@ -458,7 +476,8 @@ defmodule BezgelorData.QuestHoldouts do
   defp followers(%{"of" => of, "as" => as} = f), do: %{of: of, as: as, aura: f["aura"]}
   defp followers(nil), do: nil
 
-  defp look([idle, running]), do: %{idle: idle, running: running}
+  defp look([idle, running]), do: look([idle, running, nil])
+  defp look([idle, running, ms]), do: %{idle: idle, running: running, ms: ms}
   defp look(nil), do: nil
 
   defp defenders(%{"at" => at} = d) do
@@ -471,11 +490,53 @@ defmodule BezgelorData.QuestHoldouts do
       creatures: creatures,
       at: Enum.map(at, &place/1),
       cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
-      leave: d["leave"] && leave(d["leave"])
+      leave: d["leave"] && leave(d["leave"]),
+      arrive: d["arrive"] && arrive(d["arrive"], length(at)),
+      attacked: d["attacked"] && attacked(d["attacked"], length(at))
     }
   end
 
-  defp defenders(nil), do: %{creatures: [], at: [], cast: nil, leave: nil}
+  defp defenders(nil),
+    do: %{creatures: [], at: [], cast: nil, leave: nil, arrive: nil, attacked: nil}
+
+  defp arrive(%{"from" => from, "speed" => speed} = a, places)
+       when is_number(speed) and speed > 0 and length(from) == places do
+    look = a["look"]
+
+    if look && length(look) != places,
+      do: raise(ArgumentError, "defenders' arrive: one look for each place, #{inspect(a)}")
+
+    %{
+      from: Enum.map(from, &place/1),
+      speed: speed / 1,
+      look: look && Enum.map(look, &place/1),
+      pose: a["pose"]
+    }
+  end
+
+  defp arrive(a, _places),
+    do:
+      raise(
+        ArgumentError,
+        "defenders' arrive: a speed above 0 and one point for each place, #{inspect(a)}"
+      )
+
+  defp attacked(%{"share" => share, "every_ms" => ms} = a, places)
+       when is_number(share) and share > 0 and share <= 1 and is_integer(ms) and ms > 0 do
+    texts = a["text_ids"]
+
+    if texts && length(texts) != places,
+      do:
+        raise(
+          ArgumentError,
+          "defenders' attacked: one list of text_ids for each place, #{inspect(a)}"
+        )
+
+    %{share: share / 1, every_ms: ms, text_ids: texts}
+  end
+
+  defp attacked(a, _places),
+    do: raise(ArgumentError, "defenders' attacked: a share (0 to 1) and every_ms, #{inspect(a)}")
 
   defp leave(%{"speed" => speed} = l) when is_number(speed) and speed > 0 do
     case l do
