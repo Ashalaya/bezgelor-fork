@@ -181,13 +181,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionBossTest do
       end
     end
 
-    test "at 66% and 33% Suppressionbots and a Forcefield Lever appear" do
+    test "fights alone, without a second phase (retail video)" do
       {zone, player, guid} = fight(50_758, fast(spec_for(50_758), only: ["Drop-Off"], first: 3_600_000)) |> pull()
-      refute 53_908 in spawned_ids(zone)
       health_pct(zone, guid, player, 60)
-      assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 53_908)) >= 3 and 50_775 in spawned_ids(zone) end, 3_000)
       health_pct(zone, guid, player, 30)
-      assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 53_908)) >= 6 end, 3_000)
+      Process.sleep(500)
+      refute 53_908 in spawned_ids(zone)
+      refute 50_775 in spawned_ids(zone)
     end
   end
 

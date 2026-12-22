@@ -18,7 +18,7 @@ generator is `tools/research/hycrest_insurrection.py` (it patches `hycrest-insur
 | The Great Escape, The Keymaster (Field Intelligence Agent and two waves), Jailbreak | 2 | the CSI minigame of the stabilizers, the jetpack is a push (#271) |
 | Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | whether retail opened all four basement entrances at once; no buff to dispel |
 | Clearance, Raid Warning, The Underground | 2 | piloting the Securitybot, the memory minigame, the tunnel region (#271) |
-| All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | the lever's real use, the Dome Forcefield (#271) |
+| All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | All Aboard's train follows a retail video; the cadence of the orbital strikes is ours |
 | Hide in Crowds | 2 (stand-in) | the Disguise effect (#271) |
 | Medal (event 419: bronze 5000, silver 7500, gold 10000 points) | 2 | the times are the guides'; the points and carriers are ours (#272) |
 | Loot (group-boss tier) | 1 | no tables (#233, #269) |

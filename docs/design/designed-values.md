@@ -16517,7 +16517,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   anchors they sit by (the Field Intelligence Agent at WL13106, the ICI agents at the basement, the Vanguards by the church).
 - **Counts and sizes: one Shield Part carried at a time; forty-two Fleeing Farmers scanned
   (reference: the count of a retail video's tracker, https://youtu.be/B48tvnxukb0?t=446; 47 stand there);
-  three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; two soldiers per family
+  three wave members per Intelligence Recovery Agent leader; two Guardbots and two Shocktroopers in each of All Aboard's two waves; two soldiers per family
   on the road and three where its way ends; three land mines along the run home.** Basis: guess. Where: stage data.
 - **Thirteen Shield Parts and nine Piles of Parts, and the Security Controls at WL40077-40079.** Basis: reference: every place the archived Jabbithole
   database saw one, at the terrain's height there (derived). Where: `SHIELD_PARTS`, `WEAPON_PARTS`, `SYSTEMS` in the generator.
@@ -16576,8 +16576,14 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
-- **The Suppressionbot Mk. II: Suppressionbots and the Forcefield Lever at 66% and 33%; pulling the lever hurts it by 4% and destroys the Suppressionbots.**
-  Basis: the spells and units exist (T5 Mercy, derived); their use is guess ("defeat mobs that appear during the fight").
+- **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; the lever keeps the
+  cabin's shields down for 30 s; the first wave comes 30 s after the blast.** Basis: derived (units and splines of PE432: the lead car's takes 179.7 s, the
+  others start 49 and 101 m behind), reference for the course and the 31 s (https://www.youtube.com/watch?v=B48tvnxukb0&t=535s to 720 s), guess for the 30 s
+  of the shields, the places aboard to the metre, the visual of the blast (VisualEffect 912) and that guards alive at the blast count as killed. The guards'
+  Suppressing Flames 32258 and Snipe 27324 are their archived abilities (reference), the cadence is guess. Where: `STAGES[432]` in the generator, `Zone.Platforms`.
+- **The Suppressionbot Mk. II is the third wave and fights alone under the dome, while the Battlecruiser fires on the field: three Orbital Strike Cannons
+  (49944) every 15 to 23 s, one Pulse (49969) every 22 to 30 s.** Basis: reference (the same video, 755 s to 870 s, and 103 archived sightings of the
+  Battlecruiser's unit on the field), guess for the counts and the cadence. Where: `STAGES[432]['hazards']`.
 - **Hide in Crowds: within 10 m of a Hycrest Citizen a player has "Hide Players - Hycrest Citizen"; while every living player does, the Watchman, Vanguards,
   Trooper and Enforcer do not notice the group.** Basis: derived (the tooltip, the "Hide in Crowds" tags) and reference (Wildstar Life's tip); the rule
   is guess. Where: `Scripts.HycrestInsurrection.Crowd`.

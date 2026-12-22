@@ -2311,6 +2311,7 @@ defmodule BezgelorWorld.Zone.Instance do
       {:noreply,
        state
        |> Lifts.platform_changed(guid, unit_id)
+       |> BezgelorWorld.Zone.Platforms.platform_changed(guid, unit_id, now())
        |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)}
 
   def handle_cast({:player_grounded, guid}, state),
@@ -2337,6 +2338,8 @@ defmodule BezgelorWorld.Zone.Instance do
           | entities: Map.put(state.entities, guid, updated),
             spatial_grid: SpatialGrid.update(state.spatial_grid, guid, position)
         }
+
+        state = BezgelorWorld.Zone.Platforms.rider_moved(state, guid, position, now())
 
         # A pilot's movement is its mount's (the client moves the mount).
         state = move_mount(state, guid, position, rotation)
@@ -5822,7 +5825,7 @@ defmodule BezgelorWorld.Zone.Instance do
           connection not in viewers,
           not unseen?(info, guid),
           %Entity{position: player_position} <- [state.entities[player_guid]],
-          distance(player_position, position) <= @view_range do
+          distance(player_position, BezgelorWorld.Zone.Platforms.seen_from(creature, position)) <= @view_range do
         BezgelorWorld.CreatureViewers.add(guid, connection)
         send(connection, {:remember_creature, guid})
 
