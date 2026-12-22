@@ -255,6 +255,19 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {b, with_entry, later} = port |> login(two) |> entry()
     assert {ups(with_entry), later} == {@thayd_rows, []}
 
+    for client <- [a, b], do: TestClient.close(client)
+  end
+
+  # On its own, since the database lets go of a test after two minutes and a busy machine needs them.
+  test "a place a snow bed takes: at a login, on foot, on a mount, behind a loading screen",
+       %{port: port} do
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    two = player("plug", 2, 1, 50, 167, at: @thayd)
+    {a, with_entry, _} = port |> login(one) |> entry()
+    assert ups(with_entry) == @thayd_rows
+    {b, with_entry, _} = port |> login(two) |> entry()
+    assert ups(with_entry) == @thayd_rows
+
     # A login whose saved place a snow bed has taken: the map entry itself is at the free place.
     three = player("plug", 3, 1, 50, 167, at: {51, 4408, @bed})
     client = login(port, three)

@@ -110,24 +110,32 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
     assert rows != []
 
-    for %{socket_id: socket, flags: flags, area: {x0, z0, x1, z1}} <- rows do
+    for %{socket_id: socket, world_id: world, flags: flags, area: {x0, z0, x1, z1}} <- rows do
       assert %{flags: ^flags, places: places} = spots.sockets[socket],
              "socket #{socket} has no list for flags #{flags}"
 
       assert places != %{}
 
-      for {{ix, iz}, bands} <- places, {low, high, {x, y, z}} <- bands do
+      for {{ix, iz}, bands} <- places, {low, high, {x, y, z} = target} <- bands do
         assert low < high
 
-        assert ix * spots.cell >= x0 - spots.cell and ix * spots.cell < x1 and
-                 iz * spots.cell >= z0 - spots.cell and iz * spots.cell < z1
+        # A prop may hang over its district's edge (14 m at most in the list): not farther.
+        {cx, cz} = {(ix + 0.5) * spots.cell, (iz + 0.5) * spots.cell}
+
+        assert cx > x0 - 20 and cx < x1 + 20 and cz > z0 - 20 and cz < z1 + 20,
+               "socket #{socket}: the place at #{cx}, #{cz} is not in its district"
+
+        # All of a city's plugs are there together, so a free spot is free of every one of them.
+        cell = {floor(x / spots.cell), floor(z / spots.cell)}
 
         other =
-          for {l, h, _} <- places[{floor(x / spots.cell), floor(z / spots.cell)}] || [],
+          for %{socket_id: id, world_id: ^world} <- rows,
+              {l, h, _} <- get_in(spots.sockets, [id, :places, cell]) || [],
               y >= l and y <= h,
-              do: 1
+              do: id
 
-        assert other == [], "socket #{socket}: #{inspect({x, y, z})} is itself a listed place"
+        assert other == [],
+               "socket #{socket}: #{inspect(target)} is itself a listed place of #{inspect(other)}"
       end
     end
   end
