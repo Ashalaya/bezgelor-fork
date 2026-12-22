@@ -101,6 +101,78 @@ class Build(unittest.TestCase):
         self.assertEqual([(s["creature_id"], s["entity_type"]) for s in zone["object_spawns"]], [(600, 5)])
 
 
+class Share(unittest.TestCase):
+    """Two units of one name: the first has every sighting (step 5)."""
+
+    def tables(self, quests, objectives, **creatures):
+        rows = {1: {"factionId": 219}, 2: {"factionId": 219}, 10: {"factionId": 170}, 11: {"factionId": 171}}
+        for c, row in creatures.items():
+            rows[int(c[1:])].update(row)
+        return {"creatures": rows, "quests": {q["ID"]: q for q in quests},
+                "objectives": {o["ID"]: o for o in objectives},
+                "locations": {5: {"position0": 0.0, "position2": 0.0, "radius": 50.0, "worldId": 9},
+                              6: {"position0": 500.0, "position2": 0.0, "radius": 50.0, "worldId": 9}},
+                "groups": {7: {"type": 1, "data0": 2}, 8: {"type": 1, "data0": 1}},
+                "displays": lambda c: [{"displayInfoId": c * 100, "weight": 1}],
+                "name": lambda c: "Explorer" if c < 10 else "Guard %d" % c}
+
+    def zone(self, *spawns):
+        return {"world_id": 9, "object_spawns": [], "creature_spawns": [
+            {"id": i + 1, "entity_type": 0, "creature_id": c, "position": [x, 0.0, 0.0], "display_info": 0,
+             "faction1": f, "faction2": f} for i, (c, x, f) in enumerate(spawns)]}
+
+    def units(self, zone):
+        return [(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]]
+
+    QUESTS = [{"ID": 20, "questPlayerFactionEnum": 1, "objective0": 30},
+              {"ID": 21, "questPlayerFactionEnum": 0, "objective0": 31}]
+    STEPS = [{"ID": 30, "type": 23, "data": 7, "targetGroupIdRewardPane": 8, "worldLocationsIdIndicator00": 5},
+             {"ID": 31, "type": 23, "data": 8, "worldLocationsIdIndicator00": 6}]
+
+    def test_a_step_s_unit_gets_the_sightings_in_its_marker(self):
+        # As 7103: the reward pane names the other side's unit; the step's own group decides.
+        zone = self.zone((1, 10.0, 219), (1, 510.0, 219), (1, 200.0, 219))
+        done = js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS))
+        self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0), (1, 200.0)])
+        self.assertEqual(zone["creature_spawns"][0]["display_info"], 200)
+        self.assertEqual(done, [(2, 1, "b", 1)])
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS)), [])
+
+    def test_the_other_unit_s_own_marker_keeps_its_sightings(self):
+        steps = [self.STEPS[0], dict(self.STEPS[1], worldLocationsIdIndicator00=5)]
+        zone = self.zone((1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, steps)), [])
+
+    def test_a_unit_no_quest_of_the_world_names_gives_all(self):
+        zone = self.zone((1, 10.0, 219), (1, 200.0, 219))
+        js.share_sightings(zone, self.tables(self.QUESTS[:1], self.STEPS))
+        self.assertEqual(self.units(zone), [(2, 10.0), (2, 200.0)])
+
+    def test_a_unit_placed_by_design_stays_there(self):
+        zone = self.zone((1, 10.0, 219))
+        self.assertEqual(js.share_sightings(zone, self.tables(self.QUESTS, self.STEPS), frozenset({2})), [])
+
+    def test_units_shown_to_one_faction_each_stand_on_the_same_spots(self):
+        tables = self.tables(self.QUESTS, self.STEPS, c1={"prerequisiteIdVisibility": 19},
+                             c2={"prerequisiteIdVisibility": 18})
+        zone = self.zone((1, 10.0, 219), (1, 510.0, 219))
+        js.share_sightings(zone, tables)
+        self.assertEqual(self.units(zone), [(1, 10.0), (1, 510.0), (2, 10.0), (2, 510.0)])
+        self.assertEqual([s["id"] for s in zone["creature_spawns"]], [1, 2, 3, 4])
+
+    def test_a_giver_stands_in_its_faction_s_camp(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
+        zone = self.zone((1, 500.0, 219), (1, 0.0, 219), (11, 505.0, 171), (10, 5.0, 170))
+        self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "c", 1)])
+        self.assertEqual(self.units(zone)[:2], [(1, 500.0), (2, 0.0)])
+
+    def test_a_giver_seen_once_is_not_taken_away(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
+        self.assertEqual(js.share_sightings(self.zone((1, 0.0, 219), (10, 5.0, 170)), tables), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 
