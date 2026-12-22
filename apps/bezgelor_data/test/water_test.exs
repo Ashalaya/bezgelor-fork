@@ -30,12 +30,14 @@ defmodule BezgelorData.WaterTest do
     write_cell(map, vertices, triangles)
   end
 
-  # The same area with a cell (0, 0) of these vertices (12 bytes each) and triangles (6 bytes each).
-  defp write_cell(map, vertices, triangles) do
+  # A map whose only water is one cell of these vertices (12 bytes each) and triangles (6 bytes each):
+  # cell {cx, cz} of area {gx, gz}, the world's origin unless said otherwise.
+  defp write_cell(map, vertices, triangles, {gx, gz} \\ {64, 64}, {cx, cz} \\ {0, 0}) do
     File.mkdir_p!(@tmp)
     grid_at = 8 + 128 * 128 * 4
     cell_at = grid_at + 256 * 4
-    index = 64 * 128 + 64
+    index = gz * 128 + gx
+    cell = cz * 16 + cx
 
     File.write!(Path.join(@tmp, map <> ".bzw"), [
       "BZWT",
@@ -43,8 +45,9 @@ defmodule BezgelorData.WaterTest do
       :binary.copy(<<0::32>>, index),
       <<grid_at::little-32>>,
       :binary.copy(<<0::32>>, 128 * 128 - index - 1),
+      :binary.copy(<<0::32>>, cell),
       <<cell_at::little-32>>,
-      :binary.copy(<<0::32>>, 255),
+      :binary.copy(<<0::32>>, 255 - cell),
       <<div(byte_size(vertices), 12)::little-16, div(byte_size(triangles), 6)::little-16>>,
       vertices,
       triangles
@@ -123,6 +126,75 @@ defmodule BezgelorData.WaterTest do
           for height <- heights, do: assert_in_delta(height, x + 2 * z, 1.0e-3)
         end
       end
+    end
+
+    test "a big cell answers as the same triangles do in small ones" do
+      # Area {61, 66}, cell {5, 9}: x from -1376, z from 1312. Triangles of all sizes and shapes, some of
+      # them thin, in a file of 200 and in files of 50, which are few enough to be tried one by one.
+      :rand.seed(:exsss, {2476, 1, 1})
+      {left, top} = {-1376.0, 1312.0}
+      corner = fn -> {:rand.uniform() * 32, :rand.uniform() * 32} end
+
+      triangles =
+        for n <- 1..200 do
+          {x, z} = corner.()
+          reach = Enum.random([0.5, 4, 32])
+          near = fn v -> min(max(v + (:rand.uniform() - 0.5) * reach, 0.0), 32.0) end
+
+          for {px, pz} <- [{x, z}, {near.(x), near.(z)}, {near.(x), z}],
+              do: {left + px, n, top + pz}
+        end
+
+      write = fn map, triangles ->
+        vertices =
+          for {x, y, z} <- List.flatten(triangles),
+              into: <<>>,
+              do: <<x::little-float-32, y::little-float-32, z::little-float-32>>
+
+        numbers = for n <- 0..(length(triangles) * 3 - 1), into: <<>>, do: <<n::little-16>>
+        write_cell(map, vertices, numbers, {61, 66}, {5, 9})
+      end
+
+      write.("Big", triangles)
+
+      small =
+        for {part, n} <- triangles |> Enum.chunk_every(50) |> Enum.with_index() do
+          write.("Small#{n}", part)
+          "Small#{n}"
+        end
+
+      # The corners and middles of the triangles, the lines between squares, and anywhere.
+      middles =
+        for [{ax, _, az}, {bx, _, bz}, {cx, _, cz}] <- triangles,
+            do: {(ax + bx + cx) / 3, (az + bz + cz) / 3}
+
+      points =
+        for([{x, _, z} | _] <- triangles, do: {x, z}) ++
+          middles ++
+          for(n <- 0..15, do: {left + n * 2, top + elem(corner.(), 1)}) ++
+          for(_ <- 1..300, {x, z} = corner.(), do: {left + x, top + z})
+
+      wet =
+        for {x, z} <- points do
+          expected = small |> Enum.flat_map(&Water.surfaces(&1, x, z)) |> Enum.sort()
+          assert Water.surfaces("Big", x, z) == expected, "#{x}, #{z}"
+          expected
+        end
+
+      assert Enum.count(wet, &(length(&1) > 1)) > 100
+    end
+
+    test "a file that cannot be opened is tried again" do
+      write_map("Locked", [[-10.0, -10.0, -10.0, -10.0]])
+      path = Path.join(@tmp, "Locked.bzw")
+      File.chmod!(path, 0o000)
+
+      # (the superuser reads it all the same)
+      if match?({:error, _}, File.open(path, [:read])),
+        do: assert(Water.surfaces("Locked", 5.0, 20.0) == [])
+
+      File.chmod!(path, 0o644)
+      assert Water.surfaces("Locked", 5.0, 20.0) |> Enum.uniq() == [-10.0]
     end
 
     test "a cell is read once, and again when its file is replaced" do

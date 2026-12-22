@@ -113,9 +113,16 @@ defmodule BezgelorData.Water do
         cell
 
       :error ->
-        cell = key |> read_cell() |> index(key)
-        if :ets.whereis(@table) != :undefined, do: :ets.insert(@table, {key, cell})
-        cell
+        case read_cell(key) do
+          # The file could not be read just now: not kept, so the next lookup tries again.
+          :error ->
+            nil
+
+          cell ->
+            cell = index(cell, key)
+            if :ets.whereis(@table) != :undefined, do: :ets.insert(@table, {key, cell})
+            cell
+        end
     end
   end
 
@@ -139,7 +146,7 @@ defmodule BezgelorData.Water do
         end
 
       _ ->
-        nil
+        :error
     end
   end
 
@@ -154,6 +161,7 @@ defmodule BezgelorData.Water do
            :file.pread(fd, cell + 4, vertex_bytes + triangle_bytes) do
       {vertices, triangles}
     else
+      {:error, _} -> :error
       _ -> nil
     end
   end
