@@ -6946,9 +6946,9 @@
    },
    "name": "Elite Shatterforce Enforcer",
    "position": [
-    -2353,
+    -2353.5,
     -873.0,
-    -1892
+    -1891.5
    ],
    "yaw": 160.0,
    "provenance": "guess",
@@ -7232,7 +7232,7 @@
    "name": "Hycrest Citizen",
    "position": [
     -2509,
-    -878.1,
+    -877.6,
     -1880
    ],
    "yaw": 55.0,
@@ -7270,7 +7270,7 @@
    "name": "Hycrest Citizen",
    "position": [
     -2493,
-    -879.5,
+    -878.85,
     -1855
    ],
    "yaw": -104.0,
