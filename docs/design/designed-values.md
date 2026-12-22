@@ -5801,8 +5801,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Quest holdout "Trial of Strength" (2026-12-22, #1398):** the arena of 6340 in Fort Vigilance, Wilderrun (step 9747,
   event 247, marker WorldLocation2 44510) runs as the quest holdouts above, with attackers who give up instead of dying.
   - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (185 s), four
-    waves, the texts, and that Varonia Cazalon's hologram (48936) is there only for who is on the step (prerequisite
-    20017): reference.
+    waves, the texts, what the attackers shout and how often (Creature2ActionText 501, the row of both: four texts on
+    entering combat 100%, four when they kill a player 75%, none at their death), and that Varonia Cazalon's hologram
+    (48936) is there only for who is on the step (prerequisite 20017): reference.
   - From the recording ([FlamingGnats, 2018](https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300), 38:20 to 40:38, read
     at 2 to 4 frames a second): grasping the Radiant Ceremonial Sword (47853) starts it; one Vigilant Aspirant, two, two,
     and a Vigilant Petitioner; what each calls out as it comes in, over its head only; Varonia's line at the accept, on
@@ -5822,10 +5823,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Dominion NPC, which is friendly to a Dominion player (Faction2Relationship 770): derived (the recording shows a
     green name).
   - The first Aspirant to give up after a wave has come says "I yield! I yield!", any other one of the Aspirant's
-    other four texts at random, and the Petitioner "Your strength is without question! I yield to you!"; the attackers
-    of a wave call out different ones of the eight cries, at random. Three of the Aspirant's texts and three of the
-    cries are heard in the recording; that the others belong to them is derived from their places in the client's
-    table.
+    other four texts at random, and the Petitioner "Your strength is without question! I yield to you!". Three of the
+    Aspirant's texts are heard in the recording; that the others belong to it is derived from their places in the
+    client's table.
+  - The texts for entering combat are said as the attackers come, as in all four waves of the recording: reference.
   - The attackers come from the arena's own points (WorldLocation2 21644 to 21648; the captures have an attacker at two
     of them): derived; which comes from which is a guess. They leave towards WorldLocation2 44508, on the track beyond the
     gate they walk out through: derived.
@@ -5833,8 +5834,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (`@standing_platforms` of `Zone.Creatures`): reference.
   - The captures were taken during a trial. Its three Aspirants, its Petitioner and its ring stood in the arena for good:
     they are taken out (`designed_spawn_moves.json`), and the trial brings its own: derived.
-  - Designed: that a lost trial starts again only when the sword is grasped again, and that its attackers turn back 92 m
-    from where their fight began (80 m and the 12.3 m from the marker to the farthest of their points).
+  - Designed: that a lost trial starts again only when the sword is grasped again; that its attackers turn back 92 m
+    from where their fight began (80 m and the 12.3 m from the marker to the farthest of their points); and that the
+    living attackers are removed at once when the last living player of a run is killed, so that a killer's shout goes
+    out together with its removal.
   Where: as above, `yields_at` in `Script.Actions`, `designed_scenery.json` (the hologram). Status: designed (what is
   called so), guess (the points' order), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave

@@ -164,7 +164,20 @@
      "at_ms": 1000
     }
    ],
-   "cries": [375186, 375187, 375188, 375189, 375190, 375191, 375192, 375193],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [28301, 40266],
+     "text_ids": [375186, 375187, 375188, 375189],
+     "chance": 100
+    },
+    {
+     "on": "kill",
+     "creature_ids": [28301, 40266],
+     "text_ids": [375190, 375191, 375192, 375193],
+     "chance": 75
+    }
+   ],
    "yields": [
     {
      "creature_id": 28301,
@@ -186,13 +199,13 @@
     "clear_pause_ms": "derived",
     "ring": "reference",
     "lines": "reference",
-    "cries": "derived",
+    "cries": "reference",
     "yields": "derived",
     "exit": "derived",
     "friendly_faction": "derived"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38), read at 2 to 4 frames a second: grasping the sword starts it; the attackers of each of the four waves; the ring from the start to the victory; 19.0, 19.5 and 19.0 s from the last attacker's giving up to the next wave (here it counts as beaten 10 s after it, and the pause is the other 9 s) and 10.1 s to the victory; Varonia's line at the accept. No attacker dies: an Aspirant with 3069 of 12.3k health fought on and one with 2.9k gave up, a Petitioner with 9.1k of 18.2k fought on and with 8.9k gave up, so the shares are 25 and 50 %. Seen of the cries are 375186, 375187 and 375188, and of an Aspirant's words 370825, 547144 and 547145; the others are the texts beside them in the client's table that say the same. The points are the five WorldLocation2 of the arena (21644 to 21648), at two of which the captures have an attacker; which wave comes from which is our choice. The exit is WorldLocation2 44508, on the track beyond the gate they walk out through. The faction they turn to is 170, Dominion NPC, which is friendly to a Dominion player (Faction2Relationship 770): the recording shows a green name."
+   "basis": "Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38), read at 2 to 4 frames a second: grasping the sword starts it; the attackers of each of the four waves; the ring from the start to the victory; 19.0, 19.5 and 19.0 s from the last attacker's giving up to the next wave (here it counts as beaten 10 s after it, and the pause is the other 9 s) and 10.1 s to the victory; Varonia's line at the accept. No attacker dies: an Aspirant with 3069 of 12.3k health fought on and one with 2.9k gave up, a Petitioner with 9.1k of 18.2k fought on and with 8.9k gave up, so the shares are 25 and 50 %. What the attackers shout, and how often, is Creature2ActionText 501, the row of both; heard of it are 375186, 375187 and 375188 as they come. Heard of an Aspirant's words as it gives up are 370825, 547144 and 547145; the others are the texts beside them in the client's table that say the same. The points are the five WorldLocation2 of the arena (21644 to 21648), at two of which the captures have an attacker; which wave comes from which is our choice. The exit is WorldLocation2 44508, on the track beyond the gate they walk out through. The faction they turn to is 170, Dominion NPC, which is friendly to a Dominion player (Faction2Relationship 770): the recording shows a green name."
   },
   {
    "objective_id": 12928,
