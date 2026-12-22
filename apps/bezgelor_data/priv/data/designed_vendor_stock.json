@@ -135,6 +135,132 @@
       "amount": 100,
       "provenance": "guess",
       "basis": "Our own price in ColdCash: the client gives the Orbitron (Snow-Sphere) ground mount no buy price. 100, the top price the client sets for a Winterfest good (the mount flair 85121 to 85123 and the pets)."
+    },
+    {
+      "item_id": 40405,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40405: 3g 2s 39c on both archived Jabbithole pages that sell it, Importer Maxie in Thayd (https://web.archive.org/web/20200112140251/http://www.jabbithole.com/npcs/importer-maxie-14) and Importer Ardax in Illium (https://web.archive.org/web/20240912150309/http://www.jabbithole.com/npcs/importer-ardax-78), and in Jabbithole's database for Provisioner Omnichron. The client gives it no buy price."
+    },
+    {
+      "item_id": 40409,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40409: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40410,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40410: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40411,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40411: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40424,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40424: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40425,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40425: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40426,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40426: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40430,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40430: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40431,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40431: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40432,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40432: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40433,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40433: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40434,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40434: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40435,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40435: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40446,
+      "currency_type_id": 1,
+      "amount": 43826,
+      "provenance": "reference",
+      "basis": "Item 40446: 4g 38s 26c on both archived Jabbithole pages that sell it, Merchant Weeboo (https://web.archive.org/web/20250815212328/http://www.jabbithole.com/npcs/merchant-weeboo-78) and Importer Kolari (https://web.archive.org/web/20210307015903/http://www.jabbithole.com/npcs/importer-kolari-78), both in Illium. The client's row holds an amount (30000000) but names no currency, so it is no price."
+    },
+    {
+      "item_id": 53776,
+      "currency_type_id": 1,
+      "amount": 750000,
+      "provenance": "reference",
+      "basis": "Item 53776: 75g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53832,
+      "currency_type_id": 1,
+      "amount": 100000,
+      "provenance": "reference",
+      "basis": "Item 53832: 10g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53856,
+      "currency_type_id": 1,
+      "amount": 100000,
+      "provenance": "reference",
+      "basis": "Item 53856: 10g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53873,
+      "currency_type_id": 1,
+      "amount": 250000,
+      "provenance": "reference",
+      "basis": "Item 53873: 25g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
     }
   ]
 }

@@ -64,8 +64,10 @@ defmodule BezgelorWorld.Script.Actions do
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
-      a Bomb-O-Tron's Explosion) and `keep_aura_open: true` (an Aura-method spell it casts or proxies stays open for its
-      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
+      a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
+      the script applies the effect itself, the System Daemons' System Restore) and `keep_aura_open: true` (an
+      Aura-method spell it casts or proxies stays open for its duration, its telegraphs drawn,
+      even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
       Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
@@ -146,6 +148,10 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
       the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
+    * `{:challenge, player, op, challenge_id}` - the player's challenge: `:start` starts it as the
+      challenge log's Activate would (in its area, off cooldown; a housing plug's is unlocked on its
+      plot first), `{:advance, n}` adds `n` to it while it runs, `:fail` ends it with no cooldown
+      (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
@@ -230,7 +236,11 @@ defmodule BezgelorWorld.Script.Actions do
       `{:screen_effect_end, who, id}`
     * `{:visual_effect_end, who, visual_effect_id}` - end one that lasts until it is ended (a sky)
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
-      (no effect of it runs: a staged scene's dissolve)
+      (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
+      also lists each player as the cast's target, with no effect, so the spell's target visuals (a
+      buff's glow and sound) play on them
+    * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
+      as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the

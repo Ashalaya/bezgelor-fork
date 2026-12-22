@@ -2397,6 +2397,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 &launched_by_spout(&1, guid, &2)
               )
               |> inert_units_moved(guid, entity.position, position)
+              # (a scripted unit touched in passing: `sweep: true`, a Whirlwind's crystal)
+              |> ScriptHooks.player_moved(guid, entity.position, position, &script_effect/2)
               |> primal_energy_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
             else: state
@@ -4177,6 +4179,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_info({:housing, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.info(state, msg)}
+
+  # The plots with plug challenges changed: their units are spawned or removed with their scripts.
+  def handle_info(:housing_challenge_units, state),
+    do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
 
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
@@ -7237,9 +7243,25 @@ defmodule BezgelorWorld.Zone.Instance do
       # Moment of Opportunity an interrupt earlier in the same execution started) goes on.
       caster ->
         case Caster.interrupt_under_way(caster, @cast_result_cc_interrupt) do
-          {_caster, _actions, stopped} when map_size(stopped) == 0 -> state
-          {caster, _actions, stopped} -> creature_cast_interrupted(state, guid, caster, stopped)
+          {_caster, _actions, stopped} when map_size(stopped) == 0 ->
+            aura_interrupted(state, guid)
+
+          {caster, _actions, stopped} ->
+            creature_cast_interrupted(state, guid, caster, stopped)
         end
+    end
+  end
+
+  # No cast bar under way: an ability that runs as an aura on the creature ends when its own Moment of
+  # Opportunity takes that aura off (`Zone.CombatHooks.aura_interrupted/3`).
+  defp aura_interrupted(state, guid) do
+    creature = Map.get(state.zone_creatures.creatures, guid) || %{}
+    moo_spell = get_in(creature, [Access.key(:script_flags, %{}), :moo_spell])
+    held = BezgelorWorld.Spell.Auras.spell_ids(Map.get(creature, :auras) || %{})
+
+    case BezgelorWorld.Zone.CombatHooks.aura_interrupted(guid, moo_spell, held) do
+      nil -> state
+      moo -> cast_for(state, guid, moo, now())
     end
   end
 
@@ -12120,6 +12142,11 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # A script started, advanced or failed a player's challenge (`{:challenge, player, op, id}`: a
+  # housing plug's minigame).
+  defp script_effect(state, {:challenge, player, op, id}),
+    do: BezgelorWorld.Zone.PlayerChallenges.scripted(state, player, op, id, &script_effect/2)
 
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)

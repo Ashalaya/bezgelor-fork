@@ -43,7 +43,8 @@ defmodule BezgelorWorld.Challenge do
       counted; ChecklistActivate (7)
       activations of the TargetGroup `target`;
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
-      else its zone); starting from the log (Activate), within 30 units of
+      else its zone; a housing plug's challenge on the plot holding its plug,
+      `BezgelorWorld.Housing.PlugChallenges`); starting from the log (Activate), within 30 units of
       `worldLocation2IdStartLocation` when it has one, by itself on its first
       counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
       first Data Beacon), else on walking into its start place;
@@ -57,6 +58,7 @@ defmodule BezgelorWorld.Challenge do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
+  alias BezgelorWorld.Housing.PlugChallenges
 
   @duration_ms 300_000
   @cooldown_ms 1_800_000
@@ -222,6 +224,8 @@ defmodule BezgelorWorld.Challenge do
           reward_track: c.rewardTrackId,
           reward_pane: c.targetGroupIdRewardPane,
           name_text_id: c.localizedTextIdName,
+          # The housing plug it belongs to: its area is that plug's plot (`in_area?/2`).
+          plug: PlugChallenges.plug(id),
           # A target that is a Spell4 is counted by its cast (`{:cast, t}`); its pane is not then also counted.
           spell_target: c.target > 0 and Store.get(:spells, c.target) != :error,
           time_tiered: (c.challengeFlags &&& @flag_time_tiered) != 0,
@@ -519,7 +523,8 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a
-  retired row's, nor one without a reward track (`without_reward_track?/1`).
+  retired row's, nor one without a reward track (`without_reward_track?/1`), nor one of the Housing
+  zone (a plug's, unlocked on its plot: `plots_entered/3`).
   """
   def area_index do
     case :persistent_term.get({__MODULE__, :areas}, nil) do
@@ -527,7 +532,10 @@ defmodule BezgelorWorld.Challenge do
         index =
           :challenges
           |> Store.list()
-          |> Enum.reject(&(retired_row?(&1) or without_reward_track?(&1)))
+          # (A housing plug's challenge is unlocked on its plot, not in its zone: `plots_entered/3`.)
+          |> Enum.reject(
+            &(retired_row?(&1) or without_reward_track?(&1) or PlugChallenges.housing?(&1))
+          )
           |> Enum.group_by(
             fn c ->
               if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId
@@ -826,7 +834,16 @@ defmodule BezgelorWorld.Challenge do
   def zones_entered(%__MODULE__{} = s, zones, now) do
     index = area_index()
     ids = zones |> Enum.flat_map(&Map.get(index, &1, [])) |> Enum.uniq()
+    unlock_all(s, ids, now)
+  end
 
+  @doc """
+  The player stands on the plots of these housing plug challenges (`Zone.HousingPlugs.challenges_at/2`):
+  unlock them, as entering a challenge's zone unlocks it (`BezgelorWorld.Housing.PlugChallenges`).
+  """
+  def plots_entered(%__MODULE__{} = s, ids, now), do: unlock_all(s, Enum.sort(ids), now)
+
+  defp unlock_all(s, ids, now) do
     Enum.reduce(ids, {s, []}, fn id, {s, out} ->
       if record(s, id).unlocked do
         {s, out}
@@ -899,7 +916,7 @@ defmodule BezgelorWorld.Challenge do
            {:log, :warning, "activate #{id} refused: not at the start location"}
          ]}
 
-      not force and not in_area?(info, Map.get(ctx, :zones)) ->
+      not force and not in_area?(info, ctx) ->
         {s,
          [
            result(id, :area_restriction),
@@ -955,7 +972,21 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  @doc "Is the player inside the challenge's area (`zones`: its WorldZone and parents; nil = unknown)?"
+  @doc """
+  Is the player inside the challenge's area? `where` is the event's ctx (`%{zones, plug_areas}`) or
+  the player's zones (its WorldZone and parents; nil = unknown). A housing plug's challenge (`plug`)
+  is in its area on the plot holding its plug: `plug_areas` lists the plug challenges whose plot the
+  player stands on (`Zone.HousingPlugs.challenges_at/2`; nil = unknown), its zones do not count
+  (`BezgelorWorld.Housing.PlugChallenges`).
+  """
+  def in_area?(%{plug: plug, id: id}, %{} = ctx) when is_integer(plug) do
+    case Map.get(ctx, :plug_areas) do
+      nil -> true
+      ids -> id in ids
+    end
+  end
+
+  def in_area?(info, %{} = ctx), do: in_area?(info, Map.get(ctx, :zones))
   def in_area?(%{restriction_zone: 0}, _zones), do: true
   def in_area?(_info, nil), do: true
   def in_area?(%{restriction_zone: z}, zones), do: z in zones
@@ -1097,6 +1128,11 @@ defmodule BezgelorWorld.Challenge do
   # The parent spell pulses even when the player is only waking animals.
   defp counts?(%{id: 480, target: 34_573}, {:cast, spell}), do: spell == 35_485
 
+  # That's the Spirit!: its target, the Spirit Zapper (40716), is the channel that drags a spirit,
+  # each pulse a cast; a spirit counts when it reaches a Spirit Trapper (the client's 40883 "C636
+  # Advance Challenge"), which the Bone Pit's script counts (Scripts.Housing.ThatsTheSpirit).
+  defp counts?(%{id: 636}, {:cast, _spell}), do: false
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 
@@ -1131,7 +1167,7 @@ defmodule BezgelorWorld.Challenge do
           (info.flags &&& @flag_auto_start) != 0,
           info.target in groups,
           active_of_type(s, info.type) == nil,
-          in_area?(info, Map.get(ctx, :zones)),
+          in_area?(info, ctx),
           do: id
 
     case candidates do
@@ -1156,7 +1192,7 @@ defmodule BezgelorWorld.Challenge do
           info != nil,
           cid in Map.get(info, :touch, []),
           active_of_type(s, info.type) == nil,
-          in_area?(info, Map.get(ctx, :zones)),
+          in_area?(info, ctx),
           off_cooldown?(s, id, now),
           under_limit?(s, id, info),
           do: id
@@ -1233,7 +1269,7 @@ defmodule BezgelorWorld.Challenge do
 
       record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
         starts_on_event?(info) and counts?(info, what) and active_of_type(s, info.type) == nil and
-        in_area?(info, Map.get(ctx, :zones)) and off_cooldown?(s, id, now) and
+        in_area?(info, ctx) and off_cooldown?(s, id, now) and
         under_limit?(s, id, info)
     end)
   end
@@ -1524,12 +1560,12 @@ defmodule BezgelorWorld.Challenge do
             {s, more} = fail(s, run.id, :left_area, now)
             {s, out ++ more}
 
-          not in_area?(info, Map.get(ctx, :zones)) and run.area_fail_at == nil ->
+          not in_area?(info, ctx) and run.area_fail_at == nil ->
             run = %{run | area_fail_at: now + @area_fail_ms}
             s = %{s | active: Map.put(s.active, run.id, run)}
             {s, out ++ [update_packet(s, run.id, now), result(run.id, :left_area_warning)]}
 
-          in_area?(info, Map.get(ctx, :zones)) and run.area_fail_at != nil ->
+          in_area?(info, ctx) and run.area_fail_at != nil ->
             run = %{run | area_fail_at: nil}
             s = %{s | active: Map.put(s.active, run.id, run)}
             {s, out ++ [update_packet(s, run.id, now), result(run.id, :left_area_warning)]}
