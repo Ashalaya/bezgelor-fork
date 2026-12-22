@@ -227,7 +227,7 @@
    ]
   },
   "kill_reputation_zones.json": {
-   "area": "Achievements, titles and reputation: Kill reputation by zone",
+   "area": "Quests, paths and progression: Kill reputation by zone",
    "sections": [
     "places"
    ]
