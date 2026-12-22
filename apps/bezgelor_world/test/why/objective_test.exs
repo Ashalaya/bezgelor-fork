@@ -77,6 +77,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
         case holdout.objective_id do
           6751 -> "at Exo-Lab Door Control Console 1."
           6852 -> "at Exo-Lab Door Control Console 2."
+          16_341 -> "at Altar Focus."
           _ -> "at the place marked on your map."
         end
 

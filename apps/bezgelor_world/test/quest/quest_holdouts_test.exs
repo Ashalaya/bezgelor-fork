@@ -53,8 +53,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @before_pool 6955
   @guardian 33_230
   @demetra 33_061
+  # "Dark Moodie Magic" (test/quest/dark_moodie_magic_test.exs)
+  @skeleton_step 16_341
   # Attackers whose own row names no quest, and where the client's tables name them in that quest
-  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  @described_elsewhere %{
+    {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
+    {5501, 23_775} => "TargetGroup 7690, \"Q5501 - Ancient Skeletons\"",
+    {5501, 23_790} => "TargetGroup 7690, \"Q5501 - Ancient Skeletons\""
+  }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
@@ -84,7 +90,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
-               @dusk_step
+               @dusk_step,
+               @skeleton_step
              ]
 
       for h <- QuestHoldouts.all() do

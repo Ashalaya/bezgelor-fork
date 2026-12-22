@@ -1729,7 +1729,7 @@
      "confidence": "medium",
      "evidence": [
       "126 quests name an event; 22 named an instanced event of another world with a marker, and their objective texts describe open-world tasks at the marker (\"Protect the Provisions from enraged wildlife\", \"Eliminate Ancient Skeletons in caverns near ...\", \"HOLDOUT: Stolen Supplies\"), not the adventure or dungeon the event row belongs to",
-      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Dark Moodie Magic (5501, level 8) names event 148, the Skullcano dungeon (35); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
+      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
       "9 of the 22 are below the entry level of their instance; the other 13 are at or above it and wait for the run"
      ],
      "counter_evidence": [
@@ -1750,7 +1750,7 @@
     {
      "kind": "data-correlation",
      "source": "PathSoldierEvent.tbl, Creature2.tbl descriptions \"Q4954 Holdout\", \"Q6900 Holdout\", \"Q4023 Holdout\" and \"Q4853 - Holdout\"",
-     "note": "data names a PathSoldierEvent row for 138 of the 141 distinct events, and recordings of 4954, 6900, 4023 and 4853 show a holdout with that row's waves and times, and one of 6956 its four waves: their six steps of this type run as one (BezgelorData.QuestHoldouts), the others keep the rules they had"
+     "note": "data names a PathSoldierEvent row for 138 of the 141 distinct events, and recordings of 4954, 6900, 4023 and 4853 show a holdout with that row's waves and times, and one of 6956 its four waves, and one of 5501 its three: their seven steps of this type run as one (BezgelorData.QuestHoldouts), the others keep the rules they had"
     }
    ],
    "consumers": [
@@ -1763,6 +1763,7 @@
    "tests": [
     "apps/bezgelor_world/test/quest/event_and_reputation_test.exs",
     "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/dark_moodie_magic_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"

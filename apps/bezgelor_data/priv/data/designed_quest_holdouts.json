@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and most of the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -421,6 +421,75 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 16341,
+   "quest_id": 5501,
+   "name": "Dark Moodie Magic",
+   "start": {
+    "on": "use",
+    "creature_id": 23785
+   },
+   "place": [-5502.876, -918.89, -1694.209],
+   "ring": 16585,
+   "first_wave_ms": 1,
+   "clear_pause_ms": 3000,
+   "points": {
+    "west": [-5527.537, -918.455, -1694.439],
+    "north": [-5498.103, -918.668, -1708.781],
+    "south": [-5514.355, -919.136, -1666.965]
+   },
+   "waves": [
+    {
+     "delay_ms": 10000,
+     "spawns": [[23775, 1, ["west", "north", "south"]]]
+    },
+    [[23775, 1, ["west", "north", "south"]]],
+    [[23790, 1, ["west", "north", "south"]]]
+   ],
+   "lines": [
+    {
+     "creature_id": 23777,
+     "text_id": 200619,
+     "at_ms": 900
+    },
+    {
+     "creature_id": 23777,
+     "text_id": 200680,
+     "at_ms": 6900
+    },
+    {
+     "creature_id": 23777,
+     "text_id": 200681,
+     "at_ms": 12900
+    }
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 23777,
+     "at": [-5515.403, -915.485, -1700.503],
+     "look": [-5507.15, -915.485, -1694.85],
+     "casts": {
+      "attackers": 30492
+     },
+     "dies": true,
+     "leave_ms": 3000
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "place": "derived",
+    "first_wave_ms": "reference",
+    "waves": "derived",
+    "clear_pause_ms": "reference",
+    "points": "derived",
+    "ring": "derived",
+    "lines": "reference",
+    "leavers": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the quest in the released game, Eric Doucette, Wildstar Dominion Playthrough Episode 6: Deradune Part 4 (2017), https://www.youtube.com/watch?v=D6Twpndlbpw&t=206 (3:26 to 4:26), read at 4 to 10 frames a second. Using the Altar Focus starts it, walking up to it does not; the first of three waves is announced at once (1 ms here: 0 would be the engine's 10 s) and its skeleton comes 10 s later; one Ancient Skeleton a wave, the next wave 3.0 s after its death, twice. The Creature2 rows are described \"Moodie Fossil Holdout\" (23775), \"Moodie Fossil Holdout Final\" (23790, so the last wave's) and \"Q5501 Ghostly Witchdoctor ... Moodie Fossil Holdout starter\" (23777). The Witchdoctor appears on the ledge as it starts, says the three lines, casts a beam of about 2 s at each skeleton as it comes and dies at the victory, his body fading about 3 s later. He stands at the step's marker, WorldLocation2 17531, 3 m above the floor, whose facing is towards the altar. The beam is Spell4 30492 \"Moodie Necromancy Beam Infinite Fluff\", by its name: the other spell of that name, 30456, has a cast of 180 s and a range of 10 m. Two things do not fit: its effect lasts 2.5 s and the recorded beam 2.0 s; its range is 30 m, and 17534, where the first skeleton came, is 33.8 m from the ledge. The points are WorldLocation2 17532, 17533 and 17534, which no other table names; Jabbithole's sightings of the skeletons (Datacube, https://datacube.nexus/#/creatures/3754 and https://datacube.nexus/#/creatures/30017) reach all three, and the recording's came from 17534, 17532 and 17532, by the minimap: each wave draws one of the three. The place is the Altar Focus, 14 m from the marker, round which the ring lies in the recording. The ring is Creature2 16585, \"Soldier Holdout Ring - Global Soldier Holdout Unit\"."
   }
  ]
 }
