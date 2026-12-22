@@ -7086,6 +7086,7 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
         |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+        |> fire_unit_procs(victim, :hit_taken, attacker, source: source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)
   end
 

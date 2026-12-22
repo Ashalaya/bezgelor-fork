@@ -672,6 +672,16 @@ Within each area the most gameplay-relevant entries come first.
   "Glancing an attack deals damage to the attacker" (311216). Ours: it fires on a direct hit that glanced, not on a
   damage-over-time tick, and not for a proc's own hit. Where: `BezgelorWorld.Spell.Procs`, `Spell.Caster`. Status: designed (the reading), client (the effects).
 
+- **Proc trigger 26 is a hit on the holder, for Sigil of Recovery only** (2026-12-21). No source names the trigger; the
+  Sigil's tooltip does: "Allies that attack that target will be healed" (text 767145). Its rows (230447, 230675-230682,
+  and 231301-231309 of the Spell Surge form) cast the rank's heal at the attacker (dataBits03 12) unless the attacker is
+  under it (dataBits06, Prerequisite 44231 and one per rank), so an attacker is healed again once the heal has ended.
+  Ours: it fires where trigger 16 does, so a damage-over-time tick counts as an attack; a killing blow and a proc's own
+  hit do not; the Spellslinger's own hits heal the Spellslinger, since no row leaves the caster out. The other
+  trigger-26 rows (Skooty's bomb 86965, Jumpstart's "On Hit Buff" 84013, ...) are not fired until each is checked.
+  Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance` `damage_procs/4`. Status: designed (the reading), client (the
+  spells, target and condition).
+
 - **Ricochet and Bio Shell cast their hidden Volatility spells** (2026-12-08). Their tooltips (texts 361760, 360858)
   name the amounts of "Add 20 Volatility" (Spell4 35741) and "Add 30 Volatility" (35967), which no row of either
   ability casts. Ours: they are cast on the Engineer when the ability executes, hit or not (both rows give only in
