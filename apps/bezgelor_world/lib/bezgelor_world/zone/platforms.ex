@@ -322,6 +322,19 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   def rider_moved(state, _player, _position, _now), do: state
 
+  @doc """
+  The player's own movement in a step from `from` to `to`, `before` and `state` being the zone before and after it: for a rider of a
+  platform sent off, the places aboard, since the ride itself moves nobody's feet (client test: the explosives' 2 s cast on the train
+  was interrupted as movement); for everybody else the step as it is.
+  """
+  @spec own_step(map(), map(), non_neg_integer(), vec(), vec()) :: {vec(), vec()}
+  def own_step(before, state, player, from, to) do
+    case {riders(before), riders(state)} do
+      {%{^player => {unit_id, was}}, %{^player => {unit_id, is}}} -> {was, is}
+      _ -> {from, to}
+    end
+  end
+
   defp riders(state), do: Map.get(state, :rail_riders) || %{}
 
   defp put_platform(state, guid, platform), do: Map.put(state, :platforms, Map.put(Map.get(state, :platforms) || %{}, guid, platform))

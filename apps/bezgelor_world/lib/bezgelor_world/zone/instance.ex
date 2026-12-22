@@ -2339,7 +2339,9 @@ defmodule BezgelorWorld.Zone.Instance do
             spatial_grid: SpatialGrid.update(state.spatial_grid, guid, position)
         }
 
+        before = state
         state = BezgelorWorld.Zone.Platforms.rider_moved(state, guid, position, now())
+        {step_from, step_to} = BezgelorWorld.Zone.Platforms.own_step(before, state, guid, entity.position, position)
 
         # A pilot's movement is its mount's (the client moves the mount).
         state = move_mount(state, guid, position, rotation)
@@ -2382,7 +2384,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 info -> info
               end)
               |> update_caster(guid, fn caster ->
-                motion = {System.monotonic_time(:millisecond), entity.position, position}
+                motion = {System.monotonic_time(:millisecond), step_from, step_to}
                 Caster.moved(caster, guid, motion)
               end)
               |> quest_event(guid, {:moved, position})
@@ -11958,7 +11960,7 @@ defmodule BezgelorWorld.Zone.Instance do
         )
 
       creature ->
-        Logger.info("[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{Map.get(creature, :creature_id)})")
+        Logger.info("[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{creature_id_of(creature)})")
     end
 
     :ok

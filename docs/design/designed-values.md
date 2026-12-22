@@ -16572,8 +16572,19 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   set 440 rather than 1572, the 30 s and the end of the ride are guess. A pilot who sat in the parked unit itself was set down after 5 s
   and the bot stayed where the server had it. Where: `Zone.Mounts` `@vehicle_bars`, `aggro_immune?/1`; `Zone.Instance.ride_parked/4`;
   `Scripts.HycrestInsurrection.SecurityClearance`.
-- **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
-  turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
+- **Arsenax Severus (ambush) stands by at the mill's door, untouched, until his 24 ambushers are down; they come six at a time from the field outside;
+  he leaves at half his health and also dies if killed; the end boss does not leave.** Basis: reference for the
+  count (25 with him), where he stands and when he fights and leaves (https://youtu.be/B48tvnxukb0?t=352 to 395) and for the ambushers' places
+  (Jabbithole sightings); the waves of six are a guess. Status: guess.
+- **Raid Warning: the three skiffs are open at once; the attackers go by the order they are disarmed in (Tracker and two Lizards, Officer and two
+  Guardbots, three Officers) and stand at their objective's WorldLocation2.** Basis: derived (the anchors 40215-40217, the count of three), reference for the
+  order (https://www.youtube.com/watch?v=sJxeHRUsXWs&t=850s, t=940, t=996, t=1030), guess for the third Officer and the 2 to 3 m between them. The client's waits
+  2148-2150 stay unused. Where: `ATTACKERS` in the generator, `in_turn` of the stage script. Status: guess.
+- **Priority Target: the Security Controls are two desks and a panel of the client's map (`prop`), two Shatterforce Troopers at each; the Church Door force
+  field closes the church's open front until the third is off; after the 21 s speech (2177) two Vanguards attack, and Arsenax once they are down.** Basis:
+  derived (the props, the opening, the door's model), reference (Jabbithole sightings of the controls and the Troopers;
+  https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1228 "Interior Force Field Generators: DISABLED", t=1350 "[3 remaining]" with Arsenax still
+  friendly), guess for where the force field stands and that the three are the two Vanguards and he. Where: `STAGES[433]` in the generator. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
 - **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; planting (190) and the wait

@@ -13,7 +13,7 @@ Of the **28,946** pieces of generated data on this page, **5,343** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,818 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,785 | 33.8% |
 
-Besides the data, 2,726 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 674 of them are guesses or still to be tuned.
+Besides the data, 2,728 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 676 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 392 / 1,013 |
-| **All** | 5,343 | 13,818 | 9,785 | 33.8% | 674 / 2,726 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 394 / 1,015 |
+| **All** | 5,343 | 13,818 | 9,785 | 33.8% | 676 / 2,728 |
 
 ## Combat and classes
 
@@ -3422,7 +3422,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,402 
 | `encounters[1].script` | Arsenax Severus (Breach of Protocol) | derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure... |
 | `encounters[1].script.encounter.abilities[0]` | Onslaught | derived (spell: a 6 m cone and circle, 2.4 s telegraph) / guess (cadence). Spell4 26839 "The Severus Special" (summons the Shatterforce Mine 17964) and 26842 "Severus Mine Explosion" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are... |
 | `encounters[1].script.encounter.abilities[1]` | The Severus Special | derived (spell: 1.5 s cast, summons a Shatterforce Mine) / guess (cadence). Spell4 26839 "The Severus Special" (summons the Shatterforce Mine 17964) and 26842 "Severus Mine Explosion" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are... |
-| `encounters[1].script.encounter.phases[1]` | 2 | guess (GameSkinny; Wildstar Life: kill him). at 20% he yells and leaves: untouchable, the map script is told; the objective counts him gone |
+| `encounters[1].script.encounter.phases[1]` | 2 | reference (https://www.youtube.com/watch?v=B48tvnxukb0&t=395s: immune at 26.7k of 58.9k) / guess (exactly half). at half his health he says so and leaves: untouchable, the map script is told; the objective counts him gone |
 | `encounters[1].script.encounter.phases[2]` | 3 | guess. gone |
 | `encounters[2].script` | Major Rhadman | derived (spells, seals) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (108900): no tuning. |
 | `encounters[2].script.encounter.abilities[0]` | Precision Blast | derived (spell: a 26 m cone, 1.5 s telegraph) / guess (cadence). Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference... |
@@ -4441,7 +4441,7 @@ Five-player instances at level 15 and above. 4,151 records in 9 files: reference
 | `events[119]` | The Great Escape (Hycrest Insurrection) | designed. Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged "PE423 Merciful 2" (Bell 50931-50934, Miller 50935-50938) and "Side Mission #04"... |
 | `events[120]` | The Keymaster (Hycrest Insurrection) | designed. Objectives 209 (activate the Encryption Codes 48129, TG6731, at WL13106) then 1971 (hide out in Ayita's Tavern, WL24804; flag 0x10) (derived). |
 | `events[121]` | Jailbreak (Hycrest Insurrection) | designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; |
-| `events[122]` | Breach of Protocol (Hycrest Insurrection) | designed. Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109) then 1767 (survive the ambush; flag 0x10) (derived).... |
+| `events[122]` | Breach of Protocol (Hycrest Insurrection) | designed. Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109: on the steps of the mill, looking out) then 1767 (survive the ambush; flag 0x10) (derived). |
 | `events[123]` | The Thresher Initiative (Hycrest Insurrection) | designed. Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; |
 | `events[124]` | Midnight Counterstrike (Hycrest Insurrection) | designed. Objectives 192 (get to Sinnatus's barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; |
 | `events[125]` | Clearance (Hycrest Insurrection) | designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan... |
@@ -7723,7 +7723,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,013 entries in the [designed-values register](../design/designed-values.md): 392 guess or to tune, 539 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,015 entries in the [designed-values register](../design/designed-values.md): 394 guess or to tune, 539 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7781,7 +7781,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | 38 | 14 | 23 | 0 | 1 |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | 40 | 16 | 23 | 0 | 1 |
 | The Malgrave Trail (adventure, Level 1 and 2) | 27 | 18 | 8 | 0 | 1 |
 | The Siege of Tempest Refuge (adventure, Level 1 and 2) | 26 | 19 | 2 | 0 | 5 |
 | The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 7 | 0 | 7 | 0 | 0 |
@@ -8055,7 +8055,9 @@ The guesses and the values still to tune:
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; each counts when the client's rapid-tap min... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The Farmer's Daughter: Millithea is at one of three places among three Predator Drones, Prema at one of three others by the Shatterforce Responsebot, drawn e... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | A group that walks in the adventure goes in single file, 1.4 m apart. | guess |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and turns hostile a... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | Arsenax Severus (ambush) stands by at the mill's door, untouched, until his 24 ambushers are down; they come six at a time from the field outside; he leaves ... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | Raid Warning: the three skiffs are open at once; the attackers go by the order they are disarmed in (Tracker and two Lizards, Officer and two Guardbots, thre... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | Priority Target: the Security Controls are two desks and a panel of the client's map (`prop`), two Shatterforce Troopers at each; the Church Door force field... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Who says what between the stages and in them. | the words derived, speakers, order and pace guess, but for All Aboard's (reference... |
 | The Malgrave Trail (adventure, Level 1 and 2) | Cadences: the first cast of an ability 5 to 12 s after the pull, repeating every 14 to 30 s, in the order of the archived list. | guess |
 | The Malgrave Trail (adventure, Level 1 and 2) | Gurk and Murk: Grund Smash (Gurk) and Reckless Charge (Murk) are cast though the archived page does not list them; when one dies the other mourns (Spell4 395... | guess |

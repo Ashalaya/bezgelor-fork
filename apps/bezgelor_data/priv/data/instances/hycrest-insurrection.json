@@ -5332,7 +5332,7 @@
    "creature_id": {
     "normal": 48373
    },
-   "notes": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at 20%",
+   "notes": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at half his health",
    "role": "boss",
    "script": {
     "provenance": "guess",
@@ -5389,9 +5389,9 @@
       },
       {
        "id": 2,
-       "health_below": 20,
+       "health_below": 50,
        "provenance": "guess",
-       "basis": "guess (GameSkinny; Wildstar Life: kill him). at 20% he yells and leaves: untouchable, the map script is told; the objective counts him gone",
+       "basis": "reference (https://www.youtube.com/watch?v=B48tvnxukb0&t=395s: immune at 26.7k of 58.9k) / guess (exactly half). at half his health he says so and leaves: untouchable, the map script is told; the objective counts him gone",
        "on_enter": [
         {
          "flags": {
@@ -5455,7 +5455,7 @@
     "https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/"
    ],
    "provenance": "reference",
-   "basis": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at 20%"
+   "basis": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at half his health"
   },
   {
    "id": "rhadman",
@@ -10428,13 +10428,9 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "spots": [
-         [
-          -2394.8,
-          -906.39,
-          -1783.3
-         ]
-        ]
+        "wl": 13109,
+        "yaw": 227.1,
+        "keep_height": true
        }
       ]
      },
@@ -10445,46 +10441,216 @@
        {
         "spawn": 48373,
         "group": "s426_boss",
-        "aggro": true,
-        "spots": [
-         [
-          -2413.3,
-          -908.1,
-          -1793.6
-         ]
-        ]
+        "at": [
+         -2396.5,
+         -904.26,
+         -1781.5
+        ],
+        "yaw": 227.1,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
        },
        {
         "spawn": 17954,
-        "group": "s426_ambush",
+        "group": "s426_wave1",
         "aggro": true,
         "spots": [
          [
-          -2401.3,
-          -907.26,
-          -1791.6
+          -2392,
+          -910.4,
+          -1748
          ],
          [
-          -2411.3,
-          -906.1,
-          -1781.6
+          -2385,
+          -910.4,
+          -1754
          ],
          [
-          -2420.4,
-          -907.52,
-          -1791.1
+          -2378,
+          -910.4,
+          -1761
          ],
          [
-          -2411.3,
-          -907.27,
-          -1801.6
+          -2377,
+          -910.4,
+          -1769
+         ],
+         [
+          -2375,
+          -910.4,
+          -1777
+         ],
+         [
+          -2372,
+          -910.4,
+          -1784
          ]
         ]
        },
        {
-        "line": 466975,
+        "line": 458771,
+        "by": 56411,
+        "ms": 300
+       },
+       {
+        "line": 458781,
         "by": 48373,
-        "ms": 1200
+        "ms": 2500
+       }
+      ]
+     },
+     {
+      "id": "wave2",
+      "on": "cleared:s426_wave1",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave2",
+        "spots": [
+         [
+          -2394,
+          -910.4,
+          -1754
+         ],
+         [
+          -2389,
+          -910.4,
+          -1760
+         ],
+         [
+          -2381,
+          -910.4,
+          -1767
+         ],
+         [
+          -2370,
+          -910.4,
+          -1756
+         ],
+         [
+          -2370,
+          -910.4,
+          -1769
+         ],
+         [
+          -2371,
+          -910.4,
+          -1778
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "wave3",
+      "on": "cleared:s426_wave2",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave3",
+        "spots": [
+         [
+          -2415,
+          -905.9,
+          -1761
+         ],
+         [
+          -2408,
+          -906.8,
+          -1760
+         ],
+         [
+          -2396,
+          -910.4,
+          -1748
+         ],
+         [
+          -2386,
+          -910.4,
+          -1748
+         ],
+         [
+          -2376,
+          -910.4,
+          -1753
+         ],
+         [
+          -2368,
+          -910.4,
+          -1762
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "wave4",
+      "on": "cleared:s426_wave3",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave4",
+        "spots": [
+         [
+          -2391,
+          -910.4,
+          -1757
+         ],
+         [
+          -2383,
+          -910.4,
+          -1762
+         ],
+         [
+          -2376,
+          -910.4,
+          -1774
+         ],
+         [
+          -2374,
+          -910.4,
+          -1786
+         ],
+         [
+          -2370,
+          -908.5,
+          -1790
+         ],
+         [
+          -2368,
+          -910.4,
+          -1748
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "ambusher_down",
+      "on": "killed:17954",
+      "do": [
+       {
+        "advance": 1767
+       }
+      ],
+      "repeat": true
+     },
+     {
+      "id": "duel",
+      "on": "cleared:s426_wave4",
+      "do": [
+       {
+        "engage": "s426_boss"
+       },
+       {
+        "line": 458676,
+        "by": 48373,
+        "ms": 300
        }
       ]
      },
@@ -10503,15 +10669,18 @@
       "do": [
        {
         "advance": 1767
-       }
-      ]
-     },
-     {
-      "id": "adds_down",
-      "on": "cleared:s426_ambush",
-      "do": [
+       },
        {
-        "advance": 1767
+        "line": 440673,
+        "by": 48373,
+        "ms": 200
+       },
+       {
+        "line": 458881,
+        "by": 48032,
+        "ms": 6000,
+        "head": true,
+        "after_stage": true
        }
       ]
      }
@@ -11485,50 +11654,8 @@
           -924.81,
           -1379.0
          ]
-        ]
-       }
-      ]
-     },
-     {
-      "id": "attack_2161",
-      "on": "active:2161",
-      "do": [
-       {
-        "spawn": [
-         49118,
-         49118,
-         50378
         ],
-        "group": "s430_attack_2161",
-        "spots": [
-         [
-          -2246.89,
-          -928.6,
-          -1393.01
-         ],
-         [
-          -2258.89,
-          -926.6,
-          -1386.08
-         ],
-         [
-          -2258.89,
-          -927.5,
-          -1399.94
-         ]
-        ],
-        "aggro": true
-       },
-       {
-        "line": 459342,
-        "by": 17778,
-        "ms": 500,
-        "head": true
-       },
-       {
-        "line": 463564,
-        "by": 49118,
-        "ms": 3000
+        "keep_height": true
        }
       ]
      },
@@ -11538,6 +11665,126 @@
       "do": [
        {
         "despawn": "s430_skiff_1814"
+       },
+       {
+        "activate": 2161
+       },
+       {
+        "signal": "attack_2161",
+        "in_turn": "attack"
+       },
+       {
+        "signal": "skiff",
+        "in_turn": "skiff"
+       }
+      ]
+     },
+     {
+      "id": "attack_2161_1",
+      "on": "signal:attack_2161_1",
+      "do": [
+       {
+        "spawn": [
+         18516,
+         18517,
+         18517
+        ],
+        "group": "s430_attack_2161",
+        "spots": [
+         [
+          -2279.16,
+          -925.88,
+          -1360.18
+         ],
+         [
+          -2276.66,
+          -926.25,
+          -1358.18
+         ],
+         [
+          -2281.66,
+          -925.5,
+          -1358.18
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "attack_2161_2",
+      "on": "signal:attack_2161_2",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         49118,
+         49118
+        ],
+        "group": "s430_attack_2161",
+        "spots": [
+         [
+          -2279.16,
+          -925.88,
+          -1360.18
+         ],
+         [
+          -2276.66,
+          -926.25,
+          -1358.18
+         ],
+         [
+          -2281.66,
+          -925.5,
+          -1358.18
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": [
+         463564,
+         463566
+        ],
+        "by": 49118,
+        "ms": 3000
+       }
+      ]
+     },
+     {
+      "id": "attack_2161_3",
+      "on": "signal:attack_2161_3",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         17949,
+         17949
+        ],
+        "group": "s430_attack_2161",
+        "spots": [
+         [
+          -2279.16,
+          -925.88,
+          -1360.18
+         ],
+         [
+          -2276.66,
+          -926.25,
+          -1358.18
+         ],
+         [
+          -2281.66,
+          -925.5,
+          -1358.18
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": 463565,
+        "by": 17949,
+        "ms": 3000
        }
       ]
      },
@@ -11554,50 +11801,8 @@
         "stationary": true,
         "invulnerable": true,
         "dx": 0,
-        "dz": 0
-       },
-       {
-        "line": 459345,
-        "by": 17778,
-        "ms": 500,
-        "head": true
-       }
-      ]
-     },
-     {
-      "id": "attack_2162",
-      "on": "active:2162",
-      "do": [
-       {
-        "spawn": [
-         49118,
-         49118,
-         50378
-        ],
-        "group": "s430_attack_2162",
-        "spots": [
-         [
-          -2457.32,
-          -928.6,
-          -1451.85
-         ],
-         [
-          -2469.32,
-          -928.6,
-          -1444.92
-         ],
-         [
-          -2469.32,
-          -930.0,
-          -1458.78
-         ]
-        ],
-        "aggro": true
-       },
-       {
-        "line": 463565,
-        "by": 49118,
-        "ms": 3000
+        "dz": 0,
+        "keep_height": true
        }
       ]
      },
@@ -11607,6 +11812,126 @@
       "do": [
        {
         "despawn": "s430_skiff_1815"
+       },
+       {
+        "activate": 2162
+       },
+       {
+        "signal": "attack_2162",
+        "in_turn": "attack"
+       },
+       {
+        "signal": "skiff",
+        "in_turn": "skiff"
+       }
+      ]
+     },
+     {
+      "id": "attack_2162_1",
+      "on": "signal:attack_2162_1",
+      "do": [
+       {
+        "spawn": [
+         18516,
+         18517,
+         18517
+        ],
+        "group": "s430_attack_2162",
+        "spots": [
+         [
+          -2503.16,
+          -928.88,
+          -1427.4
+         ],
+         [
+          -2500.66,
+          -929.0,
+          -1425.4
+         ],
+         [
+          -2505.66,
+          -929.0,
+          -1425.4
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "attack_2162_2",
+      "on": "signal:attack_2162_2",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         49118,
+         49118
+        ],
+        "group": "s430_attack_2162",
+        "spots": [
+         [
+          -2503.16,
+          -928.88,
+          -1427.4
+         ],
+         [
+          -2500.66,
+          -929.0,
+          -1425.4
+         ],
+         [
+          -2505.66,
+          -929.0,
+          -1425.4
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": [
+         463564,
+         463566
+        ],
+        "by": 49118,
+        "ms": 3000
+       }
+      ]
+     },
+     {
+      "id": "attack_2162_3",
+      "on": "signal:attack_2162_3",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         17949,
+         17949
+        ],
+        "group": "s430_attack_2162",
+        "spots": [
+         [
+          -2503.16,
+          -928.88,
+          -1427.4
+         ],
+         [
+          -2500.66,
+          -929.0,
+          -1425.4
+         ],
+         [
+          -2505.66,
+          -929.0,
+          -1425.4
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": 463565,
+        "by": 17949,
+        "ms": 3000
        }
       ]
      },
@@ -11623,44 +11948,8 @@
         "stationary": true,
         "invulnerable": true,
         "dx": 0,
-        "dz": 0
-       }
-      ]
-     },
-     {
-      "id": "attack_2163",
-      "on": "active:2163",
-      "do": [
-       {
-        "spawn": [
-         49118,
-         49118,
-         50378
-        ],
-        "group": "s430_attack_2163",
-        "spots": [
-         [
-          -2267.88,
-          -927.9,
-          -1280.41
-         ],
-         [
-          -2279.88,
-          -925.9,
-          -1273.48
-         ],
-         [
-          -2279.88,
-          -927.6,
-          -1287.34
-         ]
-        ],
-        "aggro": true
-       },
-       {
-        "line": 463566,
-        "by": 49118,
-        "ms": 3000
+        "dz": 0,
+        "keep_height": true
        }
       ]
      },
@@ -11670,6 +11959,126 @@
       "do": [
        {
         "despawn": "s430_skiff_1816"
+       },
+       {
+        "activate": 2163
+       },
+       {
+        "signal": "attack_2163",
+        "in_turn": "attack"
+       },
+       {
+        "signal": "skiff",
+        "in_turn": "skiff"
+       }
+      ]
+     },
+     {
+      "id": "attack_2163_1",
+      "on": "signal:attack_2163_1",
+      "do": [
+       {
+        "spawn": [
+         18516,
+         18517,
+         18517
+        ],
+        "group": "s430_attack_2163",
+        "spots": [
+         [
+          -2298.33,
+          -926.25,
+          -1284.76
+         ],
+         [
+          -2295.83,
+          -926.13,
+          -1282.76
+         ],
+         [
+          -2300.83,
+          -926.13,
+          -1282.76
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "attack_2163_2",
+      "on": "signal:attack_2163_2",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         49118,
+         49118
+        ],
+        "group": "s430_attack_2163",
+        "spots": [
+         [
+          -2298.33,
+          -926.25,
+          -1284.76
+         ],
+         [
+          -2295.83,
+          -926.13,
+          -1282.76
+         ],
+         [
+          -2300.83,
+          -926.13,
+          -1282.76
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": [
+         463564,
+         463566
+        ],
+        "by": 49118,
+        "ms": 3000
+       }
+      ]
+     },
+     {
+      "id": "attack_2163_3",
+      "on": "signal:attack_2163_3",
+      "do": [
+       {
+        "spawn": [
+         17949,
+         17949,
+         17949
+        ],
+        "group": "s430_attack_2163",
+        "spots": [
+         [
+          -2298.33,
+          -926.25,
+          -1284.76
+         ],
+         [
+          -2295.83,
+          -926.13,
+          -1282.76
+         ],
+         [
+          -2300.83,
+          -926.13,
+          -1282.76
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "line": 463565,
+        "by": 17949,
+        "ms": 3000
        }
       ]
      },
@@ -11686,6 +12095,60 @@
         "line": 458096,
         "by": 17778,
         "ms": 7500
+       }
+      ]
+     },
+     {
+      "id": "first_skiff",
+      "on": "signal:skiff_1",
+      "do": [
+       {
+        "line": 459342,
+        "by": 17778,
+        "ms": 500,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "first_down",
+      "on": "signal:down_1",
+      "do": [
+       {
+        "line": 459345,
+        "by": 17778,
+        "ms": 2000,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "down_2161",
+      "on": "done:2161",
+      "do": [
+       {
+        "signal": "down",
+        "in_turn": "down"
+       }
+      ]
+     },
+     {
+      "id": "down_2162",
+      "on": "done:2162",
+      "do": [
+       {
+        "signal": "down",
+        "in_turn": "down"
+       }
+      ]
+     },
+     {
+      "id": "down_2163",
+      "on": "done:2163",
+      "do": [
+       {
+        "signal": "down",
+        "in_turn": "down"
        }
       ]
      }
@@ -12671,75 +13134,97 @@
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 40077,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "at": [
+         -2522.85,
+         -879.81,
+         -1832.79
+        ],
+        "yaw": 128.5,
+        "prop": 214753659888,
+        "keep_height": true
        },
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 40078,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "at": [
+         -2493.47,
+         -881.09,
+         -1797.67
+        ],
+        "yaw": -140.3,
+        "prop": 412322155504,
+        "keep_height": true
        },
        {
         "spawn": 49485,
         "group": "s433_systems",
-        "wl": 40079,
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true
+        "invulnerable": true,
+        "at": [
+         -2360.01,
+         -863.37,
+         -1974.16
+        ],
+        "yaw": 87.4,
+        "prop": 811754114732,
+        "keep_height": true,
+        "pitch": 38.1
        },
        {
-        "spawn": [
-         17932,
-         52719
-        ],
-        "group": "s433_watch",
-        "wl": 40077,
-        "n": 1,
-        "ring": 4
-       },
-       {
-        "spawn": [
-         17932,
-         52719
-        ],
+        "spawn": 17745,
         "group": "s433_watch",
         "spots": [
          [
-          -2490.9,
-          -881.06,
-          -1799.3
+          -2518.5,
+          -879.75,
+          -1825.5
          ],
          [
-          -2498.06,
-          -881.07,
-          -1798.82
+          -2521.5,
+          -879.75,
+          -1828.5
          ]
         ]
        },
        {
-        "spawn": [
-         17932,
-         52719
-        ],
+        "spawn": 17745,
         "group": "s433_watch",
         "spots": [
          [
-          -2363.5,
-          -864.29,
-          -1978.0
+          -2498.5,
+          -881.06,
+          -1800.5
          ],
          [
-          -2365.8,
+          -2494.5,
+          -881.06,
+          -1804.5
+         ]
+        ]
+       },
+       {
+        "spawn": 17745,
+        "group": "s433_watch",
+        "spots": [
+         [
+          -2365.5,
           -864.29,
-          -1976.5
+          -1973.5
+         ],
+         [
+          -2370.5,
+          -864.29,
+          -1968.5
          ]
         ]
        },
@@ -12789,6 +13274,45 @@
         "stationary": true,
         "invulnerable": true,
         "no_attack": true
+       },
+       {
+        "spawn": 27205,
+        "group": "s433_door",
+        "at": [
+         -2311.3,
+         -868.35,
+         -1881.4
+        ],
+        "yaw": 69.0,
+        "keep_height": true,
+        "type": 11,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       }
+      ]
+     },
+     {
+      "id": "open",
+      "on": "done:1969",
+      "do": [
+       {
+        "despawn": "s433_door"
+       },
+       {
+        "spawn": 32047,
+        "group": "s433_rebel",
+        "at": [
+         -2322.7,
+         -868.59,
+         -1887.0
+        ],
+        "yaw": 69.0,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
        }
       ]
      },
@@ -12806,36 +13330,13 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true
-       },
-       {
-        "spawn": 27205,
-        "group": "s433_door",
-        "wl": 45046,
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "dx": 0,
-        "dz": -12
        }
       ]
      },
      {
-      "id": "hostile",
+      "id": "guards",
       "on": "done:2177",
       "do": [
-       {
-        "faction": "s433_boss",
-        "to": 1452
-       },
-       {
-        "flags": "s433_boss",
-        "set": {
-         "passive": false,
-         "stationary": false,
-         "invulnerable": false
-        }
-       },
        {
         "spawn": [
          17932,
@@ -12845,26 +13346,98 @@
         "aggro": true,
         "spots": [
          [
-          -2269.8,
-          -868.64,
-          -1877.0
-         ],
-         [
-          -2273.33,
-          -868.61,
-          -1875.36
-         ],
-         [
           -2280.2,
           -868.64,
           -1880.9
          ],
          [
-          -2276.5,
+          -2269.8,
           -868.64,
-          -1877.5
+          -1877.0
          ]
         ]
+       }
+      ]
+     },
+     {
+      "id": "hostile",
+      "on": "cleared:s433_guard",
+      "do": [
+       {
+        "advance": 196,
+        "n": 2
+       },
+       {
+        "faction": "s433_boss",
+        "to": 1452
+       },
+       {
+        "engage": "s433_boss"
+       }
+      ]
+     },
+     {
+      "id": "briefing",
+      "on": "start",
+      "do": [
+       {
+        "line": 466372,
+        "by": 17778,
+        "ms": 3000,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "control_1",
+      "on": "count:1969:1",
+      "do": [
+       {
+        "line": 466373,
+        "by": 17778,
+        "ms": 300,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "control_2",
+      "on": "count:1969:2",
+      "do": [
+       {
+        "line": 466374,
+        "by": 17778,
+        "ms": 300,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "control_3",
+      "on": "done:1969",
+      "do": [
+       {
+        "line": 466382,
+        "by": 17778,
+        "ms": 300,
+        "head": true
+       },
+       {
+        "line": 466383,
+        "by": 17778,
+        "ms": 5000,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "go",
+      "on": "done:780",
+      "do": [
+       {
+        "line": 285062,
+        "by": 32047,
+        "ms": 500
        }
       ]
      },
