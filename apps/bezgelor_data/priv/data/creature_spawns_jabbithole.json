@@ -47440,7 +47440,7 @@
     {
      "id": 2063,
      "entity_type": 10,
-     "creature_id": 32280,
+     "creature_id": 32281,
      "quest_checklist_idx": 0,
      "position": [
       4014.0,
@@ -47455,10 +47455,11 @@
      "area_id": 0,
      "display_info": 25414,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
-     "patrol_path_id": null
+     "patrol_path_id": null,
+     "basis": "The client has two units named Work Order Board on Farside: 32280 'Work Order Board - Farside - Exile' and 32281 'Work Order Board - Farside - Dominion'. This one stands among the Dominion's crafting trainers (41056 to 41064, 5 to 14 m) and 5.8 m from WorldLocation2 33047, where 32281's work orders are handed in; the other, among the Exiles' (40987 to 40994), 5.5 m from 33030, where 32280's are."
     },
     {
      "id": 2064,

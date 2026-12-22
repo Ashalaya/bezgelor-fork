@@ -46,6 +46,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   alias BezgelorWorld.{Challenge, DesignedSpawns, Escorts}
   alias BezgelorWorld.PlayerCommands
   alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   @key :tp_offered
   @list_max 8
@@ -561,8 +562,11 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
         Enum.find_value(ordered, fn {o, _i} ->
           case objective_place(o, me, opts) do
-            {:ok, location, label} -> {location, "To #{label} for #{title}: #{objective_text(o)}"}
-            :none -> nil
+            {:ok, location, label} ->
+              {location, "To #{label} for #{title}: #{objective_text(o, quest)}"}
+
+            :none ->
+              nil
           end
         end) || if(open == [], do: hand_in(info, title, me))
       end
@@ -580,8 +584,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place", and
   # `$(vitem=144)` becomes the quest item's name.
-  defp objective_text(o) do
-    case Context.objective_text(o.id) do
+  defp objective_text(o, quest) do
+    case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
         "the next step"
 

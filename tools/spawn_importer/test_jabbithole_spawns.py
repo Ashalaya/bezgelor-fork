@@ -93,6 +93,19 @@ class Build(unittest.TestCase):
         self.assertEqual(skipped[0]["creature_id"], 35379)
         self.assertTrue(skipped[0]["reason"].startswith("gathering event unit"))
 
+    def test_a_place_that_names_the_other_factions_unit_gets_its_row(self):
+        # Farside's two Work Order Boards are one creature in the archive: 32281 stands at the Dominion's base.
+        ex = self.extract(name="Work Order Board", creature_type="Simple")
+        ex["creature2"][0]["candidates"] = [candidate(32280, creationTypeEnum=10, factionId=171),
+                                            candidate(32281, creationTypeEnum=10, factionId=170)]
+        ex["sightings"] = [{"location_type": "Creature", "location_id": 9, "x": x, "y": y, "z": z,
+                            "bounds_zone_id": 24, "last_seen_in": "7"}
+                           for x, y, z in ((4014, -722, -5223), (4325, -707, -5638))]
+        zone, _ = js.build(ex)
+        self.assertEqual([(s["position"][0], s["creature_id"], s["faction1"], "basis" in s)
+                          for s in zone["creature_spawns"]],
+                         [(4014.0, 32281, 170, True), (4325.0, 32280, 171, False)])
+
     def test_a_gathering_node_is_an_object_spawn(self):
         ex = self.extract(creature_type="Harvest")
         ex["creature2"][0]["candidates"] = [candidate(600, creationTypeEnum=5)]

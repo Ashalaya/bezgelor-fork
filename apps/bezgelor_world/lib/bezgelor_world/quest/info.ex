@@ -12,10 +12,12 @@ defmodule BezgelorWorld.Quest.Info do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.DesignedCalls
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   @type objective :: %{
           optional(:quest_worlds) => [non_neg_integer()],
           optional(:zones) => [non_neg_integer()],
+          optional(:set_items) => [non_neg_integer()],
           id: non_neg_integer(),
           type: non_neg_integer(),
           data: non_neg_integer(),
@@ -149,8 +151,9 @@ defmodule BezgelorWorld.Quest.Info do
             # creatures the objective is about (when `data` doesn't name them).
             target_group: Map.get(o, :targetGroupIdRewardPane, 0),
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
-            locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
+            locations: indicators(o)
           }
+          |> WorkOrders.put_set()
           |> put_dark_moodie_magic_fight()
           |> put_direction(o)
           |> put_designed_area()
@@ -176,6 +179,10 @@ defmodule BezgelorWorld.Quest.Info do
        }}
     end
   end
+
+  @doc "The map markers (WorldLocation2 ids) of a QuestObjective row."
+  @spec indicators(map()) :: [non_neg_integer()]
+  def indicators(row), do: for(k <- @indicator_keys, l = Map.get(row, k, 0), l != 0, do: l)
 
   # Dark Moodie Magic (5501) names the unrelated Skullcano event 148. Its own TargetGroup 7690
   # names the two Ancient Skeletons in the catacombs. Credit the final skeleton from the local
@@ -773,6 +780,14 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   def collect_item(_), do: nil
+
+  @doc """
+  The items the objective can ask for: `collect_item/1`'s, or the six of a work order's set, of which an
+  order in the log asks for one (`BezgelorWorld.Tradeskills.WorkOrders.item/2`). [] when it counts no item.
+  """
+  @spec collect_items(objective()) :: [non_neg_integer()]
+  def collect_items(%{set_items: items}), do: items
+  def collect_items(objective), do: objective |> collect_item() |> List.wrap()
 
   @doc "The progress at which the objective is complete."
   def max_progress(objective), do: if(dynamic?(objective), do: 1000, else: objective.count)

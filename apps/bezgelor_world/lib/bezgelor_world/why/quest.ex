@@ -104,9 +104,26 @@ defmodule BezgelorWorld.Why.Quest do
   defp state_reasons(_, _info), do: []
 
   defp work_order(info) do
-    if WorkOrders.offered?(info),
-      do: [],
-      else: [reason(nil, "this work order is not offered yet: we do not know which item it asks for")]
+    case WorkOrders.refusal(info) do
+      nil ->
+        []
+
+      :work_order_unlearnable ->
+        [
+          reason(
+            nil,
+            "this work order is not offered yet: nobody can learn to craft the items it asks for"
+          )
+        ]
+
+      _ ->
+        [
+          reason(
+            nil,
+            "this work order is not offered yet: we do not know which items it asks for"
+          )
+        ]
+    end
   end
 
   defp identity(info, character) do
@@ -249,7 +266,7 @@ defmodule BezgelorWorld.Why.Quest do
       if progress >= max or Info.optional?(o) or Info.undriven?(o) do
         []
       else
-        text = Context.objective_text(o.id) || "Objective #{i + 1}"
+        text = Context.objective_text(WorkOrders.shown_row(o, quest)) || "Objective #{i + 1}"
         text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
         [text <> emote_hint(o, text)]
       end

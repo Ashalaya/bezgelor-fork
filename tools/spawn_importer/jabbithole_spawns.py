@@ -61,6 +61,11 @@ units per captured spawn there):
      coordinates), veteran-only rows, and creatures whose Creature2 row is not
      a unit or object kind the server spawns.
 
+  5. Two units of one name, one for each faction, are one creature in the
+     archive, so step 3 gives both places the same row. Where the place says
+     which unit stood there, `ROW_AT_PLACE` names it with the reason, and the
+     spawn carries that reason as its `basis`.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -119,6 +124,16 @@ EVENT_UNITS = frozenset({
     32083, 32085, 32086, 32087, 32088, 73406,          # Relic Security Probes
     69320,                                             # Omni-Plasm Laboratory Teleporter
 })
+
+# (world, the row step 3 takes, x and z of the place) -> (the row that stood there, why).
+ROW_AT_PLACE = {
+    (1421, 32280, 4014.0, -5223.0): (
+        32281,
+        "The client has two units named Work Order Board on Farside: 32280 'Work Order Board - Farside - Exile' "
+        "and 32281 'Work Order Board - Farside - Dominion'. This one stands among the Dominion's crafting "
+        "trainers (41056 to 41064, 5 to 14 m) and 5.8 m from WorldLocation2 33047, where 32281's work orders "
+        "are handed in; the other, among the Exiles' (40987 to 40994), 5.5 m from 33030, where 32280's are."),
+}
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -194,6 +209,12 @@ def skip_reason(jh, candidate):
     return None
 
 
+def row_at(world_id, candidate, candidates, p):
+    """Step 5: the row that stood at place `p`, and why it is not `candidate` (None when it is)."""
+    row_id, why = ROW_AT_PLACE.get((world_id, candidate["id"], p[0], p[2]), (candidate["id"], None))
+    return next(c for c in candidates if c["id"] == row_id), why
+
+
 def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
     jh = {int(c["id"]): c for c in extract["jh_creatures"]}
     matched = {m["jh_id"]: m for m in extract["creature2"]}
@@ -233,21 +254,24 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
             taken.add(key)
             position = [p[0], round(p[1], 1), p[2]]
             if etype in CREATURE_TYPES:
+                row, why = row_at(world_id, candidate, matched[jh_id]["candidates"], p)
                 creature_spawns.append({
                     "id": len(creature_spawns) + 1,
                     "entity_type": etype,
-                    "creature_id": candidate["id"],
+                    "creature_id": row["id"],
                     "quest_checklist_idx": 0,
                     "position": position,
                     "rotation": [0.0, 0.0, 0.0],
                     "area_id": 0,
-                    "display_info": display(candidate, position),
+                    "display_info": display(row, position),
                     "outfit_info": 0,
-                    "faction1": candidate.get("factionId") or 0,
-                    "faction2": candidate.get("factionId") or 0,
+                    "faction1": row.get("factionId") or 0,
+                    "faction2": row.get("factionId") or 0,
                     "respawn_time_ms": RESPAWN_MS,
                     "patrol_path_id": None,
                 })
+                if why:
+                    creature_spawns[-1]["basis"] = why
             else:
                 object_spawns.append({
                     "creature_id": candidate["id"],

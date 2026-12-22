@@ -13525,15 +13525,78 @@ repeats and rewards them. Added: the objective and reward types they need.
 - **CraftSchematic (33) advances on each craft of the schematic (or the
   variant made); LearnTradeskill (37) on learning one.** Where:
   `Tradeskills.QuestHooks`. Status: derived.
-- **A work order with objective type 31 (260 quests, one such objective each,
-  no text) is offered only when we know the item it asks for; accepting any
-  other is refused with a message.** None is known yet, so none is offered. An
-  order already in a log stays until it is abandoned. A craft of a known item
-  advances the objective once per craft, which fits only orders the client
-  counts as one. Basis: the objective's data matches no client table, so the
-  items were evidently held by the retail server; refusing is ours. Where:
-  `Tradeskills.WorkOrders`, `QuestLog.accept/3`, `Tradeskills.QuestHooks`.
-  Status: designed; GitHub issue 743 collects the missing items.
+- **Which items a work order with objective type 31 can name: the client's own
+  sets.** Type 31 means "draw a row from set `data`". 1440 QuestObjective rows
+  no quest owns (19381 to 20950, type 38, count 6, "Obtain Apprentice's Training
+  Brand to be delivered to Thayd") form 240 runs of six; each of the 240 orders
+  10146 to 10404 (60 each for the Armorer, the Weaponsmith, the Outfitter and the
+  Tailor) pairs with the run of its tradeskill, tier, group and hand-in place.
+  The server sends the drawn row's id (ServerQuestStateChange, ServerQuestInit)
+  and the client puts that row in the objective's place (WildStar64.exe
+  0x14054f290, 0x1405fbdc0), so its tracker has the row's text and its count of
+  6. Three orders share each trade, tier and place; they are matched to its three
+  runs in number order, which agrees with the group in 238 of 240 titles (10245
+  and 10255, the Outfitter's Master Genetic Armor, get rows that name Complex
+  pieces; nobody gives out either order). Where: `Tradeskills.WorkOrders`.
+  Status: derived.
+- **Such an order asks for six of the one item its drawn row names, and the
+  hand-in takes them.** The client's own row says so ("Obtain Apprentice's Training
+  Brand to be delivered to Thayd", count 6, the schematic of that one item), and
+  its tracker shows that text and count. The other five items of the set do not
+  count. Items in the bags count, as for ObtainSchematic (38) above: crafted for
+  the order or not, traded ones too; equipped and banked ones do not. Where:
+  `Tradeskills.WorkOrders.item/2` and `hand_in/2`, `Zone.PlayerQuests`. Status:
+  reference (QuestObjective 19381 to 20950).
+- **The six items must be in the bags at the hand-in.** An order that was ready and
+  has fewer (they were sold, lost, or taken by another order that asks for the same
+  item) is refused with a message that gives the count, and is open again at that
+  count, so it can be filled again. The items are taken in the turn-in's own
+  transaction, all six or the turn-in is undone. Abandoning an order takes nothing.
+  Where: `Quest.QuestLog.recount_order/3`, `Quest.ItemRewards.handle/4`. Status:
+  designed.
+- **How the row is drawn is our choice.** One of the set's rows, each as likely as
+  the others, from the quest day and the order's number: the same for every player
+  and for the whole day (10:00 UTC to 10:00 UTC), so abandoning an order and taking
+  it again does not draw anew. It is kept with the quest, so an order carried into
+  the next day keeps its row. Nothing shows how retail drew. Where:
+  `Tradeskills.WorkOrders.draw/2`, `Quest.QuestLog.add/3`. Status: designed.
+- **Only rows whose schematic somebody can learn are drawn.** A schematic comes with
+  the tradeskill's tier (TradeskillSchematic2 flag 1) or from a tradeskill
+  achievement (TradeskillAchievementReward). That holds for all 1296 rows of the
+  first five tiers: the Training schematics come with the tier, crafting a Training
+  item 1 to 5 times (the tier's number) teaches its Prototype, and crafting the
+  Prototype as often teaches its Capstone. An order needs exactly its own tier, so
+  whoever may take it can get there. None of the 144 Master rows qualifies: recipe
+  items (82569 to 82640) teach them, and nothing here gives those. So the 24 Master
+  orders are refused with a message: 10151, 10157, 10177, 10187, 10197 and 10207
+  (Armorer), 10225, 10235, 10245, 10255, 10265 and 10275 (Outfitter), 10289, 10302,
+  10312, 10322, 10332 and 10344 (Tailor), 10354, 10364, 10374, 10384, 10394 and
+  10404 (Weaponsmith). No creature gives them either. Where:
+  `Tradeskills.WorkOrders.learnable?/1` and `refusal/1`. Status: designed; the way
+  each schematic is learned is reference (client tables).
+- **Rows of another group or tier in a set stay as the client has them.** 19949
+  names Prototype Runners in 10338 (Tailor, Capstone Crafts) and 20484 the
+  Journeyman's Training Chargers in 10352 (Weaponsmith, Artisan). Both can be
+  crafted by whoever takes the order, so both can be drawn. 20134 and 20152 name
+  Genetic Bangles in the Master orders 10289 and 10322. Status: reference.
+- **An order saved without a row** (taken before rows were drawn) names the first
+  row of its set from the next login on and counts what the bags hold; one that was
+  ready at the old count of 1 is open again until it has six. Where:
+  `Quest.QuestLog.new/1`, `Zone.PlayerQuests.entered/1`. Status: designed.
+- **Twenty quests with a type 31 objective are refused with a message**, because
+  no rows pair with their sets: 6216, 6217, 6218, 6383, 7236, 7237, 7238 and 7270
+  (Armorer, titanium), 6292, 6293 and 6294 (Armorer, xenocite), 7292, 7293, 7294,
+  8426, 8427 and 9224 (Tailor), 6252, 10081 and 10082 (no trade). One already in
+  a log stays until it is abandoned. Where: `Tradeskills.WorkOrders.refusal/1`,
+  `QuestLog.accept/3`. Status: designed; GitHub issue 743.
+- **Farside has both factions' Work Order Boards.** The Jabbithole archive has one
+  "Work Order Board" there with two places, and both got Creature2 32280 ("Work
+  Order Board - Farside - Exile"). The one at 4014, -5223 is the Dominion's, 32281:
+  it stands among the Dominion's crafting trainers (41056 to 41064), 5.8 m from
+  WorldLocation2 33047, where 32281's orders are handed in. The Exiles' stands
+  among theirs (40987 to 40994), 5.5 m from 33030. Where:
+  `tools/spawn_importer/jabbithole_spawns.py` (`ROW_AT_PLACE`),
+  `creature_spawns_jabbithole.json`. Status: derived.
 - **Resetting talents costs Crafting Vouchers, the tier's respecCost**
   (100 to 12,800), not credits. Basis: the work order text "crafting
   vouchers are used to reset tradeskill talents"; the client takes the
