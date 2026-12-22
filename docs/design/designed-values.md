@@ -3346,6 +3346,15 @@ table or NF data has drop rates) and **to tune**.
 
 ## Classes and resources
 
+- **Emission's fourth tier: no Focus cost below 2 Actuators** (2026-12-19, GitHub #2588). The tier's text (tooltip
+  514929) says "No Focus cost while below 2 Actuators". In the client's data the Medic's On Start passive (52081) does
+  it through two vital-change Proc rows (179431, 179432): "Emission - T4 Cost Modifier" (70574, a ModifySpell on spell
+  group 499) while Actuators < 2 (Prerequisite 43682) and its removal (70575) while they are > 1 (43681). Group 499
+  holds only Emission's ranks 60115-60119 (tier 4 and up) and their second channel. Ours: `Spell.Vital.costs/2` drops
+  the Focus cost of a group 499 spell when the Medic's Actuators (Resource1) are below 2, read when the cost is taken,
+  since a cast's own Actuator debit fires no vital change and the passive's rows are not read (`Spell.Procs`). Derived
+  (the rows and the tooltip); the moment the check is made is ours. Status: designed, not checked in a client.
+
 - **Class combat rules** (2026-12-12, #1591, #1604, #1681). The amounts come
   from client rows and tooltips; when each applies is our reading of them:
   - *Focus on revival:* a revived player has at least half Focus, or full Focus in PvP instances and warplots.
