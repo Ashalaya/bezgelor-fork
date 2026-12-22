@@ -16545,11 +16545,12 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   like the Bunker Door of The Underground, stays when the stage is done, so that nobody is locked in below;
   each player uses the doors for themselves, as often as they like.** Basis: reference (the daggers and four entrances are where the archived Jabbithole
   database saw them); that all four are open at once is guess.
-- **The map's population: about ninety creatures (Dominion patrols on the fields and at the checkpoint, Suppressionbots on Miller's Hill, guards
-  and citizens in the town, three Freedom Fighters) stand from the start and do not come back once killed.** Basis: reference for the creatures and
-  their places (the archived Jabbithole database saw each more than once within 8 m), derived for the heights (the client's terrain); that they stand
-  whatever the stage, and their facing, is guess. None stands within 18 m of a stage's spawns (12 m of one nobody fights), 30 m of a boss, 35 m of a rally point or 60 m of the
-  start, and none is of a creature whose death an objective counts. Where: `POPULATION` of the generator, the `hyc-map-` spawns. Status: guess.
+- **The map's population: about 145 creatures (Dominion patrols on the fields and at the checkpoint, Suppressionbots on Miller's Hill, guards
+  and some fifty citizens in the town, three Freedom Fighters) stand from the start and do not come back once killed.** Basis: reference for the creatures and
+  their places (the archived Jabbithole database saw each more than once within 8 m; in the town every sighting counts, since a retail video shows
+  it that full and citizens sitting on its square under guard: https://youtu.be/XsdZ2TV0kv4?t=160), derived for the heights (the client's terrain); that they stand
+  whatever the stage, and their facing, is guess; which row of a citizen's name stands where is guess too. No hostile one stands within 18 m of a stage's spawns (12 m of one nobody fights), 30 m of a boss, 35 m of a rally point or 60 m of the
+  start, and none is of a creature whose death an objective counts. Where: `POPULATION`, `TOWN_GUARDS` and `TOWN_CITIZENS` of the generator, the `hyc-map-` spawns. Status: guess.
 - **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
   carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
 - **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the

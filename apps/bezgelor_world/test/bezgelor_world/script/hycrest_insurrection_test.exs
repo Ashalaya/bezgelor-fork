@@ -210,6 +210,12 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
         for {{_, y, _} = p, clear} <- stage_spawns, abs(y - Enum.at(s["position"], 1)) < 30, do: assert(far.(s, p) >= clear, "#{s["id"]} on a stage's spawn")
       end
 
+      # the town is full of people, some of them sitting on its square (StandState 1), and its guards are ones a crowd hides from
+      citizens = for %{"name" => "Hycrest Citizen"} = s <- population, do: s
+      assert length(citizens) >= 50 and Enum.count(citizens, &(&1["stand_state"] == 1)) >= 10
+      town_guards = for %{"name" => name} = s <- hostile, name in ["Shatterforce Trooper", "Elite Shatterforce Enforcer", "Hycrest Watchman"], do: s["creature_id"]["normal"]
+      assert length(town_guards) >= 25 and Enum.all?(town_guards, &(&1 in Stage.routes()["crowd"]["guards"]))
+
       ids = MapSet.new(population, & &1["creature_id"]["normal"])
       counted = for ev <- 420..434, id <- Stage.kill_ids(ev), do: id
       credited = for ev <- 420..434, {_, %{kill: kill}} <- Definitions.get(ev)[:credit] || %{}, id <- kill, do: id

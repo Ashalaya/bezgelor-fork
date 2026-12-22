@@ -412,6 +412,10 @@ STAGES[427] = {
             npc(48397, 's427_daggers', 38784),
             npc(48397, 's427_daggers', 38787),
         ]),
+        # the guards of the square, the gate and the street to the church, where retail sightings put them (as the video does: https://youtu.be/XsdZ2TV0kv4?t=166)
+        tr('watch', 'start', [sp(17929, 's427_watch', at=at, yaw=yaw) for at, yaw in (
+            ([-2475.5, -879.1, -1840.5], 0.0), ([-2489.5, -878.1, -1848.5], 270.0), ([-2476.5, -881.9, -1823.5], 180.0), ([-2485.5, -882.75, -1808.5], 90.0),
+            ([-2481.5, -882.5, -1812.5], 90.0), ([-2286.5, -872.1, -1926.5], 0.0), ([-2292.5, -872.0, -1932.5], 0.0), ([-2333.5, -868.6, -1956.5], 90.0))]),
         tr('door', 'done:1771', [sp(48383, 's427_door', at=at, yaw=yaw, pitch=pitch, no_attack=True, **PROP) for at, yaw, pitch in BASEMENT_DOORS]
            + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=0.0, stays=True, no_attack=True, **PROP)]),
         tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
@@ -428,7 +432,7 @@ DEFS[427] = {'sequence': [[1771], [1962], [2173], [563]], 'counts': {'563': 1}, 
 BASIS[427] = ('Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; '
               'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
               'The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, '
-              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
+              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Eight Hycrest Watchmen (17929) stand at the gate, on the town square and on the street to the church while the stage runs, each where the archived database saw one (reference; the video shows them there: https://youtu.be/XsdZ2TV0kv4?t=166; that these eight belong to this stage: guess). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
               'Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess).')
 
 # 428 Midnight Counterstrike --------------------------------------------------------------------------------------------------------------------
@@ -1249,6 +1253,31 @@ POPULATION = [
         (-2400, -926.0, -1242),
     ]),
 ]
+# The people of the town and more of its guards, each where the database saw one (reference; single sightings too, since a retail video of The
+# Thresher Initiative shows the streets as full as these places make them: https://youtu.be/XsdZ2TV0kv4?t=160). In that video citizens stand
+# in twos to fives along the streets and sit on the town square under guard (https://youtu.be/XsdZ2TV0kv4?t=172). Sightings closer
+# than 1.5 m (citizens) or 7 m (guards) to another are taken as the same one. Which of the rows of their name stands where is a guess.
+TOWN_GUARDS = [
+    (17745, 'Shatterforce Trooper', [
+        (-2581, -879.6, -1820), (-2514, -882.0, -1819), (-2426, -880.2, -1892), (-2420, -880.2, -1908), (-2396, -877.1, -1933), (-2394, -877.2, -1913),
+        (-2379, -868.2, -1953), (-2363, -873.4, -1881), (-2293, -869.9, -1969), (-2278, -872.6, -1826),
+    ]),
+    (18465, 'Elite Shatterforce Enforcer', [
+        (-2374, -873.2, -1908), (-2368, -873.0, -1918), (-2365, -873.0, -1909), (-2353, -873.0, -1892), (-2344, -872.9, -1905), (-2340, -871.6, -1922),
+        (-2338, -872.5, -1912),
+    ]),
+]
+CITIZENS = (17733, 17736, 17734, 17737, 17735, 17738, 18131, 18134, 18132, 18135, 18133)
+TOWN_CITIZENS = [
+    (-2584, -877.4, -1829), (-2575, -878.0, -1826), (-2565, -877.4, -1832), (-2535, -877.2, -1863), (-2532, -878.2, -1861), (-2530, -877.2, -1874),
+    (-2515, -881.0, -1860), (-2514, -881.0, -1862), (-2512, -881.1, -1860), (-2512, -880.9, -1863), (-2510, -881.0, -1862), (-2509, -878.1, -1880),
+    (-2503, -881.1, -1852), (-2493, -879.5, -1855), (-2491, -879.1, -1858), (-2491, -878.2, -1851), (-2479, -878.5, -1866), (-2479, -878.6, -1856),
+    (-2478, -878.8, -1860), (-2477, -878.0, -1874), (-2475, -878.6, -1852), (-2474, -878.8, -1857), (-2472, -878.9, -1855), (-2469, -879.2, -1873),
+    (-2468, -878.9, -1861), (-2468, -878.8, -1852), (-2465, -878.8, -1846), (-2463, -880.5, -1899), (-2463, -878.8, -1854), (-2462, -878.8, -1838),
+    (-2462, -878.9, -1834), (-2461, -878.8, -1854), (-2461, -878.9, -1830), (-2460, -878.9, -1838), (-2457, -878.8, -1848), (-2456, -878.9, -1836),
+    (-2456, -875.2, -1860), (-2447, -880.6, -1885), (-2446, -880.6, -1889), (-2416, -880.2, -1896), (-2410, -880.2, -1915), (-2382, -874.4, -1919),
+    (-2271, -871.0, -1936), (-2270, -871.1, -1926),
+]
 FRIENDS = (17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133, 18134, 18135, 48880, 48882)
 
 
@@ -1260,7 +1289,27 @@ def population():
             out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360),
                                    'Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess',
                                    role='npc' if cid in FRIENDS else 'trash', phase=0))
+    seen = 'Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, '
+    for cid, name, places in TOWN_GUARDS:
+        for place in places:
+            n = len(out)
+            out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360), seen + 'and its facing: guess', role='trash', phase=0))
+    for i, place in enumerate(TOWN_CITIZENS):
+        n = len(out)
+        others = [p for p in TOWN_CITIZENS if p != place and math.dist(p, place) < 5]
+        # those who stand together face each other
+        yaw = facing(place, [sum(c) / len(others) for c in zip(*others)]) if others else float(n * 137 % 360)
+        sits = on_the_square(place)
+        out.append(spawn_entry('hyc-map-%03d' % (n + 1), CITIZENS[i % len(CITIZENS)], 'Hycrest Citizen', list(place), yaw,
+                               seen + 'which of the rows of that name it is' + (', that it sits (the video shows citizens sitting on the square)' if sits else '') + ' and its facing: guess',
+                               role='npc', phase=0, **({'stand_state': 1} if sits else {})))
     return out
+
+
+def on_the_square(place):
+    """The town square, where the video shows the citizens sitting (StandState 1, the client's /sit)."""
+    return -2480 <= place[0] <= -2456 and -1866 <= place[2] <= -1830 and place[1] < -876
+
 
 def definitions():
     """Event definitions for public_event_dungeons.json."""
