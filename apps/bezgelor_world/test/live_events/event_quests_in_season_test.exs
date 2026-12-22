@@ -12,17 +12,20 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
 
   alias BezgelorCore.WallClock
   alias BezgelorData.Store
+  alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.LiveEvents
 
   alias BezgelorWorld.Quest.{
     ClientActivation,
     HolidayDailies,
+    Info,
     LiveEventGivers,
     MemoryStore,
     QuestLog,
     Relations
   }
 
+  alias BezgelorWorld.Sweep.VisibilityAudit
   alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
 
   @moduletag timeout: 600_000
@@ -212,6 +215,35 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
       # Papa Phineas. The client itself keeps the offers of the effigy engineers and Doc Zemmet back.
       for giver <- [67_511, 70_909, 67_507, 68_648, 68_652, 66_082, 66_258, 71_683],
           do: assert(VisibilityGates.gate(giver) == nil)
+    end
+
+    # A holder sees them out of season: for the hand-in, and for a step of any quest that names one.
+    test "a giver held back is in view for every step and hand-in that names it" do
+      held_back =
+        for {quest, _event} <- LiveEventGivers.index(),
+            giver <- Relations.givers(quest),
+            LiveEventGivers.giver_gate(giver) != nil,
+            into: MapSet.new(),
+            do: giver
+
+      assert MapSet.size(held_back) > 5
+
+      quests =
+        for quest <- Store.list(:quests),
+            id = row_id(quest),
+            {:ok, info} <- [Info.get(id)],
+            steps = Enum.flat_map(info.objectives, &named_units(Map.put(&1, :quest_id, id))),
+            Enum.any?(steps ++ Relations.receivers(id), &MapSet.member?(held_back, &1)),
+            do: %{id: id, info: info, title: "", zone: nil}
+
+      assert length(quests) > 5
+
+      failures =
+        for failure <- VisibilityAudit.run(quests).failures,
+            Enum.any?(failure.units, &MapSet.member?(held_back, &1.creature_id)),
+            do: failure
+
+      assert failures == [], Enum.map_join(failures, "\n", &VisibilityAudit.format/1)
     end
   end
 
@@ -580,6 +612,14 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
 
   defp destroyed?(packets, %{entity: %{guid: guid}}),
     do: Enum.any?(packets, &match?({:server_entity_destroy, <<^guid::little-32, _::binary>>}, &1))
+
+  # The creatures a step asks the player to use, talk to or kill.
+  defp named_units(objective) do
+    case Knowledge.plan(objective) do
+      {kind, ids} when kind in [:activate, :talk, :kill] and is_list(ids) -> ids
+      _ -> []
+    end
+  end
 
   defp row_id(row), do: Map.get(row, :id) || Map.get(row, :ID)
 end
