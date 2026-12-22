@@ -20,6 +20,12 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     * the kill: the kill objective advances, the public event completes
       (success), and the natural respawn timer starts again.
 
+  A boss stands "until defeated or 1 week has passed at which time he will reset" (reference: the 1.0.9 patch notes of
+  2014-06-26, about Kraggar; the same for the others is derived). The public event stays with it from the arrival
+  on, however long nobody is near (other events end after three minutes without players), so whoever comes finds
+  the event running. It ends with the kill, or quietly when the boss goes without one: after the week, on the
+  `:despawn` signal, when anything else takes it off the map, or when this script unloads.
+
   An arrival can also wait on **plates** (`world_boss.plates` in the data; Mechathorn's objective 2654,
   "Stand on all 6 pressure plates"): while the boss is arriving the script checks once a second whether a
   live player stands on every plate, and then the boss arrives at once, as the Data Cache would bring him
@@ -39,6 +45,9 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
 
   @hour_ms 3_600_000
   @plate_check_ms 1_000
+  # A boss nobody defeats stands for a week; one in a fight when it is over gets another ten minutes (designed).
+  @stays_ms 7 * 24 * @hour_ms
+  @fight_ms 600_000
 
   @impl true
   def on_load(ctx) do
@@ -64,7 +73,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     cond do
       not mine?(data, ctx) -> :ok
       state(ctx).phase == :active -> :ok
-      true -> spawn_boss(ctx, [{:public_event, :start, args(ctx).public_event_id}, {:cancel_timer, :arrive}])
+      true -> spawn_boss(ctx, [start_event(args(ctx)), {:cancel_timer, :arrive}])
     end
   end
 
@@ -79,8 +88,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
 
   def on_signal(name, data, ctx) when name in [:despawn, "despawn"] do
     if mine?(data, ctx) do
-      {[{:despawn, {:spawned, :boss}}, {:cancel_timer, :arrive}, {:cancel_timer, :plates}, natural_respawn(args(ctx))],
-       %{state(ctx) | phase: :idle, since: now(ctx)}}
+      gone(ctx, [{:despawn, {:spawned, :boss}}])
     else
       :ok
     end
@@ -121,6 +129,22 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
 
   def on_timer(:arrive, _data, ctx) do
     if state(ctx).phase == :arriving, do: spawn_boss(ctx, []), else: :ok
+  end
+
+  def on_timer(:week, _data, ctx) do
+    boss = args(ctx)
+
+    cond do
+      state(ctx).phase != :active ->
+        :ok
+
+      Enum.any?(BezgelorWorld.Script.Context.creatures(ctx, boss.creature_id), & &1.in_combat?) ->
+        [{:timer, :week, @fight_ms}]
+
+      true ->
+        Logger.info("[Script] #{boss.name} leaves: nobody defeated it in a week", zone_id: ctx.world_id)
+        gone(ctx, [{:despawn, {:spawned, :boss}}])
+    end
   end
 
   # The plates: once every plate has a player on it the wait is over.
@@ -166,7 +190,31 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
+  # The boss left the map without a kill or a reset (after those the phase is no longer `:active`).
+  @impl true
+  def on_remove_from_map(%{type: :creature, creature_id: id}, ctx) do
+    if id == args(ctx).creature_id and state(ctx).phase == :active, do: gone(ctx, []), else: :ok
+  end
+
+  def on_remove_from_map(_unit, _ctx), do: :ok
+
+  @impl true
+  def on_unload(ctx) do
+    if state(ctx).phase in [:arriving, :active], do: [stop_event(args(ctx))], else: :ok
+  end
+
   # -- steps ---------------------------------------------------------------------------
+
+  defp start_event(boss), do: {:public_event, :start, boss.public_event_id, :stays}
+  defp stop_event(boss), do: {:public_event, :stop, boss.public_event_id, :reset}
+
+  # Back to waiting, without a kill: the event ends quietly and the natural respawn timer starts again.
+  defp gone(ctx, extra) do
+    boss = args(ctx)
+
+    {extra ++ [stop_event(boss), {:cancel_timer, :arrive}, {:cancel_timer, :plates}, natural_respawn(boss)],
+     %{state(ctx) | phase: :idle, since: now(ctx)}}
+  end
 
   defp arrive(ctx, text \\ nil) do
     boss = args(ctx)
@@ -184,9 +232,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
         ],
         else: []
 
-    {[
-       {:public_event, :start, boss.public_event_id}
-     ] ++
+    {[start_event(boss)] ++
        countdown ++
        plates ++
        [
@@ -218,6 +264,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
        kill ++
        [
          {:spawn, boss.creature_id, boss.position, [tag: :boss, yaw: boss.yaw] ++ if(boss.level, do: [level: boss.level], else: [])},
+         {:timer, :week, @stays_ms},
          announce("#{boss.name} has arrived!")
        ], %{state(ctx) | phase: :active, since: now(ctx)}}
   end
