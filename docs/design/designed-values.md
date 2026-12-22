@@ -9891,6 +9891,20 @@ stated.
   shows the price of the other nine, which we take. Where: `priv/data/designed_vendor_stock.json`, `prices` (each
   with its pages), read where the client's row names no currency (`BezgelorWorld.Vendor.buy_price/1`). The sell
   price is not changed. Status: reference; not seen in a real client.
+- **Twenty-five trade goods are sold at, or near, the price the archived vendor pages show.** The goods are the
+  farming herbs (cat 104), woods (110), Omni-Plasms and Eldan parts (107) that tradeskill schematics use as
+  materials. The client gives them no buy price and prices them from their value, which is far below what the
+  archived Jabbithole pages show (Primal Hardwood 4s 55c against 1g 32s 51c, Honeywheat 20c against 9s 13c). Eighteen
+  take the one price every page shows for them (provenance `reference`). Two herbs (15482, 15771) appear on
+  pages with no price; they take the price of the nearest herb below them that has one, Goldleaf (15624), 14 silver
+  48 copper (provenance `derived`). Five herbs have a price of ours (provenance `guess`): Octopod (12815) and
+  Mourningstar (15632) 23s 85c, Faerybloom (15628) and Flamefrond (15642) 15s 95c, which have no page price, and
+  Yellowbell (14426) 2s 14c against 2s 10c on its page. They are set by us to fit the archived prices of the
+  other goods used with them. Where: `priv/data/designed_vendor_stock.json`, `prices`, read where the client's row
+  names no currency (`BezgelorWorld.Vendor.buy_price/1`, `BezgelorData.Store.designed_vendor_price/1`); the vendor
+  window shows it as the first extra cost of the slot, a currency entry in credits (WildStar64 `0x14047aba0`).
+  A test (`schematic_prices_test.exs`) covers these prices. Status: reference for the eighteen, designed for
+  the seven; not seen in a real client.
 - **The Winterfest ColdCash vendor stands 3 metres to the side of Papa Phineas**,
   at the same height and facing the same way: Illium (world 22) at
   `[-3485.0424, -884.964, -994.7519]`, Thayd (world 51) at
@@ -10045,6 +10059,13 @@ stated.
   plausible rather than empty. Where: `tools/vendor_inventory_generator.py`,
   `vendor_stock.json` (provenance guess), `vendor.ex` `stock/1`. Status:
   guess (replaced vendor by vendor as pages are found).
+- **Twelve goods are left out of the generated (guess) vendor lists.** Twelve cooking and tradeskill goods
+  (items 4081, 4082, 4083, 4085, 4086, 4088, 4089, 4473 and 4601 to 4604) have no client buy price and are sold in
+  stacks of 20. A guessed list no longer offers such a row; 40 vendor lists lose these twelve rows and nothing else
+  changes. No page shows that retail sold them at those vendors: the lists are our own guess. Vendors with an
+  archived page, the captured vendor and the designed additions are not filtered. Where:
+  `tools/vendor_inventory_generator.py`, `vendor_stock.json`; checked by `vendor_stock_rows_test.exs` over every
+  vendor and item. Status: designed (guess).
 - **Archived stock carries no categories**: the page names none, so the window
   gets no tabs and the client files every item under "General" (the client's
   `Vendor:ArrangeGroups` puts an item with an unknown group there). Where:

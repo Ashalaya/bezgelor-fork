@@ -26,6 +26,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **World**
 
 - World bosses keep their schedule through a server restart: a boss that's due still arrives on time, and one that's up comes back.
+- Twenty-five crafting materials (herbs, woods, omni-plasms and Eldan parts) now cost much more at vendors, and most match the prices of the original game. They can all still be gathered.
+- Forty vendors no longer sell twelve trade goods. We had guessed that they sold them, and found no evidence that they did in the original game.
 
 ### 🔧 Fixes
 
