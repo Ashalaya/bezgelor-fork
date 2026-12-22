@@ -5826,6 +5826,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
     recordings (a used unit with nothing left for the player goes from their view otherwise).
   Where: as above. Status: designed (the two designed points), the rest from the client and the recording.
+- **Quest holdout "Recognition of Faith" (2026-12-22, #1562):** "Protect the Provisions" of 6606 (Ellevar, step 10425, event
+  289) runs as the quest holdouts above. Walking up to the Provisions did the step until then.
+  - From the client: the kind, the first wave's delay (2.5 s), the time between waves (25 s), the limit (150 s), the
+    three waves, the texts and Toric's call (CommunicatorMessages 5105, with its delay of 2 s): reference.
+  - From a recording ([BezScemy, 2016](https://www.youtube.com/watch?v=04CA009SyCA&t=1350), 22:48 to 23:47, read at 4
+    frames a second): collecting the Provisions (30662) starts it and shows the story panel (text 281168); four
+    Tunnelweb Weavers (31025); a Tunnelweb Widow (31024), a Weaver and a Tunnelweb Creepling (31023); Limbripper the
+    Lumbering (45878); the next wave 5 s after a wave is dead (4.9 and 5.1 s); Toric's call after the victory; that the
+    Provisions stay until the victory and go with it (the record's `goes`; the other holdouts' units stay): reference.
+    [A second one](https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770) (Ghost Ravenstorm, 2018, 29:35 to 30:18) shows
+    the same.
+  - The waves come from WorldLocation2 23474, 23473 and 23471, rows no other table names, 33 to 37 m from the
+    Provisions: derived (each on the side the recording's minimap shows its wave come from).
+  - Designed: that several stand 3 m apart across their point; that the fourth Weaver stands 12 m behind the others (it
+    comes about 2 s after them in the recording); that a lost one starts again when a player whose "Collect the
+    Provisions" (10424) is done stands there, as for the charge of "Ravenous Dusk".
+  - Not done: a yellow swirl at the Provisions, from the start on and after the victory, whose source was not found in
+    the client's tables.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
 - **Quest holdout "The Lifeblood Pool" (2026-12-17, #1565):** the defence of 6956 (step 12725, event 319) runs as the quest
   holdouts above. Coming to the pool did the step until then.
   - From the client: the kind, the first wave's delay (2 s), the time between waves (35 s), the limit (240 s), the four
