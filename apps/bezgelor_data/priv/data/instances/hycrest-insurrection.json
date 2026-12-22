@@ -8529,23 +8529,32 @@
      },
      {
       "id": "millithea_free",
-      "on": "cleared:s420_millithea_guards",
+      "on": "activated:49490",
       "do": [
        {
         "advance": 201
        },
        {
+        "leave": "s420_millithea",
+        "ms": 4000
+       },
+       {
         "line": 446755,
         "by": 49490
        }
-      ]
+      ],
+      "after": "s420_millithea_guards"
      },
      {
       "id": "prema_free",
-      "on": "cleared:s420_prema_guards",
+      "on": "activated:17772",
       "do": [
        {
         "advance": 201
+       },
+       {
+        "leave": "s420_prema",
+        "ms": 4000
        },
        {
         "line": 447119,
@@ -8555,9 +8564,11 @@
         "line": 444044,
         "by": 48032,
         "ms": 2500,
-        "head": true
+        "head": true,
+        "after_stage": true
        }
-      ]
+      ],
+      "after": "s420_prema_guards"
      }
     ]
    },

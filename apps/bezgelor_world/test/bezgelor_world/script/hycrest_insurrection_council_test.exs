@@ -154,6 +154,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionCouncilTest do
     timer(zone, {:line, 430, %{"line" => 458_086, "by" => @vesna}})
     assert_said(zone, @vesna, 458_086)
 
+    # Ayita's word on the last captive comes when her stage has ended
+    [home] = for t <- Stage.stage(420)["triggers"], t["id"] == "prema_free", %{"after_stage" => true} = v <- t["do"], do: v
+    timer(zone, {:line, home})
+    assert_action(zone, {:talking_head, :players, {:text, 444_044, @ayita}})
+
     # nobody there: nothing is said, and a line of a stage that is over is not said either
     before = length(actions(zone))
     timer(zone, {:line, 430, %{"line" => 465_698, "by" => 17_928}})

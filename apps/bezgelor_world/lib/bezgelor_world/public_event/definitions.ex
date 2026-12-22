@@ -107,7 +107,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       Project "Matron", who spawns with phase 4 before her step): a
       kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost;
     * `script_only` - `[objective_id]`: objectives that using or talking to a unit of theirs does not advance, only the script
-      (Hycrest's captives, 201, who stand among their guards and count once those are down);
+      (Hycrest's captives, 201, who count once each, and only when their guards are down);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
