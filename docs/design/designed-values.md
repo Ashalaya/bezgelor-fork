@@ -5130,22 +5130,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `designed_calls.json`, `DesignedCalls.retired_quest_ids/0`, `PlayerQuests.interacted/4`), so no one is left
   with a quest they cannot finish. Where: `quest/designed_calls.ex`, `zone/player_quests.ex`. Status: reference
   (the quest off at launch); designed (the hand-in for those who hold it).
-- **A datachron quest that nobody receives is handed in by the server** (2026-12-22, GitHub #2342, "Torine
-  Battlecall" 6558): the last step reads "Speak to Dorian via the datachron" (Quest2 flag 0x8), but no Creature2 row
-  has 6558 in `questIdReceive`; Dorian Walker (27455) receives the other Wilderrun quests and not this one. The
-  client takes the contact of a datachron hand-in from those rows (`Quest:GetContactInfo`, 0x140663eb0), and the
-  quest tracker, the quest log and the alert show no button without one, so the quest stayed achieved. The server now
-  hands in, once Achieved, a quest with the flag that has a giver and no receiver (`Info.unreceived?/1`,
-  `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds
-  it achieved is done with it at the next login. 6558 is the only such quest an NPC or object gives: the 209 others
-  without a receiver have no giver among the creatures either (some come from an item or a call; 6261 "Fueling
-  Graylight's Defenses", given by communicator message 2883, would stick the same way once Halon Ring's Bron
-  Goldenhand is placed). The client's data does mean Dorian to end it: `worldLocation2IdReceiver` 20961 is where
-  Dorian Walker 27455 stands, at the Fallen Stone Ruins, and players went to him; without `questIdReceive` the
-  client offers nothing there. It gives experience, money and reputation and no choice of reward. Dorian's closing
-  words are not
-  shown. Basis: the missing receiver (reference); that the server closes the quest is ours. Status: designed, not
-  checked in a client.
+- **Torine Battlecall (6558) is withdrawn, and who holds it can finish it** (2026-12-22, GitHub #2342, #3001). The
+  Exile quest of Wilderrun could be taken, but not finished as the client's data has it, for two reasons:
+  - *No hand-in.* The last step reads "Speak to Dorian via the datachron" (Quest2 flag 0x8), but no Creature2 row has
+    6558 in `questIdReceive`, and no CommunicatorMessages row delivers it. The client takes the contact of a datachron
+    hand-in from those rows (`Quest:GetContactInfo` 0x140663eb0, `CommunicatorLib.CallContact` 0x14043c700); the quest
+    tracker, the quest log and the alert show no button without one. Its receiver location (WorldLocation2 20961) is
+    where Dorian Walker 27455 stands at the Fallen Stone Ruins, and he offers nothing for it either.
+  - *Nothing to press.* The step's unit, the Torine Pumera Relic 29736 ("Q6173" in its description), is offered only
+    while the relic step of Pumera Tamers (6173, 6374) is open (prerequisite 10723).
+
+  **Not offered any more (our decision).** Its giver 29929 was never captured and stood only by the rule for givers, and
+  the quest lists Jabbithole's contributors left hold 83 of the 84 titled Wilderrun quests, all but this one. The tool
+  now lists the giver of a quest no creature receives as `unplaced` (`tools/designed_spawns/generate.py`); this was the
+  only one placed (4549 and 4550 were unplaced already). Nothing is lost behind it: no quest has it as a prerequisite,
+  it is in no episode, and no achievement's checklist names it (Quest Finder: Wilderrun lists 16 others). Its own
+  experience, money and reputation are no longer to be had.
+
+  **Who holds it finishes it.** Coming within 5 m of either relic does the step while it is open
+  (`ObjectiveRules.stand_in_step/1`, the rule of the Special Delivery supplies; the reach of the relic's own use). If
+  the relic step of Pumera Tamers is open too, that counts with it, as one use does. The server then hands in, once
+  Achieved, a quest with the flag that has a giver row and no receiver (`Info.unreceived?/1`,
+  `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds it
+  achieved is done with it at the next login. 6558 is the only such quest: the 209 others without a receiver have no
+  giver row either (some come from an item or a call; 6261 "Fueling Graylight's Defenses", given by communicator message
+  2883, would stick the same way). There is no choice of reward, and Dorian's closing words are not shown.
+
+  Status: reference (the missing receiver, the relic's gate), derived (that players were never offered it), designed
+  (the withdrawal, the walk to the relic, the server's hand-in); not checked in a client.
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
   it in** (every record of `designed_calls.json`; none since issue 986, which took out 8944's). The 22:31 client test of 2026-12-10 showed the
   Mention was never offered: the M.A.C. answered the click with interaction type 0x2A (Trainer, which the client
@@ -7320,16 +7332,6 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   41336, 53655, 53656, 53715, 53716, 53725, 53726, 53849, 53851, 56166, 75865);
   and receivers with no receiver location (13800, 24982, 25202, 26205, 31271,
   46666, 50949, 56166, 57071, 57078, 71301, 71302). Status: basis none.
-- **A quest no creature receives gets no placed giver** (#3001). "Torine Battlecall" (6558, Wilderrun) is handed in
-  over the datachron (Quest2 flag 0x8), but no Creature2 row has it in `questIdReceive` and no CommunicatorMessages
-  row delivers it. The client takes the contact it offers to call from those rows (`Quest:GetContactInfo`
-  0x140663eb0, `CommunicatorLib.CallContact` 0x14043c700), so it shows no call button and the quest can't be handed
-  in. Its step's unit, the Torine Pumera Relic 29736, is also offered only while another quest's step is open
-  ("Pumera Tamers" 6173 or 6374, prerequisite 10723). Jabbithole's quest lists have 83 of the 84 titled Wilderrun
-  quests; this is the one they lack. Its giver 29929 was never captured and stood only by the rule for givers, so the
-  tool lists it `unplaced` now (`tools/designed_spawns/generate.py`). It was the only placed giver of such a quest; two
-  more quests with a giver and no receiver (4549, 4550) were unplaced already. A player who holds 6558 can abandon it.
-  Status: derived.
 - **Placed givers offer their quests**, so the tool repeats until nothing new
   is placed (a placed Safety Avatar offers "A Taste of Augmentation", whose
   receiver is placed in turn). Status: designed.

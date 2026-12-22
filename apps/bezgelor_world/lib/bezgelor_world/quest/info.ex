@@ -463,7 +463,8 @@ defmodule BezgelorWorld.Quest.Info do
   (0x140663eb0) looks for one among the creatures with the quest in `questIdReceive` and returns nothing
   for a quest without any, and all three then show no button. One quest is such: "Torine Battlecall"
   (6558, #2342), "Speak to Dorian via the datachron", which no Dorian Walker receives. The server hands it
-  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`).
+  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`) for who still holds it: no giver of it is placed
+  any more (#3001).
   """
   @spec unreceived?(t()) :: boolean()
   def unreceived?(%__MODULE__{id: id} = info) do

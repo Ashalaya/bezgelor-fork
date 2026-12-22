@@ -5,6 +5,10 @@ defmodule BezgelorWorld.Quest.TorineBattlecallTest do
   nor anyone else. The client takes the contact of its hand-in button from those rows, so it showed no button and
   no marker, and the quest stayed achieved for good. The server hands it in once its step is done
   (`PlayerQuests.hand_in_unreceived/1`).
+
+  Issue 3001 (report 3511): taken again after an abandon, the relic did nothing. The client offers it only while
+  the relic step of Pumera Tamers (6173, 6374) is open. The quest is not offered any more (`DesignedSpawnsTest`); a
+  player who holds it does the step by coming up to the relic (`ObjectiveRules.stand_in_step/1`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -15,6 +19,8 @@ defmodule BezgelorWorld.Quest.TorineBattlecallTest do
   # The Torine Pumera Relic of "Find the Torine Pumera Relic" (10179), a captured spawn.
   @relic 29_736
   @relic_at {2082.527, -764.9241, -2256.99}
+  # The quests whose open relic step makes the client offer it (prerequisite 10723).
+  @pumera_tamers [6173, 6374]
 
   @accepted QuestLog.state(:accepted)
   @achieved QuestLog.state(:achieved)
@@ -53,6 +59,38 @@ defmodule BezgelorWorld.Quest.TorineBattlecallTest do
       Instance.activate_unit(zone, guid, relic.entity.guid, :cast, 1)
 
       assert eventually(fn -> state(id, @quest) == @completed end, 5_000)
+    end
+
+    test "issue 3001: the client offers the relic for Pumera Tamers only, so coming up to it finishes the quest",
+         %{id: id, zone: zone} do
+      {:ok, relic} = Store.get_creature_full(@relic)
+      {:ok, gate} = Store.get_prerequisite(relic.prerequisiteIdAnimState)
+      assert [gate.objectId0, gate.objectId1] == @pumera_tamers
+
+      save(id, @quest, @accepted, [0])
+      {x, y, z} = @relic_at
+      guid = enter_at(zone, id, {x + 15.0, y, z})
+
+      Instance.player_moved(zone, guid, {x + 8.0, y, z}, nil)
+      _ = Instance.info(zone)
+      assert state(id, @quest) == @accepted, "8 m away is not at the relic"
+
+      Instance.player_moved(zone, guid, {x + 3.0, y, z}, nil)
+      assert eventually(fn -> state(id, @quest) == @completed end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    test "control: coming up to the relic does nothing for a player with Pumera Tamers alone", %{
+      id: id,
+      zone: zone
+    } do
+      save(id, 6173, @accepted, [0, 0])
+      {x, y, z} = @relic_at
+      guid = enter_at(zone, id, {x + 15.0, y, z})
+      Instance.player_moved(zone, guid, {x + 3.0, y, z}, nil)
+      _ = Instance.info(zone)
+      Process.sleep(300)
+      assert get_in(MemoryStore.dump(id), [:quests, 6173, :objectives]) == [0, 0]
     end
 
     test "a player who already has it achieved is done with it on entering the zone", %{
@@ -96,10 +134,13 @@ defmodule BezgelorWorld.Quest.TorineBattlecallTest do
 
   defp enter_near(zone, id) do
     {x, y, z} = @relic_at
+    enter_at(zone, id, {x + 1.0, y, z})
+  end
 
+  defp enter_at(zone, id, position) do
     enter(zone, connection(),
       id: id,
-      position: {x + 1.0, y, z},
+      position: position,
       character: [level: 36, faction_id: 167],
       health: 1_000_000
     )
