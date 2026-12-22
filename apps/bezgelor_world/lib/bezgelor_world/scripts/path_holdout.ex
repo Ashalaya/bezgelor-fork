@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
       can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
       off;
-    * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
+    * the map's scripts are told of the start (`{:quest_holdout_started, objective_id}`, with its players) and of the
+      end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
   use BezgelorWorld.Script, name: "PathHoldout"
 
@@ -63,6 +64,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @area_check_ms 2_000
   # How fast who comes from a follower's place walks to where it is defended (designed).
   @defender_speed 7.0
+
+  @doc "Does the player take part in the holdout of a quest step, while it runs?"
+  @spec takes_part?(Context.t(), non_neg_integer(), pos_integer()) :: boolean()
+  def takes_part?(ctx, guid, objective_id) do
+    case Context.run_state(ctx, {:quest_holdout, objective_id}) do
+      %{participants: participants, done: false} -> MapSet.member?(participants, guid)
+      _ -> false
+    end
+  end
 
   @impl true
   def on_load(ctx) do
@@ -113,7 +123,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         limit ++
         status(state, ctx) ++
         starter_in_use(state, state.participants, true) ++
-        hidden(state, state.participants, :hide_from) ++ starter_look(plan, :running)
+        hidden(state, state.participants, :hide_from) ++
+        starter_look(plan, :running) ++ started(plan, participants)
 
     {actions, state}
   end
@@ -172,6 +183,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       _ -> 1_000
     end
   end
+
+  # Told to the zone's scripts: the quest's companion cries out (`BezgelorWorld.Scripts.QuestCompanions`).
+  defp started(%{objective_id: objective}, participants),
+    do: [{:signal, :map, {:quest_holdout_started, objective}, participants}]
+
+  defp started(_plan, _participants), do: []
 
   # The units at its place a quest's holdout can be started with.
   defp starter(%{start: {how, creature_id}}, position, ctx) when how in [:use, :talk] do

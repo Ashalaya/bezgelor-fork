@@ -6386,6 +6386,47 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     up; that both are gone 19 m from the marker.
   Where: as above, `cries` and `leavers` of the record. Status: designed (the designed points), the rest from the client
   and the recording.
+- **A quest's companion: "Adventures in Archaeology" (2026-12-21):** Professor Stephanus (54688) goes with who has
+  9182 (#1469), and its first and third stops are quest holdouts (steps 16622 and 18275, events 599 and 600). Coming to
+  those two places did the steps until then, and nobody came along.
+  - From the client: the steps, their places and units (the consoles 62678 and 62679, the crystals 63441), the
+    attackers in the steps' reward panes (Executioner Construct 58289, Mysterious Assailant 57049), every line, the 180 s
+    limit: reference. That the professor's row with neither quests nor a visibility prerequisite is the one that walks
+    along, that his cloak is Spell4 61303 "Grimvault T4E1 - Stealth - Flavor" and that the place of the step to do now is
+    marked by Creature2 63545 "Quest Marker - Q9176": derived.
+  - From the recording ([Mirta, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=229), 3:49 to 6:51, read at 4 frames a
+    second): he follows cloaked, 3 to 5 m from the player; he speaks when the player is about 30 m from the first stop,
+    and 2.25 s later shows himself and runs ahead to work; at the second he does so as the player comes within its ring
+    (15 m); at the third his cloak fails 1.5 s after the crystals are used; he cloaks again 2.5 s after an attacker is
+    dead and 1.75 s after the second console is used; each line's time; that the construct comes as soon as the console
+    is used, and the assassin is first seen 2.75 s after the crystals' wave is announced; that no holdout ring lies on
+    the ground: reference.
+  - Derived: the places he works at (WorldLocation2 46344 and 46345, 15 m from the steps' markers 46364 and 46365) and
+    the ones the attackers come in at (one Jabbithole saw; WorldLocation2 44139); that he calls a player who walks off
+    (623257) and reminds one who does not use the console (623261), and what a Scientist hears (623275), from the texts
+    alone.
+  - Designed: that each player has a companion of their own, seen and heard by them alone; that he cannot be fought; that
+    he is there within 250 m of the place of the step to do now; that he joins where the giver stands when the quest is
+    taken within 15 m of the giver, cloaking 1.5 s later, and beside the player otherwise; that he runs to his work at
+    8 m/s; that he calls 15 m beyond the range he spoke at, and follows again at 60 m; that he reminds after 30 s; that
+    after a lost holdout, or once his player is let go from one (80 m), he cloaks and follows again unless he had gone to
+    work; that he cries for help as well for a player who comes into a holdout that runs; that the assassin (57049)
+    comes 2.5 s after the crystals' wave is announced, 0.1 s before its line.
+  - He follows by the vanity pets' rule ("Vanity pet follow" below), but looks at his player every 0.5 s and takes 0.6 s
+    for a leg, so that he stays nearer to a player who runs than a pet does: designed.
+  - The Exiles' quest (9176, steps 16595 and 18186, events 596 and 597) is his mirrored: Specialist Trinette (54690), the
+    consoles 60276 and 60277, the crystals 63403, the Executioner Construct and Rona (56309), named in the steps'
+    reward panes, at the same times but for Rona, who comes as her wave is announced, after the 3 s event 597 has before
+    it, and Trinette's first line after the assassin, which comes as she cloaks again. No recording of it was found:
+    guess.
+    Her two lines as she joins (623249, 623251) come 2.5 and 8.5 s after, and the places she works at (WorldLocation2
+    44428, and 49705, the place of challenge 1075) and Rona comes in at (43535) are rows near the markers: guess.
+    Its last step (18187) names Rona and the crystals, the units of the step before, where the Dominion's names none; it
+    is done within 15 m of its marker, the general rules' floor for one: designed.
+  Where: `designed_quest_companions.json`, `BezgelorData.QuestCompanions`, `Scripts.QuestCompanions`,
+  `designed_quest_holdouts.json` (`first_wave_ms`: the events 596, 599 and 600 have no first wave's delay of their
+  own, and the recording shows none at 599 and 600). Status: designed (the designed points), the Exiles' quest a
+  guess, the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -15869,7 +15910,8 @@ as choices; only what we picked is here.
   more away (NF's constants), walking a straight line in 1.25 s (3 to 40 m/s), placed beside the
   owner if more than 60 m away.** The time is a little over the second between two looks, so the pet
   keeps its owner's pace and does not stop between two legs. At the 9 m/s it had before it fell behind a
-  player who runs (10 m/s) until it was placed beside them. NF walks its navmesh at 8 m/s. Where:
+  player who runs (10 m/s) until it was placed beside them. NF walks its navmesh at 8 m/s. A quest's companion
+  ("A quest's companion" above) keeps the same distances and speed limits, with a leg of its own. Where:
   `Zone.VanityPets` `@leg_ms`, `@min_speed`, `@max_speed`, `@teleport_distance`.
   Status: designed, to tune.
 - **Combat pet catch-up: a combat pet (an Engineer bot) with no target and no held spot that is more than 40 m from its

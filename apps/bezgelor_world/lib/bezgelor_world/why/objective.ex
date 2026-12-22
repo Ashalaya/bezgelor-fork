@@ -313,7 +313,7 @@ defmodule BezgelorWorld.Why.Objective do
       BezgelorData.QuestHoldouts.holdout?(o.id) ->
         {holdout_counts(o.id) <> holdout_start(o.id), false}
 
-      ObjectiveRules.location_objective?(o) ->
+      ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
         {"It counts when you reach the place marked on your map.", false}
 
       ids != [] ->
@@ -620,14 +620,17 @@ defmodule BezgelorWorld.Why.Objective do
     end
   end
 
-  # The unit that has to be used or talked to before the attackers come. Where the holdout is not the quest's first
-  # step, that is a step of its own (an optional one in "Ravenous Dusk", "The Lifeblood Pool" and "Gruesome Secrets"),
-  # and a lost one starts again for who stands at the place: the words hold then too.
+  # The unit that has to be used or talked to before the attackers come. Where a step of the quest is done by it (an
+  # optional one in "Ravenous Dusk", "The Lifeblood Pool" and "Gruesome Secrets"), a lost one starts again for who
+  # stands at the place: the words hold then too. Where none is ("Gallow's Departed"), or the holdout is the quest's
+  # first step, only it starts them.
   defp holdout_start(objective_id) do
-    with %{start: {how, creature_id}, quest_id: quest_id} when how in [:use, :talk] <-
+    with %{start: {how, creature_id}, quest_id: quest_id} = holdout when how in [:use, :talk] <-
            BezgelorData.QuestHoldouts.get(objective_id),
          {:ok, %{objectives: [first | _]}} <- Info.get(quest_id) do
-      case {first.id == objective_id, how} do
+      alone? = first.id == objective_id or BezgelorWorld.Scripts.QuestHoldouts.unit_step(holdout) == nil
+
+      case {alone?, how} do
         {true, :use} -> " Using #{creature_name(creature_id)} starts them."
         {true, :talk} -> " Talking to #{creature_name(creature_id)} starts them."
         {false, :use} -> " They come once you have used #{creature_name(creature_id)}."

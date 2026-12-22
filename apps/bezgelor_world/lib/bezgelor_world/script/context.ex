@@ -75,6 +75,9 @@ defmodule BezgelorWorld.Script.Context do
   @doc "Does a script run under `key` in this zone (one loaded on demand, `{:start_script, key, ...}`)?"
   def running?(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.running?(z, key)
 
+  @doc "The state of the script that runs under `key` in this zone, or nil (`running?/2`)."
+  def run_state(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.run_state(z, key)
+
   # -- players ---------------------------------------------------------------------
 
   @doc "Every player in the zone."

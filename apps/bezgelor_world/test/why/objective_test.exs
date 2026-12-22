@@ -95,6 +95,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       # (standing at the place starts nothing before that: the text names who or what does)
       counts = inspect(first_step(result), printable_limit: :infinity)
 
+      # (standing at the crystals starts nothing: no step of the quest is done by using them)
+      if holdout.objective_id in [5_281, 16_622, 18_275, 16_595, 18_186],
+        do: assert(counts =~ ~r/Using .+ starts them/, holdout.name)
+
+
       starts =
         case holdout.objective_id do
           5281 -> "Using Chronicler Holt starts them."
@@ -125,6 +130,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert counts =~ place, holdout.name
     end
+  end
+
+  test "a stop of a quest's companion that its place does says so" do
+    {:ok, result} = Objective.explain(9176, 3, snap(%{log: in_progress(9176)}))
+    assert first_step(result).counts =~ "when you reach the place marked on your map"
   end
 
   describe "a step in progress" do
