@@ -134,6 +134,12 @@
     "areas"
    ]
   },
+  "designed_quest_holdouts.json": {
+   "area": "Quests: Quest holdouts",
+   "sections": [
+    "holdouts"
+   ]
+  },
   "designed_calls.json": {
    "area": "Quests: Designed calls",
    "sections": [

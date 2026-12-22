@@ -351,6 +351,12 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
         error
     end
+  catch
+    # The instance was reset and its zone stopped while it took the player in. The entry goes on without it,
+    # as for an instance that had gone before; BezgelorWorld.Instances.entered/3 then has the player sent out.
+    :exit, {reason, _call} when instance_id != 1 and reason in [:shutdown, :noproc, :normal] ->
+      Logger.warning("Zone instance #{world_id}/#{instance_id} stopped while a player entered it")
+      {:error, :instance_not_found}
   end
 
   defp encode(%module{} = packet) do
