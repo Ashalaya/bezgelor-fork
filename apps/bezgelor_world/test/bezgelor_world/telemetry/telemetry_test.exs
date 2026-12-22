@@ -326,12 +326,10 @@ defmodule BezgelorWorld.TelemetryTest do
     end
 
     test "samples go into a history and counter rates are differences" do
-      # The store's own periodic sample is a `:sample` message; the test sends it before, between and after its
-      # own two samples, which is what the clock does now and then (a call is answered after the messages before it).
-      # A sample is keyed by its millisecond, so each one waits a few ms to stand apart from the next.
+      # The store takes a sample of its own on a timer, and one may fall before, between or after the test's own
+      # two. A sample is keyed by its millisecond, so each of these waits a few ms to stand apart from the next.
       periodic = fn ->
-        send(Process.whereis(Store), :sample)
-        _ = :sys.get_state(Store)
+        _ = Store.sample_now()
         Process.sleep(5)
       end
 
@@ -348,14 +346,13 @@ defmodule BezgelorWorld.TelemetryTest do
       Process.sleep(5)
       periodic.()
 
-      # The store takes a sample of its own now and then, so other samples may lie before, between and after
-      # these two; look for the test's own two.
+      # Look for the test's own two samples among the others.
       history = Store.history(10)
       assert first in history and second in history
       from_first = Enum.drop_while(history, &(&1 != first))
+      assert second in from_first, "the second sample comes after the first"
       mine = Enum.take(from_first, Enum.find_index(from_first, &(&1 == second)) + 1)
-      assert [^first | _] = mine
-      assert List.last(mine) == second
+      assert length(mine) >= 3, "the sample between them is in the history"
       assert Store.latest().at >= second.at
 
       rate = Store.rate_per_minute(mine, :script_errors)

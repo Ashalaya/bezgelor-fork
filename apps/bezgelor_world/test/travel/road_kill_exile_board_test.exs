@@ -81,8 +81,9 @@ defmodule BezgelorWorld.Travel.RoadKillExileBoardTest do
     guid = player(zone, id, bike)
     Instance.board_vehicle(zone, guid, bike.entity.guid, 3, 0)
     await_packet(:server_vehicle_passenger_add)
-    # The zone has just started and may be a second late for the 300 ms: wait for the packet, not for a quiet spell.
-    await_packet(:server_vehicle_passenger_remove, 5_000)
+    # The ride lasts 300 ms; the packet gets the 1.2 s the test always allowed in all (no longer), but the wait
+    # ends when it arrives, and a quiet spell no longer decides.
+    await_packet(:server_vehicle_passenger_remove, 1_200)
     # The movement goes back to the rider (the pilot's own hand-over came before the set-down).
     assert controlled_unit(await_packet(:server_movement_control)) == guid
   end
