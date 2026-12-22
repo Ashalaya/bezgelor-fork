@@ -46,6 +46,16 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       2015-05-05 notes speak of a Pounce where "no enemies are hit"), so this is
       designed. Issue 1001 expects the leap with no enemy target.
 
+    * Engineer bot commands (GitHub #2765): while a bot is out its summon button becomes the
+      bot's ability (Spell4.spell4IdPetSwitch, `Zone.Pets`): Artillerybot's "Barrage - Base"
+      (Spell4Base 34051, Spell4 51365 and tiers 56267-56274), Bruiserbot's "Blitz - Base" (21192)
+      and Diminisherbot's "Strobe - Base" (47569). Their only row is a Fluff. The spell that
+      commands the bot is a second Spell4Base of the same name and icon ("Player Cast - Barrage",
+      20884; "Player Cast - Blitz", 34410; "Strobe - Targeting", 58362): its PetCastSpell row
+      has that tier's bot cast its attack (35123: summon 42814, target finder 49502), and no
+      row casts it. Cast on the caster, at the same tier, when the button's spell executes
+      (`bot_command/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -72,7 +82,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4)
+    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ bot_command(spell4)
   end
 
   def on_finish(_spell4), do: []
@@ -140,6 +150,22 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   end
 
   def unaimed(_spell4, _proxies), do: []
+
+  # An Engineer bot's ability button (Spell4Base) -> the Spell4Base that commands the bot.
+  @bot_commands %{
+    34_051 => 20_884,
+    21_192 => 34_410,
+    47_569 => 58_362
+  }
+
+  defp bot_command(%{base_spell_id: base} = spell4) when is_map_key(@bot_commands, base) do
+    case Store.get_spell4_for_tier(@bot_commands[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp bot_command(_spell4), do: []
 
   defp volatility(base), do: Map.get(@volatility_links, base, [])
 
