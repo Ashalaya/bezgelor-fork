@@ -3513,7 +3513,7 @@ Five-player instances, nearly all from the Dominion and Exile story arcs. 6,401 
 | `trash[22].script` | Land Mine | Landmine - Hycrest Adventure; Detonate 29061 (derived) |
 | `routes.votes.54` | The Hycrest Insurrection | PublicEventVote 54 "Bypass Intro" (Skip Ahead / Stay Put) is tied to no event in the tables; that it is the Hycrest intro (418) is a guess (it follows the Hycrest votes) |
 | `routes.medals` | The Hycrest Insurrection | Gold under 25 minutes without a wipe, silver under 30 (https://www.elijaa.org/gaming_subdomain/2014/05/wildstar-hycrect-insurrection-adventure-guide.html); the clocks start when the intro is over (guess); |
-| `routes.exit` | The Hycrest Insurrection | Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), at the checkpoint after All Aboard and... |
+| `routes.exit` | The Hycrest Insurrection | Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), in the field beside the train after All... |
 | `routes.crowd` | The Hycrest Insurrection | The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says; the guards tagged the same way are the Watchman 17929, the Vanguards 17932 / 52719, the Shatterforce... |
 | `medals` | The Hycrest Insurrection | See public_event_dungeons.json event 419: bronze 5000, silver 7500 (under 30 minutes), gold 10000 (under 25 minutes, no wipe). |
 
