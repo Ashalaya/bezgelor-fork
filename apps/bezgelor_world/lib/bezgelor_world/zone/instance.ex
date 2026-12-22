@@ -644,8 +644,8 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
-  A position relative to the lift `unit_id` as the zone's: `{:ok, position}`, or `:error` when the
-  unit is no lift of this zone (a mount or a vehicle: the caller leaves its position alone).
+  A position relative to the Platform unit `unit_id` (a lift, one on its path, one that stands still) as the
+  zone's: `{:ok, position}`, or `:error` when it is none of this zone (a mount or a vehicle: the caller leaves its position alone).
   """
   @spec platform_to_world(
           {non_neg_integer(), instance_id()},
@@ -3669,7 +3669,7 @@ defmodule BezgelorWorld.Zone.Instance do
           {:ok, BezgelorWorld.Zone.Platforms.to_world(platform, now(), relative)}
 
         true ->
-          :error
+          BezgelorWorld.Zone.Platforms.still_to_world(state, unit_id, relative)
       end
 
     {:reply, reply, state}

@@ -36,6 +36,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
        "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position;
       `"pitch": 22.2` tips it (degrees, as `yaw`);
       `"stays": true` leaves the group standing when the stage is done (a door out of a basement);
+      `"keep_height": true` keeps it at its height (on a wall, in the air), where a unit is else set down on the terrain;
+      `"type": 11` sends it as a Platform, whose model players can stand on;
+      `"patrol": [[x, y, z], ...]` has the group walk that way back and forth;
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`

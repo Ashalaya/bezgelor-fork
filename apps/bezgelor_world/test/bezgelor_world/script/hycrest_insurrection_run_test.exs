@@ -478,7 +478,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       stage(zone, 425)
       assert eventually(fn -> length(live(zone, 48_141)) == 1 and length(live(zone, 17_992)) == 1 end, 3_000)
       assert offered?(zone, player, 48_141)
-      for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+      for id <- [17_858, 17_859, 49_122], do: kill_all(zone, player, id)
 
       adv(zone, 425, 208)
       assert eventually(fn -> status_of(zone, 425, 208) == :succeeded and live(zone, 18_236) != [] end, 3_000)
@@ -488,8 +488,10 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       refute offered?(zone, player, 48_141)
 
       for n <- 1..3 do
-        assert eventually(fn -> length(live(zone, 17_857) ++ live(zone, 17_858)) == 4 end, 3_000), "guards #{n}"
-        for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+        guards = fn -> Enum.flat_map([17_857, 17_858, 17_859], &live(zone, &1)) end
+        assert eventually(fn -> length(guards.()) == 3 end, 3_000), "guards #{n}"
+        assert Enum.all?(guards.(), &(length(&1.ai.patrol_waypoints) >= 4)), "patrol #{n} walks"
+        for id <- [17_857, 17_858, 17_859], do: kill_all(zone, player, id)
         assert eventually(fn -> count_of(zone, 425, 1736) == n end, 3_000), "group #{n} does not count: #{count_of(zone, 425, 1736)}"
       end
 
@@ -498,6 +500,16 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> length(live(zone, 18_235)) == 4 and live(zone, 18_214) != [] and length(live(zone, 48_254)) == 4 end, 3_000), "the blimp stands: #{inspect(script_errors(zone), limit: 2)}"
       used(zone, player, 48_254)
       assert_action(zone, {:push, ^player, {_, _, _}})
+      [{bx, y, bz}] = for {_, {:push, ^player, to}} <- actions(zone), do: to
+
+      # The blimp is a Platform, and the client sends the position of a player who stands on it relative to it.
+      [blimp] = live(zone, 18_214)
+      assert blimp.spawn_def.entity_type == 11 and blimp.spawn_def.keep_height
+      {_, by, _} = blimp.entity.position
+      assert {:ok, {wx, wy, wz}} = Instance.platform_to_world(zone, blimp.entity.guid, {0.0, 28.9, 0.0})
+      assert_in_delta wy, by + 28.9, 0.01
+      assert abs(wx - bx) < 0.1 and abs(wz - bz) < 0.1 and y > wy, "the jetpack ends above the hull"
+      assert Instance.platform_to_world(zone, hd(live(zone, 18_235)).entity.guid, {0.0, 0.0, 0.0}) == :error
 
       assert status_of(zone, 425, 1758) == :active
       [s1, s2, s3, s4] = Enum.map(live(zone, 18_235), & &1.entity.guid)

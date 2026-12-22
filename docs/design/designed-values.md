@@ -16531,12 +16531,15 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **An objective stays active as long as the client offers its units only then: 191 (steal Shield Parts) succeeds with 1732, 541 (hack the Securitybot) opens with 1923,
   1758 (the stabilizers) opens with the blimp.** Basis: derived (`prerequisiteIdAnimState` of Creature2 48056, 48438 and 18235: 22044, 20789 and 20749; without it the client
   adds no activation to the unit). Where: `succeed_with`, `sequence` and `retry` of events 422, 425 and 429.
-- **Jailbreak: the farmers get past the guards when each of the three groups of four on their way is down.** Basis: guess (1736 is a script objective with a count of three; the
+- **Jailbreak: the farmers get past the guards when each of the three patrols on their way is down: a Dominion Soldier, a Shocktrooper and a Techsmith who walk back and
+  forth.** Basis: reference for the places (the archived Jabbithole database saw the three kinds along the same three lines), guess that those are patrols and that each
+  counts (1736 is a script objective with a count of three; the
   client's only panel, 48141, is offered while 208 is active and no longer).
 - **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
   not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. When the time runs out it starts again (`retry`), with new
   stabilizers if some had been used, as a used one is spent for its player (guess). The stabilizers are where the archived Jabbithole database saw them (reference) and the platform
-  is at the height that puts its deck under them (derived: its model); the jetpack puts the player over the deck (a push). Status: guess.
+  is at the height that puts the top of its hull under them (derived: its model), sent as a Platform so that the client lets players stand on it (its positions are
+  relative to it then: `Platforms.still_to_world/3`); the jetpack puts the player over that top (a push). Status: guess.
 - **The Underground: the Cellar Door sends the player who uses it to the tunnel's near end (WL38835, beside the Bunker Door at WL40635), the Datadisk
   lies at the far end (WL13112), the Bunker Door brings them back; both doors work as often as they are used; two Falling Rocks (46833) fall on random
   players every 6 s (+0-1.5 s) within 200 m while the group is below; two collapsing mines.** Basis: reference for the doors and the disk (where the
