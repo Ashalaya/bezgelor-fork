@@ -5947,6 +5947,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/quest_log.ex` `counted_active/1`, `meets_prerequisites?/3`. Status:
   client value, boundary fixed (client check: is the 40th accepted and the 41st
   refused?).
+- **Monthly and yearly quests come back on the 1st and on 1 January, at 10:00 UTC** (Quest2 `questRepeatPeriodEnum` 3 and
+  4: 3 and 14 quests, 2026-12-22). The hour is that of the daily and weekly reset (NexusForever `CalculateResetTimes`,
+  which has no monthly or yearly one). That a period ends with the calendar's month and year, and not a month or a year
+  after the hand-in, is our choice. Where: `quest/quest_log.ex` `next_reset/2`.
+  Status: designed.
 - **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
   Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
   "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
