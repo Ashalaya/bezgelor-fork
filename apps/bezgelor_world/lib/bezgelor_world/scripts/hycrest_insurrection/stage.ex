@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       definition's `retry`)
     * `"cleared:guards"` - every creature spawned into the group `guards` is down
     * `"killed:23503"` - a creature of that Creature2 id died (with `"times": 3`: the third)
+    * `"scanned:48434"` - a Securitybot's scan found a creature of that id (`SecurityClearance`)
     * `"activated:48056"` - a player activated a creature of that id (`"needs": "carrying"` only while that player
       carries something, `"sets": "carrying"` / `"clears": "carrying"` change it, `"despawn": true` removes the unit,
       `"returns_ms": 30000` puts a unit like it back at its place after that time, `"window": {"need": 4, "ms": 11000}`
@@ -48,6 +49,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     * `{"hurt": "players", "amount": 100}`, `{"push": "players", "wl": 38945}`, `{"push": "actor", "wl": 49634}`
       (the player that triggered it), `{"signal": "name"}` (to this stage's triggers)
     * `{"aura": "players" | "actor", "spell": 1234}`, `{"unaura": "players", "spell": 1234}`
+    * `{"dismount": 48438}` - whoever rides that vehicle gets off
     * `{"log": "text"}`
 
   Group names are global to the stage; their tag is the name as an atom.

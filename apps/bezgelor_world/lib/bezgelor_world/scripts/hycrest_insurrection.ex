@@ -755,6 +755,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     end
   end
 
+  defp verb(%{"dismount" => vehicle}, s, _event, ctx, _actor, _depth),
+    do: {for(%{guid: guid} <- Context.players(ctx), Context.mounted(ctx, guid) == vehicle, do: {:dismount, guid}), s}
+
   defp verb(%{"unaura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:remove_aura, guid, spell}], s}
@@ -834,6 +837,20 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = if s.main_at == nil, do: %{s | main_at: now(ctx), live: MapSet.put(s.live, @main)}, else: s
     s = if n = data[:stage_no], do: %{s | stage_no: n - 1}, else: s
     start_stage(s, event, ctx)
+  end
+
+  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`) found farmers.
+  def on_signal("scanned", %{guid: player, units: units}, ctx) do
+    s = state(ctx)
+
+    found =
+      for guid <- units,
+          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
+          event <- s.live,
+          t <- Stage.matching(event, "scanned:#{id}"),
+          do: {event, t, unit}
+
+    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
   end
 
   def on_signal(name, _data, ctx) when is_binary(name) or is_atom(name) do

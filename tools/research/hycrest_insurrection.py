@@ -465,26 +465,41 @@ BASIS[428] = ('Objectives 192 (get to Sinnatus\'s barn, WL13186), 1946 (gather f
               '"T3 Escape" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the nine piles lie where the archived Jabbithole database saw them (reference); the Warblimps fire until Lysion\'s flak takes them down after 45 s or the group is home (guess).')
 
 # 429 Clearance ------------------------------------------------------------------------------------------------------------------------------
+# The five places by the checkpoint (WL24880) at which the archived Jabbithole database saw parked Securitybots again and again (67 sightings of
+# all, most of them bots that a player drove), and 47 of its 88 sightings of the Fleeing Farmers, at least 1.5 m apart: the rows between the barbed
+# wire before the gate (x, z to a metre: reference), on the terrain there (derived).
+SECURITYBOTS = [
+    [-2349.5, -922.5, -1305.5], [-2351.5, -924.62, -1282.5], [-2392.5, -924.12, -1283.5], [-2375.5, -923.5, -1290.5], [-2388.5, -921.75, -1307.5],
+]
+FLEEING_FARMERS = [
+    [-2328.5, -923.88, -1245.5], [-2326.5, -924.25, -1245.5], [-2338.5, -923.75, -1244.5], [-2336.5, -923.62, -1244.5], [-2340.5, -923.88, -1243.5], [-2334.5, -923.62, -1243.5],
+    [-2324.5, -924.25, -1243.5], [-2341.5, -923.88, -1241.5], [-2334.5, -923.75, -1241.5], [-2324.5, -924.0, -1241.5], [-2329.5, -923.88, -1240.5], [-2341.5, -923.88, -1239.5],
+    [-2334.5, -923.88, -1239.5], [-2340.5, -923.88, -1237.5], [-2324.5, -923.75, -1237.5], [-2340.5, -923.75, -1235.5], [-2335.5, -923.88, -1235.5], [-2330.5, -923.88, -1235.5],
+    [-2324.5, -923.75, -1234.5], [-2335.5, -923.88, -1233.5], [-2339.5, -923.75, -1232.5], [-2335.5, -923.88, -1231.5], [-2330.5, -923.88, -1230.5], [-2338.5, -923.75, -1229.5],
+    [-2335.5, -923.88, -1228.5], [-2324.5, -923.88, -1227.5], [-2339.5, -923.75, -1226.5], [-2335.5, -923.88, -1225.5], [-2339.5, -923.75, -1224.5], [-2330.5, -923.88, -1224.5],
+    [-2336.5, -923.75, -1223.5], [-2325.5, -923.88, -1223.5], [-2336.5, -923.75, -1221.5], [-2330.5, -923.88, -1221.5], [-2331.5, -923.88, -1219.5], [-2325.5, -923.88, -1218.5],
+    [-2331.5, -923.88, -1215.5], [-2337.5, -923.88, -1212.5], [-2331.5, -923.88, -1211.5], [-2338.5, -923.75, -1210.5], [-2332.5, -923.75, -1207.5], [-2338.5, -923.75, -1206.5],
+    [-2332.5, -923.75, -1205.5], [-2333.5, -923.75, -1202.5], [-2338.5, -923.75, -1201.5], [-2337.5, -923.75, -1198.5], [-2334.5, -923.75, -1198.5],
+]
 STAGES[429] = {
     'name': 'Clearance', 'rally': 1774,
     'triggers': [
         tr('bots', 'start', [
-            sp(48438, 's429_bots', wl=24880, dx=0, dz=0, n=1, ring=14, passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(48438, 's429_bots', spots=SECURITYBOTS, passive=True, stationary=True, invulnerable=True, no_attack=True),
             sp([49118, 50378], 's429_guards', wl=24880, dx=10, dz=-20, n=2, ring=5),
+            sp([48434, 50805], 's429_farmers', spots=FLEEING_FARMERS, passive=True, stationary=True, invulnerable=True, no_attack=True),
         ]),
-        tr('hack', 'activated:48438', [adv(541), {'aura': 'actor', 'spell': 49814}]),
-        tr('farmers', 'done:541', [
-            sp([48434, 50805], 's429_farmers', wl=39184, dx=0, dz=0, n=4, ring=12, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp([50378, 50834], 's429_reinforcements', wl=39184, dx=20, dz=-14, n=2, ring=5, aggro=True),
-        ]),
-        tr('scan', 'activated:48434', [adv(1923)], repeat=True, despawn=True, reach=REACH),
-        tr('scan2', 'activated:50805', [adv(1923)], repeat=True, despawn=True, reach=REACH),
+        tr('hack', 'activated:48438', [adv(541)], repeat=True, despawn=True, returns_ms=30000),
+        tr('reinforcements', 'done:541', [sp([50378, 50834], 's429_reinforcements', wl=39184, dx=20, dz=-14, n=2, ring=5)]),
+        tr('scan', 'scanned:48434', [adv(1923)], repeat=True, despawn=True),
+        tr('scan2', 'scanned:50805', [adv(1923)], repeat=True, despawn=True),
+        tr('approved', 'done:1923', [{'dismount': 48438}]),
     ],
 }
-DEFS[429] = {'sequence': [[541, 1923], [2167]], 'counts': {'1923': 6}, 'credit': {}}
+DEFS[429] = {'sequence': [[541, 1923], [2167]], 'counts': {'1923': 42}, 'credit': {}}
 BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). '
-              '"Hack the Securitybots - scan Fleeing Farmers (grab one of the many Security bots; use them to scan farmers in the area surrounded by barbed wire)" (' + ML + '). Piloting the bot (Piloting Securitybot 49814, a SummonVehicle) is the client\'s and the aura only marks it; '
-              'a scan is an activation of a farmer (six are needed: guess; the table counts none). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
+              '"Hack the Securitybots - scan Fleeing Farmers (grab one of the many Security bots; use them to scan farmers in the area surrounded by barbed wire)" (' + ML + '). A player who uses a parked bot rides one with ActionBarShortcutSet 440 (the scan, Spell4 46792 "Security Clearance": a cone of 10 m whose area group, TargetGroup 6786, is the two farmers) and creatures leave the pilot alone (Piloting Security Bot 49814: AggroImmune) (derived; that it is a ride of ours and set 440 rather than its twin 1572: guess). '
+              '42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: "[42 remaining] Scan Fleeing Farmers", https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
 
 # 430 Raid Warning --------------------------------------------------------------------------------------------------------------------------
 SKIFFS = [(1814, 2161, 50448, 13130, 2148), (1815, 2162, 50449, 13111, 2149), (1816, 2163, 50450, 38895, 2150)]
@@ -950,9 +965,7 @@ ON_THE_FLOOR = {
         [-2462, -927.88, -1269], [-2406, -923.44, -1447], [-2460, -923.19, -1391], [-2495, -925.5, -1370]],
     '428/run/s428_mines/2': [[-2520.6, -925.82, -1204.4]],
     '429/bots/s429_guards/1': [[-2353.0, -921.61, -1312.3], [-2358.0, -921.98, -1307.3], [-2363.0, -921.89, -1312.3], [-2358.0, -921.56, -1317.3]],
-    '429/farmers/s429_farmers/0': [[-2321.0, -923.74, -1222.1], [-2324.92, -923.88, -1213.85], [-2333.41, -923.88, -1210.34], [-2341.9, -923.88, -1213.85],
-        [-2345.4, -922.81, -1223.3], [-2341.5, -923.84, -1231.1], [-2334.4, -923.97, -1234.3], [-2324.92, -923.88, -1230.83]],
-    '429/farmers/s429_reinforcements/1': [[-2308.4, -924.44, -1236.3], [-2313.4, -922.78, -1231.3], [-2318.4, -923.2, -1236.3], [-2313.41, -923.89, -1241.34]],
+    '429/reinforcements/s429_reinforcements/0': [[-2308.4, -924.44, -1236.3], [-2313.4, -922.78, -1231.3], [-2318.4, -923.2, -1236.3], [-2313.41, -923.89, -1241.34]],
     '430/vesna/s430_skiff/1': [[-2529.2, -925.82, -1189.8]],
     '430/vesna/s430_vesna/0': [[-2523.0, -925.82, -1191.2]],
     '430/skiff_1814/s430_skiff_1814/0': [[-2268.9, -924.81, -1379.0]],
