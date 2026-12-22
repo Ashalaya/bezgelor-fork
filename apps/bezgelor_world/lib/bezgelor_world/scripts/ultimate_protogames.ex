@@ -185,6 +185,18 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   defp room_cfg(key), do: routes()["rooms"][key]
 
+  @doc """
+  Where /c stuck and the Holo-Crypt put a player of a run under way (`Zone.TeleporterHooks.escape_checkpoint/2`):
+  the start of the room the group is in, or nil before the run and after it. The rooms are islands that only the
+  transfers reach, so the lobby (the instance's start) left a player outside the run (GitHub #2640).
+  """
+  @spec checkpoint(map()) :: {:ok, map(), String.t()} | nil
+  def checkpoint(%{index: index, complete: false, room: %{cfg: %{"start" => [x, y, z]} = cfg}}) when index >= 0 do
+    {:ok, %{world_id: @world, position: {x / 1, y / 1, z / 1}, rotation: {0.0, 0.0, 0.0}}, cfg["name"] || "this room"}
+  end
+
+  def checkpoint(_state), do: nil
+
   # Put the group at the room's start; the room begins `arrive_ms` later.
   defp go_to(s, ctx, index) do
     key = Enum.at(s.rooms, index)
