@@ -684,6 +684,15 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       Instance.activate_unit(zone, player, hd(live(zone, 17_939)).entity.guid, :cast, 1)
       Process.sleep(500)
       assert status_of(zone, 432, 190) == :active, "planting takes its 2 s"
+
+      # The client goes on telling where its player is, and the train takes them along: that is no movement of theirs
+      # (client test: the cast ended 1.5 s after the press, "the caster moved").
+      for _ <- 1..12 do
+        at = BezgelorWorld.Zone.Platforms.to_world(state.().platforms[lead.entity.guid], System.monotonic_time(:millisecond), {0.0, 3.9, -2.0})
+        Instance.player_moved(zone, player, at, nil)
+        Process.sleep(100)
+      end
+
       assert eventually(fn -> status_of(zone, 432, 190) == :succeeded end, 5_000), "the charge does not count"
       assert eventually(fn -> status_of(zone, 432, 1887) == :active end, 3_000)
       assert eventually(fn -> live(zone, 48_890) == [] end, 3_000)
