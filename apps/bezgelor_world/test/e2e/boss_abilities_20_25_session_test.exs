@@ -35,6 +35,10 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
   @gurka_at {718.45, -858.71, 719.6}
   @drokk_at {596.36, -882.84, 976.53}
   @trogun_at {-24.77, -736.46, 990.32}
+  # 35 m from him on the same line: outside his reach (`Zone.CreatureCombat.aggro_candidates/4`: his notice range, 15 m
+  # at the least, plus the player's hit radius and 2 m, about 18 m) and inside the 40 m leash and the 200 m view range
+  # (`config :bezgelor_world, :player_view`).
+  @trogun_staging {-41.38, -736.46, 974.18}
 
   @wotw 1393
   @wotw_event 158
@@ -229,9 +233,26 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     # Forgemaster's Call (22 s: spheres, 53854), so the Call begins some 40 s after the pull. At 50% he walks back to
     # the forge (about 5 s) and casts it again (17.6 s). (His Fissures, their Infernos and the serpent heads' Molten
     # Breath are the map script's units, not his casts.)
-    clients = Enum.map(clients, &GroupRun.move(&1, @trogun_at))
+    # He engages as the first of the group comes within his reach, and a creature's casts go only to the clients that
+    # already see him. So the group stands out of his reach first, every client in his view, and then walks in.
+    clients = Enum.map(clients, &GroupRun.move(&1, @trogun_staging))
     [tr] = wait_alive(zone, [@trogun])
     t = tr.entity.guid
+    {fx, _fy, fz} = tr.entity.position
+
+    until(
+      fn ->
+        Enum.all?(group, fn g ->
+          case Instance.get_entity(zone, g) do
+            {:ok, %{position: {x, _, z}}} -> :math.sqrt((x - fx) ** 2 + (z - fz) ** 2) < 45.0
+            _ -> false
+          end
+        end) and length(BezgelorWorld.CreatureViewers.viewers(t)) >= length(group)
+      end,
+      "the group in Trogun's view, out of his reach"
+    )
+
+    clients = Enum.map(clients, &GroupRun.move(&1, @trogun_at))
 
     {clients, seen} =
       BossWire.pull_and_watch(clients, t, tr.entity.position, 75_000,
