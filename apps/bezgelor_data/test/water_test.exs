@@ -1,0 +1,109 @@
+defmodule BezgelorData.WaterTest do
+  @moduledoc """
+  Depth under water (`BezgelorData.Water`) from a `.bzw` file: the layout
+  `tools/terrain/extract_terrain.py` writes. With the generated Western file present, also the
+  place of a player's report.
+  """
+  use ExUnit.Case, async: false
+
+  @moduletag :no_client_data
+
+  alias BezgelorData.Water
+
+  @tmp Path.join(System.tmp_dir!(), "bezgelor_water_test_#{System.unique_integer([:positive])}")
+
+  # One area (the world's origin) whose cell (0, 0) holds `surfaces`, each the heights of the corners
+  # {0, 0}, {32, 0}, {0, 32} and {32, 32} of a square of two triangles.
+  defp write_map(map, surfaces) do
+    File.mkdir_p!(@tmp)
+    grid_at = 8 + 128 * 128 * 4
+    cell_at = grid_at + 256 * 4
+    index = 64 * 128 + 64
+
+    vertices =
+      for heights <- surfaces,
+          {y, {x, z}} <- Enum.zip(heights, [{0, 0}, {32, 0}, {0, 32}, {32, 32}]),
+          into: <<>>,
+          do: <<x::little-float-32, y::little-float-32, z::little-float-32>>
+
+    triangles =
+      for {_, n} <- Enum.with_index(surfaces),
+          i <- [0, 1, 2, 1, 3, 2],
+          into: <<>>,
+          do: <<n * 4 + i::little-16>>
+
+    File.write!(Path.join(@tmp, map <> ".bzw"), [
+      "BZWT",
+      <<1::little-32>>,
+      :binary.copy(<<0::32>>, index),
+      <<grid_at::little-32>>,
+      :binary.copy(<<0::32>>, 128 * 128 - index - 1),
+      <<cell_at::little-32>>,
+      :binary.copy(<<0::32>>, 255),
+      <<length(surfaces) * 4::little-16, length(surfaces) * 2::little-16>>,
+      vertices,
+      triangles
+    ])
+  end
+
+  defp use_tmp do
+    previous = Application.get_env(:bezgelor_data, :terrain_dir)
+    Application.put_env(:bezgelor_data, :terrain_dir, @tmp)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
+        else: Application.delete_env(:bezgelor_data, :terrain_dir)
+
+      File.rm_rf!(@tmp)
+    end)
+  end
+
+  describe "a file made here" do
+    setup do
+      use_tmp()
+    end
+
+    test "the depth is the way up to the surface, 0 above it" do
+      write_map("Lake", [[-810.0, -810.0, -810.0, -810.0]])
+      assert Water.map_depth("Lake", {5.0, -815.0, 20.0}) == {:ok, 5.0}
+      assert Water.map_depth("Lake", {30.0, -811.0, 30.0}) == {:ok, 1.0}
+      assert Water.map_depth("Lake", {5.0, -809.0, 20.0}) == {:ok, 0.0}
+    end
+
+    test "a river's surface slopes" do
+      write_map("River", [[0.0, 32.0, 0.0, 32.0]])
+      assert {:ok, depth} = Water.map_depth("River", {8.0, 0.0, 8.0})
+      assert_in_delta depth, 8.0, 1.0e-4
+      assert {:ok, depth} = Water.map_depth("River", {24.0, 0.0, 24.0})
+      assert_in_delta depth, 24.0, 1.0e-4
+    end
+
+    test "under other water, the nearest surface above counts" do
+      write_map("Cave", [[0.0, 0.0, 0.0, 0.0], [-50.0, -50.0, -50.0, -50.0]])
+      assert Water.map_depth("Cave", {10.0, -51.0, 10.0}) == {:ok, 1.0}
+      assert Water.map_depth("Cave", {10.0, -40.0, 10.0}) == {:ok, 40.0}
+    end
+
+    test "no water there, no file, or a file cut short is unknown" do
+      write_map("Lake", [[-810.0, -810.0, -810.0, -810.0]])
+      assert Water.map_depth("Lake", {40.0, -815.0, 5.0}) == :unknown
+      assert Water.map_depth("Lake", {5000.0, -815.0, 5.0}) == :unknown
+      assert Water.map_depth("Lake", {1.0e9, -815.0, 5.0}) == :unknown
+      assert Water.map_depth("Nowhere", {5.0, -815.0, 5.0}) == :unknown
+      assert Water.depth(nil, {5.0, -815.0, 5.0}) == :unknown
+
+      path = Path.join(@tmp, "Lake.bzw")
+      File.write!(path, binary_part(File.read!(path), 0, File.stat!(path).size - 4))
+      assert Water.map_depth("Lake", {5.0, -815.0, 5.0}) == :unknown
+    end
+  end
+
+  # Maiden Pool in Wilderrun, where a player reported it (GitHub #2476). Skipped without the generated file.
+  test "the Maiden Pool's surface" do
+    if File.regular?(Path.join(BezgelorData.Terrain.dir(), "Western.bzw")) do
+      assert [surface] = Water.surfaces("Western", 1682.8, -2922.4) |> Enum.uniq_by(&round/1)
+      assert_in_delta surface, -812.2, 0.1
+    end
+  end
+end

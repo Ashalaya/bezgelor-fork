@@ -4135,6 +4135,58 @@
    "quests": [],
    "rule": "designed",
    "to": null
+  },
+  {
+   "basis": "The same teleporter the player arrived on (WorldLocation2 45945): a recording of the live game shows the player walk back onto it after taking the pattern and return to the Secret Ops Center (https://www.youtube.com/watch?v=bRRFmXG4TgI&t=296s). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     511.335,
+     3.761,
+     -415.143
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 3023,
+    "zone_id": 4302
+   },
+   "from_marker": 45945,
+   "id": "arkship-heist-dominion-museum:exit",
+   "name": "The Arkship Heist: out of the Dominion Arkship Museum",
+   "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
+   "provenance": "derived",
+   "quests": [],
+   "rule": "designed",
+   "to": null
+  },
+  {
+   "basis": "The same teleporter the player arrived on (WorldLocation2 45946): a recording of the live game shows the player walk back onto it after taking the pattern and return to the Enigma Chamber (https://www.youtube.com/watch?v=dvE9cqA_JcY&t=535s). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     -506.999,
+     1.56,
+     552.506
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 3023,
+    "zone_id": 4301
+   },
+   "from_marker": 45946,
+   "id": "arkship-heist-exile-museum:exit",
+   "name": "The Arkship Heist: out of the Exile Arkship Museum",
+   "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
+   "provenance": "derived",
+   "quests": [],
+   "rule": "designed",
+   "to": null
   }
  ]
 }
