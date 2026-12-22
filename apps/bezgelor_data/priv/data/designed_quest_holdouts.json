@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows, most of them described with the quest's number, such as \"Q4954 Holdout\" or \"Q4853 - Holdout\"; a record's basis names the others); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -101,6 +101,270 @@
    },
    "provenance": "guess",
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 9 (2018), https://www.youtube.com/watch?v=NtYtp_dlICg&t=1865 (31:05 to 32:25), read at 4 to 12 frames a second: talking to Chronicler Holt starts it; the attackers of each of the three waves; 5.0 s from a wave's last kill to the next wave, twice; the third wave's attackers 5 s after it is announced; the lines, their times and which of them are in the chat. The points are read from the minimap, its scale from four captured units shown on it, to 2 m (southwest: 5 m). The mourners cower, weep or kneel between the first wave and the victory, each in a pose of its own, and stand up 5 to 12 s after it; the poses are the client's pose spells (\"Cower Pose\", \"Cry Pose\", \"Cry Kneeling Pose\") that look like them, and the time of 17752, whom another hides then, is our choice, as is that they take the poses with the wave itself. The recording does not show how near a player has to come for Holt to speak: that is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 15272,
+   "quest_id": 8574,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 42933
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "34623": [-584.88, -952.87, -3443.01]
+   },
+   "waves": [
+    [[51527, 3, "34623"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-576.34, -952.87, -3454.95], [-567.11, -952.47, -3459.77], [-572.09, -952.83, -3468.85]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34627, 34628, 34629), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Canimids only. They come from WorldLocation2 34623, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 15273,
+   "quest_id": 8574,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 42937
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "34663": [-626.78, -952.83, -3576.44]
+   },
+   "waves": [
+    [[51529, 3, "34663"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-639.56, -952.83, -3585.67], [-644.82, -952.43, -3594.8], [-654.41, -952.8, -3589.99]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34660, 34661, 34662), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 34663, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 15307,
+   "quest_id": 8574,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 42938
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "34695": [-761.88, -952.8, -3534.99],
+    "34696": [-793.63, -952.39, -3521.3]
+   },
+   "waves": [
+    [[51527, 3, "34695"]],
+    [[51528, 1, "34696"], [51529, 2, "34696"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-770.73, -952.8, -3522.76], [-779.81, -952.39, -3517.6], [-775.0, -952.76, -3508.36]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34689, 34690, 34691), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 34695 and 34696, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 15308,
+   "quest_id": 8574,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 42939
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "34699": [-705.98, -952.51, -3367.54],
+    "34700": [-677.04, -952.87, -3390.01]
+   },
+   "waves": [
+    [[51527, 3, "34700"]],
+    [[51528, 2, "34699"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-707.77, -952.91, -3391.69], [-702.43, -952.51, -3382.18], [-692.68, -952.87, -3387.52]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "A recording of the released game, read at 1 to 4 frames a second: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38). Using the Heat Compensators Repair Point starts it: the window (190 s) and three Eldan Repair Constructs, who mend the point with beams; three Wired Canimids 7 s later (the client's initialSpawnTime); two more attackers 9.0 s after the last canimid died; the victory as they die, and the constructs gone in that frame. The second wave's two are Wired Buzzards by Jabbithole's sightings at this point, not read on the recording. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (34692, 34693, 34694), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They come from WorldLocation2 34700, east of the point, the side the canimids come in from as read from the recording's minimap (red dots east of the player; its north taken to be up, as in our client), and 34699, of the five rows 16 to 28 m round the point that no table names; the second wave's row is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16176,
+   "quest_id": 8984,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 59236
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "41013": [-665.46, -952.8, -4603.73]
+   },
+   "waves": [
+    [[51528, 3, "41013"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-654.71, -952.8, -4602.91], [-645.75, -952.39, -4597.74], [-640.28, -952.76, -4606.46]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41001, 41002, 41003), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Buzzards only. They come from WorldLocation2 41013, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16177,
+   "quest_id": 8984,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 59237
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "41018": [-574.55, -952.91, -4713.96]
+   },
+   "waves": [
+    [[51529, 3, "41018"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-572.63, -952.91, -4723.23], [-567.75, -952.51, -4732.17], [-576.55, -952.87, -4737.56]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41004, 41005, 41006), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: Wired Brancher Buzzards only. They come from WorldLocation2 41018, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16178,
+   "quest_id": 8984,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 59238
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "41023": [-680.4, -952.87, -4804.59],
+    "41024": [-687.43, -952.87, -4818.04]
+   },
+   "waves": [
+    [[51527, 3, "41023"]],
+    [[51528, 1, "41024"], [51529, 2, "41024"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-692.94, -952.87, -4805.08], [-701.96, -952.47, -4810.36], [-707.49, -952.84, -4801.46]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41007, 41008, 41009), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: all three, canimids the most. They come from WorldLocation2 41023 and 41024, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16179,
+   "quest_id": 8984,
+   "name": "We Built This Sentry",
+   "start": {
+    "on": "use",
+    "creature_id": 59240
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "41028": [-773.89, -952.84, -4696.57],
+    "41029": [-789.55, -952.84, -4692.31]
+   },
+   "waves": [
+    [[51527, 3, "41028"]],
+    [[51528, 2, "41029"]]
+   ],
+   "defenders": {
+    "creature_id": 42936,
+    "at": [[-774.91, -952.84, -4684.83], [-780.08, -952.43, -4675.7], [-771.21, -952.8, -4670.13]],
+    "cast": {"spell": 52758, "after_ms": 0}
+   },
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "defenders": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The Exile version of 8574, whose steps are the same; not on a recording: BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part 26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832 (13:52 to 14:38) shows the Heat Compensators Repair Point of 8574 only (the video is cut before it). Started, defended and paced as that one, from the same kind of unit (the same activate spell, 34512, and cast text on use, \"Calling Eldan Constructs\"); its number of waves is its event's. The number of attackers in a wave is our guess. The constructs are Creature2 42936 \"Q8574 Q8984 - Eldan Repair Construct - Holdout Defender\", three at the three WorldLocation2 rows 7.5 m round the point that no table names (41010, 41011, 41012), where Jabbithole saw them (Datacube); they cast Spell4 52758 \"Q8574 Q8984 - Repairing Pod\" at it. The attackers are the rows described \"Q8574 - Holdout\" (51527 Wired Canimid, 51528 Wired Buzzard, 51529 Wired Brancher Buzzard), the kinds Jabbithole saw at this point: canimids and buzzards. They come from WorldLocation2 41028 and 41029, of the five rows 16 to 28 m round the point that no table names; which row a wave comes from is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 6751,
