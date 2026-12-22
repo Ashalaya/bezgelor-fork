@@ -16547,7 +16547,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **The map's population: about ninety creatures (Dominion patrols on the fields and at the checkpoint, Suppressionbots on Miller's Hill, guards
   and citizens in the town, three Freedom Fighters) stand from the start and do not come back once killed.** Basis: reference for the creatures and
   their places (the archived Jabbithole database saw each more than once within 8 m), derived for the heights (the client's terrain); that they stand
-  whatever the stage, and their facing, is guess. None stands within 18 m of a stage's spawns, 30 m of a boss, 35 m of a rally point or 60 m of the
+  whatever the stage, and their facing, is guess. None stands within 18 m of a stage's spawns (12 m of one nobody fights), 30 m of a boss, 35 m of a rally point or 60 m of the
   start, and none is of a creature whose death an objective counts. Where: `POPULATION` of the generator, the `hyc-map-` spawns. Status: guess.
 - **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
   carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
