@@ -4800,11 +4800,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
   # owner's target when it has one (the bots' "target finder" spells pick their own), else at
-  # themselves. A pet that is gone or dead does nothing.
+  # themselves. A spell that takes its targets round its caster (the Companion's heal 42223, for the
+  # ally missing the most health) is cast at the pet whatever the owner has targeted. A pet that is
+  # gone or dead does nothing.
   defp apply_state_action(state, _guid, {:pet_cast, owner, summon_spell4_id, spell4_id}) do
     case state.player_info[owner] do
       %{} = info ->
-        target = Map.get(info, :target) || 0
+        round_pet? = Caster.round_caster_spell?(spell4_id)
+        target = if round_pet?, do: 0, else: Map.get(info, :target) || 0
 
         info
         |> Map.get(:pets, %{})
@@ -6285,6 +6288,14 @@ defmodule BezgelorWorld.Zone.Instance do
       {:damage, _target, _amount, _source} = action, state ->
         # A pet's damage is its owner's (threat, kill credit; Zone.Pets).
         apply_state_action(state, Pets.owner(state, guid) || guid, action)
+
+      # A pet's heal is its owner's too (the Esper's Companion). Another creature's direct heal
+      # restores nothing.
+      {:heal, _target, _amount} = action, state ->
+        case Pets.owner(state, guid) do
+          nil -> state
+          owner -> apply_state_action(state, owner, action)
+        end
 
       {:apply_aura, _target, _aura} = action, state ->
         apply_state_action(state, guid, action)

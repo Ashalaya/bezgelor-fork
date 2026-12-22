@@ -380,9 +380,9 @@ Within each area the most gameplay-relevant entries come first.
   and Seek-N-Slaughter's Homing Missile hit him (playtest, 2026-12-09). Basis: designed. Where: `Script.Encounter`
   (`hazard_faction/2`), the data's `hazard.faction`. Status: designed.
 - **A creature's self-cast with no telegraph takes its AoE targets round it for Blade-Wind's Shock 40599,
-  Wrathbone's Ground and Pound 76742 / 82381 and Super-Invulnotron's Pillar - Damage 77139.** Basis: derived
-  (the spells have no telegraph and target areas round the caster; they hit nobody otherwise). Where:
-  `Spell.Caster` `@round_caster_spells`. Status: designed.
+  Wrathbone's Ground and Pound 76742 / 82381, Super-Invulnotron's Pillar - Damage 77139 and the Esper's Companion's
+  heal 42223.** Basis: derived (the spells have no telegraph and target areas round the caster; they hit nobody
+  otherwise). Where: `Spell.Caster` `@round_caster_spells`. Status: designed.
 - **Rating percentages are kept within 0 and their formula's cap**; crit
   severity is at least 100%; ShieldMitigationMax is used within 0-100%.
   NF caps only the top, so a debuffed (negative) glance amount or shield
@@ -18573,7 +18573,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (`{:pet_cast, owner, summon, spell}`), at the owner's target when it has one, else at the pet itself (designed: the
   data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
   command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
-  CasterApply, so they only cast with the AMP taken.
+  CasterApply, so they only cast with the AMP taken. A spell that takes its targets round its caster
+  (`Spell.Caster.round_caster_spell?/1`) is cast at the pet whatever the owner has targeted: the Esper's Companion's
+  heal (42222 ticks 87631, whose row has the pet cast 42223) has no telegraph, a target mechanic that starts at the
+  caster and AoE constraints 789 (360 degrees, 60 m, 1 target, MissingMostHealth), so it heals the ally missing the
+  most health, the Esper included (derived). A pet's direct heal restores health and counts as its owner's, as its
+  damage does; it makes no threat (designed). Another creature's direct heal still restores nothing. A pet can heal
+  itself and whom its owner can (`:heals_as`, `Zone.Pets.with_owner_power/2`, `Spell.SupportEffects.healable?/2`): a
+  player of the other faction, and in a match the owner and its team but not the opponents or their pets (designed:
+  the pet unit has the character's own faction and no match team). PvP Power does not add to a pet's heal.
 - **Nooks' Warm Brew** (2026-12-05). The pot by the Northern Wilds wreckage fire (Creature2 51019, activate spell
   1817) is offered by the client once "Wreckage Refuge" (8961) is completed and the player is not under "Feeling Warm"
   (Spell4 50277; `prerequisiteIdAnimState` 20943). Nothing in the client data applies the buff, whose text is "You now
