@@ -9,6 +9,8 @@ defmodule BezgelorWorld.Scripts.ProtostarWinterfestMapScript do
 
   The run ends when its players leave: the last player out stops event 679 (quietly, so nobody is
   sent a failure), and the next arrival starts a fresh one.
+  After a won run the next one starts with the next arrival; somebody who only comes back to the others inside is
+  none.
 
   A shopper who only reloads this instance (the Holo-Crypt wake is a world change into the same one,
   `BezgelorWorld.Zone.DeathHooks`), logs out or loses the connection has not left: the run stays for
@@ -28,7 +30,10 @@ defmodule BezgelorWorld.Scripts.ProtostarWinterfestMapScript do
 
   @impl true
   def on_add_to_map(%{type: :player, guid: guid}, ctx) do
-    start = if running?(ctx), do: [], else: [{:public_event, :start, @event}]
+    start =
+      if running?(ctx) or back_among_others?(guid, ctx),
+        do: [],
+        else: [{:public_event, :start, @event}]
 
     {[{:cinematic, guid, BezgelorWorld.Cinematic.ProtostarHolidayIntro} | start],
      MapSet.delete(away(ctx), guid)}
@@ -65,6 +70,11 @@ defmodule BezgelorWorld.Scripts.ProtostarWinterfestMapScript do
 
   # The shoppers who are reloading this instance or lost their connection: expected back.
   defp away(ctx), do: Context.state(ctx) || MapSet.new()
+
+  # Who comes back (a Holo-Crypt wake, a relog) to a run that ended meanwhile starts no new one while others are
+  # inside: it would take the finished run's line, and with it the medal, out of their trackers.
+  defp back_among_others?(guid, ctx),
+    do: guid in away(ctx) and Enum.any?(Context.players(ctx), &(&1.guid != guid))
 
   defp running?(ctx) do
     Map.has_key?(PublicEvents.get(ctx.z).events, @event)

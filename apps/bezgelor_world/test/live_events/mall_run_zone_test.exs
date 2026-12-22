@@ -275,9 +275,8 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   # A real client reports the sub-zone it stands in (4671, below the mall's 4616); the players of the other tests
   # don't. The client's tracker keeps a finished run's line, whose button shows the medal, until the event starts again
   # (PublicEventTracker.lua, OnPublicEventStart), so the next run waits for an arrival.
-  test "a won run stays won for who is still inside; the next one starts when somebody arrives", %{
-    id: id
-  } do
+  test "a won run stays won for who is still inside; the next one starts when somebody arrives",
+       %{id: id} do
     zone = {world, instance} = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     Instance.zone_entered(zone, player, 4_671)
@@ -292,6 +291,36 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     assert eventually(fn -> running(zone) != nil end, 5_000) ||
              flunk("no run began for the player who arrived")
+
+    assert script_errors(zone) == []
+  end
+
+  # A Holo-Crypt wake is a world change into the same instance.
+  test "who comes back to the others after a won run starts no new one; alone in the mall they do",
+       %{id: id} do
+    zone = zone()
+    winner = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    {fallen_id, fallen} = another_player(zone, 1)
+    play_until_showroom(zone, winner, [fallen])
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, fallen, true)
+    play_main_event(zone, winner)
+
+    come_back = fn ->
+      enter(zone, connection(), id: fallen_id, position: wl(@entry), character: [level: 20])
+    end
+
+    assert come_back.() == fallen
+
+    refute eventually(fn -> running(zone) != nil end, 3_000),
+           "the one who came back started a new run: #{inspect(running(zone))}"
+
+    # The other leaves for good; the one who stayed loads the mall again and finds a run.
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, winner)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, fallen, true)
+    assert come_back.() == fallen
+
+    assert eventually(fn -> running(zone) != nil end, 5_000) ||
+             flunk("no run began for the one player in the mall")
 
     assert script_errors(zone) == []
   end
