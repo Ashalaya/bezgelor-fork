@@ -8,6 +8,9 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
       flag, which the client draws nowhere; the server took it under the pilot, so the Murgh it was aimed
       at took nothing. A ground cast's row with no flag is now at the point too (designed).
     * Concussion Grenade (28562): its row has flag 0x8, so its circle is at the point, not under the thrower.
+    * The Omni-Plasmic Grenade (35177), the soldier's Frag Grenade (60793) and 115 other spells: their row is the
+      ground reticle (telegraphDamageFlags 0x100) with the caster's flag. The client shows it at the aimed point
+      (0x14053a210); the server had it round the thrower, who hit what stood beside them.
 
   The harness is `Spell.AoeTargetLimitTest`'s.
 
@@ -21,7 +24,7 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
   use ExUnit.Case, async: true
 
   alias BezgelorCore.{AI, Entity, Telegraph}
-  alias BezgelorData.Store
+  alias BezgelorData.{CreatureAbilities, DataDir, Store}
   alias BezgelorWorld.Spell.{AoeTargets, Caster, PlayerProperties, Unit, Vital}
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
 
@@ -150,90 +153,103 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     assert [%{position: @pos}] = Caster.telegraphs(barrage, thrower)
   end
 
-  # TelegraphDamage.telegraphDamageFlags 0x100: the ground reticle, drawn while the player aims. Its row
-  # (11101) has targetTypeFlags 1 (the caster), so the shape was placed under the thrower, 15 m from where the
-  # potion was thrown.
+  # TelegraphDamage.telegraphDamageFlags 0x100: the ground reticle, shown while the player aims.
   @reticle 0x100
+  @ground_spell 4
 
   defp rows(spell4_id), do: Store.get_spell4_telegraphs(spell4_id)
 
   defp flags(row), do: Map.get(row, :targetTypeFlags) || 0
   defp reticle?(row), do: Bitwise.band(Map.get(row, :telegraphDamageFlags) || 0, @reticle) != 0
 
-  test "a thrown potion's ground reticle (flag 0x100 on a caster row) is at the point it was thrown to" do
-    {:ok, potion} = Store.get(:spells, 35_169)
-    thrower = player(0x2000_0001, 1, @pos)
-    point = at(15.0)
+  # A row that is placed at the point whether it is a reticle or not: the target's flag, the field's, or none.
+  defp point_row?(row), do: flags(row) == 0 or Bitwise.band(flags(row), 0xA) != 0
 
-    assert Enum.any?(rows(35_169), &(reticle?(&1) and Bitwise.band(flags(&1), 0xA) == 0))
-    telegraphs = Caster.telegraphs(potion, thrower, point)
-    assert Enum.all?(telegraphs, &(&1.position == point)), inspect(telegraphs)
-    # Without a point it stays on the caster.
-    assert Enum.all?(Caster.telegraphs(potion, thrower), &(&1.position == @pos))
+  # A reticle circle at least as wide as the spell's range: it stays at the caster.
+  defp ring?(row, spell), do: row.param00 >= spell.max_range
+
+  # The ground spells the reticle rule moves: a reticle row with the caster's flag.
+  defp reticle_spells do
+    for spell <- Store.list(:spells),
+        Enum.any?(rows(spell.id), &(reticle?(&1) and not point_row?(&1))),
+        Store.spell4_target_type(spell) == @ground_spell,
+        do: spell
   end
 
-  test "Voidspring and Tether Mine's rows lie where they did: the target or field rows at the point, the rest as before" do
+  test "every ground spell's reticle rows are at the point (117 spells), its other rows where they were" do
     thrower = player(0x2000_0001, 1, @pos)
     point = at(15.0)
+    spells = reticle_spells()
+    assert length(spells) == 117
 
-    for id <- [39_134, 38_860, 35_169] do
-      {:ok, spell} = Store.get(:spells, id)
+    assert Enum.count(spells, fn s -> Enum.any?(rows(s.id), &(reticle?(&1) and ring?(&1, s))) end) ==
+             9
 
+    # Potions, soldier grenades, Voidspring, Tether Mine, Rotten Eggs, the Orbital Laser (39 m circles, range
+    # 100 m) and the Eldan Beacon (a 40 m circle, range 40 m, which stays at the caster).
+    listed = [
+      35_169,
+      35_177,
+      35_181,
+      35_182,
+      60_793,
+      60_832,
+      39_134,
+      38_860,
+      72_383,
+      72_636,
+      40_557,
+      56_441
+    ]
+
+    assert listed -- Enum.map(spells, & &1.id) == []
+
+    wrong =
+      for spell <- spells,
+          {row, t} <- Enum.zip(rows(spell.id), Caster.telegraphs(spell, thrower, point)),
+          at_point? = point_row?(row) or (reticle?(row) and not ring?(row, spell)),
+          expected = if(at_point?, do: point, else: @pos),
+          t.position != expected,
+          do: {spell.id, row.id, t.position}
+
+    assert wrong == [], "#{length(wrong)} rows misplaced: #{inspect(Enum.take(wrong, 8))}"
+
+    # Without a point (a cast the server places itself) they stay on the caster.
+    for spell <- spells,
+        t <- Caster.telegraphs(spell, thrower),
+        do: assert(t.position == @pos, "Spell4 #{spell.id}")
+  end
+
+  test "creatures' ground spells: none has a reticle row, and each row lies where it did" do
+    caster = creature(0x4000_0031, @pos, @hostile)
+    target = at(12.0)
+    moved = {elem(target, 0) - elem(@pos, 0), elem(target, 2) - elem(@pos, 2)}
+
+    spells =
+      for {_creature, {_source, ids}} <-
+            CreatureAbilities.build(DataDir.resolve("creature_abilities.json")),
+          id <- ids,
+          {:ok, spell} <- [Store.get(:spells, id)],
+          Store.spell4_target_type(spell) == @ground_spell,
+          uniq: true,
+          do: spell
+
+    assert length(spells) > 100
+
+    # A row's own offset moves with it: compared with the same row placed on the creature.
+    for spell <- spells do
       placed =
-        Enum.zip(rows(id), Caster.telegraphs(spell, thrower, point))
-        |> Enum.map(fn {row, t} -> {row, t.position} end)
+        Enum.zip(Caster.telegraphs(spell, caster), Caster.telegraphs(spell, caster, target))
 
-      for {row, position} <- placed do
-        at_point? = Bitwise.band(flags(row), 0xA) != 0 or flags(row) == 0 or reticle?(row)
-        expected = if at_point?, do: point, else: @pos
-
-        assert position == expected,
-               "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(position)}"
+      for {row, {%{position: {x0, _, z0}}, %{position: {x, _, z}}}} <-
+            Enum.zip(rows(spell.id), placed) do
+        refute reticle?(row), "Spell4 #{spell.id}, row #{row.id} is a reticle"
+        {dx, dz} = if point_row?(row), do: moved, else: {0.0, 0.0}
+        message = "Spell4 #{spell.id}, row #{row.id}: moved #{inspect({x - x0, z - z0})}"
+        assert_in_delta x - x0, dx, 0.001, message
+        assert_in_delta z - z0, dz, 0.001, message
       end
     end
-  end
-
-  test "the Eldan Beacon's 40 m reticle circle, as wide as its 40 m range, stays at the caster" do
-    thrower = player(0x2000_0001, 1, @pos)
-    point = at(30.0)
-
-    # 56441, 56456, 56457 and 56460 to 56465: one row (8322, a 40 m circle, 0x120, the caster's flag), range 40 m.
-    for id <- [56_441, 56_456, 56_457] ++ Enum.to_list(56_460..56_465) do
-      {:ok, beacon} = Store.get(:spells, id)
-      assert [row] = rows(id)
-      assert {Map.get(row, :param00), beacon.max_range} == {40.0, 40.0}
-
-      assert Enum.map(Caster.telegraphs(beacon, thrower, point), & &1.position) == [@pos],
-             "Spell4 #{id}: the range ring moved to the point"
-    end
-  end
-
-  test "a reticle circle narrower than the range moves: Orbital Laser (39 m of 100) and Loftite Launch (20 m of 30)" do
-    thrower = player(0x2000_0001, 1, @pos)
-    point = at(25.0)
-
-    for id <- [40_557, 88_667] do
-      {:ok, spell} = Store.get(:spells, id)
-      assert [_ | _] = Enum.filter(rows(id), &reticle?/1)
-
-      for {row, t} <- Enum.zip(rows(id), Caster.telegraphs(spell, thrower, point)),
-          reticle?(row) do
-        assert t.position == point,
-               "Spell4 #{id}, row #{Map.get(row, :id)}: #{inspect(t.position)}"
-      end
-    end
-  end
-
-  test "the warplot Orbital Laser's three circles are at the point, none at the caster" do
-    {:ok, laser} = Store.get(:spells, 40_557)
-    thrower = player(0x2000_0001, 1, @pos)
-    point = at(60.0)
-
-    telegraphs = Caster.telegraphs(laser, thrower, point)
-    assert length(telegraphs) == 3
-
-    assert Enum.all?(telegraphs, &(&1.position == point)),
-           inspect(Enum.map(telegraphs, & &1.position))
   end
 
   # What a client is shown of a cast: the entries of its ServerSpellGo that name `guid` with an effect on it
@@ -281,13 +297,35 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     end
   end
 
-  test "a potion thrown 15 m away hits the unit at the point once and not the unit beside the thrower" do
-    caster = player(0x2000_0001, 1, @pos)
-    at_point = creature(0x4000_0021, at(15.0), @hostile, 22_373)
-    beside = creature(0x4000_0022, at(2.0), @hostile, 22_374)
+  # {spell, what it is, metres from the point that are outside its circle}: 5 m circles, 10 m for the soldier's.
+  @thrown [
+    {35_169, "potion grenade", 8.0},
+    {35_177, "Omni-Plasmic Grenade", 8.0},
+    {35_181, "Noxious Charge", 8.0},
+    {35_182, "Discombobulator Charge", 8.0},
+    {60_793, "soldier's Frag Grenade", 12.0},
+    {60_832, "soldier's Stun Grenade", 12.0}
+  ]
 
-    {_state, actions} = run(35_169, caster, [at_point, beside], at(15.0))
-    assert length(go_entries(actions, at_point.guid)) == 1, go_summary(actions)
-    assert go_entries(actions, beside.guid) == [], go_summary(actions)
+  for {id, name, outside} <- @thrown do
+    test "#{name} (#{id}) thrown 20 m away hits the foe at the point once, not one beside the thrower or past the circle" do
+      # (a WorldZone: the soldier's grenades may not be thrown in zone 140, Prerequisite 29235)
+      caster = player(0x2000_0001, 1, @pos, %{world_zone_id: 1})
+      at_point = creature(0x4000_0021, at(20.0), @hostile, 22_373)
+      beside = creature(0x4000_0022, at(2.0), @hostile, 22_374)
+      past = creature(0x4000_0023, at(20.0 + unquote(outside)), @hostile, 22_375)
+      units = [at_point, beside, past]
+
+      {_state, actions} = run(unquote(id), caster, units, at(20.0))
+      hits = for unit <- units, do: length(go_entries(actions, unit.guid))
+
+      assert hits == [1, 0, 0],
+             "at the point, beside the thrower, past the circle: #{inspect(hits)} #{go_summary(actions)}"
+
+      # The effects land on that foe alone.
+      assert hit(unquote(id), caster, units, at(20.0)) == [at_point.guid]
+      # Thrown at empty ground, nothing is hit: the foe beside the thrower is not in the circle.
+      assert hit(unquote(id), caster, [beside], at(20.0)) == []
+    end
   end
 end
