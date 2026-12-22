@@ -41,7 +41,10 @@ defmodule BezgelorWorld.Why.Objective do
   @max_units 4
   @kinds [kill: "defeat", activate: "use", interact: "talk to"]
 
-  @doc "The creatures a quest's steps (or one step) count: what the snapshot should count."
+  @doc """
+  The creatures a quest's steps (or one step) count, and the unit a holdout starts with where its step is the use of
+  that unit: what the snapshot should count.
+  """
   @spec creature_ids(non_neg_integer(), non_neg_integer() | nil, keyword()) :: [non_neg_integer()]
   def creature_ids(quest_id, index, opts \\ []) do
     case Info.get(quest_id) do
@@ -63,8 +66,13 @@ defmodule BezgelorWorld.Why.Objective do
 
   defp creatures(objective, opts) do
     fun = Keyword.get(opts, :creatures, &TeleportShortcuts.objective_creatures/1)
-    fun.(objective)
+    starter = BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(objective.id))
+    # (the use of a stone does not count, but it is what the step needs: "Sanctuary Enshrined")
+    if own_use?(objective, starter), do: [starter], else: fun.(objective)
   end
+
+  # Is the holdout's own step the use of the unit it starts with?
+  defp own_use?(objective, starter), do: starter != nil and objective.type == 12 and objective.data == starter
 
   @doc """
   Explain quest `quest_id` (all its steps, or step `index`, 0-based as the tracker counts) for
@@ -622,8 +630,8 @@ defmodule BezgelorWorld.Why.Objective do
 
   # The unit that has to be used or talked to before the attackers come. Where a step of the quest is done by it (an
   # optional one in "Ravenous Dusk", "The Lifeblood Pool" and "Gruesome Secrets"), a lost one starts again for who
-  # stands at the place: the words hold then too. Where none is ("Gallow's Departed"), or the holdout is the quest's
-  # first step, only it starts them.
+  # stands at the place: the words hold then too. Where none is ("Gallow's Departed", and "Sanctuary Enshrined", whose
+  # own step is the use), or the holdout is the quest's first step, only it starts them.
   defp holdout_start(objective_id) do
     with %{start: {how, creature_id}, quest_id: quest_id} = holdout when how in [:use, :talk] <-
            BezgelorData.QuestHoldouts.get(objective_id),

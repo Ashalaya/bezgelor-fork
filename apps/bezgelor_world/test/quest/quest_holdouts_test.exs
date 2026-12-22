@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   who walks to the root and works there while it is fought, and runs off afterwards. "Terminated!" (5696, Deradune,
   #1479) has no marker: it is fought at the console that starts it, and each wave comes whole from one of ten points.
   "Artemis Pinned" (6271, Wilderrun, #1441) has a rival run up at the victory, and its last attacker shouts as she comes
-  and dies; "Walking into a Trap" (6227) is its counterpart.
+  and dies; "Walking into a Trap" (6227) is its counterpart. "Sanctuary Enshrined" (6618, Celestion, #1561) has three
+  whose steps are the use of a stone: the use did the step, and no enemy came.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -23,6 +24,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests, VisibilityGates}
 
   @gate 4954
@@ -135,6 +137,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @dorian 27_843
   @dorian_datachron 47_594
   @rival_artemis 29_575
+  @sanctuary 6618
+  # {step, its stone, event, Kaiya's lines (at the start, as each wave comes, after the victory), index in the quest}
+  @stones [
+    {10_289, 30_622, 290, [270_320, 439_980, 439_978, 270_507], 1},
+    {10_309, 30_623, 291, [270_320, 439_954, 439_964, 270_507], 2},
+    {10_310, 30_624, 292, [270_320, 439_995, 439_993, 270_506], 3}
+  ]
+  # Tender Kaiya at a stone, and her spells: "Q6618 - Binding", "Level Up and Leave", "Leave"
+  @kaiya 31_224
+  @binding 34_313
+  @level_up_and_leave 35_262
+  @leave 35_263
+  @invader 30_641
+  @huntress 30_642
+  @helmstriker 30_643
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -152,7 +169,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @patience 30_000
 
   describe "the data" do
-    test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
+    test "each record is a quest's step whose event, its data or the record's, is a holdout with that many waves" do
       # (a quest that is not here has a test file of its own)
       for step <- [
             @memorial_step,
@@ -171,13 +188,19 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @terminated_step,
             @dusk_step,
             @karaoke_step
+            | for({step, _, _, _, _} <- @stones, do: step)
           ],
           do: assert(QuestHoldouts.holdout?(step))
 
       for h <- QuestHoldouts.all() do
         {:ok, info} = Info.get(h.quest_id)
-        assert %{type: 25, data: event} = Enum.find(info.objectives, &(&1.id == h.objective_id))
-        assert h.event == event
+        step = Enum.find(info.objectives, &(&1.id == h.objective_id))
+        event = h.event
+
+        case Enum.find(@stones, &(elem(&1, 0) == h.objective_id)) do
+          nil -> assert %{type: 25, data: ^event} = step
+          {_, stone, ^event, _, _} -> assert %{type: 12, data: ^stone} = step
+        end
 
         waves =
           for w <- Store.list(:path_soldier_event_waves), w.pathSoldierEventId == event, do: w
@@ -289,6 +312,19 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert captured or
                  Enum.any?(DesignedSpawns.for_world(h.world), &(&1.creature_id == starter)),
                "#{h.name}: #{starter} stands nowhere in world #{h.world}"
+      end
+    end
+
+    # The spell takes its caster away; `leave_ms` is for one that does not, and a despawn can wait 100 ms for a Finish.
+    test "who leaves with a spell is not taken away before the spell does it" do
+      spells =
+        for h <- QuestHoldouts.all(), l <- h.leavers, spell <- [l.casts.won, l.casts.lost], spell != nil, do: {l.leave_ms, spell}
+
+      assert length(spells) == 6
+
+      for {leave_ms, spell} <- spells do
+        assert [%{effectType: 0x61, delayTime: delay}] = Store.get_spell4_effects(spell)
+        assert leave_ms > delay + 100
       end
     end
 
@@ -2263,7 +2299,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       # His words, and then he is gone.
       for text <- [261_955, 339_072],
-          do: assert_action(zone, {:say, {:creature_id, @high_priest}, {:text_id, ^text}}, @patience)
+          do: assert_action(zone, {:say, _priest, {:text_id, ^text}}, @patience)
 
       assert_action(zone, {:visual_effect, {:spawned, {:leaver, _, @high_priest, _}}, 14_956}, @patience)
       assert eventually(fn -> creatures_of(zone, @high_priest, territory(), 60.0) == [] end, @patience)
@@ -2361,7 +2397,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       win(zone, guid, fn -> scale_time(1.0) end)
       assert ending() == {285, @success}
       left = {:leaver, @territory_step, @high_priest, :everybody}
-      line = {:line, @territory_step, 339_072}
+      line = {:line, @territory_step, Enum.find_index(QuestHoldouts.get(@territory_step).lines, &(&1.text_id == 339_072))}
       timers = script(zone, "QuestHoldouts").timers
       assert left in timers and line in timers
       [first] = creatures_of(zone, @high_priest, territory(), 60.0)
@@ -2894,6 +2930,229 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Sanctuary Enshrined" do
+    setup :zone
+
+    # The recording (Wintherman, 2016): the use of a stone did its step (report 2116).
+    for {step, _, _, _, _} = stone <- @stones do
+      @stone stone
+      test "using the stone of step #{step} does not do it but starts its two waves, which do", %{id: id, zone: zone} do
+        scale_time(0.2)
+        {_, _, event, _, index} = @stone
+        guid = at_the_stone(zone, id, @stone)
+        # (standing there starts nothing)
+        for _ <- 1..2, do: check(zone)
+        refute script(zone, "PathHoldout")
+
+        use_stone(zone, guid, @stone)
+        stop_clock(zone, 3_000)
+
+        # (the client's rows number them 0 and 2)
+        for {wave, last} <- [{0, @huntress}, {2, @helmstriker}] do
+          assert next_wave() == {event, wave}
+          units = bonerazers(zone, @stone)
+          assert Enum.frequencies_by(units, & &1.entity.creature_id) == %{@invader => 2, last => 1}
+          assert objectives(id, @sanctuary) == [1, 0, 0, 0]
+          kill(zone, units, guid)
+        end
+
+        assert ending() == {event, @success}
+        done = List.replace_at([1, 0, 0, 0], index, 1)
+        assert eventually(fn -> objectives(id, @sanctuary) == done end, @patience)
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "Kaiya binds the stone while it is fought, speaks, and goes after the victory", %{id: id, zone: zone} do
+      scale_time(0.2)
+      [{step, stone, _, lines, _} = east | _] = @stones
+      [%{at: at}] = QuestHoldouts.get(step).leavers
+      guid = at_the_stone(zone, id, east)
+      assert kaiyas(zone, east) == []
+      use_stone(zone, guid, east)
+      stop_clock(zone, 3_000)
+      tag = {:leaver, step, @kaiya, :everybody}
+      assert_action(zone, {:spawn, @kaiya, ^at, _}, @patience)
+      assert_action(zone, {:cast, {:spawned, ^tag}, @binding, {:creature_id, ^stone}}, @patience)
+      [%{entity: %{guid: kaiya}}] = kaiyas(zone, east)
+
+      kill(zone, bonerazers(zone, east), guid)
+      units = bonerazers(zone, east)
+      # (the victory cuts off a line that is still to come)
+      assert eventually(fn -> length(said_by(zone, kaiya)) == 3 end, @patience)
+      kill(zone, units, guid)
+      assert_action(zone, {:cast, {:spawned, ^tag}, @level_up_and_leave, {:spawned, ^tag}}, @patience)
+      assert_action(zone, {:stop_casting, {:spawned, ^tag}}, @patience)
+      # (the last one 0.3 s after the victory, and she is gone 1.1 s after it)
+      assert eventually(fn -> said_by(zone, kaiya) == lines end, @patience), inspect(said_by(zone, kaiya))
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "a lost one sends Kaiya away; the stone stays usable and starts it again, standing there does not",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      [{step, creature, event, _, _} = east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      assert next_wave() == {event, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {event, @fail_death}
+      tag = {:leaver, step, @kaiya, :everybody}
+      assert_action(zone, {:cast, {:spawned, ^tag}, @leave, {:spawned, ^tag}}, @patience)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      assert objectives(id, @sanctuary) == [1, 0, 0, 0]
+
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      # (longer than a lost holdout rests before one starts for who stands there)
+      Process.sleep(2_500)
+      check(zone)
+      refute script(zone, "PathHoldout")
+      state = GenServer.call(via(zone), :get_state)
+      assert PlayerQuests.unit_usable?(state.player_info[guid], creature, {creature, 1})
+
+      use_stone(zone, guid, east)
+      assert next_wave() == {event, 0}
+    end
+
+    test "the client is told that Kaiya's last spell goes off before she is taken away, won or lost", %{id: id, zone: zone} do
+      scale_time(0.2)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      [east, south, _west] = @stones
+      winner = at_the_stone(zone, id, east, listener(:winner))
+      use_stone(zone, winner, east)
+      stop_clock(zone, 3_000)
+      [%{entity: %{guid: kaiya}}] = eventually(fn -> one_kaiya(zone, east) end, @patience)
+      for _ <- 1..2, do: kill(zone, bonerazers(zone, east), winner)
+      assert goes_off_first(:winner, kaiya, @level_up_and_leave)
+
+      loser = at_the_stone(zone, id + 1, south, listener(:loser))
+      use_stone(zone, loser, south)
+      [%{entity: %{guid: kaiya}}] = eventually(fn -> one_kaiya(zone, south) end, @patience)
+      assert {:ok, :killed} = Instance.death_admin(zone, loser, :kill)
+      assert goes_off_first(:loser, kaiya, @leave)
+    end
+
+    test "a script reload during the fight takes Kaiya away at once", %{id: id, zone: zone} do
+      scale_time(0.2)
+      [east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      bonerazers(zone, east)
+      assert one_kaiya(zone, east)
+      send(GenServer.whereis(via(zone)), :scripts_reloaded)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      refute going_later?(zone, east)
+    end
+
+    test "a lost one whose record has no spell for it takes Kaiya away at once", %{id: id, zone: zone} do
+      scale_time(0.2)
+      change_records(fn h -> %{h | leavers: for(l <- h.leavers, do: put_in(l.casts.lost, nil))} end)
+      [east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      bonerazers(zone, east)
+      assert one_kaiya(zone, east)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      refute going_later?(zone, east)
+    end
+
+    test "nobody can hurt Kaiya, she binds the stone, and a use during the fight leaves her there", %{id: id, zone: zone} do
+      scale_time(0.2)
+      [{_, creature, _, _, _} = east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      hold_check(zone)
+      use = [%{guid: guid}, %{creature_id: creature}, :activate]
+      spawns = fn -> Enum.count(actions(zone), &match?({_, {:spawn, @kaiya, _, _}}, &1)) end
+
+      trigger(zone, "QuestHoldouts", :on_activate, use)
+      stop_clock(zone, 3_000)
+      bonerazers(zone, east)
+      assert spawns.() == 1
+      [%{entity: %{guid: kaiya}} = unit] = kaiyas(zone, east)
+      assert %{passive: true, invulnerable: true} = unit.script_flags
+      casts = GenServer.call(via(zone), :get_state).creature_casters[kaiya].pending
+      assert [@binding] = for({_, cast} <- casts, do: cast.spell4.id)
+
+      trigger(zone, "QuestHoldouts", :on_activate, use)
+      assert spawns.() == 1
+      assert [%{entity: %{guid: ^kaiya}}] = kaiyas(zone, east)
+    end
+
+    test "the attackers shout as they come, die and kill a player: each its own lines", %{id: id, zone: zone} do
+      scale_time(0.2)
+      always_cry(100)
+      [east | _] = @stones
+      guid = at_the_stone(zone, id, east, listener(:player))
+      use_stone(zone, guid, east)
+      stop_clock(zone, 3_000)
+
+      for {last, wave} <- [{@huntress, 1}, {@helmstriker, 2}] do
+        units = bonerazers(zone, east)
+        came = fn -> {cries(:player, :fight, @invader), cries(:player, :fight, @huntress)} end
+        # (a Helmstriker has the Invaders' lines)
+        expected = if last == @huntress, do: {2, 1}, else: {5, 1}
+        assert eventually(fn -> came.() == expected end, @patience), "wave #{wave}: #{inspect(came.())}"
+
+        if wave == 1 do
+          kill(zone, units, guid)
+          died = fn -> {cries(:player, :death, @invader), cries(:player, :death, @huntress)} end
+          assert eventually(fn -> died.() == {2, 1} end, @patience), inspect(died.())
+        end
+      end
+
+      assert cries(:player, :kill, @invader) == 0
+      :ok = Instance.update_entity(zone, guid, &%{&1 | health: 1})
+      assert eventually(fn -> cries(:player, :kill, @invader) == 1 end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "attackers whose chance is 0 say nothing", %{id: id, zone: zone} do
+      scale_time(0.2)
+      always_cry(0)
+      [{_, _, _, lines, _} = east | _] = @stones
+      guid = at_the_stone(zone, id, east, listener(:player))
+      use_stone(zone, guid, east)
+      stop_clock(zone, 3_000)
+      kill(zone, bonerazers(zone, east), guid)
+      units = bonerazers(zone, east)
+      # (the victory cuts off a line that is still to come)
+      assert eventually(fn -> Enum.at(lines, 2) in bubbles(:player) end, @patience)
+      kill(zone, units, guid)
+      # (Kaiya's last line comes after all of theirs would)
+      assert eventually(fn -> List.last(lines) in bubbles(:player) end, @patience)
+      assert Enum.sort(bubbles(:player)) == Enum.sort(lines)
+    end
+
+    test "at two stones at once each Kaiya says her own lines", %{id: id, zone: zone} do
+      scale_time(0.2)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      [east, _south, west] = @stones
+      first = at_the_stone(zone, id, east)
+      second = at_the_stone(zone, id + 1, west)
+      use_stone(zone, first, east)
+      use_stone(zone, second, west)
+
+      for {_, _, _, [start, wave | _], _} = stone <- [east, west] do
+        assert eventually(fn -> kaiyas(zone, stone) != [] end, @patience)
+        [%{entity: %{guid: kaiya}}] = kaiyas(zone, stone)
+        assert eventually(fn -> Enum.take(said_by(zone, kaiya), 2) == [start, wave] end, @patience)
+      end
+    end
+
+    test "only the recorded steps wait for a holdout: another step to use a unit is done by the use" do
+      {:ok, info} = Info.get(@sanctuary)
+
+      for {step, stone, _, _, index} <- @stones do
+        o = Enum.at(info.objectives, index)
+        assert o.id == step
+        refute ObjectiveRules.matches?(o, {:activate, stone}, MapSet.new())
+        assert ObjectiveRules.matches?(%{o | id: 0}, {:activate, stone}, MapSet.new())
+      end
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # A player of the quest's own faction on the first step of a quest of Wilderrun, at its marker, or as far east of it as
@@ -3217,6 +3476,76 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     do: abs(:math.atan2(-(x - fx), -(z - fz)) - yaw) < 1.0e-6
 
   defp faces?(_action, _creature, _from, _yaw), do: false
+
+  # A player of "Sanctuary Enshrined" at a stone's holdout, who has spoken with Kaiya.
+  defp at_the_stone(zone, id, {step, _, _, _, _}, conn \\ connection()) do
+    save(id, @sanctuary, 1, [1, 0, 0, 0])
+    at = QuestHoldouts.get(step).position
+    hardy(zone, conn, id: id, position: at, character: [level: 7], health: 5_000_000)
+  end
+
+  defp use_stone(zone, guid, {step, creature, _, _, _}) do
+    [unit] = creatures_of(zone, creature, QuestHoldouts.get(step).position, 40.0)
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  # The living attackers at a stone, once all three are there.
+  defp bonerazers(zone, {step, _, _, _, _}) do
+    ids = [@invader, @huntress, @helmstriker]
+    at = QuestHoldouts.get(step).position
+    assert eventually(fn -> length(alive(zone, ids, at)) == 3 end, @patience), "#{length(alive(zone, ids, at))} of 3"
+    alive(zone, ids, at)
+  end
+
+  defp kaiyas(zone, {step, _, _, _, _}), do: creatures_of(zone, @kaiya, QuestHoldouts.get(step).position, 10.0)
+
+  defp one_kaiya(zone, stone), do: with([] <- kaiyas(zone, stone), do: nil)
+
+  # Was the listener sent the ServerSpellGo of the unit's cast of the spell, and only then its ServerEntityDestroy?
+  defp goes_off_first(name, unit, spell) do
+    gone = fn data -> match?({:ok, ^unit, _}, PacketReader.read_uint32(PacketReader.new(data))) end
+    assert eventually(fn -> Enum.any?(packets(name, :server_entity_destroy), gone) end, @patience)
+    {:messages, messages} = Process.info(self(), :messages)
+
+    casts =
+      for {^name, :server_spell_start, data} <- messages,
+          %{spell4_id: ^spell, caster_id: ^unit, server_unique_id: cast} <- [SpellPacketDecode.start(data)],
+          do: cast
+
+    went = Enum.find_index(messages, &(match?({^name, :server_spell_go, _}, &1) and SpellPacketDecode.go(elem(&1, 2)).server_unique_id in casts))
+    left = Enum.find_index(messages, &(match?({^name, :server_entity_destroy, _}, &1) and gone.(elem(&1, 2))))
+    went != nil and went < left
+  end
+
+  # Every attacker shouts with this chance (in percent), from the next run on.
+  defp always_cry(chance),
+    do: change_records(fn h -> %{h | cries: for(c <- h.cries, do: %{c | chance: chance})} end)
+
+  # Was a timer set for Kaiya to go after a while?
+  defp going_later?(zone, {step, _, _, _, _}),
+    do: Enum.any?(actions(zone), &match?({_, {:timer, {:leaver, ^step, @kaiya, _}, _, _}}, &1))
+
+  defp change_records(change) do
+    key = {QuestHoldouts, :index}
+    QuestHoldouts.all()
+    %{all: all} = index = :persistent_term.get(key)
+    on_exit(fn -> :persistent_term.put(key, index) end)
+    all = Enum.map(all, change)
+    :persistent_term.put(key, %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1})})
+  end
+
+  # How many of a creature's shouts of a moment the listener has heard.
+  defp cries(name, on, creature) do
+    [%{text_ids: texts}] =
+      for %{on: ^on} = c <- QuestHoldouts.get(elem(hd(@stones), 0)).cries, creature in c.creature_ids, do: c
+
+    Enum.count(bubbles(name), &(&1 in texts))
+  end
+
+  # The bubbles of one unit, in order.
+  defp said_by(zone, guid), do: for({_, {:say, ^guid, {:line, text}}} <- actions(zone), do: text)
+
+  defp via({world, instance}), do: Instance.via_tuple(world, instance)
 
   # (the client says it talks to a unit without an activate spell: ClientEntityInteract)
   defp talk_to_polovic(zone, guid) do

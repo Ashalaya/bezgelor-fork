@@ -617,6 +617,141 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 12725,
+   "quest_id": 6956,
+   "name": "The Lifeblood Pool",
+   "place": [2085.035, -900.84, -2979.157],
+   "start": {
+    "on": "talk",
+    "creature_id": 33231
+   },
+   "ring": 16585,
+   "clear_pause_ms": 2700,
+   "points": {
+    "first 1": [2048.1, -2999.3],
+    "first 2": [2049.8, -3002.3],
+    "second 1": [2116.0, -2951.5],
+    "second 2": [2117.8, -2953.9],
+    "second 3": [2119.6, -2956.3],
+    "third 1": [2092.0, -3023.6],
+    "third 2": [2094.9, -3022.8],
+    "third 3": [2097.8, -3022.1],
+    "third 4": [2100.7, -3021.3],
+    "demetra": [2096.4, -3022.5]
+   },
+   "waves": [
+    {
+     "delay_ms": 9500,
+     "spawns": [[33230, 1, "first 1"], [33230, 1, "first 2"]]
+    },
+    [[33230, 1, "second 1"], [33230, 1, "second 2"], [33230, 1, "second 3"]],
+    [[33230, 1, "third 1"], [33230, 1, "third 2"], [33230, 1, "third 3"], [33230, 1, "third 4"]],
+    [[33061, 1, "demetra"]]
+   ],
+   "lines": [
+    {
+     "creature_id": 33231,
+     "text_id": 480633,
+     "at_ms": 0
+    },
+    {
+     "creature_id": 33231,
+     "text_id": 328881,
+     "at_ms": 5250
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 33231,
+     "text_id": 328864,
+     "at_ms": 11500
+    },
+    {
+     "on": "cleared",
+     "wave": 1,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "cleared",
+     "wave": 2,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "cleared",
+     "wave": 3,
+     "creature_id": 33231,
+     "text_id": 492041,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 33061,
+     "text_id": 306326,
+     "at_ms": 750,
+     "bubble": true
+    },
+    {
+     "on": "cleared",
+     "wave": 4,
+     "creature_id": 33231,
+     "text_id": 492042,
+     "at_ms": 0
+    },
+    {
+     "on": "won",
+     "creature_id": 36253,
+     "text_id": 328856,
+     "at_ms": 1000
+    },
+    {
+     "on": "won",
+     "creature_id": 36253,
+     "text_id": 328857,
+     "at_ms": 5500,
+     "bubble": true
+    }
+   ],
+   "walks": [
+    {
+     "creature_id": 33231,
+     "at_ms": 5700,
+     "to": [2082.205, -900.84, -2973.662],
+     "look": [2085.035, -900.84, -2979.157],
+     "speed": 8.0,
+     "back_ms": 2000
+    }
+   ],
+   "poses": [[33231, 38185, 0, 6800]],
+   "leavers": [
+    {
+     "creature_id": 36253,
+     "at": [2082.205, -900.84, -2973.662],
+     "leave_ms": 7000,
+     "path": [[2050.0, -900.84, -2973.7], [2041.0, -898.62, -2973.7], [2037.0, -898.6, -2973.7]],
+     "speed": 7.5,
+     "look": [2085.035, -900.84, -2979.157]
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "derived",
+    "points": "derived",
+    "clear_pause_ms": "derived",
+    "ring": "derived",
+    "lines": "reference",
+    "walks": "derived",
+    "poses": "guess",
+    "leavers": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=130 (2:11 to 3:32), read at 4 to 12 frames a second: talking to Polovic starts it; 2, 3 and 4 Liferoot Guardians, then Demetra; the first on the minimap 10.4 s after their wave is due, the next waves 3.1 to 3.8 s after the last kill; every line but Demetra's dying words (306327), which the record leaves out; Polovic's run to the root, her kneeling and her end. The times here are less what the attackers had flown by then. The place is the Godwood Root (Creature2 32915) in the Lifeblood Pool, not the step's marker, 5.7 m from it: the ring's plates lie round the root in the recording, to 2 m. The attackers' points are rows of WorldLocation2 that no other table names, 25641, 25640 and 25532 (the last two waves): on the recording's minimap, against our spawns round the pool, each wave is first seen 3 to 9 m from its row on the way to the pool. Several stand 3 m apart across it, our choice. Polovic's run at 8 m/s, her going back 2 s after the end and Demetra's line 0.75 s after her wave are our choice too. Polovic kneels at WorldLocation2 25651, 2 m from where the recording has her. The kneeling is the client's \"Kneel Pose\" 38185, which looks like the recording's. After the victory her copy (36253, \"Personal\") runs 45 m west and is gone, read off the recording to about 5 m; it appears turned to the root, as she knelt, our choice. Her scan bot, which flies with her in the recording, is not there: its row (53030) is an object, which the client did not move in a test run."
+  },
+  {
    "objective_id": 9498,
    "quest_id": 6227,
    "name": "Walking into a Trap",
@@ -1408,6 +1543,375 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 10289,
+   "quest_id": 6618,
+   "name": "Sanctuary Enshrined, the eastern stone",
+   "event": 290,
+   "place": [1217.711, -950.9751, -2413.984],
+   "start": {
+    "on": "use",
+    "creature_id": 30622
+   },
+   "ring": 16585,
+   "clear_pause_ms": 3000,
+   "points": {
+    "1a": [1252.3, -2432.9],
+    "1b": [1253.2, -2431.1],
+    "1c": [1254.1, -2429.3],
+    "2a": [1240.5, -2422.7],
+    "2b": [1241.1, -2420.8],
+    "2c": [1241.7, -2418.9]
+   },
+   "waves": [
+    [[30641, 1, "1a"], [30642, 1, "1b"], [30641, 1, "1c"]],
+    [[30641, 1, "2a"], [30643, 1, "2b"], [30641, 1, "2c"]]
+   ],
+   "lines": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "text_id": 270320,
+     "at_ms": 1000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 31224,
+     "text_id": 439980,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 2,
+     "creature_id": 31224,
+     "text_id": 439978,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "won",
+     "creature_id": 31224,
+     "text_id": 270507,
+     "at_ms": 1500,
+     "bubble": true
+    }
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "at": [1217.711, -950.9751, -2413.984],
+     "look": [1218.447, -952.9666, -2435.327],
+     "leave_ms": 5500,
+     "casts": {
+      "start": [34313, 30622],
+      "won": 35262,
+      "lost": 35263
+     }
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266117, 266118, 266119, 266120],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266121, 266122, 267078, 267079],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266123, 266124, 266125, 287631],
+     "chance": 50
+    },
+    {
+     "on": "fight",
+     "creature_ids": [30642],
+     "text_ids": [477111, 477112, 477113, 477114],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30642],
+     "text_ids": [477115, 477116, 477117, 477118],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30642],
+     "text_ids": [477119, 477120, 477121, 477122],
+     "chance": 50
+    }
+   ],
+   "field_provenance": {
+    "event": "guess",
+    "place": "derived",
+    "start": "reference",
+    "ring": "derived",
+    "clear_pause_ms": "reference",
+    "points": "derived",
+    "waves": "reference",
+    "lines": "reference",
+    "leavers": "guess",
+    "cries": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29 (0:29 to 0:59), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 0.4 m from WorldLocation2 24179. The attackers come from WorldLocation2 23535 and 23536, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
+  },
+  {
+   "objective_id": 10309,
+   "quest_id": 6618,
+   "name": "Sanctuary Enshrined, the southern stone",
+   "event": 291,
+   "place": [1081.777, -955.2586, -2279.285],
+   "start": {
+    "on": "use",
+    "creature_id": 30623
+   },
+   "ring": 16585,
+   "clear_pause_ms": 3000,
+   "points": {
+    "1a": [1054.2, -2288.0],
+    "1b": [1054.9, -2289.9],
+    "1c": [1055.6, -2291.8],
+    "2a": [1060.2, -2275.7],
+    "2b": [1060.1, -2277.7],
+    "2c": [1060.0, -2279.7]
+   },
+   "waves": [
+    [[30641, 1, "1a"], [30642, 1, "1b"], [30641, 1, "1c"]],
+    [[30641, 1, "2a"], [30643, 1, "2b"], [30641, 1, "2c"]]
+   ],
+   "lines": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "text_id": 270320,
+     "at_ms": 1000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 31224,
+     "text_id": 439954,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 2,
+     "creature_id": 31224,
+     "text_id": 439964,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "won",
+     "creature_id": 31224,
+     "text_id": 270507,
+     "at_ms": 1500,
+     "bubble": true
+    }
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "at": [1081.777, -955.2586, -2279.285],
+     "look": [1083.549, -953.8123, -2294.82],
+     "leave_ms": 5500,
+     "casts": {
+      "start": [34313, 30623],
+      "won": 35262,
+      "lost": 35263
+     }
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266117, 266118, 266119, 266120],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266121, 266122, 267078, 267079],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266123, 266124, 266125, 287631],
+     "chance": 50
+    },
+    {
+     "on": "fight",
+     "creature_ids": [30642],
+     "text_ids": [477111, 477112, 477113, 477114],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30642],
+     "text_ids": [477115, 477116, 477117, 477118],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30642],
+     "text_ids": [477119, 477120, 477121, 477122],
+     "chance": 50
+    }
+   ],
+   "field_provenance": {
+    "event": "guess",
+    "place": "derived",
+    "start": "reference",
+    "ring": "derived",
+    "clear_pause_ms": "reference",
+    "points": "guess",
+    "waves": "reference",
+    "lines": "derived",
+    "leavers": "guess",
+    "cries": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=82 (1:22 to 1:43), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines (the first one as at the other two stones: the camera is turned away), her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 2 m from WorldLocation2 24180. The attackers come from WorldLocation2 23537 and 23517, two of the three rows round each stone that no other table names: the second wave from 23517, the nearest to where the recording's minimap first shows it, and the first from 23537, 13 m from that; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
+  },
+  {
+   "objective_id": 10310,
+   "quest_id": 6618,
+   "name": "Sanctuary Enshrined, the western stone",
+   "event": 292,
+   "place": [929.9373, -947.8668, -2470.716],
+   "start": {
+    "on": "use",
+    "creature_id": 30624
+   },
+   "ring": 16585,
+   "clear_pause_ms": 3000,
+   "points": {
+    "1a": [950.4, -2435.1],
+    "1b": [948.6, -2434.2],
+    "1c": [946.8, -2433.3],
+    "2a": [955.6, -2442.5],
+    "2b": [954.1, -2441.2],
+    "2c": [952.6, -2439.9]
+   },
+   "waves": [
+    [[30641, 1, "1a"], [30642, 1, "1b"], [30641, 1, "1c"]],
+    [[30641, 1, "2a"], [30643, 1, "2b"], [30641, 1, "2c"]]
+   ],
+   "lines": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "text_id": 270320,
+     "at_ms": 1000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 31224,
+     "text_id": 439995,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 2,
+     "creature_id": 31224,
+     "text_id": 439993,
+     "at_ms": 250,
+     "bubble": true
+    },
+    {
+     "on": "won",
+     "creature_id": 31224,
+     "text_id": 270506,
+     "at_ms": 1500,
+     "bubble": true
+    }
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 31224,
+     "at": [929.9373, -947.8668, -2470.716],
+     "look": [920.1488, -957.9113, -2456.56],
+     "leave_ms": 5500,
+     "casts": {
+      "start": [34313, 30624],
+      "won": 35262,
+      "lost": 35263
+     }
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266117, 266118, 266119, 266120],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266121, 266122, 267078, 267079],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30641, 30643],
+     "text_ids": [266123, 266124, 266125, 287631],
+     "chance": 50
+    },
+    {
+     "on": "fight",
+     "creature_ids": [30642],
+     "text_ids": [477111, 477112, 477113, 477114],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [30642],
+     "text_ids": [477115, 477116, 477117, 477118],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [30642],
+     "text_ids": [477119, 477120, 477121, 477122],
+     "chance": 50
+    }
+   ],
+   "field_provenance": {
+    "event": "guess",
+    "place": "derived",
+    "start": "reference",
+    "ring": "derived",
+    "clear_pause_ms": "reference",
+    "points": "derived",
+    "waves": "reference",
+    "lines": "reference",
+    "leavers": "guess",
+    "cries": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=121 (2:01 to 2:28), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes 5 s after the victory (the golden light is seen at the other two stones). The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 0.4 m from WorldLocation2 24181. The attackers come from WorldLocation2 23540 and 23539, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
   },
   {
    "objective_id": 10425,

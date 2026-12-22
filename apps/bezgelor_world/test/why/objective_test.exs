@@ -57,6 +57,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  defp creature_name(id) do
+    {:ok, %{name: name}} = BezgelorData.get_creature_with_name(id)
+    String.trim(name)
+  end
+
   # What the text says of who or what starts a holdout: the first words when it is the quest's first step.
   defp starts_text({:use, _creature}), do: ~r/Using .+ starts them\.|They come once you have used .+\./
   defp starts_text({:talk, _creature}), do: ~r/Talking to .+ starts them\.|They come once you have talked to .+\./
@@ -96,6 +101,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Enemy Ground starts them" == (holdout.quest_id == 7404), holdout.name
 
+      # (nor at a stone, whose use is the step: the text names it, and where it is)
+      stone = holdout.quest_id == 6618 && creature_name(BezgelorData.QuestHoldouts.starter(holdout))
+      assert !stone or counts =~ "Using #{stone} starts them", holdout.name
+      assert !stone or Enum.map(first_step(result).units, & &1.name) == [stone], holdout.name
+
       # (standing at the crystals starts nothing: no step of the quest is done by using them)
       if holdout.objective_id in [5_281, 16_622, 18_275, 16_595, 18_186],
         do: assert(counts =~ ~r/Using .+ starts them/, holdout.name)
@@ -126,6 +136,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           6751 -> "at Exo-Lab Door Control Console 1."
           6852 -> "at Exo-Lab Door Control Console 2."
           8494 -> "at Eldan Power Controller."
+          _ when stone != false -> "at #{stone}."
           _ -> "at the place marked on your map."
         end
 

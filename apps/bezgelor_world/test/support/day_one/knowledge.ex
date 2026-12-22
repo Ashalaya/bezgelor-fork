@@ -547,6 +547,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     named = named(data, tg)
 
     cond do
+      # A holdout, whatever the type of its step (a stone of "Sanctuary Enshrined" is a unit to use).
+      BezgelorData.QuestHoldouts.holdout?(o.id) ->
+        {:holdout, BezgelorData.QuestHoldouts.get(o.id)}
+
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.
       (mine = tutorial_mine(o)) != nil ->
@@ -741,9 +745,6 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       type == 25 and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.HoldTheLine.attackers()}
-
-      type == 25 and BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {:holdout, BezgelorData.QuestHoldouts.get(o.id)}
 
       # CompleteEvent: an event the server doesn't run is stood in for by its map marker.
       type == 25 and o[:locations] not in [nil, []] and

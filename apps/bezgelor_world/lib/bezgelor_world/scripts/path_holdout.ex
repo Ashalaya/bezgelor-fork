@@ -277,15 +277,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp lines(_plan, _on), do: []
 
   # What is said as a wave's last attacker dies.
-  defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s) do
+  defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s, ctx) do
     cleared = {:cleared, wave - 1}
-    for %{on: ^cleared} = line <- lines, do: say(line, s)
+    for %{on: ^cleared} = line <- lines, do: say(line, s, ctx)
   end
 
-  defp cleared_lines(_s), do: []
+  defp cleared_lines(_s, _ctx), do: []
 
   # A line said, or a Datachron call (`message`) or story panel (`panel`) to those who take part now.
-  defp say(line, s), do: QuestHoldouts.say(Map.put(line, :to, MapSet.to_list(s.participants)))
+  defp say(line, s, ctx) do
+    line |> Map.put(:to, MapSet.to_list(s.participants)) |> QuestHoldouts.by_onlooker(s.plan, ctx) |> QuestHoldouts.say()
+  end
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
   # there, not the default 40 m, and farther by the distance from the place to the farthest point they come from
@@ -336,7 +338,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     do: if(Holdout.quest?(s.plan), do: [{:engage, {:spawned, :wave}, MapSet.to_list(s.participants)}], else: [])
 
   @impl true
-  def on_timer({:line, _index}, line, ctx), do: [say(line, state(ctx))]
+  def on_timer({:line, _index}, line, ctx), do: [say(line, state(ctx), ctx)]
 
   def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
 
@@ -771,13 +773,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       last? ->
         # (before the step is done: the client can hide who says it then)
         {ending, s} = finish(s, :success, ctx)
-        {last_words ++ cleared_lines(s) ++ ending, s}
+        {last_words ++ cleared_lines(s, ctx) ++ ending, s}
 
       true ->
         # (never later than the window's clock says)
         now = now(ctx)
         pause = min(Holdout.clear_pause_ms(s.plan), max(s.next_wave_at - now, 0))
-        {last_words ++ cleared_lines(s) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
+        {last_words ++ cleared_lines(s, ctx) ++ [{:timer, :wave, pause}], %{s | next_wave_at: now + pause}}
     end
   end
 

@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
   "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
+  the three of "Sanctuary Enshrined" when their stone is used,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
@@ -25,9 +26,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic;
   "Gruesome Secrets": investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang).
-  No recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was
+  No recording shows such a start: that is designed, as is the range. Where no other step of the quest says that the unit was
   used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength", "Yatish's
-  Ultimatum", the two datachrons), only using it again starts one.
+  Ultimatum", the two datachrons, "Sanctuary Enshrined"), only using it again starts one.
 
   It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
@@ -70,6 +71,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @cutscenes %{10_251 => TreacherousTerritory}
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
+  # (who is there from the start stands at its place; two holdouts lie farther apart)
+  @onlooker_m 10.0
   # Who follows a player (`followers`): looked at every half second, brought to 3 m from the player, or from the one
   # before it, once 5 m away, at the distances and speed of the captive of "Show and Tell" (designed).
   @follow_ms 500
@@ -117,6 +120,22 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def say(line), do: {:say, speaker(line), {:text_id, line.text_id}}
 
   defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
+
+  @doc """
+  A line of holdout `h`, to be said by the one at this place where it is by somebody who is there from its start
+  (`leavers`): the same creature can be at another holdout too (Tender Kaiya at two of her stones, for different players).
+  """
+  @spec by_onlooker(map(), map(), Context.t()) :: map()
+  def by_onlooker(line, h, ctx) do
+    case Enum.find(Map.get(h, :leavers, []), &(&1.on == :start and &1.creature_id == line.creature_id)) do
+      %{at: at} ->
+        units = for u <- Context.creatures(ctx, line.creature_id), Context.distance(u.position, at) <= @onlooker_m, do: u.guid
+        Map.put(line, :by, List.first(units, []))
+
+      nil ->
+        line
+    end
+  end
 
   @impl true
   def on_load(ctx) do
@@ -254,7 +273,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:line, objective_id, _index}, line, ctx) do
     if line.on == :approach and Context.running?(ctx, {:quest_holdout, objective_id}),
       do: :ok,
-      else: [say(line)]
+      else: [line |> by_onlooker(QuestHoldouts.get(objective_id), ctx) |> say()]
   end
 
   # (they keep them when the next one has begun)
@@ -380,7 +399,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for walk <- h.walks,
           do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
 
-    leave = if result == :success, do: go_off(h) ++ leave(ctx, h, players), else: gone(h)
+    leave = if result == :success, do: go_off(h) ++ leave(ctx, h, players), else: gone(h, result)
     off = if result == :success, do: for(p <- players, spell <- h.auras_off, do: {:remove_aura, p, spell}), else: []
     # (who followed a player who came in later)
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
@@ -483,16 +502,34 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
               {:despawn, {:spawned, tag}},
               {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag}, facing(leaver.at, leaver.look))},
               {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
-            ],
+            ] ++ cast_at_start(leaver, tag),
         do: action
   end
 
-  defp go_off(h) do
-    for {leaver, tag} <- onlookers(h),
-        do: {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+  # The spell held through the holdout (Kaiya's binding to a stone), at the unit it is for.
+  defp cast_at_start(%{casts: %{start: {spell, creature_id}}}, tag),
+    do: [{:cast, {:spawned, tag}, spell, {:creature_id, creature_id}}]
+
+  defp cast_at_start(_leaver, _tag), do: []
+
+  defp go_off(h), do: for({leaver, tag} <- onlookers(h), action <- go_off(leaver, tag, leaver.casts.won), do: action)
+
+  defp go_off(leaver, tag, spell) do
+    who = {:spawned, tag}
+    last = if spell, do: [{:cast, who, spell, who}], else: []
+    end_held(leaver, tag) ++ last ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
 
-  defp gone(h), do: for({_leaver, tag} <- onlookers(h), do: {:despawn, {:spawned, tag}})
+  # A holdout that is lost: they go at once, or after the spell they have for it (not when the scripts are reloaded).
+  defp gone(h, result), do: for({leaver, tag} <- onlookers(h), action <- gone(leaver, tag, result), do: action)
+
+  defp gone(%{casts: %{lost: spell}} = leaver, tag, result) when spell != nil and result != :script_cancel,
+    do: go_off(leaver, tag, spell)
+
+  defp gone(leaver, tag, _result), do: end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
+
+  defp end_held(%{casts: %{start: nil}}, _tag), do: []
+  defp end_held(_leaver, tag), do: [{:stop_casting, {:spawned, tag}}]
 
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})

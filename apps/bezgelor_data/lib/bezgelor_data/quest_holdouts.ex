@@ -15,6 +15,11 @@ defmodule BezgelorData.QuestHoldouts do
   the ground and the lines said. A quest without a record here keeps what it had
   (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
 
+  A step of another type is a holdout when a record says so and names its `event`: the three stones of "Sanctuary
+  Enshrined" (6618) are steps to use a unit (type 12, SucceedCSI), whose `data` is that unit, and the recording shows
+  that using one starts a holdout. The use alone does not do such a step then
+  (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`).
+
   In a record:
 
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
@@ -62,8 +67,11 @@ defmodule BezgelorData.QuestHoldouts do
       running first has `come`, the points on the way to `at`: they appear at the first of them (Dorian Walker in
       "Artemis Pinned"). A line on the victory by one of them is said by the copies, each to its own player. With
       `"on": "start"` they are there from the start instead, one for everybody, whom nobody can hurt and who fights
-      nobody, and go off `leave_ms` after the victory; when the holdout is lost they go at once. Without a `path` (and
-      `speed`) one goes where it stands. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
+      nobody, and go off at most `leave_ms` after the victory; when the holdout is lost they go at once, or after their
+      `lost` spell. Without a `path` (and `speed`) one goes where it stands. `casts` are the spells such a one casts
+      there: at the `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it
+      is `won` and one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature
+      are said by it alone, not by another holdout's. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
       way, `ms` before it is gone;
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
@@ -204,7 +212,12 @@ defmodule BezgelorData.QuestHoldouts do
               speed: float() | nil,
               look: {float(), float(), float()} | nil,
               on: :start | :won,
-              vanish: %{effects: [pos_integer()], ms: non_neg_integer()} | nil
+              vanish: %{effects: [pos_integer()], ms: non_neg_integer()} | nil,
+              casts: %{
+                start: {pos_integer(), pos_integer()} | nil,
+                won: pos_integer() | nil,
+                lost: pos_integer() | nil
+              }
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -303,7 +316,7 @@ defmodule BezgelorData.QuestHoldouts do
   # both `world` and `place`.
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
-         {:ok, event} <- Store.get(:path_soldier_events, objective.data),
+         {:ok, event} <- Store.get(:path_soldier_events, r["event"] || objective.data),
          {:ok, marked_world, marked_place} <- marker(objective, r) do
       [x, y, z] = r["place"] || marked_place
       defenders = defenders(r["defenders"])
@@ -319,7 +332,7 @@ defmodule BezgelorData.QuestHoldouts do
         objective_id: objective_id,
         quest_id: r["quest_id"],
         name: r["name"],
-        event: objective.data,
+        event: r["event"] || objective.data,
         type: event.pathSoldierEventType,
         initial_spawn_time: r["first_wave_ms"] || event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
@@ -425,8 +438,14 @@ defmodule BezgelorData.QuestHoldouts do
       path: Enum.map(l["path"] || [], &leg(&1, l["speed"])),
       speed: l["speed"] && l["speed"] / 1,
       look: l["look"] && place(l["look"]),
-      vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]}
+      vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]},
+      casts: casts(l["casts"] || %{})
     }
+  end
+
+  defp casts(c) do
+    start = with [spell, creature] <- c["start"], do: {spell, creature}
+    %{start: start, won: c["won"], lost: c["lost"]}
   end
 
   defp leg(%{"to" => to} = leg, speed),
