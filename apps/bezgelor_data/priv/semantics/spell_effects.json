@@ -1724,8 +1724,8 @@
         },
         "dataBits05": {
           "name": "share of max",
-          "meaning": "Hypothesis: an amount as a share of the vital's maximum (a float). Not implemented.",
-          "status": "hypothesis",
+          "meaning": "Without a dataBits01, the amount as a share of the vital's maximum (a float: 0.04 is 4%, negative takes). Its use beside a dataBits01, and values between 1 and 100, are not established and not read.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -1744,10 +1744,15 @@
               "note": "\"Instantly restore $(eff=60925.data05pct) of Max Shield Capacity\" (0.5); 49 tooltips use it"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.Vital"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/vital_test.exs",
+            "apps/bezgelor_world/test/spell/vital_share_zone_test.exs"
+          ],
           "special_cases": [],
-          "next_experiment": "212 rows set it; implement after checking a 60.0 row's tooltip (60.0 is no share)."
+          "next_experiment": "Find what the column means in the 78 rows that also set dataBits01 (60.0 in most), and in the rows holding 10.0 (45398) and 20.0 (31200)."
         },
         "dataBits06": {
           "name": "dataBits06",

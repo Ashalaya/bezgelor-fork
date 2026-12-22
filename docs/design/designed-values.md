@@ -1864,6 +1864,17 @@ Within each area the most gameplay-relevant entries come first.
   interval. The tables do not say when retail's Phantoms swung (tiers 2 to 9 summon all three at
   once; tier 1 delays its second by 50 ms). Where: `zone/pets.ex` `swing_phase/2`,
   `zone/creature_combat.ex` `pet_tick/4`. Status: designed.
+- **A VitalModifier without a fixed amount changes the vital by a share of its maximum** (dataBits05, a
+  float: 0.04 is 4 %, negative takes). Basis: the tooltips print the column as a percentage "of your maximum
+  Focus" (Meditate 65493, Recharge 228352), "of Max Shield Capacity" (60925) and "of your Max Health" (To the
+  Pain's drain 92093); each tier has its own row. The maximum is the player's current one. Our choices: a row
+  with a fixed amount (dataBits01) keeps only that; 100.0 ("Full Heal" 34473) fills the vital; 10.0 and 20.0
+  (45398, 31200) are not read, since a share and a percentage give different amounts; a health drain is not a
+  hit, so it sets off no damage procs, does not restart the shield's reboot time, wears no armor and does not
+  dismount; a loss of shield is not applied. Players only. The rule also applies to the Stalker's stance passives
+  (173780, 173773, 173785: -1.0 of Suit Power): a stance change in combat empties Suit Power, unless the player is
+  under 59312 (Prerequisite 37067). Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
+  `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
