@@ -220,7 +220,7 @@ defmodule BezgelorDb.Release do
 
   Run it while the game is stopped: `eval` is a process of its own, and a running game keeps the bags
   of the characters who are online in memory. It prints each row it changed (no names) and the
-  command that undoes it. A second run changes nothing.
+  command that undoes it, once: keep the output. A second run changes nothing.
   """
   @spec swap_genesis_keys(:dry_run | :run) :: :ok | {:error, term()}
   def swap_genesis_keys(mode \\ :dry_run) when mode in [:dry_run, :run] do
@@ -243,6 +243,14 @@ defmodule BezgelorDb.Release do
 
     {:ok, result, _} =
       Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo -> BezgelorDb.GenesisKeys.undo(rows) end)
+
+    with {:ok, changes} <- result do
+      put_back = MapSet.new(changes, & &1.id)
+
+      for {id, _from, _to} <- rows,
+          id not in put_back,
+          do: IO.puts("item row #{id}: left alone (changed since)")
+    end
 
     print_key_swap(result, :undo)
   end

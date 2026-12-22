@@ -9825,7 +9825,9 @@ stated.
   reference (patch notes).
 - **An owned first Genesis Key becomes the later key of the owner's side** (Exile 83766, Dominion 83765, as quests
   10498 and 10499 give them), once, by a command the server's operator runs (`BezgelorDb.GenesisKeys`,
-  `Release.swap_genesis_keys/1`). Retail exchanged the keys too, but how it did so is not known. Status: designed.
+  `Release.swap_genesis_keys/1`). The patch notes only say the key "will be updated to a new version"; that this meant
+  the keys players owned is our reading. A key with steps done, or whose owner has no side or is below level 50 (the
+  later key's required level), stays as it is and is listed. Status: designed.
 - **The U-Craft vendbots also sell the reagents of tiers 1 to 5** (wiring,
   framework, composite and thread of every tier, items 81866-81885, and the
   catalysts 84010-84014), all twenty-five at every U-Craft vendbot (Creature2

@@ -14,8 +14,8 @@ defmodule BezgelorDb.GenesisKeysTest do
   @dominion 166
 
   # Race 1 is playable on both sides (Exile Human, Cassian).
-  defp owner(side) do
-    {_, character} = account_with_character(%{faction_id: side})
+  defp owner(side, level \\ 50) do
+    {_, character} = account_with_character(%{faction_id: side, level: level})
     character
   end
 
@@ -92,6 +92,24 @@ defmodule BezgelorDb.GenesisKeysTest do
     assert id == worked_on.id
     assert {:ok, [_, _, _]} = GenesisKeys.swap()
     assert row(worked_on).item_id == 42_223
+  end
+
+  test "a key whose owner is below the later key's level is left alone and reported" do
+    young = item!(owner(@exile, 49), 42_223)
+    assert %{left: [{id, :below_level_50}]} = GenesisKeys.plan()
+    assert id == young.id
+    assert {:ok, [_, _, _]} = GenesisKeys.swap()
+    assert row(young).item_id == 42_223
+  end
+
+  test "undo leaves alone, and names, a key with steps done since", c do
+    {:ok, changes} = GenesisKeys.swap()
+    Repo.update!(Ecto.Changeset.change(row(c.bag), imbuement_progress: 1))
+    rows = for x <- changes, do: {x.id, x.from, x.to}
+    out = capture_io(fn -> assert :ok = Release.undo_genesis_keys(rows) end)
+    assert out =~ "item row #{c.bag.id}: left alone"
+    assert row(c.bag).item_id == 83_766
+    assert row(c.bank).item_id == 42_223
   end
 
   test "undo puts the first keys back, and leaves alone a row that changed since", c do

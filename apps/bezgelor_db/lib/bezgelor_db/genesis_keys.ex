@@ -2,13 +2,15 @@ defmodule BezgelorDb.GenesisKeys do
   @moduledoc """
   Exchanges the first Genesis Keys (42222, 42223) for the later one, once, by the owner's side.
 
-  The four Elder Gem vendors sold the first keys, which the client marks as deprecated. Retail did the
-  same exchange: "The Genesis Key will be updated to a new version" (patch notes of 28 September 2015),
-  and took the key off those vendors on 30 March 2016.
+  The four Elder Gem vendors sold the first keys, which the client marks as deprecated. The patch notes
+  of 28 September 2015 say "The Genesis Key will be updated to a new version"; that this meant the keys
+  players owned is our reading, and the exchange is our design. The key left those vendors on 30 March
+  2016.
 
   Only the item id of a row changes: it stays the same row, with its owner, its place in the bags or
   the bank, its binding and everything else. A key with imbuement steps done is left alone and
-  reported (the later key has other steps), and so is one whose owner has no side.
+  reported (the later key has other steps), and so is one whose owner has no side or is below level 50,
+  which the later key asks for and the first ones do not.
 
   `BezgelorDb.Release.swap_genesis_keys/1` runs it from a release.
   """
@@ -23,6 +25,8 @@ defmodule BezgelorDb.GenesisKeys do
   @dominion 166
   # Quest2Reward: The Genesis Key 10498 (Exile) gives 83766, its twin 10499 (Dominion) 83765.
   @later_key %{@exile => 83_766, @dominion => 83_765}
+  # Item2.requiredLevel of both later keys.
+  @later_key_level 50
 
   @type change :: %{
           id: integer(),
@@ -41,7 +45,7 @@ defmodule BezgelorDb.GenesisKeys do
         on: c.id == i.character_id,
         where: i.item_id in @first_keys,
         order_by: i.id,
-        select: {i, c.faction_id}
+        select: {i, c.faction_id, c.level}
       )
       |> Repo.all()
       |> Enum.map(&planned/1)
@@ -50,10 +54,13 @@ defmodule BezgelorDb.GenesisKeys do
     %{changes: changes, left: left}
   end
 
-  defp planned({%{imbuement_progress: done} = item, _side}) when done not in [0, nil],
+  defp planned({%{imbuement_progress: done} = item, _side, _level}) when done not in [0, nil],
     do: {item.id, :steps_done}
 
-  defp planned({item, side}) when is_map_key(@later_key, side) do
+  defp planned({item, _side, level}) when level < @later_key_level,
+    do: {item.id, :below_level_50}
+
+  defp planned({item, side, _level}) when is_map_key(@later_key, side) do
     %{
       id: item.id,
       character_id: item.character_id,
@@ -63,7 +70,7 @@ defmodule BezgelorDb.GenesisKeys do
     }
   end
 
-  defp planned({item, _side}), do: {item.id, :no_side}
+  defp planned({item, _side, _level}), do: {item.id, :no_side}
 
   @doc "Exchange the keys: the changes made. A second run finds none left and changes nothing."
   @spec swap() :: {:ok, [change()]} | {:error, term()}
@@ -71,7 +78,7 @@ defmodule BezgelorDb.GenesisKeys do
 
   @doc """
   Undo `swap/0`: `done` is what it returned, as `{row id, from, to}` or its changes. A row that no
-  longer holds the key it was given is left alone.
+  longer holds the key it was given, or has steps done since, is left alone.
   """
   @spec undo([change() | {integer(), integer(), integer()}]) ::
           {:ok, [change()]} | {:error, term()}
@@ -88,6 +95,7 @@ defmodule BezgelorDb.GenesisKeys do
       for item <- Repo.all(from(i in InventoryItem, where: i.id in ^ids, order_by: i.id)),
           {now, before} = back[item.id],
           item.item_id == now,
+          item.imbuement_progress in [0, nil],
           before in @first_keys,
           do: %{
             id: item.id,
