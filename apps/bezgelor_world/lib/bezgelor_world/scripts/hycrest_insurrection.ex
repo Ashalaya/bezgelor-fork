@@ -238,6 +238,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer(:gold_clock, _data, ctx), do: lose(state(ctx), :gold_obj, "the 25 minutes are over")
   def on_timer({:stage, event, name}, _data, ctx), do: from_timer(state(ctx), event, name, ctx)
   def on_timer({:walk, id}, _data, ctx), do: walk_step(state(ctx), id, ctx)
+  def on_timer({:in_file, id, leg, move}, _data, ctx), do: in_file(state(ctx), id, leg, move)
   def on_timer({:reach, event}, _data, ctx), do: reached(state(ctx), event, ctx)
   def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
@@ -846,27 +847,39 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # -- walkers: the escorted and the following ---------------------------------------------------------------------------
 
-  # Move the group along the next stretch of its path; check back when it should be at the end of it.
+  # Move the group along the next stretch of its path; check back when it should be at the end of it. They go in
+  # single file, `@file_gap` m apart, behind the first of them: on one line at one speed they would walk inside
+  # each other. So each stops that much short of the one before, and sets out late if it stands too near to it.
+  @file_gap 1.4
+
   defp walk_leg(s, id, ctx) do
     w = s.walkers[id]
     points = Enum.at(w.path, w.leg)
-    ref = {:spawned, Stage.tag(w.group)}
+    walking = for guid <- Context.spawned(ctx, Stage.tag(w.group)), %{position: p} <- [Context.creature(ctx, guid)], do: {guid, p}
+    first = hd(points)
 
     from =
-      case Context.spawned(ctx, Stage.tag(w.group)) |> List.first() |> then(&(&1 && Context.creature(ctx, &1))) do
-        %{position: p} -> p
-        _ -> hd(points)
+      case walking do
+        [{_, p} | _] -> p
+        [] -> first
       end
 
-    length = [from | points] |> Enum.zip(points) |> Enum.map(fn {a, b} -> Context.distance(a, b) end) |> Enum.sum()
-
-    move =
-      case points do
-        [target] -> {:move_to, ref, target, w.speed}
-        _ -> {:move_path, ref, points, w.speed}
+    moves =
+      for {{guid, p}, n} <- Enum.with_index(walking) do
+        move = {:move_path, guid, Stage.short_of([from | points], n * @file_gap), w.speed}
+        late = n * @file_gap - (Context.distance(p, first) - Context.distance(from, first))
+        if late > 0.1, do: {:timer, {:in_file, id, w.leg, move}, trunc(late / w.speed * 1000)}, else: move
       end
 
-    {[move, {:timer, {:walk, id}, Stage.walk_ms(length, w.speed)}], s}
+    {moves ++ [{:timer, {:walk, id}, Stage.walk_ms(Stage.way_length([from | points]), w.speed)}], s}
+  end
+
+  # One who waited for the one before to be ahead sets out, unless the stage is over.
+  defp in_file(s, id, leg, move) do
+    case s.walkers[id] do
+      %{leg: ^leg} -> [move]
+      _ -> :ok
+    end
   end
 
   defp walk_step(s, id, ctx) do
