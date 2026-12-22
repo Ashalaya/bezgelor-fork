@@ -40,11 +40,15 @@ defmodule BezgelorWorld.Progress.KillZonesTest do
     instances =
       for %{"world_id" => world_id} = doc when is_integer(world_id) <- Instances.all(),
           id <- creature_ids(doc) do
-        {world_id, 0, CreatureProperties.faction(id) || 0}
+        {world_id, boss_zone(doc), CreatureProperties.faction(id) || 0}
       end
 
     Enum.uniq(open ++ instances)
   end
+
+  # A world boss is fought in the open world: its data names its WorldZone, and that zone's parents.
+  defp boss_zone(%{"kind" => "world_boss", "zone_ids" => [zone_id | _]}), do: zone_id
+  defp boss_zone(_instance), do: 0
 
   # The creature ids anywhere in an instance's data: `creature_id: 1`, `{normal, veteran}` or a list.
   defp creature_ids(%{} = map) do
@@ -122,7 +126,8 @@ defmodule BezgelorWorld.Progress.KillZonesTest do
     } do
       unpaid =
         for {name, %{factions: [_ | _] = factions}} <- places,
-            # (nothing is placed on the Halon Ring yet)
+            # (none of the Halon Ring's pirates is placed yet; its record says so, and the test above
+            # fails when one is)
             name != "Halon Ring",
             paid =
               Enum.flat_map(Map.keys(@sides), fn side ->
@@ -140,9 +145,9 @@ defmodule BezgelorWorld.Progress.KillZonesTest do
     quest_factions =
       for quest <- Store.list(:quests),
           %{factions: [_ | _], world_zone_ids: [_ | _], name: name} <- [
-            KillZones.place(nil, quest[:worldZoneId])
+            KillZones.place(nil, quest.worldZoneId)
           ],
-          {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest[:ID])],
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest.id)],
           {faction, _} <- BezgelorWorld.Quest.Info.reward_reputations(info),
           reduce: %{} do
         acc -> Map.update(acc, name, MapSet.new([faction]), &MapSet.put(&1, faction))
@@ -150,6 +155,7 @@ defmodule BezgelorWorld.Progress.KillZonesTest do
 
     for %{factions: [_ | _] = factions, world_zone_ids: [_ | _], name: name} <-
           Store.list_kill_reputation_places(),
+        # (no quest's WorldZone lies in the Halon Ring)
         name != "Halon Ring" do
       assert MapSet.subset?(MapSet.new(factions), Map.get(quest_factions, name, MapSet.new())),
              "#{name}: #{inspect(factions)}"

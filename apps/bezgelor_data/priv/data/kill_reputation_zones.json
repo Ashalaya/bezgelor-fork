@@ -124,11 +124,14 @@
   {
    "name": "Halon Ring",
    "world_zone_ids": [866],
-   "world_ids": [],
+   "world_ids": [1068],
    "factions": [912, 924],
    "provenance": "reference",
-   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 58 and 59 (the Borellian Cluster) name Deadman's Emporium (912 Exile, 924 Dominion).",
-   "without": {}
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 58 and 59 (the Borellian Cluster) name Deadman's Emporium (912 Exile, 924 Dominion). World 1068 is the Halon Ring: every WorldLocation2 of it that has a WorldZone lies under 866.",
+   "without": {
+    "exile": "Deadman's Emporium (912, 924) counts the ring's pirates as enemies (factions 738, 966, 1375, 1376 and 1378), and none of them is placed yet. The one fight there, Sulak the Xenophage (978, the Strain), is no enemy of it.",
+    "dominion": "Deadman's Emporium (912, 924) counts the ring's pirates as enemies (factions 738, 966, 1375, 1376 and 1378), and none of them is placed yet. The one fight there, Sulak the Xenophage (978, the Strain), is no enemy of it."
+   }
   },
   {
    "name": "Redmoon Terror",

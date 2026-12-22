@@ -14453,7 +14453,9 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   they belong to. The regions are smaller than the zones: here the whole zone pays (designed). A sub-zone pays
   what its zone pays. The zone of a kill is the one the creature was spawned in, else the killer's. Capitals,
   starting areas and the zones whose own reputation counts no creature as an enemy (Blighthaven, The Defile,
-  Northern Wastes, Crimson Badlands, Star-Comm Basin, Murkmire) pay nothing; the file gives each reason, and
+  Northern Wastes, Crimson Badlands, Star-Comm Basin, Murkmire) pay nothing. The Halon Ring pays nothing for
+  now: its Deadman's Emporium counts the ring's pirates as enemies, and none is placed yet; Sulak, of the Strain,
+  is not one. The file gives each reason, and
   `KillZonesTest` fails for a place whose creatures would pay and that has none. Status: reference for the
   open-world zones and Redmoon Terror, derived for the other instances.
 - **Reputation levels use the client's ladder** (read from the client:
