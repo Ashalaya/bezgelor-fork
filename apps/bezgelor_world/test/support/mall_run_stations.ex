@@ -264,6 +264,37 @@ defmodule BezgelorWorld.MallRunStations do
     for [first | _] <- running(zone).run.sequence, first in finished, do: first
   end
 
+  @doc """
+  Waits until the player's test connection has handed over everything the zone has sent it, and drops
+  those packets (each accepted by the client). The connection has the client's parser read every packet
+  before it passes it on, so after a station that sends many (the Doorbuster's gifts, the Shop's) it runs
+  seconds behind the zone, and a moment without a packet (`collect_packets/1`) does not mean that it has
+  caught up. A marker sent behind the zone's packets does.
+  """
+  def caught_up(zone, player, ms \\ 60_000) do
+    {world_id, instance_id} = zone
+
+    # The zone answers after what the test asked of it before, so those packets are ahead of the marker.
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    marker = {:caught_up, make_ref()}
+    send(state.player_info[player].connection, marker)
+    await_marker(marker, System.monotonic_time(:millisecond) + ms)
+  end
+
+  defp await_marker(marker, deadline) do
+    receive do
+      {:connection_message, ^marker} ->
+        :ok
+
+      {:sent, opcode, _data, verdict} ->
+        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+        await_marker(marker, deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) ->
+        flunk("the test's connection is still behind the zone")
+    end
+  end
+
   @doc "Plays station `id` to a win in `zone`."
   def win(zone, id, player, others \\ []) do
     check!()

@@ -228,7 +228,7 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
   defp leave_by_portal(zone, player) do
     [portal] = creatures_of(zone, @exit_portal, {0.0, 0.0, 0.0}, 100_000.0)
     move(zone, player, portal.entity.position)
-    collect_packets(200)
+    Stations.caught_up(zone, player)
     Instance.activate_unit(zone, player, portal.entity.guid, :cast, 7)
     assert through?(player, zone, portal.entity.guid, 10), "the portal let nobody out"
     assert {:ok, _entity} = Instance.leave(zone, player)
