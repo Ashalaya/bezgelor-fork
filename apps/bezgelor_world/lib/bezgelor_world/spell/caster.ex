@@ -64,6 +64,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:schedule_recharge, delay_ms, spell4_base_id, recharge_ref}` - call `recharge/4`
       after the delay if this is still the current timer
     * `{:modify_vital, guid, vital, delta}` - change a player's class resource
+    * `{:vital_share, guid, vital, share}` - change a player's health, shield or class
+      resource by a share of its maximum (0.04: 4%)
     * `{:heal, guid, amount}` - restore a player's health
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
@@ -425,6 +427,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:damage, non_neg_integer(), non_neg_integer(), source()}
           | {:node_refused, non_neg_integer(), non_neg_integer(), atom()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
+          | {:vital_share, non_neg_integer(), non_neg_integer(), float()}
           | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:schedule_queued, non_neg_integer(), channel()}
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
@@ -5825,7 +5828,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {targets, actions, proxies}
   end
 
-  # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed).
+  # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed), or by a share of
+  # its maximum (dataBits05, `Vital.max_share/1`).
   # The zone applies it (players only) and tells the client the new value.
   defp apply_effect(
          @effect_vital_modifier,
@@ -5842,9 +5846,7 @@ defmodule BezgelorWorld.Spell.Caster do
     info = %{entry: effect, effect_unique_id: effect_id}
     targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
-    action =
-      {:modify_vital, t.unit.guid, Map.get(effect, :dataBits00, 0),
-       Vital.signed(Map.get(effect, :dataBits01, 0)) * vital_modifier_stacks(effect, caster)}
+    action = vital_change(t.unit.guid, effect, vital_modifier_stacks(effect, caster))
 
     {targets, actions ++ [action], proxies}
   end
@@ -6014,6 +6016,15 @@ defmodule BezgelorWorld.Spell.Caster do
         else: track_health(targets, victim.guid, Map.get(info, :damage))
 
     {targets, actions ++ new_actions, proxies}
+  end
+
+  defp vital_change(guid, effect, stacks) do
+    vital = Map.get(effect, :dataBits00, 0)
+
+    case Vital.max_share(effect) do
+      nil -> {:modify_vital, guid, vital, Vital.signed(Map.get(effect, :dataBits01, 0)) * stacks}
+      share -> {:vital_share, guid, vital, share}
+    end
   end
 
   # Rage's 250 ms child drains 5 Kinetic Energy for each current stack.
@@ -6954,12 +6965,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def periodic_tick(%{periodic: %{kind: :vital, effect: effect}}, victim, _opts) do
-    if Map.get(victim, :alive?, true),
-      do: [
-        {:modify_vital, victim.guid, Map.get(effect, :dataBits00, 0),
-         Vital.signed(Map.get(effect, :dataBits01, 0))}
-      ],
-      else: []
+    if Map.get(victim, :alive?, true), do: [vital_change(victim.guid, effect, 1)], else: []
   end
 
   def periodic_tick(%{periodic: %{kind: :heal_shield} = p} = aura, victim, opts) do
