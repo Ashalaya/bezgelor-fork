@@ -7304,6 +7304,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   41336, 53655, 53656, 53715, 53716, 53725, 53726, 53849, 53851, 56166, 75865);
   and receivers with no receiver location (13800, 24982, 25202, 26205, 31271,
   46666, 50949, 56166, 57071, 57078, 71301, 71302). Status: basis none.
+- **A quest no creature receives gets no placed giver** (#3001). "Torine Battlecall" (6558, Wilderrun) is handed in
+  over the datachron (Quest2 flag 0x8), but no Creature2 row has it in `questIdReceive` and no CommunicatorMessages
+  row delivers it. The client takes the contact it offers to call from those rows (`Quest:GetContactInfo`
+  0x140663eb0, `CommunicatorLib.CallContact` 0x14043c700), so it shows no call button and the quest can't be handed
+  in. Its step's unit, the Torine Pumera Relic 29736, is also offered only while another quest's step is open
+  ("Pumera Tamers" 6173 or 6374, prerequisite 10723). Jabbithole's quest lists have 83 of the 84 titled Wilderrun
+  quests; this is the one they lack. Its giver 29929 was never captured and stood only by the rule for givers, so the
+  tool lists it `unplaced` now (`tools/designed_spawns/generate.py`). It was the only placed giver of such a quest; two
+  more quests with a giver and no receiver (4549, 4550) were unplaced already. A player who holds 6558 can abandon it.
+  Status: derived.
 - **Placed givers offer their quests**, so the tool repeats until nothing new
   is placed (a placed Safety Avatar offers "A Taste of Augmentation", whose
   receiver is placed in turn). Status: designed.
