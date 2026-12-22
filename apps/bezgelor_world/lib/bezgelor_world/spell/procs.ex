@@ -451,7 +451,8 @@ defmodule BezgelorWorld.Spell.Procs do
     # Engineer, Shrapnel Rounds: "Landing a hit will deal an additional 100% damage every ?s for 6s to
     # the target ... Can only occur every 6000s" (row 98456, direct hits: group 333)
     43_095,
-    # Esper, Inspirational Charge: "Landing a Finisher grants an Empower" (row 138268, finishers: group 236)
+    # Esper, Inspirational Charge: "Landing a Finisher grants an Empower" (row 138268, finishers: group
+    # 236), the shorter Telekinetic Strike and Mind Over Body of 57753 (Spell.SpellModification)
     57_747,
     # Esper, Duelist: "Landing a hit with an Assault Finisher has a 50% chance to grant an Empower"
     # (row 138315, assault finishers: group 252)
@@ -589,8 +590,10 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # These always-present passives expose only selected rows (Zone.SpecHooks).
   # The Medic's Dual Shock and Stalker's Decimate rows are gated separately by effect.
+  # The Engineer's On Start takes trigger 12 for its one row, Mortar Strike's tier 5 (200684: a direct
+  # hit of group 567 grants "Next Mortar Strike is free", 77119).
   @only_triggers %{
-    58_450 => [@dealt_multi_hit, @glanced],
+    58_450 => [@dealt_multi_hit, @glanced, @dealt_damage],
     @medic_start => [@dealt_multi_hit, @spell_landed],
     69_704 => [@dealt_crit],
     # Tactician also carries a dash row (227048, "Delay Proxy Tactician Buff"); its tooltip
@@ -643,6 +646,11 @@ defmodule BezgelorWorld.Spell.Procs do
   # combat). Their rows (except Volatility Rising's, which checks 57404 is not on) do not check that the
   # buff is already on, so a buff already on, or one its persistence would take off at once, is not cast
   # again (`worth_casting?/6`).
+  #
+  # And the class tier rows whose buffs are ModifySpell rows (Spell.SpellModification): the Engineer's On
+  # Start (58450) puts "Bio Shell is now instant" (69557, row 174680) and "Ricochet is now instant" (70521,
+  # row 179192) on at tier 5 between 30 and 70 Volatility, the Esper's (75261) "Pyrokinetic Flame is now
+  # instant" (78231, row 205153) at 3 Psi Points.
   @volatility_rows [98_635, 98_755, 136_686, 137_100]
   @vital_changed_rows @volatility_rows ++ [
     210_339,
@@ -657,7 +665,10 @@ defmodule BezgelorWorld.Spell.Procs do
     147_855,
     147_856,
     147_232,
-    147_235
+    147_235,
+    174_680,
+    179_192,
+    205_153
   ]
 
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct

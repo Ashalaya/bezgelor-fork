@@ -437,6 +437,34 @@ Within each area the most gameplay-relevant entries come first.
   rectangle 5 to 62.5 m behind; Earthen Wave 77707, its 8 m tiles every 8 m inside its 48 m
   strip; 9 of 12 such spells exactly, the other 3 within 2 m). Where: `spell/linear_proxy.ex`,
   `spell/caster.ex`. Status: designed.
+- **ModifySpell** (Spell4Effects type 55) through `Spell4Modification`, as the client applies it
+  (WildStar64.exe 1.7.8.16042: selection 0x1405da6b0, dataBits00 a Spell4Base or else dataBits01 a
+  spell group; the player's rows per Spell4, ordered by parameter, priority and type, 0x1403fcb30;
+  the rebuild 0x1403d4210 and each row's delta 0x1403d6d70). Per priority the deltas of its rows,
+  each against the value the priority starts from, are added; a type 2 row bounds their sum.
+  Type 0 `(data00 - 1) x base + data01`, only down and not below data02 with data03 set, only up
+  and not above data02 without; type 1 the same with `(data00 - 1) x current`, bound data01 and
+  flag data02; type 3 data00. Parameters read: 0 cast time, 3 cooldown, 8 and 9 the innate costs.
+  Our choices: a stacked aura counts once per stack (Neutralize's tooltip, "for each stack"; the
+  client's own count per stack is not established), the results are rounded to whole numbers,
+  and only the rows checked against a tooltip that names their Spell4Modification row run
+  (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854 and Unfair Advantage (865),
+  the Spellslinger's AMP 277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
+  now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
+  57747's Empower, each with its On Start or AMP proc row enabled in `spell/procs.ex` and its rank
+  gate read in `spell/prerequisite.ex`). "Next Mortar Strike is free" lasts its 5 s: no row
+  removes it when Mortar Strike is cast. Nano Field's and Barrier's rows keep their own handling.
+  ModifySpellEffect (type 56) through `Spell4EffectModification` folds the same way (delta
+  0x1403d6f20, rebuild 0x1403d4910) on the effect rows its row selects (0x1405d8ea1: dataBits00 an
+  effect row or dataBits01 an effect group, every modification row; with dataBits04 set, dataBits02
+  a Spell4Base or dataBits03 a spell group, the modification rows of each effect's type);
+  parameters read: 4 the duration, 6 to 15 dataBits00 to 09, read as SpellEffectType says. A
+  further stack folds after the ones before it, so a row's bound holds for the stacks together
+  (our choice). Verified rows: Void Touch's buff, Combat Tactics, Can't Stop, Won't Stop and
+  Smackdown's tier 8 Kinetic Energy drain cut, the Engineer's Hardened Armor, Provocation Boost
+  and Empowered Eradication, the Electro-Drill, Atomic Slash and Mind Burst Empowers. Where:
+  `spell/spell_modification.ex`, `spell/vital.ex`, `spell/caster.ex`. Status: designed (the
+  formula is the client's; the row list and the rounding are ours).
 - **ModifySpellCooldown** modes and selectors, as the client applies the effect
   (WildStar64.exe 1.7.8.16042: factory 0x140718120 case 0x49, init 0x1405d9850
   copying dataBits00-03, apply 0x1405d9930 -> 0x14046b7f0 -> 0x14046b920; the
@@ -3640,6 +3668,9 @@ table or NF data has drop rates) and **to tune**.
   on not having the Stance Dancer AMP 59092) is a stance-switch dump, not a
   decay. Where: `spell/vital.ex` `@decay_delay_ms`, `@decay_rate`,
   `@decaying_classes`. Status: designed, to tune.
+- **Neutralize casts its Suit Power cost debuff (Spell4 58664)** when it executes: its
+  tooltip says each use raises the Suit Power cost by 5 for 8 s and stacks, but no row of
+  Neutralize casts the debuff. Where: `spell/designed_links.ex` `@links`. Status: designed.
 - **Pulse Blast casts "Add 15 Volatility" (Spell4 42148)** when its last phase
   executes. The tooltip names it but no table links it. Where:
   `spell/designed_links.ex` `@links`. Status: designed.

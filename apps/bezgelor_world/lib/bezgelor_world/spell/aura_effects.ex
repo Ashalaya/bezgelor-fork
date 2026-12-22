@@ -27,6 +27,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       06 a condition on the proc's target, 07 and 08 the spells that set it off,
       09 a condition on the holder); see `BezgelorWorld.Spell.Procs`.
     * ModifyInterruptArmor (52): `interrupt_armor` dataBits00 points.
+    * ModifySpell (55), the verified rows only, on the caster: `spell_mod` (the row), which changes
+      the cast time, cooldown and costs of the spells it selects (`Spell.SpellModification`).
+      ModifySpellEffect (56) the same way, for the duration and dataBits of the effect rows it selects.
     * ModifySpellCooldown (73): `cooldown_mod` changes matching personal and
       shared cooldowns as they start, as well as updating running timers on application.
     * SpellEffectImmunity (79): `effect_immunity` dataBits00, the SpellEffectType the
@@ -98,7 +101,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModifications}
+  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModification}
   alias BezgelorWorld.Spell.ThreatControl
 
   @effect_vital_modifier 0x01
@@ -124,6 +127,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_spell_immunity 0x20
   @effect_spell_dispel 0x35
   @effect_modify_spell 0x37
+  @effect_modify_spell_effect 0x38
   @effect_shield_overload 0x40
   @effect_facility_modification 0x47
   @effect_spell_force_remove 0x50
@@ -226,9 +230,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect),
     do: lasting?(effect)
 
-  # The ModifySpell rows whose numbers a tooltip prints (Spell.SpellModifications).
-  def handles?(%{effectType: @effect_modify_spell} = effect),
-    do: lasting?(effect) and SpellModifications.handles?(effect)
+  # The verified ModifySpell rows (Spell.SpellModification): they change other spells while they last.
+  def handles?(%{effectType: @effect_modify_spell, id: id} = effect) when is_integer(id),
+    do: lasting?(effect) and SpellModification.row?(id)
+
+  def handles?(%{effectType: @effect_modify_spell_effect, id: id} = effect) when is_integer(id),
+    do: lasting?(effect) and SpellModification.row?(id)
 
   # The verified class rows apply a timed shield disable, not a shield drain.
   def handles?(%{effectType: @effect_shield_overload, id: id, durationTime: duration})
@@ -539,11 +546,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
   end
 
-  defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
-    extra =
-      if SpellModifications.handles?(effect),
-        do: %{spell_mod: SpellModifications.from_effect(effect)},
-        else: %{}
+  defp run(type, effect, effect_id, t, i, spell4, caster, acc)
+       when type in [@effect_modify_spell, @effect_modify_spell_effect] do
+    extra = if SpellModification.row?(effect), do: %{spell_mod: effect.id}, else: %{}
 
     if t.unit.guid == caster.guid,
       do: lasting(effect, effect_id, t, i, spell4, caster, acc, extra),

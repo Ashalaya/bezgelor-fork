@@ -137,7 +137,6 @@ defmodule BezgelorWorld.Zone.Instance do
     FieldUnit,
     PlayerProperties,
     Procs,
-    SpellModifications,
     SupportEffects,
     ThreatControl,
     Unit,
@@ -8906,7 +8905,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
-    |> Map.put(:spell_mod_auras, SpellModifications.auras(active_own))
     # The cast under way, for prerequisite type 191 (0: none).
     |> Map.put(:casting_spell4_id, Caster.casting_spell4_id(info[:caster]))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
@@ -8919,6 +8917,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:personal_mods, Auras.personal_mods(own_auras))
     |> Map.put(:cooldown_mods, Auras.cooldown_mods(own_auras))
+    # Its ModifySpell auras: other spells' cast time, cooldown and costs (Spell.SpellModification).
+    |> Map.put(:spell_mods, BezgelorWorld.Spell.SpellModification.auras(active_own))
     |> Map.put(:aura_caster_stacks, caster_stacks)
     |> Map.put(:cc_states, Auras.cc_states(Map.get(info, :auras, %{}), at))
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
