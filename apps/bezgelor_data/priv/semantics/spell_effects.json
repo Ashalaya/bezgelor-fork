@@ -6370,6 +6370,12 @@
           "ids": [34573],
           "issue": "#949",
           "reason": "Watcher's Warning's Horn of Heralding (6629, Spell4 34573) pulses ten times and its Buzzbing proxy (35485) credits challenge 480 once per Dazeroot per channel, which the row's own data (a periodic Proxy) cannot say: the units a channel already hit are spared on its later pulses, keyed to this spell's id."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/mental_boon.ex",
+          "match": "@area_rows",
+          "issue": "#2911",
+          "reason": "Mental Boon's 45 area rows (76609, 76778 to 76781, 133538 to 133577) have no tickTime and their spell in dataBits01 alone; the tooltip and the spells' labels settle what they cast. 136 other rows have that shape, and a rule for all of them would need evidence for theirs."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
