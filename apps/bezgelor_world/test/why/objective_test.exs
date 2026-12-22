@@ -81,11 +81,12 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert counts =~ "Talking to Assistant Jr. Field Marketing Agent starts them" == (holdout.quest_id == 7166),
              holdout.name
 
-      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
+      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles, and nothing for "Terminated!")
       place =
         case holdout.objective_id do
           6751 -> "at Exo-Lab Door Control Console 1."
           6852 -> "at Exo-Lab Door Control Console 2."
+          8494 -> "at Eldan Power Controller."
           _ -> "at the place marked on your map."
         end
 

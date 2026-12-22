@@ -855,6 +855,47 @@
    "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 39] - Finishing the Focus of Air (2014), https://www.youtube.com/watch?v=wnkfPYwQB28&t=1250 (20:50 to 22:30), read at 1 to 2 frames a second: using the Crimson Legion Battle Flag (\"Replace\") starts it; the window's clock runs from 1:30 (PathSoldierEvent 107, Timed) and it ends in \"VICTORY! You defended yourself for 1:30\"; six waves, each \"Incoming!\" half a second to a few seconds after the last attacker of the wave before died: a Crimson Conscript (21811) and a Crimson Ensign of 3.1k (21810); a Conscript and a Crimson Cavalier; a Conscript, a Cavalier and a Crimson Ensign of 4k (22236), twice; then the first two again. The Cavalier is 22235, which has the model of the Ensign 21810, as the recording shows, not 22233 (another model); all are of TargetGroup 3760, which no objective names. The attackers' points are the rows of WorldLocation2 next to the step's marker 16027 that no other table names, 16028, 16029 and 16030, 20 to 27 m west of the flag; on the recording's minimap the attackers come from the west and north-west. Which point each attacker takes and the pause of 2 s (the recording: 0.5 to 3.5 s, read at 1 s) are our choice. The recording shows a green ring round the player near the flag (21:03 to 21:07); the record's ring is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", as at the other quest holdouts."
   },
   {
+   "objective_id": 8494,
+   "quest_id": 5696,
+   "name": "Terminated!",
+   "world": 22,
+   "place": [-4850.4, -1200.8, -1846.3],
+   "start": {
+    "on": "use",
+    "creature_id": 24931
+   },
+   "ring": 16585,
+   "clear_pause_ms": 8000,
+   "points": {
+    "18480": [-4902.8, -1200.4, -1863.1],
+    "18481": [-4827.8, -1200.0, -1877.8],
+    "18482": [-4862.9, -1200.0, -1817.8],
+    "18483": [-4822.7, -1200.0, -1816.9],
+    "18484": [-4861.6, -1200.0, -1895.4],
+    "18498": [-4831.0, -1200.8, -1862.9],
+    "18499": [-4904.4, -1200.0, -1880.6],
+    "18500": [-4828.9, -1200.0, -1837.2],
+    "18501": [-4873.0, -1200.8, -1839.1],
+    "18502": [-4878.2, -1200.8, -1888.1]
+   },
+   "waves": [
+    {
+     "one_of": ["18480", "18481", "18482", "18483", "18484", "18498", "18499", "18500", "18501", "18502"],
+     "spawns": [[24232, 4]]
+    }
+   ],
+   "field_provenance": {
+    "place": "derived",
+    "start": "reference",
+    "waves": "derived",
+    "points": "guess",
+    "clear_pause_ms": "reference",
+    "ring": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest in the beta, PrimevalWolf, WildStar Beta - Part 26: Exo-Lab 79 (2014-05-19), https://www.youtube.com/watch?v=34LijLN-4-A&t=1405 (23:25 to 25:30), read at 4 frames a second: using the Eldan Power Controller starts it; the window's clock runs from 2:00 (PathSoldierEvent 172, Timed) and it ends in \"VICTORY! You defended yourself for 2:00\"; nine waves of four Hillscourge Pests of level 9 with 1.1k health, the next one 7.75 to 8.5 s after the last attacker of the wave before died, eight times. The Pest is 24232, \"D1M Terminite Horde - Deradune - Tract 2 - Terminite Area Q5695 Holdout\" (5695 is the quest before this one; no other holdout is there). On the minimap all four of a wave come from one place, each time near a row of WorldLocation2 round the controller that no table names: 18501, 18499, 18499, 18502, 18484, 18500, 18501, 18481, 18480. The points are those seven and the three others of the same two runs of ids (18480 to 18484, 18498 to 18502). That the point is drawn is read from the order, which repeats one, and from the defence another player started in the same recording (13:17 to 14:08), whose waves came in another order; that the three not seen are in the draw is our choice (a recording with a wave from one of them would settle it for that one). The place is the captured \"Q4694 Flag Unit\" 41162, 1 m from WorldLocation2 18489 (radius 40 m); the step has no marker. The recording shows the plates of the ring on the floor while it runs (Creature2 16585, as in \"Ravenous Dusk\")."
+  },
+  {
    "objective_id": 17859,
    "quest_id": 9183,
    "name": "Brawn and Brains, the fourth pillar",

@@ -1265,7 +1265,18 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@kept_when_used",
+     "ids": [
+      24931,
+      24934
+     ],
+     "issue": "#1479",
+     "reason": "The two consoles of Terminated! (5696) stay in view once used, as the recording of the quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+    }
+   ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
    "coverage": "an :activate of creature `data` matches"
   },
@@ -1723,7 +1734,7 @@
      "counter_evidence": []
     },
     {
-     "statement": "An event is run for the quest when it has a definition and is open-world, or instanced in a world the quest is done in (worlds of its markers and receiver); otherwise a marker-less objective pairs with the step before",
+     "statement": "An event is run for the quest when it has a definition and is open-world, or instanced in a world the quest is done in (worlds of its markers and receiver); otherwise a marker-less objective pairs with the step before, unless it is a holdout the server runs (BezgelorData.QuestHoldouts)",
      "confidence": "medium",
      "evidence": [
       "151 CompleteEvent objectives in Quest2: 24 name a defined event, 23 of them with a marker (20 of those name an instanced event of another world: the run, not a walk to the entrance, completes them) and 1 without (Primal Extraction 6995, event 338 of world 1323, quest done in world 51)",

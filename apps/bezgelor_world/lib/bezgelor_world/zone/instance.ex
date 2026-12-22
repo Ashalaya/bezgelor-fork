@@ -11813,8 +11813,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # for "Collect Cargo Crates" (4431), goes.
   # Marauder Cages stay in view because the client animates them from the quest checklist.
   # A unit a quest step scans stays too: the client draws it done by its bit (the powered-up Eldan
-  # Pylon 63094, `Quest.ScanSteps`).
-  # So does the switch of a pad (`PortalPads.switch?/2`: the Exit Teleporter Panel of "Blinding Light").
+  # Pylon 63094, `Quest.ScanSteps`). So do the two consoles of "Terminated!" (`PlayerQuests.kept_when_used?/1`)
+  # and the switch of a pad (`PortalPads.switch?/2`: the Exit Teleporter Panel of "Blinding Light").
   # A discovery indicator the player uncovered is spent for them for its hour (Zone.Discoveries),
   # whatever its quests.
   defp unit_done?(state, guid, unit_id, creature_id),
@@ -11834,6 +11834,7 @@ defmodule BezgelorWorld.Zone.Instance do
       used? and not usable? and
         not TremorRidgeCages.cage?(state.zone_id, creature_id) and
         not ScanSteps.unit?(creature_id) and
+        not PlayerQuests.kept_when_used?(creature_id) and
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and

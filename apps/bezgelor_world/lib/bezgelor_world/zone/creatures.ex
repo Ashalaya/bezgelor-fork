@@ -356,7 +356,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Other object-only types (portals) have models of their own and stay unspawned.
   # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
   # with a captured path, BezgelorWorld.Zone.Platforms), except the
-  # open-state props (`@open_state_props`) and the exit pads (`@exit_pads`).
+  # open-state props (`@open_state_props`), the exit pads (`@exit_pads`) and the ones that stand still
+  # (`@standing_platforms`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -448,6 +449,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 33884 "Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop", the one Platform among the captures that
   # `objective_teleports.json` names as an exit. Unspawned, the pad would neither light nor move anyone.
   @exit_pads [33_884]
+  # Platform units that stand still where the capture has them, with no path and no map prop of their own: the Eldan
+  # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
+  # "Terminated!" (5696) stands on in a recording of the quest.
+  @standing_platforms [33_300]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
@@ -521,7 +526,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
   defp portal_door?(_), do: false
 
-  defp placed_platform?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props or id in @exit_pads
+  defp placed_platform?(%{entity_type: @platform, creature_id: id}),
+    do: id in @open_state_props or id in @exit_pads or id in @standing_platforms
+
   defp placed_platform?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
