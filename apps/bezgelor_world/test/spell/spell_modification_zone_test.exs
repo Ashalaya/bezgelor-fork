@@ -56,3 +56,77 @@ defmodule BezgelorWorld.Spell.SpellModificationZoneTest do
     eventually(fn -> stacks(ctx) == 2 end, 2_000, "the second Neutralize added no stack")
   end
 end
+
+defmodule BezgelorWorld.Spell.TierBuffDrainZoneTest do
+  @moduledoc """
+  The Engineer's "Bio Shell is now instant" (69557), which the On Start passive (58450, row 174680, trigger 87)
+  puts on between 30 and 70 Volatility with Bio Shell at tier 5 on the bar. Out of combat Volatility drains
+  without a spell; the buff comes on when the drain brings it into the range, as the Volatility AMPs' buffs do.
+  """
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.CombatCase
+
+  alias BezgelorDb.ActionSets
+  alias BezgelorWorld.Ability.Persistence
+  alias BezgelorWorld.Zone.Instance
+
+  @engineer 2
+  @bio_shell 25_538
+  @on_start 58_450
+  @instant 69_557
+  @volatility 6
+
+  setup do
+    {zone, _world_id} = start_zone()
+    {:ok, zone: zone}
+  end
+
+  defp info(zone, guid), do: zone_state(zone).player_info[guid]
+
+  defp has?(zone, guid, spell4_id),
+    do: Enum.any?(Map.values(info(zone, guid).auras), &(&1.spell4_id == spell4_id))
+
+  # An Engineer out of combat with Bio Shell at `tier`, at 80 Volatility that no spell gave.
+  defp draining(zone, id, tier) do
+    set = %{ActionSets.empty_set() | slots: %{0 => @bio_shell}, tiers: %{@bio_shell => tier}}
+    :ok = Persistence.save(id, %{ActionSets.new_state() | sets: %{0 => set, 1 => set}})
+    on_exit(fn -> Persistence.reset(id) end)
+    guid = enter_player(zone, id, class: @engineer, level: 50)
+    eventually(fn -> has?(zone, guid, @on_start) end, 5_000, "the On Start passive never came on")
+
+    {world_id, instance} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      put_in(state, [:player_info, guid, :vitals, @volatility], 80.0)
+    end)
+
+    refute has?(zone, guid, @instant)
+    guid
+  end
+
+  test "Volatility draining to 70 puts the buff on at tier 5", %{zone: zone} do
+    guid = draining(zone, 88_101, 5)
+
+    eventually(
+      fn -> has?(zone, guid, @instant) end,
+      8_000,
+      "no buff #{@instant} while the Volatility drained from 80"
+    )
+
+    assert info(zone, guid).vitals[@volatility] < 71
+  end
+
+  test "not at tier 4", %{zone: zone} do
+    guid = draining(zone, 88_102, 4)
+
+    eventually(
+      fn ->
+        refute has?(zone, guid, @instant)
+        info(zone, guid).vitals[@volatility] < 30
+      end,
+      12_000,
+      "the Volatility did not drain below 30"
+    )
+  end
+end
