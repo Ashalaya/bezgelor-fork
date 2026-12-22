@@ -15,6 +15,9 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
   # The capital and the map its plugs are cut from.
   @maps %{51 => "Map\\Eastern51Plugs", 22 => "Map\\Western22Plugs"}
 
+  # Metres a listed place may lie outside its district: props hang that far over a neighbour that stays bare.
+  @overhang 16
+
   @good %{
     "world_id" => 51,
     "socket_id" => 1976,
@@ -110,7 +113,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
     assert rows != []
 
-    for %{socket_id: socket, world_id: world, flags: flags, area: {x0, z0, x1, z1}} <- rows do
+    for %{socket_id: socket, world_id: world, flags: flags, area: area} <- rows do
       assert %{flags: ^flags, places: places} = spots.sockets[socket],
              "socket #{socket} has no list for flags #{flags}"
 
@@ -119,11 +122,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
       for {{ix, iz}, bands} <- places, {low, high, {x, y, z} = target} <- bands do
         assert low < high
 
-        # A prop may hang over its district's edge (14 m at most in the list): not farther.
-        {cx, cz} = {(ix + 0.5) * spots.cell, (iz + 0.5) * spots.cell}
-
-        assert cx > x0 - 20 and cx < x1 + 20 and cz > z0 - 20 and cz < z1 + 20,
-               "socket #{socket}: the place at #{cx}, #{cz} is not in its district"
+        assert near_district?({ix, iz}, spots.cell, area),
+               "socket #{socket}: the place at #{ix * spots.cell}, #{iz * spots.cell} is more than #{@overhang} m outside #{inspect(area)}"
 
         # All of a city's plugs are there together, so a free spot is free of every one of them.
         cell = {floor(x / spots.cell), floor(z / spots.cell)}
@@ -138,6 +138,17 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
                "socket #{socket}: #{inspect(target)} is itself a listed place of #{inspect(other)}"
       end
     end
+  end
+
+  test "a listed place may lie #{@overhang} m outside its district, on every side, and no farther" do
+    # Cells of 2 m; the district is x 0..100, z 0..200.
+    area = {0, 0, 100, 200}
+
+    for cell <- [{-9, 50}, {58, 50}, {25, -9}, {25, 108}],
+        do: assert(near_district?(cell, 2, area), inspect(cell))
+
+    for cell <- [{-10, 50}, {59, 50}, {25, -10}, {25, 109}],
+        do: refute(near_district?(cell, 2, area), inspect(cell))
   end
 
   test "a unit in the way: moved, gone, or the row is refused" do
@@ -227,5 +238,11 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
       cut = binary_part(payload, 0, byte_size(payload) - 1)
       assert {:error, _} = ClientOracle.accepts?(opcode, cut)
     end
+  end
+
+  # Is the cell's nearest edge within `@overhang` of the district?
+  defp near_district?({ix, iz}, size, {x0, z0, x1, z1}) do
+    (ix + 1) * size >= x0 - @overhang and ix * size <= x1 + @overhang and
+      (iz + 1) * size >= z0 - @overhang and iz * size <= z1 + @overhang
   end
 end
