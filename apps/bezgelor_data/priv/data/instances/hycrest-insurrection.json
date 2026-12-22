@@ -7389,6 +7389,826 @@
    "provenance": "guess",
    "basis": "The Hycrest Citizens (17733-17738, 18131-18135) are tagged \"Hide in Crowds\" and the spell Hide Players - Hycrest Citizen (27231) says; the guards tagged the same way are the Watchman 17929, the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)"
   },
+  "achievements": {
+   "medals": {
+    "1": 3347,
+    "2": 3348,
+    "3": 3349
+   },
+   "finales": {
+    "432": 3350,
+    "433": 3351,
+    "434": 3352
+   },
+   "speedster": 4684,
+   "survivalist": 4685,
+   "master": 4686,
+   "provenance": "derived",
+   "basis": "Achievement rows of category 95, type 12 (awarded by the script; the client says what for): Rebel, Guerilla and Freedom Fighter (a bronze, silver, gold medal; the last gives title 132), Humanitarian Effort, Cunning Stroke and Martial Glory (All Aboard, Priority Target and Coup de Grace completed), Hycrest Speedster (under 25 minutes), Hycrest Survivalist (no team deaths) and Insurrection Master (both). Revolutionary 3353 (type 7, title 133) follows from the three finales by itself. A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)"
+  },
+  "council": {
+   "provenance": "guess",
+   "basis": "Vesna, Ayita and Lysion stand at each rally point where the archived Jabbithole database saw them (reference), before every vote. What they say is the client's LocalizedText (derived): for each vote they argue for the missions it offers, and whose mission is chosen sends the group off. Who says which line, their order and pace are read from the words (guess). After a finale: the captured officers and their guards in the church are the \"Tactical End\" rows (51119-51122) where the archive saw a Lieutenant Feraakh, three Captured Guards and Vesna (reference); Mayor Lysion (51094) and the farmers of the \"Militant End\" rows stand where the exit is (guess), as do the farmers after All Aboard (guess).",
+   "twins": {
+    "17777": [
+     17777,
+     21647
+    ],
+    "48032": [
+     48032,
+     56411
+    ],
+    "17778": [
+     17778
+    ]
+   },
+   "first_rally": 1772,
+   "first_ms": 2000,
+   "gap_ms": 7000,
+   "leave_ms": 12000,
+   "rallies": {
+    "1772": [
+     {
+      "spawn": 17778,
+      "at": [
+       -2527.9,
+       -925.82,
+       -1190.0
+      ],
+      "yaw": -15.6,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 48032,
+      "at": [
+       -2523.5,
+       -923.21,
+       -1190.5
+      ],
+      "yaw": 44.2,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 17777,
+      "at": [
+       -2522.5,
+       -925.82,
+       -1193.5
+      ],
+      "yaw": 84.7,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 51048,
+      "at": [
+       -2498.7,
+       -928.41,
+       -1205.5
+      ],
+      "yaw": 112.4,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     }
+    ],
+    "1773": [
+     {
+      "spawn": 17778,
+      "at": [
+       -2477.5,
+       -877.62,
+       -1974.0
+      ],
+      "yaw": 31.2,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 48032,
+      "at": [
+       -2473.3,
+       -876.54,
+       -1973.5
+      ],
+      "yaw": 63.5,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 17777,
+      "at": [
+       -2474.5,
+       -877.62,
+       -1976.5
+      ],
+      "yaw": 92.9,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     }
+    ],
+    "1774": [
+     {
+      "spawn": 17778,
+      "at": [
+       -2260.2,
+       -924.81,
+       -1328.5
+      ],
+      "yaw": 38.9,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 48032,
+      "at": [
+       -2258.5,
+       -924.81,
+       -1329.5
+      ],
+      "yaw": 58.5,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 17777,
+      "at": [
+       -2258.5,
+       -924.81,
+       -1332.5
+      ],
+      "yaw": 89.5,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     }
+    ],
+    "1775": [
+     {
+      "spawn": 17778,
+      "at": [
+       -2394.5,
+       -926.28,
+       -1530.5
+      ],
+      "yaw": -113.8,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 48032,
+      "at": [
+       -2389.5,
+       -923.58,
+       -1528.5
+      ],
+      "yaw": -115.8,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 17777,
+      "at": [
+       -2392.5,
+       -926.28,
+       -1524.5
+      ],
+      "yaw": -78.7,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     }
+    ],
+    "1776": [
+     {
+      "spawn": 17778,
+      "at": [
+       -2510.5,
+       -918.54,
+       -1680.5
+      ],
+      "yaw": -53.3,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 48032,
+      "at": [
+       -2506.5,
+       -918.47,
+       -1679.5
+      ],
+      "yaw": 4.9,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 17777,
+      "at": [
+       -2508.5,
+       -918.48,
+       -1678.5
+      ],
+      "yaw": -19.5,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 51048,
+      "at": [
+       -2509.5,
+       -918.54,
+       -1686.5
+      ],
+      "yaw": -140.6,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true
+     },
+     {
+      "spawn": 51047,
+      "at": [
+       -2505.5,
+       -917.42,
+       -1687.5
+      ],
+      "yaw": 162.8,
+      "passive": true,
+      "stationary": true,
+      "invulnerable": true,
+      "no_attack": true,
+      "after": 420
+     }
+    ]
+   },
+   "votes": {
+    "45": [
+     {
+      "line": 464075,
+      "by": 48032
+     },
+     {
+      "line": 464076,
+      "by": 17777
+     },
+     {
+      "line": 464079,
+      "by": 17778
+     },
+     {
+      "line": 464083,
+      "by": 17777
+     },
+     {
+      "line": 464084,
+      "by": 48032
+     },
+     {
+      "line": 464089,
+      "by": 17778
+     }
+    ],
+    "46": [
+     {
+      "line": 464175,
+      "by": 17777
+     },
+     {
+      "line": 464191,
+      "by": 17778
+     },
+     {
+      "line": 464213,
+      "by": 48032
+     },
+     {
+      "line": 464234,
+      "by": 17778
+     },
+     {
+      "line": 464254,
+      "by": 48032
+     },
+     {
+      "line": 464259,
+      "by": 17777
+     }
+    ],
+    "47": [
+     {
+      "line": 464268,
+      "by": 17778
+     },
+     {
+      "line": 464271,
+      "by": 17777
+     },
+     {
+      "line": 464272,
+      "by": 48032
+     },
+     {
+      "line": 464277,
+      "by": 17777
+     }
+    ],
+    "48": [
+     {
+      "line": 464274,
+      "by": 17778
+     },
+     {
+      "line": 464280,
+      "by": 48032
+     },
+     {
+      "line": 464278,
+      "by": 17778
+     },
+     {
+      "line": 464285,
+      "by": 48032
+     },
+     {
+      "line": 464292,
+      "by": 17778
+     }
+    ],
+    "49": [
+     {
+      "line": 464301,
+      "by": 17777
+     },
+     {
+      "line": 464331,
+      "by": 17778
+     },
+     {
+      "line": 464333,
+      "by": 17777
+     },
+     {
+      "line": 464340,
+      "by": 17778
+     }
+    ]
+   },
+   "sent": {
+    "420": {
+     "line": 465550,
+     "by": 48032
+    },
+    "421": {
+     "line": 465551,
+     "by": 17778
+    },
+    "422": {
+     "line": 465552,
+     "by": 17777
+    },
+    "423": {
+     "line": 465556,
+     "by": 48032
+    },
+    "424": {
+     "line": 465557,
+     "by": 17778
+    },
+    "425": {
+     "line": 465558,
+     "by": 17777
+    },
+    "429": {
+     "line": 465559,
+     "by": 48032
+    },
+    "430": {
+     "line": 465560,
+     "by": 17778
+    },
+    "431": {
+     "line": 465561,
+     "by": 17777
+    }
+   },
+   "done": {
+    "426": {
+     "line": 461016,
+     "by": 17778,
+     "head": true
+    },
+    "427": {
+     "line": 461021,
+     "by": 48032,
+     "head": true
+    },
+    "428": {
+     "line": 461022,
+     "by": 17777,
+     "head": true
+    },
+    "430": {
+     "line": 464399,
+     "by": 17778,
+     "head": true
+    }
+   },
+   "ends": {
+    "432": {
+     "stand": [
+      {
+       "spawn": 48032,
+       "at": [
+        -2312.0,
+        -925.97,
+        -1449.5
+       ],
+       "yaw": 45.0,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 48434,
+       "at": [
+        -2310.0,
+        -926.12,
+        -1452.0
+       ],
+       "yaw": 80.5,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 50805,
+       "at": [
+        -2310.5,
+        -925.84,
+        -1447.5
+       ],
+       "yaw": 42.2,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 48434,
+       "at": [
+        -2308.0,
+        -925.88,
+        -1450.0
+       ],
+       "yaw": 68.6,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 50805,
+       "at": [
+        -2313.5,
+        -925.69,
+        -1446.5
+       ],
+       "yaw": 16.5,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      }
+     ],
+     "say": [
+      {
+       "line": 466306,
+       "by": 48434,
+       "ms": 1500
+      },
+      {
+       "line": 466307,
+       "by": 50805,
+       "ms": 8500
+      },
+      {
+       "line": 466308,
+       "by": 48434,
+       "ms": 15500
+      }
+     ]
+    },
+    "433": {
+     "stand": [
+      {
+       "spawn": 17778,
+       "at": [
+        -2315.0,
+        -868.19,
+        -1884.0
+       ],
+       "yaw": 79.7,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51120,
+       "at": [
+        -2320.5,
+        -868.32,
+        -1885.5
+       ],
+       "yaw": -105.3,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51119,
+       "at": [
+        -2322.5,
+        -868.39,
+        -1887.0
+       ],
+       "yaw": -111.8,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51121,
+       "at": [
+        -2324.5,
+        -868.39,
+        -1888.5
+       ],
+       "yaw": -115.3,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51122,
+       "at": [
+        -2328.5,
+        -868.29,
+        -1888.5
+       ],
+       "yaw": -113.6,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51122,
+       "at": [
+        -2327.5,
+        -868.39,
+        -1890.5
+       ],
+       "yaw": -128.2,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51122,
+       "at": [
+        -2331.5,
+        -868.29,
+        -1889.5
+       ],
+       "yaw": -112.2,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51281,
+       "at": [
+        -2325.5,
+        -868.39,
+        -1885.5
+       ],
+       "yaw": -95.7,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      }
+     ],
+     "say": [
+      {
+       "line": 465700,
+       "by": 17778,
+       "ms": 1500
+      },
+      {
+       "line": 465707,
+       "by": 17778,
+       "ms": 9500
+      },
+      {
+       "line": 465713,
+       "by": 17778,
+       "ms": 17500
+      }
+     ]
+    },
+    "434": {
+     "stand": [
+      {
+       "spawn": 51094,
+       "at": [
+        -2314.5,
+        -870.75,
+        -1951.5
+       ],
+       "yaw": 100.3,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51095,
+       "at": [
+        -2311.5,
+        -871.12,
+        -1949.0
+       ],
+       "yaw": 80.0,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51281,
+       "at": [
+        -2311.8,
+        -870.83,
+        -1953.5
+       ],
+       "yaw": 110.1,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51095,
+       "at": [
+        -2309.5,
+        -870.66,
+        -1956.0
+       ],
+       "yaw": 117.6,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51281,
+       "at": [
+        -2309.0,
+        -871.31,
+        -1947.0
+       ],
+       "yaw": 72.3,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51097,
+       "at": [
+        -2316.5,
+        -869.72,
+        -1957.0
+       ],
+       "yaw": 151.7,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 51097,
+       "at": [
+        -2318.5,
+        -869.44,
+        -1958.0
+       ],
+       "yaw": 168.7,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      }
+     ],
+     "say": [
+      {
+       "line": 465520,
+       "by": 51094,
+       "ms": 1500
+      },
+      {
+       "line": 465521,
+       "by": 51094,
+       "ms": 8500
+      },
+      {
+       "line": [
+        466824,
+        466825,
+        466828
+       ],
+       "by": [
+        51095,
+        51281
+       ],
+       "ms": 15500
+      },
+      {
+       "line": [
+        466826,
+        466827
+       ],
+       "by": [
+        51095,
+        51281
+       ],
+       "ms": 21500
+      }
+     ]
+    }
+   },
+   "verdict": {
+    "by": 53455,
+    "first_ms": 4000,
+    "gap_ms": 10000,
+    "medals": {
+     "1": 455476,
+     "2": 455475,
+     "3": 455474
+    },
+    "third": {
+     "426": 455508,
+     "427": 455509,
+     "428": 455510
+    },
+    "finales": {
+     "432": 455499,
+     "433": 455500,
+     "434": 455507
+    }
+   }
+  },
   "stages": {
    "418": {
     "name": "Intro",
@@ -9222,6 +10042,11 @@
          ]
         ],
         "aggro": true
+       },
+       {
+        "line": 456354,
+        "by": 17777,
+        "head": true
        }
       ]
      },
@@ -9293,6 +10118,11 @@
        },
        {
         "despawn": "s425_stabilizers"
+       },
+       {
+        "line": 456355,
+        "by": 17777,
+        "head": true
        }
       ],
       "window": {
@@ -9369,6 +10199,11 @@
           -1801.6
          ]
         ]
+       },
+       {
+        "line": 466975,
+        "by": 48373,
+        "ms": 1200
        }
       ]
      },
@@ -9600,6 +10435,22 @@
          -1794.0
         ],
         "aggro": true
+       },
+       {
+        "line": [
+         465496,
+         465498
+        ],
+        "by": 27148,
+        "ms": 1500
+       },
+       {
+        "line": [
+         465499,
+         465501
+        ],
+        "by": 27148,
+        "ms": 9000
        }
       ]
      },
@@ -9714,6 +10565,18 @@
           -1551.54
          ]
         ]
+       },
+       {
+        "line": 457990,
+        "by": 17777,
+        "ms": 1000,
+        "head": true
+       },
+       {
+        "line": 457991,
+        "by": 17777,
+        "ms": 9000,
+        "head": true
        }
       ]
      },
@@ -9747,6 +10610,11 @@
        {
         "timer": "flak",
         "ms": 45000
+       },
+       {
+        "line": 464275,
+        "by": 21647,
+        "ms": 500
        }
       ]
      },
@@ -9969,6 +10837,43 @@
           -1241.34
          ]
         ]
+       },
+       {
+        "line": [
+         466689,
+         466691,
+         466692,
+         466693
+        ],
+        "by": [
+         48434,
+         50805
+        ],
+        "ms": 2000
+       },
+       {
+        "line": [
+         466690,
+         466694,
+         466698
+        ],
+        "by": [
+         48434,
+         50805
+        ],
+        "ms": 8000
+       },
+       {
+        "line": [
+         466695,
+         466696,
+         466697
+        ],
+        "by": [
+         48434,
+         50805
+        ],
+        "ms": 14000
        }
       ]
      },
@@ -9993,6 +10898,28 @@
       ],
       "repeat": true,
       "despawn": true
+     },
+     {
+      "id": "approved",
+      "on": "done:1923",
+      "do": [
+       {
+        "line": 466812,
+        "by": [
+         48434,
+         50805
+        ],
+        "ms": 500
+       },
+       {
+        "line": 466815,
+        "by": [
+         48434,
+         50805
+        ],
+        "ms": 7000
+       }
+      ]
      }
     ]
    },
@@ -10033,6 +10960,12 @@
           -1189.8
          ]
         ]
+       },
+       {
+        "line": 458084,
+        "by": 17777,
+        "ms": 8000,
+        "head": true
        }
       ]
      },
@@ -10086,6 +11019,17 @@
          ]
         ],
         "aggro": true
+       },
+       {
+        "line": 459342,
+        "by": 17778,
+        "ms": 500,
+        "head": true
+       },
+       {
+        "line": 463564,
+        "by": 49118,
+        "ms": 3000
        }
       ]
      },
@@ -10112,6 +11056,12 @@
         "invulnerable": true,
         "dx": 0,
         "dz": 0
+       },
+       {
+        "line": 459345,
+        "by": 17778,
+        "ms": 500,
+        "head": true
        }
       ]
      },
@@ -10144,6 +11094,11 @@
          ]
         ],
         "aggro": true
+       },
+       {
+        "line": 463565,
+        "by": 49118,
+        "ms": 3000
        }
       ]
      },
@@ -10202,6 +11157,11 @@
          ]
         ],
         "aggro": true
+       },
+       {
+        "line": 463566,
+        "by": 49118,
+        "ms": 3000
        }
       ]
      },
@@ -10211,6 +11171,22 @@
       "do": [
        {
         "despawn": "s430_skiff_1816"
+       }
+      ]
+     },
+     {
+      "id": "trackers",
+      "on": "done:205",
+      "do": [
+       {
+        "line": 458086,
+        "by": 17778,
+        "ms": 500
+       },
+       {
+        "line": 458096,
+        "by": 17778,
+        "ms": 7500
        }
       ]
      }
@@ -10262,6 +11238,12 @@
          -918.5,
          -1678.5
         ]
+       },
+       {
+        "line": 464269,
+        "by": 17777,
+        "ms": 9000,
+        "head": true
        }
       ]
      },
@@ -10377,6 +11359,12 @@
          ]
         ],
         "aggro": true
+       },
+       {
+        "line": 464392,
+        "by": 17777,
+        "ms": 500,
+        "head": true
        }
       ]
      },
@@ -10539,6 +11527,18 @@
           -1460.68
          ]
         ]
+       },
+       {
+        "line": 461073,
+        "by": 48032,
+        "ms": 500,
+        "head": true
+       },
+       {
+        "line": 461071,
+        "by": 48032,
+        "ms": 9000,
+        "head": true
        }
       ]
      },
@@ -10563,6 +11563,12 @@
           -1442.9
          ]
         ]
+       },
+       {
+        "line": 461072,
+        "by": 48032,
+        "ms": 500,
+        "head": true
        }
       ]
      },
@@ -10596,6 +11602,24 @@
           -1467.89
          ]
         ]
+       },
+       {
+        "line": 461082,
+        "by": 17778,
+        "ms": 8000,
+        "head": true
+       },
+       {
+        "line": 461084,
+        "by": 17928,
+        "ms": 16000,
+        "head": true
+       },
+       {
+        "line": 461092,
+        "by": 48032,
+        "ms": 24000,
+        "head": true
        }
       ]
      },
@@ -10705,6 +11729,12 @@
         "dx": -14,
         "dz": -10,
         "aggro": true
+       },
+       {
+        "line": 461080,
+        "by": 48032,
+        "ms": 500,
+        "head": true
        }
       ]
      },
@@ -10739,6 +11769,18 @@
        }
       ],
       "repeat": true
+     },
+     {
+      "id": "planted",
+      "on": "done:190",
+      "do": [
+       {
+        "line": 461076,
+        "by": 48032,
+        "ms": 500,
+        "head": true
+       }
+      ]
      }
     ]
    },
@@ -10947,6 +11989,27 @@
           -1877.5
          ]
         ]
+       }
+      ]
+     },
+     {
+      "id": "speech",
+      "on": "active:2177",
+      "do": [
+       {
+        "line": 465698,
+        "by": 17928,
+        "ms": 500
+       },
+       {
+        "line": 465699,
+        "by": 17928,
+        "ms": 7500
+       },
+       {
+        "line": 466029,
+        "by": 17928,
+        "ms": 14500
        }
       ]
      }
@@ -11708,23 +12771,6 @@
     "name": "Regroup",
     "triggers": []
    }
-  },
-  "achievements": {
-   "medals": {
-    "1": 3347,
-    "2": 3348,
-    "3": 3349
-   },
-   "finales": {
-    "432": 3350,
-    "433": 3351,
-    "434": 3352
-   },
-   "speedster": 4684,
-   "survivalist": 4685,
-   "master": 4686,
-   "provenance": "derived",
-   "basis": "Achievement rows of category 95, type 12 (awarded by the script; the client says what for): Rebel, Guerilla and Freedom Fighter (a bronze, silver, gold medal; the last gives title 132), Humanitarian Effort, Cunning Stroke and Martial Glory (All Aboard, Priority Target and Coup de Grace completed), Hycrest Speedster (under 25 minutes), Hycrest Survivalist (no team deaths) and Insurrection Master (both). Revolutionary 3353 (type 7, title 133) follows from the three finales by itself. A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)"
   }
  },
  "medals": {

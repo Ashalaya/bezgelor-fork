@@ -16557,6 +16557,11 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
 - **The Suppressionbot Mk. II: Suppressionbots and the Forcefield Lever at 66% and 33%; pulling the lever hurts it by 4% and destroys the Suppressionbots.**
   Basis: the spells and units exist (T5 Mercy, derived); their use is guess ("defeat mobs that appear during the fight").
+- **Who says what between the stages and in them.** The client has the adventure's lines as LocalizedText rows (455474-466829), but no table names
+  their speaker or their moment. Vesna, Ayita and Lysion stand at the rally points where the archived Jabbithole database saw them (reference), argue
+  for their missions while a vote is open (a line every 7 s, the last before the 45 s are over) and leave 12 s after the stage began; the stages, the
+  scene after each finale and the Caretaker's verdict speak at moments read from the words. Where: `routes.council`, the `line` verb,
+  `Scripts.HycrestInsurrection.Council`. Status: the words derived, speakers, order and pace guess.
 - **Hide in Crowds: within 10 m of a Hycrest Citizen a player has "Hide Players - Hycrest Citizen"; while every living player does, the Watchman, Vanguards,
   Trooper and Enforcer do not notice the group.** Basis: derived (the tooltip, the "Hide in Crowds" tags) and reference (Wildstar Life's tip); the rule
   is guess. Where: `Scripts.HycrestInsurrection.Crowd`.
