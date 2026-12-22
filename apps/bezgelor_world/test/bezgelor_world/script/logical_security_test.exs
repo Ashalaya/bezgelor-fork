@@ -69,7 +69,7 @@ defmodule BezgelorWorld.LogicalSecurityTest do
     for {{spell4_id, _right}, csi} <- Enum.zip(LogicalSecurity.questions(), 1130..1134) do
       {:ok, spell4} = Store.get(:spells, spell4_id)
 
-      assert %{ID: ^csi, interactionType: 4} =
+      assert %{id: ^csi, interactionType: 4} =
                BezgelorWorld.Zone.ClientSideInteractions.row(spell4)
     end
 
