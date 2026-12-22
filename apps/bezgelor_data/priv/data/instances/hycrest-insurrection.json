@@ -7709,21 +7709,31 @@
      },
      {
       "id": "millithea_free",
-      "on": "cleared:s420_millithea_guards",
+      "on": "activated:49490",
       "do": [
        {
         "advance": 201
+       },
+       {
+        "leave": "s420_millithea",
+        "ms": 4000
        }
-      ]
+      ],
+      "after": "s420_millithea_guards"
      },
      {
       "id": "prema_free",
-      "on": "cleared:s420_prema_guards",
+      "on": "activated:17772",
       "do": [
        {
         "advance": 201
+       },
+       {
+        "leave": "s420_prema",
+        "ms": 4000
        }
-      ]
+      ],
+      "after": "s420_prema_guards"
      }
     ]
    },

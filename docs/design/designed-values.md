@@ -4943,7 +4943,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   ClientActivateUnitCast arrives): the Activate effect (0x07) of a player's
   spell on a creature credits it, whichever way the spell was cast (the
   activate packet, a ClientSideInteraction, an item). An activation cast also
-  credits at its first execution when no Activate row names the unit. Such a
+  credits at its first execution when no Activate row names the unit, unless it opens
+  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts. Such a
   cast ignores the global cooldown, and a re-press replaces the cast in
   flight. Where: `spell/caster.ex`. Status: designed.
 - **A 3-kill objective completes on the third kill** (progress
@@ -16535,8 +16536,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   forth.** Basis: reference for the places (the archived Jabbithole database saw the three kinds along the same three lines), guess that those are patrols and that each
   counts (1736 is a script objective with a count of three; the
   client's only panel, 48141, is offered while 208 is active and no longer).
-- **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
-  not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. When the time runs out it starts again (`retry`), with new
+- **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; each counts when
+  the client's rapid-tap minigame is won.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. When the time runs out it starts again (`retry`), with new
   stabilizers if some had been used, as a used one is spent for its player (guess). The stabilizers are where the archived Jabbithole database saw them (reference) and the platform
   is at the height that puts the top of its hull under them (derived: its model), sent as a Platform so that the client lets players stand on it (its positions are
   relative to it then: `Platforms.still_to_world/3`); the jetpack puts the player over that top (a push). Status: guess.
@@ -16549,11 +16550,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   each player uses the doors for themselves, as often as they like.** Basis: reference (the daggers and four entrances are where the archived Jabbithole
   database saw them); that all four are open at once is guess.
 - **The Farmer's Daughter: Millithea is at one of three places among three Predator Drones, Prema at one of three others by the Shatterforce
-  Responsebot, drawn each time the stage starts. They stand there during the fight and are rescued when their guards are down, without a talk.**
+  Responsebot, drawn each time the stage starts. They stand there during the fight; once their guards are down a player talks to each, she thanks the group and is gone 4 s later.**
   Basis: reference for the places and who guards them (the archived Jabbithole database: each captive was seen at three places, always with those
-  enemies) and for their being there during the fight and thanking the group after it (https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=97,
-  https://youtu.be/B48tvnxukb0?t=214); derived that the client offers no press for Prema (no activate spell, no prerequisite); guess for the even chance, three drones
-  and that the guards' deaths are what counts. Where: `MILLITHEA_AT` and `PREMA_AT` of the generator, stage 420, `script_only` of event 420. Status: guess.
+  enemies), for their being there during the fight (https://youtu.be/B48tvnxukb0?t=82), and for the talk and the thanks ("Talk to Millithea", https://youtu.be/B48tvnxukb0?t=95;
+  Prema, https://youtu.be/B48tvnxukb0?t=213); guess for the even chance, three drones, the 4 s (the video: 2 to 4) and that a talk before the guards are down does not count. Where: `MILLITHEA_AT` and `PREMA_AT` of the generator, stage 420, `script_only` of event 420. Status: guess.
 - **A Shield Part that was taken is back at its place after 30 s.** Basis: guess: thirteen lie there and ten are needed, so parts lost with their
   carriers (a death, the buff cancelled, a player who left) must not end the run. Where: `returns_ms` of the trigger.
 - **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the

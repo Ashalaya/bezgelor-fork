@@ -8049,7 +8049,7 @@ The guesses and the values still to tune:
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Every stage and regroup event pays the top reward tier to any contribution (thresholds 1 / 1 / 1). | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The rally point after each stage | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Pauses: the first vote 4 s after the adventure begins, the next step 3 s after a regroup, a failed stage starts again after 8 s. | guess |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is not requ... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; each counts when the client's rapid-tap min... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The Farmer's Daughter: Millithea is at one of three places among three Predator Drones, Prema at one of three others by the Shatterforce Responsebot, drawn e... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | A group that walks in the adventure goes in single file, 1.4 m apart. | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and turns hostile a... | guess |

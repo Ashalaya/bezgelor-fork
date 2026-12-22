@@ -94,10 +94,22 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     BezgelorWorld.Spell.Prerequisite.met?(row.prerequisiteIdAnimState, unit)
   end
 
+  # Is the creature of a TalkTo (17) objective's target group?
+  defp talked_to?(ev, creature_id) do
+    groups = BezgelorWorld.Quest.Relations.target_groups(creature_id)
+    Enum.any?(BezgelorData.Store.get_public_event_objectives(ev), &(&1.publicEventObjectiveTypeEnum == 17 and &1.objectId in groups))
+  end
+
   # As a player does it: `activated/4` for a unit the client offers.
   defp used(zone, player, creature_id, guid \\ 1) do
     assert offered?(zone, player, creature_id), "the client does not offer #{creature_id}"
     activated(zone, player, creature_id, guid)
+  end
+
+  # The cast that waits for the client's minigame, or nil.
+  defp minigame({zone_id, instance_id}, player) do
+    pending = :sys.get_state(Instance.via_tuple(zone_id, instance_id)).player_info[player].caster.pending
+    Enum.find_value(pending, fn {id, cast} -> if cast[:csi] == :waiting, do: id end)
   end
 
   # Where the script sent players, oldest first: `{who, position}`.
@@ -169,7 +181,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     end
 
     # The client offers no press for Prema (no activate spell, no prerequisite), so a captive counts when her guards are down.
-    test "The Farmer's Daughter: each captive stands among her guards at one of three places, and is free when they are down" do
+    test "The Farmer's Daughter: each captive stands among her guards at one of three places, and a talk frees her once they are down" do
       zone = adventure_zone()
       player = join(zone)
       stage(zone, 420)
@@ -188,15 +200,28 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       [maid] = live(zone, 49_490)
       go_to(zone, player, maid.entity.position)
       Instance.entity_interact(zone, player, maid.entity.guid)
-      Instance.activate_unit(zone, player, maid.entity.guid, :plain)
       Process.sleep(200)
       assert count_of(zone, 420, 201) == 0
 
       kill_all(zone, player, 51_026)
+      Process.sleep(200)
+      assert count_of(zone, 420, 201) == 0 and length(live(zone, 49_490)) == 1, "she waits for the talk"
+
+      for _ <- 1..2, do: Instance.entity_interact(zone, player, maid.entity.guid)
       assert eventually(fn -> count_of(zone, 420, 201) == 1 end, 3_000)
-      assert length(live(zone, 49_490)) == 1 and status_of(zone, 420, 201) == :active
+      Process.sleep(200)
+      assert count_of(zone, 420, 201) == 1, "a second talk to her is no second captive"
+      timer(zone, {:gone, Stage.tag("s420_millithea")})
+      assert eventually(fn -> live(zone, 49_490) == [] end, 3_000)
+
       kill_all(zone, player, 18_509)
+      [prema] = live(zone, 17_772)
+      go_to(zone, player, prema.entity.position)
+      Instance.entity_interact(zone, player, prema.entity.guid)
       assert eventually(fn -> running?(zone, 445) end, 3_000), "the stage did not end: #{inspect(script_errors(zone), limit: 3)}"
+      assert length(live(zone, 17_772)) == 1, "she still says her thanks"
+      timer(zone, {:gone, Stage.tag("s420_prema")})
+      assert eventually(fn -> live(zone, 17_772) == [] end, 3_000)
     end
 
     test "The Farmer's Daughter: every place of a captive has its guards, away from the houses" do
@@ -278,7 +303,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       for ev <- 420..434, %{"on" => "activated:" <> id} = t <- Stage.stage(ev)["triggers"] do
         {:ok, row} = BezgelorData.Store.get_creature_full(String.to_integer(id))
         pressable? = (row[:spell4IdActivate00] || 0) != 0 or (row[:prerequisiteIdAnimState] || 0) != 0
-        assert pressable? or is_number(t["reach"]), "#{row[:description]} (#{id}) of stage #{ev} cannot be used by a player"
+        # (the client lets a player talk to the units of an active TalkTo objective: Prema in a retail video)
+        assert pressable? or is_number(t["reach"]) or talked_to?(ev, String.to_integer(id)), "#{row[:description]} (#{id}) of stage #{ev} cannot be used by a player"
       end
     end
 
@@ -515,7 +541,16 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       [s1, s2, s3, s4] = Enum.map(live(zone, 18_235), & &1.entity.guid)
       for s <- [s1, s2, s3], do: used(zone, player, 18_235, s)
       assert status_of(zone, 425, 1737) == :active, "three are not enough"
-      used(zone, player, 18_235, s4)
+
+      # The last one as the client does it: the press opens the minigame, and only winning it counts.
+      [%{position: at}] = for c <- live(zone, 18_235), c.entity.guid == s4, do: c.entity
+      go_to(zone, player, at)
+      Instance.activate_unit(zone, player, s4, :cast, 1)
+      assert eventually(fn -> minigame(zone, player) end, 3_000), "no minigame"
+      Process.sleep(300)
+      assert status_of(zone, 425, 1737) == :active and live(zone, 18_214) != [], "the blimp falls at the press"
+      cast = minigame(zone, player)
+      for answer <- [3, 1], do: Instance.client_side_interaction(zone, player, cast, answer)
       assert eventually(fn -> status_of(zone, 425, 1758) == :succeeded end, 3_000)
       assert eventually(fn -> status_of(zone, 425, 1737) == :succeeded end, 3_000), "the blimp is down"
       assert eventually(fn -> status_of(zone, 425, 2170) == :active end, 3_000)

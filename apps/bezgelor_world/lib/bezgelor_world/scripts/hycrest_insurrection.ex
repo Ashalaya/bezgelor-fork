@@ -102,6 +102,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       carrying: MapSet.new(),
       carry_auras: %{},
       walkers: %{},
+      leaving: MapSet.new(),
       hazards: MapSet.new(),
       deaths: 0,
       wipes: 0,
@@ -242,7 +243,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:reach, event}, _data, ctx), do: reached(state(ctx), event, ctx)
   def on_timer({:returned, event, creature_id, position}, _data, ctx), do: returned(state(ctx), event, creature_id, position, ctx)
   def on_timer({:hazard, event, id}, _data, ctx), do: hazard_fall(state(ctx), event, id, ctx)
-  def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -327,12 +328,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp reset_stage(s, event) do
     keep = fn {{ev, _}, _} -> ev != event end
     fired = s.fired |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
-    %{s | fired: fired, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
+    leaving = s.leaving |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
+    %{s | fired: fired, leaving: leaving, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
   end
 
-  # Everything a finished (or failed) stage spawned goes, but for the groups `kept`, the hazards stop.
+  # Everything a finished (or failed) stage spawned goes, but for the groups `kept` and those on their way out
+  # (`leave`), the hazards stop.
   defp cleanup(event, s, kept \\ []) do
-    despawns = for g <- Stage.groups(event), g not in kept, do: {:despawn, {:spawned, Stage.tag(g)}}
+    despawns = for g <- Stage.groups(event), g not in kept, not MapSet.member?(s.leaving, {event, g}), do: {:despawn, {:spawned, Stage.tag(g)}}
     cancels = for {ev, id} <- s.hazards, ev == event, do: {:cancel_timer, {:hazard, ev, id}}
     walkers = for {id, w} <- s.walkers, w.event == event, do: {:cancel_timer, {:walk, id}}
     despawns ++ cancels ++ walkers
@@ -497,6 +500,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     cond do
       t["repeat"] != true and MapSet.member?(s.fired, key) ->
+        {acc, s}
+
+      t["after"] != nil and Enum.any?(Context.spawned(ctx, Stage.tag(t["after"])), &match?(%{alive?: true}, Context.creature(ctx, &1))) ->
         {acc, s}
 
       t["needs"] == "carrying" and not carrying?(s, guid, ctx) ->
@@ -703,6 +709,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"despawn" => group}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:spawned, Stage.tag(group)}}], s}
   # (creatures another script spawned, such as the adds of a boss, are named by their Creature2 id)
+  # They go a moment later, the end of the stage or not (its last captive still says her thanks).
+  defp verb(%{"leave" => group, "ms" => ms}, s, event, _ctx, _actor, _depth) do
+    {[{:timer, {:gone, Stage.tag(group)}, ms}], %{s | leaving: MapSet.put(s.leaving, {event, group})}}
+  end
+
   defp verb(%{"despawn_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:creature_id, cid}}], s}
   defp verb(%{"kill_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:creature_id, cid}}], s}
   defp verb(%{"kill" => group}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:spawned, Stage.tag(group)}}], s}
@@ -951,7 +962,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           [
             {:spawn, @hazard_caster, p.position, %{tag: tag, level: @level, faction: @hazard_faction}},
             {:cast, {:spawned, tag}, h["spell"], :self},
-            {:timer, {:hazard_gone, tag}, h["linger_ms"] || 3_000}
+            {:timer, {:gone, tag}, h["linger_ms"] || 3_000}
           ]
         end
 

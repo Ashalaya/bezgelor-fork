@@ -2192,8 +2192,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # The cast of a unit's activate spell (ClientActivateUnitCast, `activate_unit`): the
   # activation counts when the spell executes, not when the client asked. The quest steps
   # it takes count the unit once (`:quest_advance_by_unit`); a spell with no Activate
-  # effect row (464 of the 8,658) credits the unit at its first execution instead.
-  defp activation_actions(actions, %{activate_unit: unit_id}, _spell4, unit, index)
+  # effect row (464 of the 8,658) credits the unit at its first execution instead, unless
+  # it opens a minigame that has the row (`minigame_activates?/1`).
+  defp activation_actions(actions, %{activate_unit: unit_id}, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
     actions =
       Enum.map(actions, fn
@@ -2207,7 +2208,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # The Activate row did not name the unit: the spell has none (464 of 8,658), or it
     # targets "yourself or an ally" (169; the unit named by the client is not the
     # spell's target then, `select_targets/4`).
-    if index == 0 and not Enum.any?(actions, &(activation_target(&1) == unit_id)),
+    if index == 0 and not Enum.any?(actions, &(activation_target(&1) == unit_id)) and not minigame_activates?(spell4),
       do: actions ++ [{:unit_activated, unit.guid, unit_id}],
       else: actions
   end
@@ -2235,6 +2236,26 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp activation_actions(actions, _cast, _spell4, _unit, _index), do: actions
+
+  # An activate spell that only opens a minigame: it has no Activate row and proxies a
+  # ClientSideInteraction spell that has one (12 of the units' spells, all of them adventures'
+  # and quests' "(Base)" with a "(CSI)": Hycrest's stabilizers 49352 -> 49353). The unit counts
+  # when the minigame is won, not at the press.
+  defp minigame_activates?(spell4) do
+    spell4.id
+    |> Store.get_spell4_effects()
+    |> proxied()
+    |> Enum.any?(fn child ->
+      case Store.get(:spells, child) do
+        {:ok, child4} ->
+          CastMethod.of(child4) == @client_side_interaction and
+            Enum.any?(Store.get_spell4_effects(child), &(effect_type(&1) == @effect_activate))
+
+        _ ->
+          false
+      end
+    end)
+  end
 
   # A tank's proxy action owns its activation credit. If two arming casts finish
   # during the fuse, only the one the zone accepted may credit the shared tank.
