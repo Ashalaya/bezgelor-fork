@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Script.Actions do
   ## Creatures
 
     * `{:spawn, creature_id, where, opts}` - `where` is `{x, y, z}`, `:self`
-      (the owner's position) or `{:around, who, radius}` (spread on a circle);
+      (the owner's position) or `{:around, who, radius}` (spread on a circle;
+      `{:around, who, radius, angle}` turns the circle by `angle` radians);
       opts: `tag:` (for `{:spawned, tag}`), `count:`, `yaw:`, `faction:`,
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
@@ -48,7 +49,8 @@ defmodule BezgelorWorld.Script.Actions do
       `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops). The
-      creature's own scripts load.
+      creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
@@ -70,7 +72,11 @@ defmodule BezgelorWorld.Script.Actions do
       even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
-      Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
+      Breath), `follow_target: true` (its telegraphs that sit on its target, TelegraphDamage targetTypeFlags 0x2, are
+      placed again at each execution where the target then stands: a channel at a unit that moves),
+      `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
+      Phase Blast spares a player high up in its beam),
+      `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
       area's targets: Wrathbone's Ground and Pound)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
@@ -96,6 +102,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
+    * `{:settle, who, :idle}` - the same, but it attacks no one: it starts a fight only by the usual rules (a player
+      within its notice range, or one who hits it)
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
@@ -109,7 +117,9 @@ defmodule BezgelorWorld.Script.Actions do
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
       spell's WorldLocation or to the point; no other Teleport moves a creature),
       `scripted_proxies` (`[spell4_id]`: spells the script casts itself, on units of its own; a Proxy row of the
-      unit's spells does not cast them as well, `Spell.Caster`)
+      unit's spells does not cast them as well, `Spell.Caster`),
+      `vanished` (`true`: it keeps the players it fights while hidden from them, `{:hide_from, ...}`; without it a
+      creature its players no longer see drops them and resets, `Zone.CreatureCombat`)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
@@ -119,6 +129,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:set_interrupt_armor, who, value}` - Stat InterruptArmour (21) to
       viewers; kept on the creature for the interrupt effects (F2)
     * `{:fixate, who, target, ms}` - attack `target` regardless of threat
+    * `{:engage, who, target}` - an idle live creature enters combat with `target` (a pack whose members pull
+      together: the Ruins of Kel Voreth's Augmentors and their Slavers); one already fighting is left as it is
     * `{:threat_reset, who}` - every threat value back to 0 (it stays in combat)
     * `{:evade, who}` - drop all threat: it resets
     * `{:set_health, who, value | {:pct, p}}`, `{:kill, who}` (the kill path:
@@ -134,6 +146,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:door, who, :open | :close}` - a door's StandState (State1 open, State0
       closed; NF `DoorEntity`)
     * `{:stand_state, who, state, emote_id}` - a StandState with the Emotes row whose animation it holds
+    * `{:stand_state, who, state, emote_id, :held}` - the same, and the unit keeps it: a player who
+      comes into view later is sent it too (a trap that lies in the ground until it springs)
     * `{:stand_state, who, state}` - any StandState to those who see the unit now
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not
@@ -272,7 +286,7 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
-            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate threat_reset
+            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push

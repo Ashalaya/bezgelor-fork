@@ -77,6 +77,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
+      `hidden_challenges` - challenges the group never sees: they stay Inactive (the tracker draws only
+      Active objectives) while a script may fail them, and succeed at the end unless failed (opt-in);
     * `resource_pool` - `[objective_id]`: objectives the client table types otherwise (a ScriptWithoutCount, or any
       counting type) but that the event shows as a meter: the engine reads them as a ResourcePool (type 21), the
       unit they name stands for the meter, and a script drains it with `{:public_event, :drain, ...}`
@@ -252,6 +254,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
+      hidden_challenges: e["hidden_challenges"] || [],
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],
