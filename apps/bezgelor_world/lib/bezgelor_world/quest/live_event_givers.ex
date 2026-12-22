@@ -24,10 +24,10 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   call delivers it, it cannot be shared, and a giver that stands all year is out of the view of a
   player who has nothing to do with it (`giver_gate/1`): the client draws the offer mark over a giver by
   itself, from the Creature2 row and the quests it knows, and the server has no other say in it. Only
-  offers are held back. A player who holds the quest keeps it and its steps count. Who takes it in is there
-  only if they stand all year, as Shade's Eve's people do: they stay in view for the holder. The units an event
-  puts up leave with it (`BezgelorWorld.Zone.LiveEventHooks`), so the 14 Winterfest quests given by one and the
-  SuperMall's two are handed in only while Winterfest is on. Designed reading (docs/design/designed-values.md, Quests).
+  offers are held back. A player who holds the quest keeps it and its steps count. Who takes it in and
+  stands all year, as Shade's Eve's people do, stays in view for the holder. A unit the event put up that takes
+  in a quest is there for a player who has it finished (`BezgelorWorld.Zone.LiveEventHooks`). Designed reading
+  (docs/design/designed-values.md, Quests).
   """
 
   alias BezgelorData.{Housing, Store}

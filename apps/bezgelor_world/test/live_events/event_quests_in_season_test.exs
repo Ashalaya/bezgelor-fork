@@ -388,7 +388,7 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
 
       LiveEvents.override("winterfest", :off)
       sync(zone)
-      assert units(zone, 67_507) == []
+      refute sees?(zone, guid, 67_507)
       assert script_errors(zone) == []
     end
 

@@ -6623,11 +6623,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
     a quest it gives or takes in (`Quest.LiveEventGivers.giver_gate/1`). A giver whose quests ask for a public event in their
     own Quest2 prerequisite is left in view: the client shows no offer (9717, 9737, 10115 to 10117). Status: designed.
   - What is held stays held: only offers stop. Shade's Eve's units stand all year as before, so its quests can be handed in
-    at any date. The units an event puts up leave when it ends (`Zone.LiveEventHooks`), as before this rule: the 14
-    Winterfest quests with a giver here and the SuperMall's two (9829, 9830) have no other receiver, so they can be handed
-    in only while Winterfest is on. A quest given up out of season cannot be taken again until the event. A communicator
-    call for one (7277 for 9645, 7616 for 9744) is taken back when the event ends and rings again when it starts. Status:
-    designed.
+    at any date. The units an event puts up leave when it ends, but for those that take in a quest, which stay for a
+    player who has it finished (`Zone.LiveEventHooks`): so the 14 Winterfest quests with a giver here and the SuperMall's
+    two (9829, 9830) can be handed in after Winterfest. A quest given up out of season cannot be taken again until the
+    event. A communicator call for one (7277 for 9645, 7616 for 9744) is taken back when the event ends and rings again
+    when it starts. Status: designed.
   - Shade's Eve, Starfall, the zPrix and Residence Renovation have no dates in `designed_event_calendar.json`: they are off
     until `LIVE_EVENTS` or `/c holiday` turns them on.
   Where: `designed_live_events.json`, `BezgelorWorld.Quest.LiveEventGivers`, `BezgelorWorld.Zone.VisibilityGates`. Test:
