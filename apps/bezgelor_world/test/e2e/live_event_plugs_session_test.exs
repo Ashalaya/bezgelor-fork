@@ -140,9 +140,18 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {client, plugs(inbox)}
   end
 
-  defp seen(client, known) do
-    {client, inbox} = TestClient.collect(client, 1_500)
+  # The plugs that come and go in a second and a half, from when the last of the `count` that must is there.
+  defp seen(client, known, count \\ 0) do
+    {client, inbox} = await_plugs(client, known, count, 1_500)
     {TestClient.clear(client), plugs(inbox, known)}
+  end
+
+  # An event that begins or ends sends the city's units before its plugs, and the client's parser reads every packet
+  # first: the plugs can be seconds behind, so they are waited for, and then whatever else comes in `ms`.
+  defp await_plugs(client, known, count, ms) do
+    client
+    |> read_until(&(length(plugs(&1, known)) >= count), 60_000)
+    |> TestClient.collect(ms)
   end
 
   # A GM's move within the city, up to its loading screen.
@@ -224,15 +233,15 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
     # The off switch, by one of them, for both; and on again.
     a = chat(a, "!holiday winterfest off")
-    {a, gone} = seen(a, thayd)
+    {a, gone} = seen(a, thayd, 2)
     assert {ups(gone), downs(gone)} == {[], thayd}
-    {b, gone} = seen(b, thayd)
+    {b, gone} = seen(b, thayd, 2)
     assert {ups(gone), downs(gone)} == {[], thayd}
 
     a = chat(a, "!holiday winterfest on")
-    {a, back} = seen(a, thayd)
+    {a, back} = seen(a, thayd, 2)
     assert ups(back) == @thayd_rows
-    {b, back} = seen(b, thayd)
+    {b, back} = seen(b, thayd, 2)
     assert ups(back) == @thayd_rows
 
     # Illium has its own, and none of Thayd's.
@@ -249,12 +258,12 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     :ok = LiveEvents.override("winterfest", :off)
     a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
     {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
-    {a, gone} = seen(a, thayd)
+    {a, gone} = seen(a, thayd, 2)
     assert {ups(gone), downs(gone)} == {[], thayd}
 
     # It begins again; the mall (an instance) has none; back in the city they are there again.
     :ok = LiveEvents.override("winterfest", :on)
-    {a, back} = seen(a, thayd)
+    {a, back} = seen(a, thayd, 2)
     assert ups(back) == @thayd_rows
     {a, world} = a |> chat("!house") |> change_world()
     assert world not in [22, 51]
@@ -370,7 +379,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
     # The ground goes: the plugs, and no move; the client lets its player fall.
     :ok = LiveEvents.override("winterfest", :off)
-    {a, inbox} = TestClient.collect(a, 2_500)
+    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 2_500)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
     refute Enum.any?(inbox, &moves?/1)
     assert near?(standing(one, 22), @on_the_hill)
@@ -393,7 +402,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert %{mount: %{}} = info(one, 22)
 
     :ok = LiveEvents.override("winterfest", :off)
-    {a, inbox} = TestClient.collect(a, 2_500)
+    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 2_500)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
     refute Enum.any?(inbox, &moves?/1)
     assert %{mount: %{}} = info(one, 22)
@@ -444,7 +453,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {a, _} = TestClient.expect(a, :server_resurrection_show, 10_000)
     a = TestClient.clear(a)
     :ok = LiveEvents.override("winterfest", :on)
-    {a, inbox} = TestClient.collect(a, 2_500)
+    {a, inbox} = await_plugs(a, thayd, 2, 2_500)
     assert ups(plugs(inbox, thayd)) == @thayd_rows
     refute Enum.any?(inbox, &moves?/1)
     assert near?(standing(one), @bed)
@@ -469,7 +478,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert {ups(with_entry), later} == {@illium_rows, []}
     illium = guids(with_entry)
     :ok = LiveEvents.override("winterfest", :off)
-    {a, gone} = seen(a, illium ++ thayd_guids())
+    {a, gone} = seen(a, illium ++ thayd_guids(), 1)
     assert {ups(gone), downs(gone)} == {[], illium}
 
     # On the way back, and it ends on the next way out: nothing is there on arrival, or comes after.
@@ -492,12 +501,12 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     :ok = LiveEvents.override("winterfest", :on)
     a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
     {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
-    {a, come} = seen(a, [])
+    {a, come} = seen(a, [], 2)
     assert ups(come) == @thayd_rows
 
     # Every plug it has goes at the end.
     :ok = LiveEvents.override("winterfest", :off)
-    {a, gone} = seen(a, thayd_guids())
+    {a, gone} = seen(a, thayd_guids(), 2)
     assert {ups(gone), downs(gone)} == {[], thayd_guids()}
     TestClient.close(a)
   end
