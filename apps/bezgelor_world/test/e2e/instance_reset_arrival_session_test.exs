@@ -9,7 +9,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
 
     * the transfer is being put together;
     * the client is loading;
-    * the zone stops while it takes the player in;
+    * the zone stops while it takes the player in (also when it is not a reset and the instance is still known);
     * a group: one is inside, the other arrives after the zone has stopped or in the two seconds before;
     * a player who is inside loads the instance again (the wake at the Holo-Crypt).
 
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.{Instances, ProcessLookup, TestClient, WorldManager}
   alias BezgelorWorld.Instances.Manager
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, WorldSupervisor}
 
   @moduletag timeout: 400_000
 
@@ -94,6 +94,23 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     reset(key)
     assert_receive {:DOWN, ^ref, :process, _, _}, 5_000
     %{p | client: client} |> entered() |> sent_back()
+  end
+
+  # Not a reset: the world's supervisor stops the zone (as when another instance of the world keeps crashing), and
+  # the Manager still has the instance.
+  test "the zone goes while it takes the player in, and the instance is still known: sent back",
+       ctx do
+    p = ctx.port |> log_in("Orphan") |> go_in()
+    key = loading_key()
+    zone = zone_pid(key)
+
+    :ok = :sys.suspend(zone)
+    client = TestClient.send_packet(p.client, :client_entered_world, <<0::little-16>>)
+    wait_until(fn -> asked_by?(zone, p.connection) end)
+    :ok = DynamicSupervisor.terminate_child(WorldSupervisor.whereis(@efte), zone)
+    p = entered(%{p | client: client})
+    assert [%{key: ^key}] = Instances.list()
+    sent_back(p)
   end
 
   describe "a group, one inside and one loading" do
