@@ -1,3 +1,20 @@
+defmodule BezgelorWorld.Quest.DiceyDeliveriesTest.Recipients do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  # A Human and two Chua, a metre apart: closer together than a gift's 4 m splash.
+  @impl true
+  def on_add_to_map(%{type: :player}, _ctx) do
+    [
+      {:spawn, 67_677, {3.0, 0.0, 0.0}},
+      {:spawn, 67_869, {3.0, 0.0, 1.0}},
+      {:spawn, 67_869, {3.0, 0.0, -1.0}}
+    ]
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   @moduledoc """
   Dicey Deliveries, the Winterfest daily of Thayd (Exile 9758) and Illium (Dominion 9759). A player
@@ -300,11 +317,19 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
 
         [unit] = creatures_of(zone, unquote(uniform), unquote(Macro.escape(uniform_at)), 2.0)
         uniform = unit.entity.guid
-        collect_packets(300)
+        wait_out_cooldown()
         shown = bars(press_with_csi(zone, guid, uniform))
         # The uniform stays in the player's view, to be put on again.
         refute_received {:connection_message, {:hide_creature, ^uniform}}
         shown
+      end
+
+      # "Remove the Outfit" takes the uniform off, and its bar with it.
+      take_off = fn guid ->
+        wait_out_cooldown()
+        assert press(zone, guid, @remove_button, 0) == :cast
+        assert bar_payload(0, guid) in bars(collect_packets(1_500)), "the bar is not hidden"
+        assert press(zone, guid, @remove_button, 0) == :none
       end
 
       guid = enter(zone, connection(), player)
@@ -315,22 +340,17 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       first = hd(unquote(recipients))
       [unit, other | _] = recipients(zone, [first])
       stand_by(zone, guid, unit)
-      collect_packets(300)
+      wait_out_cooldown()
       wrong = rem(@gift_button[first] + 1, 4)
       assert press(zone, guid, wrong, unit.entity.guid) == :cast
-      assert Enum.any?(collect_packets(1_000), &match?({:server_spell_go, _}, &1)), "no cast"
+      assert_cast(bar, wrong)
       assert Enum.at(objectives(id, quest), 1) == 0, "the wrong gift counted"
       give(zone, guid, id, quest, unit, 1)
 
-      # "Remove the Outfit" takes the uniform off, and its bar with it.
-      collect_packets(300)
-      assert press(zone, guid, @remove_button, 0) == :cast
-      assert bar_payload(0, guid) in bars(collect_packets(1_500)), "the bar is not hidden"
-      assert press(zone, guid, @remove_button, 0) == :none
-
-      # Put on again: the bar is back, more than once.
+      # Taken off and put on again: the bar is back, more than once.
+      take_off.(guid)
       assert bar_payload(bar, guid) in wear.(guid)
-      assert press(zone, guid, @remove_button, 0) == :cast
+      take_off.(guid)
       assert bar_payload(bar, guid) in wear.(guid)
 
       # A player who leaves with the uniform on comes back without it (an aura is not carried from a
@@ -419,11 +439,10 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       {:ok, id: id, zone: zone}
     end
 
-    test "a gift is for the recipient it is aimed at, not for one beside them", %{
-      id: id,
-      zone: zone
-    } do
-      # A gift has a 4 m splash, and recipients stand together: a Human and two Chua, a metre apart.
+    test "a gift is for the recipient it is aimed at, not for one beside them", %{id: id} do
+      recipients = {:map, :all, BezgelorWorld.Quest.DiceyDeliveriesTest.Recipients, nil}
+      zone = start_zone(scripts: [recipients | scripts()])
+
       MemoryStore.save_quest(id, %{
         id: @dominion_quest,
         state: 1,
@@ -434,26 +453,20 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
 
       character = [level: 20, faction_id: @dominion, race: 35]
       guid = enter(zone, connection(), id: id, character: character)
-      {:ok, human} = spawn_creature(zone, 67_677, {3.0, 0.0, 0.0})
-      {:ok, chua} = spawn_creature(zone, 67_869, {3.0, 0.0, 1.0})
-      {:ok, other_chua} = spawn_creature(zone, 67_869, {3.0, 0.0, -1.0})
+      assert eventually(fn -> length(recipients(zone, [67_677, 67_869])) == 3 end, 5_000)
+      [human] = recipients(zone, [67_677])
+      [chua, other_chua] = recipients(zone, [67_869])
       cast(zone, guid, @dominion_uniform_spell)
       assert {7, @dominion_bar, guid} in shown(collect_packets(1_000))
 
       # The Chua's gift at the Human: cast, and nothing counts though two Chua stand in its splash.
-      assert press(zone, guid, @gift_button[67_869], human) == :cast
-      assert Enum.any?(collect_packets(1_000), &match?({:server_spell_go, _}, &1)), "no cast"
+      assert press(zone, guid, @gift_button[67_869], human.entity.guid) == :cast
+      assert_cast(@dominion_bar, @gift_button[67_869])
       assert objectives(id, @dominion_quest) == [1, 0, 1]
 
       # Each recipient counts for the gift aimed at them, the second Chua beside a used one too.
-      for {unit, creature_id, count} <- [
-            {human, 67_677, 1},
-            {chua, 67_869, 2},
-            {other_chua, 67_869, 3}
-          ] do
-        unit = %{entity: %{guid: unit, creature_id: creature_id}}
-        give(zone, guid, id, @dominion_quest, unit, count)
-      end
+      for {unit, count} <- [{human, 1}, {chua, 2}, {other_chua, 3}],
+          do: give(zone, guid, id, @dominion_quest, unit, count)
 
       assert script_errors(zone) == []
     end
@@ -602,6 +615,25 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       position: nil,
       client_cast_id: System.unique_integer([:positive])
     })
+  end
+
+  # The uniform and "Remove the Outfit" start a global cooldown of 3.5 s (SpellCoolDown 66), and a
+  # uniform has 3 s of its own: a press within it waits, or is refused, for a player as here.
+  defp wait_out_cooldown, do: collect_packets_for(3_600)
+
+  # The spell of button `index` of `bar` starts (not just any spell of the city); its effects have landed
+  # when this returns.
+  defp assert_cast(bar, index) do
+    {_type, spell4_id} = BezgelorData.Store.action_bar_shortcut(bar, index)
+    packets = collect_packets_for(2_000)
+
+    started =
+      for {:server_spell_start, <<_cast_id::little-32, rest::binary>>} <- packets do
+        {:ok, spell, _reader} = PacketReader.read_bits(PacketReader.new(rest), 18)
+        spell
+      end
+
+    assert spell4_id in started, "#{spell4_id} is not cast: #{inspect(started)}"
   end
 
   # The right gift for `unit`, pressed again each second until the delivery counts: a gift has a cooldown
@@ -766,13 +798,11 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   defp press_with_csi(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
 
-    receive do
-      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
-        Instance.client_side_interaction(zone, guid, cast_id, 3)
-        Instance.client_side_interaction(zone, guid, cast_id, 1)
-        collect_packets(1_500)
-    after
-      2_000 -> flunk("no ServerSpellStart for the ClientSideInteraction of unit #{unit}")
-    end
+    <<cast_id::little-32, _::binary>> =
+      await_spell_start([@exile_uniform_spell, @dominion_uniform_spell], 2_000)
+
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, 1)
+    collect_packets(1_500)
   end
 end
