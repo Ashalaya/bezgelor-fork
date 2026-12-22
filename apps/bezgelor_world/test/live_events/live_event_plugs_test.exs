@@ -266,6 +266,73 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       refute_received {:beside, :moved, _}
     end
 
+    test "is taken there with everybody else on it, each once", %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      enter(zone, client(:one), id: 7_731, position: @in_the_bed)
+      enter(zone, client(:two), id: 7_732, position: @in_the_bed)
+      :ok = LiveEvents.override(@event, :on)
+      Process.sleep(2_000)
+
+      for tag <- [:one, :two] do
+        assert_received {^tag, :moved, %{position: @spot}}
+        refute_received {^tag, :moved, _}
+      end
+    end
+
+    test "and is dead: once it lives again there, and not before", %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      BezgelorWorld.Wallet.set_memory(7_733, 1_000_000)
+      player = enter(zone, client(:in), id: 7_733, position: @in_the_bed)
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+      :ok = LiveEvents.override(@event, :on)
+      Process.sleep(2_500)
+      refute_received {:in, :moved, _}
+      assert ups(plugs(drain(:in))) == [{1976, 3245, 63}]
+
+      Instance.resurrect(zone, player, BezgelorWorld.Death.flag(:wake_here))
+      assert_receive {:in, :moved, %{position: @spot}}, 3_000
+    end
+
+    test "and rides a taxi: not during the flight, and not where it landed", %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      player = enter(zone, client(:in), position: @in_the_bed)
+      {:ok, _taxi} = Instance.board_taxi(zone, player, BezgelorWorld.Taxi.vehicle(world))
+      :ok = LiveEvents.override(@event, :on)
+      Process.sleep(1_500)
+      refute_received {:in, :moved, _}
+      assert ups(plugs(drain(:in))) == [{1976, 3245, 63}]
+
+      :ok = Instance.land_taxi(zone, player, @beside_it, {0.0, 0.0, 0.0})
+      move(zone, player, @beside_it)
+      Process.sleep(1_500)
+      refute_received {:in, :moved, _}
+    end
+
+    test "came in while the event began: is taken off the place it loaded onto", %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      :ok = LiveEvents.override(@event, :on)
+      # (its map entry was sent before that: no plugs, and its saved place)
+      enter(zone, client(:in), position: @in_the_bed, character: %{live_plugs: []})
+      assert_receive {:in, :moved, %{position: @spot}}, 1_000
+      assert ups(plugs(sent(:in, 500))) == [{1976, 3245, 63}]
+    end
+
+    test "walked up to it later: nobody is moved off a place beside the props", %{world: world} do
+      bed(world, 63)
+      zone = start_zone(world_id: world)
+      player = enter(zone, client(:in), position: @beside_it)
+      :ok = LiveEvents.override(@event, :on)
+      Process.sleep(300)
+      # The cells are coarser than the props: a step into one is no reason to be moved.
+      move(zone, player, @in_the_bed)
+      assert ups(plugs(sent(:in, 2_500))) == [{1976, 3245, 63}]
+      refute_received {:in, :moved, _}
+    end
+
     test "stays where a list was worked out for other flags than the plug's row has", %{
       world: world
     } do

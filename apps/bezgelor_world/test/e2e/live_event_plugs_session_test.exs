@@ -145,6 +145,25 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.clear(client)
   end
 
+  # Mount up: a mount unlocked by a GM command, cast from its Ability slot (256).
+  defp mount(client) do
+    client = chat(client, "!mount unlock 2823")
+    {client, _} = TestClient.expect(client, :server_unlock_mount, 30_000)
+
+    cast =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.write_uint16(256)
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_bits(1, 1)
+      |> PacketWriter.to_binary()
+
+    client = client |> TestClient.clear() |> TestClient.send_packet(:client_cast_spell, cast)
+    {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 30_000)
+    {client, _} = TestClient.collect(client, 500)
+    TestClient.clear(client)
+  end
+
   # Where the city's zone has the player.
   defp standing(p) do
     {:ok, pid} = InstanceSupervisor.get_or_start_instance(51, 1)
@@ -263,6 +282,41 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     refute Enum.any?(inbox, &match?({:server_loading_screen, _}, &1))
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(two), @beside)
+    # It sees the other one go.
+    unit = EntityId.player(three.character.id)
+
+    assert Enum.any?(
+             inbox,
+             &match?({:server_entity_command, <<^unit::little-32, _::binary>>}, &1)
+           )
+
+    # On a mount the way off is a whole world change, and the plugs come with it.
+    :ok = LiveEvents.override("winterfest", :off)
+    c = c |> go(@bed) |> mount()
+    assert near?(standing(three), @bed)
+    :ok = LiveEvents.override("winterfest", :on)
+    {c, change} = TestClient.expect(c, :server_change_world, 60_000)
+    assert near?(change_position(change), @free)
+    {c, with_entry, later} = entry(c)
+    assert {Enum.uniq(ups(with_entry)), later} == {@thayd_rows, []}
+    assert near?(standing(three), @free)
+
+    # The event begins behind the loading screen of a player on its way to that place.
+    {a, 22} = a |> chat(@illium) |> change_world()
+    {a, _, _} = entry(a)
+    :ok = LiveEvents.override("winterfest", :off)
+    {x, y, z} = @bed
+
+    {a, 51} =
+      a |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} 51") |> change_world()
+
+    {a, []} = map_entry(a)
+    :ok = LiveEvents.override("winterfest", :on)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
+    {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
+    {a, inbox} = TestClient.collect(a, 2_000)
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(one), @free)
 
     for client <- [a, b, c], do: TestClient.close(client)
   end

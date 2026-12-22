@@ -9,8 +9,8 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   - `sync/1`: an event began or ended (`:live_events_changed`), and once a second, which is when a
     player who comes near on foot, on a mount or by taxi gets them.
 
-  Who stands where a plug puts something solid is taken to the nearest free place first
-  (`BezgelorWorld.LiveEvents.SafeSpots`).
+  Who stands where a plug puts something solid as it comes is taken to the nearest free place first
+  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there.
   """
 
   require Logger
@@ -18,6 +18,9 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
+
+  # A move that was refused (another teleport was on its way) is asked for again after this.
+  @again_ms 3_000
 
   @doc "Player `guid` came into the zone."
   @spec entered(map(), non_neg_integer()) :: map()
@@ -49,9 +52,10 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
       end
 
     if wanted == held do
-      state
+      make_way(state, guid, held)
     else
-      make_way(state, info, guid, wanted -- held)
+      # Off the place before it fills.
+      state = state |> stands_in_the_way(guid, wanted -- held) |> make_way(guid, wanted)
 
       for {opcode, payload} <- Plugs.change(held, wanted),
           do: Connection.send_packet(info.connection, opcode, payload)
@@ -60,22 +64,55 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     end
   end
 
-  # Before the plugs `coming` are sent, so the player is off the place when it fills.
-  defp make_way(state, %{connection: connection}, guid, coming) do
-    with %{^guid => %{position: position, rotation: rotation}} <- state.entities,
-         {_, _, _} = spot <- SafeSpots.find(coming, position) do
-      Logger.info(
-        "[LiveEvent] #{guid} moved from #{inspect(position)}: a plug's props come there"
-      )
-
-      send(
-        connection,
-        {:teleport_to, %{world_id: state.zone_id, position: spot, rotation: rotation}}
-      )
-    end
-
-    :ok
+  # Looked at once, as the plugs `coming` come: who is on one of their places then has a move due
+  # (`info[:off_the_plug]`: when it was last asked for).
+  defp stands_in_the_way(state, guid, coming) do
+    if spot(state, guid, coming), do: due(state, guid, nil), else: state
   end
+
+  # The move, while the player still stands there. The dead and the riders of a taxi cannot be teleported
+  # (`BezgelorProtocol.Teleport`): they are looked at again each second until they can, or are elsewhere.
+  defp make_way(state, guid, rows) do
+    info = state.player_info[guid]
+
+    with %{off_the_plug: asked_at} <- info,
+         {_, _, _} = spot <- spot(state, guid, rows) do
+      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms) do
+        entity = state.entities[guid]
+
+        Logger.info(
+          "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug's props are there"
+        )
+
+        location = %{world_id: state.zone_id, position: spot, rotation: entity.rotation}
+        send(info.connection, {:teleport_to, location})
+        due(state, guid, now())
+      else
+        state
+      end
+    else
+      nil ->
+        %{state | player_info: Map.put(state.player_info, guid, Map.delete(info, :off_the_plug))}
+
+      _nothing_due ->
+        state
+    end
+  end
+
+  defp spot(state, guid, rows) do
+    case state.entities do
+      %{^guid => %{position: position}} -> SafeSpots.find(rows, position)
+      _ -> nil
+    end
+  end
+
+  defp free?(state, guid, info),
+    do: info[:ghost] == nil and info[:taxi] == nil and state.entities[guid].health != 0
+
+  defp due(state, guid, at),
+    do: put_in(state, [Access.key!(:player_info), guid, :off_the_plug], at)
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   defp hold(state, guid, rows),
     do: put_in(state, [Access.key!(:player_info), guid, :live_plugs], rows)
