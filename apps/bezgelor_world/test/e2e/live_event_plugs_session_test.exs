@@ -275,6 +275,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     :ok = LiveEvents.override("winterfest", :on)
     {c, inbox} = TestClient.collect(c, 2_000)
     assert Enum.count(inbox, &match?({:server_loading_screen, _}, &1)) == 1
+    # The loading screen first, then the plugs.
+    assert plugs(Enum.take_while(inbox, &(not match?({:server_loading_screen, _}, &1)))) == []
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(three), @free)
 
