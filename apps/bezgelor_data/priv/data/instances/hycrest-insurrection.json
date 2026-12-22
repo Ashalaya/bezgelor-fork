@@ -10190,11 +10190,11 @@
    "display_info": 22237,
    "provenance": "guess",
    "by_finale": {
-    "432": {
-     "wl": 13143,
-     "dx": 6,
-     "dz": 4
-    },
+    "432": [
+     -2304.0,
+     -924.3,
+     -1417.0
+    ],
     "433": [
      -2263.0,
      -865.0,
@@ -10206,7 +10206,7 @@
      "dz": 0
     }
    },
-   "basis": "Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), at the checkpoint after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)"
+   "basis": "Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), in the field beside the train after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)"
   },
   "crowd": {
    "guards": [

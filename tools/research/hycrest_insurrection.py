@@ -1485,8 +1485,8 @@ def main():
             'basis': 'Gold under 25 minutes without a wipe, silver under 30 (' + EL + '); the clocks start when the intro is over (guess); the carriers are the three hidden Main objectives of event 419 (guess)',
         },
         'exit': {'creature_id': 36869, 'entity_type': 14, 'display_info': 22237, 'provenance': 'guess',
-                 'by_finale': {'432': {'wl': CHECK, 'dx': 6, 'dz': 4}, '433': [-2263.0, -865.0, -1862.0], '434': {'wl': FERAAKH, 'dx': 5, 'dz': 0}},
-                 'basis': 'Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), at the checkpoint after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)'},
+                 'by_finale': {'432': [-2304.0, -924.3, -1417.0], '433': [-2263.0, -865.0, -1862.0], '434': {'wl': FERAAKH, 'dx': 5, 'dz': 0}},
+                 'basis': 'Creature2 36869 (the shared adventure exit); after the finale one stands where the finale ended: by the church after Priority Target, where the archived Jabbithole database saw it (reference), in the field beside the train after All Aboard and where Feraakh fell after Coup de Grace (guess); display of the entrance portal of the Ruins of Kel Voreth (guess)'},
         'achievements': {
             'medals': {'1': 3347, '2': 3348, '3': 3349}, 'finales': {'432': 3350, '433': 3351, '434': 3352},
             'speedster': 4684, 'survivalist': 4685, 'master': 4686, 'provenance': 'derived',
