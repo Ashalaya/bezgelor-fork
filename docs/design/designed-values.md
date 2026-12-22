@@ -4596,6 +4596,28 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   objective, teleporter or designed spawn in the data takes a player into that zone; the nearest surface WorldLocation2
   rows (15669 and 44920, 30 m, at (4371, -802, -1156)) are used by no objective. Status: designed, not checked in a
   client, and not a walkable route as far as the data shows.
+- **Agent Lazilo and the priests of the Litany of Korol listed** (2026-12-22, GitHub #2466): "Meet Agent Lazilo by the
+  docks" (The Black Hoods 5070, level 23, QuestObjective 7460: Agent Lazilo 19924, faction 171) and "Listen to the
+  priests recite the Litany of Korol" (Trial of Devotion 6342, level 35, 15974: the Vigilant Priests 49414 and 49415,
+  faction 170, one beside each of the quest's two statues) are ActivateEntity steps on people with no activate spell,
+  prompt or gossip, friendly to the player. They are the fifth and sixth entries of the list: coming up to one (4 m
+  past the hit radius) does the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
+  `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
+  spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
+  spell. Designed: each is its step's quest ability (`@designed` in `quest/zone_abilities.ex`); a cast is for the
+  nearest unit in reach the player has not used.
+  - Spell4 30716 "Plant Squirg Bomb" (5 s, tooltip "Plant the bomb in the Squirg Cave.", the icon of the munitions, no
+    range) for "Place and detonate the munitions" (If You Can't Beat Them, Blow Them Up 5532 / 5719, 8274 / 8531, the
+    Bomb Marker 24343). Reach 15.4 m: the radius of the step's map marker (WorldLocation2 17938). No explosion is
+    shown.
+  - Spell4 41204 "Rally - Q7709" (2 s, 10 m, its area group 5170 holds both quests' soldiers) for "Encourage Dominion /
+    Exile Soldiers" (Rallying the Troops 7709 / 8035, 14323 / 14528). Reach: its targetMaxRange, 10 m. A cast counts one
+    soldier, where the client's row applies to every soldier in the area; a soldier stays in view and counts once.
+  - Spell4 47427 "Bomb Beacon - Q8896" (3 s, "Scanning area for explosives.", no range) for "Use the bomb beacon to
+    find Hidden Explosives" (Bomb Threat 8896, 15976, 49672). Reach 15 m: ours; the four explosives stand 12 m from
+    the step's marker (derived places).
+  Status: designed, client check pending.
 - **The Cleansing Fireball of Encroaching Corruption** (2026-12-12, GitHub #1959, report 2548): Spell4 41170 "Cleansing
   Fireball - Q7782" (0.6 s, 20 m, one Activate on its target 1.9 s later) is granted by no table, and the Surface
   Corruption (39082, TargetGroup 4906) that QuestObjective 13987 names has no activate spell, so the step could not be
