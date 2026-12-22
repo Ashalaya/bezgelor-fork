@@ -2329,6 +2329,26 @@ def main():
 
     place_cast_targets()
 
+    # A SpellSuccess objective that counts several units, whose spell removes the unit it resets (DespawnUnit), with fewer
+    # of them captured than it counts: objective -> (unit, world, spline, {node ordinal: place}), one more unit standing at each of
+    # those nodes of a captured unit's own patrol path, a floor the capture walked. Restore Default Settings (6647,
+    # GitHub #2762): four casts of 35436 on Hijacked Eldan Probes 31474, and two probes captured in the Diluvian Depths.
+    CAST_PATH_SPOTS = {11555: (31474, 22, 9638, {7: (-809.95, -640.76, -3590.892), 10: (-793.351, -640.811, -3510.033)})}
+
+    def place_cast_path_units():
+        before = len(out)
+        for oid, (cid, world, spline, nodes) in sorted(CAST_PATH_SPOTS.items()):
+            qid = next(q for q in sorted(quests) if any(o['ID'] == oid for o in quest_objectives(quests[q])))
+            area = next(a for w, a in sorted(spawn_areas[cid]) if w == world)
+            for n, place_at in nodes.items():
+                place_on(world, cid, [point_marker(place_at, 0.0, area)], 0, 1, qid, 'cast',
+                         'objective %d counts %d units and fewer are captured: one more at node %d of spline %d, the patrol '
+                         'path of a captured one: guess' % (oid, objectives[oid]['count'], n, spline),
+                         RESPAWN_MS, repeat=True)
+        return len(out) - before
+
+    place_cast_path_units()
+
     # A receiver the captures put high above the ground, where the player's client shows no floor
     # (Spatial Anomaly 5684: Researcher Zum stands 75 m above the terrain, 'No platform, no one to turn
     # the quest into', a client test on 2026-11-30): a second copy on the ground beside the ground place
