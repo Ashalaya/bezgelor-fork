@@ -104,16 +104,17 @@
   },
   {
    "position": [
-    -2526.8,
-    -925.82,
-    -1190.93
+    -2532.22,
+    -825.94,
+    -1148.55
    ],
-   "yaw": 0.0,
-   "world_location_id": 13091,
-   "basis": "Objectives 189 (meet Vesna Taranoft), 2171 and 1956 (return to the safehouse) share WorldLocation2 13091; the run starts and regroups there.; start: the abandoned barn (Exile safehouse)",
+   "yaw": 78.33,
+   "world_location_id": 13390,
+   "basis": "WorldLocation2 13390 (zone 4149 Abandoned Orchards, 100 m above the barn) is the start of contributed world data and lies in the drop ship's hold, 10 m from the first node of its loop (Spline2 4643) and 2.4 m above where Dawson stood on its deck (derived / reference: Jabbithole). A retail video (2015) starts there: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0. The group jumps out and lands at the abandoned barn (WL13091), where objectives 189, 2171 and 1956 meet (derived).",
    "kind": "start",
+   "on_platform": 17722,
    "world_id": 1149,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "kind": "exit_portal",
@@ -5058,6 +5059,33 @@
    "display_info": 22237,
    "faction1": 219,
    "faction2": 219
+  },
+  {
+   "id": "hyc-intro-dropship",
+   "creature_id": {
+    "normal": 17722
+   },
+   "name": "Dominion Drop Ship",
+   "position": [
+    -2522.0,
+    -824.0,
+    -1147.0
+   ],
+   "yaw": 82.25,
+   "provenance": "guess",
+   "basis": "Creature2 17722 \"Dominion Drop Ship - Hycrest Adventure\" is a Platform unit (CreationTypeEnum 11, model PRP_Ship_Imperium_Transport_001, display 23787) (derived). Its place is the first node of the client's Spline2 4643 (world 1149), a closed loop of 184 s about 100 m above the abandoned barn (derived); the run's start marker WL13390 is 10 m from that node and the Jabbithole sightings of Vice-Marshal Dawson (98, y -827 to -834) lie on the same loop, about 5 m to its outer side and 4.4 m below it: he rode the ship (reference, Jabbithole archive). A retail video (2015) starts in its dark hold, the player jumps out and lands at the barn unhurt: https://www.youtube.com/watch?v=yzNJAjNUurc&t=0 (reference). Its yaw is node 0's facing (derived). It waits there and sets off on the loop 10 s after the first arrival (a client test against a retail video). A fall from it is forgiven for 20 s (the jump to the barn takes about 6 s in the video; guess). A player who steps off it gets Spell4 47734 \"Hycrest Adventure - Fire Jetpack / Rocketpack\" (3 s GravityMultiplier 0.1 and FallingDamageMultiplier 0, the rocket pack's visual group 10216; derived from the client tables). It fires 0.8 s into the fall and lasts 5 s (the retail video; the client row has 3 s, spell_effect_overrides.json).",
+   "role": "platform",
+   "phase": 0,
+   "entity_type": 11,
+   "display_info": 23787,
+   "platform": {
+    "parked": true,
+    "spline": 4643,
+    "mode": 2,
+    "fall_grace_ms": 20000,
+    "leave_spell": 47734,
+    "leave_spell_delay_ms": 800
+   }
   },
   {
    "id": "hyc-arsenax-ambush",
@@ -10859,38 +10887,229 @@
     "name": "Intro",
     "triggers": [
      {
-      "id": "dawson",
+      "id": "vesna",
       "on": "start",
       "do": [
        {
-        "spawn": 18365,
-        "group": "i_dawson",
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "spots": [
-         [
-          -2528.9,
-          -925.82,
-          -1187.4
-         ]
-        ]
-       },
-       {
         "spawn": 17778,
         "group": "i_vesna",
+        "at": [
+         -2527.5,
+         -925.8,
+         -1190.0
+        ],
         "no_attack": true,
         "passive": true,
         "stationary": true,
-        "invulnerable": true,
-        "spots": [
-         [
-          -2524.3,
-          -925.82,
-          -1186.9
-         ]
-        ]
+        "invulnerable": true
+       }
+      ]
+     },
+     {
+      "id": "caretaker",
+      "on": "signal:arrived",
+      "do": [
+       {
+        "spawn": 56685,
+        "group": "i_caretaker",
+        "at": [
+         -2541.33,
+         -827.42,
+         -1148.27
+        ],
+        "yaw": -95.57,
+        "keep_height": true,
+        "ride": 17722,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "spawn": 18338,
+        "group": "i_ship_doors",
+        "at": [
+         -2533.54,
+         -827.08,
+         -1161.6
+        ],
+        "yaw": 79.55,
+        "keep_height": true,
+        "ride": 17722,
+        "type": 11,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "spawn": 28509,
+        "group": "i_ship_doors",
+        "at": [
+         -2536.78,
+         -827.08,
+         -1135.95
+        ],
+        "yaw": 85.75,
+        "keep_height": true,
+        "ride": 17722,
+        "type": 11,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "aura": "players",
+        "spell": 57750
+       },
+       {
+        "say": 745369,
+        "by": 56685
+       },
+       {
+        "timer": "takeoff",
+        "ms": 10000
+       },
+       {
+        "timer": "caretaker1",
+        "ms": 3000
+       }
+      ]
+     },
+     {
+      "id": "takeoff",
+      "on": "timer:takeoff",
+      "do": [
+       {
+        "launch": 17722
+       }
+      ]
+     },
+     {
+      "id": "caretaker1",
+      "on": "timer:caretaker1",
+      "do": [
+       {
+        "talking_head": 534606,
+        "by": 56685,
+        "ms": 12000
+       },
+       {
+        "timer": "caretaker_harm",
+        "ms": 13000
+       }
+      ]
+     },
+     {
+      "id": "caretaker_harm",
+      "on": "timer:caretaker_harm",
+      "do": [
+       {
+        "say": 745370,
+        "by": 56685
+       },
+       {
+        "timer": "caretaker2",
+        "ms": 4000
+       }
+      ]
+     },
+     {
+      "id": "caretaker2",
+      "on": "timer:caretaker2",
+      "do": [
+       {
+        "talking_head": 534607,
+        "by": 56685,
+        "ms": 12000
+       },
+       {
+        "timer": "caretaker_done",
+        "ms": 15000
+       }
+      ]
+     },
+     {
+      "id": "dawson",
+      "on": "timer:caretaker_done",
+      "do": [
+       {
+        "despawn": "i_caretaker"
+       },
+       {
+        "unaura": "players",
+        "spell": 57750
+       },
+       {
+        "aura": "players",
+        "spell": 63103
+       },
+       {
+        "spawn": 18365,
+        "group": "i_dawson",
+        "at": [
+         -2541.33,
+         -827.42,
+         -1148.27
+        ],
+        "yaw": -95.57,
+        "keep_height": true,
+        "ride": 17722,
+        "no_attack": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
+       },
+       {
+        "say": 162291,
+        "by": 18365
+       },
+       {
+        "timer": "dawson2",
+        "ms": 8000
+       },
+       {
+        "timer": "door",
+        "ms": 24000
+       }
+      ]
+     },
+     {
+      "id": "dawson2",
+      "on": "timer:dawson2",
+      "do": [
+       {
+        "say": 162292,
+        "by": 18365
+       },
+       {
+        "timer": "dawson3",
+        "ms": 8000
+       }
+      ]
+     },
+     {
+      "id": "dawson3",
+      "on": "timer:dawson3",
+      "do": [
+       {
+        "say": 455316,
+        "by": 18365
+       }
+      ]
+     },
+     {
+      "id": "door",
+      "on": "timer:door",
+      "do": [
+       {
+        "stand_state": 18338,
+        "state": 4
+       },
+       {
+        "stand_state": 28509,
+        "state": 4
        }
       ]
      },
@@ -10898,6 +11117,10 @@
       "id": "exit",
       "on": "done:189",
       "do": [
+       {
+        "say": 160643,
+        "by": 17778
+       },
        {
         "log": "the intro is over"
        }
