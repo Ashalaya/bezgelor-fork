@@ -7961,6 +7961,15 @@
             ],
             "issue": "#238",
             "reason": "Designed link read from the names: the pilot of the Mark IX Rocket Bike (Creature2 22404) is shown ActionBarShortcutSet 320 (one button, Spell4 36177 \"Q4670 - Rocket Barrage\") in the vehicle slot while riding; no ActionBarSet effect and no Creature2ActionSet names the set (Storm the Gates 4670, docs/design/designed-values.md)."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@aggro_immune_vehicles",
+            "ids": [
+              48438
+            ],
+            "issue": "#268",
+            "reason": "Designed link read from the names: the pilot of Hycrest's Securitybot (Creature2 48438) is under Spell4 49814 \"Piloting Security Bot\", an AggroImmune (77) row until removed; no table links the spell to the vehicle (Clearance, public event 429, docs/design/designed-values.md)."
           }
       ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 244 spells.",
