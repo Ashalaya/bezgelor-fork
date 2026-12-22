@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
   @moduledoc """
   ActivateEntity (type 5) objectives whose text asks the player to equip an item ("Equip the $(item=12631)") are done
-  when that item is equipped (`ObjectiveRules.equip_item/1`, `PlayerQuests.equipped/2`), audit class `equip` of
+  when that item is equipped (`ObjectiveRules.equips?/2`, `PlayerQuests.equipped/2`), audit class `equip` of
   docs/design/quest-objective-coverage.md. The rows name nothing to use (`data` 0, no TargetGroup); the item is the
   link in the objective's own text. The family is the second step of the Tradeskill Hub's missions ("Talk to <hub
   NPC> to get your Novice's Laser Pickaxe", "Equip the pickaxe", "Collect 5 iron chunks", Celestion Mining Expedition
