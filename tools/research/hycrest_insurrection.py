@@ -568,12 +568,14 @@ for disarm, attack, skiff, wl, places in SKIFFS:
         tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0, keep_height=True)]),
         tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}, {'activate': attack}, {'signal': 'attack_%d' % attack, 'in_turn': 'attack'}]),
     ]
+    # (counted by the group, not by the kind: Trackers and Lizards walk the map as well)
+    s430 += [tr('down_%d' % attack, 'fell:s430_attack_%d' % attack, [adv(attack)], repeat=True)]
     s430 += [tr('attack_%d_%d' % (attack, n + 1), 'signal:attack_%d_%d' % (attack, n + 1), [sp(who, 's430_attack_%d' % attack, spots=places, aggro=True)])
              for n, who in enumerate(ATTACKERS)]
 STAGES[430] = {'name': 'Raid Warning', 'rally': 1776, 'triggers': s430}
 DEFS[430] = {'sequence': [[205], [1814, 1815, 1816, 2161, 2162, 2163], [2169]], 'script_activates': [2161, 2162, 2163],
              'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3},
-             'credit': {str(attack): {'kill': [17949, 18516, 18517, 49118]} for _, attack, _, _, _ in SKIFFS}}
+             'credit': {}}
 BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort\'s team", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), '
               '2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
               'The memory game is the client\'s (Disarming (CSI) 48637). All three skiffs are open at once, in any order, each with its three attackers when it is disarmed and no wait between (retail video: ' + RW_VIDEO + '&t=850s, t=934: reference), so the client\'s three further 18 s waits 2148-2150 stay unused. '

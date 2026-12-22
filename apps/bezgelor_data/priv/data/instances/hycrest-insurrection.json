@@ -11680,6 +11680,16 @@
       ]
      },
      {
+      "id": "down_2161",
+      "on": "fell:s430_attack_2161",
+      "do": [
+       {
+        "advance": 2161
+       }
+      ],
+      "repeat": true
+     },
+     {
       "id": "attack_2161_1",
       "on": "signal:attack_2161_1",
       "do": [
@@ -11827,6 +11837,16 @@
       ]
      },
      {
+      "id": "down_2162",
+      "on": "fell:s430_attack_2162",
+      "do": [
+       {
+        "advance": 2162
+       }
+      ],
+      "repeat": true
+     },
+     {
       "id": "attack_2162_1",
       "on": "signal:attack_2162_1",
       "do": [
@@ -11972,6 +11992,16 @@
         "in_turn": "skiff"
        }
       ]
+     },
+     {
+      "id": "down_2163",
+      "on": "fell:s430_attack_2163",
+      "do": [
+       {
+        "advance": 2163
+       }
+      ],
+      "repeat": true
      },
      {
       "id": "attack_2163_1",
