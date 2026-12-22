@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
-  alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests}
+  alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests, VisibilityGates}
 
   @gate 4954
   @gate_step 7260
@@ -54,12 +54,27 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @guardian 33_230
   @demetra 33_061
   # Attackers whose own row names no quest, and where the client's tables name them in that quest
-  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  # ("Treacherous Territory": "... - D1 Holdout - Ellevar Tract 1.2", the first two with no quest, the third with 6593)
+  @described_elsewhere %{
+    {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
+    {6589, 30_534} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording",
+    {6589, 30_535} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording",
+    {6589, 30_533} => "the holdout of Ellevar Tract 1.2, as 30248's row, and the recording"
+  }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  @territory 6589
+  @territory_step 10_251
+  # The poisoned spirit-walker who starts it, the copy of him that takes the quest in, and the High Priest who looks on
+  @walker 30_248
+  @walker_after 30_561
+  @high_priest 30_220
+  @hydroguard 30_533
+  @mist_dancer 30_534
+  @wave_caller 30_535
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -83,6 +98,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @territory_step,
                @pool_step,
                @dusk_step
              ]
@@ -1726,7 +1742,227 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Treacherous Territory" do
+    @describetag world: 22
+    setup :zone
+
+    test "examining the spirit-walker plays the cutscene and brings the High Priest; four waves do the step", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = at_the_walker(zone, id)
+      # (standing beside him neither does the step nor starts it)
+      check(zone)
+      assert noticed(zone, @territory_step) == [guid]
+      refute script(zone, "PathHoldout")
+      assert objectives(id, @territory) == [0]
+      assert creatures_of(zone, @high_priest, territory(), 60.0) == []
+
+      examine(zone, guid)
+      stop_clock(zone, 3_000)
+      assert_action(zone, {:cinematic, ^guid, BezgelorWorld.Cinematic.TreacherousTerritory}, @patience)
+
+      # (there before the cutscene that shows him)
+      log = actions(zone)
+      came = Enum.find_index(log, &match?({_, {:spawn, @high_priest, _, _}}, &1))
+      played = Enum.find_index(log, &match?({_, {:cinematic, _, _}}, &1))
+      assert came < played
+
+      waves = [
+        %{@mist_dancer => 2},
+        %{@mist_dancer => 1, @hydroguard => 1},
+        %{@wave_caller => 1, @hydroguard => 1},
+        %{@mist_dancer => 1, @wave_caller => 1, @hydroguard => 1}
+      ]
+
+      for {wave, i} <- Enum.with_index(waves) do
+        assert next_wave() == {285, i}
+        units = stormseekers(zone, Enum.sum(Map.values(wave)))
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == wave
+        assert objectives(id, @territory) == [0], "wave #{i}"
+        kill(zone, units, guid)
+      end
+
+      assert ending() == {285, @success}
+      assert eventually(fn -> objectives(id, @territory) == [1] end, @patience)
+
+      # His words, and then he is gone.
+      for text <- [261_955, 339_072],
+          do: assert_action(zone, {:say, {:creature_id, @high_priest}, {:text_id, ^text}}, @patience)
+
+      assert_action(zone, {:visual_effect, {:spawned, {:leaver, _, @high_priest, _}}, 14_956}, @patience)
+      assert eventually(fn -> creatures_of(zone, @high_priest, territory(), 60.0) == [] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "the High Priest looks on: nobody hurts him and he fights nobody", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = at_the_walker(zone, id)
+      examine(zone, guid)
+      stop_clock(zone, 3_000)
+      stormseekers(zone, 2)
+
+      [priest] = creatures_of(zone, @high_priest, territory(), 60.0)
+      assert %{passive: true, invulnerable: true} = priest.script_flags
+      # (turned to the spirit-walker)
+      {{x, _, z}, {px, _, pz}} = {territory(), priest.entity.position}
+      {yaw, _, _} = priest.spawn_def.rotation
+      assert_in_delta yaw, :math.atan2(-(x - px), -(z - pz)), 0.01
+
+      damage(zone, priest.entity.guid, guid, 10_000_000)
+      [after_hit] = creatures_of(zone, @high_priest, territory(), 60.0)
+      assert after_hit.entity.health == priest.entity.health
+      assert after_hit.ai.target_guid == nil
+    end
+
+    test "examined again while it runs, nothing starts anew; once it is lost the High Priest goes at once", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      guid = at_the_walker(zone, id)
+      examine(zone, guid)
+      stop_clock(zone, 3_000)
+      stormseekers(zone, 2)
+      [priest] = creatures_of(zone, @high_priest, territory(), 60.0)
+
+      examine_at_once(zone, guid)
+      stormseekers(zone, 2)
+      assert [same] = creatures_of(zone, @high_priest, territory(), 60.0)
+      assert same.entity.guid == priest.entity.guid
+      assert Enum.count(actions(zone), &match?({_, {:cinematic, _, _}}, &1)) == 1
+
+      {x, y, z} = territory()
+      Instance.update_entity(zone, guid, &%{&1 | position: {x + 200.0, y, z}})
+      assert ending() == {285, @fail_leave}
+      assert eventually(fn -> creatures_of(zone, @high_priest, territory(), 60.0) == [] end, @patience)
+
+      # (it can be started again, with him and the cutscene)
+      Instance.update_entity(zone, guid, &%{&1 | position: {x, y, z}})
+      examine(zone, guid)
+      assert eventually(fn -> length(creatures_of(zone, @high_priest, territory(), 60.0)) == 1 end, @patience)
+    end
+
+    test "everybody on the step who is near sees the cutscene; the vanishing stays with who can see him", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      on_exit(fn -> for i <- [id + 1, id + 2], do: MemoryStore.reset(i) end)
+      guid = at_the_walker(zone, id, listener(:first))
+      other = at_the_walker(zone, id + 1, listener(:second))
+      {x, y, z} = territory()
+      far = at_the_walker(zone, id + 2, listener(:far))
+      Instance.update_entity(zone, far, &%{&1 | position: {x + 300.0, y, z}})
+
+      examine_at_once(zone, guid)
+      stop_clock(zone, 3_000)
+      for who <- [guid, other], do: assert_action(zone, {:cinematic, ^who, _}, @patience)
+      refute Enum.any?(actions(zone), &match?({_, {:cinematic, ^far, _}}, &1))
+
+      win(zone, guid)
+      assert_action(zone, {:visual_effect, {:spawned, {:leaver, _, @high_priest, _}}, 14_952}, @patience)
+
+      for who <- [:first, :second],
+          do: assert(eventually(fn -> length(packets(who, :server_cinematic_visual_effect_add)) >= 3 end, @patience), "#{who}")
+
+      assert packets(:far, :server_cinematic_visual_effect_add) == []
+    end
+
+    test "one started just after a victory has its own High Priest, whom the last one's end leaves alone", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      guid = at_the_walker(zone, id)
+      other = at_the_walker(zone, id + 1)
+      {x, y, z} = territory()
+      Instance.update_entity(zone, other, &%{&1 | position: {x + 100.0, y, z}})
+      examine_at_once(zone, guid)
+      stop_clock(zone, 3_000)
+
+      # (the victory's line at 5 s and the going at 9.1 s are still to come when the second one starts)
+      win(zone, guid, fn -> scale_time(1.0) end)
+      assert ending() == {285, @success}
+      left = {:leaver, @territory_step, @high_priest, :everybody}
+      # (his second line, by its place in the record)
+      line = {:line, @territory_step, 1}
+      timers = script(zone, "QuestHoldouts").timers
+      assert left in timers and line in timers
+      [first] = creatures_of(zone, @high_priest, territory(), 60.0)
+
+      Instance.update_entity(zone, other, &%{&1 | position: {x, y, z}})
+      examine_at_once(zone, other)
+      assert [second] = creatures_of(zone, @high_priest, territory(), 60.0)
+      assert second.entity.guid != first.entity.guid
+      timers = script(zone, "QuestHoldouts").timers
+      refute left in timers
+      refute line in timers
+    end
+
+    test "one spirit-walker is in view: the one to examine until the step is done, then the one to talk to", %{
+      zone: zone
+    } do
+      assert [start] = creatures_of(zone, @walker, territory(), 1.0)
+      assert [later] = creatures_of(zone, @walker_after, territory(), 1.0)
+      assert start.entity.position == later.entity.position
+      assert start.spawn_def.rotation == later.spawn_def.rotation
+
+      {world, instance} = zone
+      creatures = GenServer.call(Instance.via_tuple(world, instance), :get_state).zone_creatures
+
+      seen = fn state, progress ->
+        quests = %{
+          6588 => %{id: 6588, state: 3, flags: 0, objectives: [], reset: nil},
+          @territory => %{id: @territory, state: state, flags: 0, objectives: [progress], reset: nil}
+        }
+
+        hidden = VisibilityGates.hidden(creatures, VisibilityGates.index(creatures), %QuestLog{quests: quests})
+        for c <- [start, later], c.entity.guid not in hidden, do: c.entity.creature_id
+      end
+
+      assert seen.(1, 0) == [@walker]
+      assert seen.(2, 1) == [@walker_after]
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
+
+  defp territory, do: QuestHoldouts.get(@territory_step).position
+
+  defp at_the_walker(zone, id, conn \\ connection()) do
+    save(id, @territory, 1, [0])
+    MemoryStore.save_quest(id, %{id: 6588, state: 3, flags: 0, objectives: [], reset: nil})
+    hardy(zone, conn, id: id, position: territory(), character: [level: 7, faction_id: 166], health: 5_000_000)
+  end
+
+  defp examine(zone, guid) do
+    [walker] = creatures_of(zone, @walker, territory(), 1.0)
+    Instance.activate_unit(zone, guid, walker.entity.guid)
+  end
+
+  # The use of the spirit-walker without the 2 s of its cast: it has happened when the zone answers next.
+  defp examine_at_once(zone, guid) do
+    [walker] = creatures_of(zone, @walker, territory(), 1.0)
+    Instance.activate_unit(zone, guid, walker.entity.guid, :plain)
+  end
+
+  # Kills the four waves; `before_last` runs before the last of them dies.
+  defp win(zone, guid, before_last \\ fn -> :ok end) do
+    for count <- [2, 2, 2], do: kill(zone, stormseekers(zone, count), guid)
+    units = stormseekers(zone, 3)
+    before_last.()
+    kill(zone, units, guid)
+  end
+
+  # The living attackers, once all `count` are there.
+  defp stormseekers(zone, count) do
+    ids = [@hydroguard, @mist_dancer, @wave_caller]
+    assert eventually(fn -> length(alive(zone, ids, territory())) == count end, @patience)
+    alive(zone, ids, territory())
+  end
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
   defp two_on_the_step(zone, id) do
@@ -1965,7 +2201,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # Who `QuestHoldouts` saw at the memorial at its last check.
-  defp noticed(zone), do: Map.get(script_state(zone, "QuestHoldouts").near, @memorial_step, [])
+  defp noticed(zone, step \\ @memorial_step), do: Map.get(script_state(zone, "QuestHoldouts").near, step, [])
 
   defp mourner(zone, id, position \\ nil, conn \\ connection()) do
     save(id, @memorial, 1, [0])
@@ -2041,16 +2277,17 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end)
   end
 
-  defp zone(_context) do
+  defp zone(context) do
+    world = context[:world] || 51
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # The map scripts of world 51 as production binds them.
-    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+    # The map scripts of the world as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
     zone =
       start_zone(
-        world_id: 51,
+        world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: scripts
       )

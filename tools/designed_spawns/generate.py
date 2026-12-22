@@ -259,6 +259,8 @@ SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and 
                   "floor, and ran through the console platform (GitHub #2261)")
 TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
                   "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
+SPIRIT_WALKER = ("on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to "
+                 "examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them")
 CORRECTED_PLACES = {
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
@@ -296,6 +298,13 @@ CORRECTED_PLACES = {
     (51, 33231, 6956): ((2082.759, -900.84, -2967.707),
                         "WorldLocation2 28535, where a recording of the retail quest shows her (2 m)"
                         ", in front of the Godwood Root, facing as that row does", 0.234878),
+    # "Treacherous Territory" (6589): the poisoned spirit-walker is two units in one place, each with a visibility prerequisite
+    # on the step 10251 (the holdout): 30248 starts it and is seen from the end of 6588 until it is done (10798),
+    # 30561 gives the quest, takes it in and is seen from then until 6590 is completed (10797). The rules keep any two
+    # units 1 m apart; a player sees at most one of these, and in the recording (BezScemy, Chua Medic Gameplay Part 9,
+    # 2016, 38:07 and 38:58) he lies where he lay.
+    (22, 30248, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
+    (22, 30561, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
     (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
     # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no

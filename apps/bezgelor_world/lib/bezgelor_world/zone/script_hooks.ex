@@ -2168,7 +2168,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
   # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
-  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars): one on a player to everybody in the zone,
+  # one on a creature to the players who can have it (`send_effect/3`).
   @visual_effect_ms 4_000
   defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
     for guid <- units(state, key, who) do
@@ -2184,9 +2185,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
-          {opcode, packet} <- packets,
-          do: Connection.send_packet(conn, opcode, encode(packet))
+      send_effect(state, guid, packets)
     end
 
     state
@@ -2222,9 +2221,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
-          {opcode, packet} <- packets,
-          do: Connection.send_packet(conn, opcode, encode(packet))
+      send_effect(state, guid, packets)
     end
 
     state
@@ -3353,6 +3350,31 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       viewers ->
         data = encode(packet)
         Enum.each(viewers, &Connection.send_packet(&1, module.opcode(), data))
+    end
+  end
+
+  # A cinematic for a unit's visual effect ends the cutscene a client is showing (a Notify adds an end to the one that
+  # runs), so one on a creature stays with the players near enough to have it. By distance, not by `CreatureViewers`: a
+  # client is counted there only once it was sent the creature, too late for an effect that comes with the spawn.
+  defp send_effect(state, guid, packets) do
+    encoded = for {opcode, packet} <- packets, do: {opcode, encode(packet)}
+
+    for conn <- effect_viewers(state, guid), {opcode, data} <- encoded, do: Connection.send_packet(conn, opcode, data)
+  end
+
+  defp effect_viewers(state, guid) do
+    case creature(state, guid) do
+      nil ->
+        for {_pg, %{connection: conn}} <- state.player_info, do: conn
+
+      c ->
+        position = CreatureCombat.current_position(c, now())
+
+        for {pg, %{connection: conn}} <- state.player_info,
+            %Entity{position: pp} <- [state.entities[pg]],
+            Context.distance(pp, position) <= CreatureView.forget_range(),
+            CreatureView.shown_to?(c, pg),
+            do: conn
     end
   end
 
