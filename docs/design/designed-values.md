@@ -19167,6 +19167,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   gift is whose is derived (the prerequisite of the gift's SetBusy row names one creature). "Remove the Outfit" (76759)
   ends the uniform's aura and with it the bar: from its name, its one effect being a signal to retail's server script.
   Where: `Scripts.DiceyDeliveries`, test/quest/dicey_deliveries_test.exs. Status: designed.
+  The uniforms (67652, 67866) stay in the player's view while the quest is unfinished, as a unit that gives a vehicle
+  does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
+  the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
+  `ride_kept?/4`. Status: designed.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
   creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
