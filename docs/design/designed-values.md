@@ -1894,7 +1894,8 @@ Within each area the most gameplay-relevant entries come first.
   hit, so it sets off no damage procs, does not restart the shield's reboot time, wears no armor and does not
   dismount; a loss of shield is not applied. Players only. The rule also applies to the Stalker's stance passives
   (173780, 173773, 173785: -1.0 of Suit Power): a stance change in combat empties Suit Power, unless the player is
-  under 59312 (Prerequisite 37067). Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
+  under 59312 (Prerequisite 37067). That a stance change in combat
+  empties Suit Power comes from those three client rows; no recording confirms it. Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
   `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
