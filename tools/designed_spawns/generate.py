@@ -346,6 +346,11 @@ CORRECTED_PLACES = {
                         "stands on the Warhammer objective 16499's QuestDirection 2163 entry, WorldLocation2 42356 in the museum "
                         "(zone 4380), on the museum floor; the rule put it beside the giver 53840, 1.7 km away (reports 2103, 2119, "
                         "2144; Jabbithole sightings at (-3372, -1032, -1685))"),
+    # "Gruesome Secrets" (5630): Agent Marcus stands on the receiver location (WorldLocation2 17937) and faces as it says,
+    # to the corpse beside him, as in the recording of the quest (#2062).
+    (22, 24351, 5630): ((-2666.133, -880.464, -1729.59),
+                        "faces as WorldLocation2 17937 says, to the Plagued Hycrest Guard beside him, as a recording of the quest "
+                        "shows (#2062)", -0.611484),
     # "Organic Dismemberment" (5905): its giver, The Caretaker B (26204, "Deradune - 3 - Quest Giver - Caretaker B - Exo-Lab
     # A37"), never captured, stood by the rule at the receiver location of 5992 (WorldLocation2 20130), 3 m beside the
     # capture's Caretaker A (26203), who gives and takes in 5992 and 5993. B takes those in too and gives 5905, which needs

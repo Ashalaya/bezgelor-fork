@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Script.Context do
 
     * `owner/1` - the owner creature as an entity view (see `creature/2`)
     * `players/1`, `player/2`, `players_in_range/3`, `random_player/2`
-    * `creature/2`, `creatures/2` (by Creature2 id), `creatures_in_range/3`
+    * `creature/2`, `creatures/2` (the living of a Creature2 id), `bodies/2` (its dead), `creatures_in_range/3`
     * `quest_state/3` - a player's QuestState for a quest (nil if not in its log)
     * `quest_log/2` - a player's quest log (`BezgelorWorld.Quest.QuestLog`), nil if none
     * `spawned/2` - unit ids this script spawned with a tag
@@ -174,6 +174,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
         c.ai.state != :dead,
         not Map.get(c, :despawned, false),
         do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
+  end
+
+  @doc "The bodies of a Creature2 id that still lie in the zone, the last one spawned at the end."
+  def bodies(%__MODULE__{z: z}, creature_id) do
+    units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
+
+    for guid <- units |> Map.keys() |> Enum.sort(),
+        c = z.zone_creatures.creatures[guid],
+        c.ai.state == :dead,
+        not Map.get(c, :despawned, false),
+        do: creature_view(c)
   end
 
   @doc "Live creatures within range of a position."

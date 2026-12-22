@@ -5857,6 +5857,44 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Gruesome Secrets" (2026-12-22, #2062):** the ambush at Agent Marcus of 5630 (step 8314, event 156,
+  marker WorldLocation2 17937, world 22) runs as the quest holdouts above; its attackers also shout.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (30 s), the limit (240 s), the
+    attackers' rows ("Q5630 - Masked Assassin" 24367, "Mysterious Assassin" 24368, Master Rodaeus 24369), and what they
+    shout and how often: Creature2ActionText 227 (on entering combat 40%, at their death 50%, when they kill a player 60%) and
+    228 (Master Rodaeus, on entering combat and when he kills a player, 100%; it has no line for his death): reference.
+  - From the recording ([dizzarian, 2016](https://www.youtube.com/watch?v=qeV2-fD3NKg&t=510), 8:30 to 9:55, read at 4 to
+    5 frames a second): using the corpse of the Plagued Hycrest Guard (24398, the step "(Optional) Investigate the
+    corpse") starts it; two Masked and a Mysterious Assassin, one and two, two and two, then one of each with Master
+    Rodaeus; the next wave 5 s after a wave is dead (4.85, 5.0 and 5.0 s seen); the attackers 0.4 to 1.1 s after
+    "Incoming!"; Agent Marcus's five lines, the last one in the chat too, the others in bubbles only: reference.
+  - The four points the attackers come from are WorldLocation2 17939 to 17942, 15 to 21 m round the marker. Nothing else in
+    the tables uses them, and the recording's minimap shows attackers at three of them (none can be made
+    out at 17942): reference.
+  - Agent Marcus (designed spawn) faces the corpse, as his marker's row says and the recording shows: reference.
+  - After the victory, from the same recording (9:59 to 10:16): Master Rodaeus lies there for 3.5 s and is then on his feet
+    as a prisoner, goes to a place beside the player and waits; a Dominion Guard runs up; "Alright, move along. No
+    funny business." (120400, 12.75 s after the victory) and "Ease up, you Dominion slime! ..." (219352, 13.6 s), both in
+    the chat; they walk off about 18 s after it: reference. Their places are read off the picture, to about 3 m: derived.
+    Each player of the victory gets their own two (`only_for`).
+  - Designed: that Marcus speaks to a player on the step who comes within 20 m of him, as Chronicler Holt does; that
+    Master Rodaeus comes with the others of his wave (about a second after them in the recording: a wave has one delay);
+    that the lines for entering combat are said as the attackers come; that the living attackers are removed at once when
+    the last living player of a run is killed, so that a killer's line goes out together with its removal; that no run
+    starts unless the corpse has been investigated, though the client marks that step optional; that, 10 s after the last
+    run ended at the earliest, one also starts for a player on the step who has investigated it and is alive within 20 m
+    of the place; that the attackers turn back 101 m from where their fight began (80 m and the 21.2 m from the marker to
+    its farthest point); that the guard is 13028, of the client's ten rows of that name the one from Hycrest with the
+    armour, helmet and rifle of the recording; that the prisoner is the attacker's own row, 24369 (his "Escort Creature"
+    row, 25713, lies on its back wherever it stops), and waits in the bent stance of emote 101; that he keeps his claws
+    and walks upright, unlike in the recording; that both have the faction of Prisoner Rodaeus (25337), 219, for the
+    prisoner's own (218) attacks players and the guard's (170) Exiles; that the prisoner gets up turned to Marcus, and 3 m
+    from him instead of where he fell when the body lies more than 22 m from where he waits (he would come late for his
+    line); that the prisoner walks at 3 m/s, and the guard runs in at 5 m/s and walks off at 3 m/s; that each
+    waits at his place for a fixed time (8.9 s and 5.9 s), so that the prisoner sets off later the farther from it he gets
+    up; that both are gone 19 m from the marker.
+  Where: as above, `cries` and `leavers` of the record. Status: designed (the designed points), the rest from the client
+  and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
