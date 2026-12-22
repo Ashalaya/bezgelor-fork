@@ -2226,6 +2226,9 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   end
 
   # Kick `jabbit`, put `at` metres from the maw's middle along +x, `toward` it or `:away` from it.
+  # The jabbits wander the ring the kick is made in, and one that strays into its cone is kicked too
+  # (swallowed as well, or killed if Slippery): the others are put across the pit first, so that the
+  # kick hits `jabbit` alone.
   defp kick(key, guid, maw, jabbit, at, way) do
     {mx, _, mz} = position(maw)
     y = elem(position(jabbit), 1)
@@ -2234,6 +2237,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     {px, _, pz} = me = {mx + at + side, y, mz}
     # (yaw: forward is -sin, -cos)
     Instance.player_moved(key, guid, me, {:math.atan2(px - (mx + at), pz - mz), 0.0, 0.0})
+
+    jabbits = [GiveEmTheBoot.slippery_jabbit() | GiveEmTheBoot.corrupted()]
+
+    for %{entity: %{guid: other}} = c <- alive_units(key, jabbits), other != jabbit.entity.guid do
+      :ok = place(key, other, {mx - 11.5, elem(position(c), 1), mz})
+    end
 
     :ok = place(key, jabbit.entity.guid, spot)
 
