@@ -12486,10 +12486,6 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:dismount, guid}),
     do: state |> script_effect({:leave_vehicle, guid}) |> dismount_player(guid)
 
-  defp script_effect(state, {:leave_vehicle, guid}) do
-    if get_in(state.player_info, [guid, :vehicle]), do: leave_vehicle(state, guid), else: state
-  end
-
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
 
