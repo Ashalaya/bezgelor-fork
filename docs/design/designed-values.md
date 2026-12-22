@@ -8663,10 +8663,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **Doors opened by a panel beside them** (2026-12-20, player report 3343). Thirteen captured doors of eight kinds
   in the open world have nothing to them but a switch on one or both sides: the crashed ship's door in Torine
   Hunting Grounds (Creature2 30039, panel 30041), the Ancient Cave Door (39765; 39772, 58780) in Wilderrun, the
-  Forgotten Door (31244; 46864, 32350) in Ellevar, the Cave Door (31746; 31745) in Celestion, the Eldan Door (16927;
+  Forgotten Door (31244; 46864, 32350) in Ellevar, the Cave Door (31746; 31744, 31745) in Celestion, the Eldan Door (16927;
   21769) and the Cave Door (28556; 28549, 28555) in Galeras, the Cave Door (36981; 37637, 43369) in Malgrave and the
   six Iris Doors (65769; 65772) in Grimvault. They are spawned shut on their map props, and a switch opens the
-  nearest of its doors within 20 m. Which switch belongs to which door is read from the unit descriptions, which
+  nearest of its doors within 25 m. Which switch belongs to which door is read from the unit descriptions, which
   name the same place or Explorer mission for both, and for the Iris Doors from their places: each has two panels
   9 to 10 m from it and the next door is more than 60 m away (derived). A door shuts 60 seconds after the last use, as
   the Botcave Door does (our choice; retail's delay is not known). Nothing holds it open while a player stands in

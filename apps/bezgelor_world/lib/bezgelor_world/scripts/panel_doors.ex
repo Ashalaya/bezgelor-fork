@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Scripts.PanelDoors do
   no code, no puzzle. GitHub #2791 (player report 3343: hacking the Door Control Panel of the crashed ship in
   Wilderrun does nothing).
 
-  Each door is in the captured data as a door object (entity type 4) on a map prop, with its switches 8 to 16 m
+  Each door is in the captured data as a door object (entity type 4) on a map prop, with its switches 8 to 21 m
   from it, one on each side where two were captured. The zone left the doors unspawned, so the client kept the
   map's shut prop and the switches had nothing to open. `Zone.Creatures` now spawns these doors shut
   (`@scripted_doors`), and this script opens the door nearest a switch (within `reach/0`) when the switch is used,
@@ -32,8 +32,9 @@ defmodule BezgelorWorld.Scripts.PanelDoors do
     {22, 39_765, [39_772, 58_780]},
     # Ellevar: Forgotten Door, Pell Antenna outside and Forgotten Control Panel inside (mission 1688).
     {22, 31_244, [46_864, 32_350]},
-    # Celestion: Cave Door, Door Switch (mission 1759).
-    {51, 31_746, [31_745]},
+    # Celestion: Cave Door, the switch on the surface and the Door Switch inside (mission 1759,
+    # PathExplorerDoorEntrance 77 names the one on the surface).
+    {51, 31_746, [31_744, 31_745]},
     # Galeras: Eldan Door, two Eldan Control Panels ("Explorer Shortcut").
     {51, 16_927, [21_769]},
     # Galeras: Cave Door, Cave Entrance and Cave Exit (mission 704).
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Scripts.PanelDoors do
                do: {{world, switch}, door}
 
   @open_ms 60_000
-  @reach 20.0
+  @reach 25.0
 
   @doc "The doors and what opens them: `[{world_id, door creature, [switch creature]}]`."
   def doors, do: @doors
