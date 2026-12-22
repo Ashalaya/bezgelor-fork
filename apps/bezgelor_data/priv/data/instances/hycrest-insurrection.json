@@ -13024,11 +13024,6 @@
         ]
        },
        {
-        "cast": "s432_boss",
-        "spell": 58826,
-        "target": "self"
-       },
-       {
         "hazard": "cannon",
         "on": true
        },
