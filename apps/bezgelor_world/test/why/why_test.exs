@@ -73,6 +73,15 @@ defmodule BezgelorWorld.WhyTest do
       assert reason.text =~ "Faction requirement not met"
     end
 
+    test "the client's wording is also read from the evidence of an entry whose meaning does not quote it" do
+      # SpellEffect (102), Equal: the effect is not on the player. The registry notes its failure text in
+      # its PrerequisiteType.tbl evidence only.
+      {id, _} = single_condition_prerequisite(fn t, c, _o, _v, _ -> t == 102 and c == 1 end)
+      [reason] = Prereq.explain(id, %{level: 5, quests: QuestLog.new()})
+      assert reason.kind == :known
+      assert reason.text == ~s(the game says "Spell effect requirements not met")
+    end
+
     test "no prerequisite is met" do
       assert Prereq.explain(0, %{}) == []
       assert Prereq.explain(nil, %{}) == []
