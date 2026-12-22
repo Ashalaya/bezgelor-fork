@@ -75,7 +75,7 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
   describe "an instance's event in a world that is none of the quest's (#2020)" do
     test "is stood in for by the marker at any level: the run is in another world" do
       # In Too Deep (46) names Leveling the Field (422, the Hycrest Insurrection, world 1149); Field Study (39) the
-      # Hycrest Insurrection (15); Overlord quests (50) the Ultimate Protogames (50); Heresy Cubed (45) a battleground.
+      # Hycrest Insurrection (15); Overlord quests (50) the Ultimate Protogames (50).
       for {quest, event} <- [
             {7670, 422},
             {7753, 419},
@@ -89,9 +89,7 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
             {7095, 340},
             {7426, 367},
             {7464, 369},
-            {8095, 445},
-            {7372, 366},
-            {8568, 366}
+            {8095, 445}
           ] do
         o = event_objective(quest, event)
         assert o.locations != [], "quest #{quest}: a marker"

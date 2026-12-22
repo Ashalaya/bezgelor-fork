@@ -40,6 +40,8 @@ defmodule BezgelorData.QuestHoldouts do
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+    * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
+      green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -142,6 +144,7 @@ defmodule BezgelorData.QuestHoldouts do
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
+          arrival: %{pos_integer() => pos_integer()},
           chatter: [
             %{
               creature_id: pos_integer(),
@@ -262,6 +265,7 @@ defmodule BezgelorData.QuestHoldouts do
         walks: Enum.map(r["walks"] || [], &walk/1),
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
         look: look(r["look"]),
+        arrival: Map.new(r["arrival"] || [], fn [creature, spell] -> {creature, spell} end),
         chatter: Enum.map(r["chatter"] || [], &chatter/1),
         provenance: r["provenance"],
         basis: r["basis"]
