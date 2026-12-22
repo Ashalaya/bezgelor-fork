@@ -16515,15 +16515,16 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Where: `routes.stages[].triggers[].do[]`. The captured positions of the archived Jabbithole pages (a single map point each) agree with the
   anchors they sit by (the Field Intelligence Agent at WL13106, the ICI agents at the basement, the Vanguards by the church).
 - **Counts and sizes: one Shield Part carried at a time; six fleeing farmers scanned;
-  three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; three ambushers per family
-  on the road and at the barn; three land mines along the run home.** Basis: guess. Where: stage data.
+  three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; two soldiers per family
+  on the road and three where its way ends; three land mines along the run home.** Basis: guess. Where: stage data.
 - **Thirteen Shield Parts and nine Piles of Parts, and the Security Controls at WL40077-40079.** Basis: reference: every place the archived Jabbithole
   database saw one, at the terrain's height there (derived). Where: `SHIELD_PARTS`, `WEAPON_PARTS`, `SYSTEMS` in the generator.
 - **Groups placed 8 to 60 m from an anchor out of doors stand on the terrain under their own point, not at the anchor's height.** Basis: derived (the
   client's area files). Where: `ring/5` and `GROUND` in the generator; the position itself stays guess.
 - **Walkers: the families 3.4 m/s, the freed farmers 3.2 m/s, Lysion 3.6 m/s; each waits while no player is within 30-40 m.** Basis: guess (a
-  running player is about 7 m/s). Lysion's way to the Warblimp controls goes through the places where the archived Jabbithole database saw him
-  (reference; their order is ours), on the client's terrain (derived). Where: `walk` verbs, `LYSIONS_WAY` in the generator.
+  running player is about 7 m/s). Lysion's way to the Warblimp controls and the families' ways from their farmhouses (WL13099-13101) to WL45919-45921 go through the
+  places where the archived Jabbithole database saw them (reference; the order of the places is ours), on the client's terrain (derived). Where: `walk` verbs,
+  `LYSIONS_WAY` and `FAMILIES` in the generator.
 - **The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is
   not required.** Basis: derived (1758: count 4, failure 11,000 ms), guess for counting it in the script. The jetpack puts the player 24 m above the
   platform's anchor (a push). Status: guess.

@@ -329,22 +329,24 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert MapSet.size(state_of(zone).hazards) == 1
     end
 
-    test "The Great Escape: a family leaves with the player near, an ambush waits at the barn, and a kept family is one escaped" do
+    test "The Great Escape: a family leaves with the player near, an ambush waits where its way ends, and a kept family is one escaped" do
       zone = adventure_zone()
-      player = join(zone, Stage.anchor(24_808))
+      player = join(zone, Stage.anchor(13_099))
       stage(zone, 423)
       assert eventually(fn -> length(live(zone, 17_884)) == 1 and length(live(zone, 50_931)) == 1 and length(live(zone, 50_935)) == 1 end, 3_000)
 
       activated(zone, player, 17_884)
       assert Map.has_key?(state_of(zone).walkers, "s423_thatcher")
-      assert_action(zone, {:move_to, {:spawned, :hy_s423_thatcher}, {_, _, _}, _})
+      way = state_of(zone).walkers["s423_thatcher"].path
+      assert_action(zone, {:move_path, {:spawned, :hy_s423_thatcher}, [_ | _], _})
       assert eventually(fn -> length(live(zone, 17_857)) + length(live(zone, 17_858)) > 0 end, 3_000), "a patrol meets them on the road"
 
-      timer(zone, {:walk, "s423_thatcher"})
+      # (the timers come early here: the family has only set out, so the player beside it is near)
+      for _ <- way, do: timer(zone, {:walk, "s423_thatcher"})
       assert eventually(fn -> not Map.has_key?(state_of(zone).walkers, "s423_thatcher") end, 3_000)
-      assert_action(zone, {:spawn, 17_858, {_, _, _}, %{aggro: true}})
+      assert_action(zone, {:spawn, 17_859, {_, _, _}, %{aggro: true}})
 
-      for id <- [17_857, 17_858], do: kill_all(zone, player, id)
+      for id <- [17_857, 17_858, 17_859], do: kill_all(zone, player, id)
       assert eventually(fn -> count_of(zone, 423, 203) == 1 end, 3_000), "the family is safe: #{count_of(zone, 423, 203)}"
       assert eventually(fn -> live(zone, 17_884) == [] end, 3_000)
     end
