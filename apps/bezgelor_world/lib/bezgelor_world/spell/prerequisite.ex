@@ -392,8 +392,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     26328 / 33535 (OtherPrerequisite): Bone Clamp 40784's rows, 1000% of the target's health for a flea and
   #     20% (normal) / 35% (veteran) for anyone else. Unchecked, the flea row landed on players too and a cage
   #     killed them (a community tester's in-game report).
+  #   * 26687, 26688 and 30005, the three kinds of Osun of the housing challenge Tower Defender: the damage rows of
+  #     Orbital Strike 45405 and of the tower spells 45452, 45459 and 45460, one share of the target's health for
+  #     each kind. Unchecked, every Osun took all three. No other spell's rows name them.
   @type_is_creature 38
-  @checked_is_creature [36_882, 26_653, 16_168, 26_327]
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
@@ -564,6 +567,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   """
   @spec handled?(non_neg_integer() | nil) :: boolean()
   def handled?(id), do: handled?(id, 0)
+
+  @doc "Whether every condition of prerequisite `id` counts the stacks of an aura (type 59), and it has one."
+  @spec stacks_only?(non_neg_integer()) :: boolean()
+  def stacks_only?(id) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        types = for i <- 0..2, type = Map.get(entry, :"prerequisiteTypeId#{i}", 0), type != 0, do: type
+        types != [] and Enum.all?(types, &(&1 == @type_spell_stack))
+
+      _ ->
+        false
+    end
+  end
 
   @doc "Whether a cast check uses only the caster's own auras, combat state or vitals."
   @spec caster_only?(non_neg_integer()) :: boolean()

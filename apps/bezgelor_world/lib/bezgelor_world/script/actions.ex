@@ -114,6 +114,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
+      `never_fights` (`true`: a hit does not put it in combat either, so it goes on with what its script has it do: an
+      Osun of Tower Defender on its way), `no_loot` and `no_experience` (`true`: its death gives none),
       `stationary` (never chases), `aggro_range` (units), `attack_range` (units: the most its swings reach,
       whatever their spells' range), `armor_recharge`
       (`false`: interrupt armor that was taken does not come back),

@@ -336,6 +336,30 @@ the kick; set 1532 is one button with another (71680, "Cosmic Kick"). The Maw's 
 down and takes their health, and 5% of a player's every 0.9 s. The goal is 20, and the objective "Kick Corrupted Jabbits
 into the maw without killing all the Slippery Jabbits". Banner texts: 611546 to 611549, 587363 and 587367.
 
+### Tower Defender (971) and Making It Snow (1119): the client tables
+
+* **Tower Defender** has 5 to reach. The Book of Elements (47716, a 2.5 s use at 1.5 m) can be used while 971 is not
+  active and not on cooldown. Spell4 45410 shows ActionBarShortcutSet 427: Orbital Strike (45405, 3 m, 5 targets, 1.5 s
+  cooldown) and the Frost, Flame and Lightning Towers (45452, 45459, 45460: 21 s, 5 m, a pulse every 1.0, 0.5 and
+  1.75 s, one shared cooldown of 7.5 s). Their damage is a share of the target's maximum health, one row for each kind
+  of Osun, told apart by the rows' target prerequisites (26687, 26688, 30005):
+
+  | Power | Acolyte (46782) | Hammerlord (46783) | Warhound (46784) |
+  |---|---|---|---|
+  | Orbital Strike | 6% | 8% | 4% |
+  | Frost Tower, a pulse | 10%, Snare 50% | 4.5%, Snare 20% | 34%, Snare 70% |
+  | Flame Tower, a pulse | 34% | 10% | 15% |
+  | Lightning Tower, a pulse | 13.5% | 52.5% | 25% |
+
+  The TD Portal (46760) is seen only while 971 is active. Texts: 429778 at the start, 430284 when an Osun escapes, 430030
+  when too many have.
+* **Making It Snow** has 3 to reach. The Protostar Ice Crystal Translocator (68906, a 1 s use at 2 m) is seen only while
+  1119 is not active and gives 77840, whose bar (1592) has Vacuum Snow (77845: 7 m, 60 degrees, a quarter of the health
+  of up to 3 piles a second) and Blow Snow (77846: 9 m, 30 degrees). Blow Snow asks for Snow Storage (77849: 5 stacks at
+  most, 15 s) to start and to go on (prerequisite 36427), and "Consumes one stack per second". Inflate (77847) makes the
+  Enhanced Snowfield (68827) 1.334 times larger for 60 s, 10 stacks at most: "At 10 stacks the Enhanced Snowfield may be
+  detonated to create snowfall". The Detonator (68837) is a 0.5 s use at 2 m; Explode is 77923.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -359,12 +383,12 @@ Frames of these public recordings were read one to six times a second around eac
 | Top of the World (753) | Stumbleina, 2014-06-21, https://www.youtube.com/watch?v=MvYhD3p_NAI; https://www.youtube.com/watch?v=c0q1pIr_2PQ; ZaFrostPet, https://www.youtube.com/watch?v=08xcZn-64XM | "Talk to Plushie", at the foot of the rocks at the north end | 1:20, no count | The player, lit by a blue glow, jumps up the rocks in high, slow leaps to the plushie on the summit; "Complete!" there with 0:06 left. Out of time: "You have run out of time to complete this challenge." |
 | Stomping Grounds (988) | https://www.youtube.com/watch?v=wg1PnfMdeTQ | Stepping on the first fire (the tracker appears at 2:59 and 1/25) | 3:00, 25 | Fires on the grass at the lava's edges, by logs, stumps and bushes: a player who steps on one puts it out, +1. The Crazed Fire Elemental over the lava lights them again and speaks ("The flames will ravage this land!", "Be cleansed in eternal fire!"). Primal Blazes attack from the second fire on, about one every 9 s, and count nothing. 8 fires at 2:29, 17 at 1:52, 24 at 1:16. |
 | Give 'Em the Boot (1096) | ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI | Use the Box of Sweet Kicks beside the maw | 2:45, 6 in 2014 | Four banners, about a second apart: "Kick the corrupted jabbits into the maw!", "You know you want to...", "...but not the normal jabbits.", "That would be mean." A bar with three kicks. Six waves, each +1, with the banners "Kick the corrupted jabbits into the maw!", "Kick the chasing jabbits into the maw!" and "Kick all 12 corrupted jabbits into the maw!" twice in turn. |
+| Tower Defender (971) | https://www.youtube.com/watch?v=_PpvJmkbHUY; https://www.youtube.com/watch?v=MB_pkF-I9nw | Use the Book of Elements by the southern forge | 4:15 (4:14 on the first frame), 5 | Osun walk from three portals, one to the north-west and two to the east, up the foundry's ramps. The count rises by the clock, the same in both runs: 1/5 with 3:24 left, 2/5 with 2:39, 3/5 with 1:54, 4/5 with 1:09, "Complete!" at 0:00. "Warning: the Osun are escaping!" three times in the first run, which completed. Acolytes and Warhounds first, Hammerlords from about 2:48 left. Some towers' damage is lower than this client's (a Flame Tower about 4% of an Acolyte). |
+| Making It Snow (1119) | https://www.youtube.com/watch?v=TelxURzP04k | Pick up the Ice Crystal Translocator by a fir | 2:45, 3 | Snow vacuumed from piles in groups, blown at one ball in the middle, which grows to about 3 m in radius; the Detonator, by the same fir, explodes it, +1, and more snow falls after each. The three in 54, 64 and 43 s. Red snowblowers walk about. |
 
 A recording titled as a challenge of the Strain Maw shows no run, only the Maw (62586) dealing periodic damage, "Touch of
 the Maw", to a player standing on it. No recording was found for the two
-Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Recordings of Tower Defender
-(https://www.youtube.com/watch?v=_PpvJmkbHUY) and Making It Snow (https://www.youtube.com/watch?v=TelxURzP04k) show whole
-runs. Blasted Landscape (https://www.youtube.com/watch?v=IkxpF_gFRaQ) and, on the test server, Super Brawl!
+Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Blasted Landscape (https://www.youtube.com/watch?v=IkxpF_gFRaQ) and, on the test server, Super Brawl!
 (https://www.youtube.com/watch?v=BfLi7E_T30g) are played as public events there, not as challenges.
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
@@ -482,6 +506,28 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   four Grody Lickers that chase the player, then twelve of both, and round again. A corrupted jabbit kicked into the
   maw is swallowed and counts one for its kicker; a kick that hits a Slippery Jabbit kills it, and the run fails with
   the last of them. A kick counts nothing by itself. The end of the run takes the kicks, the bar and the jabbits.
+* Tower Defender: the book starts it, gives the player the bar of four powers and opens the three portals. Osun walk
+  up the ramps to the top, whatever hits them, slower in a Frost Tower's reach. The count rises by the run's clock and
+  the run completes as its time ends, not with the last Osun: in _PpvJmkbHUY the last one dies with 0:07 left, no
+  other comes, and the count stays at 4/5 until 0:00. An Osun at the top is gone with the warning banner, and the fourth fails the run.
+  The end of the run takes the bar, the portals and the Osun. The Osun give no experience and no loot.
+* Making It Snow: the Translocator starts it and gives the player the bar of Vacuum Snow and Blow Snow. A pile vacuumed
+  up is one Snow Storage, is gone at once, and comes back 8 s later; Blow Snow uses one a second on the ball and stops with the last. The
+  Detonator, offered only while the ball is full, explodes it, which counts one; another ball lies there 4 s later, and the snow falls thicker.
+* A tower is the unit its spell's base names (`creature2IdPositionalAoe`: Frost 46712, Flame 46778, Lightning 46779),
+  an ordinary creature whose model is the ice, the fire or the discharge the player sees, twice its size for the first
+  two; the spells have no visual of their own at the point. It stands where it was aimed for the 21 s of its cast.
+  A second tower of the same kind can be placed once the shared 7.5 s are over, while the first still stands: one of
+  the recordings (MB_pkF-I9nw, 0:25) shows two fires on the ramps at once.
+* The bars of both take the action bar's place while the challenge runs, as in the recordings of both (four powers and
+  two in the middle of the bar, on keys 1 to 4). Their ActionBarSet rows (45410, 77840) have slot word 1, as 96 rows
+  do: forms, suits, vehicles and carried things. The stock ActionBarFrame draws such a bar in the VehicleBar slot (0),
+  for up to six buttons, and none of the 96 rows' sets has more. The server sent them in slot 1, which the stock
+  ActionBarShortcut leaves to the Engineer's bots, so a player without a bot saw no bar.
+* The player's weapon is not drawn while Tower Defender runs. The bar's spell (45410) has one visual, VisualEffect 6589,
+  which 133 spells share: 42210 "Illium_SoldierMesshall_HideWeapons", a disarm test and many things carried by hand.
+  Those that show something in its place name its model in a second visual or in a DisguiseOutfit; 45410 has neither,
+  nor have the four powers, so the hands stay empty. The player in MB_pkF-I9nw has nothing in hand during the run.
 
 ## Tested in the client (2026-12-19)
 
@@ -526,6 +572,15 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Give 'Em the Boot: the box gave the kick's bar and its button kicked; jabbits kicked into the maw were swallowed and
   the second wave came after the first. A run in which every Slippery Jabbit was kicked ended. The last wave and the
   goal were not reached.
+* Tower Defender was completed: the book gave the bar of four powers, the portals opened, the count stood at 4/5 until
+  the clock ran out and the run completed then. The towers were seen once their units were ordinary creatures, and the
+  player's sword was not drawn during the run.
+* Making It Snow was completed: the device gave its bar, the piles shrank and were gone, the ball grew with each breath
+  blown at it, and the Detonator exploded it three times. In the first runs the ball was drawn smaller with each breath
+  (9 stacks of 10 on the server) and the piles grew back between two pulses. Each new stack of a size (Spell4Effects 18)
+  takes the place of the last cast, and the client took the size of all its stacks off for a size it drew once. A
+  stacked size is now set back to one stack before its cast is removed, and the challenge sends the ball's and the
+  piles' size itself.
 
 ## Known differences and open questions
 
@@ -628,6 +683,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   Slippery Jabbits and the failure when all are dead (from the objective) are ours. The bar's button is drawn as
   "Cosmic Kick", the kick of the client's set it borrows, and its cooldown sweep may not match. The Maw's channel, which
   would hurt a player in the pit ("Touch of the Maw"), is not cast.
+* Tower Defender: how many Osun may escape is not known: a recorded run completed with three warnings, and the fourth
+  fails it here. The make-up of the waves, except the last one's groups from 0:50 left on, and the portals'
+  exact places are guesses after the recordings. The recordings of 2014 show less damage from some towers than this client's tables give, and the
+  tables are followed. Whether the Osun gave experience is not seen.
+* Making It Snow: the piles' number, places and return, the ball's place and the message that kept the Detonator from
+  being offered are guesses. In TelxURzP04k its use appears between 1:08.5 and 1:08.8, in an unchanged view, as the
+  ball takes its last breath of snow; here the Detonator is shown in use until then. The client grows the ball by Inflate's own effect; that ten stacks draw it as large as the
+  recording shows is to be checked in the client.
+* With more than one player on a plot, every housing challenge here is shared: the units are the plot's, not a
+  player's, and a failure by the units (the last Slippery Jabbit, Anachronondax's death, the fourth Osun) is every
+  run's on the plot. No recording read for this note shows two players running one together; it is a guess.
 
 ## Sources
 

@@ -37,7 +37,11 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   burns ten fires; one stepped on goes out, starts and counts Stomping Grounds, and is lit again, and
   Primal Blazes come from the second on. The Strain Maw on plot 2 starts Give 'Em the Boot at its box,
   with a bar whose button is the kick; a corrupted jabbit kicked into the maw counts, one kicked
-  elsewhere does not, and the run fails once every Slippery Jabbit is dead.
+  elsewhere does not, and the run fails once every Slippery Jabbit is dead. The Osun Foundry on plot 1
+  starts Tower Defender at its book, with a bar of four powers; the Osun walk up whatever hits them, the
+  waves count by the clock, the fourth Osun at the top fails the run, and one that holds completes. The
+  Protostar Snowfield on plot 2 starts Making It Snow at its Translocator; piles vacuumed up are snow to
+  blow at the ball, and a full ball detonated counts.
   """
   use BezgelorDb.DataCase
 
@@ -67,10 +71,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Eggbeater,
     GiveEmTheBoot,
     HeartAndSouls,
+    MakingItSnow,
     SteamgliderFlurry,
     StompingGrounds,
     ThatsTheSpirit,
     TopOfTheWorld,
+    TowerDefender,
     WhenCubigsFly
   }
 
@@ -78,7 +84,14 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorWorld.Scripts.BossKit
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor, OutfitAuras}
+
+  alias BezgelorWorld.Zone.{
+    CreatureCombat,
+    HousingPlugs,
+    Instance,
+    InstanceSupervisor,
+    OutfitAuras
+  }
 
   @open 625
   @gold_grab 963
@@ -127,6 +140,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @top 753
   @stomping 988
   @boot 1096
+  @defender 971
+  @snow 1119
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -134,6 +149,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   setup_all do
     :ok = BezgelorWorld.Challenge.warm()
     _ = BezgelorWorld.Quest.TagAuras.givers()
+    # As the server does when it starts: left to the zone's first ground cast, it held the zone for seconds.
+    _ = BezgelorWorld.Faction.warm()
     :ok
   end
 
@@ -2362,5 +2379,460 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> running(key, guid, @boot) == nil end, 3_000)
     refute completed?(key, guid, @boot)
     assert wait_until(fn -> not has_aura?(key, guid, GiveEmTheBoot.kicks()) end, 2_000)
+  end
+
+  # -- the Osun Foundry and the Protostar Snowfield ------------------------------------------
+
+  defp in_zone(key, fun),
+    do: :sys.replace_state(GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))), fun)
+
+  # The run's clock goes on by `ms`.
+  defp clock_on(key, guid, id, ms) do
+    in_zone(key, fn state ->
+      update_in(
+        state,
+        [
+          :player_challenges,
+          guid,
+          :challenges,
+          Access.key(:active),
+          id,
+          :deadline
+        ],
+        &(&1 - ms)
+      )
+    end)
+  end
+
+  defp aura(%{auras: auras}, spell), do: Enum.find(Map.values(auras), &(&1.spell4_id == spell))
+  defp aura(_unit, _spell), do: nil
+
+  defp press(key, guid, set, index, at \\ nil) do
+    Instance.bar_button(key, guid, %{
+      set: set,
+      index: index,
+      target: 0,
+      position: at,
+      client_cast_id: System.unique_integer([:positive])
+    })
+  end
+
+  # Wait for `done?`, pressing again after 5 s, twice at most, as a player would: a hit can be deflected, and
+  # on a busy machine a target walks out of a strike that lands late.
+  defp again_until(done?, press, tries \\ 2) do
+    done = Enum.any?(1..100, fn _ -> done?.() or (Process.sleep(50) && false) end)
+
+    cond do
+      done -> true
+      tries == 0 -> false
+      true -> press.() && again_until(done?, press, tries - 1)
+    end
+  end
+
+  # Tower Defender started at its book on plot 1: `{key, guid, area, bar set}`.
+  defp defender(state, owner) do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    # (its scenery is drawn at facing 2 alone)
+    {_reply, _state} = Commands.run(["plug", "1", "220", "2"], state)
+    assert wait_until(fn -> length(units(key, TowerDefender.book())) == 1 end, 5_000)
+    %{1 => %{area: area, challenges: [@defender]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [book] = units(key, TowerDefender.book())
+    assert units(key, TowerDefender.portal()) == []
+    {x, y, z} = position(book)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @defender) end, 3_000)
+    use_unit(key, guid, book)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @defender)) end, 5_000)
+    assert wait_until(fn -> has_aura?(key, guid, TowerDefender.powers()) end, 2_000)
+
+    # In the action bar's place (the VehicleBar, 0), as the recordings show; slot 1 is drawn for bots alone.
+    assert {0 = set, 427, ^guid} = any_bar(427, 2_000)
+    {key, guid, area, set}
+  end
+
+  # The action bar shown with ActionBarShortcutSet `id`: `{slot, id, unit}`.
+  defp any_bar(id, timeout) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_show_action_bar, bin}} ->
+        r = BezgelorProtocol.PacketReader.new(bin)
+        {:ok, set, r} = BezgelorProtocol.PacketReader.read_bits(r, 4)
+        {:ok, shown, r} = BezgelorProtocol.PacketReader.read_bits(r, 14)
+        {:ok, unit, _} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+        if shown == id, do: {set, shown, unit}, else: any_bar(id, timeout)
+    after
+      timeout -> nil
+    end
+  end
+
+  test "the Osun Foundry: the book opens the portals and gives the powers; an Osun walks on while they hit it, slower in the frost, and its death gives nothing",
+       %{owner: owner, state: state} do
+    {key, guid, _area, set} = defender(state, owner)
+    assert running(key, guid, @defender).duration == 255_000
+    assert wait_until(fn -> length(units(key, TowerDefender.portal())) == 3 end, 2_000)
+
+    [acolyte, _hammerlord, _warhound] = TowerDefender.osun()
+    assert wait_until(fn -> length(alive_units(key, acolyte)) == 3 end, 13_000)
+    xp = zone_state(key).player_info[guid].character.total_xp
+    [first | _] = Enum.sort_by(alive_units(key, acolyte), & &1.entity.guid)
+    unit = first.entity.guid
+    now = fn -> Enum.find(units(key, acolyte), &(&1.entity.guid == unit)) end
+    at = fn -> CreatureCombat.current_position(now.(), System.monotonic_time(:millisecond)) end
+
+    pace = fn ms ->
+      {a, t} = {at.(), System.monotonic_time(:millisecond)}
+      Process.sleep(ms)
+
+      BezgelorWorld.Script.Context.distance(a, at.()) /
+        (System.monotonic_time(:millisecond) - t) * 1000
+    end
+
+    assert_in_delta pace.(1_000), TowerDefender.speed(acolyte), 0.4
+
+    # A hit it deflects (a hit that lands is no fight either) doesn't turn it on the player.
+    in_zone(key, fn state ->
+      now = System.monotonic_time(:millisecond)
+      update_in(state.zone_creatures, &BezgelorWorld.Zone.Creatures.enter_combat(&1, unit, guid, now))
+    end)
+
+    refute BezgelorCore.AI.in_combat?(now.().ai)
+
+    # Orbital Strike: 6% of its health, and it walks on. (The zone's first ground cast may take seconds.)
+    full = now.().entity.health
+    assert press(key, guid, set, 0, at.()) == :cast
+    assert again_until(
+             fn -> now.().entity.health < full end,
+             fn -> press(key, guid, set, 0, at.()) end
+           )
+
+    assert_in_delta (full - now.().entity.health) / full, 0.06, 0.035
+    assert_in_delta pace.(1_000), TowerDefender.speed(acolyte), 0.4
+
+    # A Frost Tower ahead of it: it goes at half its pace (CCStateAdditionalData 4) and is hurt
+    # each second; another power pressed meanwhile leaves the tower where it is.
+    {x, y, z} = at.()
+    hurt = now.().entity.health
+    assert press(key, guid, set, 1, {x, y, z + 1.5}) == :cast
+    assert wait_until(fn -> length(units(key, 46_712)) == 1 end, 2_000)
+    # The tower the player sees is that unit: an ordinary creature with a model, held where it was aimed.
+    [tower] = units(key, 46_712)
+    created = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(tower)
+    assert %{entity_type: 0, display_info: 29_109, initial_commands: :explicit} = created
+    assert wait_until(fn -> aura(now.(), 45_452) != nil end, 2_000)
+    Process.sleep(300)
+    # (over three of the tower's pulses: none of them stops it)
+    assert_in_delta pace.(3_000), TowerDefender.speed(acolyte) / 2, 0.25
+    assert press(key, guid, set, 0, at.()) == :cast
+    Process.sleep(1_200)
+    assert length(units(key, 46_712)) == 1
+    assert now.() == nil or now.().entity.health < hurt * 0.85
+
+    # The towers share a cooldown: a second one is refused.
+    _ = press(key, guid, set, 2, {x, y, z})
+    Process.sleep(200)
+    assert units(key, 46_778) == []
+
+    # Killed, it counts nothing and gives nothing.
+    if now.(), do: Instance.damage_creature(key, unit, guid, 100_000_000)
+    _ = Instance.info(key)
+    assert match?(%{count: 0}, running(key, guid, @defender))
+    assert zone_state(key).player_info[guid].character.total_xp == xp
+  end
+
+  test "the Osun Foundry: the waves count by the clock, and a run that holds completes and closes the portals",
+       %{owner: owner, state: state} do
+    {key, guid, _area, _set} = defender(state, owner)
+    Process.sleep(2 * TowerDefender.watch_ms())
+    assert match?(%{count: 0}, running(key, guid, @defender))
+
+    clock_on(key, guid, @defender, 48_000)
+    Process.sleep(2 * TowerDefender.watch_ms())
+    assert match?(%{count: 0}, running(key, guid, @defender))
+    clock_on(key, guid, @defender, 4_000)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @defender)) end, 2_000)
+    clock_on(key, guid, @defender, 45_000)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @defender)) end, 2_000)
+    clock_on(key, guid, @defender, 90_000)
+    assert wait_until(fn -> match?(%{count: 4}, running(key, guid, @defender)) end, 2_000)
+
+    clock_on(
+      key,
+      guid,
+      @defender,
+      running(key, guid, @defender).deadline - System.system_time(:millisecond) - 1_500
+    )
+
+    assert wait_until(fn -> running(key, guid, @defender) == nil end, 3_000)
+    assert completed?(key, guid, @defender)
+    assert wait_until(fn -> not has_aura?(key, guid, TowerDefender.powers()) end, 2_000)
+    assert wait_until(fn -> units(key, TowerDefender.portal()) == [] end, 2_000)
+    assert wait_until(fn -> alive_units(key, TowerDefender.osun()) == [] end, 2_000)
+  end
+
+  # An Osun at the end of its way: what is left of it is less than a metre.
+  defp near_the_top(key, unit) do
+    in_zone(key, fn state ->
+      update_in(state, [Access.key(:scripts), Access.key(:instances)], fn instances ->
+        Map.new(instances, fn
+          {{:creature, ^unit, _} = k, %{state: %{portal: portal} = s} = i} ->
+            way = TowerDefender.length_of(TowerDefender.way(portal))
+            {k, %{i | state: %{s | done: way - 0.5}}}
+
+          other ->
+            other
+        end)
+      end)
+    end)
+  end
+
+  test "the Osun Foundry: an Osun at the top is gone with a warning, and the fourth fails the run",
+       %{owner: owner, state: state} do
+    {key, guid, area, _set} = defender(state, owner)
+    [acolyte | _] = TowerDefender.osun()
+    assert wait_until(fn -> length(alive_units(key, acolyte)) == 3 end, 13_000)
+
+    for unit <- guids(alive_units(key, acolyte)) do
+      near_the_top(key, unit)
+      assert wait_until(fn -> unit not in guids(units(key, acolyte)) end, 3_000)
+      assert banner(430_284, 2_000)
+    end
+
+    # (three are let through)
+    Process.sleep(2 * TowerDefender.watch_ms())
+    assert running(key, guid, @defender) != nil
+
+    data = %{unit: 0, plot: 1}
+    assert area != nil
+    trigger(key, "OsunFoundry", :on_signal, [:escaped, data])
+    assert banner(430_030, 2_000)
+    assert wait_until(fn -> running(key, guid, @defender) == nil end, 2_000)
+    refute completed?(key, guid, @defender)
+    assert wait_until(fn -> not has_aura?(key, guid, TowerDefender.powers()) end, 2_000)
+    assert wait_until(fn -> units(key, TowerDefender.portal()) == [] end, 2_000)
+  end
+
+  # Was the banner of text `id` sent within `timeout` ms?
+  defp banner(id, timeout) do
+    want =
+      BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow.new(:urgent, id)
+      |> then(fn packet ->
+        {:ok, w} =
+          BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow.write(
+            packet,
+            BezgelorProtocol.PacketWriter.new()
+          )
+
+        BezgelorProtocol.PacketWriter.to_binary(w)
+      end)
+
+    receive do
+      {:"$gen_cast", {:send_packet, _opcode, ^want}} -> true
+    after
+      timeout -> false
+    end
+  end
+
+  # Making It Snow started at its Translocator on plot 2: `{key, guid, area, bar set}`.
+  defp snowfield(state, owner) do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "2", "529"], state)
+    assert wait_until(fn -> length(units(key, MakingItSnow.translocator())) == 1 end, 5_000)
+    %{2 => %{area: area, challenges: [@snow]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [translocator] = units(key, MakingItSnow.translocator())
+    {x, y, z} = position(translocator)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @snow) end, 3_000)
+    use_unit(key, guid, translocator)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @snow)) end, 5_000)
+    assert wait_until(fn -> has_aura?(key, guid, MakingItSnow.device()) end, 2_000)
+    assert {0 = set, 1592, ^guid} = any_bar(1592, 2_000)
+    {key, guid, area, set}
+  end
+
+  # Was the player told within `timeout` ms that `unit` is in use, or free?
+  defp in_use?(unit, in_use, timeout) do
+    {:ok, w} =
+      BezgelorProtocol.Packets.World.ServerUnitInUse.write(
+        %BezgelorProtocol.Packets.World.ServerUnitInUse{unit_id: unit, in_use: in_use},
+        BezgelorProtocol.PacketWriter.new()
+      )
+
+    want = BezgelorProtocol.PacketWriter.to_binary(w)
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_unit_in_use, ^want}} -> true
+    after
+      timeout -> false
+    end
+  end
+
+  # Was the player told within `timeout` ms to draw `unit` `size` times as large?
+  defp sized?(unit, size, timeout) do
+    {:ok, w} =
+      BezgelorProtocol.Packets.World.ServerEntityCommand.write(
+        %BezgelorProtocol.Packets.World.ServerEntityCommand{
+          guid: unit,
+          time: 0,
+          commands: [%{type: :set_scale, scale: size, blend: true}]
+        },
+        BezgelorProtocol.PacketWriter.new()
+      )
+
+    # (the guid, the time it was sent, the size)
+    <<guid::binary-size(4), _::binary-size(4), sized::binary>> =
+      BezgelorProtocol.PacketWriter.to_binary(w)
+
+    receive do
+      {:"$gen_cast",
+       {:send_packet, :server_entity_command, <<^guid::binary-size(4), _::binary-size(4), ^sized::binary>>}} ->
+        true
+    after
+      timeout -> false
+    end
+  end
+
+  # The player stands `back` metres north of `spot`, facing it (yaw: forward is -sin, -cos).
+  defp face(key, guid, {x, y, z}, back),
+    do: Instance.player_moved(key, guid, {x, y, z - back}, {:math.pi(), 0.0, 0.0})
+
+  defp stacks(key, guid, spell) do
+    ctx = %BezgelorWorld.Script.Context{
+      z: zone_state(key),
+      now: System.monotonic_time(:millisecond)
+    }
+
+    BezgelorWorld.Script.Context.stacks(ctx, guid, spell)
+  end
+
+  test "the Protostar Snowfield: piles vacuumed up are stored, blown at the ball one a second, and a full ball detonated counts and brings snow",
+       %{owner: owner, state: state} do
+    {key, guid, area, set} = snowfield(state, owner)
+    assert running(key, guid, @snow).duration == 165_000
+    piles = fn -> alive_units(key, MakingItSnow.pile()) end
+    [ball] = units(key, MakingItSnow.ball())
+    ball = ball.entity.guid
+    [detonator] = units(key, MakingItSnow.detonator())
+    assert length(piles.()) == length(MakingItSnow.piles())
+
+    # Out of view of who runs it.
+    [translocator] = units(key, MakingItSnow.translocator())
+    ctx = fn -> %BezgelorWorld.Script.Context{z: zone_state(key)} end
+
+    assert wait_until(
+             fn ->
+               BezgelorWorld.Script.Context.hidden_from?(ctx.(), guid, translocator.entity.guid)
+             end,
+             2_000
+           )
+
+    # The ball is small: the Detonator is in use, so its use is not offered.
+    assert in_use?(detonator.entity.guid, true, 2_000)
+
+    # Nothing stored: nothing to blow.
+    ball_at = PlugChallenges.place(MakingItSnow.ball_spot(), area)
+    face(key, guid, ball_at, 4.0)
+    press(key, guid, set, 1)
+    Process.sleep(1_500)
+    assert stacks(key, ball, MakingItSnow.inflate()) == 0
+
+    # The first heap: its three piles in four seconds, a stack each.
+    [a, b, c | _] = MakingItSnow.piles()
+    {hx, hy, hz} = PlugChallenges.place(a, area)
+    {bx, _, _} = PlugChallenges.place(b, area)
+    _ = c
+    face(key, guid, {(hx + bx) / 2, hy, hz}, 4.0)
+    [pile | _] = for u <- piles.(), {x, _, _} = position(u), abs(x - hx) < 0.1, do: u.entity.guid
+    assert press(key, guid, set, 0) == :cast
+    assert again_until(
+             fn -> stacks(key, guid, MakingItSnow.storage()) == 3 end,
+             fn -> press(key, guid, set, 0) end
+           )
+
+    assert length(piles.()) == length(MakingItSnow.piles()) - 3
+    assert sized?(pile, MakingItSnow.size(MakingItSnow.vacuumed(), 2), 500)
+    assert sized?(pile, MakingItSnow.size(MakingItSnow.vacuumed(), 3), 500)
+    # What was left of them is gone: without what shrank it, it would lie there at its full size.
+    assert wait_until(
+             fn -> length(units(key, MakingItSnow.pile())) == length(MakingItSnow.piles()) - 3 end,
+             1_000
+           )
+
+    # Blown at the ball: a stack a second, and it stops when they are gone.
+    face(key, guid, ball_at, 4.0)
+    assert press(key, guid, set, 1) == :cast
+    assert wait_until(fn -> stacks(key, ball, MakingItSnow.inflate()) == 1 end, 3_000)
+    assert stacks(key, guid, MakingItSnow.storage()) <= 2
+    assert wait_until(fn -> stacks(key, ball, MakingItSnow.inflate()) == 3 end, 6_000)
+    Process.sleep(2_500)
+    assert stacks(key, ball, MakingItSnow.inflate()) == 3
+    assert stacks(key, guid, MakingItSnow.storage()) == 0
+
+    # Drawn larger with each: the client draws the first stack by itself, the field sends the rest.
+    assert sized?(ball, MakingItSnow.size(MakingItSnow.inflate(), 2), 500)
+    assert sized?(ball, MakingItSnow.size(MakingItSnow.inflate(), 3), 500)
+
+    # Not full: the Detonator does nothing (its use takes half a second).
+    use_unit(key, guid, detonator)
+    Process.sleep(1_500)
+    assert match?(%{count: 0}, running(key, guid, @snow))
+
+    # Its snow gone (nobody blew at it for a minute): another ball lies there, small.
+    snow = in_zone(key, & &1).zone_creatures.creatures[ball].auras
+    in_zone(key, &put_in(&1.zone_creatures.creatures[ball].auras, %{}))
+
+    assert wait_until(
+             fn -> match?([b] when b != ball, guids(units(key, MakingItSnow.ball()))) end,
+             2_000
+           )
+
+    [ball] = guids(units(key, MakingItSnow.ball()))
+    assert stacks(key, ball, MakingItSnow.inflate()) == 0
+
+    # The piles come back.
+    assert wait_until(
+             fn -> length(piles.()) == length(MakingItSnow.piles()) end,
+             MakingItSnow.pile_ms() + 3_000
+           )
+
+    # Full: it explodes, counts one, and more snow falls; another ball lies there, small again.
+    in_zone(key, fn state ->
+      full = Map.new(snow, fn {k, a} -> {k, %{a | stacks: MakingItSnow.full()}} end)
+      update_in(state.zone_creatures.creatures[ball], &Map.put(&1, :auras, full))
+    end)
+
+    assert units(key, MakingItSnow.snowfall()) == []
+    assert in_use?(detonator.entity.guid, false, 2_000)
+    use_unit(key, guid, detonator)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @snow)) end, 3_000)
+    assert in_use?(detonator.entity.guid, true, 2_000)
+    # (a second use on the same ball counts nothing)
+    use_unit(key, guid, detonator)
+    assert wait_until(fn -> length(units(key, MakingItSnow.snowfall())) == 1 end, 3_000)
+    assert match?(%{count: 1}, running(key, guid, @snow))
+
+    assert wait_until(
+             fn ->
+               match?([_], units(key, MakingItSnow.ball())) and
+                 ball not in guids(units(key, MakingItSnow.ball()))
+             end,
+             MakingItSnow.ball_ms() + 3_000
+           )
+
+    # The end of the run takes the device, and the Translocator is back.
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @snow, 2})
+    assert wait_until(fn -> running(key, guid, @snow) == nil end, 2_000)
+    assert wait_until(fn -> not has_aura?(key, guid, MakingItSnow.device()) end, 2_000)
+
+    assert wait_until(
+             fn ->
+               not BezgelorWorld.Script.Context.hidden_from?(
+                 ctx.(),
+                 guid,
+                 translocator.entity.guid
+               )
+             end,
+             2_000
+           )
   end
 end
