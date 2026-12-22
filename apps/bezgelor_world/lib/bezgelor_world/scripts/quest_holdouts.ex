@@ -225,8 +225,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   defp go_off(h) do
     for {leaver, tag} <- onlookers(h),
-        do: {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+        action <- die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}],
+        do: action
   end
+
+  # (nobody can hurt it while the holdout runs, a script's kill included)
+  defp die(%{dies: true}, tag), do: [{:set_flags, {:spawned, tag}, %{invulnerable: false}}, {:kill, {:spawned, tag}}]
+  defp die(_leaver, _tag), do: []
 
   defp gone(h), do: for({_leaver, tag} <- onlookers(h), do: {:despawn, {:spawned, tag}})
 
