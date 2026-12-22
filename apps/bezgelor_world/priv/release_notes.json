@@ -5,7 +5,7 @@
     "title": "Ruins of Kel Voreth at full strength, world bosses that keep their schedule, DRED sign-in, and 26 quest, instance, housing and world fixes",
     "new": [
       {
-        "text": "You can sign in to DRED, the addon site, with your Bezgelor account.",
+        "text": "Bezgelor can now act as an OpenID Connect (OIDC) provider for another site, such as DRED, the addon management site.",
         "group": "Website"
       }
     ],

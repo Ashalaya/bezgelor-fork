@@ -11,7 +11,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Website**
 
-- You can sign in to DRED, the addon site, with your Bezgelor account.
+- Bezgelor can now act as an OpenID Connect (OIDC) provider for another site, such as DRED, the addon management site.
 
 ### ⬆️ Improvements
 
