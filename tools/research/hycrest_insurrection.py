@@ -1185,8 +1185,7 @@ POPULATION = [
         (-2323, -925.6, -1269), (-2338, -925.5, -1264),
     ]),
     (18516, 'Dominion Tracker', [
-        (-2499, -929.0, -1428), (-2301, -926.1, -1285), (-2459, -921.1, -1694), (-2351, -928.6, -1684),
-        (-2446, -923.4, -1685), (-2504, -927.8, -1443), (-2435, -924.0, -1685),
+        (-2301, -926.1, -1285), (-2351, -928.6, -1684),
     ]),
     (18517, 'Dominion Tracking Lizard', [
         (-2529, -932.3, -1547), (-2401, -914.7, -1708), (-2396, -926.5, -1687),
@@ -1196,15 +1195,10 @@ POPULATION = [
         (-2422, -908.9, -1727), (-2442, -915.4, -1708), (-2366, -918.8, -1370), (-2346, -900.1, -1797),
     ]),
     (17823, 'Dominion Recon Specialist', [
-        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2407, -930.1, -1630), (-2356, -922.4, -1433),
+        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2356, -922.4, -1433),
     ]),
     (49122, 'Predator Drone', [
-        (-2473, -929.5, -1572), (-2619, -880.8, -1735), (-2299, -924.2, -1493),
-        (-2474, -923.5, -1379), (-2473, -929.9, -1560),
-    ]),
-    (18211, 'Shatterforce Suppressionbot', [
-        (-2284, -915.9, -1762), (-2504, -931.2, -1519), (-2267, -921.6, -1727), (-2521, -932.0, -1555), (-2550, -929.1, -1564),
-        (-2475, -929.0, -1540), (-2341, -906.1, -1782), (-2339, -897.8, -1804), (-2491, -931.5, -1495), (-2498, -929.9, -1545),
+        (-2619, -880.8, -1735),
     ]),
     (17745, 'Shatterforce Trooper', [
         (-2373, -869.0, -1948), (-2592, -879.0, -1818), (-2454, -880.4, -1941), (-2433, -880.2, -1908), (-2426, -880.2, -1920),
@@ -1253,6 +1247,36 @@ POPULATION = [
         (-2400, -926.0, -1242),
     ]),
 ]
+# Patrols: (Creature2, name, whether the way is a round, the way). The sightings of these creatures lie along lines, which are the ways here: all
+# sightings of one line are one creature that walks it, not one each (derived from the sightings, reference; the heights are the client's terrain).
+# How many walk a line, that they turn around at its end, and that they walk at the model's pace is a guess.
+PATROLS = [
+    (18211, 'Shatterforce Suppressionbot', False, [  # the road over Miller's Hill
+        (-2267.0, -921.9, -1725.0), (-2268.0, -921.6, -1728.0), (-2269.0, -920.8, -1732.5), (-2270.0, -920.2, -1737.0), (-2269.0, -919.4, -1744.0), (-2273.5, -918.6, -1747.5),
+        (-2278.0, -917.8, -1751.0), (-2282.0, -917.2, -1755.0), (-2286.0, -916.1, -1759.0), (-2291.0, -914.0, -1765.0), (-2296.0, -913.0, -1767.5), (-2301.0, -911.8, -1770.0),
+        (-2307.5, -910.9, -1770.0), (-2314.0, -909.6, -1770.0), (-2319.0, -908.6, -1771.0), (-2325.0, -907.2, -1776.0), (-2328.0, -904.5, -1783.0), (-2327.0, -902.5, -1789.0),
+        (-2330.5, -901.0, -1792.5), (-2334.0, -900.2, -1796.0), (-2336.5, -898.9, -1800.0), (-2339.0, -897.8, -1804.0), (-2341.3, -895.1, -1810.3), (-2343.7, -893.2, -1816.7),
+        (-2346.0, -891.4, -1823.0),
+    ]),
+    (18211, 'Shatterforce Suppressionbot', False, [  # through the Southern Orchards
+        (-2591.0, -921.5, -1588.0), (-2586.0, -922.0, -1585.7), (-2581.0, -922.4, -1583.3), (-2576.0, -923.4, -1581.0), (-2571.0, -924.1, -1578.7), (-2566.0, -925.1, -1576.3),
+        (-2561.0, -925.8, -1574.0), (-2556.5, -926.6, -1568.0), (-2552.0, -929.2, -1562.0), (-2546.8, -930.1, -1559.6), (-2541.6, -930.5, -1557.2), (-2536.4, -931.1, -1554.8),
+        (-2531.2, -931.9, -1552.4), (-2526.0, -932.4, -1550.0), (-2520.4, -932.2, -1549.0), (-2514.8, -931.9, -1548.0), (-2509.2, -930.8, -1547.0), (-2503.6, -930.4, -1546.0),
+        (-2498.0, -929.9, -1545.0), (-2492.0, -929.8, -1542.5), (-2486.0, -929.1, -1540.0), (-2480.5, -929.0, -1539.5), (-2475.0, -929.0, -1539.0), (-2469.6, -929.1, -1539.2),
+        (-2464.2, -929.1, -1539.4), (-2458.8, -929.2, -1539.6), (-2453.4, -929.4, -1539.8), (-2448.0, -929.5, -1540.0),
+    ]),
+    (17823, 'Dominion Recon Specialist', False, [
+        (-2409.0, -930.6, -1612.0), (-2409.0, -930.4, -1617.0), (-2409.0, -930.4, -1622.0), (-2408.0, -930.1, -1628.0), (-2407.0, -930.0, -1634.0), (-2406.0, -930.0, -1639.2),
+        (-2405.0, -929.9, -1644.5), (-2404.0, -929.9, -1649.8), (-2403.0, -929.8, -1655.0),
+    ]),
+    (18516, 'Dominion Tracker', False, [
+        (-2462.0, -921.6, -1687.0), (-2457.5, -922.1, -1685.5), (-2453.0, -923.1, -1684.0), (-2446.0, -923.4, -1685.0), (-2440.5, -923.6, -1685.0), (-2435.0, -924.0, -1685.0),
+    ]),
+    (18516, 'Dominion Tracker', False, [
+        (-2504.0, -927.8, -1443.0), (-2503.5, -927.5, -1437.0), (-2503.0, -928.6, -1431.0), (-2499.0, -929.0, -1428.0), (-2494.0, -927.1, -1422.0),
+    ]),
+]
+
 # The people of the town and more of its guards, each where the database saw one (reference; single sightings too, since a retail video of The
 # Thresher Initiative shows the streets as full as these places make them: https://youtu.be/XsdZ2TV0kv4?t=160). In that video citizens stand
 # in twos to fives along the streets and sit on the town square under guard (https://youtu.be/XsdZ2TV0kv4?t=172). Sightings closer
@@ -1289,6 +1313,11 @@ def population():
             out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360),
                                    'Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess',
                                    role='npc' if cid in FRIENDS else 'trash', phase=0))
+    for cid, name, loop, way in PATROLS:
+        n = len(out)
+        out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(way[0]), facing(way[0], way[1]),
+                               'Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess',
+                               role='trash', phase=0, patrol=[list(p) for p in way], patrol_mode='cyclic' if loop else 'back_and_forth'))
     seen = 'Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, '
     for cid, name, places in TOWN_GUARDS:
         for place in places:

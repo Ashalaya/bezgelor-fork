@@ -343,6 +343,23 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert_in_delta up_y, elem(Stage.anchor(38_789), 1), 1.0
     end
 
+    test "a patrol walks its line of sightings, turns at the end of it, and stays on it" do
+      zone = start_zone(world_id: 1149, scripts: [{:map, :all, Adventure, nil}], instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []})
+      spawns = Enum.filter(BezgelorData.Instances.for_world(1149)["spawns"], & &1["patrol"])
+      assert Enum.count(spawns, &(&1["creature_id"]["normal"] == 18_211)) == 2
+      way = Enum.find_value(spawns, &(&1["creature_id"]["normal"] == 17_823 && &1["patrol"])) |> Enum.map(fn [x, y, z] -> {x / 1, y / 1, z / 1} end)
+      player = join(zone)
+      {x, y, z} = hd(way)
+      # (it wakes with a player around, who stands too far off to be noticed)
+      go_to(zone, player, {x - 60.0, y, z})
+      near = fn {x, _, z} -> Enum.find(live(zone, 17_823), fn c -> {cx, _, cz} = c.entity.position; abs(cx - x) < 12 and cz > z - 50 and cz < z + 10 end) end
+      walker = near.(hd(way))
+      assert walker.ai.patrol_enabled and walker.ai.patrol_mode == :back_and_forth
+      assert Enum.map(walker.ai.patrol_waypoints, & &1.position) == way
+      from = walker.entity.position
+      assert eventually(fn -> Instance.get_creature(zone, walker.entity.guid).entity.position != from end, 12_000), "the patrol stands still"
+    end
+
     test "the map's population stands from the start, notices a player, and its deaths leave the stages alone" do
       zone =
         start_zone(
