@@ -19,6 +19,8 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   - Standing there when the plugs come up: `find/2` (`BezgelorWorld.Zone.LiveEventPlugs`).
   """
 
+  require Logger
+
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.LiveEvents.Plugs
 
@@ -33,25 +35,73 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
           }
         }
 
-  @doc "The decoded file, by socket and cell."
-  @spec parse(map()) :: spots()
-  def parse(json) do
-    sockets =
-      for {socket, %{"flags" => flags, "targets" => targets, "places" => places}} <-
-            json["sockets"] || %{},
-          into: %{} do
-        targets = targets |> Enum.map(&List.to_tuple/1) |> List.to_tuple()
+  # A run of cells in the file is a stretch of one district; a longer one is a wrong number.
+  @longest_run 1_000
 
-        cells =
-          for [iz, ix0, ix1, low, high, target] <- places, ix <- ix0..ix1//1 do
-            {{ix, iz}, {low, high, elem(targets, target)}}
-          end
+  @doc """
+  The decoded file, by socket and cell. What is wrong in it is left out, and the log says so, a line for each:
+  a place, a socket, or the whole list where its cells have no size. The rest counts.
+  """
+  @spec parse(term()) :: spots()
+  def parse(json) when json == %{}, do: %{cell: 2, sockets: %{}}
 
-        {String.to_integer(socket),
-         %{flags: flags, places: Enum.group_by(cells, &elem(&1, 0), &elem(&1, 1))}}
+  def parse(%{"cell" => cell, "sockets" => %{} = sockets}) when is_number(cell) and cell > 0 do
+    whole =
+      for {id, entry} <- sockets, {socket, spots} <- List.wrap(socket(id, entry)), into: %{} do
+        {socket, spots}
       end
 
-    %{cell: json["cell"] || 2, sockets: sockets}
+    %{cell: cell, sockets: whole}
+  end
+
+  def parse(_json) do
+    refuse("the list has no size of its cells, or no sockets: nobody is moved")
+    %{cell: 2, sockets: %{}}
+  end
+
+  defp socket(id, %{"flags" => flags, "targets" => targets, "places" => places})
+       when flags in 1..63 and is_list(targets) and is_list(places) do
+    case Integer.parse(id) do
+      {socket, ""} ->
+        targets = List.to_tuple(targets)
+
+        cells =
+          for place <- places, cell <- cells(id, place, targets) do
+            cell
+          end
+
+        {socket, %{flags: flags, places: Enum.group_by(cells, &elem(&1, 0), &elem(&1, 1))}}
+
+      _ ->
+        refuse("socket #{inspect(id)} is no number: left out")
+    end
+  end
+
+  defp socket(id, _entry),
+    do: refuse("socket #{id} needs flags from 1 to 63, targets and places: left out")
+
+  defp cells(id, place, targets) do
+    with [iz, ix0, ix1, low, high, target]
+         when is_integer(iz) and is_integer(ix0) and is_integer(ix1) and
+                (ix1 - ix0) in 0..@longest_run and
+                is_number(low) and is_number(high) and low < high and
+                is_integer(target) and target >= 0 and target < tuple_size(targets) <- place,
+         [x, y, z] when is_number(x) and is_number(y) and is_number(z) <- elem(targets, target) do
+      for ix <- ix0..ix1, do: {{ix, iz}, {low, high, {x, y, z}}}
+    else
+      _ ->
+        refuse(
+          "socket #{id}: the place #{inspect(place, limit: 10, width: :infinity)} is not [iz, ix0, ix1, low, high, target] " <>
+            "with a whole target: left out"
+        )
+
+        []
+    end
+  end
+
+  defp refuse(why) do
+    Logger.error("[LiveEvent] safe spots: #{why}")
+    nil
   end
 
   @doc "The free place for a player at `position` once the plugs `rows` are there; nil where it can stay."
