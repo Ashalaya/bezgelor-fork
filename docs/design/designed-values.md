@@ -14379,11 +14379,13 @@ and are *not* listed here.
   AMP system at. NexusForever sends all four open. Where:
   `BezgelorData.Abilities` `@spec_levels`. Status: designed, to tune (NF
   deviation).
-- **Switching action sets has a 5 s cooldown** (`:spec_switch_cooldown_ms`),
-  reported to the client as `SpecError.InCombat` (the nearest text it has;
-  the log says `:cooldown`). The client's own gate is a spell ("Class - Update
-  Action Set", Spell4 63684, applied while changes are applied) that we do not
-  cast. Where: `Ability.Loadout.switch_spec/3`. Status: designed, to tune.
+- **Switching action sets has no cooldown** (#2184). The client's `SpecError`
+  has no value for a switch that comes too soon (Ok, InvalidIndex, NoChange,
+  InCombat, InvalidPlayer, IndexLocked, PvpRestricted, InVoid), and the Action
+  Set Builder's arrows switch the set on each click, so a quick second click was
+  refused as "in combat". "Class - Update Action Set" (Spell4 63684) has no
+  duration or cooldown. Where: `Ability.Loadout.switch_spec/3`. Status: client
+  rule.
 - **Edits, switches and respecs are refused while dead or in combat** (the
   client's builder refuses them itself with the same results: dead 0x1B, in
   combat 0x1E). Status: client rule.
