@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Zone.HeldCreatureWalkTest.Driver do
   @moduledoc false
-  # Puts an ordinary creature in the zone and has it patrol, as a test names.
+  # Puts a creature in the zone, one that starts no fight with the player who stands there, and has it patrol, as a
+  # test names. (Kraggar is a world boss: without the flag he fights first, and the walk waits for the end of the fight.)
   use BezgelorWorld.Script
 
   @creature 26_732
@@ -9,17 +10,22 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest.Driver do
   def on_signal(:walk, {home, points, opts}, _ctx),
     do: [
       {:spawn, @creature, home, tag: :walker},
+      {:set_flags, {:spawned, :walker}, %{passive: true}},
       {:patrol, {:spawned, :walker}, points, opts}
     ]
 
-  def on_signal(:stand, home, _ctx), do: [{:spawn, @creature, home, tag: :walker}]
+  def on_signal(:stand, home, _ctx),
+    do: [
+      {:spawn, @creature, home, tag: :walker},
+      {:set_flags, {:spawned, :walker}, %{passive: true}}
+    ]
 
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
 defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
   @moduledoc """
-  A creature that walks its own patrol or wanders, in an open-world zone, and is held by crowd control that stops it
+  A creature that walks its own patrol or wanders, in a zone of its own, and is held by crowd control that stops it
   acting (`BezgelorWorld.Zone.CreatureCombat.incapacitated?/2`: Stun 0, Hold 7, ...): it stops where it is within a
   tick, stays there while the crowd control lasts, and goes on to the same waypoint (or wanders again) after it.
   Before, the creature's AI went on moving it through the crowd control (it was told to stop once, when the
@@ -30,7 +36,6 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
   alias BezgelorWorld.Zone.HeldCreatureWalkTest.Driver
   alias BezgelorWorld.Zone.Instance
 
-  @world 51
   @creature 26_732
   @home {100.0, 0.0, 100.0}
   @goal {120.0, 0.0, 100.0}
@@ -39,12 +44,9 @@ defmodule BezgelorWorld.Zone.HeldCreatureWalkTest do
   @hold 7
 
   setup do
-    zone =
-      start_zone(
-        world_id: @world,
-        instance_id: System.unique_integer([:positive]),
-        scripts: [{:map, [@world], Driver, nil}]
-      )
+    # A world with no captured units: it loads at once, and nothing else walks or fights in it.
+    world_id = 970_000 + System.unique_integer([:positive])
+    zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Driver, nil}])
 
     enter(zone, connection(), position: @home)
     {:ok, zone: zone}
