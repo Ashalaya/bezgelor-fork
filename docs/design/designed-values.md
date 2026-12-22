@@ -3612,6 +3612,16 @@ table or NF data has drop rates) and **to tune**.
   purpose, until each is checked. Known limit: 77183's 1 s delay is a delayed cast, not an aura, so 77179 cannot
   cancel it; an Esper who starts moving within that second gets the buff until the next position report (about
   250 ms), when trigger 11 takes it again.
+- **Telekinetic Strike and Mind Over Body: standing still is the cast's own state** (2026-12-21, GitHub #2911).
+  From tier 4 on both do more "while standing still for the full cast" (tooltip texts 507892, 507793): a row for a
+  caster under 77165 or 77237 (prerequisites 35955, 36007) and a lower one for a caster who is not (35956, 36008).
+  The Esper's On Start spell removes the two on proc trigger 11 (rows 200694, 201501), but no row puts them on and
+  their own rows (200656, 201494) have no duration. We give a cast its marker when it begins, take it at the first
+  position more than 0.05 m from where the cast began (Tactician's step; turning is not a step), and let only that
+  cast's effect rows read it, so nothing is left after a cancel or for the next cast. A caster the server moved
+  during the cast has not stood still. The marker is not an aura on the player: the client is not told of it. An
+  Esper still coming to a stop as the cast begins does not get the bonus. Where: `BezgelorWorld.Spell.StandingStill`.
+  Status: designed (when it is given and lost, the step), client (rows, amounts, "full cast").
 - **B-I-N-G-O, Quick Response and Follow Through** (2026-12-08). Their procs name triggers 49, 49 and 27, whose
   meaning no source gives. We read 49 as a critical hit landed and 27 as a hit landed, for these spells only, with the
   spell groups the rows name (builders 235, damage finishers 252, assault finishers 608), which match the tooltips
