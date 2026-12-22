@@ -19789,6 +19789,33 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
   at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.
 
+## Winterfest city crowd (1.2.8, 2026-12-21)
+
+- **The creatures.** The Winterfest Shoppers (Creature2 72661 to 72689, 29 ids), the Snow-Frolickers (72690 to 72714,
+  25 ids), the Snowman (72265) and its pet (72266). None had a spawn before. Each flavour creature names its capital in
+  its Creature2 description ("Thayd Flavor" or "Illium Flavor"): 14 Thayd and 15 Illium shoppers, 12 Thayd and 13 Illium
+  frolickers. The Snowman and its pet name no capital, so each capital gets one of each. Provenance of the creatures'
+  flavour: derived, from the client's descriptions.
+- **Which world is which.** Thayd is world 51 (the Exile capital, on Alizar's continent) and Illium is world 22 (the
+  Dominion capital, on Olyssia's). Papa Phineas in Thayd is 68652 in world 51, and in Illium 68648 in world 22; the
+  SuperMall teleporters agree (68653 Illium in 22, 68654 Thayd in 51). Provenance derived, from `designed_live_event_spawns.json`
+  and `instances.ex` (`@faction_continent`).
+- **The places** (`designed_live_event_spawns.json`, `events.winterfest`, 58 entries, provenance `guess`). No client row,
+  capture or contributor record places these units; the basis of each says so. Illium (world 22): 15 shoppers 7 to 15 m
+  from Papa Phineas, 13 frolickers 16 to 28 m, the Snowman and its pet 9 to 15 m. Thayd (world 51): 14 shoppers, 12
+  frolickers, the Snowman and its pet, at the same radii from Papa Phineas. Each stands on open ground at the height
+  `tools/placement_check` reads under it (verdict fine for all 58), 1.5 m or more from every other unit of its world
+  (captured, designed, client-object and live-event). The nearest PR #408 unit of the same capital is 6 to 51 m
+  away (median 26 m): the spots are not beside that set. Facing 0, not checked in play. Status: guess; a retail recording or a capture would settle the spots.
+- **The walk lines.** `winterfest_trial_decoration_test.exs` counts every event unit as a giver: the lines from Papa Phineas
+  to each unit, and between the units within 60 m, keep the trial decorations 3 m off (Thayd) or 1.5 m off (Illium). The
+  crowd's places were chosen to pass those rules; the trial's places are unchanged.
+- **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
+  capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
+- **Not settled.** Which capital the Snowman and its pet stand in: their rows name none, so each capital has one of
+  each. The flavour creatures' races are not limited to a faction (Human and Granok occur in both flavours); the capital
+  is the flavour's.
+
 ## Run-end lines and the run achievements (SuperMall, 2026-12-20)
 
 - **Papa Phineas's closing line (638728), speaker creature 68307.** Said once, when the run succeeds, to every player then in the SuperMall instance (the event is instance-wide, so these are the run's players; a player who left hears nothing). Provenance: reference (recordings D and F show the line at the end of a completed run); the speaker is the announcer the stations already use. A failed run says nothing. The record-time line (638810) is not in any recording and is not implemented.
