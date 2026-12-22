@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
+    * who is there from its start can cast a spell at each attacker as it comes in (`casts` of its `leavers`);
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
@@ -223,7 +224,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer(:attackers, spawns, ctx) do
     s = state(ctx)
-    {spawns ++ leash(s.plan) ++ engage(s), %{s | coming: false}}
+    {spawns ++ leash(s.plan) ++ engage(s) ++ cast_at_attackers(s, ctx), %{s | coming: false}}
+  end
+
+  # The attackers who have come in since `before` was read are cast at, each once.
+  def on_timer(:cast_at_attackers, before, ctx) do
+    for {creature_id, spell} <- casters(state(ctx).plan),
+        unit <- Context.spawned(ctx, :wave) -- before,
+        do: {:cast, {:creature_id, creature_id}, spell, unit}
   end
 
   def on_timer(:time_up, _data, ctx) do
@@ -407,7 +415,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       come =
         if delay > 0,
           do: [{:timer, :attackers, delay, spawns}],
-          else: spawns ++ leash(s.plan) ++ engage(s)
+          else: spawns ++ leash(s.plan) ++ engage(s) ++ cast_at_attackers(s, ctx)
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
@@ -447,6 +455,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       end
     end
   end
+
+  # An attacker has no unit id before the zone has spawned it: the casts at a wave come right after.
+  defp cast_at_attackers(s, ctx),
+    do: if(casters(s.plan) == [], do: [], else: [{:timer, :cast_at_attackers, 1, Context.spawned(ctx, :wave)}])
+
+  # Who of a quest's scene casts at the attackers, and which spell.
+  defp casters(%{leavers: leavers}),
+    do: for(%{on: :start, casts: %{attackers: spell}} = l when spell != nil <- leavers, do: {l.creature_id, spell})
+
+  defp casters(_plan), do: []
 
   # From its record's point.
   defp spawn_attacker(_s, creature, {_x, _y, _z} = point, _place),

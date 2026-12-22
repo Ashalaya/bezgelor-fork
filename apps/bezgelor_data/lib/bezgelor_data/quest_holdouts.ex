@@ -43,7 +43,8 @@ defmodule BezgelorData.QuestHoldouts do
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
       With `"on": "start"` it is there from the start instead, one for everybody, whom nobody can hurt and who fights
       nobody, and goes off `leave_ms` after the victory; when the holdout is lost it goes at once. Without a `path` (and
-      `speed`) it goes where it stands;
+      `speed`) it goes where it stands. `casts` are the spells it casts there: `attackers` is the Spell4 cast at each
+      attacker as it comes in (the beam that raises the skeletons of "Dark Moodie Magic");
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -126,7 +127,8 @@ defmodule BezgelorData.QuestHoldouts do
               path: [{float(), float(), float()}],
               speed: float() | nil,
               look: {float(), float(), float()} | nil,
-              on: :start | :won
+              on: :start | :won,
+              casts: %{attackers: pos_integer() | nil}
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -281,9 +283,12 @@ defmodule BezgelorData.QuestHoldouts do
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"] || [], &place/1),
       speed: l["speed"] && l["speed"] / 1,
-      look: l["look"] && place(l["look"])
+      look: l["look"] && place(l["look"]),
+      casts: casts(l["casts"] || %{})
     }
   end
+
+  defp casts(c), do: %{attackers: c["attackers"]}
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
