@@ -883,6 +883,15 @@
      "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (switch effigy_torch, off)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@friendly_spent",
+     "ids": [
+      36312
+     ],
+     "issue": "#1346",
+     "reason": "Designed (docs/design/designed-values.md, Rowsdower at Stake): Rowsdower Roundup 36312 is refused on a unit already friendly to the player, as one it rounded up is (its target prerequisite 12467 asks that the target is not under 46151 \"Rowsdower Rounded Up\"; the recording shows a rounded-up Rowsdower friendly). No effect row of 36312 or 46151 changes a unit's faction, so their effect rows do not give this rule."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@item_objectives",
      "issue": "#1684",

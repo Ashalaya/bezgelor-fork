@@ -2943,9 +2943,23 @@ Within each area the most gameplay-relevant entries come first.
   (on the contributor's account).
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
-  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked; their
-  visible effect is not established. Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`. Status:
-  reference (on the contributor's account), not tried in a client.
+  Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. Two bits'
+  effect is established (2026-12-18, in the client, each bit sent alone for creature 32882): uiFlags 0x1 hides the
+  unit's health (`Unit:GetHealth` gives nil), so it has no target frame and no health bar on its nameplate; 0x20 hides
+  the nameplate unless the unit is the target (`Unit:ShouldShowNamePlate`, Nameplates.lua). The others' effect is not.
+  Where: `BezgelorData.UnitFlags`, `CreatureView.packets_for/1`.
+  Status: reference (on the contributor's account).
+- **Rowsdower at Stake (7000): the Rowsdowers show their health** (2026-12-18, #1346): the file adds uiFlags 0x21 to
+  the wild Rowsdower (32882) and to the quest's own (33385). The wild one is sent 0x20 only, the quest's own neither.
+  With 0x1 the holdout window showed an empty ring and "44" for each Rowsdower the run defends: "44" is the placeholder
+  text of the window's form (`PathSoldierMissions.xml`, `TargetLevel`), which the add-on replaces with the unit's level
+  and name only when it has its health. A recording of the released game ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=326),
+  5:26 to 5:33) shows a Rowsdower with a target frame and a health bar before and after it is rounded up. With 0x20 a
+  unit shows its name to who targets it only: in the recording the wild one has none under the cursor at 5:09 and has it
+  once targeted at 5:09.5, while the rounded-up ones at the post (6:45 to 6:51) have theirs with another target or none
+  (that player's client shows the names of friendly units, an option that is off by default).
+  When retail sent either bit for the quest's own is not known. Where: `BezgelorData.UnitFlags` (`@designed`),
+  `test/creature_unit_flags_test.exs`. Status: designed, after the recording; seen in the client (2026-12-18, the names 2026-12-19).
 - **Creature visual effects** (ServerSpellVisualListAdd): a living creature listed in
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
@@ -5525,11 +5539,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   is the unit of a SucceedCSI objective of the tagged quest. It links the Cosmoling Cryoflash (33426,
   Cosmoling Chaser 6410 and its repeatable copies 6532, 9652, 9653), the Cosmotail Cryoflash (32661,
   Cosmotail on the Rocks 6250, 6533, 9650, 9651), Inspire with the Code (42715, Call Out the Code 8170)
-  and the Confusion Ray (36403, Q6948's three officers); the reach is each spell's targetMaxRange. Those
-  spells' Activate rows aim at the units of a telegraph (targetFlags 4), which a cast at the unit does
-  not fill, so the zone counts the cast for the nearest unit in reach unless the effect did use the
-  unit it hit (`Zone.Instance.activated_own_unit?/4` now checks the unit was used, not only that the
-  spell has the effect).
+  and the Confusion Ray (36403, Q6948's three officers); the reach is each spell's targetMaxRange. The
+  Activate rows of 33426 and 32661 aim at the units of a telegraph (targetFlags 4), which a cast at the
+  unit does not fill, so the zone counts the cast for the nearest unit in reach unless the effect did
+  use the unit it hit (`Zone.Instance.activated_own_unit?/4` checks that the unit was used, not only
+  that the spell has the effect). Those of 42715 and 36403 use the unit the spell is cast at
+  (targetFlags 2), as those of 36312 and 41170 do: pressed with none of the step's units targeted, these
+  four are cast at the nearest in reach (`at_step_unit/3`): designed.
 - **Quest abilities cast at an ActivateEntity objective's units (2026-12-13, #1236).**
   `tools/quest_zone_abilities.py`'s seventh rule (derived): a tooltip-bearing Spell4 granted by no
   table, tagged with a quest anywhere in its description, with only RavelSignal effects and no cast
@@ -5664,10 +5680,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   holds whether or not a member of the group can be pressed: the spell names
   the objective's own group). The cast's Activate effect uses the Rowsdower the
   player targeted (one count per Rowsdower; another cast at it counts nothing);
-  only a cast that hit none of the objective's units uses the nearest within
-  15 m, so one cast never counts twice (`spell_cast_hooks/4`). The follower
-  (46151's script) is not modelled. Characters already holding the quest get the
-  ability at their next world entry. Status: designed, client check pending.
+  pressed with none of them targeted, it is cast at the nearest within 15 m
+  (`at_step_unit/3`); a cast whose effect used one of them uses no other
+  (`spell_cast_hooks/4`), so one cast never counts twice. A Rowsdower
+  friendly to the player is refused as one already rounded up: 12467 asks that
+  the target is not under 46151, and a rounded-up Rowsdower is friendly in the
+  recording, so the ability is refused on the quest's 33385 and on the Amorous
+  and Lost ones, 33411 and 45892 (Faction2 368 "Rowsdower Friendly"), and works
+  on the wild 32882 (367 "Rowsdower Neutral") (`ZoneAbilities.friendly_spent?/1`;
+  designed). The one rounded up follows the player (see the quest holdout
+  "Rowsdower at Stake").
+  Characters already holding the quest get the ability at their next world
+  entry. Status: designed; the count, the stacks and the follower seen in the
+  client (2026-12-18), the press of the button and the refusal not.
 - **A spell whose sibling Proxy flies at an objective's units is its quest
   ability (Hearts To Grow 6594, "Kick Ball at ...").** QuestObjectives 10326,
   10259, 10547 and 10549 are ActivateEntity (data 0) on the TargetGroups of the
@@ -5918,8 +5943,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   stood in for by their map marker: being inside the marker completes the
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
-  WorldLocation2 marker (3 of the 7 quests of #95: "Gallow's Departed"
-  4023, "Ravenous Dusk" 6900 and "The Lifeblood Pool" 6956 are quest holdouts, and the defences of "Primal Extraction" 6995
+  WorldLocation2 marker (2 of the 7 quests of #95: "Gallow's Departed"
+  4023, "Ravenous Dusk" 6900, "The Lifeblood Pool" 6956 and "Rowsdower at Stake" 7000 are quest holdouts, and the defences of "Primal Extraction" 6995
   have no marker and complete with the step before them, below). Basis: the
   events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
@@ -6271,6 +6296,58 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     name, heard by everybody in range.
   Where: `Scripts.DarkspurKaraoke`, `Cinematic.DarkspurKaraoke`, the rest as above. Status: designed (the designed
   points), the rest from the client and the recordings.
+- **Quest holdout "Rowsdower at Stake" (2026-12-17, #1346):** the monster's step of 7000 (12763, event 316) runs as the
+  quest holdouts above. Coming to the post did the step until then, with no attacker.
+  - From the client: the kind (Defend), the first wave's delay (0), 40 s between waves, the limit (120 s), the two
+    waves, the attackers ("Q7000 - Tanglemore Munchkin", 33069; "Q7000 - Tanglemore Chomper", 33070), and that the post
+    (33075, a 1 s cast, "Securing Rowsdowers") is used for the step before it (12764): reference.
+  - From the recording ([Kirsti, 2014](https://www.youtube.com/watch?v=DN29rhKwvSU&t=400), 6:40 to 7:14, read at 1 to 2
+    frames a second, the end of the first wave and the start of the second at 10): "Secure" at the post starts it; the
+    first wave a second or two later, so a quest's holdout takes the row's 0 as it is (a Soldier's waits the designed
+    10 s of "Holdout rules"); the ring round the post; three bars in its window, the Rowsdowers it defends, which stand
+    5 to 10 m from the post; four Munchkins, then, 7.8 s after the last is dead (6:55.1 to "Incoming!" at 7:02.9), the
+    Chomper and two Munchkins; the victory when they are dead; the player's "Rowsdower Rounded Up" (46151, a stack for
+    each Rowsdower the quest's ability rounded up) goes at the victory: reference.
+  - The Rowsdowers it defends are the quest's own 33385, friendly to players (Faction2 368 "Rowsdower Friendly"): the
+    recording shows a wild Rowsdower's nameplate neutral before the round-up (32882, 367 "Rowsdower Neutral", the same
+    name and display) and friendly once it is rounded up, and those at the post friendly. They stand at rows of
+    WorldLocation2 near the step's marker 25408 that no other table names (25701, 25702 and 25703, 10.4 to 12.5 m from
+    the post on its west side, farther than the 5 to 10 m of the recording), and the attackers come in at four more such
+    rows (25356 to 25359, 33 to 38 m west of it): derived.
+  - Designed: which point each attacker takes; that the Rowsdowers go when the run ends, as a Soldier holdout's defended
+    units do; that "Rowsdower Rounded Up" also goes when a player in world 51 turns the quest in or drops it (a player
+    taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
+    unit whose own step is not open yet starts nothing, though the holdout's own step is open from the accept (12763 is;
+    the post's step waits for the three Rowsdowers).
+  - A rounded-up Rowsdower follows the player to the post (the recording, 5:18 to 6:46: reference). It carries "Rowsdower
+    Rounded Up" (46151), as the player does: the round-up's Proxy casts 46151 at its target
+    (Spell4Effects 130947, targetFlags 2; 46151's own effect, 107991, has targetFlags 3: caster and target), and the
+    recording's target frame shows the buff on the rounded-up Rowsdower (5:31):
+    reference. Designed: it is the
+    quest's own 33385, put where the wild one stood and seen by that player alone (the wild one leaves that player's
+    view, as a used quest unit does, and stays for the others). They walk one after another: the first goes by the
+    player, each next one by the one before it. Each is looked at every 0.5 s and walks, at 9 m/s, to 3 m from whom it
+    goes by once 5 m away; more than 40 m away, it is put 3 m from there. When a run starts, the followers of the
+    players who take part go, and the run's own come from where up to three of them stood, for everybody to see, and
+    walk at 7 m/s to their points; the others it defends stand on their points from the start. A player's followers also
+    go at a victory, the turn-in, a drop and when the player leaves the zone. None is brought back, not even after a
+    defeat: the next run spawns the missing ones on their points. (`followers` in the record: derived from the factions
+    above.)
+  - The Amorous and Lost Rowsdowers (33411, 45892, a Scientist's scan targets) and the quest's own 33385 are
+    friendly from the start, so the round-up is refused on them as on one already rounded up (see "A spell whose cast
+    group is an ActivateTargetGroup objective's own group is its quest ability"): designed.
+  - Chief Chugach's call on the Datachron, "That's not big monster. That's small monster. With teeth... lots and lots of
+    teeth. Kill monster!" (300876, which no table names), comes with his portrait as the first wave falls (6:55.1 in
+    the recording, with the first wave's last kill): reference for the text and the moment, derived for
+    the speaker (Creature2 32973 "Chief Chugach", the quest's giver). It is a line of the record (`talking_head`).
+  - The box "Rowsdower Rounded Up / You've rounded up a Rowsdower." in the recording (5:26 to 5:34) is the tooltip of the
+    aura's icon under the cursor, drawn by the client from 46151's name (text 436993) and its icon text (487218, Spell4
+    `localizedTextIdCasterIconSpellText`): the server sends nothing for it.
+  Where: `designed_quest_holdouts.json` (`defenders`, `auras_off`, `followers`, `lines`), `BezgelorData.QuestHoldouts`,
+  `Path.Holdout`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`, `Quest.ZoneAbilities`. Status: designed (what the
+  bullets marked Designed name), the rest from the client and the recording; seen in the client (2026-12-18), one player:
+  the followers behind a walking character and in its target frame, the defence of two waves and its end, and neither F
+  nor a right click on an Amorous Rowsdower sending a use. The press of the ability's button was the server's.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -7850,11 +7927,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   objective counted as covered and nobody ever completed it. When every member that stands lacks an activation spell
   and a member with one stands nowhere, the members with one are placed on the objective's markers by the usual
   rules (`usable`); nothing else changes (a version that filtered every objective's targets moved 17 existing
-  spawns, among them the Skeech units of 5959 and 5960, and was not used). Six spawns: 33385 on markers 25415, 25416
-  and 50240 (7000); Injured Radiant Guards 30616 and 30617 for "A Healing Hand" (6575), whose objective's `data` is
-  the guards' activation spell 34519, a number that is also a captured creature's (a Vigilant Treasure Digger), so
-  four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230 for "Intel Never Dies" (5378, a
-  collect whose kill targets drop the item too, so this one is a convenience). Where:
+  spawns, among them the Skeech units of 5959 and 5960, and was not used). A member the step's quest ability is
+  refused on is not one (`REFUSED_BY_ABILITY`): since 2026-12-18 (#1346) Rowsdower Roundup does 12751 on the wild
+  32882 and is refused on a Rowsdower already friendly, which 33385 is, so the three 33385 that stood on markers 25415,
+  25416 and 50240 are placed no more. Three spawns: Injured Radiant Guards 30616 and 30617 for "A Healing Hand"
+  (6575), whose objective's `data` is the guards' activation spell 34519, a number that is also a captured creature's
+  (a Vigilant Treasure Digger), so four guards had stood for a count of six; Shatterforce Data Cassette 44723 at 23230
+  for "Intel Never Dies" (5378, a collect whose kill targets drop the item too, so this one is a convenience). Where:
   `tools/designed_spawns/generate.py` (`usable`), `test/quest/designed_spawns_test.exs`. Status: derived (the
   client's activation spells and markers), not yet seen in a client.
 - **A kill target with no marker stands at the holder the quest has the player open** (2026-11-30, production report

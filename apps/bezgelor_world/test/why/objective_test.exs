@@ -65,6 +65,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the round-up of Rowsdower at Stake counts the wild Rowsdower, not the ones its ability refuses" do
+    {:ok, result} = Objective.explain(7000, 0, snap(%{log: in_progress(7000)}))
+    assert first_step(result).counts == "It counts when you use: Rowsdower."
+  end
+
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)

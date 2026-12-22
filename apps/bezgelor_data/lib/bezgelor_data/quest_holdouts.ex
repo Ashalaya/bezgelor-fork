@@ -33,9 +33,10 @@ defmodule BezgelorData.QuestHoldouts do
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
-      wave comes; `bubble` keeps it out of the chat. A line can name a CommunicatorMessages row (`message`) instead of a
-      creature's text: the Datachron plays it to the players who take part (to those near, for an `approach` line), after
-      the row's own delay, which the client keeps;
+      wave comes; `bubble` keeps it out of the chat; `talking_head` sends it to the players who take part (to those near,
+      for an `approach` line) as a communicator pop-up with the creature's portrait instead. A line can name a
+      CommunicatorMessages row (`message`) instead of a creature's text: the Datachron plays it to the same players,
+      after the row's own delay, which the client keeps;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
@@ -49,6 +50,10 @@ defmodule BezgelorData.QuestHoldouts do
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
+    * `auras_off` lists the Spell4 auras the victory takes off each player of it;
+    * `followers` names the units (`of`) a player on the quest uses (rounds up) to bring along: each one used becomes a
+      unit of `as` that follows them, under the aura `aura` (the round-up's mark), up to as many as it has `defenders`,
+      and those of its players go when it starts, and its defenders come from where they stood;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -118,6 +123,8 @@ defmodule BezgelorData.QuestHoldouts do
               distance: float() | nil
             }
             | nil,
+          auras_off: [pos_integer()],
+          followers: %{of: [pos_integer()], as: pos_integer(), aura: pos_integer() | nil} | nil,
           lines: [
             %{
               on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
@@ -125,7 +132,8 @@ defmodule BezgelorData.QuestHoldouts do
               text_id: pos_integer() | nil,
               message: pos_integer() | nil,
               at_ms: non_neg_integer(),
-              bubble: boolean()
+              bubble: boolean(),
+              talking_head: boolean()
             }
           ],
           poses: [
@@ -275,6 +283,8 @@ defmodule BezgelorData.QuestHoldouts do
         defend_at: defenders.at,
         defend_cast: defenders.cast,
         defend_leave: defenders.leave,
+        auras_off: r["auras_off"] || [],
+        followers: followers(r["followers"]),
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
@@ -350,6 +360,9 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}
 
+  defp followers(%{"of" => of, "as" => as} = f), do: %{of: of, as: as, aura: f["aura"]}
+  defp followers(nil), do: nil
+
   defp look([idle, running]), do: %{idle: idle, running: running}
   defp look(nil), do: nil
 
@@ -394,7 +407,8 @@ defmodule BezgelorData.QuestHoldouts do
       text_id: l["text_id"],
       message: l["message"],
       at_ms: l["at_ms"],
-      bubble: l["bubble"] == true
+      bubble: l["bubble"] == true,
+      talking_head: l["talking_head"] == true
     }
   end
 

@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # its red standards and the blue ones that take their places: the four swapped first, two of each, then the flag
   @standards [{17_866, 17_867}, {21_759, 21_790}, {21_760, 21_791}, {21_825, 21_827}]
   @blue_flag 21_952
+  # "Rowsdower at Stake": the monster's step (`rowsdower_at_stake_test.exs` plays it)
+  @stake_step 12_763
   @charge 32_826
   @memorial 4023
   @memorial_step 5281
@@ -111,6 +113,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @gate_step,
             @pool_step,
             @morale_step,
+            @stake_step,
             @terminated_step,
             @dusk_step,
             @karaoke_step

@@ -19,7 +19,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
-    * the plan's ring lies on the ground and its lines are said while it runs;
+    * the plan's ring lies on the ground and its lines are said while it runs (a `talking_head` line comes to its
+      players as a communicator pop-up);
     * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
       (`Holdout.entrance/3`), and a while after their wave is announced;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
@@ -34,8 +35,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
-    * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or its place), can cast a spell
-      at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran off;
+    * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
+      its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
+      can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
+      off;
     * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
   use BezgelorWorld.Script, name: "PathHoldout"
@@ -56,6 +59,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   alias BezgelorWorld.Scripts.QuestHoldouts
 
   @area_check_ms 2_000
+  # How fast who comes from a follower's place walks to where it is defended (designed).
+  @defender_speed 7.0
 
   @impl true
   def on_load(ctx) do
@@ -84,9 +89,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     :telemetry.execute([:bezgelor, :path, :holdout, :started], %{count: 1}, telemetry(state))
 
+    from = args(ctx)[:defenders] || []
+
     defend =
       if Holdout.defend?(plan),
-        do: defenders(plan, position, look_at(state.starter, position, ctx)),
+        do: defenders(plan, position, look_at(state.starter, position, ctx), from),
         else: []
 
     limit =
@@ -109,11 +116,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # Who the players protect: a Soldier's beside the beacon; a quest's at their places, turned to the unit it starts with
   # (where its plan has a cast, the cast turns them to it) or to its place, in the window, and at work on that unit
-  # where its plan says so.
-  defp defenders(%{defend_at: [_ | _] = places} = plan, _position, look) do
+  # where its plan says so. One for a follower (`from`, where the quest's followers stood) starts there, and
+  # `:to_places` sends it to its place.
+  defp defenders(%{defend_at: [_ | _] = places} = plan, _position, look, from) do
     spawns =
-      for {c, at} <- Enum.zip(plan.defend, places),
+      for {{c, place}, i} <- plan.defend |> Enum.zip(places) |> Enum.with_index(),
+          at = Enum.at(from, i) || place,
           do: {:spawn, c, at, own_level(%{tag: :defend, yaw: facing(at, look)}, c)}
+
+    to_places = if from == [], do: [], else: [{:timer, :to_places, 1}]
 
     cast =
       case plan.defend_cast do
@@ -122,10 +133,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       end
 
     # (the status sent as it starts is made before they are there: the window lists them from the next one)
-    spawns ++ [{:timer, :status, 1} | cast]
+    spawns ++ to_places ++ [{:timer, :status, 1} | cast]
   end
 
-  defp defenders(plan, position, _look),
+  defp defenders(plan, position, _look, _from),
     do:
       for(c <- plan.defend, do: {:spawn, c, offset(position, 4.0), own_level(%{tag: :defend}, c)})
 
@@ -283,6 +294,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer({:line, _index}, line, ctx), do: [say(line, state(ctx))]
 
   def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
+
+  # (who was spawned on its point stays)
+  def on_timer(:to_places, _data, ctx) do
+    s = state(ctx)
+
+    for {unit, to} <- Enum.zip(Context.spawned(ctx, :defend), s.plan.defend_at),
+        %{position: at} <- [Context.creature(ctx, unit)],
+        Context.distance(at, to) > 1.0,
+        do: {:move_to, unit, to, @defender_speed}
+  end
 
   def on_timer({:walk, creature_id}, walk, ctx) do
     who = {:creature_id, creature_id}
@@ -669,7 +690,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp reward(%{plan: %{objective_id: objective}}, player), do: {:advance_objective, player, objective, 1}
   defp reward(s, player), do: {:path_mission, player, s.mission, :complete}
 
-  # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory).
+  # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory); those it
+  # defended go with the run (designed).
   defp clean_up(%{plan: %{objective_id: objective}} = s, reason),
     do: [
       {:despawn, {:alive, {:spawned, :wave}}},

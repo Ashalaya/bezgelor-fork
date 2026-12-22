@@ -698,6 +698,14 @@ PLACEHOLDER_DATA = {12933: None, 7121: None, 7942: 2420, 16257: 8312}
 OWN_AREA_COUNT = {16257, 16514}
 
 
+# Units a step's quest ability is refused on, so no unit is placed for the step on them. Rowsdower at Stake 7000:
+# TargetGroup 4015 names the wild Rowsdower 32882 (captured, no spell4IdActivate), the scan Rowsdowers 33411 and 45892
+# and the quest's own 33385 (activate spell 35900, captured nowhere). Rowsdower Roundup (36312) is refused on a
+# Rowsdower already friendly to the player (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`), and 33385 is
+# (Faction2 368 "Rowsdower Friendly"): the step is done on the captured wild ones.
+REFUSED_BY_ABILITY = {33385}
+
+
 def display_entries(client_db):
     """Creature2DisplayGroupEntry rows by display group.
 
@@ -1008,11 +1016,12 @@ def main():
 
     def usable(role, ids):
         """The members an activation can be done on: those with an activation spell, when any member has one.
-        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used (Rowsdower at Stake
-        7000: TargetGroup 4015's captured Rowsdowers 32882, 33411 and 45892 have no spell4IdActivate; 33385,
-        the quest's own, has 35900 and stood nowhere)."""
-        if role == 'activate' and any(has_activate(i) for i in ids):
-            return [i for i in ids if has_activate(i)]
+        A TargetGroup can mix the unit the player uses with look-alikes that cannot be used. A member the step's
+        quest ability is refused on is not one (`REFUSED_BY_ABILITY`): when no other member has one, the whole group is
+        returned, and nothing is placed when a member of it stands."""
+        activated = [i for i in ids if has_activate(i) and i not in REFUSED_BY_ABILITY]
+        if role == 'activate' and activated:
+            return activated
         return ids
 
     def ids_of(c, prefix):
