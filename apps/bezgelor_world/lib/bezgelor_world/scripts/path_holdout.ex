@@ -30,7 +30,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       from its place to the farthest point its attackers come from;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
-    * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
+    * the map's scripts are told of the start (`{:quest_holdout_started, objective_id}`, with its players) and of the
+      end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
   use BezgelorWorld.Script, name: "PathHoldout"
 
@@ -50,6 +51,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   alias BezgelorWorld.Scripts.QuestHoldouts
 
   @area_check_ms 2_000
+
+  @doc "Does the player take part in the holdout of a quest step, while it runs?"
+  @spec takes_part?(Context.t(), non_neg_integer(), pos_integer()) :: boolean()
+  def takes_part?(ctx, guid, objective_id) do
+    case Context.run_state(ctx, {:quest_holdout, objective_id}) do
+      %{participants: participants, done: false} -> MapSet.member?(participants, guid)
+      _ -> false
+    end
+  end
 
   @impl true
   def on_load(ctx) do

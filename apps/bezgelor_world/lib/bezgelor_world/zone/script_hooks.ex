@@ -255,6 +255,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "Is an instance loaded under `key`?"
   def running?(state, key), do: Scripts.get(scripts(state), key) != nil
 
+  @doc "The state of the instance `key`, or nil when none is loaded."
+  def run_state(state, key), do: with(%{state: s} <- Scripts.get(scripts(state), key), do: s)
+
   @doc "Fire a hook on one instance (on-demand scripts: `on_signal`)."
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)

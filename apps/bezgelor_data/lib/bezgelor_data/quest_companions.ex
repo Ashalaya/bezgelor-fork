@@ -10,7 +10,8 @@ defmodule BezgelorData.QuestCompanions do
     * `creature_id` is the companion, `giver` the unit it takes the place of when the quest is accepted there;
     * `cloak` is the Spell4 it is under while it follows, or nothing;
     * `marker` is the unit that marks the place of the step to do now, for that player, or nothing;
-    * `joined` lists what it does when it joins its player at the giver, `[{"at_ms", "say"}]`;
+    * `joined` lists what it does when it joins its player at the giver, each `at_ms` after that and one of the acts
+      below;
     * a `stop` per step of the quest that has something to do: `objective_id`, `approach_m` (how near its place, the
       step's first marker, the player has to come), `does`, and `reach_m` where coming that near does the step (one the
       server's general rules do not do; the step is then one of `BezgelorWorld.Scripts.QuestCompanions`' objectives).
@@ -20,7 +21,7 @@ defmodule BezgelorData.QuestCompanions do
     * `approach`: the player comes within `approach_m`;
     * `idle`: the same, but nothing is done when the player has begun the step by then;
     * `away`: the player leaves again while the companion works there, by `away_m/0` more than `approach_m`;
-    * `begun`: the step's holdout starts (`BezgelorData.QuestHoldouts`);
+    * `begun`: the step's holdout starts (`BezgelorData.QuestHoldouts`), or the player comes into it while it runs;
     * `done`: the step is done.
 
   It is one of `say` (a LocalizedText; with `scientist`, the line a Scientist hears in its place), `go` (it shows itself,
@@ -45,8 +46,10 @@ defmodule BezgelorData.QuestCompanions do
         }
   @type stop :: %{
           objective_id: pos_integer(),
+          world: pos_integer(),
           position: place(),
           approach_m: float(),
+          reach_m: float() | nil,
           does: [step()]
         }
   @type t :: %{
@@ -81,6 +84,14 @@ defmodule BezgelorData.QuestCompanions do
   @doc "The companions of a world's quests."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(c <- all(), c.world == world_id, do: c)
+
+  @doc "Is the step done by its player's coming to the companion's stop (`reach_m`)?"
+  @spec reached?(pos_integer()) :: boolean()
+  def reached?(objective_id),
+    do:
+      Enum.any?(all(), fn c ->
+        Enum.any?(c.stops, &(&1.objective_id == objective_id and &1.reach_m != nil))
+      end)
 
   @doc "How much farther than a stop's `approach_m` its player is away from it."
   def away_m, do: @away_m

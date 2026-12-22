@@ -4,28 +4,31 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
   in Archaeology" (9182).
 
   A player who has the quest and is alive within `reach/0` of the place of the step to do now has a companion of their
-  own, whom nobody else sees or hears (each escorts their own). One who accepts the quest is joined where the giver
-  stands, anybody else (back after a death, or from another zone) beside them. It follows as a vanity pet does
-  (`BezgelorWorld.Zone.VanityPets.leg/3`), looking at its player every `tick_ms/0`, cloaked where its record has a
-  cloak, and does at each stop what the record says. It cannot be fought. The step's place is marked by the record's
-  marker unit, for that player too.
+  own, whom nobody else sees or hears (each escorts their own). One who accepts the quest near its giver is joined
+  where the giver stands, anybody else (with a quest shared from afar, back after a death, or from another zone) beside
+  them. It follows as a vanity pet does (`BezgelorWorld.Zone.VanityPets.leg/3`), looking at its player every
+  `tick_ms/0`, cloaked where its record has a cloak, and does at each stop what the record says. It cannot be fought.
+  The step's place is marked by the record's marker unit, for that player too.
 
   It does no step of the quest itself: the holdouts (`BezgelorWorld.Scripts.QuestHoldouts`), a used console and a
   reached place do. The exception is a stop with `reach_m`, a place whose row in the client's table names units, so that
-  the general rules wait for one of them to be used: it is done here as the player comes within that range ("Escort
-  Specialist Trinette back", 18187, names the attacker and the crystals of the step before). It goes when the quest is achieved, abandoned or lost, and when its player dies or leaves.
+  the general rules wait for one of them to be used or killed: it is done here as the player comes within that range
+  ("Escort Specialist Trinette to the makeshift camp", 18187, names the attacker and the crystals of the step before).
+  It goes when the quest is achieved, abandoned or lost, and when its player dies or leaves.
   """
   use BezgelorWorld.Script, map: [1061], objectives: [18_187]
 
   alias BezgelorData.QuestCompanions
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.PathHoldout
   alias BezgelorWorld.Zone.VanityPets
 
   @accepted 1
   @scientist 2
   @tick_ms 500
-  # A leg of its walk: a little more than the time to the next look, so that it does not stop between two.
+  # A leg of its walk: a little more than the time to the next look, so that it does not stop between two behind a
+  # player who runs.
   @leg_ms 600
   @reach 250.0
   # A giver nearer than this to who accepts is the one it takes the place of.
@@ -82,24 +85,8 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
 
   @impl true
   def on_signal({:quest_holdout_started, objective_id}, players, ctx) do
-    each_at(state(ctx), objective_id, players, fn s, run ->
-      run = %{run | begun?: true}
-      {does(run, :begun), put_run(s, run)}
-    end)
-  end
+    s = state(ctx)
 
-  # Lost: one who had not gone to a place of its own follows again.
-  def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx)
-      when result != :success do
-    each_at(state(ctx), objective_id, players, fn s, run ->
-      run = %{run | begun?: false}
-      if run.working?, do: {[], put_run(s, run)}, else: follow(s, run)
-    end)
-  end
-
-  def on_signal(_name, _data, _ctx), do: :ok
-
-  defp each_at(s, objective_id, players, fun) do
     for(
       {{guid, _}, run} <- s.runs,
       guid in players,
@@ -107,9 +94,31 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
       do: run
     )
     |> Enum.reduce({[], s}, fn run, {actions, s} ->
-      {more, s} = fun.(s, run)
+      {more, s} = begin(s, run)
       {actions ++ more, s}
     end)
+  end
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
+  # The signal is for its start alone: a player can come into a holdout that runs, and be let go before it ends.
+  defp fight(s, %{key: {guid, _quest}} = run, ctx) do
+    case {PathHoldout.takes_part?(ctx, guid, stop(run).objective_id), run.begun?} do
+      {true, false} -> begin(s, run)
+      {false, true} -> lose(s, run)
+      _ -> {[], s}
+    end
+  end
+
+  defp begin(s, run) do
+    run = %{run | begun?: true}
+    {does(run, :begun), put_run(s, run)}
+  end
+
+  # One who had not gone to a place of its own follows again.
+  defp lose(s, run) do
+    run = %{run | begun?: false}
+    if run.working?, do: {[], put_run(s, run)}, else: follow(s, run)
   end
 
   # -- time ---------------------------------------------------------------------------------------
@@ -149,7 +158,10 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
   # What follows a step done is still said on the way to the next; the rest belongs to the stop it was meant for.
   defp due?(_run, _at, %{on: on}) when on in [:done, :joined], do: true
   defp due?(run, at, %{on: :idle}), do: run.at == at and run.near? and not run.begun?
+  # (nobody is asked to use what is in use)
+  defp due?(%{begun?: true}, _at, %{on: :approach, act: {:say, _, _}}), do: false
   defp due?(run, at, %{on: :approach}), do: run.at == at and run.near?
+  defp due?(run, at, %{on: :begun}), do: run.at == at and run.begun?
   defp due?(run, at, _step), do: run.at == at
 
   # -- looking at a player -------------------------------------------------------------------------
@@ -170,10 +182,11 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
         if away > @reach do
           leave(s, key)
         else
-          {actions, s} = near(s, run, away)
+          {fought, s} = fight(s, run, ctx)
+          {actions, s} = near(s, s.runs[key], away)
 
           # (its walk first: a step done here can send it away, and a unit put beside the player after that would stay)
-          {walk(s.runs[key], player, ctx) ++ actions, s}
+          {walk(s.runs[key], player, ctx) ++ fought ++ actions, s}
         end
     end
   end
@@ -371,12 +384,15 @@ defmodule BezgelorWorld.Scripts.QuestCompanions do
     {uncloak(run) ++
        [
          {:move_to, {:spawned, run.tag}, to, @run_speed},
-         {:timer, {:arrived, run.key}, max(ms, 1), look}
+         {:timer, {:arrived, run.key}, max(ms, 1), flat_at(look, to)}
        ], put_run(s, %{run | working?: true})}
   end
 
   defp act(_s, run, :uncloak, _ctx), do: uncloak(run)
   defp act(s, run, :follow, _ctx), do: follow(s, run)
+
+  # (a point to look at, at the height of `at`: it turns, it does not tilt)
+  defp flat_at({x, _, z}, {_, y, _}), do: {x, y, z}
 
   defp follow(s, run), do: {cloak(run), put_run(s, %{run | working?: false})}
 

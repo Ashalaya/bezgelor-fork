@@ -68,9 +68,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert result.answer == :nothing_wrong, holdout.name
       assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
 
-      # (standing at the memorial starts nothing: the text names who does)
+      # (standing at the memorial or the crystals starts nothing: the text names who or what does, where no step does)
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+      by_use? = holdout.objective_id in [5_281, 16_622, 18_275, 16_595, 18_186]
+      assert counts =~ ~r/Using .+ starts them/ == by_use?, holdout.name
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
       place =
@@ -82,6 +84,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert counts =~ place, holdout.name
     end
+  end
+
+  test "a stop of a quest's companion that its place does says so" do
+    {:ok, result} = Objective.explain(9176, 3, snap(%{log: in_progress(9176)}))
+    assert first_step(result).counts =~ "when you reach the place marked on your map"
   end
 
   describe "a step in progress" do

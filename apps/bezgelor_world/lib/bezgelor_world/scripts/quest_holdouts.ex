@@ -300,8 +300,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # (one whose client can still be on the loading screen does not start it yet: `BezgelorWorld.Zone.Arrival`)
   defp past_loading?(ctx, guid), do: match?(%{arriving?: false}, Context.player(ctx, guid))
 
-  # The index of the step that counts the unit it starts with, if one does.
-  defp unit_step(%{start: {how, creature_id}, quest_id: quest_id}) do
+  @doc "The index of the step that counts the unit it starts with, if one does."
+  @spec unit_step(QuestHoldouts.t()) :: non_neg_integer() | nil
+  def unit_step(%{start: {how, creature_id}, quest_id: quest_id}) do
     event = if how == :talk, do: :interact, else: :activate
 
     with {:ok, info} <- Info.get(quest_id) do

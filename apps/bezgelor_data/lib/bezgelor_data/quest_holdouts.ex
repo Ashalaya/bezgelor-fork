@@ -22,8 +22,8 @@ defmodule BezgelorData.QuestHoldouts do
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
-    * `first_wave_ms` is how long after the start the first wave comes, where the event's own time (`initialSpawnTime`)
-      is 0 and a recording shows it: without it such a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
+    * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
+      (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said

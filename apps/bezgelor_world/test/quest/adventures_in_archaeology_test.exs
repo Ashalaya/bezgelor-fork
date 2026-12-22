@@ -1,19 +1,22 @@
 defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
   @moduledoc """
   "Adventures in Archaeology" (9182, Dominion, and 9176, Exile; The Defile, #1469): "Escort Professor Stephanus to his first stop", the second, the
-  third, and back to his research area. Walking up to the places did the steps, with neither the professor nor anybody
-  to fight. A recording of the released game shows him follow the player, cloaked, work at the stops and be attacked at
-  two of them (`BezgelorData.QuestCompanions`, `BezgelorData.QuestHoldouts`).
+  third, and back to his research area. Walking up to the first and the third place did their steps, with neither the
+  professor nor anybody to fight. A recording of the released game shows him follow the player, cloaked, work at the
+  stops and be attacked at two of them (`BezgelorData.QuestCompanions`, `BezgelorData.QuestHoldouts`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.{QuestCompanions, QuestHoldouts, Store}
+  alias BezgelorData.{QuestCompanions, QuestHoldouts, Store, Terrain}
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Info, MemoryStore}
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.QuestCompanions, as: Script
 
   @patience 20_000
   @far {3700.0, -960.0, -4500.0}
+
+  @scientist 2
 
   # The quest, its people and its places, per faction.
   @dominion %{
@@ -28,6 +31,8 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     attackers: [58_289, nil, 57_049],
     approach: [623_253, 623_274],
     begun: [623_258, nil, 623_286],
+    cry: 635_735,
+    attacker_says: [541_288, nil, 611_427],
     done: [623_260, 623_278, 623_289]
   }
 
@@ -44,7 +49,9 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     attackers: [58_289, nil, 56_309],
     approach: [623_039, 623_046],
     begun: [623_041, nil, 623_078],
-    done: [623_042, 623_047, nil]
+    cry: 635_643,
+    attacker_says: [541_288, nil, 531_812],
+    done: [623_042, 623_047, 623_119]
   }
 
   for side <- [@dominion, @exile] do
@@ -69,6 +76,7 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
         assert {:ok, _} = Instance.quest_command(ctx.zone, guid, {:add, ctx.side.quest})
         assert unit = companion(ctx)
         assert distance(unit.entity.position, giver.entity.position) < 3.0
+        assert eventually(fn -> cloaked?(ctx) end, @patience), "it cloaks at the giver"
 
         {x, y, z} = giver.entity.position
         to = {x + 25.0, y, z}
@@ -85,12 +93,16 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
         Instance.player_moved(ctx.zone, guid, place(ctx.side, 0), nil)
         assert said?(ctx, Enum.at(ctx.side.approach, 0))
+        assert heard?(Enum.at(ctx.side.approach, 0)), "the player is sent the line"
+        assert marked(ctx) == [{guid, place(ctx.side, 0)}]
         {_, spot, _} = go(ctx.side, 0)
 
         assert eventually(
                  fn -> distance(companion(ctx).entity.position, spot) < 1.0 end,
                  @patience
                )
+
+        refute cloaked?(ctx), "it shows itself to work"
 
         at = use_console(ctx, guid, 0)
         win(ctx, guid, 0)
@@ -101,6 +113,9 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
                  fn -> distance(companion(ctx).entity.position, at) < 6.0 end,
                  @patience
                )
+
+        assert cloaked?(ctx)
+        assert marked(ctx) == [{guid, place(ctx.side, 1)}]
       end
 
       test "the second stop is done by its console", ctx do
@@ -116,12 +131,19 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
            ctx do
         guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
         assert companion(ctx)
+        assert eventually(fn -> cloaked?(ctx) end, @patience)
         use_console(ctx, guid, 2)
-        assert said?(ctx, Enum.at(ctx.side.begun, 2))
+        assert said?(ctx, ctx.side.cry)
+
+        assert creatures_of(ctx.zone, Enum.at(ctx.side.attackers, 2), place(ctx.side, 2), 60.0) ==
+                 [],
+               "nobody is seen as it cries out"
+
+        assert eventually(fn -> not cloaked?(ctx) end, @patience), "its cloak fails"
         win(ctx, guid, 2)
         assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
-        # (no line of the Exiles' after the assassin was found)
-        if text = Enum.at(ctx.side.done, 2), do: assert(said?(ctx, text))
+        assert said?(ctx, Enum.at(ctx.side.done, 2))
+        assert cloaked?(ctx)
       end
 
       test "at the camp the quest is achieved and the companion goes", ctx do
@@ -195,6 +217,122 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     end
   end
 
+  # What does not hang on the faction.
+  describe "the companion" do
+    setup do
+      {:ok, Map.put(zone(@dominion), :side, @dominion)}
+    end
+
+    for {how, away} <- [{"dies", :die}, {"leaves the zone", :leave}, {"is far away", :far}] do
+      test "goes when its player #{how}, with the marker", ctx do
+        guid = come(ctx, [1, 0, 0, 0], place(ctx.side, 1))
+        assert companion(ctx)
+
+        case unquote(away) do
+          :die ->
+            BezgelorWorld.GodMode.set(guid, false)
+            assert {:ok, :killed} = Instance.death_admin(ctx.zone, guid, :kill)
+
+          :leave ->
+            Instance.remove_entity(ctx.zone, guid)
+
+          :far ->
+            Instance.player_moved(ctx.zone, guid, @far, nil)
+        end
+
+        assert eventually(fn -> units(ctx) == [] and marked(ctx) == [] end, @patience)
+      end
+    end
+
+    test "cannot be fought", ctx do
+      guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+      %{entity: %{guid: unit, health: health}} = companion(ctx)
+      damage(ctx.zone, unit, guid, 100_000_000)
+      Process.sleep(500)
+      assert [%{entity: %{guid: ^unit, health: ^health}}] = units(ctx)
+    end
+
+    test "says a Scientist's line to a Scientist", ctx do
+      guid = come(ctx, [1, 0, 0, 0], place(ctx.side, 1), active_path: @scientist)
+      assert said?(ctx, Enum.at(ctx.side.approach, 1))
+      use_console(ctx, guid, 1)
+      assert said?(ctx, 623_275)
+      refute 623_278 in said(ctx)
+    end
+
+    test "cloaks and follows again when the time is up", ctx do
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.05)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+      guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+      assert eventually(fn -> cloaked?(ctx) end, @patience)
+      use_console(ctx, guid, 2)
+      assert eventually(fn -> not cloaked?(ctx) end, @patience)
+      assert eventually(fn -> cloaked?(ctx) end, @patience)
+      assert objectives(ctx) == [1, 1, 0, 0]
+    end
+
+    test "cloaks and follows again when its player is let go from the fight", ctx do
+      guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+      # (another stays in it, so that it goes on)
+      other = come(%{ctx | id: ctx.id + 1}, [1, 1, 0, 0], place(ctx.side, 2))
+      assert eventually(fn -> cloaked?(ctx, guid) and cloaked?(ctx, other) end, @patience)
+      use_console(ctx, guid, 2)
+
+      assert eventually(fn -> not cloaked?(ctx, guid) and not cloaked?(ctx, other) end, @patience)
+
+      {x, y, z} = place(ctx.side, 2)
+
+      # (in two steps: farther than 60 m from it, it would be placed anew, cloaked)
+      for away <- [50.0, 95.0] do
+        to = {x - away, y, z}
+        Instance.player_moved(ctx.zone, guid, to, nil)
+
+        assert eventually(
+                 fn -> distance(companion(ctx, guid).entity.position, to) < 6.0 end,
+                 @patience
+               )
+      end
+
+      assert eventually(fn -> cloaked?(ctx, guid) end, @patience)
+      refute cloaked?(ctx, other)
+    end
+
+    test "cries for help for a player who comes into the fight", ctx do
+      guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+      {x, y, z} = place(ctx.side, 2)
+      other = come(%{ctx | id: ctx.id + 1}, [1, 1, 0, 0], {x - 100.0, y, z})
+      assert eventually(fn -> cloaked?(ctx, guid) and cloaked?(ctx, other) end, @patience)
+      use_console(ctx, guid, 2)
+      assert eventually(fn -> not cloaked?(ctx, guid) end, @patience)
+      assert cloaked?(ctx, other)
+      Instance.player_moved(ctx.zone, other, {x - 10.0, y, z}, nil)
+      assert eventually(fn -> not cloaked?(ctx, other) end, @patience)
+      assert Enum.count(said(ctx), &(&1 == ctx.side.cry)) == 2
+    end
+  end
+
+  test "the attackers come as the recording shows, and as event 597 says" do
+    for {step, first, delay} <- [
+          {16_622, 100, 0},
+          {18_275, 100, 2_500},
+          {16_595, 100, 0},
+          {18_186, 3_000, 0}
+        ] do
+      holdout = QuestHoldouts.get(step)
+      assert holdout.initial_spawn_time == first, "#{step}"
+      assert [%{delay_ms: ^delay}] = holdout.waves
+    end
+  end
+
+  @tag :terrain
+  test "a companion works on the ground" do
+    for c <- QuestCompanions.all(),
+        stop <- c.stops,
+        %{act: {:go, {x, y, z}, _}} <- stop.does,
+        ground = Terrain.height_at(c.world, x, z),
+        do: assert_in_delta(y, ground, 1.0, "#{c.name}: #{stop.objective_id}")
+  end
+
   test "a stop whose place does its step belongs to the script, and no other does" do
     for c <- QuestCompanions.all(), stop <- c.stops do
       owned = Registry.owned_objective?(stop.objective_id)
@@ -230,7 +368,7 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
   end
 
   # A player at `position` with the quest at `progress` (nil: not taken yet).
-  defp come(ctx, progress, position) do
+  defp come(ctx, progress, position, character \\ []) do
     if progress, do: save(ctx, progress)
 
     if ctx.side.before,
@@ -247,7 +385,7 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
       enter(ctx.zone, connection(),
         id: ctx.id,
         position: position,
-        character: [level: 50, faction_id: ctx.side.faction, race: ctx.side.race]
+        character: [level: 50, faction_id: ctx.side.faction, race: ctx.side.race] ++ character
       )
 
     BezgelorWorld.GodMode.set(guid, true)
@@ -285,6 +423,24 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     eventually(fn -> List.first(units(ctx)) end, @patience)
   end
 
+  # The one of player `guid`.
+  defp companion(ctx, guid) do
+    eventually(fn -> Enum.find(units(ctx), &(&1.spawn_def[:only_for] == guid)) end, @patience)
+  end
+
+  defp cloaked?(ctx), do: Enum.any?(units(ctx), &under?(&1, record(ctx.side).cloak))
+  defp cloaked?(ctx, guid), do: ctx |> companion(guid) |> under?(record(ctx.side).cloak)
+
+  defp under?(unit, spell),
+    do: Enum.any?(Map.get(unit, :auras, %{}), fn {_, aura} -> aura.spell4_id == spell end)
+
+  # The markers that lie there: whose, and where.
+  defp marked(ctx) do
+    for unit <- creatures_of(ctx.zone, record(ctx.side).marker, place(ctx.side, 0), 600.0),
+        unit.spawn_def[:only_for] != nil,
+        do: {unit.spawn_def[:only_for], unit.entity.position}
+  end
+
   defp use_console(ctx, guid, i) do
     [console | _] =
       creatures_of(ctx.zone, Enum.at(ctx.side.consoles, i), place(ctx.side, i), 40.0)
@@ -306,15 +462,30 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
     assert unit = eventually(find, @patience)
     assert said?(ctx, Enum.at(ctx.side.begun, i))
+    assert said?(ctx, Enum.at(ctx.side.attacker_says, i))
     damage(ctx.zone, unit.entity.guid, guid, 100_000_000)
   end
 
   # True once the line is said; what the scripts did instead otherwise.
   defp said?(ctx, text_id) do
-    eventually(
-      fn -> Enum.any?(actions(ctx.zone), &match?({_, {:say, _, {_, ^text_id}}}, &1)) end,
-      @patience
-    ) || flunk("#{text_id} is not said: #{inspect(did(ctx), limit: :infinity)}")
+    eventually(fn -> text_id in said(ctx) end, @patience) ||
+      flunk("#{text_id} is not said: #{inspect(did(ctx), limit: :infinity)}")
+  end
+
+  defp said(ctx), do: for({_, {:say, _, {_, text}}} <- actions(ctx.zone), do: text)
+
+  # Is the player sent the line (ServerChat: channel, chat id, three flags, realm, sender, its name and realm, presence,
+  # text)?
+  defp heard?(text_id) do
+    {:ok, line} = BezgelorData.get_text(text_id)
+
+    r = PacketReader.new(await_packet(:server_chat, @patience))
+    {:ok, _, r} = PacketReader.read_bits(r, 14 + 64 + 3 + 14 + 64)
+    {:ok, _, r} = PacketReader.read_wide_string(r)
+    {:ok, _, r} = PacketReader.read_wide_string(r)
+    {:ok, _, r} = PacketReader.read_bits(r, 3)
+    {:ok, text, _} = PacketReader.read_wide_string(r)
+    text == line or heard?(text_id)
   end
 
   defp did(ctx) do
