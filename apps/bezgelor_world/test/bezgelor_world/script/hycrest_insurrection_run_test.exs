@@ -714,6 +714,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert is_integer(hd(live(zone, 17_741)).platform.halted) or eventually(fn -> is_integer(hd(live(zone, 17_741)).platform.halted) end, 3_000)
       assert eventually(fn -> status_of(zone, 432, 2165) == :active end, 4_000)
       assert live(zone, 49_118) == [], "nobody comes before the smoke has cleared"
+      go_to(zone, player, Stage.anchor(13_142))
       timer(zone, {:stage, 432, "s432_ambush"})
 
       for wave <- 1..2 do
@@ -726,8 +727,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
       assert eventually(fn -> live(zone, 50_758) != [] end, 3_000), "the Suppressionbot is the third wave"
       assert live(zone, 49_118) == [] and live(zone, 53_908) == []
+      # He stays. (Client test: he cast the drop ship's Drop-Off 58826 on himself, whose caster despawns, and nobody was left to kill.)
+      refute eventually(fn -> live(zone, 50_758) == [] end, 4_000), "the Suppressionbot is gone"
       # The Battlecruiser fires on the field meanwhile.
-      go_to(zone, player, Stage.anchor(13_142))
       timer(zone, {:hazard, 432, "cannon"})
       assert_action(zone, {:spawn, 50_761, {_, _, _}, _})
       kill_all(zone, player, 50_758)

@@ -679,7 +679,7 @@ STAGES[432] = {
             *troops('s432_w1', [[-2324.0, -923.2, -1429.0], [-2333.0, -922.2, -1424.0]], [[-2315.0, -923.0, -1420.0], [-2308.0, -925.0, -1432.0]]),
         ]),
         tr('wave2', 'cleared:s432_w1', [adv(1868), *troops('s432_w2', [[-2329.0, -923.2, -1434.0], [-2321.0, -923.0, -1424.0]], [[-2312.0, -923.5, -1424.0], [-2337.0, -923.0, -1436.0]])]),
-        tr('boss', 'cleared:s432_w2', [adv(1868), sp(50758, 's432_boss', at=[-2318.0, -924.1, -1433.0], aggro=True), {'cast': 's432_boss', 'spell': 58826, 'target': 'self'},
+        tr('boss', 'cleared:s432_w2', [adv(1868), sp(50758, 's432_boss', at=[-2318.0, -924.1, -1433.0], aggro=True),
                                        {'hazard': 'cannon', 'on': True}, {'hazard': 'pulse', 'on': True}]),
         tr('mkii', 'killed:50758', [{'hazard': 'cannon', 'on': False}, {'hazard': 'pulse', 'on': False}, {'despawn': 's432_dome'}, adv(1868), adv(2165)]),
     ],
