@@ -40,6 +40,18 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
         {{-3526.5, -870.75, -1038.5}, 10.3},
         {{-3474.5, -874.85, -1069.5}, 10.1}
       ]
+    },
+    2298 => %{
+      under: [
+        {{-3352.5, -890.62, -752.5}, 7.4},
+        {{-3338.5, -887.65, -636.5}, 7.1},
+        {{-3372.5, -890.62, -632.5}, 6.4}
+      ],
+      over: [
+        {{-3348.5, -886.92, -749.5}, 8.1},
+        {{-3371.5, -882.59, -633.5}, 8.0},
+        {{-3337.5, -881.23, -635.5}, 7.5}
+      ]
     }
   }
 
@@ -47,13 +59,20 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   # city's at their feet; they stand among the plug's props, with flags 62 as with 63.
   @among_the_props %{
     2293 => [
-      # An idle janitor behind the props.
+      # An idle janitor behind the props, `@out_of_reach`.
       {53_871, {-3509.2, -885.0, -1005.1}},
       # Shade's Eve units at the mall's teleporters.
       {63_141, {-3494.7, -885.0, -988.2}},
       {63_439, {-3491.2, -885.0, -984.5}}
+    ],
+    2298 => [
+      # A dye crate a tradeskill quest asks for, reached from the north.
+      {53_449, {-3362.0, -890.6, -746.3}}
     ]
   }
+
+  # Nobody gets to this one while the plug is there; it has no text, quest, goods or service.
+  @out_of_reach [{53_871, {-3509.2, -885.0, -1005.1}}]
 
   setup do
     quiet_events()
@@ -271,7 +290,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
       # A player talks to a unit, uses or attacks it from within 5 m: two cells of 2 m.
       shut =
         for {id, {x, y, z} = place} <- near,
-            {id, to_10cm(place)} not in left,
+            {id, to_10cm(place)} not in @out_of_reach,
             Enum.all?(
               for(dx <- [-3, -1, 1, 3], dz <- [-3, -1, 1, 3], do: {x + dx, y, z + dz}),
               &SafeSpots.find([row], &1)
