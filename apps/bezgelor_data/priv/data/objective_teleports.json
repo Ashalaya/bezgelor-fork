@@ -74,7 +74,8 @@
     "world_location": 44329
    },
    "provenance": "guess",
-   "derived": "WorldLocation2 44329 is the exit location of WorldZone 4161, 'Resonance Tower Control Room', 246 m under the tower: the spot inside the room's door. Stephanus (Creature2 55079) is captured 37 m from it, on WorldLocation2 44314, the kill step's own marker in Endgame (9186). No client row, teleporter or captured unit leads into the room, so nobody could reach him. That reaching the tower's centre moves the player there is our choice."
+   "derived": "WorldLocation2 44329 is the exit location of WorldZone 4161, 'Resonance Tower Control Room', 246 m under the tower: the spot inside the room's door. Stephanus (Creature2 55079) is captured 37 m from it, on WorldLocation2 44314, the kill step's own marker in Endgame (9186). No client row, teleporter or captured unit leads into the room, so nobody could reach him. That reaching the tower's centre moves the player there is our choice.",
+   "basis": "the room and the arrival are the client's (see derived); that reaching the tower's centre moves the player there is our choice, as no client row, teleporter or captured unit leads into it"
   },
   {
    "objective": 17645,
@@ -84,7 +85,8 @@
     "world_location": 43517
    },
    "provenance": "guess",
-   "derived": "WorldLocation2 43517 is the exit location of WorldZone 4160, the Exiles' copy of the 'Resonance Tower Control Room', 243 m under the tower. Trinette (Creature2 55061) is captured 38 m from it, on WorldLocation2 43356, the kill step's own marker. No client row, teleporter or captured unit leads into the room, so nobody could reach her. That reaching the tower's centre moves the player there is our choice."
+   "derived": "WorldLocation2 43517 is the exit location of WorldZone 4160, the Exiles' copy of the 'Resonance Tower Control Room', 243 m under the tower. Trinette (Creature2 55061) is captured 38 m from it, on WorldLocation2 43356, the kill step's own marker. No client row, teleporter or captured unit leads into the room, so nobody could reach her. That reaching the tower's centre moves the player there is our choice.",
+   "basis": "the room and the arrival are the client's (see derived); that reaching the tower's centre moves the player there is our choice, as no client row, teleporter or captured unit leads into it"
   },
   {
    "objective": 17877,
@@ -94,7 +96,8 @@
     "world_location": 44329
    },
    "provenance": "guess",
-   "derived": "WorldLocation2 44329 is the exit location of WorldZone 4161, 'Resonance Tower Control Room', 246 m under the tower: the spot inside the room's door. Stephanus (Creature2 55079) is captured 37 m from it, on WorldLocation2 44314, the kill step's own marker in Endgame (9186). No client row, teleporter or captured unit leads into the room, so nobody could reach him. That reaching the tower's centre moves the player there is our choice."
+   "derived": "WorldLocation2 44329 is the exit location of WorldZone 4161, 'Resonance Tower Control Room', 246 m under the tower: the spot inside the room's door. Stephanus (Creature2 55079) is captured 37 m from it, on WorldLocation2 44314, the kill step's own marker in Endgame (9186). No client row, teleporter or captured unit leads into the room, so nobody could reach him. That reaching the tower's centre moves the player there is our choice.",
+   "basis": "the room and the arrival are the client's (see derived); that reaching the tower's centre moves the player there is our choice, as no client row, teleporter or captured unit leads into it"
   },
   {
    "objective": 16621,
@@ -104,7 +107,8 @@
     "world_location": 43517
    },
    "provenance": "guess",
-   "derived": "WorldLocation2 43517 is the exit location of WorldZone 4160, the Exiles' copy of the 'Resonance Tower Control Room', 243 m under the tower. Trinette (Creature2 55061) is captured 38 m from it, on WorldLocation2 43356, the kill step's own marker. No client row, teleporter or captured unit leads into the room, so nobody could reach her. That reaching the tower's centre moves the player there is our choice."
+   "derived": "WorldLocation2 43517 is the exit location of WorldZone 4160, the Exiles' copy of the 'Resonance Tower Control Room', 243 m under the tower. Trinette (Creature2 55061) is captured 38 m from it, on WorldLocation2 43356, the kill step's own marker. No client row, teleporter or captured unit leads into the room, so nobody could reach her. That reaching the tower's centre moves the player there is our choice.",
+   "basis": "the room and the arrival are the client's (see derived); that reaching the tower's centre moves the player there is our choice, as no client row, teleporter or captured unit leads into it"
   },
   {
    "creature": 25454,
@@ -114,7 +118,8 @@
     "world_location": 44329
    },
    "provenance": "guess",
-   "derived": "The same arrival as the step that finds Stephanus: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json)."
+   "derived": "The same arrival as the step that finds Stephanus: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json).",
+   "basis": "the arrival is the client's (see derived); the panel and that it leads back into the room are our choice, for a player who left before the kill"
   },
   {
    "creature": 25454,
@@ -124,7 +129,8 @@
     "world_location": 43517
    },
    "provenance": "guess",
-   "derived": "The same arrival as the step that finds Trinette: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json)."
+   "derived": "The same arrival as the step that finds Trinette: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json).",
+   "basis": "the arrival is the client's (see derived); the panel and that it leads back into the room are our choice, for a player who left before the kill"
   },
   {
    "creature": 25454,
@@ -134,7 +140,8 @@
     "world_location": 44329
    },
    "provenance": "guess",
-   "derived": "The same arrival as the step that finds Stephanus: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json)."
+   "derived": "The same arrival as the step that finds Stephanus: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json).",
+   "basis": "the arrival is the client's (see derived); the panel and that it leads back into the room are our choice, for a player who left before the kill"
   },
   {
    "creature": 25454,
@@ -144,7 +151,8 @@
     "world_location": 43517
    },
    "provenance": "guess",
-   "derived": "The same arrival as the step that finds Trinette: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json)."
+   "derived": "The same arrival as the step that finds Trinette: for a player who left the room, or died in it, before the kill. The panel is ours (designed_scenery.json).",
+   "basis": "the arrival is the client's (see derived); the panel and that it leads back into the room are our choice, for a player who left before the kill"
   },
   {
    "creature": 51123,
@@ -154,7 +162,8 @@
     "world_location": 46995
    },
    "provenance": "guess",
-   "derived": "WorldLocation2 46995 is a marker on the tower's floor, 18 m from its centre. The panel is ours (designed_scenery.json): the room has no captured way out. No quest gate, so nobody is kept inside."
+   "derived": "WorldLocation2 46995 is a marker on the tower's floor, 18 m from its centre. The panel is ours (designed_scenery.json): the room has no captured way out. No quest gate, so nobody is kept inside.",
+   "basis": "the marker is the client's (see derived); the panel and that it leads out to this marker are our choice, as the room has no captured way out"
   },
   {
    "creature": 39962,

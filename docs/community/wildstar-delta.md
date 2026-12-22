@@ -408,7 +408,9 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `teleports[5–13]` (9) | - | no basis recorded |
+| `teleports[5–8]` (4) | - | the room and the arrival are the client's (see derived); that reaching the tower's centre moves the player there is our choice, as no client row, teleporter or captured unit leads into it |
+| `teleports[9–12]` (4) | - | the arrival is the client's (see derived); the panel and that it leads back into the room are our choice, for a player who left before the kill |
+| `teleports[13]` | - | the marker is the client's (see derived); the panel and that it leads out to this marker are our choice, as the room has no captured way out |
 | `teleports[17]` | - | chosen by the project: the saved position and facing of a test character placed at the intended landing spot (2026-11-30); a designed value with no retail source, not a capture |
 | `teleports[18]` | - | the landing spot of the trip (WorldLocation2 38678, derived below) is a guess by symmetry with the outbound portal's arrival; a retail recording of the trip would settle it. |
 | `teleports[19]` | - | the destination is the map marker of the kill step that follows (8198), where Mother Falkrin stands: a guess at the whirlwind's landing spot, no capture of it |
