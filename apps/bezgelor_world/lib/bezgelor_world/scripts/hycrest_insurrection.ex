@@ -547,10 +547,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp reached(s, event, ctx) do
     if MapSet.member?(s.live, event) do
+      # (the stage's own units only: the same citizens stand about the map in every stage)
+      own = for group <- Stage.groups(event), guid <- Context.spawned(ctx, Stage.tag(group)), into: MapSet.new(), do: guid
+
       met =
         for {creature_id, t} <- Stage.reach_triggers(event),
             t["repeat"] == true or not MapSet.member?(s.fired, {event, t["id"]}),
             unit <- Context.creatures(ctx, creature_id),
+            unit.guid in own,
             player <- Context.players_in_range(ctx, unit.position, t["reach"]),
             do: {t, unit, player}
 
