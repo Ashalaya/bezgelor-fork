@@ -3382,9 +3382,9 @@
    "creature_id": 33240,
    "entity_type": 10,
    "position": [
-    -4750.3,
-    -1198.0,
-    -1851.8
+    -4765.246,
+    -1197.4,
+    -1845.848
    ],
    "rotation": [
     2.1,
@@ -3400,7 +3400,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "The Terminite Queen behind the glass of the Broodlab (Terminated!, 5696): Creature2 33240 'Q5696 - Terminite Queen - Flavor Creature' (display group 28063 -> Creature2DisplayInfo 25476, scale 3), drawn alive until the quest is achieved and burning after that (gate 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by placing it in a client from the same two viewpoints: over the middle of the chamber (the client's layout STR_Exolab_006), its facing, and lying on the platform in the fire. The chamber of the recording's beta has a wide disc on the platform that the client's map does not have, and the living queen stands about 6 m higher there.",
+   "basis": "The Terminite Queen behind the glass of the Broodlab (Terminated!, 5696): Creature2 33240 'Q5696 - Terminite Queen - Flavor Creature' (display group 28063 -> Creature2DisplayInfo 25476, scale 3), alive until the quest is achieved and burning after that (gate 12091). No capture places her. In the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) she stands, and burnt lies, on the round platform of the chamber: the captured Platform unit 33300, at whose place and height she is put. Her facing was read by comparing a client with the recording from the same two viewpoints.",
    "provenance": "derived"
   },
   {
@@ -3408,9 +3408,9 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4773.02,
-    -1172.0,
-    -1863.28
+    -4784.18,
+    -1172.5,
+    -1855.42
    ],
    "rotation": [
     -2.039,
@@ -3426,7 +3426,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from above.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from above.",
    "provenance": "derived"
   },
   {
@@ -3434,9 +3434,9 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4761.78,
-    -1172.0,
-    -1829.08
+    -4774.82,
+    -1172.5,
+    -1826.92
    ],
    "rotation": [
     -0.468,
@@ -3452,7 +3452,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from above.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from above.",
    "provenance": "derived"
   },
   {
@@ -3460,12 +3460,12 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4738.82,
-    -1172.0,
-    -1874.52
+    -4754.45,
+    -1172.5,
+    -1859.85
    ],
    "rotation": [
-    2.673,
+    2.485,
     -1.0,
     0.0
    ],
@@ -3478,7 +3478,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from above.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from above.",
    "provenance": "derived"
   },
   {
@@ -3486,12 +3486,12 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4727.58,
-    -1172.0,
-    -1840.32
+    -4745.15,
+    -1172.5,
+    -1831.45
    ],
    "rotation": [
-    1.103,
+    0.949,
     -1.0,
     0.0
    ],
@@ -3504,7 +3504,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from above.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from above.",
    "provenance": "derived"
   },
   {
@@ -3512,9 +3512,9 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4769.23,
-    -1224.0,
-    -1861.37
+    -4784.18,
+    -1219.0,
+    -1855.42
    ],
    "rotation": [
     -2.039,
@@ -3530,7 +3530,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from the floor.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from the floor.",
    "provenance": "derived"
   },
   {
@@ -3538,9 +3538,9 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4759.87,
-    -1224.0,
-    -1832.87
+    -4774.82,
+    -1219.0,
+    -1826.92
    ],
    "rotation": [
     -0.468,
@@ -3556,7 +3556,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from the floor.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from the floor.",
    "provenance": "derived"
   },
   {
@@ -3564,9 +3564,9 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4740.73,
-    -1224.0,
-    -1870.73
+    -4755.68,
+    -1219.0,
+    -1864.78
    ],
    "rotation": [
     2.673,
@@ -3582,7 +3582,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from the floor.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from the floor.",
    "provenance": "derived"
   },
   {
@@ -3590,12 +3590,12 @@
    "creature_id": 33241,
    "entity_type": 10,
    "position": [
-    -4731.37,
-    -1224.0,
-    -1842.23
+    -4748.75,
+    -1219.0,
+    -1844.95
    ],
    "rotation": [
-    1.103,
+    1.516,
     1.57,
     0.0
    ],
@@ -3608,7 +3608,7 @@
    "quest_id": 5696,
    "role": "scenery",
    "keep_height": true,
-   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture or table places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01), compared with a client from the same viewpoint: four jets from above, tilted to the queen, and four straight up from the floor, on the corners of a square round her. This one: from the floor.",
+   "basis": "A flame jet of the fail-safe (Terminated!, 5696): Creature2 33241 'Q5696 - Flame Spray - Flavor Creature' (display group 29387 -> Creature2DisplayInfo 27215, scale 2.5), shown once the quest is achieved (visibility prerequisite 12091). No capture places it. Read from the recording of the quest (PrimevalWolf, WildStar Beta part 26, 2014-05-19, 25:39 to 26:01) by comparing a client with it from the same two viewpoints: four jets from above, turned to the queen and tilted 1 rad down, and four straight up from the floor round her platform. This one: from the floor.",
    "provenance": "derived"
   }
  ]

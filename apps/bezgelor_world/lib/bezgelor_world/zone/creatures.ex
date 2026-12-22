@@ -355,7 +355,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Other object-only types (portals) have models of their own and stay unspawned.
   # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
   # with a captured path, BezgelorWorld.Zone.Platforms), except the
-  # open-state props (`@open_state_props`).
+  # open-state props (`@open_state_props`) and the ones that stand still (`@standing_platforms`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -431,6 +431,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # sequence, 0x14046e720 plays it); without the unit the client keeps the map's own prop, shut.
   # Who sees it is a quest gate (`BezgelorWorld.Zone.VisibilityGates`): the unit is the gate open.
   @open_state_props [26_859]
+  # Platform units that stand still where the capture has them, with no path and no map prop of their own: the Eldan
+  # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
+  # "Terminated!" (5696) stands on in a recording of the quest.
+  @standing_platforms [33_300]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
@@ -467,7 +471,8 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or open_state_prop?(s),
+          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or open_state_prop?(s) or
+          standing_platform?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -476,7 +481,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     cond do
       crafting_station?(s) -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
-      open_state_prop?(s) -> Map.merge(s, %{plain: true, keep_height: true})
+      open_state_prop?(s) or standing_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
       portal_door?(s) -> Map.put(s, :door_open, true)
       true -> s
@@ -506,6 +511,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
   defp open_state_prop?(_), do: false
+
+  defp standing_platform?(%{entity_type: @platform, creature_id: id}), do: id in @standing_platforms
+  defp standing_platform?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
   # Creature2.tradeSkillIdStation: the Crafting Stations and Cooking Grills of the

@@ -2231,7 +2231,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   only for a definition: a quest outside a dungeon that names the dungeon's
   event (20 of the 24 defined ones) is completed by the run, not by walking
   to its entrance. A holdout the server runs (`BezgelorData.QuestHoldouts`,
-  "Terminated!") is not one either: lasting it does the step.
+  "Terminated!") is not one either: winning it does the step.
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and

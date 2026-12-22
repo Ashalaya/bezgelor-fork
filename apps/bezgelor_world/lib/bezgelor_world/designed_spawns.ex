@@ -147,9 +147,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_keep_height(spawn_def, _role, true), do: Map.put(spawn_def, :keep_height, true)
   defp put_keep_height(spawn_def, _role, _keep), do: spawn_def
 
-  # An entry sent at its own height and tilted (a flame jet of the Broodlab, aimed down at the queen) is created
-  # in the Free movement mode: in the Walk mode the client keeps a unit upright and applies the yaw alone, as for
-  # a script's tilted unit (`Zone.ScriptHooks`).
+  # An entry sent at its own height and tilted (a flame jet of the Broodlab, turned to the queen and tilted down) is
+  # created in the Free movement mode: in the Walk mode the client keeps a unit upright and applies the yaw alone, as
+  # for a script's tilted unit (`Zone.ScriptHooks`).
   @mode_free 3
   defp put_free_mode(%{keep_height: true, rotation: [_yaw, pitch, roll]} = spawn_def)
        when abs(pitch) > 0.001 or abs(roll) > 0.001,

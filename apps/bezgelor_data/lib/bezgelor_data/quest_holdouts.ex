@@ -23,8 +23,8 @@ defmodule BezgelorData.QuestHoldouts do
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A wave's `one_of` names
-      points one of which is drawn when it comes: all its attackers without a point of their own come in round that one
-      ("Terminated!": each wave whole from one of ten);
+      points, each with its height (`[x, y, z]`), one of which is drawn when it comes: all its attackers without a
+      point of their own come in round that one ("Terminated!": each wave whole from one of ten);
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -192,7 +192,8 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
-  # nil when the client's tables lack the step, its event or its marker.
+  # nil when the client's tables lack the step or its event, or the step has no marker and the record does not give
+  # both `world` and `place`.
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
          {:ok, event} <- Store.get(:path_soldier_events, objective.data),

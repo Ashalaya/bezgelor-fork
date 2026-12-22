@@ -53,8 +53,8 @@ defmodule BezgelorWorld.Path.Holdout do
   @default_initial_ms 10_000
   @default_between_ms 30_000
   @spawn_radius 20.0
-  # A quest's attackers with no point of their own come in at the marker, in a group ("Defend the Gate": out from under
-  # its icon on the recording's minimap).
+  # A quest's attackers with no point of their own come in as a group round one point, `entrance/3` ("Defend the Gate":
+  # out from under the marker's icon on the recording's minimap).
   @quest_spawn_radius 3.0
 
   @timed [2, 3, 6, 8]
@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc """
   Where wave `wave`'s `count` attackers appear: on a ring `radius` units
-  around the holdout (`spawn_radius/1`), each wave turned a little so they
+  (`spawn_radius/1`) around the point given, each wave turned a little so they
   don't stack.
   """
   @spec positions({number(), number(), number()}, non_neg_integer(), pos_integer(), number()) ::
@@ -191,7 +191,7 @@ defmodule BezgelorWorld.Path.Holdout do
   @doc "Is wave `wave_index` the boss wave?"
   def boss_wave?(plan, wave_index), do: match?(%{boss: true}, Enum.at(plan.waves, wave_index))
 
-  @doc "How far from the holdout's place its attackers appear."
+  @doc "The radius of the ring on which attackers without a point of their own appear (`positions/4`)."
   def spawn_radius(plan), do: if(quest?(plan), do: @quest_spawn_radius, else: @spawn_radius)
 
   @doc "Is the plan a quest step's holdout (`BezgelorData.QuestHoldouts`), not a Soldier mission's?"

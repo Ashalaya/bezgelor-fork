@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @before_pool 6955
   @guardian 33_230
   @demetra 33_061
-  # Attackers whose own row names no quest, and where the client's tables name them in that quest
+  # Attackers whose own row does not name the quest, and what ties them to it
   @described_elsewhere %{
     {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
     {5696, 24_232} => "Creature2 24232, Q5695 Holdout: the quest before it, which has no holdout"
@@ -982,10 +982,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   describe "Terminated!" do
     setup context, do: zone(context, 22)
 
+    # Its clock's next wave is 24 s after the start, not 30: at a fifth of the time that left 1.8 s to hold the timers of
+    # 3 s, here it is 5.4 s. From 0.375 on the 8 s after a cleared wave would be held too.
+    @broodlab_share 0.35
+
     # The recording (PrimevalWolf, part 26, from 23:25): the controller did the fight's step with its own before.
     test "using the controller does its own step only and starts a holdout of 120 s of four Pests again and again",
          %{id: id, zone: zone} do
-      scale_time(0.2)
+      scale_time(@broodlab_share)
       guid = in_broodlab(zone, id)
       controller = console(zone, @controller)
       Instance.activate_unit(zone, guid, controller.entity.guid)
@@ -1000,7 +1004,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert objectives(id, @terminated) == [1, 0, 0]
       end
 
-      assert Holdout.max_time_ms(QuestHoldouts.get(@terminated_step)) == 24_000
+      assert Holdout.max_time_ms(QuestHoldouts.get(@terminated_step)) == 42_000
       trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
       assert ending() == {172, @success}
       assert eventually(fn -> objectives(id, @terminated) == [1, 1, 0] end, @patience)
@@ -1033,7 +1037,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
 
     test "a wave's four Pests come in together, at the point's height", %{id: id, zone: zone} do
-      scale_time(0.2)
+      scale_time(@broodlab_share)
       guid = in_broodlab(zone, id)
       Instance.activate_unit(zone, guid, console(zone, @controller).entity.guid)
       stop_clock(zone, 3_000)
@@ -1044,17 +1048,23 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         units = pests(zone)
         radius = Holdout.spawn_radius(QuestHoldouts.get(@terminated_step)) + 0.5
 
-        assert Enum.any?(points, fn point ->
-                 Enum.all?(units, &(distance(&1.spawn_position, point) < radius))
+        # (the points' heights differ from the place's by 0.8 m at most)
+        assert Enum.any?(points, fn {_, y, _} = point ->
+                 Enum.all?(units, fn %{spawn_position: {_, unit_y, _} = at} ->
+                   distance(at, point) < radius and abs(unit_y - y) < 0.1
+                 end)
                end),
                inspect(for u <- units, do: u.spawn_position)
+
+        # (80 m and the way from the place to the farthest of the ten points, 18499)
+        for u <- units, do: assert_in_delta(Map.get(u, :leash_range, 0.0), 143.97, 0.1)
 
         kill(zone, units, guid)
       end
     end
 
     test "both consoles stay in view once used", %{id: id, zone: zone} do
-      save(id, @terminated, 1, [1, 1, 0])
+      save(id, @terminated, 1, [0, 1, 0])
       place = QuestHoldouts.get(@terminated_step).position
 
       guid =
@@ -1065,19 +1075,24 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           health: 5_000_000
         )
 
+      # (let into the holdout of another player, who has yet to use the controller)
+      controller = console(zone, @controller)
+      Instance.activate_unit(zone, guid, controller.entity.guid)
+      assert eventually(fn -> objectives(id, @terminated) == [1, 1, 0] end, @patience)
+
       fail_safe = console(zone, @fail_safe)
       Instance.player_moved(zone, guid, fail_safe.entity.position, nil)
       Instance.activate_unit(zone, guid, fail_safe.entity.guid)
       assert eventually(fn -> objectives(id, @terminated) == [1, 1, 1] end, @patience)
       refute fail_safe.entity.guid in Instance.hidden_units(zone, guid)
-      refute console(zone, @controller).entity.guid in Instance.hidden_units(zone, guid)
+      refute controller.entity.guid in Instance.hidden_units(zone, guid)
     end
 
     test "the controller stays in view while and after its holdout is fought", %{
       id: id,
       zone: zone
     } do
-      scale_time(0.2)
+      scale_time(@broodlab_share)
       guid = in_broodlab(zone, id)
       controller = console(zone, @controller)
       Instance.activate_unit(zone, guid, controller.entity.guid)
@@ -1090,7 +1105,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
 
     test "a lost one starts again at the controller for who has used it", %{id: id, zone: zone} do
-      scale_time(0.2)
+      scale_time(@broodlab_share)
       guid = in_broodlab(zone, id)
       Instance.activate_unit(zone, guid, console(zone, @controller).entity.guid)
       stop_clock(zone, 3_000)
@@ -2507,7 +2522,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # machine gets to kill a wave. From here on the run starts no timer of `min_ms` or more. The hold cancels the running
   # ones that still have `min_ms` left and keeps the others, so it has to come before the clock's timer runs below
   # `min_ms`: the tests that kill waves run at a fifth of the time and hold the timers of 3 s or more, which gives it
-  # about 4.6 s after the run starts (the clock's next wave comes 6 s after the first, 7 s in Ravenous Dusk). The test of
+  # about 4.6 s after the run starts (the clock's next wave comes 6 s after the first, 7 s in Ravenous Dusk); those of
+  # "Terminated!" run at 0.35 of it. The test of
   # the pause after a cleared wave runs at a half and holds those of 10 s or more (9.25 s).
   defp stop_clock(zone, min_ms \\ 1_000) do
     run = eventually(fn -> script(zone, "PathHoldout") end, @patience)

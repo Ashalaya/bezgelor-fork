@@ -5758,8 +5758,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
     ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
     that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
-    of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic), 10 s after the last one
-    ended at the earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
+    of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic; 5696: and has used the
+    Eldan Power Controller), 10 s after the last one ended at the
+    earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
     nearer to where they come in; one with nobody left to fight goes back there, and the check every 2 s can send it out
     again. A player who is still arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead
     of the player is not done.
@@ -5822,7 +5823,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     console) and 101.1 m (the second) from where their fight began (the 80 m of the holdouts above and the 17.5 m and
     21.1 m, on the ground, from the console to the farthest point they come from), not at 80 m.
   - Who has not done the console's own step yet is not let in: the defence's step waits for it. The steps of "Ravenous
-    Dusk" and "Gallow's Departed" wait for none, so who is on them is let in without having used anything.
+    Dusk", "Gallow's Departed" and "Terminated!" wait for none, so who is on them is let in without having used anything.
   - Designed, for every quest holdout: that a unit used out of its turn starts nothing, and that the unit it starts with
     stays in view of who used it until the step is done, as the consoles and the charge of "Ravenous Dusk" do in the
     recordings (a used unit with nothing left for the player goes from their view otherwise).
@@ -5909,26 +5910,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     in the same recording (13:17 to 14:08) has another order, so the point is taken as drawn. In a record: a wave's
     `one_of`.
   - Designed: that each of the ten rows (18480 to 18484, 18498 to 18502) is as likely as the others at every wave, the
-    three not seen (18482, 18483, 18498) among them.
+    three not seen (18482, 18483, 18498) among them; that the attackers turn back 144 m from where their fight began
+    (80 m and the 64 m from the place to the farthest point they come from), not at 80 m.
   - The two consoles stay in view once used, as the recording shows (`PlayerQuests.kept_when_used?/1`): reference.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the draw),
-  the rest from the client and the recording.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the
+  designed points), the rest from the client and the recording.
 - **The Broodlab's queen and flames (2026-12-22, #1479):** behind the glass of Exo-Lab 79's Broodlab stand the Terminite
-  Queen (Creature2 33240) and eight Flame Sprays (33241) of "Terminated!" (5696), which no capture or table places.
-  - From the client: that they belong to the quest, their looks and scales, and that the achieved quest (prerequisite
-    12091) shows the flames and changes the queen's pose: reference.
-  - From the recording of the entry above (25:39 to 26:01), by placing the units in a client and comparing both from the
-    same two viewpoints: the queen over the middle of the chamber (-4750.3, -1851.8) and her facing; four jets from
-    above, tilted to her, and four straight up from the floor, on the corners of a square round her: derived. A place read
-    this way may be some 2 m off.
-  - Our choice: the queen's height (-1198), at which she lies on the platform in the fire, as recorded. The chamber of
-    the recording, from the beta, has a wide disc on that platform which the client's map does not have, and the living
-    queen stands about 6 m higher there; at that height she would hang in the air once burnt.
-  - Known difference: in the recording the jets from the floor start about 0.3 s after those from above; here all eight
-    appear together.
+  Queen (Creature2 33240) and eight Flame Sprays (33241) of "Terminated!" (5696), which no capture places, on and round a
+  platform the capture has (33300).
+  - From the client: that the queen and the flames belong to the quest, their looks and scales, and that the achieved
+    quest (prerequisite 12091) shows the flames and changes the queen's pose: reference.
+  - From the capture: the platform (-4765.2, -1197.4, -1845.8). It is a Platform unit without a path, which the zone did
+    not spawn; `Zone.Creatures` (`@standing_platforms`) now does, at its captured height: reference.
+  - From the recording of the entry above (25:39 to 26:01): the queen stands on that platform, and lies on it once
+    burnt. Her facing and the flames were read by placing the units in a client and comparing both from the same two
+    viewpoints: four jets from above, turned to her and tilted 1 rad down, and four straight up from the floor round the
+    platform: derived. The place of a jet read this way may be some 5 m off.
   - A designed spawn sent at its own height and tilted is created in the Free movement mode (3), as a script's tilted unit
     is; in the Walk mode the client applies the yaw alone.
-  Where: `designed_scenery.json`, `DesignedSpawns`. Status: derived (the places), designed (the queen's height).
+  Where: `designed_scenery.json`, `DesignedSpawns`, `Zone.Creatures`. Status: derived.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -6084,11 +6084,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   receiver, `quest_worlds`). Event 338 has a definition since the Crimelords of
   Whitevale ("Data Distribution", world 1323, started only by the adventure), the
   quest is done in Algoroc (51), so 338 pairs; of the 151 CompleteEvent objectives
-  19 paired before and 20 pair now. Objectives with a marker keep the plain
+  19 paired before and 20 with it. A holdout the server runs (`BezgelorData.QuestHoldouts`; 8494 of "Terminated!",
+  5696) is left out of the rule, since winning it does the step: 19 pair now. Objectives with a marker keep the plain
   "has a definition" test (20 of the 23 would otherwise become walk-to-the-entrance
   stand-ins). Where: `quest/quest_log.ex`
   `complete_paired_events/3`, `quest/objective_rules.ex` `paired_event?/1`.
-  Status: designed stand-in (#95), the real defences are not built.
+  Status: designed stand-in (#95), the real defences of the steps that pair are not built.
 
 - **The quest log holds at most 40 counted quests** (GameFormula 655; the
   client hard codes 40 without it): the 41st accept is refused. Contracts don't
