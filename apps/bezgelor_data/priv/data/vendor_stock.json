@@ -9825,14 +9825,8 @@
       "vendor_type": "mounts",
       "name": "Shopkeeper Vic",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"shopkeeper-vic-14\" (Thayd, snapshot 2023-04-26, Jabbithole last seen in: Drop 5): the 10 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20230426042712/http://www.jabbithole.com/npcs/shopkeeper-vic-14",
+      "basis": "Archived Jabbithole vendor page \"shopkeeper-vic-14\" (Thayd, snapshot 2023-04-26, Jabbithole last seen in: Drop 5): the 10 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20230426042712/http://www.jabbithole.com/npcs/shopkeeper-vic-14 Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.",
       "items": [
-        {
-          "item_id": 19183,
-          "quantity": -1,
-          "price_multiplier": 1.0,
-          "retail_price_copper": 232136
-        },
         {
           "item_id": 4101,
           "quantity": -1,
@@ -79356,14 +79350,8 @@
       "vendor_type": "mounts",
       "name": "Velocitus",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"velocitus-78\" (Illium, snapshot 2023-04-26, Jabbithole last seen in: Drop 5): the 10 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20230426042857/http://www.jabbithole.com/npcs/velocitus-78",
+      "basis": "Archived Jabbithole vendor page \"velocitus-78\" (Illium, snapshot 2023-04-26, Jabbithole last seen in: Drop 5): the 10 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20230426042857/http://www.jabbithole.com/npcs/velocitus-78 Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.",
       "items": [
-        {
-          "item_id": 19183,
-          "quantity": -1,
-          "price_multiplier": 1.0,
-          "retail_price_copper": 232136
-        },
         {
           "item_id": 32904,
           "quantity": -1,
@@ -156306,6 +156294,15 @@
       ]
     },
     {
+      "vendor_id": 942,
+      "creature_id": 72585,
+      "vendor_type": "cold_cash",
+      "name": "Holiday Merchandise Salesbot",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": []
+    },
+    {
       "vendor_id": 851,
       "creature_id": 72729,
       "vendor_type": "event_reward",
@@ -158067,12 +158064,12 @@
     }
   ],
   "metadata": {
-    "total_vendors": 941,
+    "total_vendors": 942,
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
       "derived": 1,
-      "guess": 527,
+      "guess": 528,
       "reference": 413
     },
     "source_ranking": [

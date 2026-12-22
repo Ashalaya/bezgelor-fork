@@ -1,0 +1,634 @@
+defmodule BezgelorWorld.LiveEvents.MallShopZoneTest.Steps do
+  @moduledoc false
+  # Names a step of another station, or the Shop's own goal running out, to the zone, as the mall
+  # run's zone test does for the Ferris Wheel's captures.
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:succeed, {event, objective}, _ctx),
+    do: [{:public_event, :succeed, event, objective}]
+
+  def on_signal(:fail, {event, objective}, _ctx),
+    do: [{:public_event, :fail, event, objective}]
+
+  def on_signal(:advance, {event, objective, n}, _ctx),
+    do: [{:public_event, :advance, event, objective, n}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
+defmodule BezgelorWorld.LiveEvents.MallShopZoneTest do
+  @moduledoc """
+  The Shop Till You Drop station of the SuperMall's run (public event 679) in a real zone instance
+  (world 3094): a shopper picks gifts up off the shop floor, is slowed by the load, carries it to the
+  drop-off chest and banks it. The count (4601, eighty gifts) and the goal (4602, 250 s, four minutes
+  ten seconds) are the zone's own objectives; the gather (4603) is a walk to its marker.
+
+  What is played: every gift and the chest are used as a player uses them (`Instance.activate_unit/4`)
+  and every move is a walk. What is not played: the 250 s clock. The test names its running out to the
+  zone (`Steps`, a `{:public_event, :fail, ...}`), as the Ferris Wheel's captures are named. The gifts'
+  regrowth is the one wait the test shortens (`BezgelorCore.TimeScale` at a factor of 100: a designed
+  10 s comes back in 100 ms here).
+
+  The Bargain Basement and the Ferris Wheel Heights are named to the zone when the run draws them
+  before the Shop, so the Shop's own turn comes; the last test plays every drawn station the same way
+  and checks that the run goes on to the showroom after the Shop.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
+  setup do
+    BezgelorWorld.SuperMallOpen.open()
+  end
+
+  import BezgelorWorld.ShiphandHelpers, only: [move: 3]
+
+  alias BezgelorCore.TimeScale
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Zone.Instance
+
+  @mall 3094
+  @event 679
+
+  @greeter 4388
+  @greeter_marker 49_197
+  @entry 47_085
+
+  @shop_gather 4603
+  @shop_count 4601
+  @shop_timer 4602
+  @showroom_gather 4578
+
+  @light 68_832
+  @normal 68_833
+  @heavy 68_834
+  # A Golden Plushie of the Bargain Basement: a unit of another station, on the same floor.
+  @plushie 68_341
+  @chest 68_855
+  # The gather marker of the Shop's objective (creature 68604 in the instance, WorldLocation2 49187).
+  @shop_marker {530.16, -908.09, 273.74}
+
+  @light_slow 77_924
+  @heavy_slow 77_927
+  @load_slows [77_924, 77_926, 77_927]
+  # The five removal spells of the load (effect type 80, ForceRemove): never applied to a shopper.
+  @removal_spells 77_907..77_911
+  @bank_spell 80_171
+  @target 80
+
+  setup do
+    id = 975_950_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    TimeScale.put_factor!(100)
+    on_exit(fn -> TimeScale.put_factor!(1) end)
+
+    {:ok, id: id}
+  end
+
+  defp zone(instance_id) do
+    start_zone(
+      world_id: @mall,
+      instance_id: instance_id,
+      scripts: [
+        {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.LiveEvents.MallShopZoneTest.Steps, nil},
+        # The station's own script: a public event's script loads when the event starts, from the
+        # zone's bindings (the registry supplies them in a running world).
+        {:public_event, [@event], BezgelorWorld.Scripts.Winterfest.ShopTillYouDrop, nil}
+      ],
+      instance: %{kind: :expedition, difficulty: 0, defeated: []}
+    )
+  end
+
+  defp wl(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
+  end
+
+  defp enter_player(zone, id),
+    do: enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+  defp another_player(zone, n) do
+    id = 975_960_000 + n * 1_000_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {id, enter_player(zone, id)}
+  end
+
+  # -- the event as the test reads it -------------------------------------------------------
+
+  defp running(zone) do
+    zone
+    |> activity(:public_events)
+    |> Map.get(:running)
+    |> Enum.find(&(&1.id == @event))
+  end
+
+  defp objective(zone, id) do
+    case running(zone) do
+      nil -> nil
+      e -> Enum.find(e.objective_states, &(&1.id == id))
+    end
+  end
+
+  # The drawn stations in the order the run plays them, each as its steps (gather, then count).
+  defp drawn(zone), do: for(group <- running(zone).run.stations, do: List.flatten(group))
+
+  defp status(zone, id), do: (objective(zone, id) || %{})[:status]
+  defp count(zone, id), do: (objective(zone, id) || %{})[:count] || 0
+
+  defp await_status(zone, id, status, ms \\ 8_000) do
+    eventually(fn -> status(zone, id) == status end, ms) ||
+      flunk(
+        "objective #{id} is #{inspect(status(zone, id))}, not #{status}: #{inspect(running(zone))}"
+      )
+  end
+
+  defp await_count(zone, id, n, ms \\ 8_000) do
+    eventually(fn -> count(zone, id) == n end, ms) ||
+      flunk("objective #{id} counts #{count(zone, id)}, not #{n}: #{inspect(running(zone))}")
+  end
+
+  # -- the shop floor ------------------------------------------------------------------------
+
+  # The living units of a creature on the floor, with where they stand.
+  defp floor(zone, creature_id) do
+    zone
+    |> creatures_of(creature_id, {0.0, 0.0, 0.0}, 100_000.0)
+    |> Enum.filter(&(&1.ai.state != :dead and (&1.entity.health || 0) > 0))
+  end
+
+  defp chest(zone), do: hd(creatures_of(zone, @chest, {0.0, 0.0, 0.0}, 100_000.0))
+
+  # The player's auras by Spell4 id, read from the zone's own record of the player.
+  defp auras(zone, guid) do
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+
+    pid
+    |> :sys.get_state()
+    |> get_in([:player_info, guid, :auras])
+    |> Kernel.||(%{})
+    |> Map.values()
+    |> Enum.map(& &1.spell4_id)
+  end
+
+  defp load_slows(zone, guid), do: Enum.filter(auras(zone, guid), &(&1 in @load_slows))
+
+  # A pickup's slow is applied a moment after the gift leaves the floor: wait for it.
+  defp await_aura(zone, guid, spell) do
+    eventually(fn -> spell in auras(zone, guid) end, 3_000) ||
+      flunk("spell #{spell} not on the shopper: #{inspect(auras(zone, guid))}")
+  end
+
+  # A removal spell is an effect that takes auras off, so it leaves no aura to see: the script's own
+  # log is where an apply of one would show.
+  defp removal_applied?(zone) do
+    Enum.any?(actions(zone), fn
+      {_, {:apply_aura, _, spell}} -> spell in @removal_spells
+      _ -> false
+    end)
+  end
+
+  # Walks to a gift and uses it, as a player does; the gift is gone from the floor once picked up.
+  defp pick_up(zone, player, creature_id, unit) do
+    move(zone, player, unit.entity.position)
+    Instance.activate_unit(zone, player, unit.entity.guid, :plain)
+
+    gone = fn ->
+      not Enum.any?(floor(zone, creature_id), &(&1.entity.guid == unit.entity.guid))
+    end
+
+    eventually(gone, 5_000) ||
+      flunk("gift #{unit.entity.guid} stayed on the floor after its pickup")
+  end
+
+  # Picks up up to `n` gifts of a kind that stand; returns how many were picked up.
+  defp pick_up_some(zone, player, creature_id, n) do
+    units = Enum.take(floor(zone, creature_id), n)
+    for unit <- units, do: pick_up(zone, player, creature_id, unit)
+    length(units)
+  end
+
+  # Carries the load to the chest, banks it, and waits for the count to show it.
+  defp bank_and_wait(zone, player, expect) do
+    before = count(zone, @shop_count)
+    chest = chest(zone)
+    move(zone, player, chest.entity.position)
+    Instance.activate_unit(zone, player, chest.entity.guid, :plain)
+    await_count(zone, @shop_count, before + expect)
+  end
+
+  # -- the station's steps -------------------------------------------------------------------
+
+  defp greet(zone, player) do
+    move(zone, player, wl(@entry))
+    await_status(zone, @greeter, :active)
+    move(zone, player, wl(@greeter_marker))
+    await_status(zone, @greeter, :succeeded)
+  end
+
+  # The group stands in front of the store: the gather succeeds and the station opens.
+  defp open_station(zone, players) do
+    await_status(zone, @shop_gather, :active)
+    for p <- players, do: move(zone, p, @shop_marker)
+    await_status(zone, @shop_gather, :succeeded)
+    await_status(zone, @shop_count, :active)
+    await_status(zone, @shop_timer, :active)
+  end
+
+  # The greeting, then the stations drawn before the Shop named to the zone, then the Shop's gather.
+  defp open_shop(zone, player) do
+    greet(zone, player)
+
+    # The stations the run plays before the Shop's own turn.
+    for station <- Enum.take_while(drawn(zone), &(hd(&1) != @shop_gather)),
+        do: succeed_station(zone, station)
+
+    open_station(zone, [player])
+  end
+
+  # A station named to the zone: its gather, then its other steps (the Bargain's time goal succeeds with its count).
+  defp succeed_station(zone, [gather | _] = station) do
+    await_status(zone, gather, :active)
+    trigger(zone, "Steps", :on_signal, [:succeed, {@event, gather}])
+    await_status(zone, gather, :succeeded)
+
+    # Every other step of the station (AutoMania's last group is two steps: the displays and Chua).
+    for step <- station, step != gather do
+      trigger(zone, "Steps", :on_signal, [:succeed, {@event, step}])
+      await_status(zone, step, :succeeded)
+    end
+  end
+
+  # Eighty gifts banked: each round picks up the light gifts on the floor (they always fit) and banks
+  # them; the gifts regrow between the rounds.
+  defp win(zone, player) do
+    if count(zone, @shop_count) < @target do
+      eventually(fn -> floor(zone, @light) != [] end, 5_000) ||
+        flunk("no light gift came back to the floor: #{inspect(running(zone))}")
+
+      want = min(12, @target - count(zone, @shop_count))
+      picked = pick_up_some(zone, player, @light, want)
+      bank_and_wait(zone, player, picked)
+      win(zone, player)
+    else
+      await_status(zone, @shop_count, :succeeded, 15_000)
+    end
+  end
+
+  # -- tests ---------------------------------------------------------------------------------
+
+  test "a gift picked up is the station's: its slow is applied, its spell plays, and it leaves the floor",
+       %{id: id} do
+    zone = zone(4_303)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [light | _] = floor(zone, @light)
+    before = length(floor(zone, @light))
+    pick_up(zone, player, @light, light)
+
+    await_aura(zone, player, @light_slow)
+
+    assert length(floor(zone, @light)) == before - 1
+    await_spell_start(77_915)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a heavy load puts the client's heavy slow on; a lighter gift on top keeps it", %{id: id} do
+    zone = zone(4_304)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_aura(zone, player, @heavy_slow)
+
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    await_aura(zone, player, @heavy_slow)
+    assert @light_slow not in auras(zone, player)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper at the limit (25 units) cannot pick a gift up; the gift stays on the floor", %{
+    id: id
+  } do
+    zone = zone(4_305)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    # Six heavy gifts (18), two normal (4) and three light (3) fill the meter to 25 units.
+    assert pick_up_some(zone, player, @heavy, 6) == 6
+    assert pick_up_some(zone, player, @normal, 2) == 2
+    assert pick_up_some(zone, player, @light, 3) == 3
+
+    # The next light gift (26 > 25) is the one refused.
+    [light | _] = floor(zone, @light)
+    move(zone, player, light.entity.position)
+    Instance.activate_unit(zone, player, light.entity.guid, :plain)
+    Process.sleep(300)
+
+    assert Enum.any?(floor(zone, @light), &(&1.entity.guid == light.entity.guid)),
+           "a light gift left the floor for a load at the limit"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the chest banks what is carried, counts it on 4601, and takes the load's slow off", %{
+    id: id
+  } do
+    zone = zone(4_306)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    assert count(zone, @shop_count) == 0
+
+    # The chest banks by weight: a heavy gift (3) and a light one (1) are four of the eighty.
+    bank_and_wait(zone, player, 4)
+
+    assert load_slows(zone, player) == [], "the chest left a slow on the shopper"
+
+    # The chest's own spell is cast on the shopper (its heal and its look); the spell packet is the check.
+    await_spell_start(@bank_spell)
+
+    assert not removal_applied?(zone),
+           "a removal spell (77907 to 77911) was applied to a shopper: #{inspect(actions(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the station is WON: eighty gifts banked in time, and the count and the goal succeed", %{
+    id: id
+  } do
+    zone = zone(4_307)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    win(zone, player)
+
+    assert status(zone, @shop_timer) == :succeeded,
+           "the goal did not succeed with the count: #{inspect(running(zone))}"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the clock running out costs only the bonus: the station goes on to eighty, with its goal failed",
+       %{id: id} do
+    zone = zone(4_308)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    picked = pick_up_some(zone, player, @light, 3)
+    bank_and_wait(zone, player, picked)
+
+    trigger(zone, "Steps", :on_signal, [:fail, {@event, @shop_timer}])
+    await_status(zone, @shop_timer, :failed)
+    Process.sleep(300)
+
+    # The clock closed nothing: the count runs on and takes what is banked after the clock.
+    assert status(zone, @shop_count) == :active,
+           "the clock closed the station at #{count(zone, @shop_count)}"
+
+    assert count(zone, @shop_count) == 3
+
+    win(zone, player)
+
+    assert status(zone, @shop_count) == :succeeded
+    assert status(zone, @shop_timer) == :failed
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who leaves drops the load: the bank does not count it", %{id: id} do
+    zone = zone(4_309)
+    leaver = enter_player(zone, id)
+    open_shop(zone, leaver)
+
+    # Another shopper stays: a run whose last member leaves ends, so the stayer joins first.
+    {_id, stayer} = another_player(zone, 1)
+    move(zone, stayer, @shop_marker)
+
+    assert pick_up_some(zone, leaver, @light, 2) == 2
+    assert {:ok, _entity} = Instance.leave(zone, leaver)
+    _ = Instance.info(zone)
+
+    pick_up_some(zone, stayer, @light, 1)
+    bank_and_wait(zone, stayer, 1)
+    before = count(zone, @shop_count)
+
+    # The same character comes back with empty hands: its two gifts were dropped when it left, so
+    # its one new gift banks as one, not as three.
+    back = enter_player(zone, id)
+    assert pick_up_some(zone, back, @light, 1) == 1
+    bank_and_wait(zone, back, 1)
+    assert count(zone, @shop_count) == before + 1
+
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who joins late carries and banks for the station like any other", %{id: id} do
+    zone = zone(4_310)
+    first = enter_player(zone, id)
+    open_shop(zone, first)
+
+    {_id, late} = another_player(zone, 2)
+    move(zone, late, @shop_marker)
+    picked = pick_up_some(zone, late, @light, 1)
+    bank_and_wait(zone, late, picked)
+
+    assert script_errors(zone) == []
+  end
+
+  test "a shopper who dies drops the load and its slow; the next load starts with empty hands", %{
+    id: id
+  } do
+    zone = zone(4_311)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_aura(zone, player, @heavy_slow)
+
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+
+    assert eventually(fn -> @heavy_slow not in auras(zone, player) end, 5_000) ||
+             flunk("the dead shopper kept the heavy slow: #{inspect(auras(zone, player))}")
+
+    Instance.death_admin(zone, player, :revive)
+
+    # The load is gone: one light gift banks one, not the heavy gift as well.
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    bank_and_wait(zone, player, 1)
+    assert script_errors(zone) == []
+  end
+
+  test "the station cleans up: the gifts are back on the floor and no slow is left on the shopper",
+       %{id: id} do
+    zone = zone(4_312)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    win(zone, player)
+
+    assert eventually(fn -> length(floor(zone, @light)) == 12 end, 8_000) ||
+             flunk(
+               "the gifts did not come back to the floor: #{length(floor(zone, @light))} of 12"
+             )
+
+    assert eventually(fn -> load_slows(zone, player) == [] end, 3_000)
+    assert script_errors(zone) == []
+  end
+
+  test "drawn as one of the run's stations, the Shop is played and the run goes on after it", %{
+    id: id
+  } do
+    zone = zone(4_313)
+    player = enter_player(zone, id)
+    greet(zone, player)
+
+    assert Enum.any?(drawn(zone), &(hd(&1) == @shop_gather)),
+           "the Shop is not drawn: #{inspect(drawn(zone))}"
+
+    for station <- drawn(zone) do
+      if hd(station) == @shop_gather do
+        open_station(zone, [player])
+        win(zone, player)
+      else
+        succeed_station(zone, station)
+      end
+    end
+
+    # The Shop's station is over and the run goes on: the showroom's gather is the next step.
+    await_status(zone, @showroom_gather, :active)
+    assert script_errors(zone) == []
+  end
+
+  test "a second run in the same zone starts the station clean: the first run's gifts come back once, no load carries over",
+       %{id: id} do
+    # A one-second regrowth (factor 10), so the gifts picked up below are still off the floor when the
+    # run ends and its script unloads.
+    TimeScale.put_factor!(10)
+
+    zone = zone(4_314)
+    first = enter_player(zone, id)
+    open_shop(zone, first)
+
+    assert pick_up_some(zone, first, @light, 3) == 3
+    assert length(floor(zone, @light)) == 9
+    assert {:ok, _entity} = Instance.leave(zone, first)
+    _ = Instance.info(zone)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run did not end with its last member: #{inspect(running(zone))}")
+
+    second = enter_player(zone, id)
+    open_shop(zone, second)
+    assert count(zone, @shop_count) == 0
+
+    assert eventually(fn -> length(floor(zone, @light)) == 12 end, 5_000) ||
+             flunk(
+               "on_unload did not put the first run's gifts back: #{length(floor(zone, @light))} of 12 on the floor"
+             )
+
+    # Longer than the one-second regrowth: a regrowth timer the unload did not cancel would spawn a
+    # thirteenth gift here, or a duplicate of one that is already on the floor.
+    Process.sleep(1_500)
+
+    assert length(floor(zone, @light)) == 12,
+           "a regrowth timer of the first run fired in the second run: #{length(floor(zone, @light))} of 12 on the floor"
+
+    assert load_slows(zone, second) == []
+    assert pick_up_some(zone, second, @light, 1) == 1
+    bank_and_wait(zone, second, 1)
+    assert script_errors(zone) == []
+  end
+
+  test "each gift's pickup plays its own activate spell: 77915 light, 77917 normal, 77918 heavy",
+       %{
+         id: id
+       } do
+    zone = zone(4_316)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [light | _] = floor(zone, @light)
+    pick_up(zone, player, @light, light)
+    await_spell_start(77_915)
+
+    [normal | _] = floor(zone, @normal)
+    pick_up(zone, player, @normal, normal)
+    await_spell_start(77_917)
+
+    bank_and_wait(zone, player, 3)
+
+    [heavy | _] = floor(zone, @heavy)
+    pick_up(zone, player, @heavy, heavy)
+    await_spell_start(77_918)
+
+    assert script_errors(zone) == []
+  end
+
+  test "the chest never banks past the station's eighty: a load of twelve at 78 leaves the count at 80",
+       %{
+         id: id
+       } do
+    zone = zone(4_317)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+    trigger(zone, "Steps", :on_signal, [:advance, {@event, @shop_count, 78}])
+    await_count(zone, @shop_count, 78)
+
+    assert pick_up_some(zone, player, @light, 12) == 12
+
+    chest = chest(zone)
+    move(zone, player, chest.entity.position)
+    Instance.activate_unit(zone, player, chest.entity.guid, :plain)
+    await_status(zone, @shop_count, :succeeded)
+    Process.sleep(300)
+
+    assert count(zone, @shop_count) == @target,
+           "the count is #{count(zone, @shop_count)}, not #{@target}: the chest banked past the station"
+
+    assert script_errors(zone) == []
+  end
+
+  test "the Shop ignores a use of a unit that is not its own: a Bargain Basement plushie changes nothing",
+       %{
+         id: id
+       } do
+    zone = zone(4_318)
+    player = enter_player(zone, id)
+    open_shop(zone, player)
+
+    [plushie | _] = floor(zone, @plushie)
+    move(zone, player, plushie.entity.position)
+    Instance.activate_unit(zone, player, plushie.entity.guid, :plain)
+    Process.sleep(300)
+
+    assert status(zone, @shop_count) == :active
+    assert count(zone, @shop_count) == 0
+
+    refute Enum.any?(actions(zone), &(inspect(&1) =~ "#{plushie.entity.guid}")),
+           "the Shop acted on another station's unit: #{inspect(actions(zone))}"
+
+    assert script_errors(zone) == []
+  end
+end

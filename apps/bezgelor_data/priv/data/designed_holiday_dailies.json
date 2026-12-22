@@ -1,0 +1,39 @@
+{
+ "_comment": [
+  "The live events' rotating dailies (BezgelorWorld.Quest.HolidayDailies; docs/design/live-events.md): the sets of the",
+  "client's PeriodicQuestSet that offer a few of their quests each day, with the groups of PeriodicQuestGroup that feed",
+  "each set and how many quests of each group a day offers. The client states the sets, the groups and the counts; which",
+  "quests are in a group is the Quest2 column periodicQuestGroupId of each quest. Winterfest's sets are 71 (Exile) and 72",
+  "(Dominion): one quest from a group of two and two from a group of four, three a day a side.",
+  "PeriodicQuestSet 71 is in category 50 and 72 in 51; the side of each set is the Quest2 questPlayerFactionEnum (0 Exile,",
+  "1 Dominion) of the quests in its groups. The client's PeriodicQuestSetCategory row says how many sets of a category are",
+  "offered: 1 for 50 and for 51, so a side has one set to draw from. \"weights\" are the Quest2 periodicQuestWeight of each quest,",
+  "in the order of \"quests\" (the client's table: 1 for all 231 quests with a periodic group).",
+  "Which quests a day's draw is, out of a group, is not stated by any table: that choice is BezgelorWorld.Quest.HolidayDailies'",
+  "(docs/design/designed-values.md, Quests: \"Winterfest's daily rotation\")."
+ ],
+ "dailies": [
+  {
+   "set": 71,
+   "event": "winterfest",
+   "faction": 167,
+   "groups": [
+    { "group": 88, "offer": 1, "quests": [9758, 10035], "weights": [1, 1] },
+    { "group": 89, "offer": 2, "quests": [10415, 10417, 10432, 10448], "weights": [1, 1, 1, 1] }
+   ],
+   "provenance": "derived",
+   "basis": "PeriodicQuestSet 71 (periodicQuestSetCategoryId 50, periodicGroupsOffered 2) over PeriodicQuestGroup 88 (periodicQuestsOffered 1, maxPeriodicQuestsAllowed 1) and 89 (periodicQuestsOffered 2, maxPeriodicQuestsAllowed 2). The quests of each group are the Quest2 rows whose periodicQuestGroupId is that group: 9758 \"Dicey Deliveries\" and 10035 \"Snowblower Stoppage\" in 88; 10415, 10417, 10432 and 10448 (\"Plushie Panic\", \"Consumerism Converts\", \"Rising Returns\", \"Skinflint Savings\") in 89. All of them are Quest2 questPlayerFactionEnum 0 (Exile), category 69 (Live Events - Holiday - Protostar Winterfest)."
+  },
+  {
+   "set": 72,
+   "event": "winterfest",
+   "faction": 166,
+   "groups": [
+    { "group": 90, "offer": 1, "quests": [9759, 10034], "weights": [1, 1] },
+    { "group": 91, "offer": 2, "quests": [10414, 10416, 10418, 10447], "weights": [1, 1, 1, 1] }
+   ],
+   "provenance": "derived",
+   "basis": "PeriodicQuestSet 72 (periodicQuestSetCategoryId 51, periodicGroupsOffered 2) over PeriodicQuestGroup 90 (periodicQuestsOffered 1, maxPeriodicQuestsAllowed 1) and 91 (periodicQuestsOffered 2, maxPeriodicQuestsAllowed 2). The quests of each group are the Quest2 rows whose periodicQuestGroupId is that group: 9759 \"Dicey Deliveries\" and 10034 \"Snowblower Stoppage\" in 90; 10414, 10416, 10418 and 10447 (\"Plushie Panic\", \"Consumerism Converts\", \"Rising Returns\", \"Skinflint Savings\") in 91. All of them are Quest2 questPlayerFactionEnum 1 (Dominion), category 69 (Live Events - Holiday - Protostar Winterfest)."
+  }
+ ]
+}

@@ -59,6 +59,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.WorldManager,
       # Registry for zone instance processes
       {Registry, keys: :unique, name: BezgelorWorld.ZoneRegistry},
+      # Each open world's spawn list, built once and shared by its zones (Zone.SpawnDefs)
+      BezgelorWorld.Zone.SpawnDefs,
       # Every authenticated world connection by account id, in the world or not, for kicks
       {Registry, keys: :duplicate, name: BezgelorWorld.AccountConnections},
       # One supervisor per running world (Zone.WorldSupervisor), by world id
@@ -156,39 +158,40 @@ defmodule BezgelorWorld.Application do
     if match?({:ok, _}, result) and Application.get_env(:bezgelor_world, :start_server, true),
       do: Bezgelor.Events.emit(:server_started, %{server: :world, port: Application.get_env(:bezgelor_world, :port, 24000)})
 
-    # Build the quest giver/receiver and target group lookups now rather than on
-    # the first quest packet (scanning Creature2 takes ~0.5 s), and the pass-through
-    # units the zones index at load.
-    Task.start(fn ->
-      # Behind the zones: they start at the same time, and their first ticks must not wait for
-      # these tables (at the 07:37 start six zones' first ticks were 0.7 to 3.9 s late).
-      Process.flag(:priority, :low)
-      BezgelorWorld.Quest.Relations.warm()
-      BezgelorWorld.Quest.ObjectiveRules.pass_through_units()
-      # Every quest's info, kept (about 20 MB).
-      BezgelorWorld.Quest.Info.warm()
-      # A world's spawns are large; read the Holo-Crypts before a revive in a zone has to.
-      BezgelorWorld.HoloCrypt.warm()
-      # The other lookup tables that are otherwise built by a zone's first message (a first
-      # enter, quest accept or class pet cast after a start took 0.3 to 3 s for them).
-      if Application.get_env(:bezgelor_world, :warmup, true), do: BezgelorWorld.Warmup.run()
-    end)
+    warmup? = Application.get_env(:bezgelor_world, :warmup, true)
 
-    # Initialize zones after supervisor is running
-    case result do
-      {:ok, _pid} ->
-        if Application.get_env(:bezgelor_world, :initialize_zones, true) do
-          # Spawn task to initialize zones (non-blocking)
-          Task.start(fn ->
-            # Small delay to ensure all processes are ready
-            Process.sleep(100)
-            BezgelorWorld.Zone.Manager.initialize_zones()
-          end)
-        end
+    # The lookup tables every zone reads as it loads (the quest giver and target group lookups, which
+    # scan Creature2, the pass-through units, the objective and faction tables) are built once, here, and
+    # the zones start when they are done (`BezgelorWorld.StartUp`): built by each zone for itself, at the
+    # same time, they cost several times the memory. A step that fails or runs too long is logged and the
+    # zones start anyway. This is a task: the application's start does not wait for it, and the world
+    # listener above is up before it.
+    after_tables = fn ->
+      # The rest, behind the zones: they start at the same time, and their first ticks must not wait
+      # for these tables (at the 07:37 start six zones' first ticks were 0.7 to 3.9 s late). It starts
+      # now, not before, so that no table is built twice.
+      Task.start(fn ->
+        Process.flag(:priority, :low)
+        # Every quest's info, kept (about 20 MB).
+        BezgelorWorld.Quest.Info.warm()
+        # A world's spawns are large; read the Holo-Crypts before a revive in a zone has to.
+        BezgelorWorld.HoloCrypt.warm()
+        # The other lookup tables that are otherwise built by a zone's first message (a first
+        # enter, quest accept or class pet cast after a start took 0.3 to 3 s for them).
+        if warmup?, do: BezgelorWorld.Warmup.run()
+      end)
 
-      _ ->
-        :ok
+      if match?({:ok, _}, result) and
+           Application.get_env(:bezgelor_world, :initialize_zones, true) do
+        # Small delay to ensure all processes are ready
+        Process.sleep(100)
+        BezgelorWorld.Zone.Manager.initialize_zones()
+      end
     end
+
+    Task.start(fn ->
+      BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(warmup?), after_tables)
+    end)
 
     result
   end

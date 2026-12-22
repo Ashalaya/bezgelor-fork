@@ -1,0 +1,515 @@
+defmodule BezgelorWorld.Housing.PlugChallenges do
+  @moduledoc """
+  The challenges of housing plugs (pure; the zone side is `BezgelorWorld.Zone.HousingPlugs`, the
+  minigames are scripts under `BezgelorWorld.Scripts.Housing`).
+
+  ## Which plug a challenge belongs to
+
+  Twenty-nine Challenge rows of WorldZone 1630 (Housing, the parent zone of every residence) belong
+  to a plug, and the client tables say which (`plug/1`, `challenges/1`):
+
+    * the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`) quotes the challenge's name:
+      Prospector Plot, "Place this plug to attempt the "Gold Grab" challenge.";
+    * else the plug's name is the challenge's `localizedTextIdLocation` (the two Trench
+      Battlefields: "Dominion Trench Battlefield", "Exile Trench Battlefield").
+
+  Their `worldZoneIdRestriction` is the Housing zone, and the `triggerVolume2IdRestriction` that held
+  them to their plot is a server table the client does not have. Read as a zone, every residence
+  unlocked all of them, plug or not. Designed (docs/design/designed-values.md, "Housing plug
+  challenges"): a plug's challenge is unlocked, started and kept on the plot holding the plug and
+  nowhere else, the plot's WorldSocket rectangle with a margin of `margin/0` m (`area/1`,
+  `inside?/2`). A Housing challenge no plug names (The Price of Clean Energy, Eviction Day,
+  Exploding Jabbits) is unlocked nowhere: nothing in a residence could complete it.
+
+  The Ice Pond's area is less than its plot (`area/2`): a recording shows the challenge's
+  area warning ("Return to the Ice Pond to complete the challenge.") on a player a few metres off
+  the ice, still on the plot. Its area is the ice (`ice/0`, discs that cover the ice layer of the
+  cell's terrain) and the ground about its Anomaly Scanner (`ice_pond_scanner/0`), each with the
+  same margin.
+
+  ## Where their units stand
+
+  A plug's scenery is a cell of the shared map `Map\\HousingPlugs00`: its World row's
+  `chunkBounds` are the cell (32 m chunks from -32768) and `plugAverageHeight` its ground (eighths
+  of a metre above -2048), the encoding the plot's WorldSocket uses for the plot. The client draws
+  the cell in the plot's rectangle. The challenge units are not in the cell: retail's server spawned
+  them, and no source we have records where. Their places here (`layout/1`) are **derived** from the
+  cell's props, as offsets from the cell's centre and ground: the Prospector's Detonator by its
+  mining tools and the pool under the waterfall, the Moonshiner's spigot on its grape vat and the
+  still's units on the still's props, the Weather Control Station's container on the cell's prop
+  that has its model, and its lightning on the platform the cell's collision meshes put around it.
+  The Whirlwind's cell holds only grass and bushes, so its funnel and crystals stand by a rule of
+  ours (a **guess**). The Cubig Feeder's cell holds only the feeder: the feeder unit, invisible,
+  stands on the ground beside it (`feeder_spot/0`), and the Bigpig's spawn point and the Flying
+  Cubigs over it by a rule of ours (a **guess**). The
+  Ice Pond's Anomaly Scanner stands where a recording shows it, between a snow boulder of the
+  cell and the ice. The Eldan Excavation's four units, invisible, stand on the props that draw
+  their objects (a machine, a fallen panel, a pod in a crater, a statue's lap), and its Research
+  Desk in front of the crates with books beside the machine, in reach from where the machine is
+  used, as a recording shows the start (the spot: a **guess**), the Lopp Party's
+  Celebratory Incense, invisible, beside the hookah where a recording shows it used
+  (`incense_spot/0`), and the Bone Pit's Spirit Zapper by the pit's camp where a recording shows
+  it; the Bone Pit's three Spirit Trappers stand around the pit by a rule of ours (a **guess**).
+  `place/2` puts an offset on a plot. A layout belongs to a plug world
+  (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
+  """
+
+  alias BezgelorData.Housing, as: Data
+  alias BezgelorData.Store
+
+  # WorldZone 1630 "Housing", the parent of Skymap (1136) and of every residence's zone.
+  @housing_zone 1630
+
+  @margin 2.0
+
+  # The Whirlwind's Air-Infused Crystals (Creature2 37718): three rings of eight around the
+  # funnel's axis, each crystal's model drawn 22, 31 and 40 m up (its unit 4.4 m lower: the model
+  # floats above its origin, RiderOnTheStorm.crystal_height/0) and 6.5, 9 and 11.5 m out, each
+  # ring turned half a step from the one below. Guess: the recording shows crystals around the
+  # funnel's upper part (it is drawn 48.6 m high) and over the plot, and 18 of them to take in
+  # 1:00; no source gives their places or number. All stand outside the 5 m circle of the
+  # funnel's launch (Dust Devil Swoop's telegraph, TelegraphDamage 10838), whose targets they
+  # would otherwise be.
+  @crystals for ring <- 0..2,
+                step <- 0..7,
+                angle = (step + ring / 2) * :math.pi() / 4,
+                radius = 6.5 + 2.5 * ring,
+                do:
+                  {37_718,
+                   {Float.round(radius * :math.cos(angle), 2), 22.0 + 9.0 * ring - 4.4,
+                    Float.round(radius * :math.sin(angle), 2)}, 0.0}
+
+  # The Weather Control Station's Lightning Strike units (Creature2 42365): eight on a ring 5 m
+  # around the container, each at the height of the platform's floor under it (the top of
+  # PRP_Generator_ProtostarSolar_000's collision mesh, 44.5 to 45.1 m). Their number and ring are a
+  # guess: the recording shows red telegraphs over wedges of the platform's floor.
+  @strikes [
+    {8.9, 44.6, 1.7},
+    {7.4, 44.5, 5.2},
+    {3.9, 45.1, 6.7},
+    {0.4, 44.5, 5.2},
+    {-1.1, 44.6, 1.7},
+    {0.4, 44.5, -1.8},
+    {3.9, 45.1, -3.3},
+    {7.4, 44.5, -1.8}
+  ]
+
+  # The Cubig Feeder unit (Creature2 45419): on the ground 2.0 m west of the feeder's centre, where
+  # a player beside the feeder's body stands (its tank, legs and plate keep a player 2.0 to 2.1 m
+  # from its centre on that side), drawn as the invisible man (Creature2DisplayInfo 21780); the
+  # cell's prop draws the feeder, as the map draws the house's exit pad (`BezgelorWorld.Housing.Exit`).
+  # Standing on the prop's centre, its own model drawn over the prop's, the unit could not be used:
+  # the client answered every press of F, from every side, with "Your target must be within line
+  # of sight". Guess: no source gives its place; the west side is the Bigpig's, which a recording
+  # shows beside the player who has just used the feeder.
+  @feeder_spot {-1.0, 0.0, 0.0}
+  @invisible_display 21_780
+
+  # The Spirit Trappers' StandStates (`trapper_lit/0`, `trapper_dark/0`).
+  @trapper_lit 5
+  @trapper_dark 3
+
+  # The Cubig Feeder's Bigpig Spawnpoint (Creature2 47863, invisible): the Bigpig the feeder
+  # brings (45439, a Cubig drawn at modelScale 2.0, 4.4 m wide and 8.3 m long by its model's header
+  # bounds) lies there, 7 m west of the feeder (whose model is 5.4 m wide), clear of it. Guess: a
+  # recording shows a large dark body beside the feeder; no source gives its place.
+  @bigpig_spot {-6.0, 0.0, 0.0}
+
+  # The Flying Cubigs (47901) over the Bigpig: four tiers of four around its axis, 3 to 4.5 m out,
+  # each tier turned half a step from the one below, their units 9, 17, 25 and 33 m up (a
+  # Cubig's body is drawn 1.1 m above its unit, WhenCubigsFly.cubig_height/0); the Golden Cubig
+  # (50295) on the axis above them, at 45 m. Guess, after a player's description ("There are four
+  # tiers of Cubigs, with a Golden Cubig at the top", Jabbithole) and a recording that shows the
+  # player bounce among them high over the feeder; no source gives their places or number. The
+  # Bigpig's bounce throws a player about 41 m up (WhenCubigsFly.bounce_apex/0), past the
+  # four tiers; the Golden Cubig is out of its reach, and in reach of a Cubig's own bounce.
+  @cubigs for tier <- 0..3,
+              step <- 0..3,
+              {bx, _by, bz} = @bigpig_spot,
+              angle = (step + tier / 2) * :math.pi() / 2,
+              radius = 3.0 + 0.5 * tier,
+              do:
+                {47_901,
+                 {Float.round(bx + radius * :math.cos(angle), 2), 9.0 + 8.0 * tier,
+                  Float.round(bz + radius * :math.sin(angle), 2)}, 0.0}
+
+  @golden_cubig {50_295, {elem(@bigpig_spot, 0), 45.0, elem(@bigpig_spot, 2)}, 0.0}
+
+  # The Ice Pond's ice (world 1966): discs {dx, dz, radius} from the cell's centre that cover the
+  # ice layer of the cell's terrain (WorldLayer 1234, HousingPlug_NorthernWilds_Ice_Aerated: its
+  # weight in the blend map of the cell's two terrain chunks above half). Each disc is centred
+  # where the ice is widest around it, its radius that width plus 0.75 m; the 22 discs cover 96%
+  # of the ice's 551 m2 and 40 m2 beside it. Derived from the client's terrain by a rule of ours.
+  @ice [
+    {-4.2, -22.2, 2.6},
+    {-1.2, -21.8, 3.7},
+    {4.2, -18.2, 4.3},
+    {5.2, -13.8, 4.2},
+    {4.8, -9.2, 4.8},
+    {3.2, -5.2, 4.8},
+    {1.8, -1.8, 4.8},
+    {6.8, 0.2, 1.8},
+    {3.8, 0.8, 3.2},
+    {-3.2, 2.2, 3.9},
+    {2.2, 3.8, 1.9},
+    {-0.8, 5.8, 2.6},
+    {-5.2, 6.2, 4.4},
+    {-6.2, 9.8, 4.1},
+    {-6.8, 13.2, 3.8},
+    {-6.2, 16.8, 3.8},
+    {-5.2, 19.8, 3.9},
+    {9.8, 20.8, 2.6},
+    {8.8, 22.2, 2.9},
+    {-0.8, 23.8, 3.2},
+    {7.2, 23.8, 3.2},
+    {3.8, 24.8, 3.2}
+  ]
+
+  # The Ice Pond's Anomaly Scanner (42370): on the grass of the west bank, between the snow
+  # boulder PRP_Rock_RoundRock_Snow_Mid_002 (2.3 m west of it) and the ice (1.5 m east of it), where
+  # a recording shows it (the boulder, a fence behind it, the ice running from it to the bench, the
+  # snowman and the fir). Derived from the recording and the cell's props.
+  @ice_pond_scanner {-9.6, 0.0, 1.4}
+
+  # The Lopp Party's Celebratory Incense (Creature2 42280, its own model the Lopp carrot hookah): on
+  # the ground 0.8 m south of the hookah that stands among the benches under the lanterns at the
+  # plot's north end (PRP_Hookah_LoppCarrot_000, its collision mesh 5.3 m high, from 3.7 to 0.4 m
+  # north of the unit), where a recording shows the incense used, drawn as the invisible man as the
+  # Cubig Feeder is (`feeder_spot/0`): a unit inside the hookah's mesh could not be used. Derived
+  # from the recording and the cell's props.
+  @incense_spot {-6.2, 0.0, -19.3}
+
+  # Plug world id => the discs {dx, dz, radius} that are its challenges' area, for a plug whose
+  # area is less than its plot (`area/2`). The Ice Pond's: the ice, and the ground within 3 m of
+  # its scanner (with the margin, the scanner's 5 m use reaches no farther).
+  @shapes %{1966 => @ice ++ [{elem(@ice_pond_scanner, 0), elem(@ice_pond_scanner, 2), 3.0}]}
+
+  # Plug world id => units as {Creature2 id, {dx, dy, dz} from the cell's centre and ground, yaw}.
+  # Derived from the props of the plug's cell in Map\HousingPlugs00 (see the moduledoc). East is +x
+  # and north -z: the client's WorldZones named East, West, North and South lie that way (Thermock
+  # Lake East and West, the Northern and Southern Orchards).
+  @layouts %{
+    # Prospector Plot (plug 283): world 1924, cell x -23328..-23296, z -29472..-29408, ground -1020.5.
+    1924 => [
+      # Detonator: between the mining tools (bucket, shovel, wheelbarrow, 7.4..9.9 east) and the
+      # pool under the waterfall (1.5..2.9 east, 4.5..5.2 south).
+      {45_594, {6.0, -1.2, 4.0}, 0.0},
+      # Mine Spots: their explosion pattern (Spell4 44600) covers 30 m by 30 m around them; two
+      # cover the 32 m by 64 m plot.
+      {45_802, {0.0, -1.0, -16.0}, 0.0},
+      {45_802, {0.0, -1.0, 16.0}, 0.0}
+    ],
+    # Moonshiner Cabin (plug 261, facing 2): world 1906, cell x -24352..-24320, z -29984..-29920,
+    # ground -1023.875.
+    1906 => [
+      # Purple Effect: the vat of grapes (the tank of a water tower sunk to its rim, 5.3 east,
+      # 3.6 north; its grapes are 2.4 m over the ground).
+      {49_012, {5.3, 2.4, -3.6}, 0.0},
+      # Spigot on the vat's south side, the Collection Bucket on the ground under it.
+      {39_144, {5.3, 1.0, 2.2}, 0.0},
+      {48_559, {5.3, -0.4, 3.0}, 0.0},
+      # The still (its fireplace, 2.2 west and 16.4 north, its door 14.8 north, facing south) and
+      # the two tanks beside it: seen from its door, as the retail recording shows them, the Oven
+      # on the left (west, 4.6) and the Pressure Gauge on the right (east, 0.0). Each unit stands
+      # on its prop at the deck's height (1.9): in the recording the selected Oven's ring lies at
+      # its tank's foot on the deck. The Still's at its door: its use reaches 3 m (Spell4 41309).
+      {39_158, {-2.0, 1.9, -14.6}, 0.0},
+      {48_562, {-4.6, 1.9, -16.4}, 0.0},
+      {48_563, {0.0, 1.9, -16.5}, 0.0}
+    ],
+    # Whirlwind (plug 212, every facing): world 1786, cell x -24864..-24832, z -25376..-25344,
+    # ground -1024.75. Its props are grass and bushes, the nearest 3.6 m from the centre: the funnel
+    # (Malgrave Dustwind, a dust devil drawn 48.6 m high at scale 2) stands on the clear centre.
+    1786 => [{37_662, {0.0, 0.0, 0.0}, 0.0} | @crystals],
+    # Weather Control Station (plug 349, every facing): world 1950, cell x -20768..-20736,
+    # z -29984..-29952, ground -1024.125. The Electrostatic Container stands where the cell's prop
+    # PRP_DefianceMilitary_PerimeterFence_000 (2542748), its own model, stands: 3.9 east, 46.0 up,
+    # 1.7 south, at the middle of the platform on top of the station (its collision mesh runs from
+    # the floor at 44.5 m to 58.9 m).
+    1950 => [{42_307, {3.9, 46.0, 1.7}, 0.0} | Enum.map(@strikes, &{42_365, &1, 0.0})],
+    # Cubig Feeder (plug 141, every facing): world 605, cell x -32032..-32000, z -29984..-29952,
+    # ground -1024. The cell's one prop is the feeder (PRP_Feeder_ProtostarCubig_000, 1.0 east,
+    # prop 1101344, not turned); the Cubig Feeder unit stands beside it (`@feeder_spot`).
+    605 => [
+      {45_419, @feeder_spot, 0.0, %{display_info: @invisible_display}},
+      {47_863, @bigpig_spot, 0.0},
+      @golden_cubig | @cubigs
+    ],
+    # Ice Pond (plug 366, facing 2): world 1966, cell x -19744..-19712, z -32032..-31968, ground
+    # -1024.25. Its facings 0, 1 and 3 name worlds 1877 and 1700, whose cells hold only a build
+    # animation or an under-construction sign. The Ice Anomalies are spawned on the ice
+    # (`ice/0`) while a player runs the challenge.
+    1966 => [{42_370, @ice_pond_scanner, 0.0}],
+    # Eldan Excavation (plug 306, facing 2): world 1882, cell x -21280..-21248, z -32032..-31968,
+    # ground -1025.125. Its four units and the Research Desk are drawn as the invisible man (their
+    # Creature2 rows say so): the cell's props draw the objects, and each unit stands on the top of
+    # its prop's collision mesh, where the client's sight test reaches it.
+    1882 => [
+      # Decryption Machine: the bot reprogrammer under the green powerfield sphere at the north end of
+      # the deck (PRP_BotReprogrammer_Protostar_BrownGrey_000, its mesh 1.3 to 2.8 m).
+      {37_741, {-4.8, 2.8, 8.1}, 0.0},
+      # Eldan Fragments: the large Eldan panel lying at the deck's edge
+      # (PRP_Ruins_EldanTowerPanel_Large_000, its mesh 1.4 to 2.1 m), 2.8 m east of the machine.
+      {37_740, {-2.0, 2.1, 8.5}, 0.0},
+      # Curious Power Module: the glowing pod at the bottom of the crater west of the deck
+      # (PRP_Floor_Pod_EnergySwitch_000, its top at -0.3 m).
+      {37_742, {-7.7, -0.3, 1.2}, 0.0},
+      # Ancient Eldan Statue: the lap of the kneeling Eldan statue in the crater beside the Defiance
+      # generator (PRP_Statue_KneelingFemaleEldan_000, 1.2 m there), reached from the grass west of it.
+      {37_743, {8.0, 1.2, 19.0}, 0.0},
+      # Research Desk, which starts the challenge: on the deck's floor in front of the crates with
+      # books beside the machine (PRP_Crate_FramedWood_SilverBrown_000 and PRP_Books_Generic_005 at
+      # -7.66, 11.68), 3.1 m from the machine. A recording shows the clock at its full 1:40 with the
+      # machine's window already open, so the start was in reach from where the machine is used.
+      {41_266, {-6.75, 1.5, 10.5}, 0.0}
+    ],
+    # Lopp Party (plug 344, facing 2): world 1961, cell x -20768..-20736, z -28960..-28896, ground
+    # -1024.125. The Shiny Vind are spawned for a player who runs the challenge
+    # (`BezgelorWorld.Scripts.Housing.ShinyVindChase`).
+    1961 => [{42_280, @incense_spot, 0.0, %{display_info: @invisible_display}}],
+    # The Bone Pit (plug 128, every facing): world 1701, cell x -29472..-29440, z
+    # -26912..-26880, ground -1025.0. The pit is about 16 m across and 4 m deep, its centre near
+    # the cell's. The Spirits of the Darned are spawned in it by the Spirit Zapper's script
+    # (`BezgelorWorld.Scripts.Housing.ThatsTheSpirit`).
+    1701 => [
+      # Spirit Zapper: on the pit's west rim beside the camp's crates (PRP_Crate_SmugglerWeapon_Brown_000
+      # 2.0 m west), where a recording shows it; the terrain's height there.
+      {37_881, {-6.5, 1.0, 9.0}, 0.0},
+      # Spirit Trappers: on the grass around the pit, 13 to 16 m from its centre, one south, one
+      # north-west and one north-east. Guess: a recording shows dish-shaped pedestals around the pit
+      # ("in front of the pit, far left, far right"); no source gives their places. One per
+      # Creature2 row ("Ghost Trap 1", 2 and 3). Each comes lit, in its model's second state
+      # (`trapper_lit/0`; the script darkens one that takes a spirit).
+      {37_868, {4.5, 0.5, 13.5}, 0.0, %{stand_state: @trapper_lit}},
+      {37_873, {-12.0, 0.5, -7.5}, 0.0, %{stand_state: @trapper_lit}},
+      {37_874, {12.5, 0.5, -8.0}, 0.0, %{stand_state: @trapper_lit}}
+    ]
+  }
+
+  @doc "WorldZone id of the Housing zone (1630)."
+  def housing_zone, do: @housing_zone
+
+  @doc """
+  The StandState of a Spirit Trapper that takes spirits: State2 (5), whose idle its model
+  (PRP_GeothermalMonitoringStation_Grey_003) has with the turns from and back to State0
+  (AP_State0_State2, AP_State2_Idle, AP_State2_State0). Guess: that the second state is the lit
+  dish the recording shows; State0 (3) is the dark one.
+  """
+  def trapper_lit, do: @trapper_lit
+
+  @doc "The StandState of a Spirit Trapper that has just taken a spirit: State0 (3)."
+  def trapper_dark, do: @trapper_dark
+
+  @doc "The margin around a plot's rectangle that is still its challenge's area (m)."
+  def margin, do: @margin
+
+  @doc "The plug a challenge belongs to, or nil."
+  @spec plug(non_neg_integer()) :: non_neg_integer() | nil
+  def plug(challenge_id), do: Map.get(index().plug, challenge_id)
+
+  @doc "The challenges of a plug (ids, ascending)."
+  @spec challenges(non_neg_integer()) :: [non_neg_integer()]
+  def challenges(plug_id), do: Map.get(index().challenges, plug_id, [])
+
+  @doc "Is this a challenge of the Housing zone (its area is a plot, never the zone)?"
+  @spec housing?(map()) :: boolean()
+  def housing?(%{worldZoneIdRestriction: @housing_zone}), do: true
+
+  def housing?(%{worldZoneIdRestriction: r, worldZoneId: @housing_zone}) when r in [0, nil],
+    do: true
+
+  def housing?(_), do: false
+
+  defp index do
+    case :persistent_term.get({__MODULE__, :index}, nil) do
+      nil ->
+        index = build_index()
+        if map_size(index.plug) > 0, do: :persistent_term.put({__MODULE__, :index}, index)
+        index
+
+      index ->
+        index
+    end
+  end
+
+  defp build_index do
+    plugs =
+      for p <- Data.plugs(),
+          do: {p.id, text(p.localizedTextIdName), text(p.localizedTextIdTooltip)}
+
+    links =
+      for c <- Store.list(:challenges),
+          housing?(c),
+          name = text(c.localizedTextIdName),
+          name != nil,
+          plug = owner(plugs, name, text(c.localizedTextIdLocation)),
+          plug != nil,
+          do: {c.id, plug}
+
+    %{
+      plug: Map.new(links),
+      challenges:
+        links
+        |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
+        |> Map.new(fn {plug, ids} -> {plug, Enum.sort(ids)} end)
+    }
+  end
+
+  defp owner(plugs, name, location) do
+    quoted = "\"" <> name <> "\""
+
+    case Enum.find(plugs, fn {_id, _name, tooltip} ->
+           tooltip != nil and String.contains?(tooltip, quoted)
+         end) do
+      {id, _, _} ->
+        id
+
+      nil ->
+        case location && Enum.find(plugs, fn {_id, plug_name, _} -> plug_name == location end) do
+          {id, _, _} -> id
+          _ -> nil
+        end
+    end
+  end
+
+  defp text(id) when is_integer(id) and id > 0 do
+    case BezgelorData.get_text(id) do
+      {:ok, ""} -> nil
+      {:ok, text} -> text
+      :error -> nil
+    end
+  end
+
+  defp text(_), do: nil
+
+  # -- the plot -------------------------------------------------------------------------
+
+  @doc """
+  The area of a plot's challenges: `%{x_min, z_min, x_max, z_max, y}` from its WorldSocket
+  rectangle (`BezgelorData.Housing.plot_socket/1`, `y` its ground), or nil without one.
+  """
+  @spec area(non_neg_integer()) :: map() | nil
+  def area(socket_id) when is_integer(socket_id) and socket_id > 0 do
+    case Data.plot_socket(socket_id) do
+      %{x_min: _, z_min: _, x_max: _, z_max: _, y: _} = socket ->
+        Map.take(socket, [:x_min, :z_min, :x_max, :z_max, :y])
+
+      _ ->
+        nil
+    end
+  end
+
+  def area(_), do: nil
+
+  @doc """
+  The area of the challenges of plug world `world` on a plot (`area/1`): for a plug whose area is
+  less than its plot (the Ice Pond's ice and scanner), with `discs: [{x, z, radius}]` placed on the
+  plot, in which `inside?/2` also wants the position.
+  """
+  @spec area(non_neg_integer(), non_neg_integer() | nil) :: map() | nil
+  def area(socket_id, world) do
+    case {area(socket_id), Map.get(@shapes, world)} do
+      {%{} = area, [_ | _] = discs} -> Map.put(area, :discs, place_discs(discs, area))
+      {area, _} -> area
+    end
+  end
+
+  @doc "Discs {dx, dz, radius} from a cell's centre, placed on a plot's area: [{x, z, radius}]."
+  @spec place_discs([{number(), number(), number()}], map()) :: [{float(), float(), float()}]
+  def place_discs(discs, area) do
+    for {dx, dz, r} <- discs do
+      {x, _y, z} = place({dx, 0.0, dz}, area)
+      {x, z, r / 1}
+    end
+  end
+
+  @doc """
+  Is `position` in the area (`area/1`, `area/2`), its margin included? Height does not matter. An
+  area with discs wants the position within one of them too, the margin added to its radius.
+  """
+  @spec inside?(map() | nil, {number(), number(), number()} | nil) :: boolean()
+  def inside?(%{discs: discs} = area, {x, _y, z} = position) do
+    inside?(Map.delete(area, :discs), position) and
+      Enum.any?(discs, fn {cx, cz, r} -> (x - cx) ** 2 + (z - cz) ** 2 <= (r + @margin) ** 2 end)
+  end
+
+  def inside?(%{x_min: x0, z_min: z0, x_max: x1, z_max: z1}, {x, _y, z}),
+    do: x >= x0 - @margin and x <= x1 + @margin and z >= z0 - @margin and z <= z1 + @margin
+
+  def inside?(_area, _position), do: false
+
+  @doc """
+  The Ice Pond's ice: discs {dx, dz, radius} from its cell's centre (world 1966) that cover the
+  ice layer of the cell's terrain (see the moduledoc). Their centres are on the ice, where it is
+  widest.
+  """
+  @spec ice() :: [{float(), float(), float()}]
+  def ice, do: @ice
+
+  @doc "Where the Ice Pond's Anomaly Scanner stands: its offset from the cell's centre and ground."
+  def ice_pond_scanner, do: @ice_pond_scanner
+
+  @doc "Is `position` on the ice of an Ice Pond whose area is `area` (`ice/0`, no margin)?"
+  @spec on_ice?(map() | nil, {number(), number(), number()} | nil) :: boolean()
+  def on_ice?(%{x_min: _} = area, {x, _y, z}) do
+    Enum.any?(place_discs(@ice, area), fn {cx, cz, r} ->
+      (x - cx) ** 2 + (z - cz) ** 2 <= r * r
+    end)
+  end
+
+  def on_ice?(_area, _position), do: false
+
+  @doc """
+  The challenge units of a plug world: `[%{creature_id, offset: {dx, dy, dz}, yaw, opts}]` (see
+  the moduledoc; `opts` are spawn options of the unit's own, such as a `display_info`), `[]` for a
+  world without a layout.
+  """
+  @spec layout(non_neg_integer()) :: [map()]
+  def layout(world_id) do
+    for unit <- Map.get(@layouts, world_id, []) do
+      {creature_id, offset, yaw, opts} =
+        case unit do
+          {creature_id, offset, yaw} -> {creature_id, offset, yaw, %{}}
+          {_creature_id, _offset, _yaw, _opts} = unit -> unit
+        end
+
+      %{creature_id: creature_id, offset: offset, yaw: yaw, opts: opts}
+    end
+  end
+
+  @doc "Where the Cubig Feeder unit stands, as an offset from its cell's centre and ground."
+  def feeder_spot, do: @feeder_spot
+
+  @doc "The Creature2DisplayInfo of the invisible man, which the Cubig Feeder unit is drawn as."
+  def invisible_display, do: @invisible_display
+
+  @doc "Where the Lopp Party's Celebratory Incense stands, as an offset from its cell's centre and ground."
+  def incense_spot, do: @incense_spot
+
+  @doc "The plug worlds that have a layout."
+  def layout_worlds, do: Map.keys(@layouts)
+
+  @doc """
+  An offset of a layout on a plot's area: the plot's centre and ground plus the offset. A plot's
+  rectangle is as long as the cell along the same axis (the residence's 1x2 plots are 32 m by 64 m
+  along z, as the cells are), so the offset is not turned.
+  """
+  @spec place({number(), number(), number()}, map()) :: {float(), float(), float()}
+  def place({dx, dy, dz}, %{x_min: x0, z_min: z0, x_max: x1, z_max: z1, y: y}),
+    do: {(x0 + x1) / 2 + dx, y + dy, (z0 + z1) / 2 + dz}
+
+  @doc "Is a plot's rectangle laid out as the layouts are (longer along z, or square)?"
+  @spec upright?(map()) :: boolean()
+  def upright?(%{x_min: x0, z_min: z0, x_max: x1, z_max: z1}), do: x1 - x0 <= z1 - z0
+
+  @doc "The plug world drawn for a plug at a facing (HousingPlugItem `worldIdPlug00..03`), or nil."
+  @spec plug_world(map() | nil, integer()) :: non_neg_integer() | nil
+  def plug_world(%{} = plug, facing) when facing in 0..3 do
+    case Map.get(plug, :"worldIdPlug0#{facing}") do
+      id when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  end
+
+  def plug_world(_plug, _facing), do: nil
+end

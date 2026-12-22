@@ -5,15 +5,17 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   **Derived** (docs/design/designed-values.md, "Paths"): the structure of a tier is the creature
   whose activation spell is the tier's display spell (PathSettlerImprovement.spell4IdDisplay) and
-  whose description starts "Settler Template - Improvement" or "Settler Improvement" ("Settler
-  Template - Improvement - Activate - Max Health - Tier1": 25864, the Basic Max Health Station of
-  the Maximum Health Booster). When several are, the one whose description names the tier
-  ("Tier2" for the second), then the builder's faction ("Exile", "Dominion"), then the lowest id.
+  whose description starts "Settler Template - Improvement", "Settler Template Improvement" or
+  "Settler Improvement" ("Settler Template - Improvement - Activate - Max Health - Tier1": 25864,
+  the Basic Max Health Station of the Maximum Health Booster). When several are, the one whose
+  description names the tier ("Tier2" for the second), then the builder's faction ("Exile",
+  "Dominion"), then the lowest id.
 
   Where the client names none (a display spell with no effect, or a structure of several units),
-  `priv/data/settler_structures.json` does, each group with its basis and provenance: the
-  Digitally Linked Banking Box, the Exile Mortar Strike Team, the Militia Outpost, the Aurin War
-  Council.
+  `priv/data/settler_structures.json` does, each entry with its basis and provenance: by display
+  spell the bank box (40755) and the mailbox (40752) of every hub, by group the Exile Mortar Strike
+  Team, the Militia Outpost, the Aurin War Council. A group's entry goes first, then the rule above,
+  then the spell's.
 
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
@@ -31,6 +33,19 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   def radius, do: @radius
 
   @doc """
+  Build both tables now: the creature index (every Creature2 row) and the data file's groups.
+  `BezgelorWorld.Warmup` calls it at start-up, so that the first depot a player builds on after a
+  start does not read them inside its zone. An empty table (the client tables not yet loaded) is
+  not kept, so the next look builds it again.
+  """
+  @spec warm() :: :ok
+  def warm do
+    index()
+    overrides()
+    :ok
+  end
+
+  @doc """
   The units of a group's structure for `tier` (0-3) built by a player of `faction_id`:
   `[{creature_id, dx, dz}]`, `[]` when it has none.
   """
@@ -38,9 +53,30 @@ defmodule BezgelorWorld.Path.SettlerStructures do
           {pos_integer(), number(), number()}
         ]
   def units(group, tier, faction_id \\ nil) do
-    case Map.get(overrides(), group.id) do
+    case Map.get(overrides().groups, group.id) do
       nil -> derived(group, tier, faction_id)
       units -> units
+    end
+  end
+
+  # ActionBarSet: the spell puts a bar of its own in place of the player's.
+  @action_bar_set 0x17
+
+  @doc """
+  Is the tier's display spell one the player gets only by using the structure? A selector (Attribute Boost Selector,
+  Resistance Boost Selector, Combat Aid Selector) and the single-use stations (Bazooka Dispenser) put a bar to choose
+  from in place of the player's own, with no time limit. Cast on everyone near the depot like a buff, it took the bar
+  again every 30 s from a player who had just chosen (report 3305). False when no structure stands for the tier,
+  because then there is nothing to use.
+  """
+  @spec cast_by_use?(map(), non_neg_integer()) :: boolean()
+  def cast_by_use?(group, tier) do
+    with key when is_atom(key) and key != nil <- tier_key(tier),
+         {:ok, %{spell4IdDisplay: spell}} <- Store.get(:path_settler_improvements, Map.get(group, key, 0)),
+         true <- Enum.any?(Store.get_spell4_effects(spell), &(Map.get(&1, :effectType) == @action_bar_set)) do
+      derived(group, tier, nil) != []
+    else
+      _ -> false
     end
   end
 
@@ -105,10 +141,11 @@ defmodule BezgelorWorld.Path.SettlerStructures do
          improvement_id when is_integer(improvement_id) and improvement_id > 0 <-
            Map.get(group, key),
          {:ok, improvement} <- Store.get(:path_settler_improvements, improvement_id),
-         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay),
-         [_ | _] = candidates <- Map.get(index(), spell, []) do
-      [pick(candidates, tier, faction_id)]
-      |> Enum.map(&{&1, 0, 0})
+         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay) do
+      case Map.get(index(), spell, []) do
+        [] -> Map.get(overrides().spells, spell, [])
+        candidates -> [{pick(candidates, tier, faction_id), 0, 0}]
+      end
     else
       _ -> []
     end
@@ -151,7 +188,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
             acc -> Map.update(acc, spell, [{c[:ID], description}], &[{c[:ID], description} | &1])
           end
 
-        :persistent_term.put(@key, index)
+        if index != %{}, do: :persistent_term.put(@key, index)
         index
 
       index ->
@@ -161,8 +198,12 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   defp settler_improvement?(description),
     do:
-      String.starts_with?(description, "Settler Template - Improvement") or
-        String.starts_with?(description, "Settler Improvement")
+      String.starts_with?(description, [
+        "Settler Template - Improvement",
+        # Two of the Grimvault: 47490 (Bazooka Dispenser) and 47566 (Corruptive Aura).
+        "Settler Template Improvement",
+        "Settler Improvement"
+      ])
 
   defp overrides do
     key = {__MODULE__, :overrides}
@@ -177,19 +218,21 @@ defmodule BezgelorWorld.Path.SettlerStructures do
                      "settler_structures.json"
                    )
                  ),
-               {:ok, %{"groups" => groups}} <- Jason.decode(body) do
-            Map.new(groups, fn g ->
-              {g["group_id"], Enum.map(g["units"], fn [c, x, z] -> {c, x, z} end)}
-            end)
+               {:ok, %{"groups" => groups, "display_spells" => spells}} <- Jason.decode(body) do
+            %{groups: units_by(groups, "group_id"), spells: units_by(spells, "spell4_id")}
           else
-            _ -> %{}
+            _ -> %{groups: %{}, spells: %{}}
           end
 
-        :persistent_term.put(key, overrides)
+        if overrides != %{}, do: :persistent_term.put(key, overrides)
         overrides
 
       overrides ->
         overrides
     end
+  end
+
+  defp units_by(entries, key) do
+    Map.new(entries, fn e -> {e[key], Enum.map(e["units"], fn [c, x, z] -> {c, x, z} end)} end)
   end
 end

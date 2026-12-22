@@ -1275,6 +1275,27 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655. Timer at the start: 5:00; 5:00 on two frames at 0/25 under an NPC window (flag 0x04, starts at its place), 4:58 at 1656. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199); the most recent one is used."
   },
   {
+   "id": 631,
+   "name": "Rider on the Storm",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Watch WildStar, 'WildStar Housing - Whirlwind 1x1 Plot (Riders on the Storm)', 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8&t=69. Timer at the start: 0:59; housing challenge; the tracker is first readable at 1:09.5 with 00:59 and 1/18 (the first crystal touched started it), 00:58 at 1:10; 2014 client, read as 1:00."
+  },
+  {
+   "id": 632,
+   "name": "Cracking the Code",
+   "duration_ms": 100000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'How To: \"Cracking the Code\" Challenge [Wildstar Housing - Eldan Excavation]', 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8&t=17. Timer when first seen: 1:40; housing challenge; the interface is hidden until 0:17.0, where the tracker reads 01:40 (0/20) with the Decryption Machine's window open, 01:39 at 0:17.5; the start is not seen. Read as 1:40, the shortest limit it shows (1:45 would have started 4 s before the interface returns)."
+  },
+  {
+   "id": 636,
+   "name": "That's the Spirit!",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'Challenge Guide: That's the Spirit! [Wildstar Housing - Bone Pit FABkit]', 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs&t=6. Timer at the start: 2:59; housing challenge; the tracker fades in at 0:06.5 with 02:59 (0/20) after the Spirit Zapper's use, 02:59 at 0:07.0, 02:58 at 0:07.5; 2014 client, read as 3:00."
+  },
+  {
    "id": 647,
    "name": "Tanglevine Trouble",
    "duration_ms": 420000,
@@ -1455,6 +1476,13 @@
    "duration_ms": 90000,
    "provenance": "reference",
    "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q&t=8. Timer at the start: 1:29; HUD fades in at 0:08.5 with 01:29 (1/15), ticks to 01:28 at ~0:09.25; housing challenge."
+  },
+  {
+   "id": 747,
+   "name": "Ice Anomalies",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 'WildStar Ice Anomalies Challenge from Ice Pond FABkit', 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y&t=4. Timer at the start: 0:59; housing challenge; the tracker fades in at 0:04.25 and reads 00:59 (0/10) at 0:04.5, 00:58 at 0:05.25; 2014 client, read as 1:00."
   },
   {
    "id": 753,

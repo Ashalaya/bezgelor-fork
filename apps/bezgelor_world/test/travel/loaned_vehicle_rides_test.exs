@@ -22,8 +22,9 @@ defmodule BezgelorWorld.Travel.LoanedVehicleRidesTest do
 
   setup do
     for key <- [:taxi_landing_ms, :taxi_vanish_ms, :taxi_takeoff_ms] do
+      before = Application.fetch_env!(:bezgelor_world, key)
       Application.put_env(:bezgelor_world, key, 100)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, key) end)
+      on_exit(fn -> Application.put_env(:bezgelor_world, key, before) end)
     end
 
     :ok

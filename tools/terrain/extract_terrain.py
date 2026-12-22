@@ -49,13 +49,17 @@ every vertex lies in its own cell). The file keeps the triangles:
 
 Usage:
     python3 -I tools/terrain/extract_terrain.py [--maps Eastern,Western] [--out DIR]
-        [--patch $XDG_DATA_HOME/bezgelor/client/Patch] [--areas DIR] [--keep] [--zones-only]
+        [--patch DIR] [--areas DIR] [--keep] [--zones-only]
+
+--out defaults to $BEZGELOR_TERRAIN_DIR, else $XDG_DATA_HOME/bezgelor/terrain, where the server reads
+the files. --patch is the client's Patch directory (ClientData.index and ClientData.archive), default
+$WILDSTAR_PATCH, else $XDG_DATA_HOME/bezgelor/client/Patch. The area files are read from the archive
+with tools/archive/unpack.py; --areas reads already extracted files (DIR/Map/<Map>/*.area) instead.
 
 Without --maps: every map that has creature spawns in creature_spawns.json, and the maps of the
-live events' own worlds (designed_live_events.json), whose spawns are in instance data.
---areas reads already extracted files (DIR/Map/<Map>/*.area) instead of running
-the archive extractor ($XDG_DATA_HOME/bezgelor/re/tools/archive_extractor), which only
-reads the client archive.
+live events' own worlds (designed_live_events.json), whose spawns are in instance data. The map of
+each world comes from World.json, read from $BEZGELOR_DATA_DIR (else $XDG_DATA_HOME/bezgelor/data,
+the output of tools/extract/extract_all.py) and then from apps/bezgelor_data/priv/data.
 """
 import argparse
 import json
@@ -68,11 +72,12 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(REPO, 'apps', 'bezgelor_data', 'priv', 'data')
-HOME = os.path.expanduser('~')
-DEFAULT_OUT = os.environ.get('BEZGELOR_TERRAIN_DIR', os.path.join(HOME, 'Work', 'wildstar-re', 'terrain'))
-DEFAULT_PATCH = os.environ.get('WILDSTAR_PATCH', os.path.join(HOME, 'Work', 'NCSOFT', 'WildStar', 'Patch'))
-EXTRACTOR = os.path.join(HOME, 'Work', 'wildstar-re', 'tools', 'archive_extractor', 'bin', 'Release',
-                         'net10.0', 'ArchiveExtractor')
+XDG_DATA = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'),
+                        'bezgelor')
+DEFAULT_OUT = os.environ.get('BEZGELOR_TERRAIN_DIR') or os.path.join(XDG_DATA, 'terrain')
+DEFAULT_PATCH = os.environ.get('WILDSTAR_PATCH') or os.path.join(XDG_DATA, 'client', 'Patch')
+EXTRACTED = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(XDG_DATA, 'data')
+UNPACK = os.path.join(REPO, 'tools', 'archive', 'unpack.py')
 
 GRIDS = 128
 CHNK = 0x43484E4B
@@ -266,8 +271,15 @@ def write_water(path, grids):
     os.replace(tmp, path)
 
 
+def data_file(name):
+    """A table extracted from the client ($BEZGELOR_DATA_DIR) before the repository's copy, as
+    BezgelorData.DataDir reads them."""
+    path = os.path.join(EXTRACTED, name)
+    return path if os.path.exists(path) else os.path.join(DATA, name)
+
+
 def maps_with_spawns():
-    worlds = json.load(open(os.path.join(DATA, 'World.json')))
+    worlds = json.load(open(data_file('World.json')))
     rows = worlds if isinstance(worlds, list) else next(v for v in worlds.values() if isinstance(v, list))
     asset = {r['ID']: r['assetPath'].replace('\\', '/').split('/')[-1] for r in rows if r.get('assetPath')}
     spawns = json.load(open(os.path.join(DATA, 'creature_spawns.json')))
@@ -286,10 +298,8 @@ def event_worlds():
 
 def extract(map_name, patch, work):
     out = os.path.join(work, 'areas')
-    env = dict(os.environ)
-    env.setdefault('DOTNET_ROOT', os.path.join(HOME, '.local', 'share', 'mise', 'installs', 'dotnet', '10.0.401'))
-    subprocess.run([EXTRACTOR, 'extract-dir', os.path.join(patch, 'ClientData.index'), 'Map/' + map_name, out,
-                    '--ext=.area'], check=True, env=env, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, '-I', UNPACK, 'extract', os.path.join(patch, 'ClientData.index'),
+                    'Map/%s/*.area' % map_name, out], check=True, stdout=subprocess.DEVNULL)
     return out
 
 
