@@ -251,8 +251,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # way to the Keeper's Sanctuary (59643, quest 9068, bez-933). Plus the Sylvan Glade Spider Burrow into
     # Shadow Queen's Den and its way back (48214, 48215; report 2138). Plus the three Special Agent Boyds of The
     # Emissary into Avra's Lair (21688, 27100, 27101; GitHub #2181). Plus the XAS Research Cave's two transfer pods
-    # (22819, 22820; reports 2377, 2435). Plus the XAS Warp Pipe from the pond back to the XAS camp (37651; report 2693).
-    assert length(entries) == 83
+    # (22819, 22820; reports 2377, 2435). Plus the XAS Warp Pipe from the pond back to the XAS camp (37651; report 2693). Plus the four doors and elevators of the Enigma Chamber (Illium's door 62188 and its way
+    # back 62189, the Reception's elevator 62186 and its way back 62187; The Arkship Heist).
+    assert length(entries) == 87
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

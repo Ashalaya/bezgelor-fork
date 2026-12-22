@@ -26,7 +26,10 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:apply_aura, target_guid, aura}` - a lasting effect (crowd control,
       property modifier, fluff) lands on a unit for `aura.duration` ms
     * `{:spell_success, spell4_id, target_guids}` - the spell executed, hitting
-      those units (besides the caster): quest SpellSuccess objectives
+      those units (besides the caster): quest SpellSuccess objectives. A channel sends it
+      with each pulse, a multiphase spell with each phase
+    * `{:cast_executed, spell4_id}` - a player's cast executed for the first time: once a cast,
+      whatever its pulses and phases (the procs that count casts, `Spell.Procs` triggers 4 and 6)
     * `{:actuators_spent, spell4_id}` - a player executed a spell that paid an Actuator cost
     * `{:spell_completed, spell4_id, target_guids}` - a creature's cast ran to its end
       (its last execution just ran: a single cast, the last channel pulse, the last
@@ -432,6 +435,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
           | {:drop_held_cast, non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
+          | {:cast_executed, non_neg_integer()}
           | {:actuators_spent, non_neg_integer()}
           | {:spell_completed, non_neg_integer(), [non_neg_integer()]}
           | {:quest_advance_step, non_neg_integer(), non_neg_integer(), non_neg_integer(),
@@ -2079,7 +2083,11 @@ defmodule BezgelorWorld.Spell.Caster do
         # Spells the tables don't link but the ability's tooltip does
         # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution.
         designed =
-          if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
+          if last?,
+            do:
+              Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}) ++
+                Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
+            else: []
 
         # Barrier's proc row 228564 calls this self-removal spell on the next Crisis Wave.
         # Dispatch it for the successful modified cast only, not for a refused press.
@@ -2239,6 +2247,7 @@ defmodule BezgelorWorld.Spell.Caster do
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
+           cast_executed(unit, spell4, cast) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ proxy_actions ++ shield_heals ++ next}
@@ -2635,6 +2644,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
+
+  # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before).
+  defp cast_executed(%{type: :player}, spell4, cast) do
+    if Map.get(cast, :went, false), do: [], else: [{:cast_executed, spell4.id}]
+  end
+
+  defp cast_executed(_unit, _spell4, _cast), do: []
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
   # not a generated spell in the same group or an execution that did not pay.
@@ -5806,6 +5822,43 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxy_target_holds?(id, target, caster),
     do: id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, target, caster)
 
+  # A counter's Proxy that asks for its own spell's stacks (Prerequisite type 60 on the spell the row
+  # belongs to) counts the stack this execution puts on the target (GitHub #2588). The two such rows
+  # are the Medic's tier counters: Discharge's "T4 Counter" (59980, row 212803: 3 stacks -> the extra
+  # hit 41254) and Emission's "T8 Counter/Heal" (52223, row 212854: 3 stacks -> the extra heal 80392).
+  # Each tick of the ability adds one stack (cap 3, 600 ms), and the tooltips give the bonus "after
+  # landing a hit with all ticks"; read before that stack, the count stays one short on the last tick
+  # and the bonus never came.
+  @prerequisite_spell_stack 60
+
+  defp with_own_stack(effect, target, %{id: spell4_id}, caster_unit) do
+    if counts_own_stacks?(Map.get(effect, :dataBits07, 0), spell4_id) do
+      key = {spell4_id, caster_unit.guid}
+      stacks = Map.get(target, :aura_caster_stacks) || %{}
+      cap = max(BezgelorWorld.Spell.Auras.rule(spell4_id).cap, 1)
+      Map.put(target, :aura_caster_stacks, Map.put(stacks, key, min(Map.get(stacks, key, 0) + 1, cap)))
+    else
+      target
+    end
+  end
+
+  defp with_own_stack(_effect, target, _spell4, _caster_unit), do: target
+
+  defp counts_own_stacks?(id, spell4_id) when is_integer(id) and id > 0 do
+    case Store.get_prerequisite(id) do
+      {:ok, row} ->
+        Enum.any?(0..2, fn i ->
+          Map.get(row, :"prerequisiteTypeId#{i}") == @prerequisite_spell_stack and
+            Map.get(row, :"objectId#{i}") == spell4_id
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp counts_own_stacks?(_id, _spell4_id), do: false
+
   # Whirlwind's Empower and Tier 8 Unstable Anomaly's High Voltage follow the
   # damage row on the same target. A fully absorbed hit still has a damage result.
   @unstable_anomaly_high_voltage_proxy 228_832
@@ -5894,7 +5947,11 @@ defmodule BezgelorWorld.Spell.Caster do
       if room? and not scripted_proxy?(effect, caster_unit) and
            proxy_target_eligible?(effect, t, caster_unit) and
            (deferred > 0 or Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit)) and
-           proxy_target_holds?(Map.get(effect, :dataBits07, 0), t.unit, caster_unit) do
+           proxy_target_holds?(
+             Map.get(effect, :dataBits07, 0),
+             with_own_stack(effect, t.unit, spell4, caster_unit),
+             caster_unit
+           ) do
         proxies ++
           [
             effect
@@ -6207,10 +6264,27 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Personal Defense Unit's caster-targeted proxy delivers mitigation whose effect rows
   # target the child's primary unit, not its caster. All of its ranks use this layout.
+  # So does the Medic's Restrictor (Spell4Base 22861) at its eighth tier (GitHub #2588): its
+  # caster-aimed row 179953 casts "Restrictor - T8" (70663), whose one row (179829, aimed at the
+  # primary target) is the Deflect the tier text grants the Medic ("Grants a Defense for 4s.
+  # Defense: Increases Deflect Chance by ...", Spell4 60010's LAS tier text).
+  @self_proxy_bases [28_614, 22_861]
+
   defp self_proxy?(%{targetFlags: @target_caster}, _target, %{type: :player}, %{
-         base_spell_id: 28_614
-       }),
+         base_spell_id: base
+       })
+       when base in @self_proxy_bases,
        do: true
+
+  # Mending Probes' eighth tier (GitHub #2588): when the probes' HoT saves its holder from death
+  # (row 180618, type 121) it casts "Mending Probes - T8 Proxy" (79535) at the holder, and that spell's
+  # two Proxy rows, aimed at its primary target, cast "Recently Saved" (77637) and the detonation
+  # (60225, "Detonate triggers upon taking damage that would normally cause death", Spell4 60169's
+  # tier text). When the holder is the Medic who cast the probes, the primary target is the caster
+  # and the proxies went out with no target: the detonation healed no one and left the probes on.
+  @self_proxy_rows [209_364, 209_365]
+
+  defp self_proxy?(%{id: id}, _target, _caster_unit, _spell4) when id in @self_proxy_rows, do: true
 
   # A creature's explicitly self-targeted Primary proxy passes itself on as the target
   # (the tutorial turret's Moment of Opportunity 85472 proxies Turret Immune this way).
