@@ -29,6 +29,13 @@ defmodule BezgelorWorld.Script do
       use BezgelorWorld.Script, public_event: 169       # NF IPublicEventScript
       use BezgelorWorld.Script, player: :all            # NF IPlayerScript
 
+  A creature script's range is a sphere about the unit's position, looked at every creature tick
+  (250 ms). `range_height: h` puts the sphere's centre `h` m above the unit's position, for a unit
+  whose model is drawn above its origin (a floating crystal). `sweep: true` also fires
+  `on_enter_range` for a player whose movement between two position updates passed through the
+  sphere (`BezgelorWorld.Zone.SpeedPads.crossed_sphere?/4`), so a player who flies through a small
+  unit between two ticks still touches it; the player then leaves the range at the next tick.
+
   A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
   binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
   step's unit, a walk into its marker) do not do those objectives; only the script's
@@ -86,8 +93,10 @@ defmodule BezgelorWorld.Script do
   interrupted it: the single execution of a normal cast, the last pulse of a channel,
   the last phase of a Multiphase spell; `hit_guids` are the units that last execution
   hit), `on_interrupted(spell4_ids, ctx)` (its cast was interrupted through its
-  interrupt armor). A mechanic that is "the cast bar ran out" (Power Surge, Rupture)
-  belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
+  interrupt armor), `on_ravel_signal(spell4_id, signals, ctx)` (an execution of one of its spells reached
+  units with its RavelSignal rows: `signals` are `{unit_guid, signal}`; a row runs only in the phases it
+  names, so this is the hook for "the phase that hurts", not the telegraph's). A mechanic that is "the cast
+  bar ran out" (Power Surge, Rupture) belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
 
   Player (NF IPlayerScript): `on_login(player, ctx)`, `on_logout(player, ctx)`,
   `on_enter_zone(player, world_zone_id, ctx)`, `on_death(player, killer_guid, ctx)`.
@@ -99,9 +108,16 @@ defmodule BezgelorWorld.Script do
   Map and creature (an extension of NF): `on_activate(player, unit, kind, ctx)`
   when a player activates (`:activate` cast, `:plain`), interacts with
   (`:interact`) or has the scanbot scan (`:scan`) a creature unit (the unit's own
-  scripts, and the map's for all but a scan).
+  scripts, and the map's for all but a scan). `on_interaction_failed(player, unit, spell4_id, ctx)`
+  when the client answers that a player's ClientSideInteraction window on the unit failed (a missed
+  timing or tap, its time limit: `BezgelorWorld.Zone.ClientSideInteractions`; the unit's own scripts):
+  a minigame whose failure does something, Dump Diving's garbage piles.
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
+
+  Map (an extension of NF): `on_interaction_answer(player_guid, spell4_id, answer, ctx)` when a player
+  answered the window a castMethod 5 spell opened (`BezgelorWorld.Zone.ClientSideInteractions`): `:succeeded`
+  (a yes), `:failed` (a no, or the window's time limit) or `:cancelled`. `on_cast` hears only a yes.
 
   Spell (NF ISpellScript, which has no hooks yet): `on_cast(caster_guid,
   spell4_id, target_guids, ctx)` when a player's cast of the spell executes. For a
@@ -164,6 +180,12 @@ defmodule BezgelorWorld.Script do
   @callback on_exit_range(entity(), Context.t()) :: result()
   @callback on_spell_hit(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
   @callback on_cast_completed(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
+  @callback on_ravel_signal(
+              non_neg_integer(),
+              [{non_neg_integer(), non_neg_integer()}],
+              Context.t()
+            ) ::
+              result()
   @callback on_interrupted([non_neg_integer()], Context.t()) :: result()
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
@@ -192,8 +214,17 @@ defmodule BezgelorWorld.Script do
   @callback on_cast(non_neg_integer(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_interaction_answer(
+              non_neg_integer(),
+              non_neg_integer(),
+              :succeeded | :failed | :cancelled,
+              Context.t()
+            ) :: result()
+
   @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) ::
               result()
+
+  @callback on_interaction_failed(entity(), entity(), non_neg_integer(), Context.t()) :: result()
 
   @callback on_public_event_status(term(), Context.t()) :: result()
   @callback on_public_event_phase(non_neg_integer(), Context.t()) :: result()
@@ -239,6 +270,9 @@ defmodule BezgelorWorld.Script do
                       on_objective_update: 5,
                       on_cast: 4,
                       on_activate: 4,
+                      on_interaction_failed: 4,
+                      on_ravel_signal: 3,
+                      on_interaction_answer: 4,
                       on_public_event_status: 2,
                       on_public_event_phase: 2,
                       on_objective_status: 3,
@@ -264,7 +298,8 @@ defmodule BezgelorWorld.Script do
   end
 
   @doc false
-  # The binding from `use` options: %{type, ids, kind, range, name, objectives}.
+  # The binding from `use` options:
+  # %{type, ids, kind, range, range_height, sweep, name, objectives}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -286,6 +321,8 @@ defmodule BezgelorWorld.Script do
       ids: ids,
       kind: Keyword.get(opts, :kind, type),
       range: Keyword.get(opts, :range),
+      range_height: Keyword.get(opts, :range_height, 0.0) / 1,
+      sweep: Keyword.get(opts, :sweep, false) == true,
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
       objectives: List.wrap(Keyword.get(opts, :objectives, []))
     }

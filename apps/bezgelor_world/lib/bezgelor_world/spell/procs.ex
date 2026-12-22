@@ -44,15 +44,19 @@ defmodule BezgelorWorld.Spell.Procs do
   | Trigger | Meaning | Evidence |
   |---|---|---|
   | 0 | the holder died | Analyze Weakness' debuff resets its cooldown "if the target dies" (60738 -> 60139) |
+  | 4 | the holder finished casting a spell, once a cast whatever its pulses (read for row 210374 only, `@cast_any_rows`) | its 37 rows name the spell groups they count (dataBits07 2): the Esper's Premonition adds a Focus point on casting its builders and finishers (groups 235-238), and the Medic's On Start casts "Annihilation - T4 CDR/T8 Proc" on casting the spells of group 509, the tooltip's "casting other abilities" (GitHub #2588) |
   | 12 | the holder dealt damage | Psychic Frenzy's "Focus Add" (36163 -> +1 Psi per hit), Eradication ExoSuit's damage proc |
   | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
+  | 26 | the holder was hit (fired for Sigil of Recovery's marks only) | the tooltip: "Allies that attack that target will be healed" (767145); its rows cast the heal at the attacker (target 12) while the attacker is not under it (Prerequisite 44231 and one per rank) |
   | 44 | the holder left combat | "On Exit Combat: Stealth - Cooldown" (63366) |
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
+  | 105 | the holder paid a cast's innate cost (fired with the cast, `Zone.Instance`; the two verified rows only) | the Stalker AMPs that act on spending Suit Power: Battle Mastery (60842, row 147518), "Dropping below 30% Suit Power grants an Empower", and 59416 (row 148208), "Dropping below 25% Suit Power grants a chance to regenerate Suit Power"; their conditions read the Suit Power left (Prerequisite type 71). The other rows (Spell Surge's "consume" listeners) are deprecated |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
+  | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
@@ -103,6 +107,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @dealt_damage 12
   @took_damage 16
   @dealt_heal 20
+  @hit_taken 26
   @left_combat 44
   @avoided 51
   @vital_changed 87
@@ -114,17 +119,30 @@ defmodule BezgelorWorld.Spell.Procs do
   @left_stealth 218
   @spell_landed 27
   @spell_cast 10
+  @cast_any 4
+  @spell_used 6
   @crit_landed 49
   @resource_gained 95
   @moved 11
   @stopped 214
+  @cost_paid 105
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  # So does the Medic's On Start (52081): its one trigger-27 row, 210174, is Collider's eighth tier
+  # (GitHub #2588). On a hit of the Medic's abilities (group 82, Gamma Rays and Quantum Cascade among them)
+  # on a foe holding Collider's Ionized stacks (target condition 37342), it casts "Collider - T8 - Ionized
+  # - Stacks/Damage" (69440: 25% to 100% of Assault Power by the stack count, then the stacks' removal)
+  # at that foe, while Collider is at that tier (holder condition 31689).
+  # Neutralize's cost debuff (the Stalker's 58664) listens for Punish's cast (its tier 4, row 218741).
+  # Trigger 26 is read for Sigil of Recovery's marks only: every rank of base 63058 and of its Spell
+  # Surge form 63212.
   @only_spells %{
-    @spell_landed => [51_963, 56_992, 58_910],
-    @spell_cast => [41_594],
+    @hit_taken => [88_020] ++ Enum.to_list(88_119..88_126) ++ Enum.to_list(88_337..88_345),
+    @spell_landed => [51_963, 56_992, 58_910, 52_081],
+    @spell_cast => [41_594, 58_664],
+    @spell_used => [46_707],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
     @moved => [57_745],
@@ -142,7 +160,7 @@ defmodule BezgelorWorld.Spell.Procs do
   # The Medic's Dual Shock and Stalker's Decimate rows are gated separately by effect.
   @only_triggers %{
     58_450 => [@dealt_multi_hit, @glanced],
-    @medic_start => [@dealt_multi_hit],
+    @medic_start => [@dealt_multi_hit, @spell_landed],
     69_704 => [@dealt_crit]
   }
 
@@ -154,8 +172,22 @@ defmodule BezgelorWorld.Spell.Procs do
   # Only its Telekinetic Storm row listens to critical periodic ticks.
   @storm_crit_proc_row 208_461
 
-  # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event.
-  @multi_heal_rows [141_665, 141_551]
+  # Dual Shock readiness and the Medic's Armor Coating AMP use the direct Multi-Heal event. So does
+  # Empowering Probes' eighth tier (GitHub #2588): its "T4/T8 Buff" (83178) holds a Multi-Hit row
+  # (219620, the extra damage, 83180) and a Multi-Heal row (219621: "When your direct heal Multi-Hits,
+  # restore an additional ... health to the targeted ally", 83181 at the healed unit, group 248).
+  @multi_heal_rows [141_665, 141_551, 219_621]
+
+  # Trigger 4, the holder finished casting a spell (GitHub #2588): of its 37 Proc rows, the ones the
+  # server reads. The Medic's On Start row 210374 casts "Annihilation - T4 CDR/T8 Proc" (79767: a
+  # ModifySpellCooldown on Annihilation, Spell4Base 27080, -1 s) when a spell of group 509 is cast,
+  # while Annihilation is at its fourth tier (holder condition 37389, Spell4 60022's rank): the tooltip's
+  # "casting other abilities reduces Annihilation's cooldown". The other rows (Premonition, Moxie, the rune
+  # sets) wait for their own checks.
+  @cast_any_rows [210_374]
+
+  # The Stalker AMPs that listen for a paid cost (Battle Mastery, the 25% Suit Power regeneration).
+  @cost_paid_rows [147_518, 148_208]
 
   # Only verified automatic shutoffs listen for this event.
   @vital_changed_rows [210_339, 210_455, 210_642]
@@ -172,6 +204,7 @@ defmodule BezgelorWorld.Spell.Procs do
       dealt_damage: @dealt_damage,
       dealt_defense_damage: @dealt_damage,
       took_damage: @took_damage,
+      hit_taken: @hit_taken,
       dealt_heal: @dealt_heal,
       left_combat: @left_combat,
       avoided: @avoided,
@@ -185,11 +218,14 @@ defmodule BezgelorWorld.Spell.Procs do
       left_stealth: @left_stealth,
       spell_landed: @spell_landed,
       spell_cast: @spell_cast,
+      cast_any: @cast_any,
+      spell_used: @spell_used,
       actuators_spent: @spell_cast,
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
       moved: @moved,
-      stopped: @stopped
+      stopped: @stopped,
+      cost_paid: @cost_paid
     }
 
   @doc "Does the unit have a verified vital-change listener?"
@@ -351,6 +387,10 @@ defmodule BezgelorWorld.Spell.Procs do
   defp enabled?(%{spell4_id: @medic_start} = aura, @dealt_damage), do: gamma_rays_refund?(aura)
 
   defp enabled?(aura, @vital_changed), do: Map.get(aura, :effect_id) in @vital_changed_rows
+
+  # Trigger 4 (the holder finished casting a spell) is read for the rows checked against a tooltip only.
+  defp enabled?(aura, @cast_any), do: Map.get(aura, :effect_id) in @cast_any_rows
+  defp enabled?(aura, @cost_paid), do: Map.get(aura, :effect_id) in @cost_paid_rows
   defp enabled?(aura, id), do: id in Map.get(@only_triggers, Map.get(aura, :spell4_id), [id])
 
   # Group 622 on the refund row contains only Tier 8 Gamma Rays and its two lines.

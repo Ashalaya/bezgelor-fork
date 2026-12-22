@@ -1978,6 +1978,10 @@ defmodule BezgelorWorld.PublicEvent do
             o.status == :active and o.id in Map.get(e.definition, :hold_unless_failed, []) ->
               bonus_succeeded(acc, o.id, now)
 
+            # Hidden challenges: never opened (not drawn), they succeed with the event unless a script failed them.
+            o.status == :inactive and o.id in Map.get(e.definition, :hidden_challenges, []) ->
+              bonus_succeeded(acc, o.id, now)
+
             # "Guide the rookie through the dungeon": succeeds with the event once active
             # (`guide_the_rookie/2`).
             o.status == :active and rookie_objective?(o.def) ->
@@ -2371,6 +2375,9 @@ defmodule BezgelorWorld.PublicEvent do
       phase: e.phase,
       run: run_view(e),
       elapsed_ms: elapsed(e, now),
+      # (the medal by points: what the objectives done so far are worth, against the thresholds)
+      thresholds: e.thresholds,
+      medal_points: medal_points(e),
       members: map_size(e.members),
       participants: map_size(e.participants),
       units: map_size(e.units),

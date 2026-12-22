@@ -575,6 +575,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     inert_steps()
     event_success_objectives()
     prime_event_success_objectives()
+    BezgelorWorld.Quest.ContentSteps.veteran_adventure_steps()
     emote_ids(%{id: 0})
     :ok
   end
@@ -808,7 +809,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
     16_585 => [{[:interact, :activate], 47_108}],
     16_586 => [{[:interact, :activate], 33_199}],
-    16_587 => [{[:interact, :activate], 34_955}]
+    16_587 => [{[:interact, :activate], 34_955}],
+    # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
+    # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
+    # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
+    16_257 => [{[:activate], 52_465}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
@@ -1255,12 +1260,29 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
   # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
   # objectives 0-2; no reports, but players stop at this step.
+  # "Meet Agent Lazilo by the docks" (The Black Hoods 5070, 7460, level 23; GitHub #2466): Agent Lazilo 19924, faction
+  # 171, no activate spell or gossip; the one quest he has, Bug Sweep 5074, opens no dialog for a player who has it
+  # done or can't take it yet. The step's text names another creature of his name (20305).
+  # "Listen to the priests recite the Litany of Korol" (Trial of Devotion 6342, 15974, level 35): the Vigilant Priests
+  # Visello 49414 and Servilia 49415, faction 170, one beside each of the quest's two statues, nothing to press.
+  # "Secure the Flank Points" (Gates of Fire, Exile 8054 QuestObjective 14573, Dominion 7664 14042; issue 963,
+  # reports 1539, 1728, 2078, 2079): Unknown10, count 3, on TargetGroup 7796 / 7797 = the Flank Point 40419 / 38456
+  # alone, a plain unit with no activate spell, prompt or gossip; players reached the points and the step, and the
+  # Monolith Mauler kill behind it, never moved.
   # Designed (docs/design/designed-values.md, Quests).
-  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198, 7_655 => 21_678}
+  @listed_approach_units %{
+    6_159 => [16_595],
+    7_460 => [19_924],
+    7_655 => [21_678],
+    9_737 => [28_198],
+    14_042 => [38_456],
+    14_573 => [40_419],
+    14_639 => [28_198],
+    15_974 => [49_414, 49_415]
+  }
+  @listed_units @listed_approach_units |> Map.values() |> List.flatten() |> Enum.uniq()
 
-  defp listed_approach_unit?(creature_id),
-    do:
-      creature_id in Map.values(@listed_approach_units)
+  defp listed_approach_unit?(creature_id), do: creature_id in @listed_units
 
   # Units a step is done at by coming up to them though the client could do something with them, by
   # objective: our choice, not retail evidence (docs/design/designed-values.md, Quests). "Find the wedding
@@ -2108,6 +2130,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   event's success is what did the step is a reading (designed-values.md, Quests); such a step is not a
   place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
   CompleteEvent.
+
+  Two more expedition quests are of type 7 and in WorldZone 203 (Southern Whitevale), not their event's, so no
+  zone leads to their event; their title does, word for word: "Expedition: Evil from the Ether!" (10114, step 19332,
+  event 781) and "Expedition: Rage Logic" (6837, step 12547). Both steps name Creature2 32326, Axiom, the normal boss of
+  Rage Logic, as the Prime quests all name a unit of Stormtalon's Lair: a placeholder that no player can use. Rage
+  Logic runs two events of that name; the one that ends the run is 214, the only one of the two with a
+  RewardRotationContent (`titled_expedition_steps/2`).
   """
   @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
   def event_success_objectives,
@@ -2153,6 +2182,35 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     for {oid, row, event} <- expedition_steps(quests, events, @expedition_quest_type),
         (Map.get(row, :data) || 0) == 0,
         not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
+        into: titled_expedition_steps(quests, events),
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  @titled_expedition_quest_type 7
+  # Quest2 questContentFinderTypeEnum: 2 a dungeon or an adventure, 3 an expedition.
+  @expedition_content 3
+
+  # The ActivateEntity objectives with no marker of the type-7 expedition quests whose title is the name of one
+  # expedition event that ends its run (it has a RewardRotationContent; Rage Logic's first half, 213, has none).
+  defp titled_expedition_steps(quests, events) do
+    by_name =
+      events
+      |> Enum.filter(
+        &(Map.get(&1, :publicEventTypeEnum) == @expedition_event_type and
+            (Map.get(&1, :rewardRotationContentId) || 0) > 0)
+      )
+      |> Enum.group_by(&BezgelorData.Names.text(Map.get(&1, :localizedTextIdName)))
+
+    for quest <- quests,
+        Map.get(quest, :type) == @titled_expedition_quest_type,
+        Map.get(quest, :questContentFinderTypeEnum) == @expedition_content,
+        title = BezgelorData.Names.text(Map.get(quest, :localizedTextIdTitle)),
+        [event] <- [Map.get(by_name, title, [])],
+        key <- @quest_objective_keys,
+        (oid = Map.get(quest, key) || 0) != 0,
+        {:ok, row} <- [Store.get_quest_objective(oid)],
+        Map.get(row, :type) == @activate_entity,
+        not Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0)),
         into: %{},
         do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
   end
@@ -2495,6 +2553,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def equip_item(_objective), do: nil
+
+  @doc """
+  Whether equipping one of the Item2 `item_ids` does the objective (`equip_item/1`): the item its text links, or
+  another item of the same name. "Attuning the Key" (10500, 10501) links 42223, the Genesis Key of the first
+  attunement, and follows the quests that give the later one (83765, 83766): four items have that name. The tool
+  each hub mission names is the only item of its name (docs/design/designed-values.md, Quests).
+  """
+  @spec equips?(map(), [non_neg_integer()]) :: boolean()
+  def equips?(objective, item_ids) do
+    case equip_item(objective) do
+      nil -> false
+      item_id -> item_id in item_ids or same_item_name?(item_id, item_ids)
+    end
+  end
+
+  defp same_item_name?(item_id, item_ids) do
+    name = item_name(item_id)
+    is_binary(name) and Enum.any?(item_ids, &(item_name(&1) == name))
+  end
+
+  defp item_name(item_id), do: BezgelorData.Names.text(item_name_id(item_id))
 
   defp equip_text_item(objective_id) do
     with {:ok, row} <- Store.get_quest_objective(objective_id) do

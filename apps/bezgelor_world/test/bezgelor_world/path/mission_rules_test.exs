@@ -408,6 +408,44 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Settler.tier(group, 3) == nil
     end
 
+    # The depot window's sum (WildStar64.exe 0x140684a40): the chosen tier and the lower ones above
+    # the standing one. Items 14411, 14410, 14409: tiers of group 552 cost 8/6/0, 9/6/1, 10/6/2.
+    test "a tier costs itself and every lower tier that does not stand" do
+      group = PathData.row(:improvement_group, 552)
+      hub = PathData.row(:settler_hub, group.pathSettlerHubId)
+
+      for {tier, standing, cost} <- [
+            {0, nil, [{14_411, 8}, {14_410, 6}]},
+            {1, nil, [{14_411, 17}, {14_410, 12}, {14_409, 1}]},
+            {2, nil, [{14_411, 27}, {14_410, 18}, {14_409, 3}]},
+            {1, 0, [{14_411, 9}, {14_410, 6}, {14_409, 1}]},
+            {2, 0, [{14_411, 19}, {14_410, 12}, {14_409, 3}]},
+            {2, 1, [{14_411, 10}, {14_410, 6}, {14_409, 2}]},
+            # The standing tier again, and a lower one: that tier alone.
+            {2, 2, [{14_411, 10}, {14_410, 6}, {14_409, 2}]},
+            {0, 2, [{14_411, 8}, {14_410, 6}]}
+          ] do
+        assert Settler.price(hub, group, tier, standing) == cost,
+               "#{tier} over #{inspect(standing)}"
+      end
+    end
+
+    # countRecontributionResource00-02 holds for every tier of the sum: 17/4/3 for 14/3/2 in group
+    # 1361's first tier, and nothing at all for group 2215.
+    test "the second price of a hub that is done is the client's other column, summed the same way" do
+      price = fn group_id, tier, standing, set ->
+        group = PathData.row(:improvement_group, group_id)
+        hub = PathData.row(:settler_hub, group.pathSettlerHubId)
+        for {_item, n} <- Settler.price(hub, group, tier, standing, set), do: n
+      end
+
+      assert price.(1361, 1, nil, :first) == [30, 7, 4]
+      assert price.(1361, 1, nil, :again) == [33, 8, 5]
+      assert price.(1361, 1, 0, :again) == [16, 4, 2]
+      assert price.(2215, 1, nil, :first) == [46, 10, 2]
+      assert price.(2215, 1, nil, :again) == []
+    end
+
     test "civil service tasks at a depot, public safety quests" do
       mayor = row(2121)
 

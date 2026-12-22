@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Script.Actions do
   ## Creatures
 
     * `{:spawn, creature_id, where, opts}` - `where` is `{x, y, z}`, `:self`
-      (the owner's position) or `{:around, who, radius}` (spread on a circle);
+      (the owner's position) or `{:around, who, radius}` (spread on a circle;
+      `{:around, who, radius, angle}` turns the circle by `angle` radians);
       opts: `tag:` (for `{:spawned, tag}`), `count:`, `yaw:`, `faction:`,
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
@@ -50,8 +51,10 @@ defmodule BezgelorWorld.Script.Actions do
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
-      and drops no loot without it; a map script's always drops). The
-      creature's own scripts load.
+      and drops no loot without it; a map script's always drops),
+      `experience: false` (its kill gives no experience; quests, challenges and
+      achievements still count it). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
@@ -67,11 +70,20 @@ defmodule BezgelorWorld.Script.Actions do
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
       at a player, Iruki's Meteor Fire circle) and `draw_telegraphs: false` (its Start and Go name no
       TelegraphPositions, so the client draws none of the rows it places only there; they still select its targets:
-      a Bomb-O-Tron's Explosion) and `keep_aura_open: true` (an Aura-method spell it casts or proxies stays open for its
-      duration, its telegraphs drawn, even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
+      a Bomb-O-Tron's Explosion) and `visual_only: true` (its bar and visuals play and none of its effect rows runs:
+      the script applies the effect itself, the System Daemons' System Restore) and `keep_aura_open: true` (an
+      Aura-method spell it casts or proxies stays open for its duration, its telegraphs drawn,
+      even when its aura takes nobody: Icebox Mk. 2's Frost Blast Aura),
       `track: true` (it does not hold its facing: it keeps turning to its
       target, and its telegraphs are placed again at execution toward where the target then stands, Wrathbone's Flame
-      Breath), `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
+      Breath), `follow_target: true` (its telegraphs that sit on its target, TelegraphDamage targetTypeFlags 0x2, are
+      placed again at each execution where the target then stands: a channel at a unit that moves),
+      `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
+      Phase Blast spares a player high up in its beam),
+      `turning: true` (its telegraphs are placed again at each execution from the facing its caster then has:
+      a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
+      Course's crosses),
+      `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
       area's targets: Wrathbone's Ground and Pound)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
@@ -97,6 +109,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
+    * `{:settle, who, :idle}` - the same, but it attacks no one: it starts a fight only by the usual rules (a player
+      within its notice range, or one who hits it)
     * `{:set_faction, who, faction_id}` - ServerEntityFaction (NF `SetFaction`)
     * `{:set_flags, who, %{...}}` - server-side behaviour flags, merged:
       `invulnerable` (damage refused), `passive` (never aggroes),
@@ -110,7 +124,9 @@ defmodule BezgelorWorld.Script.Actions do
       `teleport_to` (`%{spell4_id => :location | {x, y, z}}`: a Teleport of that spell moves it, to the
       spell's WorldLocation or to the point; no other Teleport moves a creature),
       `scripted_proxies` (`[spell4_id]`: spells the script casts itself, on units of its own; a Proxy row of the
-      unit's spells does not cast them as well, `Spell.Caster`)
+      unit's spells does not cast them as well, `Spell.Caster`),
+      `vanished` (`true`: it keeps the players it fights while hidden from them, `{:hide_from, ...}`; without it a
+      creature its players no longer see drops them and resets, `Zone.CreatureCombat`)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
@@ -120,6 +136,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:set_interrupt_armor, who, value}` - Stat InterruptArmour (21) to
       viewers; kept on the creature for the interrupt effects (F2)
     * `{:fixate, who, target, ms}` - attack `target` regardless of threat
+    * `{:engage, who, target}` - an idle live creature enters combat with `target` (a pack whose members pull
+      together: the Ruins of Kel Voreth's Augmentors and their Slavers); one already fighting is left as it is
     * `{:engage, who, players}` - those of `who` that are idle attack the nearest of `players` (unit ids): one who is
       alive, past the loading screen, not stealthed and not immune to aggro (an AggroImmune aura, as for the zone's own
       aggro); nothing for a unit that fights or runs home
@@ -138,6 +156,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:door, who, :open | :close}` - a door's StandState (State1 open, State0
       closed; NF `DoorEntity`)
     * `{:stand_state, who, state, emote_id}` - a StandState with the Emotes row whose animation it holds
+    * `{:stand_state, who, state, emote_id, :held}` - the same, and the unit keeps it: a player who
+      comes into view later is sent it too (a trap that lies in the ground until it springs)
     * `{:stand_state, who, state}` - any StandState to those who see the unit now
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not
@@ -154,6 +174,10 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
       the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
+    * `{:challenge, player, op, challenge_id}` - the player's challenge: `:start` starts it as the
+      challenge log's Activate would (in its area, off cooldown; a housing plug's is unlocked on its
+      plot first), `{:advance, n}` adds `n` to it while it runs, `:fail` ends it with no cooldown
+      (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
@@ -165,6 +189,15 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
+      not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
+      `{:show_to, player, who}` or the player's leaving the zone. Sent from
+      `on_activate`. It can come too late for a unit with no activate spell, or with one that advances a quest
+      itself: those can be taken from view before the scripts run
+    * `{:companion, player, creature_id, {x, y, z}}` - a creature that comes in at the point, goes along with the
+      player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away, it
+      falls, or the player dies or leaves the zone
+      (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -176,10 +209,14 @@ defmodule BezgelorWorld.Script.Actions do
       `{:world_location, id}` (WorldLocation2)
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
+    * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
+      stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
+      piles throw their diver out
 
   ## Public events and phases
 
-    * `{:public_event, :start, event_id}`,
+    * `{:public_event, :start, event_id}` (or `{:public_event, :start, event_id, :stays}`: it does not
+      end by itself when nobody is in it, so the script has to end it),
       `{:public_event, :advance, event_id, objective_id, amount}`,
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
@@ -245,7 +282,11 @@ defmodule BezgelorWorld.Script.Actions do
       `{:screen_effect_end, who, id}`
     * `{:visual_effect_end, who, visual_effect_id}` - end one that lasts until it is ended (a sky)
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
-      (no effect of it runs: a staged scene's dissolve)
+      (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
+      also lists each player as the cast's target, with no effect, so the spell's target visuals (a
+      buff's glow and sound) play on them
+    * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
+      as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
@@ -280,7 +321,7 @@ defmodule BezgelorWorld.Script.Actions do
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
-            path_mission finish start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
+            path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item stand_state keep_stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."

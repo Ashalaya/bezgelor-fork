@@ -82,7 +82,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.Crafting.Payment
+  alias BezgelorWorld.{EconomyEvents, Inventory}
   alias BezgelorWorld.Path.{Missions, Store}
 
   @type outbound :: [
@@ -420,6 +421,22 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       _ ->
         []
     end
+  end
+
+  @doc """
+  Whether the player has completed every mission of a Settler hub that is for their faction: the
+  depot window then shows its tiers' second price (WildStar64.exe 0x1406848f0). Like the client's,
+  the answer is yes for a hub with no mission for them.
+  """
+  @spec hub_done?(map(), non_neg_integer()) :: boolean()
+  def hub_done?(info, hub_id) do
+    info = ensure_loaded(info)
+    allowed = [0 | List.wrap(PathData.faction_enum(Map.get(info.character, :faction_id)))]
+
+    hub_id
+    |> PathData.hub_missions()
+    |> Enum.filter(&(&1.pathMissionFactionEnum in allowed))
+    |> Enum.all?(&match?(%{completed: true}, Map.get(info.path.missions, &1.id)))
   end
 
   @doc """
@@ -1123,36 +1140,51 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
-  Take items (`[{item_id, count}]`, a settler build's costs) from the
-  player's bags, all or nothing: `{:ok, info, packets}` or
-  `{:error, :not_enough_resources}`.
+  Take items (`[{item_id, count}]`, a settler build's costs) from the player's supply satchel and
+  bags together (`BezgelorWorld.Crafting.Payment`), all or nothing: `{:ok, info, packets}` or
+  `{:error, :not_enough_resources}`. Looted Settler resources go to the satchel and gathered ones to
+  the bags, and the client counts both before it offers the build (GitHub #993).
   """
   @spec take_items(map(), [{non_neg_integer(), pos_integer()}]) :: {:ok, map(), [struct()]} | {:error, atom()}
   def take_items(info, []), do: {:ok, info, []}
 
   def take_items(info, costs) do
     case character_id(info) do
-      nil ->
-        {:error, :no_character}
-
-      id ->
-        model = Inventory.load(id)
-
-        if Enum.all?(costs, fn {item, count} -> Inventory.has_item_count?(model, item, count) end) do
-          model = Enum.reduce(costs, model, fn {item, count}, m -> Inventory.remove_count(m, item, count, :path_reward) end)
-
-          case Inventory.commit(model) do
-            {:ok, packets} -> {:ok, info, packets}
-            {:error, reason} -> {:error, reason}
-          end
-        else
-          {:error, :not_enough_resources}
-        end
+      nil -> {:error, :no_character}
+      id -> pay(info, id, costs)
     end
   rescue
     error ->
       Logger.warning("[Path] Taking items failed: #{Exception.message(error)}")
       {:error, :inventory}
+  end
+
+  defp pay(info, id, costs) do
+    paid =
+      BezgelorDb.WriteBehind.transaction(id, fn ->
+        BezgelorDb.Tradeskills.lock_character!(id)
+
+        case Payment.take(id, costs, :path_reward) do
+          {:ok, packets, deltas} -> {packets, deltas}
+          {:error, reason} -> BezgelorDb.Repo.rollback(reason)
+        end
+      end)
+
+    case paid do
+      {:ok, {packets, deltas}} ->
+        EconomyEvents.items(id, deltas, :path_reward)
+        {:ok, info, packets}
+
+      {:error, {:missing, _item, _short}} ->
+        {:error, :not_enough_resources}
+
+      {:error, reason} when is_atom(reason) ->
+        {:error, reason}
+
+      {:error, reason} ->
+        Logger.warning("[Path] Taking items failed: #{inspect(reason)}")
+        {:error, :inventory}
+    end
   end
 
   defp give_item(info, item_id, count) do

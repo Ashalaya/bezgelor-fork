@@ -7,6 +7,9 @@ zones, text, ...) has to be taken out of your own copy of the game. One command 
 python3 -I tools/extract/extract_all.py --client-dir "<your install>/Patch" --out "$XDG_DATA_HOME/bezgelor/data"
 ```
 
+Add `--terrain` to write the terrain heights and zone maps too, and `--keep-unpacked` to keep the unpacked tables
+for the generators in `tools/` (see below). Neither changes the tables written to `--out`.
+
 If the tables are already unpacked, point at them instead (both paths are arguments; nothing here is
 hard-coded):
 
@@ -25,8 +28,12 @@ The output tables and text are the game's, so keep the result to yourself as you
 ## Step 0, when you pass `--client-dir`: unpack the archives
 
 With `--client-dir` the command first runs `tools/archive/unpack.py` into a temporary directory, then
-runs the extractors on that. It looks for `ClientData.index` and `ClientDataEN.index` next to each
-other; the matching `.archive` files must be beside them. If `ClientDataEN` is missing it says so and
+runs the extractors on that, and removes the directory at the end. `--keep-unpacked` keeps the unpacked
+`DB/*.tbl` and `lang/en-US.bin` instead, in `$WILDSTAR_DATA` (default `$XDG_DATA_HOME/bezgelor/client-data`),
+where the generators and tool tests in `tools/` read them; `--keep-unpacked DIR` names another directory.
+
+The command looks for `ClientData.index` and `ClientDataEN.index` next to each other; the matching
+`.archive` files must be beside them. If `ClientDataEN` is missing it says so and
 stops, because it cannot build `texts.json`; unpack the language archive or pass `--lang-file`.
 
 You can also unpack separately and then use `--db-dir`/`--lang-file`:
@@ -47,7 +54,9 @@ It runs these producers in order, into `--out`:
 3. `tools/tbl_extractor/item_special.py` writes `ItemSpecial.json` and `item_specials.json`.
    With `--client-dir`, `tools/tbl_extractor/model_events.py` then writes `ModelEvents.json`: the time
    each creature's and character's spell animation takes to reach its Hit, read from the models in
-   `ClientData.archive` (the server lands a swing's damage then). Without it the step is skipped.
+   `ClientData.archive` (the server lands a swing's damage then), which spell animations each has, and which
+   kind of weapon each ItemDisplay is (what a creature holds, and so strikes with). Without it the step
+   is skipped.
 4. `tools/terrain/extract_terrain.py` writes the terrain height files, but only when you pass
    `--terrain`. Those go to their own directory (see below), not into `--out`.
 
@@ -56,9 +65,21 @@ the producer that made it and the client table it came from. The server does not
 is there so you can tell one extraction from another.
 
 If you pass `--terrain`, terrain is written to `--terrain-out`, else to `BEZGELOR_TERRAIN_DIR`, else to
-`$XDG_DATA_HOME/bezgelor/terrain` — the directory `BezgelorData.Terrain` reads. Adding the terrain
-files needs the map `.area` files, which the archive unpacker also produces; the current terrain
-extractor reads them through `--terrain-areas`.
+`$XDG_DATA_HOME/bezgelor/terrain`, the directory `BezgelorData.Terrain` and `BezgelorData.ZoneMap` read.
+For each map it writes `<Map>.bzt` (heights) and `<Map>.bzz` (zones), reading the map's `.area` files
+from `ClientData.archive` with `tools/archive/unpack.py` (`--terrain-areas DIR` reads already
+extracted files instead). The maps are those with creature spawns in `creature_spawns.json` and those of
+the live events' own worlds: Eastern, NewCentral, NewPlayerExperience, ProtostarWinterfest,
+ShiphandHungerFromtheVoid and Western today, about 3,100 area files and two minutes in all.
+
+To add another map, run the terrain extractor alone; `--zones-only` writes only its zone file:
+
+```bash
+python3 -I tools/terrain/extract_terrain.py --patch "<your install>/Patch" \
+    --maps DominionArkShipTutorial,ExileArkShipTutorial --zones-only
+```
+
+Without `--patch` it reads `$WILDSTAR_PATCH`, else `$XDG_DATA_HOME/bezgelor/client/Patch`.
 
 ## Where the output goes, and how the server finds it
 
@@ -111,6 +132,10 @@ python3 -I tools/tbl_extractor/extract_game_data.py --only PositionalRequirement
 
 A server reads it at its next start; copy it to a server's data directory as in
 [docs/deploy/README.md](../../docs/deploy/README.md#game-data).
+
+`ModelEvents.json` is read from the client's models, so `--only` does not write it. Without its `itemweapons` table
+creatures fight as if they held nothing, and the server logs an error at start: run
+`extract_all.py --client-dir <install>/Patch --out <data>` again, which writes the other tables too.
 
 ## Related
 

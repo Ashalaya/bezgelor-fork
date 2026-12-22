@@ -309,6 +309,10 @@ built with them stay on the server; they are never published or offered for down
   Older aura data leaves shared cooldown timers off, and older spell data restores only one
   charge per interval.
 
+  For creatures to fight with the weapons they hold, `ModelEvents.json` needs its `itemweapons` table. Write the file
+  again with `python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <output dir>` (it writes the
+  other tables too) and copy it to the instance in the same way.
+
 * **Status:** `deploy/deploy.sh --host <server> --instance <i> status` lists the releases (current and previous
   marked, with tag and commit), the service state and the health report; `bezgelor-instance list` shows every
   instance.
@@ -316,6 +320,21 @@ built with them stay on the server; they are never published or offered for down
 * **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
   `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
   [observability.md](../observability.md#grafana-in-the-admin-area).
+* **A new version of the Caddy site:** a deploy does not change `/etc/caddy/sites/<i>.caddy`. When
+  `deploy/caddy-site.tmpl` has changed, copy the new template to `/usr/local/share/bezgelor/caddy-site.tmpl` on the
+  server, then run `bezgelor-instance add <i> --host <site>` again with the options the instance was created with
+  (`--www`, `--auth`): it keeps the settings file, writes the site again, checks it and reloads Caddy; the game server
+  is not restarted. Changes made by hand in the site file are lost, so compare first. Or copy only the changed block
+  into the site file (put the host name and `PORT` in place of `@HOST@` and `@PORTAL_PORT@`), then
+  `runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile` and `systemctl reload caddy`.
+  A site file from before `http://<site>` had a block of its own redirects the game client's crash reports, and they
+  are lost. Before such a site file gets that block, deploy the release whose privacy page has the section "Crash
+  reports" (`https://<site>/privacy#crash-reports`) and which deletes the reports after 90 days. The block starts
+  the collection, so it comes last:
+  1. deploy the release, and check that the page shows the section;
+  2. then change the site file as above, check it and reload Caddy;
+  3. check with `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://<site>/errors.php` (200, and nothing is
+     kept, because the request has no report), and the same with another path (308).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:

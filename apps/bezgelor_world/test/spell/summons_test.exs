@@ -152,4 +152,15 @@ defmodule BezgelorWorld.Spell.SummonsTest do
     refute Map.has_key?(after_reset.zone_creatures.creatures, in_fight)
     assert Map.has_key?(after_reset.summons, out_of_fight)
   end
+
+  # The Ruins of Kel Voreth (world 1336): the normal Bloodsucker Flea 33837 casts Bloodburst 63099 as the veteran one
+  # does, whose row summons the veteran Bloodspawn 56575 (about 170,000 health at level 25: a community tester's
+  # report); the instance data's `skip_summons` keeps it out on normal only. Any other instance skips nothing.
+  test "skip_summons: Kel Voreth puts no Bloodspawn on normal, does on veteran; other instances skip none" do
+    assert [%{dataBits00: 56_575}] = rows(63_099)
+    assert Summons.skipped?(1336, 0, 56_575)
+    refute Summons.skipped?(1336, 1, 56_575)
+    refute Summons.skipped?(1336, 0, 37_200)
+    refute Summons.skipped?(960_001, 0, 56_575)
+  end
 end

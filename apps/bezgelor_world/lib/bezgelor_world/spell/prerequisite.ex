@@ -207,6 +207,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       where `value` is set it is the effect's own spell (row 5671: objectId 45137, a Spell4Effects
       row of Spell4 27173, `value` 27173). The server reads "the unit is under the effect's
       Spell4" (`:auras`), so an instant effect is never active.
+    * 167 LiveEvent167 - the client live event `objectId` is on (Equal) or off (NotEqual), when one of our
+      events carries that client id (`BezgelorWorld.LiveEvents`; Winterfest and the SuperMall carry 14).
+      The rows that read it for one of ours are 40058 and 40059 (the Winterfest skybox auras 83708 and 83709).
+      Other ids stay unhandled. The client's own check fails this type, so the server decides.
+
     * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
       (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
@@ -262,6 +267,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Unit, Vital}
@@ -366,6 +372,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_objective_count 123
   @type_creature_within_range 31
   @type_map_type 240
+  @type_live_event 167
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -378,13 +385,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 36882 (68096 or 71209, Super-Invulnotron): the target of Electrical Field 78985's Proxy row, Pillar
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
+  #   * 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670): the target of Rocket Barrage 36177's
+  #     damage row 74589, three times the target's maximum health. Unchecked, the quest bike killed any enemy in
+  #     Galeras with one shot (GitHub #2820). No other row names it.
+  #   * 16168 (33837, 37200 or 56485) and 26327 (56485 or 56575), the Kel Voreth fleas and Bloodspawn, through
+  #     26328 / 33535 (OtherPrerequisite): Bone Clamp 40784's rows, 1000% of the target's health for a flea and
+  #     20% (normal) / 35% (veteran) for anyone else. Unchecked, the flea row landed on players too and a cage
+  #     killed them (a community tester's in-game report).
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # 37363 holds Atomize's tier 4 cooldown cut (row 210247 of its Fluff, 54913, cast on each Multi-Hit) to
+  # Atomize at that tier (Spell4 59809, rank 5).
+  # 31689 holds the Medic's On Start row 210174 to Collider at its eighth tier (Spell4 70963, rank 9).
+  # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
+  # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
+  # Neutralize at that tier (Spell4 59530, rank 5).
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -1846,6 +1866,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_moving, comparison, _object_id, _value}, %{moving?: moving?})
        when comparison in [@equal, @not_equal] and is_boolean(moving?),
        do: moving? == (comparison == @equal)
+
+  # LiveEvent167 (the failure text "Live event requirement not met"). The client's own check returns 0, so
+  # the server decides: `objectId` is the client's live event id, and the condition holds while an event
+  # of ours that carries that id is on (Equal) or off (NotEqual). Winterfest and the SuperMall both carry 14,
+  # so 40058 and 40059 (Winterfest's skybox rows, spells 83708 and 83709, zones 122 and 2191) hold while
+  # Winterfest runs. An id none of our events carries stays unhandled, as before: its event is not ours to
+  # say (SE14's rows name 8, the HA15 flavour auras 52). Not in `@handled_types`, so a damage or proxy row's
+  # target prerequisite that names it stays unchecked, as it did.
+  defp condition_met?({@type_live_event, comparison, live_event_id, _value}, _unit) do
+    if LiveEvents.known_live_event_id?(live_event_id),
+      do: yes_no(comparison, LiveEvents.live_event_active?(live_event_id)),
+      else: :unhandled
+  end
 
   defp condition_met?({type, _comparison, _object_id, _value}, _unit) do
     Logger.debug("Unhandled prerequisite type #{type}")
